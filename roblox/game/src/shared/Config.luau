@@ -1,6 +1,7 @@
 --!strict
 -- What belongs to the Roblox version alone. The balance does not: it comes from data/, out of the web game.
 return {
+	title = "Spirit Tunnels",
 	tile = 4, -- studs
 	step = 1.633, -- studs a half step of height rises, so slopes look as steep as in the web game
 	maxPlayers = 4,

@@ -67,7 +67,13 @@ task.spawn(Panels.paintGround, workspace:WaitForChild("Ground"))
 Panels.dress()
 Props.boot()
 Hud.loading(nil)
-Hud.say("Zombie Waves", if Hud.touch then nil else "Click to cut, hold right click to block, Shift to sprint", 6)
+Hud.say(
+	Config.title,
+	if Hud.touch
+		then "Zombie Waves"
+		else "Zombie Waves — click to cut, ~ switch ally, right-click their card for orders, C crouch, Q/E spells",
+	6
+)
 task.spawn(function()
 	-- resetting would only move you back to the start
 	for _ = 1, 10 do
@@ -83,8 +89,8 @@ local function fact(from: Instance, name: string, default: number): number
 	local v = from:GetAttribute(name)
 	return if type(v) == "number" then v else default
 end
-local function standing(player: Player): boolean
-	return fact(player, "Hp", 1) > 0 and not player:GetAttribute("Dead")
+local function standing(who: Instance): boolean
+	return fact(who, "Hp", 1) > 0 and not who:GetAttribute("Dead")
 end
 local function rootOf(player: Player): BasePart?
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -160,7 +166,31 @@ end
 ---------- the Knight here ----------
 local swing = Swing.new()
 local face = math.pi / 4
-local held = { attack = false, block = false, sprint = false, help = false }
+local held = { attack = false, block = false, sprint = false, help = false, crouch = false }
+local spellList = { "fire_bolt", "fireball", "firebolt" }
+local spellPick = 1
+local orderTarget: number? = nil
+local lastPilot = me.UserId
+
+local function pilotId(): number
+	local p = me:GetAttribute("Pilot")
+	return if type(p) == "number" then p // 1 else me.UserId
+end
+
+local function bodyFacts(): Instance
+	local id = pilotId()
+	if id == me.UserId then
+		return me
+	end
+	local folder = workspace:FindFirstChild("Party")
+	if folder then
+		local facts = folder:FindFirstChild(tostring(id))
+		if facts then
+			return facts
+		end
+	end
+	return me
+end
 local side = 1 -- which way the guard is held
 local forward, sideways = 0, 0 -- tiles this step of the combo goes
 local covered = 0
@@ -238,13 +268,14 @@ local tired = 0
 local function begin(toward: number, slot: number)
 	local quick = if quickFor > 0 then quickBy else 1
 	quickFor, landed = 0, false
-	swing:begin(toward, held.attack, fact(me, "Stamina", 100) / fact(me, "MaxStamina", 100), quick)
+	local bf = bodyFacts()
+	swing:begin(toward, held.attack, fact(bf, "Stamina", 100) / fact(bf, "MaxStamina", 100), quick)
 	face = toward
 	plan(feetNow, slot)
 	play("swing_sword")
 end
 local function canSwing(): boolean
-	return standing(me) and me:GetAttribute("Stunned") ~= true and not held.block
+	return standing(bodyFacts()) and bodyFacts():GetAttribute("Stunned") ~= true and not held.block
 end
 local function pressAttack()
 	held.attack = true
@@ -254,7 +285,7 @@ local function pressAttack()
 	local toward, slot = aim(feetNow)
 	if swing.n > 0 then
 		swing.queued = true
-	elseif fact(me, "Stamina", 100) >= Numbers.knight.swingCost then
+	elseif fact(bodyFacts(), "Stamina", 100) >= Numbers.knight.swingCost then
 		begin(toward, slot)
 	else
 		if tired <= 0 then
@@ -335,9 +366,19 @@ local function nearWorldInteract(): boolean
 end
 
 local function hold(what: string, on: boolean)
-	if what == "help" and on and not Hud.help.Visible and nearWorldInteract() then
-		act:FireServer("interact")
-		return
+	if what == "help" and on and not Hud.help.Visible then
+		if nearWorldInteract() then
+			act:FireServer("interact")
+			return
+		end
+		local facts = bodyFacts()
+		local class = facts:GetAttribute("Class")
+		if class == "mage" or class == "cleric" then
+			local toward, slot = aim(feetNow)
+			local spell = if class == "cleric" then "smite" else spellList[spellPick]
+			act:FireServer("cast", spell, toward, slot)
+			return
+		end
 	end
 	if what == "attack" then
 		if on then
@@ -347,12 +388,16 @@ local function hold(what: string, on: boolean)
 		end
 	else
 		(held :: any)[what] = on
+		if what == "crouch" then
+			act:FireServer("crouch", on)
+		end
 	end
 end
 local KEYS: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.LeftShift] = "sprint",
 	[Enum.KeyCode.F] = "block",
 	[Enum.KeyCode.E] = "help",
+	[Enum.KeyCode.C] = "crouch",
 	[Enum.KeyCode.ButtonR2] = "attack",
 	[Enum.KeyCode.ButtonL2] = "block",
 	[Enum.KeyCode.ButtonL3] = "sprint",
@@ -369,7 +414,35 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	local what = KEYS[input.KeyCode] or MOUSE[input.UserInputType]
 	if what then
 		hold(what, true)
-	elseif input.KeyCode == Enum.KeyCode.N or input.KeyCode == Enum.KeyCode.ButtonSelect then
+	elseif input.KeyCode == Enum.KeyCode.Backquote then
+		act:FireServer("switch")
+	elseif input.KeyCode == Enum.KeyCode.N then
+		act:FireServer("skip")
+	elseif input.KeyCode == Enum.KeyCode.Q then
+		spellPick = spellPick % #spellList + 1
+		Hud.say(spellList[spellPick], "Spell ready — E to cast at target", 1.2)
+	elseif input.KeyCode == Enum.KeyCode.O then
+		for _, one in everyone() do
+			if one.id < 0 and fact(one.facts, "Hp", 1) > 0 then
+				Hud.ordersOpen(
+					one.figure.name,
+					{
+						{ id = "follow", label = "Follow me" },
+						{ id = "point", label = "Take point" },
+						{ id = "guard", label = "Stay at my side" },
+						{ id = "hold", label = "Hold here" },
+						{ id = "healMe", label = "Heal me" },
+						{ id = "stop", label = "Stop order" },
+						{ id = "control", label = "Let me take over" },
+					},
+					function(id)
+						act:FireServer("order", one.id, id)
+					end
+				)
+				break
+			end
+		end
+	elseif input.KeyCode == Enum.KeyCode.ButtonSelect then
 		act:FireServer("skip")
 	elseif me:GetAttribute("ShopOpen") then
 		local buy = ({
@@ -755,6 +828,25 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			play("ui_click")
 		end
 	end,
+	pilot = function(userId, id)
+		if userId == me.UserId then
+			local name = nameOf(id)
+			Hud.say("You: " .. name, nil, 1.5)
+			local root = rootOf(me)
+			if id ~= me.UserId and root then
+				for _, one in everyone() do
+					if one.id == id and one.figure.feet then
+						local f = one.figure.feet
+						root.CFrame = CFrame.new(f.X, f.Y + 3, f.Z)
+						break
+					end
+				end
+			end
+		end
+	end,
+	say = function(memberId, _kind, _word)
+		Hud.word(nameOf(memberId), chest(memberId) or spot, Color3.fromRGB(240, 237, 228))
+	end,
 	gambleSay = function(x, y, words, jackpot)
 		Hud.say(words, nil, if jackpot then 2.2 else 1.8)
 		if jackpot then
@@ -826,8 +918,9 @@ local function control(dt: number)
 	end
 	local feet = feetOf(me, root)
 	feetNow = feet
-	local up = standing(me)
-	local stunned = me:GetAttribute("Stunned") == true
+	local who = bodyFacts()
+	local up = standing(who)
+	local stunned = who:GetAttribute("Stunned") == true
 	local moving = human.MoveDirection.Magnitude > 0.1
 	quickFor = math.max(0, quickFor - dt)
 	if not up or stunned then
@@ -835,10 +928,10 @@ local function control(dt: number)
 	end
 	local ended, again = swing:tick(dt, held.block)
 	if ended then
-		if landed and fact(me, "Level", 1) >= Numbers.levels.spike then
+		if landed and fact(who, "Level", 1) >= Numbers.levels.spike then
 			quickFor, quickBy = Numbers.levels.followWindow, Numbers.levels.followWindup
 		end
-		if again and canSwing() and fact(me, "Stamina", 100) >= Numbers.knight.swingCost then
+		if again and canSwing() and fact(who, "Stamina", 100) >= Numbers.knight.swingCost then
 			local toward, slot = aim(feet)
 			begin(toward, slot)
 			-- where it goes; the server knows from the press that it is wanted
@@ -847,7 +940,7 @@ local function control(dt: number)
 			end
 		end
 	end
-	blocking = held.block and up and not stunned and swing.n == 0 and fact(me, "Stamina", 100) > 0
+	blocking = held.block and up and not stunned and swing.n == 0 and fact(who, "Stamina", 100) > 0
 	if up and (swing.n == 0 or swing:waiting()) then
 		if UserInputService.MouseEnabled and not Hud.touch then
 			local mouse = UserInputService:GetMouseLocation()
@@ -863,7 +956,7 @@ local function control(dt: number)
 			swing.face = face
 		end
 	end
-	local sprinting = held.sprint and moving and up and not blocking and swing.n == 0 and fact(me, "Stamina", 100) > 0
+	local sprinting = held.sprint and moving and up and not blocking and swing.n == 0 and fact(who, "Stamina", 100) > 0
 	tell("block", held.block and up)
 	tell("sprint", sprinting)
 	tell("help", held.help and up)
@@ -879,13 +972,17 @@ local function control(dt: number)
 		pace = 0
 	elseif swing.n > 0 or blocking then
 		pace *= 0.5
-	elseif sprinting then
+	elseif sprinting and not held.crouch then
 		pace *= Numbers.knight.sprint
 	end
-	if me:GetAttribute("Slow") then
+	local crouch = (Numbers :: any).crouch
+	if held.crouch and crouch then
+		pace *= crouch.speed
+	end
+	if who:GetAttribute("Slow") then
 		pace *= 0.5
 	end
-	if me:GetAttribute("Fury") then
+	if who:GetAttribute("Fury") then
 		pace *= Numbers.intensity.burstSpeed
 	end
 	local x, y = feet.X / TILE, feet.Z / TILE
@@ -894,7 +991,7 @@ local function control(dt: number)
 	end
 	human.WalkSpeed = pace
 	-- too tired to jump
-	human:SetStateEnabled(Enum.HumanoidStateType.Jumping, up and not stunned and fact(me, "Stamina", 100) >= Numbers.jump.cost)
+	human:SetStateEnabled(Enum.HumanoidStateType.Jumping, up and not stunned and fact(who, "Stamina", 100) >= Numbers.jump.cost)
 
 	local goX, goY = push.X * dt / TILE, push.Z * dt / TILE
 	push *= 0.02 ^ dt
@@ -993,8 +1090,11 @@ local function drawParty(dt: number, people: { Vector3 })
 			continue
 		end
 		local feet: Vector3
-		if player and root then
+		if player and root and not (player == me and pilotId() ~= me.UserId) then
 			feet = feetOf(player, root)
+		elseif player == me and pilotId() ~= me.UserId then
+			f.feet = nil
+			continue
 		else
 			local x, y = fact(facts, "X", 0), fact(facts, "Y", 0)
 			if math.abs(x - f.x) + math.abs(y - f.y) > 5 then

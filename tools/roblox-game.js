@@ -164,6 +164,7 @@ function readGame({ WAVES, PARTY }) {
     stunLead: SW.blockStunLead,
     water: D.water.speedMultiplier,
     jump: { cost: JUMP_STAM_COST, delay: MOVE_STAM_DELAY, up: MOVE.jumpV ** 2 / 2 / MOVE.gravity, gravity: MOVE.gravity },
+    crouch: { speed: D.crouch.speedMultiplier, regen: D.crouch.staminaRegen, slideCooldown: D.crouch.slideCooldown },
     bandage: { heal: IT.bandage.heal, count: 3 },
     down: { time: DOWN.time, hold: DOWN.hold, reach: DOWN.reach, hp: DOWN.hp },
     scaling: { base: SC.base, weakest: SC.weakHitFloor, lag: SC.companionLag, reference: SC.staminaReference, refund: SC.killRefund, lootPerLevel: PT.lootPerLevel },

@@ -66,9 +66,18 @@ Players.PlayerRemoving:Connect(function(player)
 	run:leave(player.UserId)
 end)
 
-act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown, c: unknown)
+local function bodyOf(player: Player): Game.Member?
 	local m = members[player]
 	if not m then
+		return nil
+	end
+	return run:pilotOf(player.UserId) or m
+end
+
+act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown, c: unknown, d: unknown)
+	local m = bodyOf(player)
+	local knight = members[player]
+	if not m or not knight then
 		return
 	end
 	local face = if type(b) == "number" and b == b and math.abs(b) < 100 then b else m.face
@@ -104,11 +113,26 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		end
 	elseif what == "pack" then
 		run:swapFromPack(m)
+	elseif what == "switch" then
+		run:switch(player.UserId)
+	elseif what == "order" then
+		if type(a) == "number" and type(b) == "string" then
+			if not run:order(player.UserId, a // 1, b, c) then
+				table.insert(run.news, { "denied", m.id })
+			end
+		end
+	elseif what == "cast" then
+		if type(a) == "string" and type(c) == "number" then
+			run:castSpell(m, a, c // 1)
+		end
+	elseif what == "crouch" then
+		run:crouch(m, a == true, knight.sprinting == true)
 	end
 end)
 
 local function place()
-	for player, m in members do
+	for player, knight in members do
+		local m = run:pilotOf(player.UserId) or knight
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
 			m.x, m.y = root.Position.X / TILE, root.Position.Z / TILE
@@ -196,6 +220,7 @@ local function publish()
 		player:SetAttribute("Face", m.face * 20 // 1 / 20)
 		player:SetAttribute("ShopOpen", run.kit.shops[m.id] == true)
 		player:SetAttribute("Weapon", m.weapon or "")
+		player:SetAttribute("Pilot", run:pilotId(player.UserId))
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)

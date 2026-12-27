@@ -513,10 +513,10 @@ function Hud.gamblePointer(at: Vector3?)
 	edge.Visible = true
 	if onScreen and spot.Z > 0 and spot.X > 40 and spot.X < camera.ViewportSize.X - 40 and spot.Y > 60 and spot.Y < camera.ViewportSize.Y - 120 then
 		edge.Position = UDim2.fromOffset(spot.X, spot.Y - 40)
-		edge.Text = "GAMBLE CHEST"
+		edge.Text = "MYSTERY CHEST"
 	else
 		edge.Position = UDim2.new(0.5, 0, 0, 96)
-		edge.Text = "GAMBLE CHEST →"
+		edge.Text = "MYSTERY CHEST →"
 	end
 end
 
@@ -538,6 +538,55 @@ function Hud.frame(dt: number)
 			f.label.TextTransparency = math.clamp((f.age - 0.4) / 0.3, 0, 1)
 		end
 	end
+end
+
+---------- companion orders ----------
+local orderBox = box(gui, UDim2.new(1, -220, 0.5, -150), UDim2.fromOffset(200, 280), Vector2.new(0, 0.5))
+orderBox.Visible = false
+local orderTitle = text(orderBox, UDim2.fromOffset(8, 4), UDim2.new(1, -16, 0, 22), 16)
+orderTitle.Font = Enum.Font.SourceSansSemibold
+local orderList = Instance.new("ScrollingFrame")
+orderList.BackgroundTransparency = 1
+orderList.BorderSizePixel = 0
+orderList.Position = UDim2.fromOffset(0, 30)
+orderList.Size = UDim2.new(1, 0, 1, -34)
+orderList.CanvasSize = UDim2.new()
+orderList.ScrollBarThickness = 4
+orderList.Parent = orderBox
+local orderLayout = Instance.new("UIListLayout")
+orderLayout.Padding = UDim.new(0, 2)
+orderLayout.Parent = orderList
+local orderPick: ((id: string) -> ())? = nil
+
+function Hud.ordersOpen(title: string, rows: { { id: string, label: string } }, onPick: (id: string) -> ())
+	orderBox.Visible = true
+	orderTitle.Text = title
+	orderPick = onPick
+	for _, child in orderList:GetChildren() do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+	for _, row in rows do
+		local b = button(orderList, row.label, UDim2.new(), UDim2.new(1, -8, 0, 26), Vector2.zero)
+		b.Size = UDim2.new(1, -8, 0, 26)
+		b.TextXAlignment = Enum.TextXAlignment.Left
+		b.Activated:Connect(function()
+			if orderPick then
+				orderPick(row.id)
+			end
+			orderBox.Visible = false
+		end)
+	end
+	orderList.CanvasSize = UDim2.fromOffset(0, orderLayout.AbsoluteContentSize.Y + 4)
+end
+
+function Hud.ordersToggle()
+	orderBox.Visible = not orderBox.Visible
+end
+
+function Hud.ordersClose()
+	orderBox.Visible = false
 end
 
 return Hud

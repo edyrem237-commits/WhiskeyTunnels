@@ -126,6 +126,17 @@ export type Member = {
 	mana: number,
 	maxMana: number,
 	mind: Mind?,
+	auto: boolean, -- knight AI while you control someone else
+	crouch: boolean,
+	slide: number,
+	slideCd: number,
+	rts: { post: string, fire: string, dist: string, allowed: { [string]: boolean } }?,
+	task: any?,
+	holdAt: { x: number, y: number }?,
+	held: boolean,
+	way: any?,
+	orderTrail: { tx: number, ty: number, flow: Field.Flow, at: number }?,
+	spellPick: number, -- index in a caster's known attack spells
 }
 export type Kind = typeof(Numbers.zombie)
 export type Zombie = {

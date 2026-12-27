@@ -356,7 +356,7 @@ function WaveKit.payoutGamble(
 		return
 	end
 	local name = Gear.displayName(id)
-	local label = if jackpot then "JACKPOT: " .. name else name
+	local label = if jackpot then "RARE REWARD: " .. name else name
 	table.insert(news, { "gambleSay", gx, gy, label, jackpot })
 	Gear.chestPayout(buyer, mate, id, news, place)
 end

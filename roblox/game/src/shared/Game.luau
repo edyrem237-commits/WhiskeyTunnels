@@ -7,6 +7,8 @@
 -- puts in `news`.
 local Common = require("./Common")
 local Companion = require("./Companion")
+local KnightAuto = require("./KnightAuto")
+local Orders = require("./Orders")
 local Config = require("./Config")
 local Field = require("./Field")
 local Fire = require("./Fire")
@@ -69,6 +71,7 @@ function Game.new(friends: boolean?)
 		kit = WaveKit.new(),
 		pickups = {} :: { Pickups.Pickup },
 		pickupId = 0,
+		pilots = {} :: { [number]: number },
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -132,6 +135,12 @@ local function fresh(m: Member)
 	m.potions = if m.kit then m.kit.potions else 0
 	m.kills, m.damage, m.knocks, m.revives = 0, 0, 0, 0
 	m.blocking = false
+	m.auto = false
+	m.crouch = false
+	m.slide, m.slideCd = 0, 0
+	m.rts, m.task, m.holdAt, m.way, m.orderTrail = nil, nil, nil, nil, nil
+	m.held = false
+	m.spellPick = 0
 	m.weapon = Gear.defaultWeapon(m)
 	table.clear(m.pack)
 	m.packTurn = 0
@@ -168,6 +177,17 @@ local function add(self: Game, id: number, class: string?): Member
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
 		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
 		mind = if class then Companion.mind(class) else nil,
+		auto = false,
+		crouch = false,
+		slide = 0,
+		slideCd = 0,
+		rts = nil,
+		task = nil,
+		holdAt = nil,
+		held = false,
+		way = nil,
+		orderTrail = nil,
+		spellPick = 0,
 	}
 	-- whoever joins a run under way starts at the level of the others
 	local level = lead(self)
@@ -229,10 +249,136 @@ end
 
 function Game.join(self: Game, id: number): Member
 	local m = add(self, id)
+	self.pilots[id] = id
 	fill(self)
 	return m
 end
+
+function Game.pilotId(self: Game, userId: number): number
+	return self.pilots[userId] or userId
+end
+
+function Game.pilotOf(self: Game, userId: number): Member?
+	local want = self:pilotId(userId)
+	for _, m in self.members do
+		if m.id == want then
+			return m
+		end
+	end
+	return nil
+end
+
+function Game.memberFor(self: Game, userId: number): Member?
+	for _, m in self.members do
+		if m.id == userId then
+			return m
+		end
+	end
+	return nil
+end
+
+function Game.piloted(self: Game, m: Member): boolean
+	for _, id in self.pilots do
+		if id == m.id then
+			return true
+		end
+	end
+	return false
+end
+
+-- ~ or the orders menu: take the next party member.
+function Game.switch(self: Game, userId: number)
+	local order: { Member } = {}
+	for _, m in self.members do
+		if Common.standing(m) and not m.dead then
+			table.insert(order, m)
+		end
+	end
+	table.sort(order, function(a, b)
+		return a.id < b.id
+	end)
+	if #order < 2 then
+		return
+	end
+	local now = self:pilotId(userId)
+	local at = 1
+	for i, m in order do
+		if m.id == now then
+			at = i
+			break
+		end
+	end
+	local next = order[at % #order + 1]
+	local knight = self:memberFor(userId)
+	if knight then
+		knight.auto = next.id ~= knight.id
+	end
+	for _, m in self.members do
+		if m.id > 0 and m.id ~= userId then
+			m.auto = false
+		end
+	end
+	self.pilots[userId] = next.id
+	table.insert(self.news, { "pilot", userId, next.id })
+end
+
+function Game.order(self: Game, userId: number, targetId: number, orderId: string, extra: any): boolean
+	local ctrl = self:pilotOf(userId) or self:memberFor(userId)
+	if not ctrl then
+		return false
+	end
+	local target: Member? = nil
+	for _, m in self.members do
+		if m.id == targetId then
+			target = m
+			break
+		end
+	end
+	if not target or not target.mind then
+		return false
+	end
+	if orderId == "control" then
+		self.pilots[userId] = target.id
+		local knight = self:memberFor(userId)
+		if knight then
+			knight.auto = knight.id ~= target.id
+		end
+		table.insert(self.news, { "pilot", userId, target.id })
+		return true
+	end
+	if orderId == "attack" and type(extra) == "number" then
+		return Orders.attackFoe(self :: any, target, extra)
+	end
+	if orderId == "go" and type(extra) == "table" then
+		return Orders.goHold(self :: any, target, extra.x, extra.y)
+	end
+	if Orders.apply(self :: any, target, ctrl, orderId) then
+		return true
+	end
+	return false
+end
+
+function Game.castSpell(self: Game, m: Member, spellId: string, slot: number)
+	if not m.mind or not standing(m) or m.stun > 0 then
+		return
+	end
+	local at: Common.Zombie? = nil
+	for _, z in self.zombies do
+		if z.slot == slot then
+			at = z
+			break
+		end
+	end
+	if not at then
+		return
+	end
+	if not Magic.ready(m, spellId, 0) then
+		return
+	end
+	Magic.cast(self :: any, m, spellId, at)
+end
 function Game.leave(self: Game, id: number)
+	self.pilots[id] = nil
 	for _, m in self.members do
 		if m.id == id then
 			dismiss(self, m)
@@ -312,6 +458,32 @@ end
 function Game.jump(_self: Game, m: Member)
 	if standing(m) then
 		pay(m, costOf(m, Numbers.jump.cost), Numbers.jump.delay)
+	end
+end
+
+function Game.crouch(_self: Game, m: Member, on: boolean, sprinting: boolean)
+	local crouch = (Numbers :: any).crouch
+	if not crouch then
+		m.crouch = on
+		return
+	end
+	if on and sprinting and m.slide <= 0 and m.slideCd <= 0 and not m.crouch then
+		m.slide = 0.45
+		m.slideCd = crouch.slideCooldown
+	end
+	m.crouch = on or m.slide > 0
+end
+
+function Game.stepCrouch(self: Game, m: Member, dt: number)
+	if m.slide > 0 then
+		m.slide = math.max(0, m.slide - dt)
+		m.crouch = m.slide > 0 or m.crouch
+	end
+	m.slideCd = math.max(0, m.slideCd - dt)
+	local crouch = (Numbers :: any).crouch
+	if m.crouch and crouch and m.rest <= 0 and not m.blocking then
+		local regen = (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt
+		m.stamina = math.min(m.maxStamina, m.stamina + regen * (crouch.regen - 1))
 	end
 end
 
@@ -755,8 +927,18 @@ local function stepMember(self: Game, m: Member, dt: number)
 	if m.hp <= 0 then
 		return
 	end
+	self:stepCrouch(m, dt)
 	if m.mind then
 		Companion.tick(self :: any, RULES, m, dt)
+	elseif m.auto then
+		local leader = self.members[1]
+		for _, p in self.members do
+			if p.id > 0 and standing(p) and not p.auto then
+				leader = p
+				break
+			end
+		end
+		KnightAuto.act(self :: any, RULES, m, leader, dt)
 	elseif (m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2 > 0.03 ^ 2 then
 		m.heading = math.atan2(m.y - m.lastY, m.x - m.lastX)
 	end
@@ -798,7 +980,16 @@ local function stepMember(self: Game, m: Member, dt: number)
 		return
 	end
 	if m.mind then
-		Companion.act(self :: any, RULES, m, dt)
+		if not self:piloted(m) then
+			local ctrl = self.members[1]
+			for _, p in self.members do
+				if p.id > 0 and standing(p) and not p.auto then
+					ctrl = p
+					break
+				end
+			end
+			Companion.act(self :: any, RULES, m, dt, ctrl)
+		end
 		return
 	end
 	m.blocking = m.guard and m.swing.n == 0 and m.stamina > 0

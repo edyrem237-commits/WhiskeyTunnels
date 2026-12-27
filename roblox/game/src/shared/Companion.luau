@@ -6,6 +6,7 @@
 local Common = require("./Common")
 local Field = require("./Field")
 local Magic = require("./Magic")
+local Orders = require("./Orders")
 local Numbers = require("./data/Numbers")
 
 local C, W = Numbers.companions, Numbers.waves
@@ -347,9 +348,16 @@ local function score(run: Run, m: Member, leader: Member, z: Zombie): number
 	end
 	return if Common.plated(z, m) then v + 4.5 else v
 end
-local function pick(run: Run, m: Member, mind: Mind, leader: Member): Zombie?
+local function pick(run: Run, m: Member, mind: Mind, leader: Member, ctrl: Member): Zombie?
+	local forced = Orders.focusFoe(m)
+	if forced and forced.hp > 0 then
+		return forced
+	end
 	local best: Zombie?, least, kept = nil, SIGHT, math.huge
 	for _, z in run.zombies do
+		if not Orders.mayFight(m, z, ctrl) then
+			continue
+		end
 		if math.abs(z.x - m.x) < 20 and math.abs(z.y - m.y) < 20 then
 			local v = score(run, m, leader, z)
 			if (v < least or z == mind.foe) and noticed(run, z) then
@@ -648,6 +656,9 @@ end
 
 local FIRE = { "fire_bolt", "firebolt", "fireball" }
 local function castFire(run: Run, m: Member, mind: Mind, foe: Zombie)
+	if not Orders.allowsMagic(m) then
+		return
+	end
 	local d = apart(foe, m)
 	if d <= 1.8 or mind.stream or not Field.clear(m.x, m.y, foe.x, foe.y) then
 		return
@@ -684,9 +695,10 @@ function Companion.tick(run: Run, rules: Rules, m: Member, dt: number)
 	Magic.stream(run, rules, m, dt)
 end
 
-function Companion.act(run: Run, rules: Rules, m: Member, dt: number)
+function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Member)
 	local mind, kit = m.mind :: Mind, m.kit :: Kit
 	local leader = leaderOf(run, m)
+	Orders.ensure(m)
 	local pace = m.stats.speed
 		* (1 + Companion.rage(m) * Rage.speed)
 		* (if m.slow > 0 then 0.5 else 1)
@@ -696,6 +708,26 @@ function Companion.act(run: Run, rules: Rules, m: Member, dt: number)
 	local far = pace * dt
 	if dodge(run, m, mind, leader, far) or lift(run, m, mind, far) then
 		return
+	end
+	if Orders.runTask(run, rules, m, ctrl, pace, dt) then
+		return
+	end
+	if Orders.holding(m) and m.holdAt then
+		local h = m.holdAt
+		if apart(m, h) > (if m.held then 1 else 0.3) then
+			m.held = false
+			if Field.clear(m.x, m.y, h.x, h.y) then
+				local dx, dy = h.x - m.x, h.y - m.y
+				local l = math.sqrt(dx * dx + dy * dy)
+				m.face = math.atan2(dy, dx)
+				walk(m, m.face, math.min(l, far))
+			else
+				trail(run, m, leader, far)
+			end
+			return
+		end
+		m.held = true
+		pace = 0
 	end
 	local healer = mind.class == "cleric"
 	local back = low(m)
@@ -713,7 +745,7 @@ function Companion.act(run: Run, rules: Rules, m: Member, dt: number)
 			return
 		end
 	end
-	local foe = pick(run, m, mind, leader)
+	local foe = pick(run, m, mind, leader, ctrl)
 	guard(run, m, mind)
 	useItem(run, m, mind)
 	if healer then
@@ -724,26 +756,33 @@ function Companion.act(run: Run, rules: Rules, m: Member, dt: number)
 	elseif foe and mind.class == "mage" and mind.cast <= 0 then
 		castFire(run, m, mind, foe)
 	end
-	local band = (C.distances :: any)[kit.distance]
+	local band = Orders.band(m)
+	local form = Orders.postSpot(m, ctrl, if m.id % 2 == 0 then 1 else -1)
 	-- behind a guard they draw back to their place
 	if not foe or m.blocking then
-		follow(run, m, leader, band.ahead, far)
+		if form then
+			if apart(m, form) > 0.55 and Field.clear(m.x, m.y, form.x, form.y) then
+				local a = math.atan2(form.y - m.y, form.x - m.x)
+				m.face = a
+				walk(m, a, far)
+			end
+		else
+			follow(run, m, leader, -band.formOffset, far)
+		end
 		return
 	end
 	local d, a = apart(foe, m), math.atan2(foe.y - m.y, foe.x - m.x)
 	if m.swing.n == 0 then
 		m.face = a
 	end
-	if kit.distance == "close" then
-		if d > kit.reach * 0.9 then
-			walk(m, a, far)
-		end
+	if band.min <= d and d <= band.max then
+		-- in the ordered band
 	elseif d < band.min then
 		walk(m, a, -far)
 	elseif d > band.max then
 		walk(m, a, far)
 	end
-	if kit.melee and d < kit.reach + foe.kind.size and mind.think <= 0 and m.swing.n == 0 then
+	if kit.melee and Orders.allowsMelee(m) and d < kit.reach + foe.kind.size and mind.think <= 0 and m.swing.n == 0 then
 		if m.stamina > rules.cost(m, kit.swingCost + 5) and not Common.plated(foe, m) then
 			swing(run, rules, m, mind)
 			mind.think = 0.5 + math.random() * 0.5
