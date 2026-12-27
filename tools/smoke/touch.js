@@ -200,7 +200,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(await until(() => !invOpen), 'Close shuts the satchel');
 
   // the hotbar: tap to ready, hold healing to choose
-  const slot = i => is(i => [beltLeft() + ((i + 0.5) * beltWidth()) / 4, beltTop() + 75], i);
+  const slot = i => is(i => [beltLeft() + ((i + 0.5) * beltWidth()) / 4, beltSlotRowY(beltTop()) + 30], i);
   await tapAt(...(await slot(1)));
   check(await until(() => ctrl.hand === 'secondary'), 'tapping a hotbar slot readies it');
   await finger(1, await slot(3));

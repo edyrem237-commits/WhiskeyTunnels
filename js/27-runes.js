@@ -394,7 +394,7 @@ function drawRuneCircles(o, rig, half) {
   ctx.restore();
 }
 /**
- * One small strip under a Mage Musketeer, always in the same place: the reload as five marks, then the barrel's three
+ * One small strip for a Mage Musketeer, above the health bar: the reload as five marks, then the barrel's three
  * places and the keys that fill them, then the balls a volley has left. A red edge means standing: a wide shot and a
  * hard kick. Words appear only when there is something to do about them. On a phone the buttons carry the names.
  */
@@ -406,9 +406,8 @@ function drawRuneHud() {
   if (!ld && !left && !musketReady(ctrl)) return;
   const w = touchOn ? 110 : 204,
     h = ld && touchOn ? 16 : 28,
-    at = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0),
-    x = stripLeft(at.x, w),
-    y = Math.round(clamp(at.y + 56, 8, VH - 190)),
+    x = Math.round(beltLeft() + (beltWidth() - w) / 2),
+    y = beltTop() - h - 8, // on the health bar, not under the character
     red = '#b0544c';
   let note = '';
   ctx.save();
@@ -432,7 +431,7 @@ function drawRuneHud() {
     ctx.fillStyle = red;
     ctx.fillRect(x, y, 4, h);
   }
-  if (note) drawUiTag(x + w / 2, y + h + 14, note, { accent: ld && ld.act !== 'pan' ? red : '' });
+  if (note) drawUiTag(x + w / 2, y - 14, note, { accent: ld && ld.act !== 'pan' ? red : '' });
   ctx.restore();
 }
 /** Five marks filling up, and on a computer the key and name of the next step. Gives back what went wrong, if anything. */

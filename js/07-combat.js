@@ -702,6 +702,7 @@ function damage(t, dmg, src, o = {}) {
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
   if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, t.hp), t)); // no overkill
   t.hp -= dmg;
+  if (t.team === 'party' && waveReviveGraceT > 0 && t.hp <= 0) t.hp = 1;
   if (
     t.hp > 0 &&
     t.type === 'zombie_armored' &&
@@ -1496,7 +1497,9 @@ function memberDied(m) {
   // a campaign ends with the created character, whoever else still stands
   const lost = !!story && m.storyId === 'player';
   if (!party.length || lost) {
-    if (mode === 'waves' && state !== 'dead') waveOver(m);
+    if (mode === 'waves' && !lost && state === 'play' && openWavePartyRevive(m)) return;
+    if (state === 'wave_revive') return; // downed timers keep expiring while the offer is up
+    if (mode === 'waves' && state !== 'dead' && state !== 'wave_revive') waveOver(m);
     if (!party.length) for (const d of downed) addTally(d.m, 'deaths'); // nobody is left to lift them
     if (story && state !== 'dead') returnToSaveSoon();
     state = 'dead';

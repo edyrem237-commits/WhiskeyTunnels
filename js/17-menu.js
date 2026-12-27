@@ -1264,6 +1264,26 @@ const versionNotes = [
     'Crossbows now aim like muskets: hold right-click to tighten the shot (left-click still hip-fires when loaded), and crouching steadies aim faster. After a shot you span the bow yourself with R: zig-zag the cursor down to latch the string, then one downward push to seat the bolt; interrupting before the latch snaps the string back, but after it latches you only need to seat the bolt next time. Companions still reload on their own. Touch players get a Span button and can drag on Shoot while reloading.',
     ['Combat', 'Crossbows aim with right-click and reload with a two-step hand motion.'],
   ],
+  [
+    'Wave skip carries zombies forward',
+    "In Zombie Waves, N during a round jumps straight into the next wave without a break between them. Zombies still alive and any not yet spawned are carried forward into that wave with the same health and mix they would have had; they still pay kill points and experience as the wave they came from, but they do not count toward the new wave's size or progress. End-of-wave wood, iron and best-wave credit still use only the wave you skipped. N during the break still starts the next round early, and holding N through a break does not affect the wave that just began. Touch uses the same behavior.",
+    ['Zombie Waves', 'Skipping a wave pushes its leftovers into the next one.'],
+  ],
+  [
+    'The Mage Musketeer strip moved',
+    "The strip with the Mage Musketeer's reload, runes and volley now sits just above the health bar, instead of under the character.",
+    ['Interface', 'The Mage Musketeer strip sits above the health bar.'],
+  ],
+  [
+    'Buy the party back',
+    'In Zombie Waves, when everyone has fallen you can spend points to revive the whole party on the same wave, including members who bled out. The first buy costs 300 points and each one in a run costs twice as much as the last; the price resets on a new run. Say yes only if you have enough points, or end the run as before. Everyone comes back at the same health as a normal revive.',
+    ['Zombie Waves', 'Spend points to revive the whole party on the same wave.'],
+  ],
+  [
+    'Experience bar on the belt',
+    'Your experience now has a bright gold bar on the hotbar, in the gap under the health row (never on the row border or weapon trim), always thinner than the health bar in every theme, with an XP label beside the bar. Party cards use the same gold track.',
+    ['Interface', 'Experience is easier to see on the hotbar.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
