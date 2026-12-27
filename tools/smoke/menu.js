@@ -189,6 +189,53 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     check((await members.count()) === 3, label + ' a companion can be added');
     await page.click('#slots [name=remove]');
     check((await members.count()) === 2, label + ' and taken out again');
+    // × on a tile takes that one out and leaves whoever is being edited open
+    await page.click('#partyAdd');
+    await members.first().click();
+    const last = await page.evaluate(() => partySlots[2].cid);
+    await page.click('#roster .member:nth-child(2) .take-out');
+    check(
+      await page.evaluate(c => partySize === 2 && partyEdit === 0 && partySlots[1].cid === c, last),
+      label + ': × on a tile takes out that companion'
+    );
+    check((await page.locator('#roster .take-out').count()) === 1, label + ': no × on your own tile');
+    if (id === 'waves') {
+      await page.click('#wavesMapOpen');
+      const maps = await page.evaluate(() =>
+        [...document.querySelectorAll('#wavesMapList button')].map(b => b.getAttribute('data-map'))
+      );
+      check(
+        maps.join() ===
+          (await page.evaluate(() =>
+            waveMapsAvailable()
+              .map(o => o.id)
+              .join()
+          )),
+        'the map page lists the maps on the menu ' + maps
+      );
+      const picture = () => page.evaluate(() => mapBig.toDataURL());
+      const field = await picture();
+      await page.click('#wavesMapList [data-map=islands]');
+      check(
+        (await picture()) !== field &&
+          (await page.evaluate(() => wavesMapId)) === 'islands' &&
+          !(await page.locator('#mapSeedRow').isVisible()),
+        'The Islands has its own picture and no seed'
+      );
+      await page.click('#wavesMapList [data-map=""]');
+      check((await picture()) === field, 'the same seed draws the same field');
+      await page.click('#mapRoll');
+      check((await picture()) !== field, 'New random map draws another field');
+      await page.fill('#mapSeed', '481516');
+      await page.keyboard.press('Enter');
+      check(await page.evaluate(() => mapPage.open && waveSeed === 481516), 'a typed seed is taken');
+      await page.screenshot({ path: path.join(shots, '0-map-page.png') });
+      await page.keyboard.press('Escape');
+      check(
+        await page.evaluate(() => !mapPage.open && !partySetup.hidden && mapOpen.textContent.includes('Seed 481516')),
+        'Escape closes only the map page, and the bar shows the seed'
+      );
+    }
     await members.last().click();
     const main = id === 'dungeon' ? 'knight' : 'ranger';
     await page.click('#classList [data-cid="' + main + '"]');
@@ -239,6 +286,14 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
       label + ' starts with the chosen party'
     );
     check(!(await page.locator('#menu').isVisible()), label + ' hides the menu during play');
+    if (id === 'waves')
+      check(
+        await page.evaluate(() => {
+          const land = waveLand(481516);
+          return zombieSeed === 481516 && elev.every((z, i) => z === land.elev[i]);
+        }),
+        'the run is on the field that was shown'
+      );
     if (id === 'devtest') {
       const lv = await page.evaluate(() => {
         window.__game.paused = true;

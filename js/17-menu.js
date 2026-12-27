@@ -1243,6 +1243,11 @@ const versionNotes = [
     'Every map takes less drawing work per frame, which helps most on laptops with built-in graphics. The floor in full light is copied in strips from ready-made pictures, and raised ground, bridges, weapons, legs, hands and faces are stamped from pictures instead of being outlined anew every frame. Zombies also decide faster whether a wall stands between them and you. It looks the same.',
     ['Performance', 'The game runs smoother on laptops with built-in graphics.'],
   ],
+  [
+    'See the map before the waves',
+    "The Zombie Waves setup shows a picture of the map you will play. Click it to choose between the procedural field and The Islands, each with a large picture. The procedural field has a seed: ask for a new random map until you like one, or type a seed to get the same map again. The end screen says which seed you played. In every setup a × on a companion's tile takes them out of the party. In multiplayer, guests now get the same procedural map as the host.",
+    ['Zombie Waves', 'See and choose your map before you start.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1379,6 +1384,10 @@ function menuEscapeKey() {
   }
   if (creditsPage.open) {
     creditsPage.close();
+    return true;
+  }
+  if (mapPage.open) {
+    mapPage.close();
     return true;
   }
   if (versionHistory.open) {
@@ -1903,11 +1912,12 @@ function fillKit(list, kit) {
     list.append(item);
   }
 }
-/** The row of members: click one to edit it, the last tile adds a companion. */
+/** The row of members: click one to edit it, × takes a companion out, the last tile adds one. */
 function buildRoster() {
   rosterEl.replaceChildren();
   for (let i = 0; i < partySize; i++) {
     const slot = partySlots[i],
+      tile = document.createElement('div'),
       b = document.createElement('button'),
       art = document.createElement('canvas'),
       who = document.createElement('span'),
@@ -1923,9 +1933,21 @@ function buildRoster() {
       partyEdit = i;
       buildRoster();
       buildCard();
-      /** @type {HTMLElement} */ (rosterEl.children[i]).focus();
+      focusMember(i);
     };
-    rosterEl.append(b);
+    tile.className = 'member';
+    tile.append(b);
+    if (i) {
+      const out = document.createElement('button');
+      out.type = 'button';
+      out.className = 'take-out';
+      out.textContent = '×';
+      out.title = 'Remove from party';
+      out.setAttribute('aria-label', 'Remove Ally ' + i + ', ' + slotClass(slot).name + ', from the party');
+      out.onclick = () => removeMember(i);
+      tile.append(out);
+    }
+    rosterEl.append(tile);
     drawRosterTile(i);
   }
   if (partySize < PARTY_MAX) {
@@ -1942,6 +1964,9 @@ function buildRoster() {
     rosterEl.append(add);
   }
 }
+function focusMember(i) {
+  /** @type {HTMLElement} */ (rosterEl.querySelector('[data-member="' + i + '"]')).focus();
+}
 function drawRosterTile(i) {
   const b = rosterEl.querySelector('[data-member="' + i + '"]');
   if (!b) return;
@@ -1955,9 +1980,12 @@ function removeMember(i) {
   if (!i || partySize < 2) return;
   const [gone] = partySlots.splice(i, 1);
   partySlots.splice(--partySize, 0, gone);
-  partyEdit = Math.min(i, partySize - 1);
+  // whoever was being edited still is, unless it was them
+  if (partyEdit > i) partyEdit--;
+  partyEdit = Math.min(partyEdit, partySize - 1);
   buildRoster();
   buildCard();
+  focusMember(partyEdit);
 }
 function buildMenu() {
   controlsTable();
@@ -1981,23 +2009,9 @@ function buildMenu() {
       .join(', ') +
     ' goes with you.';
   rosterEl.hidden = document.getElementById('classes').hidden = storyPick;
-  const showWaveMaps = mode === 'waves' && !storyPick,
-    maps = /** @type {HTMLSelectElement} */ (document.getElementById('wavesMapList'));
+  const showWaveMaps = mode === 'waves' && !storyPick;
   document.getElementById('wavesMapPick').hidden = !showWaveMaps;
-  if (showWaveMaps) {
-    maps.replaceChildren(...waveMapsAvailable().map(o => new Option(o.label, o.id)));
-    maps.value = wavesMapId || '';
-    const blurb = () =>
-      (document.getElementById('wavesMapBlurb').textContent = (
-        WAVE_MAP_OPTIONS.find(o => o.id === (wavesMapId || '')) || WAVE_MAP_OPTIONS[0]
-      ).blurb);
-    maps.onchange = () => {
-      applyWavesMapChoice(maps.value);
-      maps.value = wavesMapId || '';
-      blurb();
-    };
-    blurb();
-  }
+  if (showWaveMaps) mapBar();
   partyEdit = Math.min(partyEdit, partySize - 1);
   if (!storyPick) buildRoster();
   buildCard();
@@ -2169,6 +2183,7 @@ function showMenu() {
     document.getElementById('godPanel').hidden = true;
   }
   state = 'menu';
+  freshWaveSeed();
   buildMenu();
   menuScreen('home');
   menu.style.display = 'flex';
