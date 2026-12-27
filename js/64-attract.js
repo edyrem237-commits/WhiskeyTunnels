@@ -1,350 +1,219 @@
-// Live zombie combat backdrop on the main menu (Mindustry-style attract mode).
+// The fight on the main menu: four companions against zombies on The Islands, on the real engine, without sound, fog,
+// HUD or words. Settings > Theme puts it in the window, behind the whole menu, or turns it off. The page around it never
+// notices: what a run would own (state, mode, the map choice) is swapped in for one step and put back after it.
 
-const ATTRACT_MAP_IDS = [
-  'islands',
-  'mountain-ravine',
-  'basalt-tideway',
-  'sunken-root-sanctum',
-  'astrolabe-mesa',
-  'ashen-springs',
-];
-const ATTRACT_CAM_MENU_SHIFT = 0.17; // pan so fighting stays right of the home menu
-const ATTRACT_NEAR_SPAWN_R = [7, 22];
-const ATTRACT_PARTY_SLOTS = [
+const ATTRACT_MAP = 'islands',
+  ATTRACT_STEP = 1 / 30, // seconds between steps: half the usual rate leaves the menu its speed
+  ATTRACT_ZOMBIES = 24,
+  ATTRACT_NEAR = [6, 13], // tiles from the party for the first ones, so the fight is on at once
+  ATTRACT_FAR = [8, 17], // ...and for the ones after them, who also start out of sight
+  ATTRACT_LOST = 22, // tiles from the party at which a zombie is given up
+  ATTRACT_STRAY = 9, // tiles from the leader at which a companion comes back
+  ATTRACT_LEAN = 2.5, // tiles the view may lean from the party towards the zombies
+  ATTRACT_ZOOM = 16 / 22, // the window is small, so it shows the world smaller (a step of RENDER_STEPS: no seams)
+  ATTRACT_FRESH = 240; // seconds until the scene starts over, so nothing piles up while the menu is left open
+const ATTRACT_PARTY = [
   { cid: 'knight', subclass: 'knight', gender: 'Male' },
   { cid: 'ranger', subclass: 'musketeer', gender: 'Female' },
   { cid: 'cleric', subclass: 'cleric', gender: 'Unspecified' },
   { cid: 'engineer', subclass: 'glyph_engineer', gender: 'Female' },
 ];
-const ATTRACT_ZOMBIE_CAP = 42;
-const ATTRACT_ZOMBIE_TARGET = 28;
-const ATTRACT_SCENE_SECONDS = 52;
-const ATTRACT_ORBIT_R = 4.2;
-const ATTRACT_ORBIT_SPEED = 0.045;
 
-let attractActive = false,
-  attractPaused = false,
-  attractMapIx = 0,
-  attractSceneT = 0,
-  attractOrbit = 0,
-  attractSavedWavesMapId = null,
-  attractMute = false,
-  attractCamX = 0,
-  attractCamY = 0;
+let attractOn = false, // there is a scene to go on with
+  attractWait = 0, // seconds since the last step
+  attractAge = 0,
+  attractRnd = null;
+const attractCam = { x: 0, y: 0, turn: 0, shift: 0 };
+const attractPane = /** @type {HTMLCanvasElement} */ (document.getElementById('menuFight')),
+  attractCalm = matchMedia('(prefers-reduced-motion: reduce)'),
+  attractStill = new URLSearchParams(location.search).has('noattract') || !!window['WT_STILL_MENU']; // tests
 
-const attractMaps = () => ATTRACT_MAP_IDS.filter(id => MAPS[id] && MAPS[id].kind === 'waves');
-
-function attractOn() {
-  return attractActive;
+/** Where the fight is to be seen now: 'window', 'behind' or 'off'. */
+function attractPlace() {
+  const q = SET.menuFight;
+  if (attractStill || attractCalm.matches || q === 'off' || !MAPS[ATTRACT_MAP]) return 'off';
+  if (state !== 'menu' || menu.style.display === 'none' || menu.dataset.screen !== 'home') return 'off';
+  return q === 'behind' ? 'behind' : 'window';
 }
-function attractMutesSfx() {
-  return attractMute;
+/** Called by the game loop every frame. */
+function attractFrame(dt) {
+  if (state !== 'menu') attractOn = false; // a run has taken over the world
+  const place = attractPlace();
+  if (place === 'off' || !attractOn) menu.classList.remove('fight-window', 'fight-behind');
+  if (place === 'off' || settingsOpen() || versionHistory.open || creditsPage.open || document.hidden || !recRun.names)
+    return;
+  attractWait += dt;
+  if (attractWait < ATTRACT_STEP - 0.004) return;
+  const step = Math.min(attractWait, 0.05);
+  attractWait = 0;
+  // the window is hidden on narrow screens, and some themes have none
+  const pane = attractPane.parentElement;
+  if (place === 'window' && !pane.offsetWidth) return;
+  attractStep(step, place);
+  menu.classList.toggle('fight-window', place === 'window');
+  menu.classList.toggle('fight-behind', place === 'behind');
 }
-function attractHomeScreen() {
-  return (
-    typeof menu !== 'undefined' && menu.style.display !== 'none' && menu.dataset.screen === 'home' && !settingsOpen()
+/** One step of the fight and its picture. */
+function attractStep(dt, place) {
+  const keep = { state, mode, wavesMapId, rnd, VW, VH, renderScale, worldOnly };
+  state = 'play';
+  mode = 'waves';
+  wavesMapId = ATTRACT_MAP;
+  attractBusy = true;
+  try {
+    if (!attractOn || attractAge > ATTRACT_FRESH) attractBoot();
+    rnd = attractRnd;
+    attractAge += dt;
+    const box = place === 'window' ? attractPane.parentElement.getBoundingClientRect() : null;
+    if (box) {
+      const w = Math.max(1, Math.round(box.width / pageShrink)),
+        h = Math.max(1, Math.round(box.height / pageShrink));
+      if (attractPane.width !== w || attractPane.height !== h) Object.assign(attractPane, { width: w, height: h });
+      // drawn in a corner of the game's canvas, which the menu covers, and copied from there
+      renderScale = Math.min(ATTRACT_ZOOM, 1);
+      VW = Math.ceil(w / renderScale);
+      VH = Math.ceil(h / renderScale);
+    }
+    attractCam.shift = !box && VW > 880 ? VW * 0.17 : 0; // the open menu has its panel on the left
+    update(dt);
+    attractTend();
+    attractLook(dt);
+    attractDraw();
+    if (box) attractPane.getContext('2d').drawImage(cv, 0, 0, attractPane.width, attractPane.height, 0, 0, attractPane.width, attractPane.height); // prettier-ignore
+  } finally {
+    attractBusy = false;
+    ({ state, mode, wavesMapId, rnd, VW, VH, renderScale, worldOnly } = keep);
+  }
+}
+function attractBoot() {
+  attractRnd = rnd = seededDice((recDrawDice() * 2 ** 32) | 0);
+  story = null;
+  dialogue = null;
+  delve = null;
+  command = null;
+  downed = [];
+  buildOn = false;
+  time = depth = elem = coins = simFrame = lodSeed = 0;
+  res = { wood: 0, iron: 0, seeds: 0 };
+  resetTally();
+  party = ATTRACT_PARTY.map((s, i) =>
+    makeMember({ ...s, hair: defaultHair(s.gender, i), hairColor: defaultHairColor(i) }, true)
   );
-}
-function attractShouldSimulate() {
-  if (!attractActive || attractPaused || loopPaused) return false;
-  if (typeof document !== 'undefined' && document.hidden) return false;
-  if (!attractHomeScreen()) return false;
-  if (versionHistory && versionHistory.open) return false;
-  return true;
-}
-function attractDtScale() {
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
-  if (!attractShouldSimulate()) return 0;
-  return 1;
-}
-
-function attractSetMenuClass(on) {
-  if (typeof menu === 'undefined') return;
-  menu.classList.toggle('attract-live', on && attractHomeScreen());
-}
-
-function attractZombieKind() {
-  const r = rnd();
-  return r < 0.08 ? 'zombie_bomber' : r < 0.28 ? 'zombie_runner' : 'zombie';
-}
-/** Spawns around the party so combat is on screen immediately (edge spawns are too far on big maps). */
-function attractSpawnBatch(n) {
-  if (!party || !party.length) return 0;
-  let made = 0;
-  let cx = 0,
-    cy = 0;
+  party.forEach((m, i) => equipWaveWeapon(m, ATTRACT_PARTY[i]));
+  ctrl = party[0];
+  resetWaveKit();
+  enterFloor();
   for (const m of party) {
-    cx += m.x;
-    cy += m.y;
-  }
-  cx /= party.length;
-  cy /= party.length;
-  const mult = waveHp(Math.max(1, wave));
-  for (let i = 0; i < n && ents.length < ATTRACT_ZOMBIE_CAP; i++) {
-    const kind = attractZombieKind();
-    let placed = false;
-    for (let t = 0; t < 24 && !placed; t++) {
-      const ang = rnd() * Math.PI * 2,
-        dist = ATTRACT_NEAR_SPAWN_R[0] + rnd() * (ATTRACT_NEAR_SPAWN_R[1] - ATTRACT_NEAR_SPAWN_R[0]),
-        x = Math.floor(cx + Math.cos(ang) * dist),
-        y = Math.floor(cy + Math.sin(ang) * dist);
-      if (x < 1 || y < 1 || x >= MW - 1 || y >= MH - 1 || solid(x, y) || fortCells[y * MW + x]) continue;
-      spawnInTile(kind, x, y, mult);
-      const e = ents[ents.length - 1];
-      e.aggro = true;
-      e.z = elevAt(x, y);
-      placed = true;
-      made++;
-    }
-    if (!placed && spawnZombieEdge()) {
-      const e = ents[ents.length - 1];
-      e.type = kind;
-      e.b = Object.assign({}, EN[kind]);
-      e.maxhp = e.hp = mult;
-      made++;
-    }
-  }
-  return made;
-}
-
-function attractCombatCenter() {
-  let sx = 0,
-    sy = 0,
-    n = 0;
-  for (const m of party) {
-    if (m.hp <= 0) continue;
-    sx += m.x;
-    sy += m.y;
-    n++;
-  }
-  for (const e of ents) {
-    if (!e.zombie || e.hp <= 0) continue;
-    let near = false;
-    for (const m of party) {
-      if (m.hp > 0 && Math.hypot(m.x - e.x, m.y - e.y) < 32) {
-        near = true;
-        break;
-      }
-    }
-    if (!near) continue;
-    sx += e.x;
-    sy += e.y;
-    n++;
-  }
-  if (!n) return null;
-  return { x: sx / n, y: sy / n };
-}
-
-function attractPlaceParty(map) {
-  let sx = MW >> 1,
-    sy = MH >> 1;
-  if (map.spawn) {
-    sx = map.spawn[0];
-    sy = map.spawn[1];
-  } else if (map.supplyAt) {
-    sx = map.supplyAt[0];
-    sy = map.supplyAt[1];
-  }
-  placeParty(sx, sy);
-  for (const m of party) {
-    m.level = 10;
+    setMemberLevel(m, 10);
     m.hp = m.maxhp;
     m.sta = maxSta(m);
     m.ai = true;
-    m.order = null;
-    setMemberLevel(m, 10);
   }
-  ctrl = party[0];
-  ctrl.ai = true;
-}
-
-function attractBootWorld() {
-  const maps = attractMaps();
-  if (!maps.length) return false;
-  const id = maps[attractMapIx % maps.length];
-  attractMapIx++;
-  rnd = seededDice(((attractMapIx * 2654435761) ^ 0x9e3779b9) & 0xffffffff);
-  mode = 'waves';
-  wavesMapId = id;
-  ents = [];
-  projs = [];
-  fx = [];
-  zones = [];
-  props = [];
-  pickups = [];
-  texts = [];
-  forts = [];
-  fortCells = [];
-  party = ATTRACT_PARTY_SLOTS.map((s, i) =>
-    makeMember(
-      {
-        cid: s.cid,
-        subclass: s.subclass,
-        gender: s.gender,
-        hair: defaultHair(s.gender, i),
-        hairColor: defaultHairColor(i),
-      },
-      true
-    )
-  );
-  ctrl = party[0];
-  elem = 0;
-  depth = 0;
-  time = 0;
-  res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
-  resetWaveKit();
-  buildAuthoredWaves(MAPS[id]);
-  attractPlaceParty(MAPS[id]);
-  bannerT = 0;
   wave = 4;
-  wphase = 'fight';
-  wT = 0;
-  toSpawn = ATTRACT_ZOMBIE_TARGET;
-  waveTotal = ATTRACT_ZOMBIE_TARGET;
-  spawnAcc = 12;
-  attractSpawnBatch(ATTRACT_ZOMBIE_TARGET);
-  time = 14 * 60; // afternoon light for a readable backdrop
-  attractSceneT = 0;
-  attractOrbit = rnd() * 6.28;
-  const cx = party.reduce((s, m) => s + m.x, 0) / party.length,
-    cy = party.reduce((s, m) => s + m.y, 0) / party.length;
-  attractCamX = cx;
-  attractCamY = cy;
-  computeVis();
-  if (typeof resetFlow === 'function') resetFlow();
-  return true;
-}
-
-function startAttract() {
-  const q = new URLSearchParams(location.search);
-  if (q.get('stage') || q.has('noattract')) return;
-  attractSavedWavesMapId = wavesMapId;
-  attractMute = true;
-  attractActive = true;
-  attractPaused = false;
-  state = 'attract';
-  if (!attractBootWorld()) {
-    attractActive = false;
-    attractMute = false;
-    state = 'menu';
-    return;
-  }
-  attractSetMenuClass(true);
-}
-
-function stopAttract() {
-  if (!attractActive) return;
-  attractActive = false;
-  attractMute = false;
-  attractPaused = false;
-  wavesMapId = attractSavedWavesMapId;
-  attractSetMenuClass(false);
-  party = null;
-  ctrl = null;
-  ents = [];
-  projs = [];
-  fx = [];
-  forts = [];
-  fortCells = [];
-  props = [];
-  pickups = [];
-  texts = [];
+  attractAge = 0;
+  attractOn = true;
   bannerT = 0;
-  resetFlow();
-  state = 'menu';
+  Object.assign(attractCam, { x: ctrl.x, y: ctrl.y, turn: recDrawDice() * 6.28 });
+  weather.type = 'sunny';
+  snapWeatherFx();
+  computeVis();
+  attractSend(ATTRACT_ZOMBIES, true);
 }
-
-function attractMemberDied(m) {
-  if (!attractActive) return false;
-  m.hp = m.maxhp;
-  m.sta = maxSta(m);
-  m.infection = 0;
-  say(m, '', '#fff', 0.01);
-  return true;
+/** Where the fight is: the first of the party, whom the others follow. */
+const attractMiddle = () => ({ x: ctrl.x, y: ctrl.y });
+const attractSeen = (x, y) => {
+  const s = toScreen(x, y);
+  return s.x > -60 && s.x < VW + 60 && s.y > -40 && s.y < VH + 100;
+};
+/** A dry tile between `near` and `far` tiles from the party, out of sight if `hidden`. Null when the dice miss. */
+function attractSpot(range, hidden) {
+  const [near, far] = range,
+    at = attractMiddle(),
+    a = rnd() * Math.PI * 2,
+    r = near + rnd() * (far - near),
+    x = Math.floor(at.x + Math.cos(a) * r),
+    y = Math.floor(at.y + Math.sin(a) * r);
+  if (x < 1 || y < 1 || x >= MW - 1 || y >= MH - 1 || solid(x, y) || tileAt(x, y) === 11) return null;
+  return hidden && attractSeen(x, y) ? null : { x, y };
 }
-
-function attractReviveParty() {
-  for (const m of party) {
-    m.hp = m.maxhp;
-    m.sta = maxSta(m);
-    m.infection = 0;
-    m.stunT = 0;
+/** New zombies around the party. */
+function attractSend(n, first) {
+  const hp = waveHp(wave);
+  for (let tries = n * 12; n > 0 && tries > 0; tries--) {
+    const at = attractSpot(first ? ATTRACT_NEAR : ATTRACT_FAR, !first);
+    if (!at) continue;
+    const k = rnd();
+    spawnInTile(k < 0.08 ? 'zombie_bomber' : k < 0.28 ? 'zombie_runner' : 'zombie', at.x, at.y, hp);
+    Object.assign(ents[ents.length - 1], { aggro: true, z: elevAt(at.x, at.y) });
+    n--;
   }
-  downed.length = 0;
 }
-
-function attractSyncCamera(dt) {
-  if (!party || !party.length) return;
-  let cx = 0,
-    cy = 0,
-    n = 0;
+/** Keep the fight going: nobody falls for good, the light stays, and lost zombies make room for new ones. */
+function attractTend() {
+  while (downed.length) getUp(downed[0], 1);
+  for (const m of party) if (m.hp < m.maxhp * 0.35) m.hp = m.maxhp;
+  dayTime = 60;
+  weather.timer = 60;
+  const at = attractMiddle();
+  // who chased a zombie too far walks back in from the edge of the view
   for (const m of party) {
-    if (m.hp <= 0) continue;
-    cx += m.x;
-    cy += m.y;
+    if (Math.hypot(m.x - at.x, m.y - at.y) < ATTRACT_STRAY || attractSeen(m.x, m.y)) continue;
+    const to = attractSpot([5, 14], true);
+    if (to) Object.assign(m, { x: to.x + 0.5, y: to.y + 0.5, z: elevAt(to.x, to.y), vx: 0, vy: 0 });
+  }
+  ents = ents.filter(e => e.hp <= 0 || Math.hypot(e.x - at.x, e.y - at.y) < ATTRACT_LOST);
+  const live = ents.reduce((n, e) => n + (e.hp > 0 ? 1 : 0), 0);
+  if (live < ATTRACT_ZOMBIES - 3) attractSend(ATTRACT_ZOMBIES - live, false);
+}
+/** The view drifts around the party and leans towards the zombies close by. */
+function attractLook(dt) {
+  const at = attractMiddle(),
+    lean = { x: 0, y: 0 };
+  let n = 0;
+  for (const e of ents) {
+    if (e.hp <= 0 || Math.hypot(e.x - at.x, e.y - at.y) > 12) continue;
+    lean.x += e.x - at.x;
+    lean.y += e.y - at.y;
     n++;
   }
-  if (!n) {
-    attractReviveParty();
-    return;
+  const len = n ? Math.hypot(lean.x, lean.y) / n : 0,
+    f = len ? Math.min(ATTRACT_LEAN, len * 0.6) / len / n : 0,
+    k = 1 - Math.exp(-2 * dt);
+  attractCam.turn += dt * 0.05;
+  attractCam.x += (at.x + lean.x * f + Math.cos(attractCam.turn) * 0.8 - attractCam.x) * k;
+  attractCam.y += (at.y + lean.y * f + Math.sin(attractCam.turn) * 0.8 - attractCam.y) * k;
+}
+/** For syncCamera(). */
+function attractCamera() {
+  camX = attractCam.x;
+  camY = attractCam.y;
+  camSX = (camX - camY) * HW - attractCam.shift;
+  camSY = (camX + camY) * HH - Z_PX * 0.5;
+}
+const attractLit = { vis: new Uint8Array(0), seen: new Uint8Array(0), visFade: new Float32Array(0) };
+/** Only the world: no fog, no HUD, no words, and nobody marked as the one you control. */
+function attractDraw() {
+  const you = ctrl,
+    said = texts,
+    fog = { vis, seen, visFade },
+    n = map.length;
+  if (attractLit.vis.length !== n)
+    Object.assign(attractLit, { vis: new Uint8Array(n), seen: new Uint8Array(n), visFade: new Float32Array(n) });
+  vis = attractLit.vis.fill(1);
+  seen = attractLit.seen.fill(1);
+  visFade = attractLit.visFade.fill(1);
+  ctrl = { ...ctrl };
+  texts = [];
+  worldOnly = true;
+  worldCtx.fillText = worldCtx.strokeText = () => {};
+  if (uiCtx) uiCtx.clearRect(0, 0, uiCtx.canvas.width, uiCtx.canvas.height);
+  try {
+    recDraw();
+  } finally {
+    delete worldCtx.fillText;
+    delete worldCtx.strokeText;
+    ({ vis, seen, visFade } = fog);
+    ctrl = you;
+    texts = said;
   }
-  cx /= n;
-  cy /= n;
-  attractOrbit += dt * ATTRACT_ORBIT_SPEED;
-  const blob = attractCombatCenter();
-  const focusX = (blob ? blob.x : cx) + Math.cos(attractOrbit) * ATTRACT_ORBIT_R * 0.22;
-  const focusY = (blob ? blob.y : cy) + Math.sin(attractOrbit) * ATTRACT_ORBIT_R * 0.18;
-  const k = 1 - Math.exp(-2.8 * dt);
-  attractCamX += (focusX - attractCamX) * k;
-  attractCamY += (focusY - attractCamY) * k;
-  camX = attractCamX;
-  camY = attractCamY;
-  camSX = (camX - camY) * HW - VW * ATTRACT_CAM_MENU_SHIFT;
-  camSY = (camX + camY) * HH - (elevAt(Math.floor(camX), Math.floor(camY)) || 0) * Z_PX - VH * 0.02;
-}
-
-function attractAfterUpdate(dt) {
-  if (!attractActive) return;
-  bannerT = 0;
-  wphase = 'fight';
-  if (wT > 0) wT = 0;
-  const live = ents.filter(e => e.zombie && e.hp > 0).length;
-  if (live < ATTRACT_ZOMBIE_TARGET - 4) attractSpawnBatch(ATTRACT_ZOMBIE_TARGET - live);
-  if (toSpawn <= 0 && live < 8) toSpawn = 12;
-  if (!party.some(m => m.hp > 0)) attractReviveParty();
-  attractSceneT += dt;
-  if (attractSceneT >= ATTRACT_SCENE_SECONDS) {
-    attractBootWorld();
-    attractSetMenuClass(true);
-  }
-}
-
-function tickAttractMenu() {
-  if (!attractActive) return;
-  const sim = attractShouldSimulate();
-  if (attractPaused !== !sim) {
-    attractPaused = !sim;
-    attractSetMenuClass(attractHomeScreen());
-  }
-}
-
-function drawAttractVignette() {
-  if (!attractActive || !attractHomeScreen()) return;
-  beginUi();
-  const edge = ctx.createLinearGradient(0, 0, VW * 0.48, 0);
-  edge.addColorStop(0, 'rgba(8, 7, 10, 0.55)');
-  edge.addColorStop(0.5, 'rgba(8, 7, 10, 0.1)');
-  edge.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = edge;
-  ctx.fillRect(0, 0, VW, VH);
-  const g = ctx.createRadialGradient(VW * 0.62, VH * 0.48, VH * 0.15, VW * 0.62, VH * 0.48, Math.max(VW, VH) * 0.82);
-  g.addColorStop(0, 'rgba(255, 248, 230, 0.06)');
-  g.addColorStop(0.55, 'rgba(0, 0, 0, 0)');
-  g.addColorStop(1, 'rgba(0, 0, 0, 0.14)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, VW, VH);
-}
-
-function attractHudHidden() {
-  return attractActive && typeof attractHomeScreen === 'function' && attractHomeScreen();
 }

@@ -61,6 +61,7 @@ function drawUiTag(
   text,
   { font = uiText(12, true), color = UI.paper, accent = '', edge = UI.edge, h = 20 } = {}
 ) {
+  if (attractBusy) return { x: cx, y: cy, w: 0, h: 0 };
   ctx.font = font;
   const w = Math.ceil(ctx.measureText(text).width) + 16 + (accent ? 4 : 0),
     x = Math.round(cx - w / 2),

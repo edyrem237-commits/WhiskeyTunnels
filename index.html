@@ -80,6 +80,12 @@
       #menu:not([data-screen='party']) .menu-shell:before {
         background-image: var(--art-window, url('ui/window.webp?v=__BUILD__'));
       }
+      .menu-shell .menu-live canvas {
+        mask-image: var(--art-window);
+      }
+      .menu-shell .menu-live:after {
+        background-image: var(--art-frame);
+      }
       .arch:before,
       .menu-nav:before,
       .story .slot > :is(.portrait, .slot-fields, .looks):before {
@@ -91,6 +97,7 @@
       [data-theme='classic'] {
         --art-back: url('ui/wood.webp?v=__BUILD__');
         --art-window: url('ui/window.webp?v=__BUILD__');
+        --art-frame: url('ui/window-frame.webp?v=__BUILD__');
         --art-arch: url('ui/arch.webp?v=__BUILD__');
       }
       [data-theme='plain'] {
@@ -101,21 +108,25 @@
       [data-theme='gothic'] {
         --art-back: url('ui/themes/gothic-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/gothic-window.webp?v=__BUILD__');
+        --art-frame: url('ui/themes/gothic-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/gothic-arch.webp?v=__BUILD__');
       }
       [data-theme='brass'] {
         --art-back: url('ui/themes/brass-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/brass-window.webp?v=__BUILD__');
+        --art-frame: url('ui/themes/brass-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/brass-arch.webp?v=__BUILD__');
       }
       [data-theme='runes'] {
         --art-back: url('ui/themes/runes-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/runes-window.webp?v=__BUILD__');
+        --art-frame: url('ui/themes/runes-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/runes-arch.webp?v=__BUILD__');
       }
       [data-theme='embers'] {
         --art-back: url('ui/themes/embers-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/embers-window.webp?v=__BUILD__');
+        --art-frame: url('ui/themes/embers-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/embers-arch.webp?v=__BUILD__');
       }
     </style>
@@ -165,6 +176,7 @@
     </details>
     <div id="menu">
       <div class="menu-shell">
+        <div class="menu-live" aria-hidden="true"><canvas id="menuFight"></canvas></div>
         <header class="menu-title">
           <h1>Whiskey<br /><em>Tunnels</em></h1>
         </header>
@@ -374,13 +386,25 @@
         </div>
         <p id="sEmpty" role="status" hidden>No matching settings. Try another term or clear your search.</p>
         <section
-          data-search="theme look style colors colours gothic brass steampunk runes norse embers burnt barebones plain simple interface"
+          data-search="theme look style colors colours gothic brass steampunk runes norse embers burnt barebones plain simple interface main menu fight background window"
         >
           <h2>Theme</h2>
           <p>How the menus, panels and bars look. It changes right away, also in the middle of a run.</p>
           <table>
             <tr>
               <td><div id="sTheme" class="themes" role="radiogroup" aria-label="Theme"></div></td>
+            </tr>
+          </table>
+          <table>
+            <tr>
+              <td><label for="sMenuFight">Fight on the main menu</label></td>
+              <td>
+                <select id="sMenuFight">
+                  <option value="window">In the window</option>
+                  <option value="behind">Behind the whole menu</option>
+                  <option value="off">Off (still picture)</option>
+                </select>
+              </td>
             </tr>
           </table>
         </section>

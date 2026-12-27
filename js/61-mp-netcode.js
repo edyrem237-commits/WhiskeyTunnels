@@ -350,7 +350,6 @@ function onTransportMessage(peerId, msg) {
     for (let i = 0; i < partySize; i++) Object.assign(partySlots[i], msg.slots[i]);
     MP.running = true;
   } else if (msg.t === 'start' && MP.role === 'guest') {
-    if (typeof stopAttract === 'function') stopAttract();
     menu.style.display = 'none';
     startMpGuestRun(msg);
   } else if (msg.t === 'lobby') {
@@ -529,7 +528,6 @@ function mpDisconnectCleanup(hostLeft) {
 function startMpHostGame() {
   if (MP.role !== 'host' || !MP.transport) return;
   mode = MP.mode;
-  if (typeof stopAttract === 'function') stopAttract();
   menu.style.display = 'none';
   startRun();
   for (const [, slot] of MP.slotOfPeer) {

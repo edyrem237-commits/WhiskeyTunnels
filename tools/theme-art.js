@@ -1,5 +1,6 @@
 // Draws the pictures of the interface themes into ui/themes/: for each the arch over a panel (490 x 197), the wall
 // behind the menus (1440 x 900) and the window on the main menu (608 x 843), the sizes of ui/arch.webp and its kin.
+// The -frame picture is that window with empty glass, for the live fight behind it (js/64-attract.js).
 //   node tools/theme-art.js [theme]
 // Colours come from css/themes.css. The views in the windows are the game itself, or its airship.
 const fs = require('fs');
@@ -496,7 +497,7 @@ async function draw({ theme, view, up }) {
   }
 
   // ---------- the window on the main menu ----------
-  async function windowArt() {
+  async function windowArt(glass = true) {
     const g = sheet(608, 843),
       top = theme === 'gothic' || theme === 'brass' ? 16 : 8,
       line = foot => {
@@ -509,7 +510,9 @@ async function draw({ theme, view, up }) {
       };
     g.save();
     g.clip(line(843));
-    if (view) {
+    if (!glass) {
+      // left open
+    } else if (view) {
       const i = await load(view),
         k = Math.max(608 / i.width, 843 / i.height);
       g.drawImage(i, (608 - i.width * k) / 2, i.height * k * (up || 0), i.width * k, i.height * k);
@@ -634,7 +637,35 @@ async function draw({ theme, view, up }) {
     return g.canvas;
   }
   const url = c => c.toDataURL('image/webp', 0.86);
-  return { arch: url(arch()), back: url(back()), window: url(await windowArt()) };
+  return { arch: url(arch()), back: url(back()), window: url(await windowArt()), frame: url(await windowArt(false)) };
+}
+
+/** Runs in the page: the usual window (ui/window.webp, not drawn here) with its glass cut out. */
+async function openWindow() {
+  const i = new Image();
+  i.src = 'ui/window.webp';
+  await i.decode();
+  const c = document.createElement('canvas');
+  c.width = 608;
+  c.height = 843;
+  const g = c.getContext('2d'),
+    glass = new Path2D('M33 843V290Q36 250 60 211Q95 160 140 124Q210 74 304 36Q398 74 468 124Q513 160 548 211Q572 250 575 290V843Z'), // prettier-ignore
+    bars = new Path2D(
+      'M45 258V843M133 350V843M485 350V843M572 258V843' +
+        'M133 350V285Q136 246 180 220Q240 190 304 174Q368 190 440 220Q482 246 485 285V350' +
+        'M84 174Q128 220 133 285M526 174Q490 220 485 285'
+    );
+  g.lineWidth = 10;
+  g.stroke(bars);
+  g.beginPath();
+  g.arc(304, 118, 59, 0, 7);
+  g.fill();
+  const all = new Path2D('M0 0H608V843H0Z');
+  all.addPath(glass);
+  g.fill(all, 'evenodd');
+  g.globalCompositeOperation = 'source-in';
+  g.drawImage(i, 0, 0, 608, 843);
+  return c.toDataURL('image/webp', 0.9);
 }
 
 (async () => {
@@ -655,6 +686,10 @@ async function draw({ theme, view, up }) {
     const art = await lab.page.evaluate(draw, { theme, view, up: v && v.up });
     for (const [k, url] of Object.entries(art))
       fs.writeFileSync(path.join(out, theme + '-' + k + '.webp'), Buffer.from(url.split(',')[1], 'base64'));
+  }
+  if (!process.argv[2]) {
+    const url = await lab.page.evaluate(openWindow);
+    fs.writeFileSync(path.join(out, '..', 'window-frame.webp'), Buffer.from(url.split(',')[1], 'base64'));
   }
   await lab.close();
   if (lab.errors.length) {

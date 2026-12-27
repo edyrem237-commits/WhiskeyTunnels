@@ -314,6 +314,7 @@ let SET = {
   touch: 'auto', // on-screen touch controls: 'auto' (phones and tablets), 'on' or 'off' (js/60-touch.js)
   touchSize: 1, // how large the touch buttons are
   theme: 'classic', // the look of the menus and bars (js/09-themes.js)
+  menuFight: 'window', // the fight on the main menu: 'window', 'behind' (the whole background) or 'off'
   touchSwap: false, // move stick on the right, attack on the left
   editor: false, // edit mode (js/35-editmode.js): off until the player turns it on
   vol: { master: 1, sfx: 1, ui: 1, ambience: 1, music: 1 }, // the player's volume sliders (js/16-audio.js)

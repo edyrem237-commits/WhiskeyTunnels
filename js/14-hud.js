@@ -329,8 +329,6 @@ function bannerBox() {
 }
 function hud() {
   if (!party) return;
-  if (typeof attractOn === 'function' && attractOn() && typeof attractHomeScreen === 'function' && attractHomeScreen())
-    return;
   if (typeof drawMpConnHud === 'function') drawMpConnHud();
   drawAggressionMeter();
   if (!invOpen) drawRoster(); // the satchel panel takes the left side

@@ -478,27 +478,30 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       JSON.stringify({ ...glyphRes, ...aoeFatigueRes })
   );
 
-  // E. Building: line of walls, gate on the center tile, hold F to build (engine line API for exact tiles)
+  // E. Building with the mouse: drag a wall, put a gate on it, hold F to build
   await zPage.evaluate(() => {
     const g = window.__game;
     g.setCtrl(0);
     Object.assign(g.ctrl, { x: 72.5, y: 72.5 });
     Object.assign(g.res, { wood: 80, iron: 80 });
-    const rowY = 74,
-      point = (tx, ty) => Object.assign(mouse, { wx: tx + 0.5, wy: ty + 0.5 });
-    g.setBuild({ on: true, kind: 0, mat: 'wood' });
-    point(70, rowY);
-    startLine(false);
-    point(74, rowY);
-    endLine();
-    g.setBuild({ kind: 1 });
-    point(72, rowY);
-    startLine(false);
-    point(72, rowY);
-    endLine();
     g.update(0.016);
     g.render();
   });
+  const spot = (dx, dy) =>
+    zPage.evaluate(([x, y]) => toScreenZ(72.5 + x, 72.5 + y, surfaceZAt(72.5 + x, 72.5 + y)), [dx, dy]);
+  const drag = async (from, to) => {
+    const a = await spot(...from),
+      b = await spot(...to);
+    await zPage.mouse.move(a.x, a.y);
+    await zPage.mouse.down();
+    await zPage.mouse.move(b.x, b.y);
+    await zPage.evaluate(() => window.__game.update(0.016));
+    await zPage.mouse.up();
+  };
+  await zPage.evaluate(() => window.__game.setBuild({ on: true, kind: 0, mat: 'wood' }));
+  await drag([-2, 2], [2, 2]);
+  await zPage.evaluate(() => window.__game.setBuild({ kind: 1 }));
+  await drag([0, 2], [0, 2]);
   const buildRes = await zPage.evaluate(() => {
     const g = window.__game,
       drawn = forts.map(f => f.kind).join(' '),

@@ -195,9 +195,10 @@ function joltCamera(power = 1) {
   joltAt = performance.now();
   joltPower = power;
 }
+let attractBusy = false; // the main menu's fight is taking a step (js/64-attract.js)
 /** Centre the view on the member you control, plus the aiming push. */
 function syncCamera() {
-  if (typeof attractOn === 'function' && attractOn()) return;
+  if (attractBusy) return attractCamera();
   const x = dialogue ? 0 : aimPan.x,
     y = dialogue ? 0 : aimPan.y;
   const free = command || (devView && devView.cam);

@@ -199,6 +199,11 @@
   }
 }
 
+/* no window, so no fight in one (js/64-attract.js) */
+:root[data-theme='plain'] .menu-live {
+  display: none;
+}
+
 /* the choice in Settings */
 .themes {
   display: grid;

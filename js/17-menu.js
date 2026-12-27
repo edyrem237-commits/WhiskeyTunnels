@@ -1184,9 +1184,9 @@ const versionNotes = [
     ['Interface', 'A plain look for the menus and bars.'],
   ],
   [
-    'Live zombie combat on the title screen',
-    'The main menu plays a muted, real-time Zombie Waves skirmish behind the title: four AI companions fight shamblers, runners and bombers on the handcrafted wave maps, with a cinematic camera, a dark vignette for legibility, and no HUD. Your waves-map choice in localStorage is untouched; starting any mode tears attract down and boots a clean run. Reduced motion and background tabs slow or pause the sim.',
-    ['Menus', 'The home screen shows live combat behind the menus.'],
+    'A live fight on the main menu',
+    'Four companions fight zombies on The Islands in the window of the main menu, in every theme that has one. Settings > Theme can also put the fight behind the whole menu, or go back to the still picture. It makes no sound and stops as soon as you leave the main menu. With reduced motion turned on in your system, the picture stays still.',
+    ['Menus', 'The main menu shows live combat. Settings has the choices.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
@@ -1320,7 +1320,6 @@ let storyPick = false; // the Campaign mode is selected (it runs as mode 'dungeo
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
   menu.dataset.screen = screen;
-  if (typeof tickAttractMenu === 'function') tickAttractMenu();
   menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
   menu.scrollTop = 0;
   playButton.hidden = versionButton.hidden = creditsButton.hidden = screen !== 'home';
@@ -1546,6 +1545,7 @@ function buildSettings() {
   inputEl('sCaptions').checked = !!SET.captions;
   inputEl('sAiDetect').checked = !!SET.aiDetect;
   inputEl('sScale').value = SET.renderScale;
+  inputEl('sMenuFight').value = SET.menuFight;
   inputEl('sSoftLight').checked = softLight();
   inputEl('sTouch').value = SET.touch;
   inputEl('sTouchSize').value = String(SET.touchSize);
@@ -1673,6 +1673,10 @@ inputEl('sScale').onchange = e => {
   applyRenderScale();
 };
 applyRenderScale();
+inputEl('sMenuFight').onchange = e => {
+  SET.menuFight = inputVal(e);
+  saveSettings();
+};
 inputEl('sSoftLight').onchange = () => {
   setSoftLight(inputEl('sSoftLight').checked);
   saveSettings();
@@ -1699,6 +1703,7 @@ document.getElementById('sReset').onclick = () => {
   SET.captions = false;
   SET.aiDetect = false;
   SET.renderScale = 'auto';
+  SET.menuFight = 'window';
   applyTheme('classic');
   setSoftLight(true);
   Object.assign(SET, { touch: 'auto', touchSize: 1, touchSwap: false });
@@ -1986,7 +1991,6 @@ function showMenu() {
   buildMenu();
   menuScreen('home');
   menu.style.display = 'flex';
-  if (typeof startAttract === 'function') startAttract();
   playButton.focus();
 }
 function goLabel() {
@@ -2023,10 +2027,8 @@ importInput.onchange = async () => {
   saveNote('The file has ' + hexCount(s) + '. It replaces the save in this browser.');
 };
 resumeButton.onclick = () => {
-  if (loadCampaign()) {
-    if (typeof stopAttract === 'function') stopAttract();
-    menu.style.display = 'none';
-  } else buildMenu();
+  if (loadCampaign()) menu.style.display = 'none';
+  else buildMenu();
 };
 goButton.addEventListener('click', () => {
   if (storyPick && campaignSave() && goButton.dataset.sure !== '1') {
@@ -2034,7 +2036,6 @@ goButton.addEventListener('click', () => {
     goButton.textContent = 'Replace your save?';
     return;
   }
-  if (typeof stopAttract === 'function') stopAttract();
   menu.style.display = 'none';
   if (storyPick) startStory();
   else startRun();
@@ -2070,21 +2071,12 @@ function frame(now) {
     recFrame(dt);
     const t0 = performance.now();
     if (devGod) devTick();
-    if (typeof attractOn === 'function' && attractOn()) {
-      if (typeof tickAttractMenu === 'function') tickAttractMenu();
-      const scale = typeof attractDtScale === 'function' ? attractDtScale() : 0;
-      if (scale > 0) {
-        const sdt = dt * scale;
-        if (typeof attractSyncCamera === 'function') attractSyncCamera(sdt);
-        if (devSpeed === 1) update(sdt);
-        else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((sdt * devSpeed) / n);
-        if (typeof attractAfterUpdate === 'function') attractAfterUpdate(sdt);
-      } else if (typeof attractSyncCamera === 'function') attractSyncCamera(0);
-    } else if (devSpeed === 1) update(dt);
+    if (devSpeed === 1) update(dt);
     else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
+    if (typeof attractFrame === 'function') attractFrame(dt);
     const t1 = performance.now();
     // Settings and the keyboard map cover the game, so there is nothing to draw behind them
-    if (!settingsOpen()) recDraw();
+    if (!settingsOpen() && state !== 'menu') recDraw();
     if (perf.sync) perfFlush();
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {
@@ -2130,9 +2122,6 @@ window.__game = {
   },
   get state() {
     return state;
-  },
-  get attract() {
-    return typeof attractOn === 'function' && attractOn();
   },
   update,
   render,
