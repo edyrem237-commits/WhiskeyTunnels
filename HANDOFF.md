@@ -21,6 +21,42 @@ The rulebook. Read this page before changing anything, then only the topic files
 
 ## Agent rules
 
+### Record every game update (mandatory)
+
+Agents often ship code but skip the player-facing update records. **Any PR that changes what players experience on the web game must update both records below before you push.** This is not optional, not “if you remember,” and not the designer’s job to backfill. Do not edit `release.json`, do not commit `public.json`, and do not publish the public edition—that stays the designer’s decision when they move `release.json`.
+
+#### (a) Version history
+
+Append **one new entry at the end** of the `versionNotes` array in `js/17-menu.js` (oldest first; never insert in the middle or renumber). The menu label **Beta _N_** is `versionNotes.length`; deploy does not bump it for you.
+
+Each entry is a triple:
+
+```js
+['Short title', 'Specific note with real detail.', ['General heading', 'One spoiler-free line with no names, places, story beats, or numbers.']],
+```
+
+The version history dialog shows only the **general** line until the player types the designer’s phrase (`#versionPhrase`); the **specific** note can name features and story. Details and examples: main menu paragraph in `docs/handoff/interface.md`.
+
+**Verify:** `npm test -- menu` — it checks that every entry has a general pair, that the menu’s newest line matches the last entry, and that the phrase toggles specific vs spoiler-free text. Optionally open the home menu in `npm run dev` and click **Version history**.
+
+#### (b) Home vs public update list
+
+There is no separate changelog file to edit. The **Home and public** button on the home edition (`#diffButton`, `loadEditionDiff` in `js/17-menu.js`) compares **titles** of `versionNotes` to the titles baked into `public.json`. That JSON is written only when the **home** site is built (`tools/build-site.js`), using the note titles from the commit named in `release.json` (`public` field). New `versionNotes` titles that are not in that released snapshot appear under **updates not public yet**. You do not touch `public.json` or `release.json`; adding the version note is what keeps the list accurate after the designer next publishes.
+
+The dialog also lists permanent home-only pieces (`WT_HOME_ONLY.names` in `js/edition.js`—Campaign, Dev Test, editor, character creator, full version notes). Change `js/edition.js` only when **home-only features** change, not on every update.
+
+**Verify:** `npm test -- editions` — it builds public and home editions like deploy, simulates a release that omits the last two note titles, and checks the diff dialog lists those two updates. After your note is in `js/17-menu.js`, a local home build would show it as “not public yet” until `release.json` moves.
+
+#### Roblox-only work (separate branches and PRs)
+
+`roblox/` is not deployed to GitHub Pages (`tools/build-site.js` excludes it). **A Roblox-only PR does not have to edit `js/17-menu.js` or other web player files**—keep web and Roblox changes in separate PRs when that is cleaner.
+
+Still record player-visible work in version history on the **web** side, without mixing unrelated code:
+
+- **Web change:** append `versionNotes` in the **same web PR** as the gameplay or UI change.
+- **Roblox-only change** (Luau, Rojo, `roblox/`): run `cd roblox/game && luau --codegen test.luau` (or horde-test’s `test.luau`) on that PR; **do not** fold web edits into it just for notes. When the designer wants it reflected in the menu history, add the `versionNotes` entry in a **follow-up web PR** (notes-only is fine) or the next web PR—same format as (a). Describe what shipped on Roblox in the specific note; keep the general line spoiler-free.
+- **Web change that Roblox mirrors** via export: version note on the web PR; re-run `node tools/roblox-game.js` on the Roblox PR that picks up the export, not in the notes-only commit.
+
 - **Code only, zero invented lore.** Never invent names, lore, factions, places, or art; use placeholder shapes.
 - **Placeholder numbers.** All stats, kits, and maps are tunable by the designer in `editor.html`. Don't treat current numbers as final.
 - **Game UI.** Dark mahogany, pointed Gothic arches, charcoal panels, ivory type and class emblems. Keep straight edges on controls. Use the local assets in `ui/` and keep the editor separate. Players pick a theme in Settings, so no new colour literals in panels: use the CSS names in `css/game.css` `:root` and the same names on `UI` in canvas code (Themes in `docs/handoff/interface.md`). Canvas UI uses `js/09-themes.js` (`UI` colours, `uiDisplay` titles in the theme's font, `uiText` system-ui body) and the top of `js/09-panels.js` (`drawSlate`, `drawArchPanel`, `drawUiTile`, `drawUiTag`, `drawUiHint`, `drawHub`): charcoal tiles that turn ivory on hover, colour only as a thin left strip, no Courier/monospace and no yellow (`#f3c76a`) UI accents. Yellow stays only on world things such as fire, muzzle flashes and gold trim.
@@ -34,7 +70,7 @@ The rulebook. Read this page before changing anything, then only the topic files
 - **Everything new gets a test.** A new mechanic: `tools/smoke/*.js`, `tools/test-matrix.js` or a playthrough in `js/59-devplays.js`. A new kind of place or mode: a scene in `js/52-devlab.js`. Never hardcode machine-specific paths like `/workspace/...` in repo scripts (use `os.tmpdir()`).
 - **Editor exports.** Import via `npm run import -- path/to/export.json`; don't hand-edit what an export covers.
 - **Dialogue has versions.** Before changing a line, read why it says what it says: `npm run dialogue -- show <words>`. After changing or adding any, write down the reason with `npm run dialogue -- record <slug> --title … --asked … --why … --context …`. `npm run check` fails until you do. How: Dialogue versions in `docs/handoff/campaign.md`.
-- **Version notes.** Every update to the game adds an entry at the end of `versionNotes` in `js/17-menu.js`: a title, what changed, and a general spoiler-free line.
+- **Version notes.** See **Record every game update (mandatory)** above—never ship a web player-facing change without appending to `versionNotes` and confirming the home/public diff still makes sense.
 - **Keep the handoff canonical.** When a feature changes, update its paragraph in its topic file; never append "Recent updates" blocks. This page stays short: details go to the topic files.
 
 ## See it and test it
