@@ -74,6 +74,9 @@ do
 	assert(g:pilotId(m.id) == ally.id, "switch pilots companion")
 	ally.x, ally.y = 11, 12
 	assert(ally.x == 11 and ally.y == 12, "piloted companion keeps sim position")
+	ally.x, ally.y = 11, 12
+	assert(g:pilotId(m.id) ~= m.id, "pilot is not knight while on companion")
+	assert(g:pilotId(m.id) == ally.id, "pilot id matches companion")
 end
 
 do

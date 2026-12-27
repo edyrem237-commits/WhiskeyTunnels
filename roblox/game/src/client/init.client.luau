@@ -39,7 +39,6 @@ local LENS = 20
 local BACK: CFrame = CFrame.lookAt(Vector3.new(math.cos(math.pi / 6), math.sqrt(2) / 2, math.cos(math.pi / 6)), Vector3.zero)
 local DISTANCE = 800 * TILE * math.sqrt(2) / 88 / 2 / math.tan(math.rad(LENS / 2))
 local spot = Vector3.new((Field.size / 2 + 0.5) * TILE, 0, (Field.size / 2 + 0.5) * TILE)
-local camKick = 0 -- after ~ switch, follow the body tightly for a moment
 local shake: number = 0
 local function follow(dt: number)
 	local camera = workspace.CurrentCamera :: Camera
@@ -220,6 +219,21 @@ local function spellIds(facts: Instance): { string }
 	return {}
 end
 
+local function bodyFacts(): Instance
+	local id = pilotId()
+	if id == me.UserId then
+		return me
+	end
+	local folder = workspace:FindFirstChild("Party")
+	if folder then
+		local facts = folder:FindFirstChild(tostring(id))
+		if facts then
+			return facts
+		end
+	end
+	return me
+end
+
 local function spellKnown(): { [string]: boolean }
 	local t: { [string]: boolean } = {}
 	for _, id in spellIds(bodyFacts()) do
@@ -264,20 +278,153 @@ local function swingCost(): number
 	return if kit and kit.swingCost then kit.swingCost else Numbers.knight.swingCost
 end
 
-local function bodyFacts(): Instance
-	local id = pilotId()
-	if id == me.UserId then
-		return me
+---------- the party (before combat input; Luau locals are not hoisted) ----------
+type Figure = {
+	panel: Panels.Panel, swing: Swing.Swing, face: number, walked: number, last: Vector3?, roll: number,
+	name: string, art: string,
+	feet: Vector3?, x: number, y: number, high: number,
+}
+type Kit = { combo: Swing.Combo }
+local figures: { [number]: Figure } = {}
+local function figureOf(id: number, name: string, class: string?): Figure
+	local f = figures[id]
+	if not f then
+		local combo = if class then ((Numbers.companions.kits :: any)[class] :: Kit).combo else nil
+		f = {
+			panel = Panels.take(), swing = Swing.new(combo, if combo then combo.reset * 2 else nil), face = math.pi / 4,
+			walked = 0, last = nil, roll = 0, name = name, art = if class then class .. "_" else "",
+			feet = nil, x = -99, y = -99, high = 0,
+		} :: Figure
+		figures[id] = f
 	end
-	local folder = workspace:FindFirstChild("Party")
-	if folder then
-		local facts = folder:FindFirstChild(tostring(id))
-		if facts then
-			return facts
+	return f
+end
+local function forget(id: number)
+	local f = figures[id]
+	if f then
+		Panels.give(f.panel)
+		figures[id] = nil
+		Hud.name(id, nil)
+	end
+end
+Players.PlayerRemoving:Connect(function(player)
+	forget(player.UserId)
+end)
+local party = workspace:WaitForChild("Party")
+party.ChildRemoved:Connect(function(facts)
+	forget(tonumber(facts.Name) :: number)
+end)
+type Someone = { id: number, facts: Instance, figure: Figure, player: Player? }
+local everyoneList: { Someone } = {}
+local function everyone(): { Someone }
+	table.clear(everyoneList)
+	for _, player in Players:GetPlayers() do
+		local figure = figureOf(player.UserId, player.DisplayName)
+		table.insert(everyoneList, { id = player.UserId, facts = player, figure = figure, player = player })
+	end
+	for _, facts in party:GetChildren() do
+		local id = tonumber(facts.Name) :: number
+		local figure = figureOf(id, facts:GetAttribute("Name") :: string, facts:GetAttribute("Class") :: string)
+		table.insert(everyoneList, { id = id, facts = facts, figure = figure })
+	end
+	return everyoneList
+end
+local function nameOf(id: number): string
+	local f = figures[id]
+	return if f then f.name else "A friend"
+end
+local function fakeMember(id: number, facts: Instance): any
+	local spells: { [string]: boolean } = {}
+	for _, sid in spellIds(facts) do
+		spells[sid] = true
+	end
+	local class = facts:GetAttribute("Class")
+	return {
+		id = id,
+		mind = if type(class) == "string" then { class = class } else nil,
+		task = nil,
+		stats = { spells = spells },
+		rts = nil,
+	}
+end
+local function pilotMember(): Someone?
+	for _, one in everyone() do
+		if one.id == pilotId() then
+			return one
 		end
 	end
-	return me
+	return nil
 end
+local function feetFromFacts(facts: Instance): Vector3
+	local x, y = fact(facts, "X", 0), fact(facts, "Y", 0)
+	local gy = groundAt(x, y)
+	return Vector3.new(x * TILE, gy, y * TILE)
+end
+local function snapToPilot(id: number)
+	local root = rootOf(me)
+	if not root then
+		return
+	end
+	if id == me.UserId then
+		local kx = me:GetAttribute("KnightX")
+		local ky = me:GetAttribute("KnightY")
+		if type(kx) == "number" and type(ky) == "number" then
+			local gy = groundAt(kx, ky)
+			root.CFrame = CFrame.new(kx * TILE, gy + 3, ky * TILE)
+			spot = Vector3.new(kx * TILE, gy, ky * TILE)
+		end
+		return
+	end
+	for _, one in everyone() do
+		if one.id == id then
+			local at = feetFromFacts(one.facts)
+			root.CFrame = CFrame.new(at.X, at.Y + 3, at.Z)
+			spot = Vector3.new(at.X, at.Y, at.Z)
+			break
+		end
+	end
+end
+me:GetAttributeChangedSignal("Pilot"):Connect(function()
+	snapToPilot(pilotId())
+end)
+local function openCompanionOrders(targetId: number)
+	local ctrl = pilotMember() or everyone()[1]
+	if not ctrl then
+		return
+	end
+	local target: Someone? = nil
+	for _, one in everyone() do
+		if one.id == targetId then
+			target = one
+			break
+		end
+	end
+	if not target or target.id >= 0 then
+		return
+	end
+	local rows = Orders.rows(fakeMember(target.id, target.facts), fakeMember(ctrl.id, ctrl.facts))
+	local ui: { { id: string, label: string } } = {}
+	for _, row in rows do
+		table.insert(ui, { id = row.id, label = row.label })
+	end
+	Hud.ordersOpen(target.figure.name, ui, function(orderId)
+		if orderId == "attack" then
+			pendingOrder = { target = targetId, kind = "attack" }
+			Hud.say("", "Click a zombie to attack", 1.2)
+			return
+		end
+		if orderId == "hold" then
+			pendingOrder = { target = targetId, kind = "go" }
+			Hud.say("", "Click where they should stand", 1.2)
+			return
+		end
+		act:FireServer("order", targetId, orderId)
+	end)
+end
+Hud.partyOrder(function(memberId)
+	openCompanionOrders(memberId)
+end)
+
 local side = 1 -- which way the guard is held
 local forward, sideways = 0, 0 -- tiles this step of the combo goes
 local covered = 0
@@ -445,6 +592,7 @@ local function letGo()
 	if spellHand then
 		held.attack = false
 		castSpell(false)
+		spellHand = false
 		return
 	end
 	held.attack = false
@@ -520,8 +668,12 @@ local function hold(what: string, on: boolean)
 				act:FireServer("interact")
 				return
 			end
+			if Hud.help.Visible then
+				(held :: any).help = true
+				return
+			end
 			local cls = me:GetAttribute("PilotClass")
-			if (cls == "mage" or cls == "cleric") and not Hud.help.Visible then
+			if cls == "mage" or cls == "cleric" then
 				local facts = bodyFacts()
 				if
 					SpellRadial.open(wheelSlots(facts), spellKnown(), function(id, index)
@@ -534,9 +686,6 @@ local function hold(what: string, on: boolean)
 				then
 					return
 				end
-			end
-			if Hud.help.Visible then
-				(held :: any).help = true
 			end
 		else
 			if SpellRadial.isOpen() then
@@ -722,153 +871,6 @@ for i = 1, 5 do
 		act:FireServer("buy", i - 1)
 	end)
 end
-
----------- the party ----------
--- Everyone in it: the players, and the companions the server keeps as folders of facts.
-type Figure = {
-	panel: Panels.Panel, swing: Swing.Swing, face: number, walked: number, last: Vector3?, roll: number,
-	name: string, art: string, -- what its pictures' names begin with
-	feet: Vector3?, -- nothing while it is out of the run
-	x: number, y: number, high: number, -- where a companion is drawn, easing after what the server says
-}
-type Kit = { combo: Swing.Combo }
-local figures: { [number]: Figure } = {}
-local function figureOf(id: number, name: string, class: string?): Figure
-	local f = figures[id]
-	if not f then
-		local combo = if class then ((Numbers.companions.kits :: any)[class] :: Kit).combo else nil
-		f = {
-			panel = Panels.take(), swing = Swing.new(combo, if combo then combo.reset * 2 else nil), face = math.pi / 4,
-			walked = 0, last = nil, roll = 0, name = name, art = if class then class .. "_" else "",
-			feet = nil, x = -99, y = -99, high = 0,
-		} :: Figure
-		figures[id] = f
-	end
-	return f
-end
-local function forget(id: number)
-	local f = figures[id]
-	if f then
-		Panels.give(f.panel)
-		figures[id] = nil
-		Hud.name(id, nil)
-	end
-end
-Players.PlayerRemoving:Connect(function(player)
-	forget(player.UserId)
-end)
-local party = workspace:WaitForChild("Party")
-party.ChildRemoved:Connect(function(facts)
-	forget(tonumber(facts.Name) :: number)
-end)
-type Someone = { id: number, facts: Instance, figure: Figure, player: Player? }
-local everyoneList: { Someone } = {}
-local function everyone(): { Someone }
-	table.clear(everyoneList)
-	for _, player in Players:GetPlayers() do
-		local figure = figureOf(player.UserId, player.DisplayName)
-		table.insert(everyoneList, { id = player.UserId, facts = player, figure = figure, player = player })
-	end
-	for _, facts in party:GetChildren() do
-		local id = tonumber(facts.Name) :: number
-		local figure = figureOf(id, facts:GetAttribute("Name") :: string, facts:GetAttribute("Class") :: string)
-		table.insert(everyoneList, { id = id, facts = facts, figure = figure })
-	end
-	return everyoneList
-end
-local function nameOf(id: number): string
-	local f = figures[id]
-	return if f then f.name else "A friend"
-end
-
-local function fakeMember(id: number, facts: Instance): any
-	local spells: { [string]: boolean } = {}
-	for _, sid in spellIds(facts) do
-		spells[sid] = true
-	end
-	local class = facts:GetAttribute("Class")
-	return {
-		id = id,
-		mind = if type(class) == "string" then { class = class } else nil,
-		task = nil,
-		stats = { spells = spells },
-		rts = nil,
-	}
-end
-
-local function pilotMember(): Someone?
-	for _, one in everyone() do
-		if one.id == pilotId() then
-			return one
-		end
-	end
-	return nil
-end
-
-local function feetFromFacts(facts: Instance): Vector3
-	local x, y = fact(facts, "X", 0), fact(facts, "Y", 0)
-	local gy = groundAt(x, y)
-	return Vector3.new(x * TILE, gy, y * TILE)
-end
-
-local function snapToPilot(id: number)
-	local root = rootOf(me)
-	if not root or id == me.UserId then
-		return
-	end
-	for _, one in everyone() do
-		if one.id == id then
-			local at = feetFromFacts(one.facts)
-			root.CFrame = CFrame.new(at.X, at.Y + 3, at.Z)
-			spot = Vector3.new(at.X, at.Y, at.Z)
-			camKick = 0.3
-			break
-		end
-	end
-end
-
-me:GetAttributeChangedSignal("Pilot"):Connect(function()
-	snapToPilot(pilotId())
-end)
-
-local function openCompanionOrders(targetId: number)
-	local ctrl = pilotMember() or everyone()[1]
-	if not ctrl then
-		return
-	end
-	local target: Someone? = nil
-	for _, one in everyone() do
-		if one.id == targetId then
-			target = one
-			break
-		end
-	end
-	if not target or target.id >= 0 then
-		return
-	end
-	local rows = Orders.rows(fakeMember(target.id, target.facts), fakeMember(ctrl.id, ctrl.facts))
-	local ui: { { id: string, label: string } } = {}
-	for _, row in rows do
-		table.insert(ui, { id = row.id, label = row.label })
-	end
-	Hud.ordersOpen(target.figure.name, ui, function(id)
-		if id == "attack" then
-			pendingOrder = { target = targetId, kind = "attack" }
-			Hud.say("", "Click a zombie to attack", 1.2)
-			return
-		end
-		if id == "hold" then
-			pendingOrder = { target = targetId, kind = "go" }
-			Hud.say("", "Click where they should stand", 1.2)
-			return
-		end
-		act:FireServer("order", targetId, id)
-	end)
-end
-
-Hud.partyOrder(function(memberId)
-	openCompanionOrders(memberId)
-end)
 
 ---------- what happened ----------
 local function chest(id: number): Vector3?
@@ -1097,7 +1099,9 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		if userId == me.UserId then
 			local root = rootOf(me)
 			if root then
-				root.CFrame = CFrame.new(x * TILE, root.Position.Y, y * TILE)
+				local gy = groundAt(x, y)
+				root.CFrame = CFrame.new(x * TILE, gy + 3, y * TILE)
+				spot = Vector3.new(x * TILE, gy, y * TILE)
 			end
 		end
 	end,
@@ -1556,10 +1560,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 	end
 	if feet then
-		local rate = if camKick > 0 then 44 else 22
-		camKick = math.max(0, camKick - dt)
-		local goal = Vector3.new(feet.X, feet.Y, feet.Z)
-		spot = spot:Lerp(goal, math.min(1, rate * dt))
+		spot = Vector3.new(feet.X, spot.Y + (feet.Y - spot.Y) * math.min(1, 6 * dt), feet.Z)
 	end
 	follow(dt)
 	SpellRadial.frame()
