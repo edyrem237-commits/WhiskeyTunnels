@@ -2,6 +2,26 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (ad) — LocalScript actually compiles
+
+- **Cause (proven):** `UserInputService.InputEnded:Connect(function(input)` was closed with `end` instead of `end)`. Luau refuses to compile the LocalScript, so none of it runs: default camera, World() terrain, no HUD, no loading text, no BootFail. The 9s Studio video matches that. `luau --codegen init.client.luau` failed with `Expected ')'` before the fix and reaches `GetService` after it. The same missing `)` is in git `3452920`; that commit could not have run this LocalScript either if built from this source.
+- **Not the cause of this video:** `run.begun`, Rojo script location, and the 5bd2a3e Boot.start/need/bootFail wrappers. Those never ran. PlayStart→Game was a real footgun and is still gone; it was not what left 5bd2a3e on terrain.
+- **Fix:** Close InputEnded with `end)`. Restore the `3452920` load path (`follow(0)`, `Hud.loading`, `pcall(Panels.load)`, wait for Ground). No BootFail/need/Boot.start on the client. Dungeons/Islands (`PlayStart` Game-free + server `play`), kinematic walk, and Roblox-only party revive kept.
+- **Not this stage:** Studio play-test of this build. Campaign excluded.
+- **Tests:** `luau --codegen` of `init.client.luau` and `init.server.luau` (parse/compile; runtime is GetService without Roblox). `node tools/check-roblox-data.js` fails on a bare `end` after InputEnded. `luau --codegen test.luau -a quick`. Place file contains `end)` after InputEnded.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Waves client script compiles again',
+  'Zombie Waves on Roblox was sitting on empty terrain because the client script did not compile; that parse error is fixed.',
+  ['Zombie Waves', 'Roblox client loads again.'],
+]
+```
+
 ## 2026-12-27 (ac) — Boot no longer stuck on 3D terrain
 
 - **Cause:** `67c0f42` made the LocalScript `require(PlayStart)` before `Hud.loading` / the isometric camera. PlayStart required `--!native` `Game` (~3760 lines). The client compiled the whole sim, never reached loading text or sprites, and Studio sat on World() terrain. Working `3452920` did not require PlayStart (or Game) on the client.

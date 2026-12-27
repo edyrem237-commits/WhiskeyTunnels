@@ -2,6 +2,7 @@
 //   node tools/check-roblox-data.js
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 
 const DIR = path.join(__dirname, '../roblox/game/src/shared/data');
 const BAD = /\bundefined\b/;
@@ -16,7 +17,6 @@ for (const name of fs.readdirSync(DIR)) {
   }
 }
 
-// Client boot: nothing the LocalScript requires may pull Game (67c0f42 hang).
 const GAME = path.join(__dirname, '../roblox/game');
 function readSrc(rel) {
   return fs.readFileSync(path.join(GAME, rel), 'utf8');
@@ -24,7 +24,7 @@ function readSrc(rel) {
 function mustNotRequireGame(rel) {
   const text = readSrc(rel);
   if (/\brequire\s*\(\s*["']\.\/Game["']\s*\)/.test(text) || /\brequire\s*\(\s*Shared\.Game\s*\)/.test(text)) {
-    console.error('ERROR ' + rel + ' must not require Game (client boot hang)');
+    console.error('ERROR ' + rel + ' must not require Game (client must not compile the sim)');
     errors += 1;
   }
 }
@@ -44,12 +44,20 @@ walkLuau('src/client', new Set());
 walkLuau('src/shared', new Set(['Game.luau']));
 
 const client = readSrc('src/client/init.client.luau');
-if (!/\bbootFail\b/.test(client) || !/\bBoot\.start\b/.test(client) || !/\bfunction need\b/.test(client)) {
-  console.error('ERROR init.client.luau must show bootFail, wrap requires in need(), and use Boot.start');
+if (/\bbootFail\b/.test(client) || /\bBoot\.start\b/.test(client) || /\bfunction need\b/.test(client)) {
+  console.error('ERROR init.client.luau must use the 3452920 load path, not Boot.start/need/bootFail');
   errors += 1;
 }
-if (!/WaitForChild\(\s*["']Ground["']/.test(client)) {
-  console.error('ERROR init.client.luau must wait for Ground with a timeout');
+if (!/follow\(0\)[\s\S]*Hud\.loading\("Loading"\)[\s\S]*pcall\(Panels\.load/.test(client)) {
+  console.error('ERROR init.client.luau must follow(0) then Hud.loading then pcall(Panels.load)');
+  errors += 1;
+}
+if (
+  !/InputEnded:Connect\(function\(input\)[\s\S]{0,500}?hold\(what, false\)\s*\n\tend\nend\)\nUserInputService\.WindowFocusReleased/.test(
+    client
+  )
+) {
+  console.error('ERROR init.client.luau InputEnded:Connect must close with end) — a bare end fails compile');
   errors += 1;
 }
 const playStart = readSrc('src/shared/PlayStart.luau');
@@ -57,6 +65,27 @@ if (!/\bCLIENT_SAFE\b/.test(playStart)) {
   console.error('ERROR PlayStart.luau must export CLIENT_SAFE');
   errors += 1;
 }
+
+function compileLuau(rel) {
+  const r = spawnSync('luau', ['--codegen', rel], { encoding: 'utf8', cwd: GAME });
+  const out = `${r.stdout || ''}${r.stderr || ''}`;
+  if (
+    /Expected '\)'/.test(out) ||
+    /Malformed/.test(out) ||
+    /Out of (local )?registers/i.test(out) ||
+    /too many local/i.test(out)
+  ) {
+    console.error('ERROR ' + rel + ' failed to compile:\n' + out.slice(0, 600));
+    errors += 1;
+    return;
+  }
+  if (!/GetService|attempt to index nil/.test(out)) {
+    console.error('ERROR ' + rel + ' unexpected luau result:\n' + out.slice(0, 600));
+    errors += 1;
+  }
+}
+compileLuau('src/client/init.client.luau');
+compileLuau('src/server/init.server.luau');
 
 if (errors) process.exit(1);
 console.log('roblox data: ok');

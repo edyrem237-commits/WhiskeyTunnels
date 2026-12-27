@@ -2682,7 +2682,7 @@ do
 	assert(g:interact(m) and vault.opened, "key opens the vault")
 end
 
----------- boot sequence (67c0f42: PlayStart required Game on the client; Studio sat on terrain) ----------
+---------- boot: PlayStart must stay Game-free; live LocalScript compile is tools/check-roblox-data.js ----------
 do
 	local Boot = require("./src/shared/Boot")
 	local PlayStart = require("./src/shared/PlayStart")
