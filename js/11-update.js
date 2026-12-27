@@ -1530,6 +1530,7 @@ function update(dt) {
         if (f) {
           p.life = 0;
           if (p.team === 'enemy') fortHit(f, p.dmg * 0.5);
+          if (p.spell === 'fire_bolt') boltLands(p);
           continue projLoop;
         }
       }
@@ -1544,7 +1545,7 @@ function update(dt) {
           hitTy = Math.floor(p.y);
         p.life = 0;
         if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy, false, p.src);
-        if (p.look >= 2) powerImpact(p);
+        boltLands(p);
         if (p.aoe) {
           p.x -= p.vx * sdt;
           p.y -= p.vy * sdt;
@@ -1587,7 +1588,7 @@ function update(dt) {
           // data-driven spell bolt (js/20-spells.js)
           spellHit(t, p.s || SP[p.spell], p.kind, { x: p.x - p.vx, y: p.y - p.vy, src: p.src }, p.dmg);
           p.hits.add(t); // the others of a split cast pass this one by
-          if (p.look >= 2) powerImpact(p);
+          boltLands(p);
           if (p.kind === 'fire' && p.burn && !p.side) igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
           if (p.pierce > 0) {
             p.pierce--;
