@@ -18,6 +18,7 @@ const GROUND_PX = 352, // cell size, screen px
   GROUND_DIM = 0.015, // fog level change (dusk, dawn) worth a repaint
   GROUND_JUMP = 0.05, // ...and one so big (a torch lit at night) that the cells catch up faster
   GROUND_LIT = 1, // lit pictures painted per frame; until a cell has one its lit tiles are drawn one by one
+  GROUND_LIT_WAIT = 40, // frames before newly explored tiles are added to a lit picture
   GROUND_CHECK = 4; // frames between checks of a cell
 const groundCells = new Map();
 let groundMap = null, // the map array the cells belong to
@@ -71,18 +72,22 @@ function frontierParts(x, y, f) {
       f((a - b) / 2, (a + b) / 2, 0.5, Math.round(clamp((s - 0.4) / 0.6, 0, 1) * 8) / 8);
     }
 }
+let floorSignNow = 0; // set by groundSign(): the same number without what is explored, for the lit picture
 /** A number that changes when anything the cell shows changes. */
 function groundSign(gx, gy) {
-  let h = 7;
+  let h = 7,
+    floor = 7;
   groundTiles(gx, gy, (x, y, i) => {
+    const high = elev && elev[i] > 0;
     // raised tiles are drawn elsewhere, but shade the floor beside them
-    let c = 1 + (elev && seen[i] && elev[i] > 0 ? Math.round(elev[i] * 2) * 8388608 : 0);
-    if (seen[i] && (!(elev && elev[i] > 0) || flatWalk(x, y)))
-      c = 2 + map[i] * 1024 + flora[i] * 4 + (fortCells[i] ? 1 : 0) + Math.round(knownAround(x, y) * 16) * 1048576;
+    let c = high && !flatWalk(x, y) ? 1 + Math.round(elev[i] * 2) * 8388608 : 2 + map[i] * 1024 + flora[i] * 4;
+    if (fortCells[i]) c++;
     if (scorched.has(i)) c += 33554432;
     if (deckMask && deckMask[i]) c += 67108864;
-    h = (Math.imul(h, 31) + c) | 0;
+    floor = (Math.imul(floor, 31) + c) | 0;
+    h = (Math.imul(h, 31) + (seen[i] ? c + Math.round(knownAround(x, y) * 16) * 1048576 : 1)) | 0;
   });
+  floorSignNow = floor;
   return h;
 }
 function paintGround(cell, gx, gy) {
@@ -183,7 +188,9 @@ function paintLit(cell, gx, gy) {
     cell.lit = document.createElement('canvas');
     cell.lit.width = cell.lit.height = GROUND_PX;
   }
-  cell.litSign = cell.sign;
+  cell.litSign = cell.floor;
+  cell.litTick = groundTick;
+  cell.litFull.clear();
   const main = ctx,
     sx = camSX,
     sy = camSY,
@@ -204,6 +211,7 @@ function paintLit(cell, gx, gy) {
         t = map[i],
         solid = solidT(t) && t < T_BUILT,
         under = solid && t !== 2 ? underProp(x, y) : null;
+      if (seen[i] && allKnown(x, y)) cell.litFull.add(i);
       if (seen[i] && flatWalk(x, y)) {
         const tex = floorTex(t, x, y);
         if (tex) walks.push(tex, sxOf(x, y), syOf(x, y) - elev[i] * Z_PX);
@@ -244,16 +252,24 @@ function paintLit(cell, gx, gy) {
   }
 }
 let litLeft = 0; // lit pictures that may still be painted in this frame
-/** Cell (gx, gy) with its lit picture up to date, or null when that has to wait for a later frame. */
-function litCell(gx, gy) {
-  const cell = groundMap === map && groundCells.get(gx * 65536 + gy);
-  if (!cell) return null;
-  if (!cell.lit || cell.litSign !== cell.sign) {
-    if (litLeft <= 0) return null;
-    litLeft--;
-    paintLit(cell, gx, gy);
-  }
-  return cell;
+/** Does the lit picture of cell (gx, gy) hold tile i and all around it? If not it is painted, now or in a later frame. */
+function inLitCell(gx, gy, i) {
+  const cell = groundCells.get(gx * 65536 + gy);
+  if (!cell) return false;
+  const stale = !cell.lit || cell.litSign !== cell.floor;
+  if (!stale && cell.litFull.has(i)) return true;
+  // walking uncovers a few tiles at a time: they are drawn one by one until there is a batch of them to add
+  if (litLeft <= 0 || (!stale && groundTick - cell.litTick < GROUND_LIT_WAIT)) return false;
+  litLeft--;
+  paintLit(cell, gx, gy);
+  return cell.litFull.has(i);
+}
+/** Are all the tiles around (x, y) explored? */
+function allKnown(x, y) {
+  if (x < 1 || y < 1 || x >= MW - 1 || y >= MH - 1) return false;
+  for (let j = (y - 1) * MW + x - 1, r = 0; r < 3; r++, j += MW)
+    if (!seen[j] || !seen[j + 1] || !seen[j + 2]) return false;
+  return true;
 }
 const litRuns = []; // strips of floor in full light this frame: row on screen (x + y on the ground), first and last column (x - y)
 let litRow = new Int32Array(0); // by row: where its open strip starts in litRuns, plus one
@@ -264,21 +280,21 @@ function fullyLit(x, y) {
     for (let k = j; k < j + 3; k++) if (!seen[k] || fogSoft[k] < 1 - 0.5 / FOG_STEPS) return false;
   return true;
 }
-/** Can the tile at (col, row) on screen be copied from the lit pictures of the cells its rectangle touches? */
-function litReady(col, row) {
+/** Can tile i, at (col, row) on screen, be copied from the lit pictures of the cells its rectangle touches? */
+function litReady(col, row, i) {
   const sx = col * HW,
     sy = row * HH,
     gx1 = Math.floor((sx + HW - 1) / GROUND_PX),
     gy1 = Math.floor((sy + 2 * HH - 1) / GROUND_PX);
   for (let gy = Math.floor(sy / GROUND_PX); gy <= gy1; gy++)
-    for (let gx = Math.floor((sx - HW) / GROUND_PX); gx <= gx1; gx++) if (!litCell(gx, gy)) return false;
+    for (let gx = Math.floor((sx - HW) / GROUND_PX); gx <= gx1; gx++) if (!inLitCell(gx, gy, i)) return false;
   return true;
 }
 /** Take the floor of tile (x, y), at height ez, into the strips drawLitGround() copies. False: draw it on its own. */
 function litFloor(x, y, ez) {
   const row = x + y - (ez * Z_PX) / HH,
     col = x - y;
-  if (row < 0 || row % 1 || !fullyLit(x, y) || !litReady(col, row)) return false;
+  if (row < 0 || row % 1 || !fullyLit(x, y) || !litReady(col, row, y * MW + x)) return false;
   const at = litRow[row] - 1;
   // render() goes through the map row by row, so the next tile of a strip is always the one to its left
   if (at >= 0 && litRuns[at + 1] === col + 2) litRuns[at + 1] = col;
@@ -353,6 +369,7 @@ function drawGround() {
           if (off > GROUND_JUMP) paints += ring ? 0 : 0.8;
           if (paints >= 1) {
             const sign = ((groundTick + gx + gy * 3) & (GROUND_CHECK - 1)) === 0 ? groundSign(gx, gy) : cell.sign;
+            if (sign !== cell.sign) cell.floor = floorSignNow;
             if (sign !== cell.sign || off > GROUND_DIM) {
               paints--;
               cell.sign = sign;
@@ -361,7 +378,18 @@ function drawGround() {
           }
         } else if (!ring || paints >= 1) {
           paints--;
-          cell = { c: null, g: null, walk: null, lit: null, litSign: 0, dim: 0, sign: groundSign(gx, gy) };
+          cell = {
+            c: null,
+            g: null,
+            walk: null,
+            dim: 0,
+            sign: groundSign(gx, gy),
+            floor: floorSignNow,
+            lit: null,
+            litSign: 0,
+            litTick: 0,
+            litFull: new Set(),
+          };
           paintGround(cell, gx, gy);
           groundCells.set(key, cell);
           if (groundCells.size > GROUND_MAX) groundCells.delete(groundCells.keys().next().value);
