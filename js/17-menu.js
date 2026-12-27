@@ -1324,6 +1324,11 @@ const versionNotes = [
     'Crossbows still aim like muskets on right-click, with crouching for a faster settle. After a shot, press R for a centered top-down crossbow panel: pull straight down on the string with weighted resistance until it latches and you are loaded in one step (faster when crouched, with attack speed, or on the Knight level-5 spike). Interrupting before the latch snaps the string back to empty. Companions still reload on their own; touch uses Span and drag on Shoot while you span.',
     ['Combat', 'Crossbows reload with one weighted drawstring pull after a shot.'],
   ],
+  [
+    'No more phantom bridges',
+    'After a run on The Islands, the next map kept its rope bridge posts and ropes: they showed up in the middle of the field and blocked the way. A new map now starts clean.',
+    ['Fix', 'Bridge posts and ropes no longer follow you onto other maps.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
