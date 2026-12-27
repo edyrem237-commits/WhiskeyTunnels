@@ -1058,7 +1058,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		end
 		local fig = figures[id]
 		if fig then
-			fig.hurtT = 0.22
+			fig.hurtT = 0.35
 		end
 		-- Web `ctrl`: the full-screen flash is only the body you hold. A parked Knight still ticks on his card.
 		if HudView.screenFlash(id, pilotId()) then
@@ -1870,6 +1870,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 				down = if down then fact(facts, "Down", 0) else nil,
 				dead = facts:GetAttribute("Dead") == true,
 				selected = one.id == holding,
+				hit = one.figure.hurtT > 0,
 			}
 			if one.player == me then
 				table.insert(friends, 1, row)

@@ -60,7 +60,7 @@ local hub = Instance.new("TextButton")
 hub.Name = "Hub"
 hub.BackgroundColor3 = Color3.fromRGB(48, 48, 51)
 hub.BorderSizePixel = 0
-hub.Size = UDim2.fromOffset(132, 42)
+hub.Size = UDim2.fromOffset(116, 40)
 hub.AnchorPoint = Vector2.new(0.5, 0.5)
 hub.Text = ""
 hub.AutoButtonColor = false
@@ -85,7 +85,7 @@ for i = 1, N do
 	btn.Name = "Slot" .. i
 	btn.BackgroundColor3 = Color3.fromRGB(48, 48, 51)
 	btn.BorderSizePixel = 0
-	btn.Size = UDim2.fromOffset(124, 50)
+	btn.Size = UDim2.fromOffset(108, 46)
 	btn.AnchorPoint = Vector2.new(0.5, 0.5)
 	btn.AutoButtonColor = false
 	btn.Text = ""
@@ -185,7 +185,8 @@ local function layoutTiles()
 		tiles[i].btn.Position = UDim2.fromOffset(p.x, p.y)
 	end
 	hub.Position = UDim2.fromOffset(cx, cy)
-	hint.Position = UDim2.fromOffset(cx, cy + 158 + 28)
+	local _, ry = SpellWheel.radius()
+	hint.Position = UDim2.fromOffset(cx, cy + ry + 32)
 end
 
 local function updateHover()

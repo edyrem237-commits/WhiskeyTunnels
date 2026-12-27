@@ -24,6 +24,7 @@ export type MemberSnap = {
 	infection: number,
 	down: number?,
 	dead: boolean,
+	hit: boolean?,
 }
 
 export type CardView = {
@@ -74,20 +75,50 @@ function HudView.belt(m: MemberSnap): BeltView
 	}
 end
 
+-- Pixel layout of the belt: XP finishes, then a gap, then the 160×58 slots. Infection grows the panel.
+export type BeltLayout = {
+	barsY: number,
+	barsH: number,
+	xpBottom: number,
+	slotsY: number,
+	slotH: number,
+	beltH: number,
+	pad: number,
+	manaW: number,
+}
+
+function HudView.beltLayout(showMana: boolean, showInfect: boolean): BeltLayout
+	local barRow, xpRow, infectRow, pad, slotH = 21, 12, 21, 10, 58
+	local barsY = 18
+	local barsH = barRow * 2 + xpRow + (if showInfect then infectRow else 0)
+	local xpBottom = barsY + barRow * 2 + xpRow
+	local slotsY = barsY + barsH + pad
+	return {
+		barsY = barsY,
+		barsH = barsH,
+		xpBottom = xpBottom,
+		slotsY = slotsY,
+		slotH = slotH,
+		beltH = slotsY + slotH,
+		pad = pad,
+		manaW = if showMana then 68 else 0,
+	}
+end
+
 -- Each card is that member's own vitals. Never copy the piloted body onto the original Knight's row.
 function HudView.partyCards(members: { MemberSnap }, pilotId: number): { CardView }
 	local out: { CardView } = {}
 	for _, m in members do
 		local selected = m.id == pilotId
 		local health = if m.maxHp > 0 then math.clamp(m.hp / m.maxHp, 0, 1) else 0
-		local hurt = health < 0.25 and not m.dead
-		local tall = if selected and not hurt then 112 else 132
+		local low = health < 0.25 and not m.dead
+		local hit = m.hit == true and not m.dead
 		table.insert(out, {
 			id = m.id,
 			name = m.name,
 			class = m.class,
 			selected = selected,
-			showBars = not selected or hurt,
+			showBars = not selected,
 			label = if selected then "◆ " .. m.name else m.name,
 			health = health,
 			stamina = if m.maxStamina > 0 then math.clamp(m.stamina / m.maxStamina, 0, 1) else 0,
@@ -98,8 +129,8 @@ function HudView.partyCards(members: { MemberSnap }, pilotId: number): { CardVie
 			infection = m.infection,
 			down = m.down,
 			dead = m.dead,
-			stroke = if hurt then "warn" elseif selected then "selected" else "idle",
-			tall = tall,
+			stroke = if low then "warn" elseif hit then "hit" elseif selected then "selected" else "idle",
+			tall = if selected then 40 else 52,
 		})
 	end
 	return out

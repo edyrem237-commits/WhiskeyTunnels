@@ -113,23 +113,38 @@ do
 		infection = 0, down = nil, dead = false,
 	}
 	assert(HudView.belt(mage).showMana and not HudView.belt(knight).showMana, "only casters show a mana well")
+	for _, manaOn in { false, true } do
+		for _, sickOn in { false, true } do
+			local L = HudView.beltLayout(manaOn, sickOn)
+			assert(L.xpBottom + L.pad <= L.slotsY, "XP sits above the slots with padding")
+			assert(L.slotsY + L.slotH == L.beltH, "slots sit inside the belt")
+		end
+	end
 	local onKnight = HudView.partyCards({ knight, mage }, 1)
 	assert(onKnight[1].selected and onKnight[1].class == "knight", "Knight row selected on Knight")
 	assert(onKnight[1].label:find("◆", 1, true), "selected row has the diamond")
-	assert(onKnight[1].tall == 112, "selected healthy card is the short row")
+	assert(onKnight[1].tall == 40, "selected card is compact")
 	assert(not onKnight[1].showBars, "selected row hides bars (they sit on the belt)")
 	assert(onKnight[2].class == "mage" and onKnight[2].showBars, "Mage row keeps its own bars")
+	assert(onKnight[2].tall == 52, "unselected card stays compact")
 	assert(onKnight[2].stroke == "idle", "unselected healthy row is idle")
 
+	knight.hp = 80
+	knight.hit = true
+	local flashed = HudView.partyCards({ knight, mage }, -1)
+	assert(flashed[1].stroke == "hit", "any hit flashes the victim's card")
+	assert(flashed[1].tall == 52, "a hit does not grow the card")
+	assert(not HudView.screenFlash(1, -1), "a parked hit still does not wash the screen")
+	knight.hit = false
 	knight.hp = 20
 	local onMage = HudView.partyCards({ knight, mage }, -1)
 	assert(onMage[1].class == "knight", "after ~ the first row is still the Knight, not the Mage")
 	assert(onMage[1].name == "Ed", "Knight name does not become the companion")
 	assert(not onMage[1].selected and onMage[1].showBars, "parked Knight shows his own bars")
 	assert(math.abs(onMage[1].health - 20 / 120) < 1e-6, "parked Knight health is his own")
-	assert(onMage[1].stroke == "warn", "hurt Knight card warns even while you hold the Mage")
-	assert(onMage[1].tall == 132, "hurt Knight card stays tall so the health bar fits")
-	assert(onMage[1].showBars, "hurt Knight still shows health on his own card")
+	assert(onMage[1].stroke == "warn", "low-HP Knight card warns even while you hold the Mage")
+	assert(onMage[1].tall == 52, "low-HP card stays compact")
+	assert(onMage[1].showBars, "parked Knight still shows health on his own card")
 	assert(onMage[2].selected and onMage[2].class == "mage", "Mage row is selected after ~")
 	assert(onMage[2].label:find("◆", 1, true), "diamond moves to the body you hold")
 	assert(not onMage[2].showBars, "held Mage hides bars on the card")
@@ -706,6 +721,17 @@ do
 	local back = SpellWheel.encode(slots)
 	assert(back == csv, "wheel csv round trip")
 	assert(SpellWheel.hover(400, 180, 400, 300, 8) == 0, "top of wheel is slot 0")
+	do
+		local tw, th = SpellWheel.tileSize()
+		local spots = SpellWheel.layout(0, 0, 8)
+		for i = 1, 8 do
+			local a, b = spots[i], spots[i % 8 + 1]
+			local overlap = math.abs(a.x - b.x) < tw and math.abs(a.y - b.y) < th
+			assert(not overlap, "adjacent spell tiles do not overlap")
+		end
+		local rx, ry = SpellWheel.radius()
+		assert(rx >= tw and ry >= th, "wheel radius clears a tile")
+	end
 	local cycled, at = SpellWheel.cycle(slots, 1)
 	assert(cycled == "fire_bolt" and at == 1, "Q wraps the one filled slot")
 end

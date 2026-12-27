@@ -3,12 +3,22 @@
 local Numbers = require("./data/Numbers")
 
 local N = (Numbers :: any).spellSlots or 8
-local WHEEL_RX, WHEEL_RY = 158, 158
+-- Web tiles are 108×46. Radius 176 leaves a gap between neighbours so the boxes do not overlap.
+local WHEEL_RX, WHEEL_RY = 176, 176
+local TILE_W, TILE_H = 108, 46
 
 local SpellWheel = {}
 
 function SpellWheel.slotCount(): number
 	return N
+end
+
+function SpellWheel.tileSize(): (number, number)
+	return TILE_W, TILE_H
+end
+
+function SpellWheel.radius(): (number, number)
+	return WHEEL_RX, WHEEL_RY
 end
 
 function SpellWheel.parse(csv: string?): { string? }

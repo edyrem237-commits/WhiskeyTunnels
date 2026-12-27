@@ -2,6 +2,15 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (n) — HUD layout: belt gap, compact cards, wheel, hit flash
+
+- **Belt:** XP sits fully above the hotbar slots with 10px padding, including with mana and infection. The panel grows instead of overlapping.
+- **Cards:** Party rows are compact (40/52px), closer to the web roster, with 34px idle faces still readable.
+- **Spell wheel:** Tiles are 108×46 on a 176px radius so neighbours no longer overlap. Orders sit below the wave/skip slate.
+- **Hits:** Any damage briefly flashes that member's own card. The full-screen flash is still only for the body you hold. Low HP keeps a red edge.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-27 (m) — HUD pass: portraits, loadouts, hurt cards
 
 - **Portraits:** Party cards use idle sprites (faces visible) plus the class emblem, at web-like spacing. Selected row gets the diamond and a bright edge.
