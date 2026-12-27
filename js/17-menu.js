@@ -1264,6 +1264,11 @@ const versionNotes = [
     "In Zombie Waves, N during a round jumps straight into the next wave without a break between them. Zombies still alive and any not yet spawned are carried forward into that wave with the same health and mix they would have had; they still pay kill points and experience as the wave they came from, but they do not count toward the new wave's size or progress. End-of-wave wood, iron and best-wave credit still use only the wave you skipped. N during the break still starts the next round early, and holding N through a break does not affect the wave that just began. Touch uses the same behavior.",
     ['Zombie Waves', 'Skipping a wave pushes its leftovers into the next one.'],
   ],
+  [
+    'The Mage Musketeer strip moved',
+    "The strip with the Mage Musketeer's reload, runes and volley now sits just above the health bar, instead of under the character.",
+    ['Interface', 'The Mage Musketeer strip sits above the health bar.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
