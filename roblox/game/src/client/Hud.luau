@@ -232,7 +232,13 @@ slotStroke.Color = IVORY
 slotStroke.Thickness = 2
 slotStroke.Parent = slotWeapon
 
+local lastLoadClass: string? = nil
+local lastLoadWho: string? = nil
 function Hud.loadout(class: string, who: string)
+	if class == lastLoadClass and who == lastLoadWho then
+		return
+	end
+	lastLoadClass, lastLoadWho = class, who
 	beltWho:set("◆ " .. who)
 	for i, b in slotBtns do
 		local art = `slot_{class}_{i - 1}`
@@ -337,6 +343,63 @@ function Hud.reload(at: Vector3?, share: number?)
 	reloadTrack.Visible = seen and spot.Z > 0
 	reloadTrack.Position = UDim2.fromOffset(spot.X, spot.Y)
 	reloadFill.Size = UDim2.new(math.clamp(share, 0, 1), -2, 1, -2)
+end
+
+-- Web js/12-aim.js drawMusketCone / bow reticle: two ivory lines from the body at ±spread.
+local coneGui = Instance.new("ScreenGui")
+coneGui.Name = "AimCone"
+coneGui.ResetOnSpawn = false
+coneGui.IgnoreGuiInset = true
+coneGui.DisplayOrder = 12
+coneGui.Parent = gui.Parent
+local coneL = Instance.new("Frame")
+coneL.Name = "Left"
+coneL.BorderSizePixel = 0
+coneL.AnchorPoint = Vector2.new(0, 0.5)
+coneL.BackgroundColor3 = IVORY
+coneL.Visible = false
+coneL.Parent = coneGui
+local coneR = Instance.new("Frame")
+coneR.Name = "Right"
+coneR.BorderSizePixel = 0
+coneR.AnchorPoint = Vector2.new(0, 0.5)
+coneR.BackgroundColor3 = IVORY
+coneR.Visible = false
+coneR.Parent = coneGui
+local HW, HH = 44, 22
+local function screenBearing(face: number): number
+	local x, y = math.cos(face), math.sin(face)
+	return math.atan2((x + y) * HH, (x - y) * HW)
+end
+function Hud.spread(at: Vector3?, face: number?, spread: number?, col: Color3?)
+	if not at or face == nil or spread == nil then
+		coneL.Visible = false
+		coneR.Visible = false
+		return
+	end
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local spot, seen = cam:WorldToViewportPoint(at + Vector3.new(0, 3.2, 0))
+	if not seen or spot.Z <= 0 then
+		coneL.Visible = false
+		coneR.Visible = false
+		return
+	end
+	local tint = col or IVORY
+	local far = math.min(cam.ViewportSize.Magnitude, 420)
+	local center = screenBearing(face)
+	coneL.Visible = true
+	coneR.Visible = true
+	coneL.BackgroundColor3 = tint
+	coneR.BackgroundColor3 = tint
+	coneL.Size = UDim2.fromOffset(far, 2)
+	coneR.Size = UDim2.fromOffset(far, 2)
+	coneL.Position = UDim2.fromOffset(spot.X, spot.Y)
+	coneR.Position = UDim2.fromOffset(spot.X, spot.Y)
+	coneL.Rotation = math.deg(center - spread)
+	coneR.Rotation = math.deg(center + spread)
 end
 
 -- Web js/27-crossbow.js drawCrossbowReload: 304×200 slate, top-down bow, quiver, "R reload" tag.
@@ -618,6 +681,7 @@ type Card = {
 	box: Frame,
 	portrait: ImageLabel,
 	icon: ImageLabel,
+	class: string?,
 	name: Letters.Words,
 	level: TextLabel,
 	hurtNote: TextLabel,
@@ -651,9 +715,14 @@ type Friend = {
 }
 local CARD = 220
 local partyClick: ((id: number) -> ())? = nil
+local partyCycle: ((id: number) -> ())? = nil
 
 function Hud.partyOrder(onPick: ((id: number) -> ())?)
 	partyClick = onPick
+end
+
+function Hud.partyCycle(onCycle: ((id: number) -> ())?)
+	partyCycle = onCycle
 end
 
 local function insetY(): number
@@ -737,6 +806,14 @@ function Hud.party(friends: { Friend })
 					end
 				end
 			end)
+			portrait.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 and partyCycle then
+					local memberId = back:GetAttribute("MemberId")
+					if type(memberId) == "number" and memberId < 0 then
+						partyCycle(memberId)
+					end
+				end
+			end)
 		end
 		card.box.Visible = true
 		card.box:SetAttribute("MemberId", friend.id or 0)
@@ -748,9 +825,16 @@ function Hud.party(friends: { Friend })
 			stroke.Color = if warn then WARN elseif own then BRIGHT else LINE
 			stroke.Thickness = if low then 2 elseif hit then 2 elseif own then 2 else 1
 		end
-		cropPortrait(card.portrait, friend.class)
+		if card.class ~= friend.class then
+			cropPortrait(card.portrait, friend.class)
+			card.class = friend.class
+		end
 		card.portrait.ImageColor3 = if warn then Color3.fromRGB(255, 180, 180) else Color3.new(1, 1, 1)
-		Panels.picture(card.icon, `emblem_{friend.class}`)
+		local emblem = `emblem_{friend.class}`
+		if not Atlas.pics[emblem] then
+			emblem = "emblem_knight"
+		end
+		Panels.picture(card.icon, emblem)
 		card.name:set(if own then "◆ " .. friend.name else friend.name)
 		card.level.Text = if friend.dead then "Dead" elseif friend.down then `Down {friend.down}s` else `Lv {friend.level}`
 		card.hurtNote.Text = ""
@@ -936,6 +1020,93 @@ end
 
 function Hud.ordersClose()
 	orderBox.Visible = false
+end
+
+---------- F3: frame drops vs server motion tugs ----------
+local perfOn = false
+local perfLabel: TextLabel? = nil
+local perfAccum, perfFrames, perfHitch = 0.0, 0, 0
+local perfKeep, perfLerp, perfHard = 0, 0, 0
+
+local function perfBox(): TextLabel
+	if perfLabel then
+		return perfLabel
+	end
+	local layer = Instance.new("ScreenGui")
+	layer.Name = "Perf"
+	layer.ResetOnSpawn = false
+	layer.IgnoreGuiInset = true
+	layer.DisplayOrder = 20
+	layer.Parent = gui.Parent
+	local label = Instance.new("TextLabel")
+	label.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
+	label.BackgroundTransparency = 0.2
+	label.BorderSizePixel = 0
+	label.Position = UDim2.new(1, -16, 0, 72)
+	label.Size = UDim2.fromOffset(280, 132)
+	label.AnchorPoint = Vector2.new(1, 0)
+	label.Font = Enum.Font.Code
+	label.TextSize = 14
+	label.TextColor3 = IVORY
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextYAlignment = Enum.TextYAlignment.Top
+	label.Text = ""
+	label.Visible = false
+	label.Parent = layer
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingTop = UDim.new(0, 8)
+	pad.Parent = label
+	perfLabel = label
+	return label
+end
+
+function Hud.perfToggle(): boolean
+	perfOn = not perfOn
+	perfBox().Visible = perfOn
+	if perfOn then
+		perfAccum, perfFrames, perfHitch = 0, 0, 0
+		perfKeep, perfLerp, perfHard = 0, 0, 0
+		perfBox().Text = "PERF  measuring…\nF3 hide"
+	end
+	return perfOn
+end
+
+function Hud.perfSample(dt: number, mode: string, err: number)
+	if not perfOn then
+		return
+	end
+	perfAccum += dt
+	perfFrames += 1
+	if dt > 1 / 40 then
+		perfHitch += 1
+	end
+	if mode == "hard" then
+		perfHard += 1
+	elseif mode == "lerp" then
+		perfLerp += 1
+	else
+		perfKeep += 1
+	end
+	if perfAccum < 0.5 then
+		return
+	end
+	local fps = perfFrames / perfAccum
+	local ms = perfAccum / perfFrames * 1000
+	perfBox().Text =
+		string.format(
+			"PERF  %.0f fps  %.1f ms\nhitch %d in %.1fs  = dropped frames\nSNAP  keep %d  lerp %d  hard %d\nerr %.2f tiles  = server tug\nlerp/hard while walking = motion hitch\nhitch with keep = GPU/CPU spike\nF3 hide",
+			fps,
+			ms,
+			perfHitch,
+			perfAccum,
+			perfKeep,
+			perfLerp,
+			perfHard,
+			err
+		)
+	perfAccum, perfFrames, perfHitch = 0, 0, 0
+	perfKeep, perfLerp, perfHard = 0, 0, 0
 end
 
 return Hud

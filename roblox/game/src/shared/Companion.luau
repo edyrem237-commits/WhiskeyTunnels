@@ -8,6 +8,10 @@ local Field = require("./Field")
 local Magic = require("./Magic")
 local Orders = require("./Orders")
 local Numbers = require("./data/Numbers")
+local Classes = require("./data/Classes")
+local Bow = require("./Bow")
+local Bard = require("./Bard")
+local Engineer = require("./Engineer")
 
 local C, W = Numbers.companions, Numbers.waves
 local Blast, Steady, Healer, Charge, Rage = C.blast, C.steady, C.cleric, C.charge, C.rage
@@ -30,6 +34,21 @@ type Spot = { x: number, y: number }
 
 local Companion = {}
 Companion.order = { "mage", "cleric", "barbarian" }
+Companion.roster = { "mage", "cleric", "barbarian", "ranger", "engineer", "bard" }
+function Companion.kit(class: string): Kit?
+	local extra = (Classes :: any).kits
+	return (C.kits :: any)[class] or (if extra then extra[class] else nil)
+end
+function Companion.nextClass(class: string): string
+	local at = 1
+	for i, name in Companion.roster do
+		if name == class then
+			at = i
+			break
+		end
+	end
+	return Companion.roster[at % #Companion.roster + 1]
+end
 -- Studio playtest players use UserId -1, -2, … so companion ids sit below that range and never share a figure.
 Companion.ID0 = -100
 function Companion.idFor(slot: number): number
@@ -795,6 +814,65 @@ function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 	elseif foe and mind.class == "mage" and mind.cast <= 0 then
 		castFire(run, m, mind, foe)
+	elseif mind.class == "engineer" then
+		local guns = (run :: any).guns
+		if type(guns) == "table" then
+			if Engineer.owned(guns, m.id) == 0 and mind.cast <= 0 then
+				local g = Engineer.place(guns, m, false)
+				if g then
+					mind.cast = 2
+					table.insert(run.news, { "turret", g.x, g.y, m.id, 0 })
+				end
+			else
+				local g = Engineer.near(guns, m, m.id)
+				if g then
+					m.helping = true
+					if foe then
+						m.face = math.atan2(foe.y - m.y, foe.x - m.x)
+					end
+					local d = apart({ x = g.x, y = g.y }, m)
+					if d > 1.2 then
+						walk(m, math.atan2(g.y - m.y, g.x - m.x), far)
+						return
+					end
+				end
+			end
+		end
+	elseif foe and mind.class == "ranger" and mind.cast <= 0 and (m.reload or 0) <= 0 then
+		local d = apart(foe, m)
+		if d > 2 and d < Bow.shotRange(m) and Field.clear(m.x, m.y, foe.x, foe.y) then
+			m.face = math.atan2(foe.y - m.y, foe.x - m.x)
+			run.shotId += 1
+			local speed = Bow.shotSpeed(m)
+			local c, s = math.cos(m.face), math.sin(m.face)
+			table.insert(run.shots, {
+				id = run.shotId,
+				spell = "bow",
+				x = m.x + c * 0.4,
+				y = m.y + s * 0.4,
+				goX = c * speed,
+				goY = s * speed,
+				left = Bow.shotRange(m) / speed,
+				size = 0.3,
+				by = m,
+				pierce = Bow.maxTargets(m),
+				hurt = Bow.damage(m),
+				seen = {},
+			})
+			m.reload = Bow.reloadOf(m)
+			mind.cast = 0.8
+			table.insert(run.news, { "bolt", m.id, m.face })
+		end
+	elseif mind.class == "bard" and not m.playing then
+		local hurt = false
+		for _, p in run.members do
+			if standing(p) and p.hp < p.maxHp * 0.5 then
+				hurt = true
+				break
+			end
+		end
+		m.instrument = if hurt then 1 else 3 -- lute or protoguitar
+		m.playing = foe ~= nil
 	end
 	local band = Orders.band(m)
 	local form = Orders.postSpot(m, ctrl, if m.id % 2 == 0 then 1 else -1)
@@ -822,7 +900,7 @@ function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	elseif d > band.max then
 		walk(m, a, far)
 	end
-	if kit.melee and Orders.allowsMelee(m) and d < kit.reach + foe.kind.size and mind.think <= 0 and m.swing.n == 0 then
+	if kit.melee and not m.playing and Orders.allowsMelee(m) and d < kit.reach + foe.kind.size and mind.think <= 0 and m.swing.n == 0 then
 		if m.stamina > rules.cost(m, kit.swingCost + 5) and not Common.plated(foe, m) then
 			swing(run, rules, m, mind)
 			mind.think = 0.5 + math.random() * 0.5

@@ -62,6 +62,9 @@ local CLASS_NAME: { [string]: string } = {
 	mage = "Wandering Mage",
 	cleric = "Cleric",
 	barbarian = "Barbarian",
+	ranger = "Ranger",
+	engineer = "Engineer",
+	bard = "Bard",
 }
 
 local cache: { [string]: any } = {}

@@ -12,7 +12,7 @@ local Vision = require(Shared.Vision)
 
 local TILE, STEP = Config.tile, Config.step
 
-type Cover = { part: BasePart, t: number, w: number, seen: number }
+type Cover = { part: BasePart, t: number, w: number, seen: number, at: Vector3 }
 
 local folder: Folder? = nil
 local pool: { BasePart } = {}
@@ -82,14 +82,18 @@ function Fog.frame(spotX: number, spotY: number, dim: number, nightTint: number)
 			part.Size = Vector3.new(s.w * TILE, 0.16, TILE)
 			part.CFrame = CFrame.new(at)
 			part.Transparency = s.t
-			placed[i] = { part = part, t = s.t, w = s.w, seen = turn }
+			placed[i] = { part = part, t = s.t, w = s.w, seen = turn, at = at }
 		else
 			had.seen = turn
 			if had.w ~= s.w then
 				had.part.Size = Vector3.new(s.w * TILE, 0.16, TILE)
 				had.w = s.w
 			end
-			had.part.CFrame = CFrame.new(at)
+			local d = at - had.at
+			if d:Dot(d) > 0.0025 then
+				had.part.CFrame = CFrame.new(at)
+				had.at = at
+			end
 			if math.abs(had.t - s.t) > 0.02 then
 				had.part.Transparency = s.t
 				had.t = s.t

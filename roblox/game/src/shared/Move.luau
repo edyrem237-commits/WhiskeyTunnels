@@ -1,6 +1,7 @@
 --!strict
 -- Walk speed, isometric WASD, stride and bob: the same numbers as js/11-update.js and js/16-audio.js.
 local Numbers = require("./data/Numbers")
+local Classes = require("./data/Classes")
 local Config = require("./Config")
 
 local TILE = Config.tile
@@ -24,7 +25,7 @@ function Move.classSpeed(className: string?, level: number): number
 	if className == nil or className == "knight" or className == "" then
 		return Numbers.knight.speed
 	end
-	local kit = (Numbers.companions.kits :: any)[className]
+	local kit = (Numbers.companions.kits :: any)[className] or ((Classes :: any).kits and (Classes :: any).kits[className])
 	if not kit or not kit.levels then
 		return Numbers.knight.speed
 	end

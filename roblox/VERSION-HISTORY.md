@@ -2,6 +2,50 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (u) — Walk, camera, companions and zombies no longer hitch-step
+
+- **Cause (measured in luau, not Studio):** Walking sat the server in `Snap.lerp` every 30 Hz tick. Keep was 0.28 tiles (~2 sim frames at 3.2 tiles/s), and lerp closed 42% of the gap each tick, so the HumanoidRootPart and the isometric camera hitch-stepped. Companions and zombies chased 18 Hz snapshots with an exponential ease that never arrived before the next packet (jitter stddev 0.90 tiles/s vs 0.00 with a one-packet delayed lerp). Camera XZ copied the root instantly, so every tug was on screen. Fog still wrote CFrame on unchanged slabs; party portraits recropped every 0.1 s.
+- **Fix:** Keep 0.62 tiles, lerp with a 0.28 s time constant, hard snap at 2.2. Server tugs *after* the sim step. Companions and zombies draw one send-interval behind and lerp between the last two snapshots (constant walk speed when packets are on time; chase jitter 0.90 tiles/s stddev, delayed lerp 0.00). Camera eases XZ with a 0.055 s constant (iso angle, FOV 20, 2× art, faces, 1:1 balance and server authority unchanged). Fog skips identical CFrames. Walk/idle uses hysteresis. Loadout and portraits skip unchanged class art.
+- **F3 overlay (Studio):** Frames per second and hitch count (dropped frames) vs SNAP keep / lerp / hard and error in tiles. `lerp`/`hard` while walking is a motion tug; hitch with `keep` is a GPU/CPU spike. Press **F3** to show or hide.
+- **Also in this zip:** Ranger, Engineer and Bard from (t) — portrait cycle, bow, turret, bard tunes — when those tests pass. Islands, 70 clothing outfits, Dungeons and campaign are still later.
+- **Tests:** `node tools/roblox-parity.js`. `luau --codegen test.luau -a quick` covers Snap keep/lerp/hard thresholds, snap `k` vs the old 0.42 cut, snapshot-lerp jitter vs chase, extra-class kits, and earlier regressions. Automated only — not a Roblox Studio play test. Frame time in Studio (MicroProfiler) could not be measured here.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox movement no longer hitch-steps',
+  'Walking, the camera, companions and zombies in Zombie Waves on Roblox ease between updates instead of hitching toward the server every tick.',
+  ['Zombie Waves', 'Smoother walking, camera, companions and zombies on Roblox.'],
+]
+```
+
+## 2026-12-27 (t) — Ranger, Engineer, Bard; bow; turret; aim cone
+
+- **Classes:** Ranger, Engineer and Bard join Zombie Waves. Party size stays four; left-click a companion portrait to cycle that slot through Mage, Cleric, Barbarian, Ranger, Engineer, Bard. Each extra class is filmed at 2× (idle, walk, run, crouch, slide, block, down, get-up, and a five-cell swing for Engineer and Bard). Faces stay visible. Atlas is 62 of 64 EditableImage sheets.
+- **Ranger:** RMB draws the bow (Mount & Blade sweet spot and overhold), LMB looses. **E** marks a zombie in front (8s, +15% damage, 12s cooldown). Companions shoot on a timer.
+- **Engineer:** **E** plants a swivel gun. Hold **F** beside it to man it; **F** again picks it up. Companions plant and man their own. The gun uses the Engineer’s block picture.
+- **Bard:** **E** cycles lute, snare, protoguitar, fife, protosax, trumpet. Hold LMB to play; songs linger, rhythms last while you play. Guard / power / pace / thrift reach anyone in 8 tiles.
+- **Aim cone:** Two ivory lines from the body while a crossbow is held (hip 17°, tight 2.5°) or a bow is drawn (green in the sweet spot, red on overhold).
+- **Clothes:** Class palettes from the web painter (the colours already on the filmed sprites). The shop’s 70-outfit ladders are not filmed — two sheets left, and those outfits would need many more.
+- **Sounds:** Bow, ballista, musket and bard ids map to Roblox stand-ins until uploads are approved.
+- **Not this stage:** The Islands and archived wave maps, musket play, carpenter / musketeer / glyph-engineer subclasses as separate bodies, 70 clothing outfits, Dungeons, campaign.
+- **Tests:** `node tools/roblox-parity.js`. `luau --codegen test.luau -a quick` covers bow phases, turret place/pickup, bard cycle and party buff, companion class cycle, extra-class atlas names, sheet cap 64, and earlier regressions. Automated only — not a Roblox Studio play test. Previews are filmed sprites, not Studio captures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Ranger, Engineer and Bard',
+  'In Zombie Waves on Roblox you can play the Ranger’s bow, the Engineer’s swivel gun and the Bard’s instruments, with their original pictures and an aim cone on bows and crossbows.',
+  ['Zombie Waves', 'Ranger, Engineer and Bard, plus bow and crossbow aim lines, on Roblox.'],
+]
+```
+
 ## 2026-12-27 (s) — Fog cheaper; five-cut companions; zombie walk; crossbow reload
 
 - **Fog:** Hidden ground is still dark, but neighbouring tiles of the same height share one slab instead of one Part per tile. Vision fade and the overlay tick at 12 Hz with the vis compute, not every rendered frame. Tiles the party can see stay clear. Trees, forts, the supply post and the Mystery Chest fade with the same overlay as the web fog canvas, so tall things outside vision no longer stick up through the dark. Lighting haze stays behind the isometric camera.

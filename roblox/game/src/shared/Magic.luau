@@ -128,7 +128,7 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 		end
 		local z = near(run, shot.x, shot.y, shot.size)[1]
 		if z then
-			if shot.spell == "crossbow" or shot.spell == "ballista" then
+			if shot.spell == "crossbow" or shot.spell == "ballista" or shot.spell == "bow" or shot.spell == "turret" then
 				local seen = shot.seen
 				if seen and seen[z.slot] then
 					continue

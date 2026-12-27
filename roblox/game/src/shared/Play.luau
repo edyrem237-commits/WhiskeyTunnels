@@ -7,6 +7,7 @@ local Move = require("./Move")
 local Pose = require("./Pose")
 local Swing = require("./Swing")
 local Numbers = require("./data/Numbers")
+local Classes = require("./data/Classes")
 local SpellWheel = require("./SpellWheel")
 local Stance = require("./Stance")
 
@@ -118,7 +119,7 @@ local function comboOf(className: string): (Swing.Combo?, number?)
 	if className == "" or className == "knight" then
 		return nil, nil
 	end
-	local kit = (Numbers.companions.kits :: any)[className]
+	local kit = (Numbers.companions.kits :: any)[className] or ((Classes :: any).kits and (Classes :: any).kits[className])
 	if not kit or not kit.combo then
 		return nil, nil
 	end
@@ -253,6 +254,14 @@ function Play.ability(st: State): string
 	local cls = Play.pilotClass(st)
 	if cls == "mage" or cls == "cleric" then
 		return "wheel"
+	elseif cls == "ranger" then
+		return "mark"
+	elseif cls == "engineer" then
+		return "turret"
+	elseif cls == "bard" then
+		return "tune"
+	elseif cls == "barbarian" then
+		return "charge"
 	end
 	return "none"
 end

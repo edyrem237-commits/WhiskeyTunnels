@@ -36,9 +36,12 @@ local Weather = require(script.Weather)
 local Look = require(Shared.Look)
 local BuildKinds = require(Shared.BuildKinds)
 local Crossbow = require(Shared.Crossbow)
+local Bow = require(Shared.Bow)
 local Gear = require(Shared.Gear)
 local Vision = require(Shared.Vision)
 local Fog = require(script.Fog)
+local Interp = require(Shared.Interp)
+local Classes = require(Shared.data.Classes)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -132,7 +135,7 @@ end
 ---------- zombies ----------
 type Zombie = {
 	x: number, y: number, high: number,
-	toX: number, toY: number, face: number,
+	fromX: number, fromY: number, fromT: number, toX: number, toY: number, toT: number, face: number,
 	look: number, said: number, state: number, side: number, walked: number,
 	heard: number, panel: Panels.Panel,
 	hp: number,
@@ -190,12 +193,15 @@ horde.OnClientEvent:Connect(function(packet: buffer)
 				Panels.give(z.panel)
 			end
 			z = {
-				x = x, y = y, high = groundAt(x, y), toX = x, toY = y, face = face, look = look, said = 0, state = state, side = side,
+				x = x, y = y, high = groundAt(x, y), fromX = x, fromY = y, fromT = now - 1 / Config.sendRate, toX = x, toY = y, toT = now, face = face, look = look, said = 0, state = state, side = side,
 				walked = slot % 4, heard = now, panel = Panels.take(), hp = hp or 1, bar = nil :: BillboardGui?,
 			}
 			zombies[slot] = z
+		elseif math.abs(x - z.toX) + math.abs(y - z.toY) > 0.008 then
+			z.fromX, z.fromY, z.fromT = z.toX, z.toY, z.toT
+			z.toX, z.toY, z.toT = x, y, now
 		end
-		z.toX, z.toY, z.face, z.state, z.side, z.heard, z.hp = x, y, face, state, side, now, hp or 1
+		z.face, z.state, z.side, z.heard, z.hp = face, state, side, now, hp or 1
 	end)
 end)
 
@@ -301,12 +307,21 @@ local function pilotSpeed(): number
 	return Move.classSpeed(if type(cls) == "string" then cls else "knight", fact(bodyFacts(), "Level", 1))
 end
 
+type Kit = { combo: Swing.Combo, swingCost: number?, reset: number? }
+local function kitOf(class: string?): Kit?
+	if not class then
+		return nil
+	end
+	local extra = (Classes :: any).kits
+	return (Numbers.companions.kits :: any)[class] or (if extra then extra[class] else nil)
+end
+
 local function swingCost(): number
 	local cls = me:GetAttribute("PilotClass")
 	if cls == nil or cls == "knight" then
 		return Numbers.knight.swingCost
 	end
-	local kit = (Numbers.companions.kits :: any)[cls]
+	local kit = kitOf(cls)
 	return if kit and kit.swingCost then kit.swingCost else Numbers.knight.swingCost
 end
 
@@ -315,21 +330,30 @@ type Figure = {
 	panel: Panels.Panel, swing: Swing.Swing, face: number, walked: number, last: Vector3?, roll: number,
 	name: string, art: string, class: string, npc: boolean,
 	feet: Vector3?, x: number, y: number, high: number,
-	hurtT: number, clock: number, octant: number?, trailT: number,
+	fromX: number, fromY: number, fromT: number, toX: number, toY: number, toT: number,
+	hurtT: number, clock: number, octant: number?, trailT: number, moving: boolean,
 }
-type Kit = { combo: Swing.Combo }
 local figures: { [number]: Figure } = {}
 local function figureOf(id: number, name: string, class: string?): Figure
 	local f = figures[id]
+	local kit = kitOf(class)
+	local combo = if kit then kit.combo else nil
 	if not f then
-		local combo = if class then ((Numbers.companions.kits :: any)[class] :: Kit).combo else nil
 		f = {
 			panel = Panels.take(), swing = Swing.new(combo, if combo then combo.reset * 2 else nil), face = math.pi / 4,
 			walked = 0, last = nil, roll = 0, name = name, art = Pose.prefix(class), class = class or "knight",
 			npc = class ~= nil,
-			feet = nil, x = -99, y = -99, high = 0, hurtT = 0, clock = id % 7 * 0.11, trailT = 0,
+			feet = nil, x = -99, y = -99, high = 0, fromX = -99, fromY = -99, fromT = 0, toX = -99, toY = -99, toT = 0,
+			hurtT = 0, clock = id % 7 * 0.11, trailT = 0, moving = false,
 		} :: Figure
 		figures[id] = f
+	elseif class and class ~= f.class then
+		f.class = class
+		f.art = Pose.prefix(class)
+		f.name = name
+		if combo then
+			f.swing = Swing.new(combo, combo.reset * 2)
+		end
 	end
 	return f
 end
@@ -484,6 +508,9 @@ local function openCompanionOrders(targetId: number)
 		act:FireServer("order", targetId, orderId)
 	end)
 end
+Hud.partyCycle(function(memberId)
+	act:FireServer("class", memberId)
+end)
 Hud.partyOrder(function(memberId)
 	openCompanionOrders(memberId)
 end)
@@ -774,6 +801,9 @@ local function hold(what: string, on: boolean)
 					act:FireServer("spell", id, index)
 					Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.1)
 				end)
+			elseif cls == "ranger" or cls == "engineer" or cls == "bard" or cls == "barbarian" then
+				local toward = aim(feetNow)
+				act:FireServer("ability", nil, toward)
 			end
 		else
 			if SpellRadial.isOpen() then
@@ -963,6 +993,8 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		act:FireServer("pack")
 	elseif input.KeyCode == Enum.KeyCode.Four then
 		act:FireServer("heal")
+	elseif input.KeyCode == Enum.KeyCode.F3 then
+		Hud.perfToggle()
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
@@ -1217,7 +1249,13 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 	end,
 	shot = function(id, spell, x, y, goX, goY, by)
 		Effects.shot(id, spell, x, y, goX, goY, levelOf(by))
-		play(if spell == "smite" then "clerical" else "cast_fire", floorAt(x, y))
+		play(
+			if spell == "smite"
+				then "clerical"
+				elseif spell == "bow" or spell == "crossbow" or spell == "turret" or spell == "ballista" then "bow_shot"
+				else "cast_fire",
+			floorAt(x, y)
+		)
 	end,
 	shotEnd = function(id, x, y)
 		if Effects.shotEnd(id, x, y) == "fireball" then
@@ -1379,6 +1417,27 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 	xbSay = function(id, words)
 		if id == me.UserId and type(words) == "string" then
 			Hud.say("", words, 1.05)
+		end
+	end,
+	class = function(_id, name)
+		if type(name) == "string" then
+			Hud.say(name, "Click a portrait to cycle class", 1.6)
+		end
+	end,
+	tune = function(id, _instId, instName)
+		if id == me:GetAttribute("Pilot") or id == me.UserId then
+			Hud.say(if type(instName) == "string" then instName else "Instrument", "Hold left click to play", 1.3)
+		end
+	end,
+	turret = function(x, y)
+		play("build_place", floorAt(x, y))
+	end,
+	fold = function(id, x, y)
+		play("build_place", floorAt(x, y))
+	end,
+	mark = function(id)
+		if id == me.UserId or id == me:GetAttribute("Pilot") then
+			Hud.say("Marked", "15% more damage for 8s", 1.1)
 		end
 	end,
 }
@@ -1706,12 +1765,18 @@ local function drawParty(dt: number, people: { Vector3 })
 			end
 		else
 			local x, y = fact(facts, "X", 0), fact(facts, "Y", 0)
+			local now = os.clock()
+			local delay = 1 / Config.sendRate
 			if math.abs(x - f.x) + math.abs(y - f.y) > 5 then
-				f.x, f.y, f.high = x, y, groundAt(x, y)
+				f.fromX, f.fromY, f.fromT = x, y, now - delay
+				f.toX, f.toY, f.toT = x, y, now
+				f.high = groundAt(x, y)
+			elseif math.abs(x - f.toX) + math.abs(y - f.toY) > 0.005 then
+				f.fromX, f.fromY, f.fromT = f.toX, f.toY, f.toT
+				f.toX, f.toY, f.toT = x, y, now
 			end
-			local ease = 1 - math.exp(-Config.sendRate * dt)
-			f.x += (x - f.x) * ease
-			f.y += (y - f.y) * ease
+			f.x = Interp.at(f.fromX, f.toX, f.fromT, f.toT, now, delay)
+			f.y = Interp.at(f.fromY, f.toY, f.fromT, f.toT, now, delay)
 			f.high += (groundAt(f.x, f.y) - f.high) * math.min(1, 14 * dt)
 			feet = Vector3.new(f.x * TILE, f.high, f.y * TILE)
 		end
@@ -1742,7 +1807,12 @@ local function drawParty(dt: number, people: { Vector3 })
 		f.clock += dt
 		f.roll += ((if down then Move.downRoll else 0) - f.roll) * math.min(1, 10 * dt)
 		local goingTiles = going.Magnitude / TILE
-		local movingNow = goingTiles > dt * 0.4
+		if f.moving then
+			f.moving = goingTiles > dt * 0.08
+		else
+			f.moving = goingTiles > dt * 0.22
+		end
+		local movingNow = f.moving
 		local heldNow = Play.usesLocalCombo(one.id, pilotId())
 		local sprintingNow = heldNow and stance.sprinting and movingNow
 		local crouchingNow = if heldNow then stance.crouch else facts:GetAttribute("Crouch") == true
@@ -1819,7 +1889,7 @@ local function drawParty(dt: number, people: { Vector3 })
 end
 
 local function drawZombies(dt: number, people: { Vector3 })
-	local ease = 1 - math.exp(-Config.sendRate * dt)
+	local delay = 1 / Config.sendRate
 	local now = os.clock()
 	for slot, z in zombies do
 		if now - z.heard > 0.6 then
@@ -1831,9 +1901,10 @@ local function drawZombies(dt: number, people: { Vector3 })
 			zombies[slot] = nil
 			continue
 		end
-		local dx, dy = (z.toX - z.x) * ease, (z.toY - z.y) * ease
-		z.x += dx
-		z.y += dy
+		local nx = Interp.at(z.fromX, z.toX, z.fromT, z.toT, now, delay)
+		local ny = Interp.at(z.fromY, z.toY, z.fromT, z.toT, now, delay)
+		local dx, dy = nx - z.x, ny - z.y
+		z.x, z.y = nx, ny
 		z.high += (groundAt(z.x, z.y) - z.high) * math.min(1, 14 * dt)
 		z.walked = Pose.zombieWalk(z.walked, math.sqrt(dx * dx + dy * dy))
 		local pic = zombiePicture(z)
@@ -1998,7 +2069,13 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 	end
 	if feet then
-		spot = Vector3.new(feet.X, spot.Y + (feet.Y - spot.Y) * math.min(1, 6 * dt), feet.Z)
+		-- Small XZ ease hides residual 30 Hz Snap without floating off the iso follow.
+		local k = 1 - math.exp(-dt / 0.055)
+		spot = Vector3.new(
+			spot.X + (feet.X - spot.X) * k,
+			spot.Y + (feet.Y - spot.Y) * k,
+			spot.Z + (feet.Z - spot.Z) * k
+		)
 	end
 	follow(dt)
 	SpellRadial.frame()
@@ -2013,6 +2090,13 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	Effects.frame(dt, spot)
 	Panels.flush()
 	Hud.frame(dt)
+	local snapMode = me:GetAttribute("SnapMode")
+	local snapErr = me:GetAttribute("SnapErr")
+	Hud.perfSample(
+		dt,
+		if type(snapMode) == "string" then snapMode else "keep",
+		if type(snapErr) == "number" then snapErr else 0
+	)
 	sinceHud += dt
 	if sinceHud > 0.1 then
 		sinceHud = 0
@@ -2105,6 +2189,20 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		else
 			Hud.crossbow(nil)
 			Hud.reload(nil)
+		end
+		local shape = if type(heldW) == "string" then Gear.item(heldW) else nil
+		local face = fact(me, "Face", 0)
+		if shape and shape.shape == "crossbow" and feetNow then
+			Hud.spread(feetNow, face, Crossbow.spread(me:GetAttribute("AimTime") :: number?))
+		elseif shape and shape.shape == "bow" and me:GetAttribute("BowDraw") ~= nil and feetNow then
+			local bm = Bow.metrics(fact(me, "BowDraw", 0), 1)
+			local col = if bm.phase == "sweet"
+				then Color3.fromRGB(126, 224, 126)
+				elseif bm.phase == "overhold" then Color3.fromRGB(225, 75, 75)
+				else Color3.fromRGB(240, 237, 228)
+			Hud.spread(feetNow, face + bm.sway, bm.spread, col)
+		else
+			Hud.spread(nil)
 		end
 		Hud.down(not standing(bodyFacts()) and phase == "fight")
 		Hud.wave(fact(workspace, "Wave", 0), phase :: string, fact(workspace, "Timer", 0))
