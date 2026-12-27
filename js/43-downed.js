@@ -1,9 +1,10 @@
 // Downed and revive (all modes). At 0 HP a party member goes down instead of dying: they leave `party` (so nothing
-// targets them) and wait here. Someone holds them for DOWN.hold seconds to get them up; an interrupted revive
-// drains at half rate. After DOWN.time seconds they are dead. Also the low health rules.
+// targets them) and wait here. Someone holds them for DOWN.hold seconds to get them up; letting go drains it at half
+// rate, being hit while holding on only slows it. After DOWN.time seconds they are dead. How it looks:
+// js/59-falls.js. Also the low health rules.
 
-const DOWN = { time: 30, hold: 5, reach: 1.4, hp: 0.25, low: 0.25 };
-/** @type {{ m: any, t: number, p: number, held: boolean, wasCtrl: boolean }[]} */
+const DOWN = { time: 30, hold: 5, reach: 1.4, hp: 0.25, low: 0.25, hitSlow: 0.5 };
+/** @type {{ m: any, t: number, p: number, held: boolean, wasCtrl: boolean, a?: number, at?: { x: number, y: number, z: number } }[]} */
 let downed = [];
 
 const lowHp = m => m.hp > 0 && m.hp < m.maxhp * DOWN.low;
@@ -38,8 +39,9 @@ function memberDown(m) {
   m.blocking = m.sliding = m.sprint = m.crouch = false;
   m.stunT = m.burn = m.slowT = 0;
   clearOrders(m);
+  keepLooks();
   party = party.filter(p => p !== m);
-  downed.push({ m, t: DOWN.time, p: 0, held: false, wasCtrl: ctrl === m });
+  downed.push({ m, t: DOWN.time, p: 0, held: false, wasCtrl: ctrl === m, a: fallHeading(m), at: { x: m.x, y: m.y, z: m.z || 0 } }); // prettier-ignore
   if (story?.venture?.opening) (story.venture.wentDown ||= new Set()).add(m.storyId);
   say(m, m.c.name + ' is down', '#e14b4b', 1.6);
   partyQuip('down', m);
@@ -49,6 +51,7 @@ function getUp(d, frac) {
   const m = d.m;
   downed.splice(downed.indexOf(d), 1);
   m.hp = Math.max(1, Math.round(m.maxhp * frac));
+  m.crouchPose = 1; // straightens up from the ground
   if (m.infection > 0) m.infection = Math.min(m.infection, WV.infection.afterRevive);
   party.push(m);
   if (d.wasCtrl || m.storyId === 'player' || spectating()) takeControl(m);
@@ -60,20 +63,32 @@ function getUp(d, frac) {
 function raiseDowned() {
   for (const d of downed.slice()) getUp(d, DOWN.hp);
 }
-const nearDowned = m => downed.find(d => Math.hypot(d.m.x - m.x, d.m.y - m.y) < DOWN.reach);
+/** The closest body m could lift: never their own. */
+function nearDowned(m) {
+  let best = null,
+    far = DOWN.reach;
+  for (const d of downed) {
+    const k = Math.hypot(d.m.x - m.x, d.m.y - m.y);
+    if (d.m !== m && k < far) [best, far] = [d, k];
+  }
+  return best;
+}
 /** Is `r` holding this body up right now? */
 const reviving = (r, d) =>
   r.hp > 0 &&
-  !(r.stunT > 0) &&
-  !(r.hurtT > 0) &&
   Math.hypot(d.m.x - r.x, d.m.y - r.y) < DOWN.reach &&
   (r === ctrl ? !!keys[KB.interact] : r.reviving === d);
 function updateDowned(dt) {
+  for (const m of party) m.lifting = false;
   for (const d of downed.slice()) {
     driftDowned(d.m, dt);
     const by = ctrl && reviving(ctrl, d) ? ctrl : party.find(r => reviving(r, d));
     d.held = !!by;
-    d.p = d.held ? d.p + dt : Math.max(0, d.p - dt * 0.5);
+    if (by) {
+      by.lifting = true; // kneels beside them
+      // in a crowd every blow used to undo the work, so nobody could be lifted where people actually fall
+      d.p += by.stunT > 0 ? 0 : by.hurtT > 0 ? dt * DOWN.hitSlow : dt;
+    } else d.p = Math.max(0, d.p - dt * 0.5);
     if (d.p >= DOWN.hold) {
       addTally(by, 'revives');
       getUp(d, DOWN.hp);
@@ -83,7 +98,7 @@ function updateDowned(dt) {
     d.t -= dt;
     if (d.t <= 0) {
       downed.splice(downed.indexOf(d), 1);
-      memberDied(d.m);
+      memberDied(d.m, true);
       if (state !== 'play') return;
     }
   }
@@ -147,25 +162,25 @@ function aiRetreat(m, sp, dt) {
   }
   return true;
 }
-/** Red rings under the badly hurt, and the bodies of the fallen with their clocks. */
+/** Red rings under the badly hurt, and the clocks of the fallen (their bodies: js/59-falls.js). */
 function drawDowned() {
   for (const m of party) if (lowHp(m)) groundRing(m.x, m.y, m.z || 0, m.r + 0.3, '#e14b4b', 1, 2);
   for (const d of downed) {
     const m = d.m,
       z = m.z || 0,
-      s = toScreenZ(m.x, m.y, z);
-    groundRing(m.x, m.y, z, 0.7, '#e14b4b', d.t / DOWN.time, 2);
-    ctx.fillStyle = m.c.color;
-    ctx.fillRect(s.x - 17 * ZS, s.y - 9 * ZS, 26 * ZS, 11 * ZS);
-    ctx.fillStyle = '#d9b48f';
-    ctx.fillRect(s.x + 9 * ZS, s.y - 12 * ZS, 12 * ZS, 12 * ZS);
-    if (d.p > 0) {
+      share = clamp(d.p / DOWN.hold, 0, 1),
+      near = ctrl && ctrl.hp > 0 && nearDowned(ctrl) === d;
+    const hint = d.held
+      ? 'REVIVING ' + Math.floor(share * 100) + '%'
+      : (near ? 'HOLD ' + keyName(KB.interact) + ': REVIVE' : 'DOWN') + ' · ' + Math.ceil(d.t) + 's';
+    const up = 58 * ZS + z * Z_PX,
+      s = toScreen(m.x, m.y);
+    label(m.x, m.y, up, hint, d.held ? '#7fe3ff' : '#e14b4b');
+    if (d.p > 0 && !attractBusy) {
       ctx.fillStyle = '#000';
-      ctx.fillRect(s.x - 25, s.y - 30 * ZS, 50, 7);
+      ctx.fillRect(s.x - 46, s.y - up + 16, 92, 9);
       ctx.fillStyle = '#7fe3ff';
-      ctx.fillRect(s.x - 24, s.y - 30 * ZS + 1, (48 * d.p) / DOWN.hold, 5);
+      ctx.fillRect(s.x - 45, s.y - up + 17, 90 * share, 7);
     }
-    const hint = ctrl && nearDowned(ctrl) === d ? 'HOLD ' + keyName(KB.interact) + ': REVIVE' : 'DOWN';
-    label(m.x, m.y, 44 * ZS, hint + ' · ' + Math.ceil(d.t) + 's', '#e14b4b');
   }
 }

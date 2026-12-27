@@ -928,7 +928,7 @@ function returnToSaveSoon() {
   const run = story;
   setTimeout(() => {
     if (state === 'dead' && story === run) returnToSave();
-  }, 3500);
+  }, 5000); // the fall takes about half of it
 }
 /** Save on arrival, play the home events, then save again once they are over. */
 function arriveHome(triggers) {
