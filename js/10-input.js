@@ -39,7 +39,7 @@ function uiCloseLayer() {
     return true;
   }
   if (memOpen) {
-    memOpen = false;
+    closeSpellList();
     return true;
   }
   if (healRad) {
@@ -411,7 +411,8 @@ addEventListener('keydown', e => {
     ctrl.parryT = SW.parryWindow + (ctrl.add ? ctrl.add.parryWindow || 0 : 0);
   }
   if (k === KB.ability && canOpenMagicRadial(ctrl)) {
-    if (radial) closeRadial(false);
+    if (memOpen) closeSpellList();
+    else if (radial) closeRadial(false);
     else openRadial();
   }
 });
@@ -445,7 +446,7 @@ addEventListener('keyup', e => {
     book = null;
     return;
   }
-  if (k === KB.ability && radial && radial.stage === 'spell' && radial.hover >= 0 && radial.moved) closeRadial(true);
+  if (k === KB.ability && radial) radialRelease();
   if (k === KB.ultimate && book) closeBook(true);
 });
 /** Spell hand: release the left button to cast what you aimed. */
@@ -521,7 +522,7 @@ cv.addEventListener('mousedown', e => {
     return;
   }
   if (memOpen) {
-    memClick(e.button);
+    spellListPress(e.button);
     return;
   }
   if (orderMenu) {
@@ -649,6 +650,7 @@ addEventListener('mouseup', e => {
     if (state === 'play' && ctrl) orderReleaseAt(pageX(e), pageY(e));
   }
   if (e.button === 0) {
+    if (memOpen && ctrl) spellListRelease();
     if (grabbed && !grabbed.key) endGrab();
     if (held && invOpen && state === 'play' && !overInvPanels()) dropHeld(); // dragged out of the satchel
     mouse.l = false;

@@ -1372,7 +1372,7 @@ function render() {
   drawRadial();
   drawOrders();
   drawHealRadial();
-  drawMemory();
+  drawSpellList();
   drawScores();
   drawSkills();
   drawDialogue();

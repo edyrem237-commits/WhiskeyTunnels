@@ -1194,6 +1194,11 @@ const versionNotes = [
     ['Party', 'Companions hold their eyes on one enemy at a time.'],
   ],
   [
+    'Eight spells on the wheel',
+    'The spell wheel now holds eight spells of your choice, one step from the key to the spell, instead of kinds of magic with spells behind them. The centre of the wheel (or Spell list in the pack) opens a list of all spells by category: click or drag one onto a place on the wheel, right click a place to clear it. Newly learned spells take a free place by themselves.',
+    ['Magic', 'Choose the eight spells on your wheel from one list.'],
+  ],
+  [
     'A death for every weapon and spell',
     'Enemies now die by what killed them: five animations for each of ten kinds of magic (fire, explosions, water, ice, wind, lightning, earth, holy, dark and arcane) and each of thirteen kinds of weapon, from swords and axes to muskets, torches and spikes. The same one never plays twice in a row, and anyone frozen solid shatters whatever hits them.',
     ['Combat', 'Enemies fall in many new ways, depending on what hit them.'],
@@ -1430,7 +1435,7 @@ function controlsTable() {
     [K('skills'), 'Levels and skill tree. Kills give the party XP; each level gives a skill point.'],
     [
       K('ability'),
-      'Class ability (for example Sword Flurry or Dual Wield). Magic users: the spell radial instead (8 slots; point and click or let go to pick, MEMORY holds extra spells). Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
+      'Class ability (for example Sword Flurry or Dual Wield). Magic users: the spell wheel instead, with the eight spells you chose (point and click, or hold and let go, to pick). Its centre, or a right click on a place, opens the list of all spells to choose from. Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
     ],
     [
       K('ultimate'),
@@ -2237,6 +2242,8 @@ window.__game = {
   closeRadial,
   radialItems,
   radialClick,
+  openSpellList,
+  spellListRows,
   openOrders,
   closeOrders,
   orderRows,

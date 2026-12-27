@@ -473,7 +473,7 @@ function hud() {
     const kit = [
       ctrl.c.spells || ctrl.c.clerical
         ? K('ability') +
-          ' radial   ' +
+          ' spells   ' +
           (ctrl.hand === 'spell'
             ? isClericPrayer(ctrl)
               ? 'hold LMB HEALING PRAYER' + (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
