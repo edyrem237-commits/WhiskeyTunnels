@@ -175,4 +175,10 @@ return {
 		gap = 0.03,
 		files = { "ui_click-1" },
 	},
+	container_open = {
+		volume = 0.8,
+		vary = 0.08,
+		gap = 0.05,
+		files = { "container_open-1", "container_open-2", "container_open-3" },
+	},
 } :: { [string]: { volume: number, vary: number, gap: number, files: { string } } }

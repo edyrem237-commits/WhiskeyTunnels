@@ -263,7 +263,7 @@ const versionNotes = [
   ],
   [
     'Spoiler-free version history',
-    'Version history now shows only general notes. Typing the designer’s word in the phrase box shows the full notes until the list is closed.',
+    'Version history now shows only general notes. The designer’s phrase shows the full notes until the list is closed.',
     ['Menus', 'Menu improvements.'],
   ],
   [
@@ -1168,11 +1168,7 @@ const versionNotes = [
     'Damage numbers now stand above the enemy’s head, or above the whole group on a swing into a crowd. They land at full size, then quickly shrink and fade, and any that would still cover an enemy are see-through. They are a little smaller on phones.',
     ['Combat', 'Damage numbers no longer cover enemies.'],
   ],
-  [
-    'Two editions',
-    'The main link is now the public edition, which changes only with a release. The designer’s home edition has its own link, asks for a word before it loads, starts with a copy of the saves from the main link and keeps its own after that.',
-    ['Releases', 'The game now has set releases.'],
-  ],
+  ['Two editions', 'The game is now built from set releases.', ['Releases', 'The game now has set releases.']],
   [
     'Themes',
     'Settings > Theme changes the look of the menus, panels, bars and titles: Mahogany (the look so far), Gothic, Brass and steam, Runestone and Embers. Each has its own frames, walls, window and lettering, on computers and phones.',
@@ -1205,7 +1201,7 @@ const versionNotes = [
   ],
   [
     'Home and public side by side',
-    'The home edition’s main menu has a list of everything the public game doesn’t have: what stays at home, and every update made since the last release, numbered. It fills itself in.',
+    'The main menu can list the updates since the last release, numbered.',
     ['Menus', 'Menu improvements.'],
   ],
   [
@@ -1242,6 +1238,11 @@ const versionNotes = [
     'Less work for the graphics chip',
     'Every map takes less drawing work per frame, which helps most on laptops with built-in graphics. The floor in full light is copied in strips from ready-made pictures, and raised ground, bridges, weapons, legs, hands and faces are stamped from pictures instead of being outlined anew every frame. Zombies also decide faster whether a wall stands between them and you. It looks the same.',
     ['Performance', 'The game runs smoother on laptops with built-in graphics.'],
+  ],
+  [
+    'Crowd physics at a distance',
+    'In Zombie Waves, zombies far from the party still march at the same pace as before, but they push each other apart less often and only check nearby fort tiles when deciding if a wall blocks the way. Fog of war waits until you move, build, or light a fire.',
+    ['Performance', 'Big hordes cost less when most zombies are still far away.'],
   ],
   [
     'A simpler Mage Musketeer screen',
@@ -1327,8 +1328,7 @@ function showCredits() {
 }
 creditsButton.onclick = showCredits;
 creditsPage.addEventListener('close', () => creditsButton.focus());
-// Home and public: what the public link doesn't have. The deploy writes public.json (tools/build-site.js), the version
-// notes of the released game, so the list keeps itself up to date. Only the home edition has the file.
+// The list of updates in js/edition.js's builds: version notes that public.json (tools/build-site.js) doesn't have.
 const diffButton = document.getElementById('diffButton');
 const diffPage = /** @type {HTMLDialogElement} */ (document.getElementById('editionDiff'));
 let diffKnown = false;

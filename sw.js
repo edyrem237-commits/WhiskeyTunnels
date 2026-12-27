@@ -6,7 +6,7 @@
 // - Pages are asked for online first, so updates arrive at once; without an answer in a few seconds the copy is used.
 // - Everything else has the build id in its address and never changes: the copy first, then the network.
 const BUILD = '__BUILD__';
-// the two editions share one browser storage, so each only tidies its own copies
+// only tidies its own copies
 const EDITION = '__EDITION__';
 const COPIES = EDITION === 'home' ? 'wt-home-' : 'wt-game-';
 const CACHE = COPIES + BUILD;

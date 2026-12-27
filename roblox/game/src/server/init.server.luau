@@ -28,6 +28,7 @@ World()
 
 -- companions make up a party of four
 local run = Game.new(true)
+run:bootKit()
 local members: { [Player]: Game.Member } = {}
 
 ---------- players ----------
@@ -83,12 +84,26 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		run:jump(m)
 	elseif what == "bandage" then
 		run:bandage(m)
+	elseif what == "heal" then
+		run:heal(m)
+	elseif what == "potion" then
+		run:potion(m)
 	elseif what == "sprint" then
 		m.sprinting = a == true
 	elseif what == "help" then
 		m.helping = a == true
 	elseif what == "skip" then
 		run:skip()
+	elseif what == "interact" then
+		if not run:interact(m) then
+			table.insert(run.news, { "denied", m.id })
+		end
+	elseif what == "buy" then
+		if type(a) == "number" and not run:buy(m, a // 1) then
+			table.insert(run.news, { "denied", m.id })
+		end
+	elseif what == "pack" then
+		run:swapFromPack(m)
 	end
 end)
 
@@ -140,6 +155,7 @@ local function moveCompanions()
 		facts:SetAttribute("Y", m.y * 100 // 1 / 100)
 		facts:SetAttribute("Face", m.face * 20 // 1 / 20)
 		facts:SetAttribute("Block", m.blocking)
+		facts:SetAttribute("Weapon", m.weapon or "")
 	end)
 end
 
@@ -174,12 +190,49 @@ local function publish()
 		player:SetAttribute("Slow", m.slow > 0)
 		player:SetAttribute("Fury", m.burst > 0)
 		player:SetAttribute("Bandages", m.bandages)
+		player:SetAttribute("Potions", m.potions)
+		player:SetAttribute("Pack", #m.pack)
 		player:SetAttribute("Stunned", m.stun > 0)
 		player:SetAttribute("Face", m.face * 20 // 1 / 20)
+		player:SetAttribute("ShopOpen", run.kit.shops[m.id] == true)
+		player:SetAttribute("Weapon", m.weapon or "")
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)
 	workspace:SetAttribute("Timer", math.max(0, math.ceil(run.timer)))
+	workspace:SetAttribute("Points", math.floor(run.kit.coins))
+	workspace:SetAttribute("Wood", run.kit.wood)
+	workspace:SetAttribute("Iron", run.kit.iron)
+	local g = run.kit.gamble
+	workspace:SetAttribute("GambleX", if g then g.x else -1)
+	workspace:SetAttribute("GambleY", if g then g.y else -1)
+	workspace:SetAttribute("GambleRoll", if g then g.roll else 0)
+	local drops = workspace:FindFirstChild("Drops") :: Folder?
+	if not drops then
+		drops = Instance.new("Folder")
+		drops.Name = "Drops"
+		drops.Parent = workspace
+	end
+	local live: { [number]: boolean } = {}
+	for _, p in run.pickups do
+		live[p.id] = true
+		local name = tostring(p.id)
+		local facts = drops:FindFirstChild(name)
+		if not facts then
+			facts = Instance.new("Configuration")
+			facts.Name = name
+			facts.Parent = drops
+		end
+		facts:SetAttribute("X", p.x * 100 // 1 / 100)
+		facts:SetAttribute("Y", p.y * 100 // 1 / 100)
+		facts:SetAttribute("Item", p.item)
+	end
+	for _, child in drops:GetChildren() do
+		local pid = tonumber(child.Name)
+		if pid and not live[pid] then
+			child:Destroy()
+		end
+	end
 end
 
 local STATES: { [string]: number } = { chase = 0, wind = 1, recover = 0, stun = 3 }

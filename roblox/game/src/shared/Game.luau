@@ -10,9 +10,12 @@ local Companion = require("./Companion")
 local Config = require("./Config")
 local Field = require("./Field")
 local Fire = require("./Fire")
+local Gear = require("./Gear")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
+local Pickups = require("./Pickups")
+local WaveKit = require("./WaveKit")
 local Waves = require("./Waves")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
@@ -63,6 +66,9 @@ function Game.new(friends: boolean?)
 		strayAge = 0,
 		clock = 0,
 		fires = { tiles = {}, burnt = {}, count = 0, tick = 0 } :: any,
+		kit = WaveKit.new(),
+		pickups = {} :: { Pickups.Pickup },
+		pickupId = 0,
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -123,8 +129,12 @@ local function fresh(m: Member)
 	m.riposte, m.riposteOn, m.follow, m.fury, m.burst = 0, nil, 0, 0, 0
 	m.burn = 0
 	m.infection, m.sick, m.bandages = 0, 0, if m.kit then m.kit.bandages else Numbers.bandage.count
+	m.potions = if m.kit then m.kit.potions else 0
 	m.kills, m.damage, m.knocks, m.revives = 0, 0, 0, 0
 	m.blocking = false
+	m.weapon = Gear.defaultWeapon(m)
+	table.clear(m.pack)
+	m.packTurn = 0
 	m.swing:stop()
 	if m.mind and m.kit then
 		m.mind = Companion.mind(m.mind.class)
@@ -153,7 +163,7 @@ local function add(self: Game, id: number, class: string?): Member
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
-		infection = 0, sick = 0, bandages = 0, down = 0, help = 0, dead = false,
+		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
 		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
@@ -259,11 +269,11 @@ end
 
 local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 	local share = m.stamina / m.maxStamina
-	if not pay(m, costOf(m, if m.kit then m.kit.swingCost else Knight.swingCost), 0.7) then
+	if not pay(m, costOf(m, Gear.swingCostPoints(m)), 0.7) then
 		table.insert(self.news, { "winded", m.id })
 		return
 	end
-	local haste = 1 + m.stats.haste + Companion.rage(m) * Rage.attackSpeed
+	local haste = (1 + m.stats.haste + Companion.rage(m) * Rage.attackSpeed) * Gear.hasteScale(m)
 	m.swing:begin(face, held, share, quickness(m), haste, 1 - math.min(0.5, m.stats.windup))
 	m.face = face
 	m.hit, m.struck, m.refunded = {}, 0, 0
@@ -313,6 +323,28 @@ function Game.bandage(self: Game, m: Member)
 	m.hp = math.min(m.maxHp, m.hp + Numbers.bandage.heal)
 	m.infection = math.max(0, m.infection - Infection.itemPush)
 	table.insert(self.news, { "bandage", m.id })
+end
+
+function Game.heal(self: Game, m: Member)
+	if m.potions > 0 then
+		self:potion(m)
+	else
+		self:bandage(m)
+	end
+end
+
+function Game.potion(self: Game, m: Member)
+	if not standing(m) or m.potions <= 0 or (m.hp >= m.maxHp and m.infection <= 0) then
+		return
+	end
+	m.potions -= 1
+	if m.mind then
+		m.mind.potions = math.max(0, (m.mind.potions or 0) - 1)
+	end
+	local heal = Numbers.loot.potionHeal
+	m.hp = math.min(m.maxHp, m.hp + heal)
+	m.infection = math.max(0, m.infection - Infection.itemPush)
+	table.insert(self.news, { "potion", m.id, shown(heal, fightLevel(self, m)) })
 end
 
 local function addXp(self: Game, m: Member, amount: number)
@@ -385,13 +417,12 @@ local function killed(self: Game, z: Zombie, away: number, damage: number, how: 
 	table.insert(self.news, { "die", z.slot, damage, away, if z.lastBy then z.lastBy.id else 0, how })
 	remove(self, z)
 	local by = z.lastBy
-	if by then
+	if by and standing(by) then
 		by.kills += 1
-		if standing(by) then
-			by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
-			by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
-			Companion.enrage(self, by)
-		end
+		by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
+		by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
+		Companion.enrage(self, by)
+		WaveKit.onKill(self.kit, self.wave, self.total, z.name, by.id, self.news)
 	end
 	if z.name == "bomber" then
 		table.insert(self.fuses, { x = z.x, y = z.y, t = W.bomber.deathFuse, by = by, bite = z.bite, level = z.level })
@@ -450,7 +481,7 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 		return
 	end
 	if how == "swing" then
-		local cost = costOf(m, if m.kit then m.kit.swingCost else Knight.swingCost)
+		local cost = costOf(m, Gear.swingCostPoints(m))
 		local back = math.min(cost - m.refunded, cost * Scale.refund)
 		if back > 0 then
 			m.refunded += back
@@ -487,7 +518,7 @@ local function cut(self: Game, m: Member)
 		return a.d < b.d
 	end)
 	local knock = Numbers.tiers.knockback[Waves.tier(fightLevel(self, m))]
-	local damage = step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage)
+	local damage = step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage) * Gear.damageScale(m)
 	for _, s in struck do
 		m.hit[s.z] = true
 		local share = math.max(Numbers.pierce.min, Numbers.pierce.keep ^ m.struck)
@@ -1062,8 +1093,18 @@ function Game.restart(self: Game)
 	for _, m in self.members do
 		fresh(m)
 	end
+	table.clear(self.pickups)
+	self.pickupId = 0
 	self.wave, self.phase, self.timer, self.toCome = 0, "rest", W.intermission, 0
+	WaveKit.reset(self.kit)
+	WaveKit.start(self.kit, self.members)
 	table.insert(self.news, { "restart" })
+end
+
+function Game.bootKit(self: Game)
+	if not self.kit.gamble then
+		WaveKit.start(self.kit, self.members)
+	end
 end
 
 -- Cuts a break short, or the end screen. In a round it ends the round: what is left falls apart, for no XP.
@@ -1154,6 +1195,69 @@ function Game.step(self: Game, dt: number)
 	Magic.step(self :: any, RULES, dt)
 	Fire.step(self :: any, RULES, dt)
 	stepZombies(self, dt)
+	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt, self:weaponPlace())
+end
+
+function Game.weaponPlace(self: Game): Gear.Place
+	return {
+		pack = function(mem: Gear.Member, id: string)
+			if #mem.pack >= Pickups.PACK_MAX then
+				return false
+			end
+			table.insert(mem.pack, id)
+			return true
+		end,
+		drop = function(x: number, y: number, id: string)
+			self.pickupId += 1
+			table.insert(self.pickups, { id = self.pickupId, x = x, y = y, item = id })
+		end,
+	}
+end
+
+function Game.dropPickup(self: Game, x: number, y: number, item: string)
+	self.weaponPlace().drop(x, y, item)
+end
+
+function Game.takePickup(self: Game, m: Member): boolean
+	local p = Pickups.nearMember(self.pickups, m)
+	if not p or m.dead or m.down > 0 then
+		return false
+	end
+	if not Gear.receiveWeapon(m, p.item, self.news, self:weaponPlace(), false) then
+		table.insert(self.news, { "full", m.id })
+		return false
+	end
+	for i, other in self.pickups do
+		if other.id == p.id then
+			table.remove(self.pickups, i)
+			break
+		end
+	end
+	return true
+end
+
+function Game.swapFromPack(self: Game, m: Member): boolean
+	return Gear.swapFromPack(m, self.news)
+end
+
+function Game.interact(self: Game, m: Member): boolean
+	if self:takePickup(m) then
+		return true
+	end
+	if WaveKit.nearGamble(self.kit, m) then
+		return WaveKit.beginGamble(self.kit, self.wave, m)
+	end
+	if WaveKit.nearSupply(m) then
+		return WaveKit.toggleShop(self.kit, m)
+	end
+	return false
+end
+
+function Game.buy(self: Game, m: Member, index: number): boolean
+	if not WaveKit.shopOpen(self.kit, m) then
+		return false
+	end
+	return WaveKit.buy(self.kit, index, m, self.news)
 end
 
 return Game

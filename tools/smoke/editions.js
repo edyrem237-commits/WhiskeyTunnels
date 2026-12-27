@@ -4,10 +4,10 @@ const os = require('os');
 const path = require('path');
 const { buildSite, noteTitles } = require('../build-site');
 
-/** The website as the deploy leaves it: the public edition at the main link, the locked home edition in its folder. */
+/** The website as the deploy leaves it. */
 module.exports = async ({ browser, check, watch, shots, root }) => {
   const site = fs.mkdtempSync(path.join(os.tmpdir(), 'wt-site-')),
-    home = path.join(site, 'lalulelilo'),
+    home = path.join(site, 'next'),
     TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json' }; // prettier-ignore
   buildSite('public', root, site, 'aaaa1111');
   const notes = noteTitles(root);
@@ -45,7 +45,7 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
     modes: [...modeButtons].map(b => b.getAttribute('data-mode')),
     shown: [...document.querySelectorAll('.menu-editor, #versionPhrase, #sEditor, #diffButton')].filter(e => e.getClientRects().length).length, // prettier-ignore
   }));
-  check(open.edition === 'public' && open.menu && open.search === '?join=ABC123', 'the public edition opens at once, without test links, and keeps invites'); // prettier-ignore
+  check(open.edition === 'public' && open.menu && open.search === '?join=ABC123', 'it opens at once, without test links, and keeps invites'); // prettier-ignore
   check(open.modes.join() === 'dungeon,waves' && !open.shown, 'and leaves out what is home only: ' + open.modes); // prettier-ignore
   await page.click('#play');
   await page.screenshot({ path: path.join(shots, 'editions-public.png') });
@@ -61,7 +61,7 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
     code = fs.readFileSync(lock, 'utf8'),
     sesame = await page.evaluate(() => WT_fingerprint('sesame'));
   fs.writeFileSync(lock, code.replace(/WT_WORD = '\w+'/, `WT_WORD = '${sesame}'`));
-  await page.goto(base + 'lalulelilo/');
+  await page.goto(base + 'next/');
   await page.waitForSelector('#wtGate input');
   await page.screenshot({ path: path.join(shots, 'editions-lock.png') });
   await page.locator('#wtGate input').pressSequentially('sesam');
@@ -92,7 +92,7 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
   await page.goto(base);
   await ready();
   check((await page.evaluate(() => bestWave)) === 7, 'after that, playing at home leaves the public saves alone');
-  await page.goto(base + 'lalulelilo/');
+  await page.goto(base + 'next/');
   await ready();
   check((await page.evaluate(() => bestWave)) === 30, 'home remembers the word and its own saves');
   const copies = await page.evaluate(() => caches.keys());

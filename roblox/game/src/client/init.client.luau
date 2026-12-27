@@ -13,7 +13,9 @@ local Field = require(Shared.Field)
 local Numbers = require(Shared.data.Numbers)
 local Packet = require(Shared.Packet)
 local Swing = require(Shared.Swing)
+local WaveKit = require(Shared.WaveKit)
 local Effects = require(script.Effects)
+local Props = require(script.Props)
 local Hud = require(script.Hud)
 local Panels = require(script.Panels)
 local Trees = require(script.Trees)
@@ -63,6 +65,7 @@ do
 end
 task.spawn(Panels.paintGround, workspace:WaitForChild("Ground"))
 Panels.dress()
+Props.boot()
 Hud.loading(nil)
 Hud.say("Zombie Waves", if Hud.touch then nil else "Click to cut, hold right click to block, Shift to sprint", 6)
 task.spawn(function()
@@ -281,7 +284,61 @@ local function letGo()
 end
 
 ---------- keys, buttons and pads ----------
+local Pickups = require(Shared.Pickups)
+
+local function tileHere(): { x: number, y: number }?
+	if not feetNow then
+		return nil
+	end
+	return { x = feetNow.X / TILE, y = feetNow.Z / TILE }
+end
+
+local function nearDrop(m: { x: number, y: number }): boolean
+	local folder = workspace:FindFirstChild("Drops")
+	if not folder or not folder:IsA("Folder") then
+		return false
+	end
+	for _, child in folder:GetChildren() do
+		if not child:IsA("Configuration") then
+			continue
+		end
+		local x = child:GetAttribute("X")
+		local y = child:GetAttribute("Y")
+		if type(x) == "number" and type(y) == "number" then
+			local d = math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2)
+			if d < Pickups.REACH then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Same order as Game.interact: drop, gamble chest, supply post.
+local function nearWorldInteract(): boolean
+	local m = tileHere()
+	if not m then
+		return false
+	end
+	if nearDrop(m) then
+		return true
+	end
+	local gx = workspace:GetAttribute("GambleX")
+	local gy = workspace:GetAttribute("GambleY")
+	if type(gx) == "number" and type(gy) == "number" and gx >= 0 and WaveKit.nearGambleTile(gx, gy, m) then
+		return true
+	end
+	if WaveKit.nearSupply(m) then
+		return true
+	end
+	return false
+end
+
 local function hold(what: string, on: boolean)
+	if what == "help" and on and not Hud.help.Visible and nearWorldInteract() then
+		act:FireServer("interact")
+		return
+	end
 	if what == "attack" then
 		if on then
 			pressAttack()
@@ -314,8 +371,23 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		hold(what, true)
 	elseif input.KeyCode == Enum.KeyCode.N or input.KeyCode == Enum.KeyCode.ButtonSelect then
 		act:FireServer("skip")
+	elseif me:GetAttribute("ShopOpen") then
+		local buy = ({
+			[Enum.KeyCode.One] = 0,
+			[Enum.KeyCode.Two] = 1,
+			[Enum.KeyCode.Three] = 2,
+			[Enum.KeyCode.Four] = 3,
+			[Enum.KeyCode.Five] = 4,
+		})[input.KeyCode]
+		if buy then
+			act:FireServer("buy", buy)
+		end
 	elseif input.KeyCode == Enum.KeyCode.Z or input.KeyCode == Enum.KeyCode.ButtonY then
 		act:FireServer("bandage")
+	elseif input.KeyCode == Enum.KeyCode.I then
+		act:FireServer("pack")
+	elseif input.KeyCode == Enum.KeyCode.Four then
+		act:FireServer("heal")
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
@@ -376,6 +448,9 @@ end
 holdButton(Hud.attack, "attack")
 holdButton(Hud.block, "block")
 holdButton(Hud.help, "help")
+Hud.interact.Activated:Connect(function()
+	act:FireServer("interact")
+end)
 -- on a touch screen sprinting stays on until tapped again, since the thumbs are busy
 Hud.sprint.Activated:Connect(function()
 	held.sprint = not held.sprint
@@ -383,9 +458,20 @@ end)
 Hud.bandage.Activated:Connect(function()
 	act:FireServer("bandage")
 end)
+Hud.potion.Activated:Connect(function()
+	act:FireServer("heal")
+end)
+Hud.pack.Activated:Connect(function()
+	act:FireServer("pack")
+end)
 for _, b in { Hud.skip, Hud.again } do
 	b.Activated:Connect(function()
 		act:FireServer("skip")
+	end)
+end
+for i = 1, 5 do
+	Hud.shopTile(i).Activated:Connect(function()
+		act:FireServer("buy", i - 1)
 	end)
 end
 
@@ -651,6 +737,66 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			drop(slot)
 		end
 		Effects.clear()
+	end,
+	coin = function(_id, n)
+		play("coin")
+		if feetNow then
+			Hud.word(`+{n}`, feetNow + Vector3.new(0, 5, 0), Color3.fromRGB(227, 194, 106))
+		end
+	end,
+	points = function(_id, extra, label)
+		if feetNow then
+			Hud.word(`+{extra} {label}`, feetNow + Vector3.new(0, 6, 0), Color3.fromRGB(227, 194, 106))
+		end
+	end,
+	shop = function(id, title, note)
+		if id == me.UserId then
+			Hud.say(title, note, 1.2)
+			play("ui_click")
+		end
+	end,
+	gambleSay = function(x, y, words, jackpot)
+		Hud.say(words, nil, if jackpot then 2.2 else 1.8)
+		if jackpot then
+			play("level_up")
+		end
+		play("container_open")
+	end,
+	equip = function(id, _wid, name)
+		if id == me.UserId then
+			Hud.say(name, nil, 2)
+		end
+	end,
+	equipSay = function(id, name)
+		Hud.say("", `{nameOf(id)} takes the {name}`, 1.6)
+	end,
+	potion = function(id, amount)
+		if id == me.UserId then
+			play("heal_item")
+			if feetNow then
+				Hud.word(`+{amount}`, feetNow + Vector3.new(0, 5, 0), Color3.fromRGB(126, 224, 126))
+			end
+		end
+	end,
+	pack = function(id, _wid, name)
+		if id == me.UserId then
+			Hud.say(name, "In your satchel", 2)
+		end
+	end,
+	drop = function(x, y, _item, name)
+		if feetNow then
+			Hud.word(name, Vector3.new((x + 0.5) * TILE, Field.height(x, y) * STEP + 4, (y + 0.5) * TILE), Color3.fromRGB(240, 237, 228))
+		end
+	end,
+	full = function(id)
+		if id == me.UserId then
+			Hud.say("", "No room in your satchel", 1.2)
+		end
+	end,
+	denied = function(id)
+		if id == me.UserId then
+			Hud.say("", `Not enough {Numbers.waves.points.name:lower()}`, 1)
+		end
 	end,
 }
 news.OnClientEvent:Connect(function(list: { { any } })
@@ -1012,6 +1158,8 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	Sounds.listen(spot)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people)
 	Effects.frame(dt, spot)
+	local drops = workspace:FindFirstChild("Drops")
+	Props.syncDrops(if drops and drops:IsA("Folder") then drops else nil)
 	Panels.flush()
 	Hud.frame(dt)
 	sinceHud += dt
@@ -1025,8 +1173,11 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			fact(me, "Stamina", 1),
 			fact(me, "MaxStamina", 1),
 			fact(me, "Infection", 0) / 100,
-			fact(me, "Bandages", 0)
+			fact(me, "Bandages", 0),
+			fact(me, "Potions", 0)
 		)
+		Hud.packSize(fact(me, "Pack", 0))
+		Hud.interactNear(nearWorldInteract() and not Hud.help.Visible)
 		local friends = {}
 		for _, one in everyone() do
 			local facts = one.facts
@@ -1045,5 +1196,37 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		Hud.down(not standing(me) and phase == "fight")
 		Hud.wave(fact(workspace, "Wave", 0), phase :: string, fact(workspace, "Timer", 0))
 		results(phase :: string)
+		local kit = {
+			coins = fact(workspace, "Points", 0),
+			earned = 0,
+			wood = fact(workspace, "Wood", 0),
+			iron = fact(workspace, "Iron", 0),
+			shop = nil,
+			gamble = nil,
+		}
+		Hud.points(kit.coins, kit.wood, kit.iron, Numbers.waves.points.name)
+		local open = me:GetAttribute("ShopOpen") == true
+		Hud.shop(
+			open,
+			WaveKit.shelf(kit),
+			kit.coins,
+			if Hud.touch
+				then "SUPPLY POST   TAP TO BUY"
+				else "SUPPLY POST   1-5: BUY   E: CLOSE"
+		)
+		local gx, gy = workspace:GetAttribute("GambleX"), workspace:GetAttribute("GambleY")
+		local roll = workspace:GetAttribute("GambleRoll")
+		if type(gx) == "number" and type(gy) == "number" and gx >= 0 then
+			Props.gambleAt(gx, gy, (roll :: number) > 0)
+			local here = { x = feetNow.X / TILE, y = feetNow.Z / TILE }
+			if feetNow and not WaveKit.nearGambleTile(gx, gy, here) then
+				Hud.gamblePointer(Vector3.new((gx + 0.5) * TILE, Field.height(gx, gy) * STEP + 4, (gy + 0.5) * TILE))
+			else
+				Hud.gamblePointer(nil)
+			end
+		else
+			Props.gambleAt(-1, 0, false)
+			Hud.gamblePointer(nil)
+		end
 	end
 end)
