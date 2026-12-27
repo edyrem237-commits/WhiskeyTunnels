@@ -91,6 +91,7 @@ export type Member = {
 	y: number,
 	weapon: string?,
 	pack: { string },
+	packTurn: number,
 	mind: any?,
 	swing: { n: number },
 	stun: number,
@@ -163,29 +164,35 @@ function Gear.chestPayout(buyer: Member, mate: Member?, id: string, news: { { an
 	Gear.givePlayerWeapon(buyer, id, news, place)
 end
 
--- Best wieldable in the pack that beats what is equipped.
-function Gear.equipFromPack(m: Member, news: { { any } }): boolean
+-- Cycle wieldable satchel weapons; swap with equipped (previous weapon returns to pack).
+function Gear.swapFromPack(m: Member, news: { { any } }): boolean
 	if m.mind then
 		return false
 	end
-	local nowT = Gear.tier(m)
-	local bestAt: number? = nil
-	local bestId: string? = nil
+	local wieldable: { { at: number, id: string } } = {}
 	for i, id in m.pack do
 		if Gear.canWield(m, id) then
-			local it = Gear.item(id)
-			if it and it.tier > nowT and (not bestId or it.tier > (Gear.item(bestId) :: any).tier) then
-				bestAt = i
-				bestId = id
-			end
+			table.insert(wieldable, { at = i, id = id })
 		end
 	end
-	if not bestAt or not bestId then
+	if #wieldable == 0 then
 		return false
 	end
-	table.remove(m.pack, bestAt)
-	m.weapon = bestId
-	table.insert(news, { "equip", m.id, bestId, Gear.displayName(bestId) })
+	m.packTurn = (m.packTurn % #wieldable) + 1
+	local pick = wieldable[m.packTurn]
+	for i, id in m.pack do
+		if id == pick.id then
+			table.remove(m.pack, i)
+			break
+		end
+	end
+	local out = Gear.weaponOf(m)
+	local outIt = Gear.item(out)
+	if outIt and outIt.type == "weapon" and out ~= pick.id then
+		table.insert(m.pack, out)
+	end
+	m.weapon = pick.id
+	table.insert(news, { "equip", m.id, pick.id, Gear.displayName(pick.id) })
 	return true
 end
 

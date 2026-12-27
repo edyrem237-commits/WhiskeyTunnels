@@ -134,6 +134,7 @@ local function fresh(m: Member)
 	m.blocking = false
 	m.weapon = Gear.defaultWeapon(m)
 	table.clear(m.pack)
+	m.packTurn = 0
 	m.swing:stop()
 	if m.mind and m.kit then
 		m.mind = Companion.mind(m.mind.class)
@@ -162,7 +163,7 @@ local function add(self: Game, id: number, class: string?): Member
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
-		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, down = 0, help = 0, dead = false,
+		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
 		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
@@ -1092,6 +1093,8 @@ function Game.restart(self: Game)
 	for _, m in self.members do
 		fresh(m)
 	end
+	table.clear(self.pickups)
+	self.pickupId = 0
 	self.wave, self.phase, self.timer, self.toCome = 0, "rest", W.intermission, 0
 	WaveKit.reset(self.kit)
 	WaveKit.start(self.kit, self.members)
@@ -1193,14 +1196,6 @@ function Game.step(self: Game, dt: number)
 	Fire.step(self :: any, RULES, dt)
 	stepZombies(self, dt)
 	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt, self:weaponPlace())
-	local watch = self.members[1]
-	for _, m in self.members do
-		if not m.mind then
-			watch = m
-			break
-		end
-	end
-	Pickups.prune(self.pickups, watch.x, watch.y)
 end
 
 function Game.weaponPlace(self: Game): Gear.Place
@@ -1241,8 +1236,8 @@ function Game.takePickup(self: Game, m: Member): boolean
 	return true
 end
 
-function Game.equipFromPack(self: Game, m: Member): boolean
-	return Gear.equipFromPack(m, self.news)
+function Game.swapFromPack(self: Game, m: Member): boolean
+	return Gear.swapFromPack(m, self.news)
 end
 
 function Game.interact(self: Game, m: Member): boolean

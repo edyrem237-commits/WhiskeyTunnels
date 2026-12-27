@@ -313,29 +313,36 @@ local function nearDrop(m: { x: number, y: number }): boolean
 	return false
 end
 
-local function nearKit(): boolean
+-- Same order as Game.interact: drop, gamble chest, supply post.
+local function nearWorldInteract(): boolean
 	local m = tileHere()
 	if not m then
 		return false
 	end
-	if WaveKit.nearSupply(m) then
+	if nearDrop(m) then
 		return true
 	end
 	local gx = workspace:GetAttribute("GambleX")
 	local gy = workspace:GetAttribute("GambleY")
-	if type(gx) == "number" and type(gy) == "number" and gx >= 0 then
-		return WaveKit.nearGamble({ gamble = { x = gx, y = gy } } :: any, m)
+	if type(gx) == "number" and type(gy) == "number" and gx >= 0 and WaveKit.nearGambleTile(gx, gy, m) then
+		return true
 	end
-	if nearDrop(m) then
+	if WaveKit.nearSupply(m) then
 		return true
 	end
 	return false
 end
 
 local function hold(what: string, on: boolean)
-	if what == "help" and on and nearKit() and not Hud.help.Visible then
-		act:FireServer("interact")
-		return
+	if what == "help" and on then
+		if Hud.help.Visible then
+			(held :: any).help = true
+			return
+		end
+		if nearWorldInteract() then
+			act:FireServer("interact")
+			return
+		end
 	end
 	if what == "attack" then
 		if on then
@@ -382,6 +389,8 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		end
 	elseif input.KeyCode == Enum.KeyCode.Z or input.KeyCode == Enum.KeyCode.ButtonY then
 		act:FireServer("bandage")
+	elseif input.KeyCode == Enum.KeyCode.I then
+		act:FireServer("pack")
 	elseif input.KeyCode == Enum.KeyCode.Four then
 		act:FireServer("heal")
 	end
@@ -444,6 +453,9 @@ end
 holdButton(Hud.attack, "attack")
 holdButton(Hud.block, "block")
 holdButton(Hud.help, "help")
+Hud.interact.Activated:Connect(function()
+	act:FireServer("interact")
+end)
 -- on a touch screen sprinting stays on until tapped again, since the thumbs are busy
 Hud.sprint.Activated:Connect(function()
 	held.sprint = not held.sprint
@@ -1170,6 +1182,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			fact(me, "Potions", 0)
 		)
 		Hud.packSize(fact(me, "Pack", 0))
+		Hud.interactNear(nearWorldInteract() and not Hud.help.Visible)
 		local friends = {}
 		for _, one in everyone() do
 			local facts = one.facts
@@ -1210,7 +1223,8 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		local roll = workspace:GetAttribute("GambleRoll")
 		if type(gx) == "number" and type(gy) == "number" and gx >= 0 then
 			Props.gambleAt(gx, gy, (roll :: number) > 0)
-			if feetNow and not WaveKit.nearGamble({ gamble = { x = gx, y = gy } } :: any, { x = feetNow.X / TILE, y = feetNow.Z / TILE } :: any) then
+			local here = { x = feetNow.X / TILE, y = feetNow.Z / TILE }
+			if feetNow and not WaveKit.nearGambleTile(gx, gy, here) then
 				Hud.gamblePointer(Vector3.new((gx + 0.5) * TILE, Field.height(gx, gy) * STEP + 4, (gy + 0.5) * TILE))
 			else
 				Hud.gamblePointer(nil)

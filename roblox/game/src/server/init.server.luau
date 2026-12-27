@@ -103,9 +103,7 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 			table.insert(run.news, { "denied", m.id })
 		end
 	elseif what == "pack" then
-		if not run:equipFromPack(m) then
-			table.insert(run.news, { "denied", m.id })
-		end
+		run:swapFromPack(m)
 	end
 end)
 

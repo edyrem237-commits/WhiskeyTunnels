@@ -474,6 +474,21 @@ Hud.block = pad("Block", 172, 166, 68)
 Hud.sprint = pad("Sprint", 280, 60, 64)
 Hud.help = button(gui, if TOUCH then "Hold to help up" else "Hold E to help up", UDim2.new(0.5, 0, 0.68, 0), UDim2.fromOffset(190, 44), Vector2.new(0.5, 0.5))
 Hud.help.Visible = false
+local interact = Instance.new("ImageButton")
+interact.Name = "Use"
+interact.BackgroundTransparency = 1
+interact.Position = UDim2.new(0.5, 0, 0.55, 0)
+interact.Size = UDim2.fromOffset(72, 72)
+interact.AnchorPoint = Vector2.new(0.5, 0.5)
+interact.Visible = false
+interact.Parent = gui
+Panels.picture(interact, "prop_supply_post")
+Letters.new(interact, UDim2.new(0.5, 0, 1, 4), UDim2.fromOffset(80, 18), 13, 0.5):set("Use")
+Hud.interact = interact
+
+function Hud.interactNear(show: boolean)
+	interact.Visible = show and TOUCH
+end
 
 local loading = text(gui, UDim2.fromScale(0, 0.6), UDim2.new(1, 0, 0, 30), 22)
 function Hud.loading(words: string?)

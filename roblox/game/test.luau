@@ -160,6 +160,11 @@ do
 	assert(Gear.damageScale(you) > 1, "tier up")
 	assert(Gear.givePlayerWeapon(you, "iron_sword", news2, place), "worse weapon packed")
 	assert(you.weapon == "steel_sword" and #you.pack == 1 and you.pack[1] == "iron_sword", "kept equipped weapon")
+	you.weapon = "iron_sword"
+	you.pack = { "steel_sword" }
+	you.packTurn = 0
+	assert(Gear.swapFromPack(you, news2), "swap from satchel")
+	assert(you.weapon == "steel_sword" and you.pack[1] == "iron_sword", "swapped weapons with pack")
 end
 do
 	local Gear = require("./src/shared/Gear")
@@ -176,8 +181,8 @@ end
 do
 	local WaveKit = require("./src/shared/WaveKit")
 	local kit = WaveKit.new()
-	local a = { id = 1, x = Numbers.kit.supply[1] + 0.5, y = Numbers.kit.supply[2] + 0.5, bandages = 0, potions = 0, weapon = nil, pack = {}, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
-	local b = { id = 2, x = a.x, y = a.y, bandages = 0, potions = 0, weapon = nil, pack = {}, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
+	local a = { id = 1, x = Numbers.kit.supply[1] + 0.5, y = Numbers.kit.supply[2] + 0.5, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
+	local b = { id = 2, x = a.x, y = a.y, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
 	WaveKit.toggleShop(kit, a)
 	WaveKit.toggleShop(kit, b)
 	assert(WaveKit.shopOpen(kit, a) and WaveKit.shopOpen(kit, b), "two shops at once")

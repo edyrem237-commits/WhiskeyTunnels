@@ -255,18 +255,25 @@ function WaveKit.buy(state: State, index: number, buyer: Member, news: { { any }
 	return true
 end
 
-local function nearProp(m: Member, x: number, y: number): boolean
-	return hypot(x + 0.5 - m.x, y + 0.5 - m.y) <= 1.6
+local PROP_REACH = 1.6
+
+export type NearMember = { x: number, y: number }
+
+local function nearTile(m: NearMember, tx: number, ty: number): boolean
+	return hypot(tx + 0.5 - m.x, ty + 0.5 - m.y) <= PROP_REACH
 end
 
-function WaveKit.nearSupply(m: Member): boolean
-	local x, y = Supply[1], Supply[2]
-	return nearProp(m, x, y)
+function WaveKit.nearSupply(m: NearMember): boolean
+	return nearTile(m, Supply[1], Supply[2])
 end
 
-function WaveKit.nearGamble(state: State, m: Member): boolean
+function WaveKit.nearGambleTile(tx: number, ty: number, m: NearMember): boolean
+	return nearTile(m, tx, ty)
+end
+
+function WaveKit.nearGamble(state: State, m: NearMember): boolean
 	local g = state.gamble
-	return g ~= nil and nearProp(m, g.x, g.y)
+	return g ~= nil and nearTile(m, g.x, g.y)
 end
 
 function WaveKit.toggleShop(state: State, m: Member): boolean
@@ -287,7 +294,7 @@ end
 
 function WaveKit.beginGamble(state: State, wave: number, m: Member): boolean
 	local g = state.gamble
-	if not g or g.roll > 0 or not nearProp(m, g.x, g.y) then
+	if not g or g.roll > 0 or not nearTile(m, g.x, g.y) then
 		return false
 	end
 	local price = Waves.chestPrice(wave)
