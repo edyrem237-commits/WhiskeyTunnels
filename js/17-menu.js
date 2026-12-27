@@ -1290,6 +1290,11 @@ const versionNotes = [
     ['Combat', 'Crossbows aim with right-click and reload in two hands-on steps at a crossbow and quiver.'],
   ],
   [
+    'Lifting the fallen works in a fight',
+    'Holding F over a downed party member now gets them up even while zombies are hitting you: each blow used to undo the work, now it only slows it. The tag over them counts REVIVING up with a bigger bar, you kneel while you hold, and nobody is told to revive themselves. Party members now fall for real: knocked off their feet with the weapon flying from their hand, then breathing, coughing and trying to get up while the clock runs, propped up as you lift them, and a last breath if nobody comes. The last one standing goes to their knees and falls before the end screen shows.',
+    ['Combat', 'Reviving is reliable under attack, and downed characters are animated.'],
+  ],
+  [
     'Party rows flash red',
     "A party member's row at the top left flashes red when they lose health, on desktop and phone, and their Down row flashes for the blow that put them there.",
     ['Interface', 'Easier to notice when your side is taking hits.'],

@@ -107,6 +107,7 @@ const Dolls = (() => {
     return best;
   }
   function mood(o) {
+    if (o.fallPose) return o.fallPose.mood;
     if (o.expression) return o.expression;
     if (o.hp <= 0) return 'death';
     if (o.hurtT > 0) return 'hurt';
@@ -313,8 +314,9 @@ const Dolls = (() => {
   }
   const states = new WeakMap();
   const CROUCH_DROP = 33; // how far a full crouch lowers the torso, head and hands, in art pixels
-  const crouchOf = o => (o.hp > 0 && !o.previewMotion ? o.crouchPose || 0 : 0);
+  const crouchOf = o => (o.fallPose ? o.fallPose.crouch : o.hp > 0 && !o.previewMotion ? o.crouchPose || 0 : 0);
   function movementPose(o) {
+    if (o.fallPose) return o.fallPose; // js/59-falls.js
     if (o.previewMotion) return o.previewMotion;
     if (o.hp <= 0) return { step: 0, lean: 0, head: 0, follow: 0 };
     // portraits only breathe: nothing about weapons or walking to look up (creator.html loads neither)
@@ -376,7 +378,7 @@ const Dolls = (() => {
   // flashing part is drawn plain into this scratch canvas and stamped once with the filter.
   let scratch = null;
   function flashing(o, x, y, left, up, right, down, draw) {
-    if (!(o.flash > 0 || o.hurtT > 0)) return draw();
+    if (o.fallPose || !(o.flash > 0 || o.hurtT > 0)) return draw();
     const main = ctx,
       m = main.getTransform(),
       px = m.a * x + m.c * y + m.e,
@@ -425,7 +427,7 @@ const Dolls = (() => {
     const i = (state.body = spriteFacing(o.face, state.body, o.inspectAllViews)),
       v = design.views[i];
     const target =
-      o === ctrl
+      o === ctrl && !o.fallPose
         ? Math.atan2((mouse.sy - p.y + 32 + (o.z || 0) * Z_PX) / HH, (mouse.sx - p.x) / HW) - step
         : (o.gaze ?? o.face);
     const delta = Math.atan2(Math.sin(target - o.face), Math.cos(target - o.face));
@@ -474,7 +476,7 @@ const Dolls = (() => {
     ctx.translate(p.x, p.y);
     ctx.scale(scale, (scale * h) / (30 * ZS));
     ctx.translate(-64, -192);
-    if (o.hp <= 0) {
+    if (o.hp <= 0 && !o.fallPose) {
       ctx.translate(64, 170);
       ctx.rotate(Math.PI * 0.45);
       ctx.translate(-64, -170);
