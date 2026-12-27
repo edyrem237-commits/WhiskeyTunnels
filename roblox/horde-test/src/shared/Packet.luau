@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 -- Zombie positions as bytes. Roblox drops a fast message over 1,000 bytes, so a horde is sent as several of these.
 -- Header: total zombies, first zombie in this packet (two bytes each). Then per zombie: x, y (two bytes each), facing (one).
 local HEADER, EACH, PER_PACKET = 4, 5, 180

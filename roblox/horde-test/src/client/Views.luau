@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 -- Three ways to draw the same figures. Each view has place(i, x, y, col, row), called for every figure each frame with its
 -- spot in tiles and its cell on the sprite sheet, then flush(count), which hides the rest.
 local Players = game:GetService("Players")

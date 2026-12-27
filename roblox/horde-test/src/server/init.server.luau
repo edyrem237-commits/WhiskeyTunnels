@@ -87,11 +87,11 @@ end)
 
 local toStep, toSend, cost, steps, sent, tally = 0, 0, 0, 0, 0, 0
 RunService.Heartbeat:Connect(function(dt)
-	-- a slow server falls behind instead of piling up steps
-	toStep = math.min(toStep + dt, 3 / Config.simRate)
+	-- one step at most each time round: a busy server slows the zombies down instead of doing extra work and falling further behind
+	toStep = math.min(toStep + dt, 2 / Config.simRate)
 	toSend += dt
 	tally += dt
-	while toStep >= 1 / Config.simRate do
+	if toStep >= 1 / Config.simRate then
 		toStep -= 1 / Config.simRate
 		local began = os.clock()
 		crowd:step(1 / Config.simRate, targets())
