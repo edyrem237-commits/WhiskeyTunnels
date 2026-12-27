@@ -804,9 +804,7 @@ function touchDraw(now) {
     'load',
     !!ld || !!xb,
     xld
-      ? xld.stage === 'bolt'
-        ? 'Seat bolt'
-        : 'Span'
+      ? 'Span'
       : !ld
         ? ''
         : ld.foul
