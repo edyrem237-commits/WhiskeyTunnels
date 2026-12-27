@@ -78,7 +78,10 @@ function updateMember(m, dt) {
   if (m.hp <= 0) return;
   if (!m.ai && !wasWet && m.inWater) sfx('splash_in', m);
   const faced = m.ai ? aiFaceBegin(m) : 0;
+  const x0 = m.x,
+    y0 = m.y;
   updateMemberMove(m, dt);
+  if (m.ai && !m.order && dt > 0) aiStride(m, x0, y0, dt);
   if (m.ai) aiFaceEnd(m, faced, dt);
   else m.faceWant = undefined;
   // the way you walk, for whoever takes point
@@ -93,7 +96,7 @@ function updateMember(m, dt) {
     m.bobWalk = false;
   } else updateWalkBob(m, dt, Math.hypot(m.x - bx, m.y - by), strideBefore);
   // eased crouch amount for the character art (js/24-characters.js)
-  m.crouchPose += ((m.crouch || m.sliding || seatOf(m) ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
+  m.crouchPose += ((m.crouch || m.sliding || m.lifting || seatOf(m) ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
 }
 function updateMemberMove(m, dt) {
   tickStatus(m, dt);
@@ -1349,6 +1352,7 @@ function updateWeatherAndTime(dt) {
 }
 function update(dt) {
   audioFrame(dt);
+  tickLastFalls(dt);
   if (state !== 'play' || settingsOpen() || editOn) return;
   syncDeckMask();
   if (dialogue) return; // dialogue and story prompts freeze time

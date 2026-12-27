@@ -1488,10 +1488,13 @@ function drawSkills() {
     L.y + L.h - 14
   );
 }
-function memberDied(m) {
+/** `down`: they were lying there and nobody came. */
+function memberDied(m, down = false) {
   if (attractBusy) return void (m.hp = m.maxhp);
   addTally(m, 'deaths');
+  if (!(mode === 'waves' && m.infection >= 1 && party.some(p => p.hp > 0))) memberFall(m, down); // else they turn
   say(m, m.c.name + ' falls', '#e14b4b', 1.6);
+  keepLooks();
   party = party.filter(p => p.hp > 0);
   if (story && !story.fallen?.includes(m)) (story.fallen = story.fallen || []).push(m); // revived back home (21-story.js)
   // a campaign ends with the created character, whoever else still stands

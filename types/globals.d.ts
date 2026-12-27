@@ -198,6 +198,7 @@ declare function foePriority(m: any, e: any): number;
 declare function keepFoe(m: any, best: any, bd: number, kept: number, maxD: number): any;
 declare function aiFaceBegin(m: any): number;
 declare function aiFaceEnd(m: any, from: number, dt: number): void;
+declare function aiStride(m: any, x0: number, y0: number, dt: number): void;
 declare function armoredFlankOpen(e: any, m: any): boolean;
 declare function smiteWorthy(e: any): boolean;
 declare function aiCleric(m: any, sp: number, dt: number, foe: any, allow: any, held: boolean): boolean;

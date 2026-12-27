@@ -4,6 +4,31 @@
 const AI_BLAST = { margin: 1.12, sidestep: 1.35, start: 0.22, stop: 0.12, commit: 0.35 };
 // Steadiness: a new target must score this much better than the one they face, and not right after the last change.
 const AI_STEADY = { better: 0.7, hold: 0.5, turn: 12 }; // share, seconds, radians per second
+const AI_STRIDE = { ease: 9, dodge: 20 }; // how fast a companion's pace follows what they mean to do, per second
+
+/**
+ * Companions pick a step afresh each frame: forward, back, sideways. Their pace eases toward it, so they start, stop
+ * and turn about like a body with some weight. They also wait at the edge of a blast instead of walking back into it.
+ */
+function aiStride(m, x0, y0, dt) {
+  let dx = m.x - x0,
+    dy = m.y - y0;
+  // knocked about, or put somewhere: leave it be
+  if (Math.abs(m.kx) + Math.abs(m.ky) > 0.02 || Math.hypot(dx, dy) > 1) return void (m.pace = null);
+  const dodging = m.dodgedAt === time;
+  if (!dodging && (dx || dy)) {
+    const there = blastDangerAt(m.x, m.y, m);
+    if (there > AI_BLAST.stop && there > blastDangerAt(x0, y0, m)) dx = dy = 0;
+  }
+  const P = m.pace || (m.pace = { x: 0, y: 0 }),
+    k = 1 - Math.exp(-(dodging ? AI_STRIDE.dodge : AI_STRIDE.ease) * dt);
+  P.x += (dx / dt - P.x) * k;
+  P.y += (dy / dt - P.y) * k;
+  if (!dx && !dy && Math.hypot(P.x, P.y) < 0.25) P.x = P.y = 0;
+  m.x = x0;
+  m.y = y0;
+  if (P.x || P.y) moveBody(m, P.x * dt, P.y * dt);
+}
 
 /** The foe to go on with: the one m already faces, unless `best` (scoring bd) is clearly the more pressing one. */
 function keepFoe(m, best, bd, kept, maxD) {
@@ -66,6 +91,7 @@ function aiDodgeBlasts(m, sp, dt) {
   // see a sidestep through before choosing another way
   if (D && blastDangerAt(m.x + Math.cos(D.a) * 0.5, m.y + Math.sin(D.a) * 0.5, m) <= here) {
     m.face = D.a;
+    m.dodgedAt = time;
     moveBody(m, Math.cos(D.a) * sp * dt, Math.sin(D.a) * sp * dt);
     return true;
   }
@@ -95,6 +121,7 @@ function aiDodgeBlasts(m, sp, dt) {
   const len = Math.hypot(bx, by) || 1;
   const a = Math.atan2(by / len, bx / len);
   m.dodge = { a, until: time + AI_BLAST.commit };
+  m.dodgedAt = time;
   m.face = a;
   moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
   return true;

@@ -664,6 +664,7 @@ function wavePartyReviveDecline() {
 }
 function waveReviveKey(k) {
   if (state !== 'wave_revive') return false;
+  if (fallShowing()) return true; // not asked yet
   if (k === 'y' || k === 'enter') {
     wavePartyReviveAll();
     return true;
@@ -688,6 +689,7 @@ function waveReviveAt(sx, sy) {
 }
 function waveReviveClick(sx, sy) {
   if (state !== 'wave_revive') return false;
+  if (fallShowing()) return true;
   const hit = waveReviveAt(sx, sy);
   if (hit === 'yes') wavePartyReviveAll();
   else if (hit === 'no') wavePartyReviveDecline();

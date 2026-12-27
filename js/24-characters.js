@@ -106,7 +106,19 @@ const Dolls = (() => {
     if (gameplayViews.includes(last) && distance(last) <= distance(best) + 0.2) return last;
     return best;
   }
+  // A companion changes the side they look to only when well past the line, and not twice in quick succession.
+  const mirrored = view => view >= 3 && view <= 5;
+  function steadyView(o, angle, state, key) {
+    const last = state[key],
+      next = spriteFacing(angle, last, o.inspectAllViews);
+    if (!o.ai || o.team !== 'party' || o.atk || last === undefined || mirrored(next) === mirrored(last)) return next;
+    const off = Math.abs(Math.atan2(Math.sin(angle - (last - 1) * step), Math.cos(angle - (last - 1) * step)));
+    if (off < step * 0.85 || time - (state[key + 'Flip'] ?? -9) < 0.5) return last;
+    state[key + 'Flip'] = time;
+    return next;
+  }
   function mood(o) {
+    if (o.fallPose) return o.fallPose.mood;
     if (o.expression) return o.expression;
     if (o.hp <= 0) return 'death';
     if (o.hurtT > 0) return 'hurt';
@@ -315,8 +327,9 @@ const Dolls = (() => {
   }
   const states = new WeakMap();
   const CROUCH_DROP = 33; // how far a full crouch lowers the torso, head and hands, in art pixels
-  const crouchOf = o => (o.hp > 0 && !o.previewMotion ? o.crouchPose || 0 : 0);
+  const crouchOf = o => (o.fallPose ? o.fallPose.crouch : o.hp > 0 && !o.previewMotion ? o.crouchPose || 0 : 0);
   function movementPose(o) {
+    if (o.fallPose) return o.fallPose; // js/59-falls.js
     if (o.previewMotion) return o.previewMotion;
     if (o.hp <= 0) return { step: 0, lean: 0, head: 0, follow: 0 };
     // portraits only breathe: nothing about weapons or walking to look up (creator.html loads neither)
@@ -378,7 +391,7 @@ const Dolls = (() => {
   // flashing part is drawn plain into this scratch canvas and stamped once with the filter.
   let scratch = null;
   function flashing(o, x, y, left, up, right, down, draw) {
-    if (!(o.flash > 0 || o.hurtT > 0)) return draw();
+    if (o.fallPose || !(o.flash > 0 || o.hurtT > 0)) return draw();
     const main = ctx,
       m = main.getTransform(),
       px = m.a * x + m.c * y + m.e,
@@ -424,15 +437,15 @@ const Dolls = (() => {
       t = time + Math.max(0, party?.indexOf(o) ?? 0) * 0.76;
     const state = states.get(o) || {};
     states.set(o, state);
-    const i = (state.body = spriteFacing(o.face, state.body, o.inspectAllViews)),
+    const i = (state.body = steadyView(o, o.face, state, 'body')),
       v = design.views[i];
     const target =
-      o === ctrl
+      o === ctrl && !o.fallPose
         ? Math.atan2((mouse.sy - p.y + 32 + (o.z || 0) * Z_PX) / HH, (mouse.sx - p.x) / HW) - step
         : (o.gaze ?? o.face);
     const delta = Math.atan2(Math.sin(target - o.face), Math.cos(target - o.face));
     const a = o.face + clamp(delta, -step, step);
-    const j = (state.head = spriteFacing(a, state.head, o.inspectAllViews)),
+    const j = (state.head = steadyView(o, a, state, 'head')),
       hv = design.views[j],
       back = j > 4,
       mirror = j >= 3 && j <= 5;
@@ -476,7 +489,7 @@ const Dolls = (() => {
     ctx.translate(p.x, p.y);
     ctx.scale(scale, (scale * h) / (30 * ZS));
     ctx.translate(-64, -192);
-    if (o.hp <= 0) {
+    if (o.hp <= 0 && !o.fallPose) {
       ctx.translate(64, 170);
       ctx.rotate(Math.PI * 0.45);
       ctx.translate(-64, -170);
@@ -1012,7 +1025,7 @@ const Dolls = (() => {
   }
   function prepare(o) {
     const s = states.get(o) || { turn: 0, turnAt: time };
-    const next = spriteFacing(o.face, s.body, o.inspectAllViews);
+    const next = steadyView(o, o.face, s, 'body');
     if (s.body != null && next !== s.body) {
       const difference = ((next - s.body + 12) % 8) - 4;
       s.turn = clamp(difference, -1, 1);
