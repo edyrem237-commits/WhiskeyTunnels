@@ -23,6 +23,7 @@ let lightMap = null, // the map array the light values belong to
   lightT = 0,
   lightCv = null,
   lightCtx = null,
+  lightMid = null,
   litU0 = 0, // the lit tiles span these screen columns (x - y) and rows (x + y)
   litU1 = 0,
   litS0 = 0,
@@ -131,6 +132,9 @@ function drawLight(x0, x1, y0, y1) {
     // kept off the graphics card: it is rewritten every frame
     lightCtx = lightCv.getContext('2d', { willReadFrequently: true });
     lightImg = lightCtx.createImageData(w, h);
+    lightMid = document.createElement('canvas');
+    lightMid.width = w * 2;
+    lightMid.height = h * 2;
   }
   const px = lightImg.data,
     lift = groundZ(ctrl) * Z_PX, // the light lies on the floor the party stands on
@@ -207,8 +211,17 @@ function drawLight(x0, x1, y0, y1) {
   }
   if (i1 <= i0) return;
   lightCtx.putImageData(lightImg, 0, 0, a0, b0, a1 - a0, b1 - b0);
+  // Enlarged smoothly to pixels of LIGHT_PX / 2 first, and from there to the screen without smoothing: a smooth
+  // enlargement over the whole view is the dearest single thing in a frame when there is no graphics card.
+  const mid = lightMid.getContext('2d'),
+    mw = (i1 - i0) * 2,
+    mh = (j1 - j0) * 2;
+  mid.globalCompositeOperation = 'copy';
+  mid.drawImage(lightCv, i0, j0, i1 - i0, j1 - j0, 0, 0, mw, mh);
   // pixel (0, 0) holds the light at the corner of the view, so its centre goes there
-  ctx.drawImage(lightCv, i0, j0, i1 - i0, j1 - j0, X0, Y0, X1 - X0, Y1 - Y0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(lightMid, 0, 0, mw, mh, X0, Y0, X1 - X0, Y1 - Y0);
+  ctx.imageSmoothingEnabled = true;
 }
 
 // ---------- shading and occlusion, painted once ----------

@@ -72,7 +72,7 @@ function groundSign(gx, gy) {
   let h = 7;
   groundTiles(gx, gy, (x, y, i) => {
     let c = 1;
-    if (seen[i] && !(elev && elev[i] > 0))
+    if (seen[i] && (!(elev && elev[i] > 0) || flatWalk(x, y)))
       c = 2 + map[i] * 1024 + flora[i] * 4 + (fortCells[i] ? 1 : 0) + Math.round(knownAround(x, y) * 16) * 1048576;
     h = (Math.imul(h, 31) + c) | 0;
   });
@@ -89,10 +89,15 @@ function paintGround(cell, gx, gy) {
     sy = camSY,
     buckets = new Map(),
     textures = [],
+    walks = [],
     plants = [];
   groundTiles(gx, gy, (x, y, i) => {
     const t = map[i],
       under = underProp(x, y);
+    if (seen[i] && flatWalk(x, y)) {
+      const tex = floorTex(t, x, y);
+      if (tex) walks.push(tex, x, y, elev[i] * Z_PX);
+    }
     if (!seen[i] || (elev && elev[i] > 0) || (solidT(t) && t < T_BUILT && t !== 2 && !under)) return;
     const col = under || tileColorFor(t === 2 ? 0 : t, x, y);
     const tex = floorTex(t, x, y);
@@ -118,6 +123,17 @@ function paintGround(cell, gx, gy) {
   groundPainting = true;
   try {
     ctx.globalAlpha = 1;
+    if (walks.length) {
+      if (!cell.walk) {
+        cell.walk = document.createElement('canvas');
+        cell.walk.width = cell.walk.height = GROUND_PX;
+      }
+      ctx = cell.walk.getContext('2d');
+      ctx.clearRect(0, 0, GROUND_PX, GROUND_PX);
+      for (let j = 0; j < walks.length; j += 4)
+        stampFloor(walks[j], sxOf(walks[j + 1], walks[j + 2]), syOf(walks[j + 1], walks[j + 2]) - walks[j + 3]);
+      ctx = cell.g;
+    } else cell.walk = null;
     ctx.fillStyle = '#0a0908';
     ctx.fillRect(0, 0, GROUND_PX, GROUND_PX);
     cell.dim = fogDim;
@@ -145,6 +161,7 @@ function paintGround(cell, gx, gy) {
       stampFloor(textures[j], sxOf(textures[j + 1], textures[j + 2]), syOf(textures[j + 1], textures[j + 2]));
     }
     ctx.globalAlpha = fogDim;
+    if (cell.walk) ctx.drawImage(cell.walk, 0, 0);
     for (let j = 0; j < plants.length; j += 3) drawLowFlora(plants[j], plants[j + 1], plants[j + 2]);
   } finally {
     ctx = main;
@@ -190,7 +207,7 @@ function drawGround() {
           }
         } else if (!ring || paints >= 1) {
           paints--;
-          cell = { c: null, g: null, dim: 0, sign: groundSign(gx, gy) };
+          cell = { c: null, g: null, walk: null, dim: 0, sign: groundSign(gx, gy) };
           paintGround(cell, gx, gy);
           groundCells.set(key, cell);
           if (groundCells.size > GROUND_MAX) groundCells.delete(groundCells.keys().next().value);

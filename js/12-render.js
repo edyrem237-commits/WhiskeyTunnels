@@ -348,6 +348,11 @@ function render() {
         else if (inTorchLight(x, y)) torchFloor.push(sx, sy);
       }
       const ez = elev ? elev[i] : 0;
+      if (ez > 0 && t === 9 && !flora[i] && flatWalk(x, y)) {
+        const tex = v > 0 && floorTex(t, x, y);
+        if (tex) texFloor.push(tex, sx, sy - ez * Z_PX, v);
+        continue;
+      }
       if (ez > 0) {
         // Raised 0.5-step terrace / cliff tile: depth-sorted prism with flat-shaded side skirts
         const o = dpush(cliffKey(x, y, ez));
