@@ -244,6 +244,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     const z = foe('zombie_runner', 1, 0);
     foe('zombie', 2, 0);
     damage(ctrl, 99999, z);
+    if (state === 'wave_revive') wavePartyReviveDecline();
     render();
     return { state, end: waveEnd };
   });

@@ -13,7 +13,7 @@ function xpTrackHeight(healthBarH) {
 const BELT_ROW_H = 21;
 const BELT_BAR_BLOCK = BELT_ROW_H * 2;
 const BELT_XP_MARGIN = 3;
-const BELT_SLOT_MARGIN = 3;
+const BELT_SLOT_MARGIN = 14;
 const BELT_SLOT_H = 54;
 function beltPanelHeight() {
   const xpH = xpTrackHeight(hotbarBarHeights().barH);
@@ -285,7 +285,7 @@ function drawHotbar() {
     true,
     xpH
   );
-  if (themeOf() !== 'brass') drawTrim(left, y, w, tall); // its rivets would sit on the numbers
+  if (themeOf() !== 'brass') drawTrim(left, y, w, BELT_BAR_BLOCK); // trim only the stat rows; XP sits below
   const hover = beltHit(mouse.sx, mouse.sy);
   for (let i = 0; i < 4; i++) {
     const b = w / 4,
@@ -733,7 +733,8 @@ function hud() {
     ctx.fillText(bannerS, VW / 2, by + 26 + px * 0.32);
     ctx.globalAlpha = 1;
   }
-  if (state === 'dead' && mode === 'waves') drawWaveDeath();
+  if (state === 'wave_revive') drawWaveReviveOffer();
+  else if (state === 'dead' && mode === 'waves') drawWaveDeath();
   else if (state === 'dead' && delving()) drawDelveEnd();
   else if (state === 'dead') {
     ctx.fillStyle = 'rgba(0,0,0,.8)';
