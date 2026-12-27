@@ -238,7 +238,14 @@ module.exports = async ({ browser, base, check, watch }) => {
     };
     const load = o => () => (m.loads[wid] = { ...newMusketLoad(), ...o }),
       runes = list => () => (m.runes = { ...newRunes(wid), list });
+    let at;
+    drawSlate = (x, y, w, h) => (at = { mid: x + w / 2, bottom: y + h });
+    m.runes = m.loads[wid] = undefined;
+    drawRuneHud();
+    drawSlate = slate;
     return {
+      placed:
+        Math.abs(at.mid - beltLeft() - beltWidth() / 2) <= 1 && at.bottom <= beltTop() && at.bottom > beltTop() - 20,
       empty: look(() => {}),
       two: look(runes(['explode', 'volley'])),
       full: look(runes(['explode', 'volley', 'pierce'])),
@@ -257,7 +264,8 @@ module.exports = async ({ browser, base, check, watch }) => {
       strip.pour === '1:G   Prime pan Let go in the green' &&
       strip.misfire === '1:Misfire: press X to dump it' &&
       strip.holding.endsWith('Crouch for a steady shot') &&
-      strip.back,
+      strip.back &&
+      strip.placed,
     'one strip shows the reload, the runes and what to do ' + JSON.stringify(strip)
   );
 
