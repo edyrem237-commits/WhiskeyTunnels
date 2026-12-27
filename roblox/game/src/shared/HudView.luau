@@ -80,13 +80,14 @@ function HudView.partyCards(members: { MemberSnap }, pilotId: number): { CardVie
 	for _, m in members do
 		local selected = m.id == pilotId
 		local health = if m.maxHp > 0 then math.clamp(m.hp / m.maxHp, 0, 1) else 0
-		local tall = if selected then 33 else 45
+		local hurt = health < 0.25 and not m.dead
+		local tall = if selected and not hurt then 112 else 132
 		table.insert(out, {
 			id = m.id,
 			name = m.name,
 			class = m.class,
 			selected = selected,
-			showBars = not selected,
+			showBars = not selected or hurt,
 			label = if selected then "◆ " .. m.name else m.name,
 			health = health,
 			stamina = if m.maxStamina > 0 then math.clamp(m.stamina / m.maxStamina, 0, 1) else 0,
@@ -97,11 +98,22 @@ function HudView.partyCards(members: { MemberSnap }, pilotId: number): { CardVie
 			infection = m.infection,
 			down = m.down,
 			dead = m.dead,
-			stroke = if health < 0.25 then "warn" elseif selected then "selected" else "idle",
+			stroke = if hurt then "warn" elseif selected then "selected" else "idle",
 			tall = tall,
 		})
 	end
 	return out
+end
+
+function HudView.slotArt(class: string, index: number): string
+	return `slot_{class}_{index}`
+end
+
+function HudView.idlePic(class: string): string
+	if class == "" or class == "knight" then
+		return "idle_0"
+	end
+	return `{class}_idle_0`
 end
 
 function HudView.waveLabel(wave: number): string

@@ -6,6 +6,7 @@
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
 //   node tools/roblox-game.js patch-numbers   tree, spell tiers, build costs, vision from defaults.json (no Playwright)
 //   node tools/roblox-game.js forts [DIR]    film fort pictures onto extra sheets (Playwright); optional PNG dump
+//   node tools/roblox-game.js loadouts [DIR] film each class's hotbar slots (original item art) onto extra sheets
 // Playwright is needed for a full run: npm i --no-save playwright
 const fs = require('fs');
 const path = require('path');
@@ -1151,36 +1152,124 @@ function writePackedSheets(pics, firstSheet) {
   return packed.length;
 }
 
-function appendFortPics(pics, oldSheets) {
+function appendNamedPics(pics, fromSheet, dropPrefix) {
   const atlasPath = path.join(OUT, 'Atlas.luau');
   let atlas = fs.readFileSync(atlasPath, 'utf8');
-  atlas = atlas.replace(/\t\t\["fort_[^"]+"\] = \{[^}]+\},\n/g, '');
+  if (dropPrefix) {
+    atlas = atlas.replace(new RegExp(`\\t\\t\\["${dropPrefix}[^"]+"\\] = \\{[^}]+\\},\\n`, 'g'), '');
+  }
   const m = atlas.match(/sheets = (\d+)/);
   if (!m) throw new Error('Atlas.sheets missing');
-  const first = +m[1] + 1;
-  // drop leftover fort sheets from a previous run (grounds stay at 43-46; forts start at 47)
-  const fortFrom = 47;
   fs.readdirSync(OUT)
-    .filter(f => /^Sheet(\d+)/.test(f) && +RegExp.$1 >= fortFrom)
+    .filter(f => /^Sheet(\d+)/.test(f) && +RegExp.$1 >= fromSheet)
     .forEach(f => fs.unlinkSync(path.join(OUT, f)));
-  const nNew = writePackedSheets(pics, fortFrom);
-  const total = Math.max(+m[1], fortFrom + nNew - 1);
+  const nNew = writePackedSheets(pics, fromSheet);
+  const total = Math.max(+m[1], fromSheet + nNew - 1);
   atlas = atlas.replace(/sheets = \d+/, `sheets = ${total}`);
   const lines = pics
     .map(p => {
       const at = [...p.at];
-      at[0] = at[0] + fortFrom - 1;
+      at[0] = at[0] + fromSheet - 1;
       return `\t\t["${p.name}"] = { ${at.map((v, i) => (i < 7 ? Math.round(v) : v)).join(', ')} },`;
     })
     .join('\n');
   atlas = atlas.replace(/\n\t\} :: \{ \[string\]: \{ number \} \}/, `\n${lines}\n\t} :: { [string]: { number } }`);
   fs.writeFileSync(atlasPath, atlas);
-  return { nNew, total, first: fortFrom };
+  return { nNew, total, first: fromSheet };
+}
+
+function appendFortPics(pics, oldSheets) {
+  return appendNamedPics(pics, 47, 'fort_');
+}
+
+/** Film the web hotbar's four slots for Knight, Mage, Cleric and Barbarian (original item art, native 160×58). */
+function readLoadouts() {
+  const out = [];
+  menu.style.display = 'none';
+  const paper = (w, h) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  };
+  const hold = party.slice();
+  const w = beltWidth(),
+    left = beltLeft(),
+    top = beltTop(),
+    b = w / 4;
+  const main = ctx;
+  for (const m of hold) {
+    ctrl = m;
+    const sheet = paper(VW, VH);
+    ctx = sheet.getContext('2d');
+    ctx.fillText = () => {};
+    drawHotbar();
+    const cls = m.cid || (m.c && m.c.id) || 'knight';
+    for (let i = 0; i < 4; i++) {
+      const cut = paper(Math.round(b), 58);
+      cut.getContext('2d').drawImage(sheet, left + i * b, top + 46, b, 58, 0, 0, cut.width, 58);
+      const px = new Uint8Array(cut.getContext('2d').getImageData(0, 0, cut.width, 58).data.buffer);
+      let bin = '';
+      for (let n = 0; n < px.length; n += 8192) {
+        bin += String.fromCharCode.apply(null, px.subarray(n, n + 8192));
+      }
+      out.push({
+        name: `slot_${cls}_${i}`,
+        w: cut.width,
+        h: 58,
+        x: 0,
+        y: 0,
+        k: 1,
+        px: btoa(bin),
+      });
+    }
+  }
+  ctx = main;
+  return out;
 }
 
 if (process.argv[2] === 'patch-numbers') {
   patchNumbersFromWebDefaults();
   process.exit(0);
+}
+
+if (process.argv[2] === 'loadouts') {
+  (async () => {
+    const { open } = require('./devlab-browser.js');
+    const lab = await open({ width: 1280, height: 800 });
+    await lab.page.setViewportSize({ width: 1280, height: 800 });
+    await lab.page.evaluate(() => {
+      wavesMapId = null;
+      devStartRun('waves', 7, {});
+      menu.style.display = 'none';
+    });
+    const pics = await lab.page.evaluate(readLoadouts);
+    for (const p of pics) p.px = Buffer.from(p.px, 'base64');
+    const dump = process.argv[3] || '/tmp/loadout-slots';
+    fs.mkdirSync(dump, { recursive: true });
+    for (const p of pics) {
+      const url = await lab.page.evaluate(
+        ({ w, h, b }) => {
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const bytes = Uint8ClampedArray.from(atob(b), ch => ch.charCodeAt(0));
+          c.getContext('2d').putImageData(new ImageData(bytes, w, h), 0, 0);
+          return c.toDataURL();
+        },
+        { w: p.w, h: p.h, b: p.px.toString('base64') }
+      );
+      fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
+    }
+    const info = appendNamedPics(pics, 47, 'slot_(knight|mage|cleric|barbarian)_');
+    console.log(`loadouts: ${pics.length} pictures on ${info.nNew} sheet(s), Atlas.sheets=${info.total}`);
+    console.log(pics.map(p => p.name).join(', '));
+    await lab.close();
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  return;
 }
 
 if (process.argv[2] === 'forts') {

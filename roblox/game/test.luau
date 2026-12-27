@@ -95,6 +95,10 @@ do
 	assert(not HudView.screenFlash(1, -1), "no full-screen flash when the parked Knight is hit")
 	assert(not HudView.screenFlash(-1, 1), "no full-screen flash when a parked companion is hit")
 	assert(table.concat(HudView.beltOrder(), ",") == "stamina,health,xp", "belt is Stamina, Health, then XP")
+	assert(HudView.slotArt("mage", 0) == "slot_mage_0", "mage loadout uses filmed slot art")
+	assert(HudView.idlePic("knight") == "idle_0" and HudView.idlePic("cleric") == "cleric_idle_0")
+	assert(Atlas.pics["slot_knight_0"] and Atlas.pics["slot_mage_0"] and Atlas.pics["slot_cleric_0"] and Atlas.pics["slot_barbarian_0"], "every class has a filmed weapon slot")
+	assert(Atlas.pics["idle_0"] and Atlas.pics["mage_idle_0"] and Atlas.pics["cleric_idle_0"] and Atlas.pics["barbarian_idle_0"], "idle portraits exist")
 	assert(HudView.waveLabel(3) == "Wave 3", "wave label never a zombie count")
 	assert(not string.find(HudView.waveLabel(12), "zombie", 1, true), "wave text has no zombie count")
 
@@ -108,9 +112,11 @@ do
 		stamina = 50, maxStamina = 90, mana = 30, maxMana = 60, xp = 0.2, level = 2,
 		infection = 0, down = nil, dead = false,
 	}
+	assert(HudView.belt(mage).showMana and not HudView.belt(knight).showMana, "only casters show a mana well")
 	local onKnight = HudView.partyCards({ knight, mage }, 1)
 	assert(onKnight[1].selected and onKnight[1].class == "knight", "Knight row selected on Knight")
 	assert(onKnight[1].label:find("◆", 1, true), "selected row has the diamond")
+	assert(onKnight[1].tall == 112, "selected healthy card is the short row")
 	assert(not onKnight[1].showBars, "selected row hides bars (they sit on the belt)")
 	assert(onKnight[2].class == "mage" and onKnight[2].showBars, "Mage row keeps its own bars")
 	assert(onKnight[2].stroke == "idle", "unselected healthy row is idle")
@@ -122,6 +128,8 @@ do
 	assert(not onMage[1].selected and onMage[1].showBars, "parked Knight shows his own bars")
 	assert(math.abs(onMage[1].health - 20 / 120) < 1e-6, "parked Knight health is his own")
 	assert(onMage[1].stroke == "warn", "hurt Knight card warns even while you hold the Mage")
+	assert(onMage[1].tall == 132, "hurt Knight card stays tall so the health bar fits")
+	assert(onMage[1].showBars, "hurt Knight still shows health on his own card")
 	assert(onMage[2].selected and onMage[2].class == "mage", "Mage row is selected after ~")
 	assert(onMage[2].label:find("◆", 1, true), "diamond moves to the body you hold")
 	assert(not onMage[2].showBars, "held Mage hides bars on the card")

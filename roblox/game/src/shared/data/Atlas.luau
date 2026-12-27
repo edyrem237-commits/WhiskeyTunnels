@@ -2,7 +2,7 @@
 -- Written by tools/roblox-game.js from the web game. Don't edit by hand.
 -- where each picture is: sheet, left, top, width, height, and where its feet stand inside it
 return {
-	sheets = 46,
+	sheets = 47,
 	grounds = { grass = 43, snow = 44, road = 45, water = 46 },
 	trees = 5,
 	pics = {
@@ -2443,6 +2443,22 @@ return {
 		["prop_supply_post"] = { 41, 619, 250, 71, 71, 36, 39 },
 		["prop_gamble_chest"] = { 41, 706, 853, 58, 43, 29, 11 },
 		["prop_gamble_chest_open"] = { 41, 45, 589, 61, 57, 29, 25 },
+		["slot_knight_0"] = { 47, 0, 0, 160, 58, 0, 0 },
+		["slot_knight_1"] = { 47, 161, 0, 160, 58, 0, 0 },
+		["slot_knight_2"] = { 47, 322, 0, 160, 58, 0, 0 },
+		["slot_knight_3"] = { 47, 483, 0, 160, 58, 0, 0 },
+		["slot_mage_0"] = { 47, 644, 0, 160, 58, 0, 0 },
+		["slot_mage_1"] = { 47, 805, 0, 160, 58, 0, 0 },
+		["slot_mage_2"] = { 47, 161, 0, 160, 58, 0, 0 },
+		["slot_mage_3"] = { 47, 483, 0, 160, 58, 0, 0 },
+		["slot_cleric_0"] = { 47, 0, 59, 160, 58, 0, 0 },
+		["slot_cleric_1"] = { 47, 161, 0, 160, 58, 0, 0 },
+		["slot_cleric_2"] = { 47, 161, 0, 160, 58, 0, 0 },
+		["slot_cleric_3"] = { 47, 483, 0, 160, 58, 0, 0 },
+		["slot_barbarian_0"] = { 47, 161, 59, 160, 58, 0, 0 },
+		["slot_barbarian_1"] = { 47, 161, 0, 160, 58, 0, 0 },
+		["slot_barbarian_2"] = { 47, 161, 0, 160, 58, 0, 0 },
+		["slot_barbarian_3"] = { 47, 483, 0, 160, 58, 0, 0 },
 	} :: { [string]: { number } },
 	-- the moving ones: how many pictures, and how long they last
 	films = {

@@ -2,6 +2,15 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (m) — HUD pass: portraits, loadouts, hurt cards
+
+- **Portraits:** Party cards use idle sprites (faces visible) plus the class emblem, at web-like spacing. Selected row gets the diamond and a bright edge.
+- **Loadout:** The bottom panel names who you hold and shows that class's real web hotbar: Knight sword/torch/bandage, Mage tome/dagger/bandage, Cleric mace/bandage, Barbarian axe/bandage. Casters get a 68px mana well on the left of Stamina/Health/XP.
+- **Hurt:** A parked member below 25% HP fills the card red, thickens the edge, writes HURT, and keeps a health bar. The screen still only flashes for the body you hold.
+- **Slots:** Filmed from the web hotbar at native 160×58 (`slot_{class}_{0-3}` on sheet 47), drawn with Fit so the item art is not stretched into noise.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-27 (l) — HUD: party switch, hurt flash, readable belt
 
 - **Hurt flash:** The red screen flash (and camera shove) follows the body you hold, matching web `ctrl`. Hitting the parked Knight no longer washes the screen; his party card still shows the damage.

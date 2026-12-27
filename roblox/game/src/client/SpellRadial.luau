@@ -58,9 +58,9 @@ shade.Parent = gui
 
 local hub = Instance.new("TextButton")
 hub.Name = "Hub"
-hub.BackgroundColor3 = DARK
+hub.BackgroundColor3 = Color3.fromRGB(48, 48, 51)
 hub.BorderSizePixel = 0
-hub.Size = UDim2.fromOffset(116, 40)
+hub.Size = UDim2.fromOffset(132, 42)
 hub.AnchorPoint = Vector2.new(0.5, 0.5)
 hub.Text = ""
 hub.AutoButtonColor = false
@@ -83,9 +83,9 @@ local tiles: { Tile } = {}
 for i = 1, N do
 	local btn = Instance.new("TextButton")
 	btn.Name = "Slot" .. i
-	btn.BackgroundColor3 = DARK
+	btn.BackgroundColor3 = Color3.fromRGB(48, 48, 51)
 	btn.BorderSizePixel = 0
-	btn.Size = UDim2.fromOffset(108, 46)
+	btn.Size = UDim2.fromOffset(124, 50)
 	btn.AnchorPoint = Vector2.new(0.5, 0.5)
 	btn.AutoButtonColor = false
 	btn.Text = ""
@@ -197,7 +197,7 @@ local function updateHover()
 	for i = 1, N do
 		local on = i - 1 == hover
 		local t = tiles[i]
-		t.btn.BackgroundColor3 = if on then IVORY else DARK
+		t.btn.BackgroundColor3 = if on then IVORY else Color3.fromRGB(48, 48, 51)
 		t.title:tint(if on then DARK else IVORY)
 	end
 	local hv = if hover >= 0 then tiles[hover + 1] else nil

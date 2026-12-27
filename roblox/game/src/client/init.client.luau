@@ -848,6 +848,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		)
 	elseif input.KeyCode == Enum.KeyCode.B then
 		buildOn = not buildOn
+		Hud.build(buildOn)
 		Hud.say(if buildOn then "Build" else "Fight", if buildOn then "Click a tile for a wood wall" else nil, 1.5)
 	elseif input.KeyCode == Enum.KeyCode.O then
 		for _, one in everyone() do
@@ -1823,6 +1824,14 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		local phase = workspace:GetAttribute("Phase")
 		phase = if type(phase) == "string" then phase else "rest"
 		local hud = bodyFacts()
+		local holding = pilotId()
+		local who, cls = "Knight", "knight"
+		for _, one in everyone() do
+			if one.id == holding then
+				who = one.figure.name
+				cls = one.figure.class
+			end
+		end
 		Hud.me(
 			fact(hud, "Hp", 1),
 			fact(hud, "MaxHp", 1),
@@ -1833,12 +1842,13 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			fact(hud, "Potions", fact(me, "Potions", 0)),
 			fact(hud, "Xp", 0) / 100,
 			fact(hud, "Mana", 0),
-			fact(hud, "MaxMana", 0)
+			fact(hud, "MaxMana", 0),
+			cls,
+			who
 		)
 		Hud.packSize(fact(hud, "Pack", fact(me, "Pack", 0)))
 		Hud.interactNear(nearWorldInteract() and not Hud.help.Visible)
 		local friends = {}
-		local holding = pilotId()
 		for _, one in everyone() do
 			-- Each row is that member's own facts. Never copy the piloted body onto the original Knight's card.
 			local facts = one.facts
