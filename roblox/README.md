@@ -1,5 +1,7 @@
 # Roblox
 
+All Roblox work lives on the single `roblox` branch. Start every Roblox change from its latest commit and put the finished change back into `roblox`. Web game work stays on `main`.
+
 The Roblox version is the main version from now on: a remake of two modes, Zombie Waves and then Dungeons, sharing this repo's `data/`. Its numbers and rules follow the web game exactly. The campaign is not part of it. Nothing here is loaded by the web game, and the deploy leaves this folder out.
 
 ## game
