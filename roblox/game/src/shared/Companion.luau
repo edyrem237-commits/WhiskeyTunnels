@@ -677,7 +677,8 @@ local function castFire(run: Run, m: Member, mind: Mind, foe: Zombie)
 end
 
 -- What goes on whatever they decide: pushes, charges, the ground a swing covers, spells coming back.
-function Companion.tick(run: Run, rules: Rules, m: Member, dt: number)
+-- `controlled` is a player holding them with ~: they walk the Humanoid, so the AI must not add a second step.
+function Companion.tick(run: Run, rules: Rules, m: Member, dt: number, controlled: boolean?)
 	local mind = m.mind :: Mind
 	mind.think -= dt
 	mind.cast -= dt
@@ -686,13 +687,16 @@ function Companion.tick(run: Run, rules: Rules, m: Member, dt: number)
 	for id, left in mind.cooldowns do
 		mind.cooldowns[id] = left - dt
 	end
+	m.mana = math.min(m.maxMana, m.mana + C.magic.regen * m.stats.manaRegen * dt)
+	Magic.stream(run, rules, m, dt)
+	if controlled then
+		return
+	end
 	Companion.shift(m, mind.pushX * dt, mind.pushY * dt)
 	mind.pushX *= 0.02 ^ dt
 	mind.pushY *= 0.02 ^ dt
-	m.mana = math.min(m.maxMana, m.mana + C.magic.regen * m.stats.manaRegen * dt)
 	charge(run, rules, m, mind, dt)
 	glide(run, m, mind)
-	Magic.stream(run, rules, m, dt)
 end
 
 function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Member)

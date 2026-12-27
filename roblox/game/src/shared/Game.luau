@@ -1193,7 +1193,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 	end
 	self:stepCrouch(m, dt)
 	if m.mind then
-		Companion.tick(self :: any, RULES, m, dt)
+		Companion.tick(self :: any, RULES, m, dt, self:piloted(m))
 	elseif m.auto then
 		local leader = self.members[1]
 		for _, p in self.members do
@@ -1500,15 +1500,15 @@ local function stepZombies(self: Game, dt: number)
 				local halfX, halfY = dx / d * (room - d) / 2, dy / d * (room - d) / 2
 				outX[i] += halfX
 				outY[i] += halfY
-				-- players step aside on their own machines
-				if m.mind then
+				-- players step aside on their own machines; a piloted companion is the Humanoid
+				if m.mind and not self:piloted(m) then
 					Companion.shift(m, -halfX, -halfY)
 				end
 			end
 		end
 	end
 	for _, m in living do
-		if m.mind then
+		if m.mind and not self:piloted(m) then
 			for _, other in living do
 				local d, room = apart(m, other), m.size + other.size
 				if other ~= m and d < room and d > 0 then

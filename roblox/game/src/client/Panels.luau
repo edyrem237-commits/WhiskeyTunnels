@@ -133,6 +133,9 @@ end
 -- Puts a picture on something flat on the screen.
 function Panels.picture(label: ImageLabel | ImageButton, name: string)
 	local p = Atlas.pics[name]
+	if not p then
+		return
+	end
 	if sheets[p[1]] then
 		label.ImageContent = sheets[p[1]]
 	else
@@ -222,6 +225,13 @@ end
 -- Stands the named picture with its feet at a spot. `clear` is 0 for solid to 1 for unseen; `roll` tips it over its feet.
 function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?)
 	local p = pictures[name]
+	if not p then
+		p = pictures["idle_0"]
+		name = "idle_0"
+	end
+	if not p then
+		return
+	end
 	if panel.name ~= name then
 		panel.name = name
 		panel.part.Size = p.size

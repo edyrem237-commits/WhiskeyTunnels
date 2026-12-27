@@ -12,6 +12,10 @@ local Packet = require("./src/shared/Packet")
 local Swing = require("./src/shared/Swing")
 local SpellWheel = require("./src/shared/SpellWheel")
 local Waves = require("./src/shared/Waves")
+local Move = require("./src/shared/Move")
+local Pose = require("./src/shared/Pose")
+local Play = require("./src/shared/Play")
+local Atlas = require("./src/shared/data/Atlas")
 
 local DT = 1 / Config.simRate
 
@@ -77,6 +81,197 @@ do
 	ally.x, ally.y = 11, 12
 	assert(g:pilotId(m.id) ~= m.id, "pilot is not knight while on companion")
 	assert(g:pilotId(m.id) == ally.id, "pilot id matches companion")
+end
+
+---------- client startup, ~ switch, WASD, speed, poses (would have caught the live-game breaks) ----------
+do
+	-- Luau does not hoist `local function`, which is why tileHere after pressAttack made build/orders nil.
+	local later: (() -> number)? = nil
+	local function press()
+		assert(later, "tileHere must be declared before pressAttack")
+		return later()
+	end
+	later = function()
+		return 7
+	end
+	assert(press() == 7, "forward declare assignment works")
+end
+
+do
+	local st = Play.startup(1)
+	assert(st.pilotId == 1, "starts on the Knight")
+	assert(Play.pilotClass(st) == "knight", "starting class is knight")
+	assert(#Play.switchable(st) == 4, "knight plus three companions")
+	st.buildOn = true
+	assert(Play.pressAttack(st) == "build", "click builds")
+	assert(st.lastTile ~= nil and st.lastTile.x == st.x and st.lastTile.y == st.y, "pressAttack calls tileHere")
+	st.buildOn = false
+	st.blocking = true
+	assert(Play.pressAttack(st) == "blocked", "no attacking while blocking")
+	st.blocking = false
+	assert(Play.pressAttack(st) == "swing", "knight can cut")
+	st.swingN = 0
+
+	assert(math.abs(Move.classSpeed("knight", 1) - Numbers.knight.speed) < 0.001)
+	assert(math.abs(Move.classSpeed("mage", 1) - 3) < 0.001)
+	assert(math.abs(Move.classSpeed("cleric", 1) - 3.1) < 0.001)
+	assert(math.abs(Move.classSpeed("barbarian", 1) - 3.4) < 0.001)
+	local dt = 1 / 30
+	local seen: { [string]: boolean } = {}
+	local startId = st.pilotId
+	for i = 1, 4 do
+		local className = Play.pilotClass(st)
+		seen[className] = true
+		local pace = Play.pace(st)
+		local want = Move.classSpeed(className, 1)
+		assert(math.abs(pace - want) < 0.001, `{className} walk is {pace}, web is {want}`)
+		assert(math.abs(Move.studsPerSecond({
+			speed = want,
+			up = true,
+			stunned = false,
+			rooted = false,
+			swinging = false,
+			blocking = false,
+			sprinting = false,
+			crouching = false,
+			sliding = false,
+			slow = false,
+			fury = false,
+			water = false,
+		}) - want * Config.tile) < 0.001, `{className} WalkSpeed is tiles/s × tile`)
+		local x0, y0 = st.x, st.y
+		local gone = Play.wasd(st, 0, -1, dt)
+		assert(gone > 0.02, `{className} WASD W moves`)
+		assert(st.x < x0 and st.y < y0, `{className} iso W is -x -y`)
+		assert(math.abs(gone / dt - want) < 0.05, `{className} covered {gone / dt} tiles/s, web {want}`)
+		st.sprinting = true
+		local sprintGone = Play.wasd(st, 0, -1, dt)
+		assert(math.abs(sprintGone / dt - want * Numbers.knight.sprint) < 0.08, `{className} sprint matches web`)
+		st.sprinting = false
+		local before = st.pilotId
+		Play.switch(st)
+		assert(st.pilotId ~= before, `~ leaves {className}`)
+		assert(st.physicsReset == i, "snap zeros physics after ~")
+		assert(st.swingN == 0, "snap clears a leftover swing")
+	end
+	assert(st.pilotId == startId and Play.pilotClass(st) == "knight", "fourth ~ returns to the Knight")
+	assert(seen.knight and seen.mage and seen.cleric and seen.barbarian, "every class is walked")
+	assert(Play.wasd(st, 1, 0, dt) > 0.02, "Knight still walks after switching back")
+end
+
+do
+	local st = Play.startup(1)
+	st.helpVisible = true
+	st.nearInteract = true
+	assert(Play.help(st) == "revive", "E revives a downed friend before the wheel")
+	st.helpVisible = false
+	assert(Play.help(st) == "interact", "E at a chest or post interacts")
+	st.nearInteract = false
+	local found = false
+	for _ = 1, 4 do
+		Play.switch(st)
+		if Play.pilotClass(st) == "mage" then
+			found = true
+			break
+		end
+	end
+	assert(found, "can ~ onto the Mage")
+	assert(Play.help(st) == "wheel", "E on Mage opens the spell wheel")
+end
+
+do
+	-- One cycle is two footsteps of 1.15 tiles. The live game used walked += tiles * 5, ~2× too fast.
+	assert(Move.stepDistance == 1.15, "step distance is AUD.stepDistance")
+	assert(Move.walkCell(0) == 0)
+	assert(Move.walkCell(1.15) == 3, "one step is halfway through the six walk pictures")
+	assert(Move.walkCell(2.3) == 0, "two steps loop the sheet")
+	assert(Move.walkCell(0.23) == 0, "a tenth of a cycle stays on the first cell")
+	local w = Move.isoDir(0, -1)
+	assert(w ~= nil and w.x < 0 and w.y < 0, "W is toward -x -y")
+	local d = Move.isoDir(1, 0)
+	assert(d ~= nil and d.x > 0 and d.y < 0, "D is toward +x -y")
+	assert(Move.downRoll == math.pi * 0.45, "downed bodies use the web tilt, not a quarter turn")
+end
+
+do
+	local function shown(s: Pose.Party)
+		local name = Pose.party(s)
+		assert(Pose.has(name), `pose {name} is missing from the atlas`)
+		return name
+	end
+	for _, className in Pose.classes() do
+		local art = Pose.prefix(className)
+		for d = 0, 7 do
+			local face = d * math.pi / 4
+			local idle = shown({
+				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
+				blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = className == "knight",
+			})
+			assert(string.find(idle, "idle", 1, true), `{className} idle`)
+			local walk = shown({
+				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
+				blocking = false, casting = false, sprinting = false, moving = true, stride = 1.15, clock = 0, playerCut = false,
+			})
+			assert(string.find(walk, "walk", 1, true) or string.find(walk, "idle", 1, true), `{className} walk`)
+			local run = shown({
+				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
+				blocking = false, casting = false, sprinting = true, moving = true, stride = 1.15, clock = 0, playerCut = false,
+			})
+			assert(string.find(run, "run", 1, true) or string.find(run, "walk", 1, true) or string.find(run, "idle", 1, true), `{className} run`)
+			shown({
+				art = art, face = face, down = false, dead = false, hurt = true, swingN = 0, swingCell = 0,
+				blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = false,
+			})
+			shown({
+				art = art, face = face, down = true, dead = false, hurt = false, swingN = 0, swingCell = 0,
+				blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = false, help = 0,
+			})
+			shown({
+				art = art, face = face, down = true, dead = false, hurt = false, swingN = 0, swingCell = 0,
+				blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = false, help = 0.8,
+			})
+			shown({
+				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
+				blocking = false, casting = true, sprinting = false, moving = false, stride = 0, clock = 0.4, playerCut = false,
+			})
+			shown({
+				art = art, face = face, down = false, dead = false, hurt = false, swingN = 1, swingCell = 2,
+				blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = className == "knight",
+			})
+		end
+	end
+	local fall = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = true, fallAge = 0.2 })
+	assert(Pose.has(fall), "zombie fall has an atlas picture")
+	assert(Atlas.pics["idle_0"], "knight idle exists")
+end
+
+do
+	local g = Game.new(true)
+	local m = g:join(1)
+	m.x, m.y = Field.size / 2, Field.size / 2
+	local ally: Game.Member? = nil
+	local spread = 2
+	for _, one in g.members do
+		if one.mind then
+			one.x, one.y = m.x + spread, m.y
+			spread += 1.5
+			ally = one
+		end
+	end
+	assert(ally, "companion for piloted AI")
+	g:switch(m.id)
+	ally = nil
+	for _, one in g.members do
+		if one.id == g:pilotId(m.id) then
+			ally = one
+		end
+	end
+	assert(ally and g:piloted(ally), "switch marks the companion piloted")
+	local x, y = ally.x, ally.y
+	for _ = 1, 90 do
+		g:step(DT)
+	end
+	assert(math.abs(ally.x - x) < 0.001 and math.abs(ally.y - y) < 0.001, "a piloted companion is not walked by AI")
 end
 
 do

@@ -298,7 +298,16 @@ function readArt() {
       ctx.fillText = () => {}; // no guard sign over the head
       drawEnt(me);
     });
-    add(who + name, picture, 160, 190);
+    try {
+      add(who + name, picture, 160, 190);
+    } catch (e) {
+      if (!String(e.message || e).includes('nothing drawn')) throw e;
+      return;
+    }
+    if (!who && /^(idle_2|idle0_2|walk[0-5]_2|run[0-5]_2|hurt_2|down_2|cast0_2|getup0_2)$/.test(name)) {
+      window.animProof = window.animProof || [];
+      window.animProof.push({ name, url: picture.toDataURL('image/png') });
+    }
   };
   elev.fill(0);
   decks.clear();
@@ -330,6 +339,44 @@ function readArt() {
       }
       me.bobWalk = false;
       me.vx = me.vy = me.stride = 0;
+      me.sprint = true;
+      me.bobWalk = true;
+      for (let f = 0; f < 6; f++) {
+        me.vx = Math.cos(face) * 5;
+        me.vy = Math.sin(face) * 5;
+        me.leftStep = f >= 3;
+        me.stride = ((f % 3) / 3) * AUD.stepDistance;
+        pose(`run${f}_${d}`, face);
+      }
+      me.sprint = false;
+      me.bobWalk = false;
+      me.vx = me.vy = me.stride = 0;
+      const savedTime = time;
+      for (let f = 0; f < 4; f++) {
+        time = (f * Math.PI) / 6;
+        pose(`idle${f}_${d}`, face);
+      }
+      time = savedTime;
+      me.hurtT = 1;
+      me.flash = 1;
+      pose(`hurt_${d}`, face);
+      me.hurtT = 0;
+      me.flash = 0;
+      me.expression = 'aim';
+      me.aimBlend = 1;
+      pose(`cast0_${d}`, face);
+      me.expression = 'attack';
+      pose(`cast1_${d}`, face);
+      me.expression = 'death';
+      me.aimBlend = 0;
+      pose(`down_${d}`, face);
+      me.expression = 'hurt';
+      me.crouchPose = 0.65;
+      pose(`getup0_${d}`, face);
+      me.crouchPose = 0.25;
+      pose(`getup1_${d}`, face);
+      me.crouchPose = 0;
+      me.expression = null;
       me.blocking = true;
       me.guardT = 1;
       pose(`block_${d}`, face);
@@ -368,7 +415,7 @@ function readArt() {
   for (const [look, type, variant] of [[0, 'zombie', 0], [1, 'zombie', 1], [2, 'zombie_runner', 0], [3, 'zombie_bomber', 0], [4, 'zombie_armored', 0]]) // prettier-ignore
     for (const back of [false, true])
       for (const flip of [false, true])
-        [['walk', 0], ['walk', 2], ['walk', 4], ['walk', 6], ['wind', 3], ['strike', 1], ['hurt', 0]].forEach(([act, n], k) => {
+        [['walk', 0], ['walk', 2], ['walk', 4], ['walk', 6], ['wind', 3], ['strike', 1], ['hurt', 0], ['fall', 0], ['fall', 2], ['fall', 4]].forEach(([act, n], k) => {
           pen.clearRect(0, 0, 108, 96);
           const f = FoeArt.frame(type, EN[type].color, back, act, n, '', variant, flip);
           pen.drawImage(f.image, 54 - f.ox, 86 - f.oy);
@@ -774,6 +821,14 @@ function pack(pics) {
     party.push(...window.everyone);
   });
   const pics = await lab.page.evaluate(readArt);
+  const proof = await lab.page.evaluate(() => window.animProof || []);
+  const proofDir = process.env.ROBLOX_ANIM_PROOF;
+  if (proofDir && proof.length) {
+    fs.mkdirSync(proofDir, { recursive: true });
+    for (const frame of proof) {
+      fs.writeFileSync(path.join(proofDir, frame.name + '.png'), Buffer.from(frame.url.split(',')[1], 'base64'));
+    }
+  }
   const effects = await lab.page.evaluate(readEffects);
   pics.push(...effects.pics);
   const screen = await lab.page.evaluate(readScreen);

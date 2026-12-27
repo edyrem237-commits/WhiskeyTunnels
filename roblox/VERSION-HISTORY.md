@@ -2,6 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (c) — Party movement and animations
+
+- **Movement:** WASD is isometric in world space (same as the web game), not Roblox’s camera stick, so the Knight and every companion still walk after `~` and after switching back. A snap onto a companion plants the Humanoid (clears velocity, leftover swings, and ragdoll) instead of leaving them stuck.
+- **Speed:** Walk and sprint use each class’s web tiles-per-second (Knight 3.2, Mage 3, Cleric 3.1, Barbarian 3.4, times the usual sprint, block, water, and crouch). A piloted companion is no longer walked a second time by companion AI.
+- **Animations:** Idle breathe, walk and run sheets, hits, casts, downed/get-up, and zombie fall frames match the web game’s pictures and cadence (1.15 tiles a step, body bob). Missing pictures fall back so a panel never asks for a blank.
+- **Input:** `tileHere` is declared before click-to-build and go-orders, so a click no longer hits a nil function. Tests run the same startup, `~`, WASD, and pose paths.
+
+**Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox party walk and animations',
+  'In Zombie Waves on Roblox, switching party member with ~ still lets that person walk at the web game\'s speed, and idle, walk, run, hits, spells, downed and get-up pictures match the web game.',
+  ['Zombie Waves', 'Party switch keeps walking at the right speed, with the web game\'s animations.'],
+]
+```
+
 ## 2026-12-27 — Party wipe revive
 
 - When the whole party is dead, if you have enough points you can spend them to stand everyone back up (including members who already bled out) and keep the same wave.

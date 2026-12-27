@@ -25,6 +25,8 @@ local Skills = require(Shared.Skills)
 local Sounds = require(script.Sounds)
 local SpellRadial = require(script.SpellRadial)
 local SpellWheel = require(Shared.SpellWheel)
+local Move = require(Shared.Move)
+local Pose = require(Shared.Pose)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -102,10 +104,15 @@ local function rootOf(player: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 -- where a figure's feet are
+local function rootLift(human: Humanoid?, root: BasePart): number
+	if human and human.RigType == Enum.HumanoidRigType.R15 then
+		return Move.rootLift(human.HipHeight, root.Size.Y, true)
+	end
+	return Move.rootLift(0, root.Size.Y, false)
+end
 local function feetOf(player: Player, root: BasePart): Vector3
 	local human = (player.Character :: Model):FindFirstChildOfClass("Humanoid")
-	local up = if human and human.RigType == Enum.HumanoidRigType.R15 then human.HipHeight + root.Size.Y / 2 else 3
-	return root.Position - Vector3.new(0, up, 0)
+	return root.Position - Vector3.new(0, rootLift(human, root), 0)
 end
 
 ---------- zombies ----------
@@ -116,7 +123,7 @@ type Zombie = {
 	heard: number, panel: Panels.Panel,
 	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?,
 }
-type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3 }
+type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3, look: number, face: number }
 local zombies: { [number]: Zombie } = {}
 local gone: { [number]: number } = {} -- slots of the newly dead: a late message must not raise them
 local bodies: { Body } = {}
@@ -172,9 +179,7 @@ end)
 
 -- Screen right is +x -y of the field, and away from the viewer is -x -y.
 local function zombiePicture(z: Zombie): string
-	local c, s = math.cos(z.face), math.sin(z.face)
-	local cell = if z.state == 0 then z.walked // 1 % 4 else z.state + 3
-	return `foe{z.look}_{if c + s < -0.1 then 1 else 0}{if c < s then 1 else 0}_{cell}`
+	return Pose.zombie({ look = z.look, face = z.face, state = z.state, walked = z.walked, falling = false })
 end
 
 local function drop(slot: number, away: number?)
@@ -187,8 +192,13 @@ local function drop(slot: number, away: number?)
 	local slide = if away then Vector3.new(math.cos(away), 0, math.sin(away)) * 5 else Vector3.zero
 	z.state = 3
 	table.insert(bodies, {
-		panel = z.panel, name = zombiePicture(z), feet = Vector3.new(z.x * TILE, z.high, z.y * TILE), age = 0,
-		-- it tips over the way it was struck
+		panel = z.panel,
+		name = Pose.zombie({ look = z.look, face = z.face, state = 3, walked = z.walked, falling = true, fallAge = 0 }),
+		feet = Vector3.new(z.x * TILE, z.high, z.y * TILE),
+		age = 0,
+		look = z.look,
+		face = z.face,
+		-- it tips over the way it was struck, unless a filmed fall pose is there
 		side = if slide:Dot(BACK.RightVector) >= 0 then 1 else -1, slide = slide,
 	})
 end
@@ -257,16 +267,7 @@ end
 
 local function pilotSpeed(): number
 	local cls = me:GetAttribute("PilotClass")
-	if cls == nil or cls == "knight" then
-		return Numbers.knight.speed
-	end
-	local kit = (Numbers.companions.kits :: any)[cls]
-	if not kit or not kit.levels then
-		return Numbers.knight.speed
-	end
-	local lv = fact(bodyFacts(), "Level", 1)
-	local row = kit.levels[math.clamp(lv, 1, #kit.levels)]
-	return if row and row.speed then row.speed else Numbers.knight.speed
+	return Move.classSpeed(if type(cls) == "string" then cls else "knight", fact(bodyFacts(), "Level", 1))
 end
 
 local function swingCost(): number
@@ -281,8 +282,9 @@ end
 ---------- the party (before combat input; Luau locals are not hoisted) ----------
 type Figure = {
 	panel: Panels.Panel, swing: Swing.Swing, face: number, walked: number, last: Vector3?, roll: number,
-	name: string, art: string,
+	name: string, art: string, class: string,
 	feet: Vector3?, x: number, y: number, high: number,
+	hurtT: number, clock: number,
 }
 type Kit = { combo: Swing.Combo }
 local figures: { [number]: Figure } = {}
@@ -292,8 +294,8 @@ local function figureOf(id: number, name: string, class: string?): Figure
 		local combo = if class then ((Numbers.companions.kits :: any)[class] :: Kit).combo else nil
 		f = {
 			panel = Panels.take(), swing = Swing.new(combo, if combo then combo.reset * 2 else nil), face = math.pi / 4,
-			walked = 0, last = nil, roll = 0, name = name, art = if class then class .. "_" else "",
-			feet = nil, x = -99, y = -99, high = 0,
+			walked = 0, last = nil, roll = 0, name = name, art = Pose.prefix(class), class = class or "knight",
+			feet = nil, x = -99, y = -99, high = 0, hurtT = 0, clock = id % 7 * 0.11,
 		} :: Figure
 		figures[id] = f
 	end
@@ -360,6 +362,30 @@ local function feetFromFacts(facts: Instance): Vector3
 	local gy = groundAt(x, y)
 	return Vector3.new(x * TILE, gy, y * TILE)
 end
+local function plantRoot(root: BasePart, at: Vector3)
+	local character = me.Character
+	local human = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	local lift = rootLift(human, root)
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	root.CFrame = CFrame.new(at.X, at.Y + lift, at.Z)
+	spot = Vector3.new(at.X, at.Y, at.Z)
+	if human then
+		human.PlatformStand = false
+		human.Sit = false
+		human.AutoRotate = false
+		human:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+		human:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+		human:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
+		human:ChangeState(Enum.HumanoidStateType.Running)
+	end
+	swing:stop()
+	sliding = false
+	for _, f in figures do
+		f.last = nil
+		f.walked = 0
+	end
+end
 local function snapToPilot(id: number)
 	local root = rootOf(me)
 	if not root then
@@ -369,17 +395,13 @@ local function snapToPilot(id: number)
 		local kx = me:GetAttribute("KnightX")
 		local ky = me:GetAttribute("KnightY")
 		if type(kx) == "number" and type(ky) == "number" then
-			local gy = groundAt(kx, ky)
-			root.CFrame = CFrame.new(kx * TILE, gy + 3, ky * TILE)
-			spot = Vector3.new(kx * TILE, gy, ky * TILE)
+			plantRoot(root, Vector3.new(kx * TILE, groundAt(kx, ky), ky * TILE))
 		end
 		return
 	end
 	for _, one in everyone() do
 		if one.id == id then
-			local at = feetFromFacts(one.facts)
-			root.CFrame = CFrame.new(at.X, at.Y + 3, at.Z)
-			spot = Vector3.new(at.X, at.Y, at.Z)
+			plantRoot(root, feetFromFacts(one.facts))
 			break
 		end
 	end
@@ -500,6 +522,10 @@ end
 
 local feetNow = Vector3.zero
 local tired = 0
+-- Declared before pressAttack: Luau locals are not hoisted, so a later `local function tileHere` is a nil global.
+local function tileHere(): { x: number, y: number }
+	return { x = feetNow.X / TILE, y = feetNow.Z / TILE }
+end
 local function begin(toward: number, slot: number)
 	local quick = if quickFor > 0 then quickBy else 1
 	quickFor, landed = 0, false
@@ -548,9 +574,7 @@ local function pressAttack()
 	end
 	if buildOn then
 		local t = tileHere()
-		if t then
-			act:FireServer("build", "wall", t.x, t.y, "wood")
-		end
+		act:FireServer("build", "wall", t.x, t.y, "wood")
 		return
 	end
 	if pendingOrder then
@@ -559,9 +583,7 @@ local function pressAttack()
 			act:FireServer("order", pendingOrder.target, "attack", slot)
 		elseif pendingOrder.kind == "go" then
 			local t = tileHere()
-			if t then
-				act:FireServer("order", pendingOrder.target, "go", t.x, t.y)
-			end
+			act:FireServer("order", pendingOrder.target, "go", t.x, t.y)
 		end
 		pendingOrder = nil
 		return
@@ -610,13 +632,6 @@ end
 ---------- keys, buttons and pads ----------
 local Pickups = require(Shared.Pickups)
 
-local function tileHere(): { x: number, y: number }?
-	if not feetNow then
-		return nil
-	end
-	return { x = feetNow.X / TILE, y = feetNow.Z / TILE }
-end
-
 local function nearDrop(m: { x: number, y: number }): boolean
 	local folder = workspace:FindFirstChild("Drops")
 	if not folder or not folder:IsA("Folder") then
@@ -641,9 +656,6 @@ end
 -- Same order as Game.interact: drop, gamble chest, supply post.
 local function nearWorldInteract(): boolean
 	local m = tileHere()
-	if not m then
-		return false
-	end
 	if nearDrop(m) then
 		return true
 	end
@@ -803,9 +815,18 @@ end)
 local function lean(dx: number, dy: number)
 	side = if math.abs(dx) > math.abs(dy) then (if dx < 0 then 0 else 1) else (if dy < 0 then 2 else 3)
 end
+local stickX, stickY = 0, 0
 UserInputService.InputChanged:Connect(function(input)
 	if input.KeyCode == Enum.KeyCode.Thumbstick2 and input.Position.Magnitude > 0.5 then
 		lean(input.Position.X, -input.Position.Y)
+	elseif input.KeyCode == Enum.KeyCode.Thumbstick1 then
+		stickX, stickY = input.Position.X, -input.Position.Y
+		if math.abs(stickX) < 0.2 then
+			stickX = 0
+		end
+		if math.abs(stickY) < 0.2 then
+			stickY = 0
+		end
 	end
 end)
 local lastMouse: Vector2? = nil
@@ -951,7 +972,11 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			Hud.number(damage, at, "hurt", id ~= me.UserId)
 			play("hurt", at)
 		end
-		if id == me.UserId then
+		local fig = figures[id]
+		if fig then
+			fig.hurtT = 0.22
+		end
+		if id == me.UserId or id == pilotId() then
 			Hud.hurt()
 			push += Vector3.new(math.cos(away), 0, math.sin(away)) * strength * TILE
 			if hard then
@@ -1102,9 +1127,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		if userId == me.UserId then
 			local root = rootOf(me)
 			if root then
-				local gy = groundAt(x, y)
-				root.CFrame = CFrame.new(x * TILE, gy + 3, y * TILE)
-				spot = Vector3.new(x * TILE, gy, y * TILE)
+				plantRoot(root, Vector3.new(x * TILE, groundAt(x, y), y * TILE))
 			end
 		end
 	end,
@@ -1197,7 +1220,14 @@ local function control(dt: number)
 	local who = bodyFacts()
 	local up = standing(who)
 	local stunned = me:GetAttribute("Stunned") == true
-	local moving = human.MoveDirection.Magnitude > 0.1
+	local ux = stickX
+		+ (if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then 1 else 0)
+		- (if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then 1 else 0)
+	local uy = stickY
+		+ (if UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down) then 1 else 0)
+		- (if UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) then 1 else 0)
+	local walkDir = Move.isoDir(ux, uy)
+	local moving = human.MoveDirection.Magnitude > 0.1 or walkDir ~= nil
 	quickFor = math.max(0, quickFor - dt)
 	if not up or stunned then
 		swing:stop()
@@ -1225,6 +1255,8 @@ local function control(dt: number)
 			face = math.atan2(at.Z, at.X)
 		elseif blocking or swing.n > 0 then
 			face = aim(feet)
+		elseif walkDir then
+			face = math.atan2(walkDir.y, walkDir.x)
 		elseif moving then
 			face = math.atan2(human.MoveDirection.Z, human.MoveDirection.X)
 		end
@@ -1244,53 +1276,56 @@ local function control(dt: number)
 	end
 	Hud.guard(side, blocking, if Hud.touch or not up then nil else UserInputService:GetMouseLocation())
 
-	local basePace = pilotSpeed() * TILE
-	local sprintPace = basePace * Numbers.knight.sprint
-	local pace = basePace
-	if not up or stunned or swing:rooted() then
-		pace = 0
-	elseif swing.n > 0 or blocking then
-		pace *= 0.5
-	elseif not sliding and canSprint and not held.crouch then
-		pace = sprintPace
-	end
+	local x, y = feet.X / TILE, feet.Z / TILE
+	local wet = Field.water(x, y) and feet.Y < groundAt(x, y) + 0.3
 	local crouch = (Numbers :: any).crouch
 	local slideN = (Numbers :: any).slide
-	if canSprint and held.crouch and slideN and not sliding and moving and sprintPace >= basePace * slideN.startMult then
+	local baseTiles = pilotSpeed()
+	local sprintTiles = baseTiles * Numbers.knight.sprint
+	if canSprint and held.crouch and slideN and not sliding and moving and sprintTiles >= baseTiles * slideN.startMult then
 		sliding = true
 		slideT = 0
-		slideSp = sprintPace
+		slideSp = sprintTiles
 	end
+	local paceTiles = Move.tilesPerSecond({
+		speed = baseTiles,
+		up = up,
+		stunned = stunned,
+		rooted = swing:rooted(),
+		swinging = swing.n > 0,
+		blocking = blocking,
+		sprinting = canSprint and not held.crouch and not sliding,
+		crouching = held.crouch == true,
+		sliding = sliding,
+		slow = me:GetAttribute("Slow") == true,
+		fury = me:GetAttribute("Fury") == true,
+		water = wet,
+	})
 	if sliding and slideN then
 		slideT += dt
-		local crouchPace = basePace * (crouch and crouch.speed or 0.5)
+		local crouchTiles = baseTiles * (crouch and crouch.speed or 0.5)
 		local target = math.min(slideSp * slideN.maxMultSpeed, slideSp + slideN.accel * dt)
 		if slideT <= slideN.peakWindow then
-			pace = math.max(pace, target)
+			paceTiles = math.max(paceTiles, target)
 		else
-			pace = math.max(crouchPace, slideSp * math.exp(-slideN.decayFriction * dt))
-			slideSp = pace
-			if pace < crouchPace * 1.25 then
+			paceTiles = math.max(crouchTiles, slideSp * math.exp(-slideN.decayFriction * dt))
+			slideSp = paceTiles
+			if paceTiles < crouchTiles * 1.25 then
 				sliding = false
 			end
 		end
-	elseif held.crouch and crouch then
-		pace *= crouch.speed
 	end
 	if not held.crouch and not sliding then
 		sliding = false
 	end
-	if me:GetAttribute("Slow") then
-		pace *= 0.5
-	end
-	if me:GetAttribute("Fury") then
-		pace *= Numbers.intensity.burstSpeed
-	end
-	local x, y = feet.X / TILE, feet.Z / TILE
-	if Field.water(x, y) and feet.Y < groundAt(x, y) + 0.3 then
-		pace *= Numbers.water
-	end
+	local pace = paceTiles * TILE
+	human.AutoRotate = false
 	human.WalkSpeed = pace
+	-- Keyboard and the left stick: world-space iso WASD, so a missing PlayerModule or a ragdoll after ~ still walks.
+	-- Touch keeps Roblox's own stick; calling Move(0) here would cancel it.
+	if walkDir and pace > 0 and not Hud.touch then
+		human:Move(Vector3.new(walkDir.x, 0, walkDir.y), false)
+	end
 	-- too tired to jump
 	human:SetStateEnabled(Enum.HumanoidStateType.Jumping, up and not stunned and fact(who, "Stamina", 100) >= Numbers.jump.cost)
 
@@ -1331,7 +1366,7 @@ local function control(dt: number)
 		end
 		for id, f in figures do
 			local there = f.feet
-			if id < 0 and there then
+			if id < 0 and id ~= pilotId() and there then
 				local dx, dy = x - there.X / TILE, y - there.Z / TILE
 				local room = Numbers.knight.size * 2
 				local d = math.sqrt(dx * dx + dy * dy)
@@ -1367,6 +1402,10 @@ local function onCharacter(character: Model)
 	local human = character:WaitForChild("Humanoid") :: Humanoid
 	human.UseJumpPower = false
 	human.JumpHeight = Numbers.jump.up * STEP * 2
+	human.AutoRotate = false
+	human:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+	human:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+	human:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
 	human.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Jumping then
 			act:FireServer("jump")
@@ -1379,8 +1418,6 @@ if me.Character then
 	task.spawn(onCharacter, me.Character)
 end
 
--- companions have fewer pictures of a cut
-local FEWER = { [0] = 0, 2, 2, 3, 3 }
 local FLOORS: { [string]: string } = { ["*"] = "snow", ["="] = "stone", ["w"] = "wood" }
 local function drawParty(dt: number, people: { Vector3 })
 	local friendDown = false
@@ -1446,25 +1483,46 @@ local function drawParty(dt: number, people: { Vector3 })
 			end
 		end
 		local down = fact(facts, "Hp", 1) <= 0
-		f.roll += ((if down then math.pi / 2 else 0) - f.roll) * math.min(1, 10 * dt)
-		local d = (f.face / (math.pi / 4) + 0.5) // 1 % 8
-		local name = `idle_{d}`
-		if not down then
-			if f.swing.n > 0 then
-				local cell = f.swing:picture()
-				name = `cut{f.swing.n - 1}{if player then cell else FEWER[cell]}_{d}`
-			elseif blockNow then
-				name = `block_{d}`
-			elseif going.Magnitude > dt * 2 then
-				local before = f.walked
-				f.walked += going.Magnitude / TILE * 5
-				if before // 3 ~= f.walked // 3 then
-					play("step_" .. (FLOORS[Field.ground(feet.X / TILE // 1, feet.Z / TILE // 1)] or "grass"), feet)
-				end
-				name = `walk{f.walked // 1 % 6}_{d}`
+		f.hurtT = math.max(0, f.hurtT - dt)
+		f.clock += dt
+		f.roll += ((if down then Move.downRoll else 0) - f.roll) * math.min(1, 10 * dt)
+		local goingTiles = going.Magnitude / TILE
+		local movingNow = goingTiles > dt * 0.4
+		if movingNow then
+			local before = f.walked
+			f.walked += goingTiles
+			if before // Move.stepDistance ~= f.walked // Move.stepDistance then
+				play("step_" .. (FLOORS[Field.ground(feet.X / TILE // 1, feet.Z / TILE // 1)] or "grass"), feet)
 			end
 		end
-		Panels.show(f.panel, f.art .. name, feet, 0, if f.roll > 0.02 then f.roll else 0)
+		local sprintingNow = (player == me or one.id == pilotId()) and held.sprint and movingNow
+		local castingNow = (player == me or one.id == pilotId()) and spellHand
+		local name = Pose.party({
+			art = f.art,
+			face = f.face,
+			down = down,
+			dead = facts:GetAttribute("Dead") == true,
+			hurt = f.hurtT > 0,
+			help = fact(facts, "Help", 0),
+			swingN = f.swing.n,
+			swingCell = if f.swing.n > 0 then f.swing:picture() else 0,
+			blocking = blockNow,
+			casting = castingNow == true,
+			sprinting = sprintingNow,
+			moving = movingNow,
+			stride = f.walked,
+			clock = f.clock,
+			playerCut = player ~= nil,
+		})
+		local bob = 0
+		if not down and f.swing.n == 0 then
+			if movingNow then
+				bob = Move.walkBob(Move.stridePhase(f.walked), sprintingNow)
+			else
+				bob = Move.idleBob(f.clock)
+			end
+		end
+		Panels.show(f.panel, name, feet + Vector3.new(0, bob, 0), 0, if f.roll > 0.02 then f.roll else 0)
 		table.insert(people, feet)
 		if player ~= me then
 			local note = nil
@@ -1476,7 +1534,7 @@ local function drawParty(dt: number, people: { Vector3 })
 			Hud.name(one.id, feet + Vector3.new(0, 7.6, 0), f.name, note)
 		end
 	end
-	Hud.help.Visible = friendDown and standing(me)
+	Hud.help.Visible = friendDown and standing(bodyFacts())
 	if not Hud.help.Visible and Hud.touch then
 		held.help = false
 	end
@@ -1529,9 +1587,12 @@ local function drawZombies(dt: number, people: { Vector3 })
 		end
 		local fallen = math.min(1, b.age / 0.3)
 		b.feet += b.slide * dt * (1 - fallen)
+		local fallName = Pose.zombie({ look = b.look, face = b.face, state = 3, walked = 0, falling = true, fallAge = b.age })
+		local filmed = string.match(fallName, "_[789]$") ~= nil
 		-- the panel looks back at us, so turning it right means turning the other way round
 		local clear = math.max(0, (b.age - 0.8) / 0.6) * 10 // 1 / 10
-		Panels.show(b.panel, b.name, b.feet, clear, fallen * fallen * math.pi / 2 * b.side)
+		local roll = if filmed then 0 else fallen * fallen * math.pi / 2 * b.side
+		Panels.show(b.panel, fallName, b.feet, clear, roll)
 	end
 end
 
