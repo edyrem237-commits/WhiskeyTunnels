@@ -10,7 +10,7 @@ const { runs } = require('./roblox-pixels.js');
 
 const OUT = path.join(__dirname, '../roblox/game/src/shared/data');
 const SEED = 7; // which Zombie Field
-const WAVES = 10;
+const WAVES = 60; // how many the test compares
 const PARTY = 4; // most players
 const NOTE = "--!strict\n-- Written by tools/roblox-game.js from the web game. Don't edit by hand.\n";
 
@@ -47,35 +47,39 @@ function readGame({ WAVES, PARTY }) {
     me.combo.until = Infinity;
     sword.push({
       wind: a.wind, strike: a.strike, recover: a.rec, damage: a.dmg, reach: a.reach * (a.dir === 'thrust' ? 1.2 : 1), arc: a.arc,
-      knockback: a.kb, land: a.fig.land, forward: a.fig.forward, side: a.fig.side, thrust: a.dir === 'thrust',
+      knockback: a.kb, land: a.fig.land, hitStop: a.fig.hitStop, forward: a.fig.forward, side: a.fig.side, thrust: a.dir === 'thrust',
     }); // prettier-ignore
   }
   me.atk = null;
   const style = meleeStyle(weapon(me));
-  const waves = [];
+  // the rules work the waves out for themselves; these are what the web game makes of them, for test.luau to compare
+  const check = [];
   for (let w = 1; w <= WAVES; w++) {
     wave = w;
-    waves.push({
+    check.push({
       counts: Array.from({ length: PARTY }, (_, i) => waveSize(w, i + 1)),
       alive: waveMaxAlive(),
-      hits: waveHits(w) * WV.hitDamage,
+      health: waveHp(w) * EN.zombie.hp,
       bite: waveBite(w),
       level: waveLevel(w),
       tougher: tougherWave(w),
-      runners: w < WV.runner.from ? 0 : isPrelimWave(w) ? waveRampPrelim(w, WV.prelim.runnerShare) : waveRamp(w, WV.runner.share),
-      seconds: (isPrelimWave(w) ? waveRampPrelim(w, WV.prelim.roundSeconds) : waveRamp(w, WV.roundSeconds)) * (isPrelimWave(w) ? WV.prelim.spawnPortion : WV.spawnPortion),
       xp: waveXp(),
-    }); // prettier-ignore
+      power: levelPower(w),
+      xpNeed: xpNeed(w),
+    });
   }
+  wave = 0;
+  const rules = { ...WV };
+  delete rules.points; // no shop or chest yet
+  delete rules.gamble;
   const foe = id => {
     const { hp, speed, size, damage, reach, windup, recover } = EN[id];
     return { hp, speed, size, damage, reach, windup, recover };
   };
-  const levels = 20;
   const numbers = {
     knight: {
       hp: me.maxhp, stamina: maxSta(me), speed: me.c.speed, size: me.r, armor: armor(me), blockCost: me.c.blockCost,
-      hpPerLevel: LV.hpPerLevel + me.c.hpPerLevel, staminaPerLevel: LV.staminaPerLevel + me.c.staminaPerLevel,
+      hpPerLevel: me.c.hpPerLevel ?? LV.hpPerLevel, staminaPerLevel: me.c.staminaPerLevel ?? LV.staminaPerLevel,
       swingCost: actionCost(me, weapon(me).staminaCost), sprint: D.sprint.speedMultiplier, sprintCost: D.sprint.staminaPerSecond, regen: SW.staminaRegen,
     },
     combo: { reset: style.reset, link: style.link, assist: style.assist.range, assistExtra: style.assist.extra, assistGap: style.assist.gap, steps: sword },
@@ -83,14 +87,21 @@ function readGame({ WAVES, PARTY }) {
     pierce: { keep: SW.pierce.keep, min: SW.pierce.min },
     zombie: foe('zombie'),
     runner: foe('zombie_runner'),
-    waves,
-    rest: WV.intermission,
-    heal: WV.healBetweenWaves,
-    lonely: WV.lonelySeconds,
+    waves: rules,
+    intensity: D.combatIntensity,
+    bomber: foe('zombie_bomber'),
+    armored: foe('zombie_armored'),
+    minVelocity: SW.minVelocity,
+    recoil: SW.recoil,
+    wrongGuard: SW.wrongGuardDamage,
+    stunLead: SW.blockStunLead,
+    water: D.water.speedMultiplier,
+    jump: { cost: JUMP_STAM_COST, delay: MOVE_STAM_DELAY, up: MOVE.jumpV ** 2 / 2 / MOVE.gravity, gravity: MOVE.gravity },
+    bandage: { heal: IT.bandage.heal, count: 3 },
     down: { time: DOWN.time, hold: DOWN.hold, reach: DOWN.reach, hp: DOWN.hp },
-    weakest: SC.weakHitFloor,
-    power: Array.from({ length: levels }, (_, i) => levelPower(i + 1)),
-    xpNeed: Array.from({ length: levels }, (_, i) => xpNeed(i + 1)),
+    scaling: { base: SC.base, weakest: SC.weakHitFloor, lag: SC.companionLag, reference: SC.staminaReference, refund: SC.killRefund },
+    tiers: { from: PT.from, curve: PT.curve, knockback: PT.knockback },
+    levels: { max: LV.maxLevel, first: LV.xpFirst, growth: LV.xpGrowth, share: LV.teamXpShare, spike: LV.spikeLevel, followWindow: SPK().followWindow, followWindup: SPK().followWindup },
   }; // prettier-ignore
 
   const cells = f => {
@@ -109,7 +120,7 @@ function readGame({ WAVES, PARTY }) {
     plants: cells(i => (map[i] === 2 ? letter(Math.max(0, flora[i] - 1)) : flora[i] >= PLANT0 && map[i] === 0 ? letter(26 + flora[i] - PLANT0) : '.')),
     spawns: zSpawns.map(p => [p[0], p[1]]),
   }; // prettier-ignore
-  return { numbers, field, trees: TREE_IDS, plants: PLANT_IDS };
+  return { numbers, check, field, trees: TREE_IDS, plants: PLANT_IDS };
 }
 
 /** In the page: every picture as { name, w, h, x, y (the feet), px }. */
@@ -208,17 +219,17 @@ function readArt() {
   }
   // ---- zombies: equal cells, so the crowd never changes a panel's size
   const cell = document.createElement('canvas');
-  cell.width = 88;
+  cell.width = 108;
   cell.height = 96;
   const pen = cell.getContext('2d');
-  for (const [look, type, variant] of [[0, 'zombie', 0], [1, 'zombie', 1], [2, 'zombie_runner', 0]]) // prettier-ignore
+  for (const [look, type, variant] of [[0, 'zombie', 0], [1, 'zombie', 1], [2, 'zombie_runner', 0], [3, 'zombie_bomber', 0], [4, 'zombie_armored', 0]]) // prettier-ignore
     for (const back of [false, true])
       for (const flip of [false, true])
         [['walk', 0], ['walk', 2], ['walk', 4], ['walk', 6], ['wind', 3], ['strike', 1], ['hurt', 0]].forEach(([act, n], k) => {
-          pen.clearRect(0, 0, 88, 96);
+          pen.clearRect(0, 0, 108, 96);
           const f = FoeArt.frame(type, EN[type].color, back, act, n, '', variant, flip);
-          pen.drawImage(f.image, 44 - f.ox, 86 - f.oy);
-          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_${k}`, cell, 44, 86, false);
+          pen.drawImage(f.image, 54 - f.ox, 86 - f.oy);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_${k}`, cell, 54, 86, false);
         }); // prettier-ignore
   // ---- trees and plants, on grass and on snow
   for (let s = 0; s < 2; s++) {
@@ -327,6 +338,7 @@ function pack(pics) {
   for (const p of pics) p.px = Buffer.from(p.px, 'base64');
   const grounds = await lab.page.evaluate(readGround);
   save('Numbers', 'return ' + luau(game.numbers));
+  fs.writeFileSync(path.join(OUT, '../../../check.luau'), NOTE + 'return ' + luau(game.check) + '\n');
   save('Field', 'return ' + luau(game.field));
 
   const sheets = pack(pics);

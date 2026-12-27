@@ -1,6 +1,6 @@
 --!strict
--- The Knight's five-cut combo as a clock. The server runs one per player to land hits, and each client runs one to draw
--- its own swings without waiting for the server.
+-- The Knight's five-cut combo as a clock (js/07-combat.js and js/07-melee.js in the web game). The server runs one per
+-- player to land hits, and each client runs one to draw its own swings without waiting for the server.
 local Numbers = require("./data/Numbers")
 local Combo = Numbers.combo
 
@@ -14,8 +14,14 @@ function Swing.new()
 		n = 0, -- the step being swung, 0 between swings
 		t = 0,
 		face = 0,
+		vigor = 1, -- how fast and hard it lands, less when tired
+		quick = 1, -- what is left of the wind-up after a parry or a follow-through
+		wind = 0,
+		strike = 0,
+		recover = 0,
+		held = false, -- the button is still down: the wind-up waits
+		freeze = 0, -- the blade drags through what it hits
 		queued = false,
-		queuedFace = 0,
 		last = 0,
 		window = 0, -- how long the next step may still follow the last
 	}, Swing)
@@ -26,64 +32,88 @@ function Swing.step(self: Swing): Step?
 	return Combo.steps[self.n]
 end
 
-function Swing.begin(self: Swing, face: number)
-	self.n = if self.window > 0 then self.last % #Combo.steps + 1 else 1
-	self.last, self.t, self.face, self.queued = self.n, 0, face, false
+-- How much of a blow this much of your stamina gives.
+function Swing.vigorAt(share: number): number
+	return Numbers.minVelocity + (1 - Numbers.minVelocity) * math.clamp(share, 0, 1)
 end
 
--- A press. True when a swing starts now; during a swing it is remembered for the next step.
-function Swing.press(self: Swing, face: number): boolean
-	if self.n > 0 then
-		self.queued, self.queuedFace = true, face
-		return false
-	end
-	self:begin(face)
-	return true
+function Swing.begin(self: Swing, face: number, held: boolean, stamina: number, quick: number)
+	self.n = if self.window > 0 then self.last % #Combo.steps + 1 else 1
+	local step = Combo.steps[self.n]
+	self.vigor, self.quick = Swing.vigorAt(stamina), quick
+	local pace = 0.6 + 0.4 * self.vigor
+	self.wind = step.wind / pace * quick
+	self.strike = step.strike / math.sqrt(pace)
+	self.recover = step.recover / pace
+	self.last, self.t, self.face, self.queued, self.held, self.freeze = self.n, 0, face, false, held, 0
 end
 
 function Swing.stop(self: Swing)
-	self.n, self.queued, self.window = 0, false, 0
+	self.n, self.queued, self.window, self.held = 0, false, 0, false
 end
 
--- Moves the clock. True when the queued next step is due: the caller pays for it and calls begin(queuedFace), or not.
-function Swing.tick(self: Swing, dt: number): boolean
+-- Whether the wind-up is over and waits for the button.
+function Swing.waiting(self: Swing): boolean
+	return self.n > 0 and self.held and self.t >= self.wind
+end
+
+-- Whether the step moves the body by itself, so that walking does nothing.
+function Swing.rooted(self: Swing): boolean
+	return self.n > 0 and not self:waiting() and self.t < self.wind + self.strike
+end
+
+function Swing.hit(self: Swing)
 	local step = self:step()
-	if not step then
+	if step then
+		self.freeze = if self.quick == Numbers.intensity.riposteWindup then Numbers.intensity.riposteHitStop else step.hitStop
+	end
+end
+
+-- Moves the clock. Returns whether a swing just ended, and whether the next one was asked for: the caller pays for that
+-- one and calls begin, or not. `guard` is the block button, which cuts the recovery short like the next swing does.
+function Swing.tick(self: Swing, dt: number, guard: boolean): (boolean, boolean)
+	if self.n == 0 then
 		self.window = math.max(0, self.window - dt)
-		return false
+		return false, false
 	end
-	self.t += dt
-	local struck = step.wind + step.strike
-	if self.queued and self.t > struck + step.recover * Combo.link then
+	if self.freeze > 0 then
+		self.freeze -= dt
+		self.t += dt * 0.2
+	else
+		self.t += dt
+	end
+	if self.held and self.t >= self.wind then
+		self.t = self.wind
+		return false, false
+	end
+	local struck = self.wind + self.strike
+	if self.t > struck + self.recover or ((self.queued or guard) and self.t > struck + self.recover * Combo.link) then
+		local again = self.queued and not guard
 		self.n, self.queued, self.window = 0, false, Combo.reset
-		return true
+		return true, again
 	end
-	if self.t > struck + step.recover then
-		self.n, self.window = 0, Combo.reset
-	end
-	return false
+	return false, false
 end
 
 -- How far through the cut the blade is, below 0 before it and above 1 after it.
 function Swing.through(self: Swing): number
-	local step = self:step()
-	return if step then (self.t - step.wind) / step.strike else -1
+	return if self.n > 0 then (self.t - self.wind) / self.strike else -1
 end
 
--- How much of the step's ground is covered, 0 to 1 (stepGlide in js/07-melee.js).
+-- How much of the step's ground is covered, 0 to 1.
 function Swing.glide(self: Swing): number
 	local step = self:step()
 	if not step then
 		return 0
 	end
-	local u = math.clamp((self.t - step.wind) / (step.strike * math.min(1, step.land + 0.5)), 0, 1)
+	local u = math.clamp((self.t - self.wind) / (self.strike * math.min(1, step.land + 0.5)), 0, 1)
 	return u ^ 1.4 * (2.4 - 1.4 * u)
 end
 
 -- Which of the five pictures of this step to show.
 function Swing.picture(self: Swing): number
 	local u = self:through()
-	return if u < 0 then 0 elseif u < 0.45 then 1 elseif u < 0.78 then 2 elseif u < 1 then 3 else 4
+	return if u < 0 or self:waiting() then 0 elseif u < 0.45 then 1 elseif u < 0.78 then 2 elseif u < 1 then 3 else 4
 end
 
 return Swing

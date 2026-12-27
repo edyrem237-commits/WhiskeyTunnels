@@ -11,7 +11,7 @@ local LINE = Color3.fromRGB(112, 110, 106)
 local RED = Color3.fromRGB(178, 82, 78)
 local SAGE = Color3.fromRGB(142, 158, 118)
 
-local Hud = {}
+local Hud = {} :: any
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Hud"
@@ -87,8 +87,8 @@ local TOUCH = UserInputService.TouchEnabled and not UserInputService.MouseEnable
 
 ---------- bars ----------
 local bars = if TOUCH
-	then box(gui, UDim2.new(0, 10, 0, 6), UDim2.fromOffset(230, 70), Vector2.zero)
-	else box(gui, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(420, 72), Vector2.new(0.5, 1))
+	then box(gui, UDim2.new(0, 10, 0, 6), UDim2.fromOffset(230, 90), Vector2.zero)
+	else box(gui, UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(420, 92), Vector2.new(0.5, 1))
 local title = text(bars, UDim2.fromOffset(10, 2), UDim2.new(1, -20, 0, 22), 18, true)
 title.TextXAlignment = Enum.TextXAlignment.Left
 local xp = Instance.new("Frame")
@@ -119,11 +119,14 @@ local function bar(label: string, y: number, color: Color3): (number) -> ()
 end
 local setStamina = bar("Stamina", 25, SAGE)
 local setHealth = bar("Health", 45, RED)
+local setInfection = bar("Infected", 65, Color3.fromRGB(116, 142, 70))
 
-function Hud.me(level: number, health: number, stamina: number)
+function Hud.me(level: number, health: number, stamina: number, infection: number, bandages: number)
 	title.Text = `Galvanian Knight, level {level}`
 	setHealth(health)
 	setStamina(stamina)
+	setInfection(infection)
+	Hud.bandage.Text = if TOUCH then `Bandage {bandages}` else `Bandage {bandages} (Z)`
 end
 
 ---------- wave ----------
@@ -189,6 +192,58 @@ function Hud.number(amount: number, at: Vector3, mine: boolean)
 	f.label.Visible = true
 end
 
+---------- where blows come from ----------
+-- 0 left, 1 right, 2 over, 3 low, as they look on the screen
+local SIDES = { "<", ">", "^", "v" }
+type Sign = { box: Frame, label: TextLabel }
+local signs: { Sign } = {}
+local signsUsed = 0
+-- A red sign over a zombie about to strike: hold your guard that way.
+function Hud.sign(at: Vector3, side: number)
+	signsUsed += 1
+	local s = signs[signsUsed]
+	if not s then
+		if signsUsed > 40 then
+			return
+		end
+		local back = box(over, UDim2.new(), UDim2.fromOffset(22, 20), Vector2.new(0.5, 1))
+		back.BackgroundColor3 = Color3.fromRGB(206, 70, 66)
+		back.BackgroundTransparency = 0
+		s = { box = back, label = text(back, UDim2.new(), UDim2.fromScale(1, 1), 19) }
+		s.label.Font = Enum.Font.SourceSansBold
+		s.label.TextColor3 = Color3.new(0, 0, 0)
+		signs[signsUsed] = s
+	end
+	local spot, seen = (workspace.CurrentCamera :: Camera):WorldToViewportPoint(at)
+	s.box.Visible = seen
+	s.box.Position = UDim2.fromOffset(spot.X, spot.Y)
+	s.label.Text = SIDES[side + 1]
+end
+function Hud.signsDone()
+	for i = signsUsed + 1, #signs do
+		signs[i].box.Visible = false
+	end
+	signsUsed = 0
+end
+
+-- The way your guard points: beside the mouse, or on the button of a touch screen.
+local guide = box(over, UDim2.new(), UDim2.fromOffset(22, 20), Vector2.zero)
+guide.BackgroundTransparency = 0
+local guideText = text(guide, UDim2.new(), UDim2.fromScale(1, 1), 19)
+guideText.Font = Enum.Font.SourceSansBold
+guideText.TextColor3 = Color3.new(0, 0, 0)
+function Hud.guard(side: number, blocking: boolean, mouse: Vector2?)
+	guide.Visible = mouse ~= nil
+	if mouse then
+		guide.Position = UDim2.fromOffset(mouse.X + 14, mouse.Y + 10)
+		guide.BackgroundColor3 = if blocking then Color3.fromRGB(159, 176, 200) else IVORY
+		guideText.Text = SIDES[side + 1]
+	end
+	if TOUCH then
+		Hud.block.Text = `Block {SIDES[side + 1]}`
+	end
+end
+
 ---------- names of friends ----------
 local names: { [Player]: TextLabel } = {}
 function Hud.name(player: Player, at: Vector3?, note: string?)
@@ -246,6 +301,11 @@ end
 Hud.attack = pad("Attack", 190, 72, 88)
 Hud.block = pad("Block", 172, 166, 68)
 Hud.sprint = pad("Sprint", 280, 60, 64)
+if TOUCH then
+	Hud.bandage = button(gui, "", UDim2.new(1, -10, 0, 6), UDim2.fromOffset(110, 36), Vector2.new(1, 0))
+else
+	Hud.bandage = button(gui, "", UDim2.new(0.5, 218, 1, -14), UDim2.fromOffset(110, 32), Vector2.new(0, 1))
+end
 Hud.help = button(gui, if TOUCH then "Hold to help up" else "Hold E to help up", UDim2.new(0.5, 0, 0.68, 0), UDim2.fromOffset(190, 44), Vector2.new(0.5, 0.5))
 Hud.help.Visible = false
 
