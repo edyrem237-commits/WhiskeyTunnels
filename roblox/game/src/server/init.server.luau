@@ -14,6 +14,7 @@ local Packet = require(Shared.Packet)
 local Waves = require(Shared.Waves)
 local Delve = require(Shared.Delve)
 local Snap = require(Shared.Snap)
+local PlayStart = require(Shared.PlayStart)
 local Look = require(Shared.Look)
 local BuildKinds = require(Shared.BuildKinds)
 local Gear = require(Shared.Gear)
@@ -35,8 +36,9 @@ Lighting.EnvironmentDiffuseScale = 0
 Lighting.EnvironmentSpecularScale = 0
 World()
 
--- companions make up a party of four
+-- companions make up a party of four. The rest timer does not start until Play.
 local run = Game.new(true)
+run.begun = false
 run:bootKit()
 local members: { [Player]: Game.Member } = {}
 
@@ -190,19 +192,36 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 				table.insert(run.news, { "xbSay", m.id, "Loaded" })
 			end
 		end
+	elseif what == "play" then
+		-- Boot menu. Host is the Knight, not the body ~ is holding.
+		if type(a) == "string" then
+			local before = run.mapId
+			local was = run.mode
+			if PlayStart.begin(run, knight.id, a) then
+				if run.mapId ~= before or run.mode ~= was then
+					World()
+				end
+				workspace:SetAttribute("MapId", run.mapId)
+				workspace:SetAttribute("Begun", true)
+			end
+		end
 	elseif what == "map" then
-		if type(a) == "string" and run:hostIdOf() == m.id then
-			if run:setMap(a) then
-				World()
+		if type(a) == "string" then
+			local before = run.mapId
+			if PlayStart.pickMap(run, knight.id, a) then
+				if run.mapId ~= before then
+					World()
+				end
 				workspace:SetAttribute("MapId", run.mapId)
 			end
 		end
 	elseif what == "delve" then
-		if run:hostIdOf() == m.id then
-			if run:startDelve() then
+		local already = run.mode == "delve" and (run.delveFloor or 0) >= 1
+		if PlayStart.pickMap(run, knight.id, "delve") then
+			if not already then
 				World()
-				workspace:SetAttribute("MapId", run.mapId)
 			end
+			workspace:SetAttribute("MapId", run.mapId)
 		end
 	elseif what == "musket" then
 		if type(a) == "string" then

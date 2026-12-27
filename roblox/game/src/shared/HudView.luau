@@ -173,4 +173,74 @@ function HudView.cardXpLayout(tall: number): CardXpLayout
 	}
 end
 
+-- Pixel rects of the rest-phase picker vs wave slate, skip, party cards, and build chip.
+-- Hud.luau must keep these numbers. Tests fail if a button sits under another tile.
+export type Rect = { x: number, y: number, w: number, h: number }
+
+function HudView.rect(x: number, y: number, w: number, h: number): Rect
+	return { x = x, y = y, w = w, h = h }
+end
+
+function HudView.overlap(a: Rect, b: Rect): boolean
+	return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+end
+
+function HudView.waveBoxRect(vw: number, _vh: number): Rect
+	return HudView.rect(vw - 12 - 280, 12, 280, 72)
+end
+
+function HudView.skipRect(vw: number, _vh: number): Rect
+	return HudView.rect(vw - 12 - 148, 90, 148, 30)
+end
+
+-- Right-aligned under Skip so party cards on the left and the wave slate never cover it.
+function HudView.mapBarRect(vw: number, _vh: number): Rect
+	return HudView.rect(vw - 12 - 510, 128, 510, 36)
+end
+
+function HudView.buildChipRect(vw: number, _vh: number): Rect
+	return HudView.rect(vw * 0.5 - 210, 12, 420, 36)
+end
+
+function HudView.partyRect(_vw: number, _vh: number): Rect
+	return HudView.rect(12, HudView.partyTop(0), 220, 220)
+end
+
+-- Three stacked Play buttons on the boot menu (Waves, Islands, Dungeons).
+function HudView.menuPlayRect(index: number, vw: number, _vh: number): Rect
+	local y = 132 + (index - 1) * 52
+	return HudView.rect(vw * 0.5 - 160, y, 320, 44)
+end
+
+function HudView.reviveButtonRect(): Rect
+	-- Inside the 400×300 offer board, anchored at the bottom.
+	return HudView.rect(80, 300 - 58 - 36, 240, 36)
+end
+
+function HudView.againButtonRect(offer: boolean): Rect
+	local h = if offer then 300 else 250
+	return HudView.rect(125, h - 14 - 36, 150, 36)
+end
+
+function HudView.pickerClear(vw: number, vh: number): boolean
+	local mapBar = HudView.mapBarRect(vw, vh)
+	local wave = HudView.waveBoxRect(vw, vh)
+	local skip = HudView.skipRect(vw, vh)
+	local party = HudView.partyRect(vw, vh)
+	if HudView.overlap(mapBar, wave) or HudView.overlap(mapBar, skip) or HudView.overlap(mapBar, party) then
+		return false
+	end
+	if HudView.overlap(HudView.reviveButtonRect(), HudView.againButtonRect(true)) then
+		return false
+	end
+	for i = 1, 3 do
+		for j = i + 1, 3 do
+			if HudView.overlap(HudView.menuPlayRect(i, vw, vh), HudView.menuPlayRect(j, vw, vh)) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
 return HudView

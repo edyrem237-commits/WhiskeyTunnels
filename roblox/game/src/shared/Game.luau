@@ -117,6 +117,7 @@ function Game.new(friends: boolean?)
 		waveLane = 0,
 		laneLeft = 0,
 		mode = "waves" :: string, -- waves | delve
+		begun = true, -- tests start mid-run; the live server sets false until Play
 		delveFloor = 0,
 		delveSeed = 0,
 		delveOpen = false,
@@ -2958,9 +2959,13 @@ local function enterFloor(self: Game)
 end
 
 function Game.startDelve(self: Game, seed: number?): boolean
+	if self.mode == "delve" and self.begun == true and (self.delveFloor or 0) >= 1 then
+		return true
+	end
 	if self.phase ~= "rest" and self.mode ~= "delve" then
 		return false
 	end
+	self.begun = true
 	self.mode = "delve"
 	self.delveSeed = seed or math.random(1, 2147483646)
 	self.delveFloor = 1
@@ -3136,6 +3141,7 @@ function Game.setMap(self: Game, id: string): boolean
 	if self.phase ~= "rest" then
 		return false
 	end
+	self.begun = true
 	local data = Maps.get(id)
 	local nextId = data.id or id
 	if Field.id == nextId then
@@ -3251,8 +3257,30 @@ local function stepArrivals(self: Game, dt: number)
 	end
 end
 
+-- Boot menu: Waves, The Islands, or Dungeons. Does not start the rest timer until this runs.
+function Game.beginPlay(self: Game, id: string): boolean
+	if id == "delve" then
+		return self:startDelve()
+	end
+	self.begun = true
+	if id == "islands" then
+		return self:setMap("islands")
+	end
+	if id == "field" or id == "waves" then
+		if Field.id ~= "field" then
+			return self:setMap("field")
+		end
+		return true
+	end
+	return false
+end
+
 function Game.step(self: Game, dt: number)
 	if #self.members == 0 then
+		return
+	end
+	if not self.begun then
+		self.clock += dt
 		return
 	end
 	(self :: any)._rules = RULES

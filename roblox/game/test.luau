@@ -2682,6 +2682,105 @@ do
 	assert(g:interact(m) and vault.opened, "key opens the vault")
 end
 
+---------- button-to-gameplay path (menu + map bar + revive) ----------
+do
+	local PlayStart = require("./src/shared/PlayStart")
+	local HudView = require("./src/shared/HudView")
+	local Snap = require("./src/shared/Snap")
+	local Maps = require("./src/shared/Maps")
+	local field = Maps.get("field")
+	Field.load(field)
+
+	for _, vw in { 800, 1280, 1920 } do
+		assert(HudView.pickerClear(vw, 720), "Dungeons/Islands buttons must not sit under wave/skip/party at " .. vw)
+	end
+	assert(HudView.menuPlayRect(1, 1280, 720).y < HudView.menuPlayRect(2, 1280, 720).y)
+	assert(HudView.menuPlayRect(2, 1280, 720).y < HudView.menuPlayRect(3, 1280, 720).y)
+	assert(PlayStart.label("delve") == "Dungeons" and PlayStart.label("islands") == "The Islands")
+	assert(PlayStart.packFor("delve") == "delve" and PlayStart.packFor("islands") == "waves")
+	assert(PlayStart.needsShips("islands") and not PlayStart.needsShips("delve"))
+
+	-- The live place waits on the menu: rest must not expire, then Play Dungeons must enter the dungeon.
+	local g = Game.new(true)
+	g.begun = false
+	local host = g:join(1)
+	for _ = 1, 400 do
+		g:step(DT)
+	end
+	assert(g.phase == "rest" and g.wave == 0 and g.mode == "waves", "menu wait does not start a wave")
+	assert(not PlayStart.click(g, host.id + 99, "menu", "delve"), "a stranger cannot start the run")
+	assert(PlayStart.click(g, host.id, "menu", "delve"), "Play Dungeons from the menu")
+	assert(g.begun and g.mode == "delve" and g.delveFloor == 1 and Field.id == "delve")
+	assert(#g.zombies > 0, "dungeon foes after the Dungeons button")
+	Field.load(field)
+
+	-- The old bug: rest already became a fight, so startDelve returned false and hideMenu left the player in Waves.
+	g = Game.new(true)
+	host = g:join(1)
+	g.begun = true
+	g.phase, g.wave, g.toCome, g.total = "fight", 1, 8, 8
+	assert(not PlayStart.click(g, host.id, "menu", "delve"), "Play Dungeons fails mid-wave — that was the broken Studio path")
+	assert(g.mode == "waves")
+
+	g = Game.new(true)
+	g.begun = false
+	host = g:join(1)
+	assert(PlayStart.click(g, host.id, "menu", "islands"), "Play The Islands from the menu")
+	assert(g.begun and Field.id == "islands" and g.mode == "waves")
+	assert(g.members[1].x > 80, "party stands on Islands home")
+	Field.load(field)
+
+	g = Game.new(true)
+	g.begun = false
+	host = g:join(1)
+	assert(PlayStart.click(g, host.id, "menu", "waves"))
+	assert(g.begun and g.mode == "waves" and Field.id == "field")
+	assert(PlayStart.click(g, host.id, "mapBar", "islands"), "in-game The Islands")
+	assert(Field.id == "islands")
+	assert(PlayStart.click(g, host.id, "mapBar", "field"), "in-game Zombie Field")
+	assert(Field.id == "field")
+	assert(PlayStart.click(g, host.id, "mapBar", "delve"), "in-game Dungeons")
+	assert(g.mode == "delve" and Field.id == "delve")
+	Field.load(field)
+
+	-- Host is the Knight. After ~ the piloted companion id must not be required.
+	g = Game.new(true)
+	g.begun = false
+	host = g:join(1)
+	assert(PlayStart.click(g, host.id, "menu", "waves"))
+	g:switch(host.id)
+	local held = g:pilotOf(host.id)
+	assert(held and held.id ~= host.id, "switched onto a companion")
+	assert(not PlayStart.hostAllows(g, held.id), "the held body is not the host")
+	assert(PlayStart.hostAllows(g, host.id))
+	assert(not PlayStart.click(g, held.id, "mapBar", "islands"), "companion id must not be the map-bar host check")
+	assert(PlayStart.click(g, host.id, "mapBar", "islands"), "Knight still changes the map after ~")
+	assert(Field.id == "islands")
+	Field.load(field)
+
+	-- Paid party revive through the same widget the Revive button fires.
+	g = Game.new()
+	local a = g:join(1)
+	g.phase, g.wave, g.toCome, g.total, g.kit.coins = "fight", 4, 8, 8, 300
+	for _, m in g.members do
+		m.hp, m.down, m.dead, m.help = 0, 0.01, false, 0
+	end
+	assert(until_(g, 1, function()
+		return g.phase == "offer"
+	end))
+	assert(PlayStart.click(g, a.id, "revive"))
+	assert(g.phase == "fight" and g.wave == 4)
+	assert(a.hp == math.max(1, math.round(Numbers.knight.hp * Numbers.down.hp)))
+	assert(g.kit.reviveCost == 600)
+	assert(not PlayStart.click(g, a.id, "revive"), "second Revive click does not charge")
+
+	-- Kinematic residual stays in keep; a walking Humanoid over ~0.2 s exceeded keep every tick.
+	local walkStep = Numbers.knight.speed * DT
+	assert(Snap.mode(walkStep) == "keep")
+	assert(Snap.mode(0.05) == "keep")
+	assert(Snap.mode(walkStep * 8) ~= "keep", "uncorrected Humanoid walk of 8 steps leaves keep")
+end
+
 if not ({ ... })[1] then
 	do
 		local g = Game.new()

@@ -58,11 +58,13 @@ local function cropPortrait(label: ImageLabel, class: string, feminine: boolean?
 end
 
 local Hud = {} :: any
+local menuOpen = false
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Hud"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+gui.DisplayOrder = 10
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 local uiScale = Instance.new("UIScale")
@@ -122,6 +124,8 @@ end
 local function button(parent: Instance, label: string, x: UDim2, size: UDim2, anchor: Vector2): TextButton
 	local b = Instance.new("TextButton")
 	b.AutoButtonColor = true
+	b.Active = true
+	b.Selectable = true
 	b.AnchorPoint = anchor
 	b.Position = x
 	b.Size = size
@@ -132,12 +136,19 @@ local function button(parent: Instance, label: string, x: UDim2, size: UDim2, an
 	b.TextSize = 17
 	b.Font = Enum.Font.SourceSansSemibold
 	b.Text = label
+	if parent:IsA("GuiObject") then
+		b.ZIndex = parent.ZIndex + 1
+	end
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = LINE
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = b
 	b.Parent = parent
 	return b
+end
+
+local function onClick(b: TextButton, fn: () -> ())
+	b.Activated:Connect(fn)
 end
 
 local TOUCH = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
@@ -324,6 +335,8 @@ local skip = button(
 )
 skip.BackgroundColor3 = RAISED
 skip.Visible = false
+skip.ZIndex = 6
+waveBox.ZIndex = 5
 local buildChip = box(gui, UDim2.new(0.5, 0, 0, 12), UDim2.fromOffset(420, 36), Vector2.new(0.5, 0))
 buildChip.BackgroundColor3 = RAISED
 buildChip.Visible = false
@@ -529,25 +542,29 @@ Hud.shopTile = function(i: number)
 	return shopTiles[i]
 end
 
----------- map picker (rest only) ----------
-local mapBar = box(gui, UDim2.new(0.5, 0, 0, 10), UDim2.fromOffset(510, 36), Vector2.new(0.5, 0))
+---------- map picker (rest only; HudView.mapBarRect — do not cover with wave/skip/party) ----------
+local mapBarPos = HudView.mapBarRect(1280, 720)
+local mapBar = box(gui, UDim2.new(1, -12, 0, mapBarPos.y), UDim2.fromOffset(mapBarPos.w, mapBarPos.h), Vector2.new(1, 0))
+mapBar.Name = "MapBar"
 mapBar.BackgroundColor3 = RAISED
 mapBar.Visible = false
+mapBar.ZIndex = 8
+mapBar.Active = false
 local mapPick: ((string) -> ())? = nil
 local mapField = button(mapBar, "Zombie Field", UDim2.fromOffset(8, 4), UDim2.fromOffset(150, 28), Vector2.zero)
 local mapIslands = button(mapBar, "The Islands", UDim2.fromOffset(166, 4), UDim2.fromOffset(150, 28), Vector2.zero)
 local mapDelve = button(mapBar, "Dungeons", UDim2.fromOffset(324, 4), UDim2.fromOffset(178, 28), Vector2.zero)
-mapField.MouseButton1Click:Connect(function()
+onClick(mapField, function()
 	if mapPick then
 		mapPick("field")
 	end
 end)
-mapIslands.MouseButton1Click:Connect(function()
+onClick(mapIslands, function()
 	if mapPick then
 		mapPick("islands")
 	end
 end)
-mapDelve.MouseButton1Click:Connect(function()
+onClick(mapDelve, function()
 	if mapPick then
 		mapPick("delve")
 	end
@@ -568,8 +585,8 @@ function Hud.wave(wave: number, phase: string, seconds: number, mode: string?, f
 	waveBox.Visible = phase == "rest" or phase == "fight"
 	waveText:set(if wave == 0 then "Zombie Waves" else `Wave {wave}`)
 	waveNote.Text = if phase == "rest" then `Next wave in {seconds} s` elseif phase == "fight" then "Fight" else ""
-	skip.Visible = phase == "rest"
-	mapBar.Visible = phase == "rest"
+	skip.Visible = phase == "rest" and not menuOpen
+	mapBar.Visible = phase == "rest" and not menuOpen
 end
 
 ---------- words in the middle ----------
@@ -883,14 +900,20 @@ end
 
 ---------- the end of a run ----------
 local board = box(gui, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(400, 250), Vector2.new(0.5, 0.5))
+board.Name = "OverBoard"
 board.BackgroundColor3 = RAISED
 board.Visible = false
+board.ZIndex = 40
+board.Active = true
 local boardTitle = Letters.new(board, UDim2.fromOffset(0, 12), UDim2.new(1, 0, 0, 40), 36, 0.5)
 local boardList = text(board, UDim2.fromOffset(20, 62), UDim2.new(1, -40, 1, -120), 17)
 boardList.TextYAlignment = Enum.TextYAlignment.Top
 local revive = button(board, "Revive party", UDim2.new(0.5, 0, 1, -58), UDim2.fromOffset(240, 36), Vector2.new(0.5, 1))
+revive.Name = "ReviveParty"
 revive.Visible = false
+revive.ZIndex = 41
 local again = button(board, "Play again", UDim2.new(0.5, 0, 1, -14), UDim2.fromOffset(150, 36), Vector2.new(0.5, 1))
+again.ZIndex = 41
 function Hud.over(heading: string?, lines: { string }, reviveCost: number?)
 	board.Visible = heading ~= nil
 	boardTitle:set(heading or "")
@@ -1321,7 +1344,6 @@ end
 ---------- satchel (Tab) — web js/09-panels.js 7×7 grid + eq slots ----------
 local satchelOpen = false
 local settingsOpen = false
-local menuOpen = false
 local packPick: ((number) -> ())? = nil
 local invAct: ((string, any, any) -> ())? = nil
 local settings: Frame
@@ -1720,27 +1742,32 @@ function Hud.toggleSettings()
 	settings.Visible = settingsOpen
 end
 
----------- main menu / party setup (web js/17-menu.js, Waves + Dungeons only) ----------
+---------- main menu / party setup (web js/17-menu.js, Waves + Islands + Dungeons) ----------
 local menu = box(gui, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Vector2.zero)
 menu.Name = "Menu"
 menu.BackgroundColor3 = Color3.fromRGB(18, 16, 15)
 menu.BackgroundTransparency = 0.08
 menu.ZIndex = 20
+menu.Active = true
 menu.Visible = false
 local menuTitle = text(menu, UDim2.new(0.5, -280, 0, 36), UDim2.fromOffset(560, 48), 36)
 menuTitle.Font = Enum.Font.SourceSansBold
 menuTitle.Text = "SPIRIT TUNNELS"
 menuTitle.TextXAlignment = Enum.TextXAlignment.Center
 local menuNote = text(menu, UDim2.new(0.5, -280, 0, 84), UDim2.fromOffset(560, 40), 16)
-menuNote.Text = "Zombie Waves and Dungeons. Click a companion portrait to cycle class."
+menuNote.Text = "Zombie Waves, The Islands, and Dungeons. Click a companion portrait to cycle class."
 menuNote.TextXAlignment = Enum.TextXAlignment.Center
 menuNote.TextColor3 = BRIGHT
-local playWaves = button(menu, "Play Zombie Waves", UDim2.new(0.5, -160, 0, 140), UDim2.fromOffset(320, 44), Vector2.new(0.5, 0))
-local playDelve = button(menu, "Play Dungeons", UDim2.new(0.5, -160, 0, 194), UDim2.fromOffset(320, 44), Vector2.new(0.5, 0))
-local partyBtn = button(menu, "Party setup: portraits cycle class", UDim2.new(0.5, -160, 0, 248), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
-local appearBtn = button(menu, "Appearance: Male", UDim2.new(0.5, -160, 0, 294), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
-local setBtn = button(menu, "Settings", UDim2.new(0.5, -160, 0, 340), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
-local previewBox = box(menu, UDim2.new(0.5, 220, 0, 140), UDim2.fromOffset(140, 180), Vector2.new(0.5, 0))
+local wavesPlay = HudView.menuPlayRect(1, 1280, 720)
+local islandsPlay = HudView.menuPlayRect(2, 1280, 720)
+local delvePlay = HudView.menuPlayRect(3, 1280, 720)
+local playWaves = button(menu, "Play Zombie Waves", UDim2.new(0.5, 0, 0, wavesPlay.y), UDim2.fromOffset(wavesPlay.w, wavesPlay.h), Vector2.new(0.5, 0))
+local playIslands = button(menu, "Play The Islands", UDim2.new(0.5, 0, 0, islandsPlay.y), UDim2.fromOffset(islandsPlay.w, islandsPlay.h), Vector2.new(0.5, 0))
+local playDelve = button(menu, "Play Dungeons", UDim2.new(0.5, 0, 0, delvePlay.y), UDim2.fromOffset(delvePlay.w, delvePlay.h), Vector2.new(0.5, 0))
+local partyBtn = button(menu, "Party setup: portraits cycle class", UDim2.new(0.5, 0, 0, 288), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
+local appearBtn = button(menu, "Appearance: Male", UDim2.new(0.5, 0, 0, 334), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
+local setBtn = button(menu, "Settings", UDim2.new(0.5, 0, 0, 380), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
+local previewBox = box(menu, UDim2.new(0.5, 260, 0, 132), UDim2.fromOffset(140, 180), Vector2.new(0.5, 0))
 previewBox.Name = "LookPreview"
 previewBox.BackgroundColor3 = FACE
 previewBox.ClipsDescendants = true
@@ -1773,10 +1800,10 @@ local function showLookPic(label: ImageLabel, name: string?, k: number, feetX: n
 	label.Position = UDim2.fromOffset(feetX, feetY)
 	label.Size = UDim2.fromOffset(p[4] * k, p[5] * k)
 end
-local hairBtn = button(menu, "Hair", UDim2.new(0.5, 150, 0, 330), UDim2.fromOffset(140, 28), Vector2.zero)
-local faceBtn = button(menu, "Face", UDim2.new(0.5, 150, 0, 362), UDim2.fromOffset(140, 28), Vector2.zero)
-local beardBtn = button(menu, "Beard", UDim2.new(0.5, 150, 0, 394), UDim2.fromOffset(140, 28), Vector2.zero)
-local menuHint = text(menu, UDim2.new(0.5, -280, 0, 430), UDim2.fromOffset(560, 48), 14)
+local hairBtn = button(menu, "Hair", UDim2.new(0.5, 150, 0, 368), UDim2.fromOffset(140, 28), Vector2.zero)
+local faceBtn = button(menu, "Face", UDim2.new(0.5, 150, 0, 400), UDim2.fromOffset(140, 28), Vector2.zero)
+local beardBtn = button(menu, "Beard", UDim2.new(0.5, 150, 0, 432), UDim2.fromOffset(140, 28), Vector2.zero)
+local menuHint = text(menu, UDim2.new(0.5, -280, 0, 478), UDim2.fromOffset(560, 48), 14)
 menuHint.Text = "Gender changes the body. Hair, face and beard are layered on top.\nCampaign is not in this build."
 menuHint.TextXAlignment = Enum.TextXAlignment.Center
 menuHint.TextColor3 = BRIGHT
@@ -1823,17 +1850,22 @@ local onPlay: ((string) -> ())? = nil
 function Hud.onPlay(fn: ((string) -> ())?)
 	onPlay = fn
 end
-playWaves.MouseButton1Click:Connect(function()
+onClick(playWaves, function()
 	if onPlay then
 		onPlay("waves")
 	end
 end)
-playDelve.MouseButton1Click:Connect(function()
+onClick(playIslands, function()
+	if onPlay then
+		onPlay("islands")
+	end
+end)
+onClick(playDelve, function()
 	if onPlay then
 		onPlay("delve")
 	end
 end)
-partyBtn.MouseButton1Click:Connect(function()
+onClick(partyBtn, function()
 	menuNote.Text = "Click a companion portrait on the left to cycle Mage, Cleric, Ranger, Engineer, Carpenter, Bard…"
 end)
 appearBtn.MouseButton1Click:Connect(function()
@@ -1887,6 +1919,8 @@ end
 function Hud.showMenu()
 	menuOpen = true
 	menu.Visible = true
+	mapBar.Visible = false
+	skip.Visible = false
 	satchelOpen = false
 	satchel.Visible = false
 end

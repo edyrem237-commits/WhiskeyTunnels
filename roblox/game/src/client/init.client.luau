@@ -27,6 +27,7 @@ local SpellRadial = require(script.SpellRadial)
 local SpellWheel = require(Shared.SpellWheel)
 local Move = require(Shared.Move)
 local Play = require(Shared.Play)
+local PlayStart = require(Shared.PlayStart)
 local HudView = require(Shared.HudView)
 local Pose = require(Shared.Pose)
 local Stance = require(Shared.Stance)
@@ -549,7 +550,7 @@ Hud.onInv(function(op, a, b)
 end)
 Hud.onPlay(function(mode)
 	Hud.loading("Loading")
-	local pack = if mode == "delve" then "delve" else "waves"
+	local pack = PlayStart.packFor(mode)
 	local ok, problem = pcall(Panels.loadMode, pack, function(share: number)
 		Hud.loading(`Loading {math.floor(share * 100)}%`)
 	end)
@@ -557,13 +558,14 @@ Hud.onPlay(function(mode)
 		Hud.loading("The art could not load. (" .. tostring(problem) .. ")")
 		return
 	end
-	Hud.loading(nil)
-	Hud.hideMenu()
-	act:FireServer("looks", Hud.looksEncode())
-	if mode == "delve" then
-		act:FireServer("delve")
+	if PlayStart.needsShips(mode) then
+		pcall(Panels.loadMode, "ships")
 	end
-	Hud.say(Config.title, if mode == "delve" then "Dungeons" else "Zombie Waves", 3)
+	Hud.loading(nil)
+	act:FireServer("looks", Hud.looksEncode())
+	act:FireServer("play", mode)
+	Hud.hideMenu()
+	Hud.say(Config.title, PlayStart.label(mode), 3)
 	-- Hair, carpenter, and leftover packs during the transition, not on the loading screen.
 	task.spawn(function()
 		pcall(Panels.loadMode, "looks")
@@ -573,6 +575,13 @@ Hud.onPlay(function(mode)
 	end)
 end)
 Hud.onMap(function(id)
+	local pack = PlayStart.packFor(id)
+	Hud.loading("Loading")
+	pcall(Panels.loadMode, pack)
+	if PlayStart.needsShips(id) then
+		pcall(Panels.loadMode, "ships")
+	end
+	Hud.loading(nil)
 	if id == "delve" then
 		act:FireServer("delve")
 	else
@@ -1598,6 +1607,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		end
 	end,
 	partyUp = function(cost)
+		Hud.over(nil, {})
 		Hud.say("Back up", `{cost} {Numbers.waves.points.name:lower()}`, 2)
 		play("level_up")
 	end,
@@ -1792,27 +1802,40 @@ local function control(dt: number)
 		paceTiles = Stance.airLimit(stance, lastPace, paceTiles, dt, walkDir ~= nil)
 	end
 	lastPace = paceTiles
-	local pace = paceTiles * TILE
 	human.AutoRotate = false
-	human.WalkSpeed = pace
-	-- Keyboard and the left stick: world-space iso WASD, so a missing PlayerModule or a ragdoll after ~ still walks.
-	-- Touch keeps Roblox's own stick; calling Move(0) here would cancel it. A slide keeps going without WASD.
+	-- One mover: the sim (and this matching predictor). Humanoid WalkSpeed fighting SNAP
+	-- was the hitch — both the client figure and the server were walking, then SNAP tugged.
+	human.WalkSpeed = 0
+	if not Hud.touch then
+		human:Move(Vector3.zero, true)
+	end
+	if Hud.touch and not walkDir and human.MoveDirection.Magnitude > 0.1 then
+		local md = human.MoveDirection
+		local len = math.sqrt(md.X * md.X + md.Z * md.Z)
+		if len > 0.01 then
+			walkDir = { x = md.X / len, y = md.Z / len }
+			moving = true
+		end
+	end
 	if stance.sliding then
 		if walkDir then
 			slideDir = walkDir
 		end
-		local go = slideDir or walkDir
-		if go and pace > 0 then
-			human:Move(Vector3.new(go.x, 0, go.y), false)
-		end
-	elseif walkDir and pace > 0 and not Hud.touch then
-		human:Move(Vector3.new(walkDir.x, 0, walkDir.y), false)
+		walkDir = slideDir or walkDir
+	elseif walkDir then
 		slideDir = walkDir
 	end
 	-- too tired to jump; a slide jump costs a little less (BHOP_JUMP_STAM_COST)
 	local jumpCost = if stance.sliding or stance.slideGrace > 0 then Stance.bhopCost() else Numbers.jump.cost
 	human:SetStateEnabled(Enum.HumanoidStateType.Jumping, up and not stunned and sta >= jumpCost)
 
+	local predX, predY = x, y
+	local go = if stance.sliding then (slideDir or walkDir) else walkDir
+	if go and paceTiles > 0.01 then
+		predX, predY = Move.advance(x, y, go, paceTiles * dt, Field.passableParty)
+	end
+	-- Knockback from hurt news matches the server pushX/pushY; crowd separation is server-only
+	-- so it is not applied twice (client CFrame + server step + SNAP).
 	local goX, goY = push.X * dt / TILE, push.Z * dt / TILE
 	push *= 0.02 ^ dt
 	if swing.n > 0 then
@@ -1820,11 +1843,10 @@ local function control(dt: number)
 		covered += part
 		local c, sn = math.cos(swing.face), math.sin(swing.face)
 		local ahead = forward * part
-		-- stop at a zombie in the way instead of passing through
 		for _, entry in nearZombies do
 			local z = entry.z
-			local along = (z.x - x) * c + (z.y - y) * sn
-			local across = math.abs((z.y - y) * c - (z.x - x) * sn)
+			local along = (z.x - predX) * c + (z.y - predY) * sn
+			local across = math.abs((z.y - predY) * c - (z.x - predX) * sn)
 			local room = radius(z) + Numbers.knight.size + 0.08
 			if along > 0 and across < room then
 				ahead = math.min(ahead, math.max(0, along - room))
@@ -1833,52 +1855,31 @@ local function control(dt: number)
 		goX += c * ahead - sn * sideways * part
 		goY += sn * ahead + c * sideways * part
 	end
-	-- a crowd pushes you about, as you push it
-	if up then
-		local lodNear = Config.zombieLodNear
-		for _, z in zombies do
-			if math.max(math.abs(z.x - x), math.abs(z.y - y)) > lodNear then
-				continue
-			end
-			local dx, dy = x - z.x, y - z.y
-			local room = radius(z) + Numbers.knight.size
-			local d = math.sqrt(dx * dx + dy * dy)
-			if d > 0.01 and d < room then
-				goX += dx / d * (room - d) * math.min(0.5, 15 * dt)
-				goY += dy / d * (room - d) * math.min(0.5, 15 * dt)
-			end
+	if math.abs(goX) > 1e-5 or math.abs(goY) > 1e-5 then
+		local nx, ny = predX + goX, predY + goY
+		if Field.passableParty(predX, predY, nx, predY) then
+			predX = nx
 		end
-		for id, f in figures do
-			local there = f.feet
-			if f.npc and id ~= pilotId() and there then
-				local dx, dy = x - there.X / TILE, y - there.Z / TILE
-				local room = Numbers.knight.size * 2
-				local d = math.sqrt(dx * dx + dy * dy)
-				if d > 0.01 and d < room then
-					goX += dx / d * (room - d) * math.min(0.5, 15 * dt)
-					goY += dy / d * (room - d) * math.min(0.5, 15 * dt)
-				end
-			end
+		if Field.passableParty(predX, predY, predX, ny) then
+			predY = ny
 		end
 	end
-	local jump = Vector3.zero
-	local far = math.sqrt(goX * goX + goY * goY)
-	-- the spot half a body ahead must be free, or the move would end inside a tree
-	if far > 1e-4 and Field.passableParty(x, y, x + goX + goX / far * 0.3, y + goY + goY / far * 0.3) then
-		jump = Vector3.new(goX, 0, goY) * TILE
-	end
-	-- lifts the feet over a ledge of half a step, which some Roblox figures would stop at
-	local way = if moving then human.MoveDirection else jump
-	if way.Magnitude > 0.01 then
-		local ahead = feet + way.Unit * 1.7
-		local rise = groundAt(ahead.X / TILE, ahead.Z / TILE) - feet.Y
-		if rise > 0.3 and rise < STEP + 0.3 and not Field.solid(ahead.X / TILE, ahead.Z / TILE) then
-			jump += Vector3.new(0, rise + 0.05, 0)
+	local gy = groundAt(predX, predY)
+	local lift = rootLift(human, root)
+	local st = human:GetState()
+	local air = st == Enum.HumanoidStateType.Jumping or st == Enum.HumanoidStateType.Freefall
+	local newY = if air then root.Position.Y else gy + lift
+	if not air then
+		local aheadX = predX + (if go then go.x else math.cos(face)) * 0.4
+		local aheadY = predY + (if go then go.y else math.sin(face)) * 0.4
+		local rise = groundAt(aheadX, aheadY) - gy
+		if rise > 0.3 and rise < STEP + 0.3 and not Field.solid(aheadX, aheadY) then
+			newY += rise + 0.05
 		end
 	end
-	if jump ~= Vector3.zero then
-		root.CFrame += jump
-	end
+	root.CFrame = CFrame.new(predX * TILE, newY, predY * TILE)
+	local v = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
 end
 
 -- jumping costs stamina
@@ -1886,6 +1887,7 @@ local function onCharacter(character: Model)
 	local human = character:WaitForChild("Humanoid") :: Humanoid
 	human.UseJumpPower = false
 	human.JumpHeight = Numbers.jump.up * STEP * 2
+	human.WalkSpeed = 0
 	human.AutoRotate = false
 	human:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
 	human:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
@@ -1902,7 +1904,7 @@ local function onCharacter(character: Model)
 			})
 			if out.ok and out.fromSlide then
 				lastPace = out.launch
-				human.WalkSpeed = out.launch * TILE
+				human.WalkSpeed = 0
 				local root = character:FindFirstChild("HumanoidRootPart")
 				if slideDir and root and root:IsA("BasePart") then
 					root.AssemblyLinearVelocity = Vector3.new(slideDir.x, 0, slideDir.y) * (out.launch * TILE)
@@ -2270,6 +2272,9 @@ local function results(phase: string)
 	table.insert(lines, `Starts again in {fact(workspace, "Timer", 0)} s`)
 	Hud.over(`You fell in wave {fact(workspace, "Wave", 1)}`, lines)
 end
+HAPPENED.offer = function()
+	results("offer")
+end
 
 local sinceHud = 1
 local sinceVis = 1
@@ -2331,13 +2336,8 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 	end
 	if feet then
-		-- Small XZ ease hides residual 30 Hz Snap without floating off the iso follow.
-		local k = 1 - math.exp(-dt / 0.055)
-		spot = Vector3.new(
-			spot.X + (feet.X - spot.X) * k,
-			spot.Y + (feet.Y - spot.Y) * k,
-			spot.Z + (feet.Z - spot.Z) * k
-		)
+		-- Follow the figure directly. Extra camera ease hid SNAP hitch and added input delay.
+		spot = feet
 	end
 	follow(dt)
 	SpellRadial.frame()

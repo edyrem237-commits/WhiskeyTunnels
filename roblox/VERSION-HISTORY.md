@@ -2,6 +2,27 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (ab) — Play buttons, party revive, kinematic walk
+
+- **Play buttons:** The boot menu has Play Zombie Waves, Play The Islands, and Play Dungeons. Clicks go through `PlayStart` on client and server (same function the tests press). The rest timer does not run until Play, so Dungeons can no longer fail because a wave already started behind the menu. In-game rest picker is right-aligned under Skip so the wave slate, Skip, and party cards do not cover it. Host checks use the Knight, not the body `~` is holding.
+- **Party revive:** Whole-party buy on a wipe is still Roblox-only (300, then 600, 1200…; everyone up at 25% on the same wave). The Revive button sits above Play again on a high ZIndex board and fires as soon as the offer news arrives. Supply-post slot 6 still revives one dead member mid-run.
+- **Stutter:** Client Humanoid WalkSpeed no longer walks at the same time as the server sim. The figure uses `Move.advance` from the same steer the server uses. Crowd separation is server-only (it was applied on the client _and_ the server, then SNAP tugged). Camera follows the figure with no extra XZ ease. F3 still splits hitch vs SNAP.
+- **Measured (luau --codegen, not Studio):** menu wait 0.00 ms/tick (was counting the rest timer). Solo rest 2.22 ms. Crowded 40: 1.69 ms. Crowded 300: 3.71 ms. Play Dungeons 1.50 ms. mapBar Islands 7.22 ms (Field.load). SNAP: one walk step 0.107 tiles = keep; eight uncorrected Humanoid steps = lerp (the old hitch); kinematic residual 0.05 = keep. Full bot run slowest step 16–23 ms at 30 Hz.
+- **Not this stage:** Studio play-test, uploaded SFX, archived wave maps. Campaign excluded. Automated luau + parity only.
+- **Tests:** `PlayStart.click` for menu / mapBar / revive, HudView overlap at 800/1280/1920, host vs `~`. `node tools/roblox-parity.js`. `luau --codegen test.luau`. `npm run check`.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Waves, Islands and Dungeons actually start',
+  'Zombie Waves on Roblox waits on the boot menu until you pick Waves, The Islands, or Dungeons, and walking no longer fights the server.',
+  ['Zombie Waves', 'Roblox mode buttons and smoother walking.'],
+]
+```
+
 ## 2026-12-27 (aa) — Customization, deaths, airships, loading
 
 - **Deaths:** Zombie deaths use the web game’s `DeathArt` / `FoeArt.fall` (hurt pose, rotate, fade). The eight ship-drop FALLS apply only while a zombie is leaving an Islands airship (`air` packet byte). Extra CLAWS.fall cells `_f1`/`_f3` are packed.
@@ -148,7 +169,7 @@ Internal changelog for the Roblox build. The web game’s public `versionNotes` 
 ## 2026-12-27 (u) — Walk, camera, companions and zombies no longer hitch-step
 
 - **Cause (measured in luau, not Studio):** Walking sat the server in `Snap.lerp` every 30 Hz tick. Keep was 0.28 tiles (~2 sim frames at 3.2 tiles/s), and lerp closed 42% of the gap each tick, so the HumanoidRootPart and the isometric camera hitch-stepped. Companions and zombies chased 18 Hz snapshots with an exponential ease that never arrived before the next packet (jitter stddev 0.90 tiles/s vs 0.00 with a one-packet delayed lerp). Camera XZ copied the root instantly, so every tug was on screen. Fog still wrote CFrame on unchanged slabs; party portraits recropped every 0.1 s.
-- **Fix:** Keep 0.62 tiles, lerp with a 0.28 s time constant, hard snap at 2.2. Server tugs *after* the sim step. Companions and zombies draw one send-interval behind and lerp between the last two snapshots (constant walk speed when packets are on time; chase jitter 0.90 tiles/s stddev, delayed lerp 0.00). Camera eases XZ with a 0.055 s constant (iso angle, FOV 20, 2× art, faces, 1:1 balance and server authority unchanged). Fog skips identical CFrames. Walk/idle uses hysteresis. Loadout and portraits skip unchanged class art.
+- **Fix:** Keep 0.62 tiles, lerp with a 0.28 s time constant, hard snap at 2.2. Server tugs _after_ the sim step. Companions and zombies draw one send-interval behind and lerp between the last two snapshots (constant walk speed when packets are on time; chase jitter 0.90 tiles/s stddev, delayed lerp 0.00). Camera eases XZ with a 0.055 s constant (iso angle, FOV 20, 2× art, faces, 1:1 balance and server authority unchanged). Fog skips identical CFrames. Walk/idle uses hysteresis. Loadout and portraits skip unchanged class art.
 - **F3 overlay (Studio):** Frames per second and hitch count (dropped frames) vs SNAP keep / lerp / hard and error in tiles. `lerp`/`hard` while walking is a motion tug; hitch with `keep` is a GPU/CPU spike. Press **F3** to show or hide.
 - **Also in this zip:** Ranger, Engineer and Bard from (t) — portrait cycle, bow, turret, bard tunes — when those tests pass. Islands, 70 clothing outfits, Dungeons and campaign are still later.
 - **Tests:** `node tools/roblox-parity.js`. `luau --codegen test.luau -a quick` covers Snap keep/lerp/hard thresholds, snap `k` vs the old 0.42 cut, snapshot-lerp jitter vs chase, extra-class kits, and earlier regressions. Automated only — not a Roblox Studio play test. Frame time in Studio (MicroProfiler) could not be measured here.
@@ -212,7 +233,7 @@ Internal changelog for the Roblox build. The web game’s public `versionNotes` 
 
 ## 2026-12-27 (r) — Fog of war: dark ground, vision cone, torch
 
-- **Fog of war:** Unexplored ground is black. Explored tiles stay dim. What the party can see is fully clear from the isometric camera. Lighting haze stays *behind* the playfield (the (q) green-screen fix). Vision is a circle around you plus a cone the way you face; companions add only their circle. Night shrinks both. **3** (belt torch) widens the circle, restores the night cone, and lightens the dim. Enemies and their health bars hide when they are out of sight.
+- **Fog of war:** Unexplored ground is black. Explored tiles stay dim. What the party can see is fully clear from the isometric camera. Lighting haze stays _behind_ the playfield (the (q) green-screen fix). Vision is a circle around you plus a cone the way you face; companions add only their circle. Night shrinks both. **3** (belt torch) widens the circle, restores the night cone, and lightens the dim. Enemies and their health bars hide when they are out of sight.
 - **Torch:** Starts on for the Knight (web loadout). Toggle with **3** or the torch belt slot.
 - **Not this stage:** Companion cut art is still three filmed cells (timing is five). Zombie walks still use four filmed cells (timing is eight). Crossbow gesture reload is still missing; auto-reload and the bar remain. Islands, extra classes, clothing, Dungeons, and campaign stay later.
 - **Tests:** `node tools/roblox-parity.js` runs web `visionRange` against Roblox `Vision.range` with the same inputs, plus the earlier movement replay. `luau --codegen test.luau -a quick` covers cone, night, torch, overlay transparency, haze vs camera, and earlier regressions. Automated only — not a Roblox Studio play test. Previews are labeled maps from `Vision.compute`, not Studio captures.
@@ -231,8 +252,8 @@ Internal changelog for the Roblox build. The web game’s public `versionNotes` 
 
 ## 2026-12-27 (q) — World visible again; party cards below the Roblox bar
 
-- **Cause:** Lighting fog used the web *vision* radii (about 4–16 tiles → 16–64 studs). The isometric camera sits ~146 studs from the ground, past FogEnd, so Roblox filled the viewport with day FogColor `{148,158,148}`. HUD and AlwaysOnTop names still drew; terrain, figures and zombies did not.
-- **Fix:** Lighting haze starts *behind* the playfield (`Look.haze`). Web vision numbers stay for gameplay. Night still darkens ambient and ClockTime; rain is unchanged. The world is visible in day and night.
+- **Cause:** Lighting fog used the web _vision_ radii (about 4–16 tiles → 16–64 studs). The isometric camera sits ~146 studs from the ground, past FogEnd, so Roblox filled the viewport with day FogColor `{148,158,148}`. HUD and AlwaysOnTop names still drew; terrain, figures and zombies did not.
+- **Fix:** Lighting haze starts _behind_ the playfield (`Look.haze`). Web vision numbers stay for gameplay. Night still darkens ambient and ClockTime; rain is unchanged. The world is visible in day and night.
 - **HUD:** Party cards start below the Roblox menu/chat buttons (`GetGuiInset`, at least 58px + 8).
 - **Tests:** camera vs vision vs haze; cards sit below the top bar. Automated only — not a Studio play test.
 

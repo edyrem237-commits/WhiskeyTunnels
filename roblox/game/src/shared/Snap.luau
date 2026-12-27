@@ -1,10 +1,7 @@
 --!strict
--- How far the Roblox figure may lead the sim before the server tugs it. The sim stays authoritative;
--- small error is left to the client so walking does not hitch or lag the camera.
---
--- Walk is ~3.2 tiles/s. One sim step is 0.107 tiles. A keep of 0.28 tiles is only ~2 frames of
--- disagreement, so a walking Humanoid sat in lerp every tick (k=0.42) and the camera hitch-stepped
--- at 30 Hz. Keep covers ~0.2 s of walking; lerp eases with a time constant instead of a huge cut.
+-- How far the predicted figure may lead the sim before the server tugs it. The sim stays
+-- authoritative. The client no longer walks with Humanoid WalkSpeed (that fought this tug every
+-- frame). Keep is for knockback / crowd the predictor does not apply; it is not extra camera ease.
 local Snap = {
 	keep = 0.62, -- tiles: client prediction, no correction
 	hard = 2.2, -- tiles: snap at once
