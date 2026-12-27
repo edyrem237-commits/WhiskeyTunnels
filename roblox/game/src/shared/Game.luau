@@ -34,6 +34,7 @@ local Loot = require("./Loot")
 local Musket = require("./Musket")
 local Runes = require("./Runes")
 local Glyphs = require("./Glyphs")
+local Bayonet = require("./Bayonet")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 
@@ -234,7 +235,7 @@ local function fresh(m: Member)
 	m.loads = {}
 	-- Knight loadout includes a torch; companions do not start with one (js/03-party.js light).
 	m.torch = m.kit == nil
-	;(m :: any).bayonet = false
+	;(m :: any).bayonet = Bayonet.new()
 	m.weapon = Gear.defaultWeapon(m)
 	table.clear(m.pack)
 	m.packTurn = 0
@@ -1005,12 +1006,21 @@ function Game.attack(self: Game, m: Member, face: number, aimed: number)
 		return
 	end
 	if Musket.held(m) then
-		if (m :: any).bayonet then
-			-- V bayonet: melee with the musket instead of firing.
-		else
-			shootMusket(self, m, face)
+		if Bayonet.busy(m) then
 			return
 		end
+		if Bayonet.fixed(m) then
+			if not pay(m, costOf(m, Bayonet.T.staCost), 0.7) then
+				table.insert(self.news, { "winded", m.id })
+				return
+			end
+			if Bayonet.beginThrust(m) then
+				table.insert(self.news, { "xbSay", m.id, "Thrust" })
+			end
+			return
+		end
+		shootMusket(self, m, face)
+		return
 	end
 	if Bow.held(m) then
 		shootBow(self, m, face)
@@ -2048,6 +2058,31 @@ local function stepMember(self: Game, m: Member, dt: number)
 	end
 	m.quickNockT = math.max(0, (m.quickNockT or 0) - dt)
 	m.markLeft = math.max(0, (m.markLeft or 0) - dt)
+	if Musket.held(m) then
+		local was = Bayonet.of(m)
+		local before = was.action
+		Bayonet.tick(m, dt)
+		if before and not Bayonet.of(m).action then
+			table.insert(self.news, { "xbSay", m.id, if Bayonet.of(m).fixed then "Bayonet fixed" else "Bayonet removed" })
+		end
+		if Bayonet.striking(m) then
+			local reach = Bayonet.reach(m)
+			local dmg = Bayonet.damage(m)
+			local s = Bayonet.of(m)
+			for _, z in self.zombies do
+				if z.hp > 0 and not s.hit[z] then
+					local d = apart(z, m)
+					if d - z.kind.size <= reach then
+						local dx, dy = z.x - m.x, z.y - m.y
+						if math.abs(turn(m.face, math.atan2(dy, dx))) <= 0.7 then
+							s.hit[z] = true
+							hitZombie(self, m, z, dmg, 0.4, m, "swing")
+						end
+					end
+				end
+			end
+		end
+	end
 	if (m.markLeft or 0) <= 0 then
 		m.markOn = nil
 	end
@@ -3004,9 +3039,9 @@ function Game.musketKey(self: Game, m: Member, which: string): string
 		return "no"
 	end
 	if which == "V" then
-		(m :: any).bayonet = not (m :: any).bayonet
-		table.insert(self.news, { "xbSay", m.id, if (m :: any).bayonet then "Bayonet on" else "Bayonet off" })
-		return if (m :: any).bayonet then "bayonet" else "unfix"
+		local tag = Bayonet.toggle(m)
+		table.insert(self.news, { "xbSay", m.id, tag })
+		return tag
 	end
 	if Runes.canInscribe(m) then
 		m.runes = m.runes or Runes.new()
@@ -3244,7 +3279,7 @@ function Game.step(self: Game, dt: number)
 		stepMember(self, m, dt)
 		if m.loads and Musket.held(m) then
 			local ld = m.loads[Gear.weaponOf(m)]
-			if ld then
+			if ld and not Bayonet.busy(m) and not Field.water(m.x, m.y) then
 				local tag = Musket.step(ld, dt, false)
 				if tag == "done" then
 					if Musket.finishStep(ld, m) then
@@ -3484,8 +3519,8 @@ function Game.takePickup(self: Game, m: Member): boolean
 	return true
 end
 
-function Game.swapFromPack(self: Game, m: Member): boolean
-	return Gear.swapFromPack(m, self.news)
+function Game.swapFromPack(self: Game, m: Member, want: number?): boolean
+	return Gear.swapFromPack(m, self.news, want)
 end
 
 function Game.interact(self: Game, m: Member): boolean

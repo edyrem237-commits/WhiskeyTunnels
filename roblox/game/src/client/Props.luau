@@ -9,6 +9,7 @@ local Gear = require(Shared.Gear)
 local Numbers = require(Shared.data.Numbers)
 local Vision = require(Shared.Vision)
 local Furniture = require(Shared.data.Furniture)
+local Atlas = require(Shared.data.Atlas)
 local function supplyAt(): { number }
 	return Field.supply or Numbers.kit.supply
 end
@@ -56,6 +57,13 @@ function Props.cover(dim: number, nightTint: number)
 	if gambleX >= 0 then
 		local name = if gambleOpen then "prop_gamble_chest_open" else "prop_gamble_chest"
 		Panels.show(gamble, name, feet(gambleX, gambleY), Vision.coverClear(gambleX, gambleY, dim, nightTint))
+	end
+	for i, spot in decorSpots do
+		local panel = decorPanels[i]
+		if panel then
+			local z0 = Field.height(spot.x, spot.y) * STEP
+			Panels.show(panel, spot.name, Vector3.new(spot.x * TILE, z0 + 0.05, spot.y * TILE), Vision.coverClear(spot.x, spot.y, dim, nightTint))
+		end
 	end
 end
 
@@ -114,6 +122,8 @@ end
 local decorFolder: Folder? = nil
 local hatchPart: Part? = nil
 local PX = STEP * 2 / 32 -- web Z_PX pixels to studs
+local decorPanels: { Panels.Panel } = {}
+local decorSpots: { { name: string, x: number, y: number } } = {}
 
 function Props.clearDecor()
 	if decorFolder then
@@ -121,9 +131,14 @@ function Props.clearDecor()
 		decorFolder = nil
 	end
 	hatchPart = nil
+	for _, panel in decorPanels do
+		Panels.give(panel)
+	end
+	table.clear(decorPanels)
+	table.clear(decorSpots)
 end
 
--- Untextured Parts from js/48-dungeon.js DUNGEON_PROPS boxes (original colours).
+-- Original js/48-dungeon.js furniture: filmed 2× isometric art when `dprop_*` is in the atlas.
 function Props.delveDecor(list: { any }, stairsX: number?, stairsY: number?, open: boolean?)
 	Props.clearDecor()
 	local folder = Instance.new("Folder")
@@ -132,6 +147,15 @@ function Props.delveDecor(list: { any }, stairsX: number?, stairsY: number?, ope
 	decorFolder = folder
 	local props = (Furniture :: any).props
 	for _, d in list do
+		local pic = `dprop_{d.kind}`
+		if Atlas.pics[pic] then
+			local panel = Panels.take()
+			table.insert(decorPanels, panel)
+			table.insert(decorSpots, { name = pic, x = d.x, y = d.y })
+			local z0 = Field.height(d.x, d.y) * STEP
+			Panels.show(panel, pic, Vector3.new(d.x * TILE, z0 + 0.05, d.y * TILE), 0)
+			continue
+		end
 		local P = props[d.kind]
 		if d.kind == "chest" and (type(P) ~= "table" or type(P.boxes) ~= "table") then
 			P = {

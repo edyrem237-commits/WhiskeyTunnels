@@ -176,7 +176,8 @@ function Gear.chestPayout(buyer: Member, mate: Member?, id: string, news: { { an
 end
 
 -- Cycle wieldable satchel weapons; swap with equipped (previous weapon returns to pack).
-function Gear.swapFromPack(m: Member, news: { { any } }): boolean
+-- want is a 1-based index into the wieldable list (web satchel click); nil cycles like I.
+function Gear.swapFromPack(m: Member, news: { { any } }, want: number?): boolean
 	if m.mind then
 		return false
 	end
@@ -189,7 +190,11 @@ function Gear.swapFromPack(m: Member, news: { { any } }): boolean
 	if #wieldable == 0 then
 		return false
 	end
-	m.packTurn = (m.packTurn % #wieldable) + 1
+	if type(want) == "number" and want >= 1 and want <= #wieldable then
+		m.packTurn = want // 1
+	else
+		m.packTurn = (m.packTurn % #wieldable) + 1
+	end
 	local pick = wieldable[m.packTurn]
 	for i, id in m.pack do
 		if id == pick.id then

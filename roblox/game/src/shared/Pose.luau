@@ -2,6 +2,7 @@
 -- Which atlas picture a body or zombie shows. Names match tools/roblox-game.js; missing ones fall back so a panel never asks for a blank.
 local Atlas = require("./data/Atlas")
 local Move = require("./Move")
+local Clothes = require("./Clothes")
 
 local Pose = {}
 
@@ -54,7 +55,15 @@ function Pose.prefix(className: string?): string
 	if className == nil or className == "" or className == "knight" then
 		return ""
 	end
-	return className .. "_"
+	local wears = Clothes.wear(className)
+	if wears == "knight" or wears == "" then
+		return ""
+	end
+	-- Carpenter shares the engineer film until it has its own atlas prefix.
+	if wears == "carpenter" then
+		wears = "engineer"
+	end
+	return wears .. "_"
 end
 
 export type Party = {

@@ -12,6 +12,8 @@ local Classes = require("./data/Classes")
 local Bow = require("./Bow")
 local Bard = require("./Bard")
 local Engineer = require("./Engineer")
+local Musket = require("./Musket")
+local Bayonet = require("./Bayonet")
 
 local C, W = Numbers.companions, Numbers.waves
 local Blast, Steady, Healer, Charge, Rage = C.blast, C.steady, C.cleric, C.charge, C.rage
@@ -836,6 +838,55 @@ function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 						return
 					end
 				end
+			end
+		end
+	elseif mind.class == "ranger" and Musket.held(m) then
+		local s = Bayonet.of(m)
+		if not foe then
+			s.close = false
+			if s.fixed and not s.action then
+				Bayonet.toggle(m)
+			end
+		else
+			local d = apart(foe, m)
+			local a = math.atan2(foe.y - m.y, foe.x - m.x)
+			local distId = if m.rts then (m.rts :: any).dist else "mid"
+			local charge = Bayonet.chargeRange(distId == "far", false)
+			local inRange = d <= charge + (if s.close then Bayonet.T.chargeSlack else 0)
+			local led = d <= Bayonet.T.closeIn + Bayonet.T.chargeSlack or apart(foe, ctrl) <= Bayonet.T.leash
+			s.close = Orders.allowsMelee(m) and inRange and led and Field.clear(m.x, m.y, foe.x, foe.y)
+			if s.action then
+				if s.action == "fixing" then
+					if s.close and d > Bayonet.T.closeIn * 0.6 then
+						walk(m, a, far * 0.6)
+					end
+				elseif d < Bayonet.T.closeIn then
+					walk(m, a, -far * 0.8)
+				end
+				return
+			end
+			if s.fixed then
+				local shotSoon = (m.reload or 0) <= Bayonet.T.removeTime
+				if not s.close or shotSoon then
+					if m.swing.n == 0 then
+						Bayonet.toggle(m)
+					end
+					return
+				end
+				local reach = Bayonet.reach(m)
+				if d > reach * 0.85 + foe.kind.size * 0.5 then
+					walk(m, a, far)
+				elseif m.swing.n == 0 and Bayonet.canThrust(m) and m.stamina >= Bayonet.T.staCost then
+					m.face = a
+					m.stamina -= Bayonet.T.staCost
+					Bayonet.beginThrust(m)
+					table.insert(run.news, { "xbSay", m.id, "Thrust" })
+				end
+				return
+			end
+			if s.close and ((m.reload or 0) >= Bayonet.T.minBout or not Musket.loaded(m)) then
+				Bayonet.toggle(m)
+				return
 			end
 		end
 	elseif foe and mind.class == "ranger" and mind.cast <= 0 and (m.reload or 0) <= 0 then

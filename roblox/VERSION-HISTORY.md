@@ -2,6 +2,31 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (x) — Unclipped foes, furniture art, bayonet charge, satchel, forts
+
+- **Clip (in-game too):** The troll boss (`foe19`) and other large LOOKS were filmed into a fixed 216×192 cell with feet at y=172. At 2× that box is shorter than a troll (size 0.84), brute, undead, and even wave zombies (size 0.45). Previews and atlas cells were the same crop. `node tools/roblox-game.js foes` now films `FoeArt.frame` at 2× into a scratch that scales with LOOKS.size, keeps the trimmed sprite (original proportions and relative sizes), and **throws** if paint reaches the scratch edge. Generator `assertPicsUnclipped` fails any leftover 216×192 cell. Luau fails any `foe*_` pic still 216×192, and checks the troll is taller than a goblin and taller than 192px. Troll idle is 298×252; goblin 134×136.
+- **Atlas:** 98 sheets. Boot `coreSheets` 69 (HUD, party, unclipped wave zombies 63–69). Dungeon looks 10–22 on 70–96, furniture `dprop_*` on 97, original fort pieces on 98. On-demand load still converts each EditableImage to Content then destroys it.
+- **Furniture:** 13 dungeon props filmed from web `paintPrism` / `boxModel` at 2× (`dprop_brazier`, table, shelf, …). Untextured Parts remain only if a kind has no pic.
+- **Forts:** 19 pieces (`fort_wall_wood`, gate, spikes, ballista, piano, …) filmed from `js/12-forts.js` at 2× onto sheet 98. Forts command now appends after the current atlas instead of overwriting sheet 48.
+- **Bayonet:** Matches web `js/07-combat.js` / `js/11-update.js`. **V** starts a 1.0s fix/remove. While fixed, LMB thrusts (0.45s, 0.7s cooldown, 0.16 of musket damage, reach +0.6, 8 stamina, 0.12 lunge) and does not shoot. Musketeer AI closes in to 3, charges by 6, slacks 1.5, leash 9. Reload pauses while bayonet-busy or in water.
+- **Musket / rune HUD:** Five load tiles (R/G/X steps) with a pan sweet-spot gauge; Explosive / Piercing / Volley rune tiles with counts.
+- **Clothes (compared to web `classClothes`):** Not palette-only. Each class already draws unique shapes on the filmed sprites (knight plate, mage fastening, cleric stole, barbarian sash, bard sash, engineer/carpenter apron). Carpenter is the only subclass with its own outfit table; nun / musketeer / bowman / glyph_engineer share the parent drawing (`Pose.prefix`). The “14 ladders × 5 tiers (~70 outfits)” note was wrong for Waves: that five-tier path is campaign Venor/Beatrice (`CHARACTER_OUTFIT_TIERS`), excluded here. The Waves supply post does not sell clothing (repairs, bandages, potions, wood, iron). Armor kits are loot `eq.body` overlays, still unfilmed as separate layers.
+- **Satchel / settings:** **Tab** opens a SATCHEL panel (PRIMARY / SECONDARY / TORCH / BODY + pack list; click a row to equip). **I** still cycles. **Esc** / **K** opens a read-only keymap. Not the web drag-grid inventory or rebindable keys / theme picker.
+- **Not this stage:** Carpenter as its own atlas prefix, web 2D satchel grid + rotate, key rebinds, archived wave maps, remaining fall cells beyond 0/2/4, uploaded original SFX, campaign. Automated luau only — not a Studio play test.
+- **Tests:** `node tools/roblox-parity.js` (movement + visionRange). `luau --codegen test.luau` includes the 12-floor Dungeons run, unclipped foe sizes, fort pics, satchel click-equip, bayonet 1.0s mount + thrust.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox unclipped foes and furniture',
+  'Zombie Waves on Roblox no longer cuts off the troll’s head, shows original dungeon furniture and fort pieces, and uses the web musket bayonet charge, satchel key, and reload widgets.',
+  ['Zombie Waves', 'Unclipped foes, furniture art, bayonet and satchel on Roblox.'],
+]
+```
+
 ## 2026-12-27 (w) — Playable Dungeons; musket, runes, glyphs, extra spells
 
 - **Atlas cap:** Roblox still allows 64 concurrent EditableImages. The generator now writes **101 sheets** at 2×, original colours, faces visible. Boot loads `coreSheets` 62 (HUD, party, wave zombies). Dungeon packs 63–101 load on demand (`Panels.preload`); each sheet is CreateEditableImage → Content → Destroy, so stored sheets can exceed 64. Never hand-edit `src/shared/data`; `node tools/roblox-game.js foes` / `patch-numbers`.

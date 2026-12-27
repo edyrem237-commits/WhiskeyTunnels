@@ -224,7 +224,7 @@ Hud.bandage = slotHeal
 Hud.torch = slotTorch
 Hud.potion = button(gui, "Potion (4)", UDim2.new(1, -280, 1, -200), UDim2.fromOffset(100, 32), Vector2.new(0.5, 0.5))
 Hud.potion.Visible = TOUCH
-Hud.pack = button(gui, "Pack (I)", UDim2.new(1, -390, 1, -200), UDim2.fromOffset(100, 32), Vector2.new(0.5, 0.5))
+Hud.pack = button(gui, "Satchel (Tab)", UDim2.new(1, -390, 1, -200), UDim2.fromOffset(120, 32), Vector2.new(0.5, 0.5))
 Hud.pack.Visible = TOUCH
 local slotBtns = { slotWeapon, slotSecondary, slotTorch, slotHeal }
 local slotStroke = Instance.new("UIStroke")
@@ -1127,6 +1127,327 @@ function Hud.gun(line: string?)
 	end
 	gunBar.Visible = true
 	gunText.Text = line
+end
+
+-- Web js/27-musket.js drawMusketLoadHud: five step tiles + pan gauge.
+local MUSKET_STEPS = {
+	{ key = "R", label = "Cock" },
+	{ key = "G", label = "Prime pan" },
+	{ key = "R", label = "Powder" },
+	{ key = "G", label = "Ram ball" },
+	{ key = "R", label = "Full cock" },
+}
+local mkFolder = Instance.new("Frame")
+mkFolder.Name = "MusketLoad"
+mkFolder.BackgroundTransparency = 1
+mkFolder.AnchorPoint = Vector2.new(0.5, 0)
+mkFolder.Position = UDim2.new(0.5, 0, 1, -16 - beltLay.beltH - 86)
+mkFolder.Size = UDim2.fromOffset(390, 64)
+mkFolder.Visible = false
+mkFolder.Parent = gui
+local mkTiles: { Frame } = {}
+local mkKeys: { TextLabel } = {}
+local mkLabs: { TextLabel } = {}
+local mkFills: { Frame } = {}
+for i = 1, 5 do
+	local tile = box(mkFolder, UDim2.fromOffset((i - 1) * 78, 0), UDim2.fromOffset(74, 38), Vector2.new(0, 0))
+	tile.BackgroundColor3 = RAISED
+	mkTiles[i] = tile
+	local k = text(tile, UDim2.fromOffset(0, 2), UDim2.new(1, 0, 0, 16), 14)
+	k.Font = Enum.Font.SourceSansSemibold
+	k.TextXAlignment = Enum.TextXAlignment.Center
+	k.Text = MUSKET_STEPS[i].key
+	mkKeys[i] = k
+	local lab = text(tile, UDim2.fromOffset(0, 18), UDim2.new(1, 0, 0, 16), 11)
+	lab.TextXAlignment = Enum.TextXAlignment.Center
+	lab.Text = MUSKET_STEPS[i].label
+	mkLabs[i] = lab
+	local fill = plate(tile, UDim2.fromOffset(2, 2), UDim2.new(0, 0, 1, -4), Color3.fromRGB(90, 90, 94))
+	fill.ZIndex = 0
+	mkFills[i] = fill
+end
+local mkPan = box(mkFolder, UDim2.fromOffset(0, 42), UDim2.fromOffset(390, 18), Vector2.new(0, 0))
+mkPan.BackgroundColor3 = FACE
+mkPan.Visible = false
+local mkSweet = plate(mkPan, UDim2.fromOffset(0, 1), UDim2.fromOffset(40, 16), SAGE)
+local mkPour = plate(mkPan, UDim2.fromOffset(2, 6), UDim2.fromOffset(0, 6), IVORY)
+local mkNote = text(gui, UDim2.new(0.5, 0, 1, -16 - beltLay.beltH - 100), UDim2.fromOffset(420, 16), 13)
+mkNote.AnchorPoint = Vector2.new(0.5, 1)
+mkNote.Visible = false
+
+function Hud.musket(ld: any?)
+	if not ld or ld.loaded == true then
+		mkFolder.Visible = false
+		mkPan.Visible = false
+		mkNote.Visible = false
+		return
+	end
+	mkFolder.Visible = true
+	local step = ld.step or 0
+	local act = ld.act or ""
+	local bad = ld.charge ~= "ok" and act == ""
+	for i = 1, 5 do
+		local now = i - 1 == step and not bad
+		local done = i - 1 < step
+		mkTiles[i].BackgroundColor3 = if now then Color3.fromRGB(70, 70, 74) elseif done then Color3.fromRGB(55, 58, 50) else RAISED
+		mkKeys[i].TextColor3 = if now or done then IVORY else BRIGHT
+		mkLabs[i].TextColor3 = if now or done then IVORY else BRIGHT
+		if now and act ~= "" and act ~= "pan" and (ld.dur or 0) > 0 then
+			mkFills[i].Size = UDim2.new(math.clamp(1 - (ld.t or 0) / ld.dur, 0, 1), -4, 1, -4)
+			mkFills[i].Visible = true
+		else
+			mkFills[i].Visible = false
+		end
+	end
+	if act == "pan" then
+		mkPan.Visible = true
+		local max = 0.55 * 1.6
+		local pan = math.clamp(ld.pan or 0, 0, max)
+		local tol = 0.12
+		local sweet0 = math.max(0, (0.55 - tol) / max)
+		mkSweet.Position = UDim2.fromScale(sweet0, 0)
+		mkSweet.Size = UDim2.new((2 * tol) / max, 0, 1, -2)
+		mkPour.Size = UDim2.new(pan / max, -2, 0, 6)
+		mkNote.Visible = true
+		mkNote.Text = "Let go in the green"
+	else
+		mkPan.Visible = false
+		if bad then
+			mkNote.Visible = true
+			mkNote.Text = if ld.charge == "low" then "Too little powder: press X to dump" else "Too much powder: press X to dump"
+		elseif act == "dump" then
+			mkNote.Visible = true
+			mkNote.Text = "Dumping powder and ball"
+		else
+			mkNote.Visible = false
+		end
+	end
+end
+
+-- Web js/27-runes.js drawRuneHud: Explosive / Piercing / Volley tiles.
+local RUNE_STEPS = {
+	{ key = "R", label = "Explosive", col = Color3.fromRGB(255, 138, 61) },
+	{ key = "G", label = "Piercing", col = Color3.fromRGB(127, 227, 255) },
+	{ key = "X", label = "Volley", col = Color3.fromRGB(199, 155, 255) },
+}
+local rnFolder = Instance.new("Frame")
+rnFolder.Name = "Runes"
+rnFolder.BackgroundTransparency = 1
+rnFolder.AnchorPoint = Vector2.new(0.5, 0)
+rnFolder.Position = UDim2.new(0.5, 0, 1, -16 - beltLay.beltH - 50)
+rnFolder.Size = UDim2.fromOffset(288, 38)
+rnFolder.Visible = false
+rnFolder.Parent = gui
+local rnTiles: { Frame } = {}
+local rnKeys: { TextLabel } = {}
+local rnLabs: { TextLabel } = {}
+local rnFills: { Frame } = {}
+for i = 1, 3 do
+	local tile = box(rnFolder, UDim2.fromOffset((i - 1) * 96, 0), UDim2.fromOffset(92, 38), Vector2.new(0, 0))
+	tile.BackgroundColor3 = RAISED
+	rnTiles[i] = tile
+	local k = text(tile, UDim2.fromOffset(0, 2), UDim2.new(1, 0, 0, 16), 14)
+	k.Font = Enum.Font.SourceSansSemibold
+	k.TextXAlignment = Enum.TextXAlignment.Center
+	k.Text = RUNE_STEPS[i].key
+	k.TextColor3 = RUNE_STEPS[i].col
+	rnKeys[i] = k
+	local lab = text(tile, UDim2.fromOffset(0, 18), UDim2.new(1, 0, 0, 16), 11)
+	lab.TextXAlignment = Enum.TextXAlignment.Center
+	lab.Text = RUNE_STEPS[i].label
+	rnLabs[i] = lab
+	local fill = plate(tile, UDim2.fromOffset(2, 2), UDim2.new(0, 0, 1, -4), Color3.fromRGB(90, 90, 94))
+	fill.ZIndex = 0
+	rnFills[i] = fill
+end
+
+function Hud.runes(st: any?)
+	if not st then
+		rnFolder.Visible = false
+		return
+	end
+	rnFolder.Visible = true
+	local list = st.list or ""
+	local act = st.act or ""
+	local ids = { "explode", "pierce", "volley" }
+	for i, id in ids do
+		local n = 0
+		for token in string.gmatch(list, "[^,]+") do
+			if token == id then
+				n += 1
+			end
+		end
+		local now = act == id
+		rnKeys[i].Text = RUNE_STEPS[i].key .. (if n > 0 then `  ×{n}` else "")
+		if now and (st.dur or 0) > 0 then
+			rnFills[i].Size = UDim2.new(math.clamp(1 - (st.t or 0) / st.dur, 0, 1), -4, 1, -4)
+			rnFills[i].Visible = true
+		else
+			rnFills[i].Visible = false
+		end
+	end
+end
+
+function Hud.bayonet(line: string?)
+	if not line or line == "" then
+		if gunText.Text:find("BAYONET") then
+			gunBar.Visible = false
+		end
+		return
+	end
+	gunBar.Visible = true
+	gunText.Text = line
+end
+
+---------- satchel (Tab) — web js/09-panels.js SATCHEL slots + pack list ----------
+local satchelOpen = false
+local settingsOpen = false
+local packPick: ((number) -> ())? = nil
+local settings: Frame
+local satchel = box(gui, UDim2.new(0, 24, 0, 72), UDim2.fromOffset(340, 420), Vector2.new(0, 0))
+satchel.Name = "Satchel"
+satchel.Visible = false
+satchel.ZIndex = 8
+local satchelTitle = text(satchel, UDim2.fromOffset(16, 10), UDim2.new(1, -32, 0, 28), 22)
+satchelTitle.Font = Enum.Font.SourceSansSemibold
+satchelTitle.Text = "SATCHEL"
+satchelTitle.TextXAlignment = Enum.TextXAlignment.Left
+local SLOT_KEYS = { "PRIMARY", "SECONDARY", "TORCH", "BODY" }
+local slotLabs: { TextLabel } = {}
+local slotVals: { TextLabel } = {}
+for i, key in SLOT_KEYS do
+	local col = (i - 1) % 2
+	local row = (i - 1) // 2
+	local r = box(satchel, UDim2.fromOffset(16 + col * 156, 48 + row * 56), UDim2.fromOffset(148, 44), Vector2.zero)
+	r.BackgroundColor3 = FACE
+	local lab = text(r, UDim2.fromOffset(6, 2), UDim2.new(1, -12, 0, 14), 11)
+	lab.Text = key
+	lab.TextColor3 = BRIGHT
+	lab.TextXAlignment = Enum.TextXAlignment.Left
+	slotLabs[i] = lab
+	local val = text(r, UDim2.fromOffset(6, 18), UDim2.new(1, -12, 0, 22), 14)
+	val.TextXAlignment = Enum.TextXAlignment.Left
+	val.TextTruncate = Enum.TextTruncate.AtEnd
+	slotVals[i] = val
+end
+local packHead = text(satchel, UDim2.fromOffset(16, 164), UDim2.new(1, -32, 0, 16), 12)
+packHead.Text = "PACK"
+packHead.TextColor3 = BRIGHT
+packHead.TextXAlignment = Enum.TextXAlignment.Left
+local packRows: { TextButton } = {}
+for i = 1, 8 do
+	local b = button(satchel, "", UDim2.fromOffset(16, 184 + (i - 1) * 24), UDim2.new(1, -32, 0, 22), Vector2.zero)
+	b.BackgroundColor3 = FACE
+	b.TextSize = 13
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.Visible = false
+	b.MouseButton1Click:Connect(function()
+		if packPick then
+			packPick(i)
+		end
+	end)
+	packRows[i] = b
+end
+local satchelHint = text(satchel, UDim2.fromOffset(16, 392), UDim2.new(1, -32, 0, 20), 12)
+satchelHint.Text = "Click: equip   Tab: close"
+satchelHint.TextColor3 = BRIGHT
+satchelHint.TextXAlignment = Enum.TextXAlignment.Left
+
+function Hud.satchelShown(): boolean
+	return satchelOpen
+end
+
+function Hud.settingsShown(): boolean
+	return settingsOpen
+end
+
+function Hud.toggleSatchel(onPick: ((number) -> ())?)
+	if settingsOpen then
+		settingsOpen = false
+		settings.Visible = false
+	end
+	satchelOpen = not satchelOpen
+	satchel.Visible = satchelOpen
+	if onPick then
+		packPick = onPick
+	end
+end
+
+function Hud.closeOverlays()
+	satchelOpen = false
+	satchel.Visible = false
+	settingsOpen = false
+	settings.Visible = false
+end
+
+function Hud.satchel(data: any?)
+	if not satchelOpen or not data then
+		return
+	end
+	slotVals[1].Text = data.primary or "—"
+	slotVals[2].Text = data.secondary or "—"
+	slotVals[3].Text = if data.torch then "Torch" else "—"
+	slotVals[4].Text = data.body or "—"
+	local pack = data.pack or {}
+	packHead.Text = `PACK  ·  {#pack} ITEMS`
+	for i, row in packRows do
+		local it = pack[i]
+		if it then
+			row.Visible = true
+			row.Text = `  {it.name or it.id}`
+		else
+			row.Visible = false
+		end
+	end
+end
+
+---------- settings (Esc) — web KB_DEFAULT field keys, read-only this stage ----------
+settings = box(gui, UDim2.new(0.5, 0, 0.5, 0), UDim2.fromOffset(420, 460), Vector2.new(0.5, 0.5))
+settings.Name = "Settings"
+settings.Visible = false
+settings.ZIndex = 9
+local setTitle = text(settings, UDim2.fromOffset(20, 12), UDim2.new(1, -40, 0, 28), 22)
+setTitle.Font = Enum.Font.SourceSansSemibold
+setTitle.Text = "SETTINGS"
+setTitle.TextXAlignment = Enum.TextXAlignment.Left
+local KEYMAP = {
+	{ "WASD", "Move" },
+	{ "Shift", "Sprint" },
+	{ "C", "Crouch / slide" },
+	{ "Space", "Jump" },
+	{ "LMB", "Attack" },
+	{ "RMB", "Block" },
+	{ "F", "Interact" },
+	{ "E", "Ability / spell wheel" },
+	{ "Q", "Ultimate / glyphs" },
+	{ "Tab", "Satchel" },
+	{ "I", "Cycle satchel weapon" },
+	{ "B", "Build" },
+	{ "R / G / X", "Musket load / dump" },
+	{ "V", "Bayonet" },
+	{ "K", "This keymap" },
+	{ "Esc", "Close" },
+}
+for i, row in KEYMAP do
+	local y = 48 + (i - 1) * 24
+	local k = text(settings, UDim2.fromOffset(20, y), UDim2.fromOffset(120, 22), 14)
+	k.Font = Enum.Font.SourceSansSemibold
+	k.Text = row[1]
+	k.TextXAlignment = Enum.TextXAlignment.Left
+	k.TextColor3 = GOLD
+	local v = text(settings, UDim2.fromOffset(150, y), UDim2.new(1, -170, 0, 22), 14)
+	v.Text = row[2]
+	v.TextXAlignment = Enum.TextXAlignment.Left
+	v.TextColor3 = IVORY
+end
+
+function Hud.toggleSettings()
+	if satchelOpen then
+		satchelOpen = false
+		satchel.Visible = false
+	end
+	settingsOpen = not settingsOpen
+	settings.Visible = settingsOpen
 end
 
 return Hud

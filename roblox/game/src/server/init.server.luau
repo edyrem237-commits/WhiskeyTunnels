@@ -16,6 +16,9 @@ local Delve = require(Shared.Delve)
 local Snap = require(Shared.Snap)
 local Look = require(Shared.Look)
 local BuildKinds = require(Shared.BuildKinds)
+local Gear = require(Shared.Gear)
+local Musket = require(Shared.Musket)
+local Bayonet = require(Shared.Bayonet)
 local World = require(script.World)
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -127,7 +130,7 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 			table.insert(run.news, { "denied", m.id })
 		end
 	elseif what == "pack" then
-		run:swapFromPack(m)
+		run:swapFromPack(m, if type(a) == "number" then a // 1 else nil)
 	elseif what == "switch" then
 		run:switch(player.UserId)
 	elseif what == "order" then
@@ -378,6 +381,7 @@ local function publish()
 		player:SetAttribute("SkillPoints", m.treePts or knight.treePts or 0)
 		player:SetAttribute("Reload", m.reload or 0)
 		player:SetAttribute("PilotWeapon", m.weapon or knight.weapon or "")
+		player:SetAttribute("PackList", table.concat(m.pack, ","))
 		player:SetAttribute("Torch", m.torch == true)
 		player:SetAttribute("AimTime", m.aimTime)
 		player:SetAttribute("BowDraw", m.bowDraw)
@@ -387,6 +391,23 @@ local function publish()
 		player:SetAttribute("XbActive", xb ~= nil and xb.active == true)
 		player:SetAttribute("XbStage", if xb and xb.active then "pull" else "")
 		player:SetAttribute("XbProgress", if xb then xb.progress else 0)
+		local bay = Bayonet.of(m)
+		player:SetAttribute("BayonetFixed", bay.fixed == true)
+		player:SetAttribute("BayonetAction", bay.action or "")
+		player:SetAttribute("BayonetProgress", Bayonet.progress(m))
+		local ld = if m.loads then m.loads[Gear.weaponOf(m)] else nil
+		player:SetAttribute("MusketLoaded", Musket.loaded(m))
+		player:SetAttribute("MusketStep", if ld then ld.step else 5)
+		player:SetAttribute("MusketAct", if ld then ld.act else "")
+		player:SetAttribute("MusketT", if ld then ld.t else 0)
+		player:SetAttribute("MusketDur", if ld then ld.dur else 0)
+		player:SetAttribute("MusketPan", if ld then ld.pan else 0)
+		player:SetAttribute("MusketCharge", if ld then ld.charge else "ok")
+		local runes = m.runes
+		player:SetAttribute("RuneAct", if runes then runes.act else "")
+		player:SetAttribute("RuneT", if runes then runes.t else 0)
+		player:SetAttribute("RuneDur", if runes then runes.dur else 0)
+		player:SetAttribute("RuneList", if runes and runes.list then table.concat(runes.list, ",") else "")
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)

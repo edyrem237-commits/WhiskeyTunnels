@@ -1,7 +1,12 @@
 --!strict
--- Class outfit palettes from js/24-clothes.js, already painted onto the filmed sprites.
--- Shop "ladders" on the web are these class (and subclass) palettes plus four armor kits,
--- not seventy unique drawings. Armor overlays stay later; the palettes are original colours.
+-- Class outfits from js/24-clothes.js. Web rendering is not palette-only: classClothes()
+-- draws unique shapes per class (knight plate, mage fastening, cleric stole, barbarian
+-- sash, bard sash, engineer/carpenter apron) using each outfit's cloth/mantle/trim/boots/glove.
+-- Those shapes are already on the filmed party sprites (drawEnt). Carpenter is the only
+-- subclass with its own outfit table; nun/musketeer/bowman/glyph_engineer share the parent
+-- class drawing. Campaign 3-tier Venor/Beatrice outfits stay excluded. The Waves supply
+-- post does not sell clothing (repairs/bandages/potions/wood/iron). Armor kits are loot
+-- items (eq.body overlay on the web).
 local Classes = require("./data/Classes")
 
 -- Palettes the generator may not have copied (nun shares cleric; musketeer shares ranger).

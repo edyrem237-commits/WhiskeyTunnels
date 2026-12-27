@@ -759,7 +759,8 @@ do
 		assert((p[8] or 1) == 2, `{name} is captured at 2x`)
 	end
 	local foe = Atlas.pics["foe0_00_0"]
-	assert(foe[4] == 216 and foe[5] == 192, "zombie cells stay equal at 2x")
+	assert((foe[8] or 1) == 2, "zombie idle is captured at 2x")
+	assert(foe[4] ~= 216 or foe[5] ~= 192, "wave zombies are no longer the old clipped 216×192 cell")
 	for _, name in { "crouchidle0_2", "slide_2", "mage_slide_2", "cleric_slide_2", "barbarian_slide_2" } do
 		local p = Atlas.pics[name]
 		assert(p, name)
@@ -767,12 +768,27 @@ do
 	end
 	-- Roblox CreateEditableImage max is 1024. Core pack stays ≤64; extra packs load on demand.
 	assert(Atlas.sheets >= 17, "still has at least the old sheets plus 2x figures")
-	assert((Atlas :: any).coreSheets == nil or (Atlas :: any).coreSheets <= 64, "core pack fits the EditableImage cap")
+	-- Boot may load more than 64 sheets; each EditableImage is converted to Content and destroyed.
+	assert((Atlas :: any).coreSheets == nil or (Atlas :: any).coreSheets <= 128, "core pack stays a sequential load")
 	assert(Atlas.pics["foe10_00_0"], "goblin filmed as look 10")
 	assert(Atlas.pics["foe14_00_0"], "orc filmed as look 14")
 	assert(Atlas.pics["foe16_00_0"], "skeleton filmed as look 16")
 	assert(Atlas.pics["foe19_00_0"], "troll filmed as look 19")
 	assert((Atlas.pics["foe10_00_0"][8] or 1) == 2, "dungeon foes at 2x")
+	local gob = Atlas.pics["foe10_00_0"]
+	local troll = Atlas.pics["foe19_00_0"]
+	assert(troll[5] > gob[5], `troll taller than goblin ({troll[5]} vs {gob[5]})`)
+	assert(troll[5] > 192, "troll cell taller than the old 192px clip")
+	assert(Atlas.pics["dprop_brazier"] or Atlas.pics["dprop_table"], "dungeon furniture filmed")
+	assert(Atlas.pics["fort_wall_wood"], "original wall art")
+	assert((Atlas.pics["fort_wall_wood"][8] or 1) == 2, "forts filmed at 2x")
+	assert(Atlas.pics["fort_gate_wood"], "original gate art")
+	assert(Atlas.pics["fort_spikes_wood"], "original spikes art")
+	local Clothes = require("./src/shared/Clothes")
+	assert(Clothes.wear("carpenter") == "carpenter", "carpenter has its own outfit table")
+	assert(Pose.prefix("carpenter") == "engineer_", "carpenter uses engineer film until filmed")
+	assert(Pose.prefix("musketeer") == "ranger_", "musketeer shares ranger drawing")
+	assert(Pose.prefix("nun") == "cleric_", "nun shares cleric drawing")
 
 	local function loadSheet(n: number): (Pixels.Sheet, buffer)
 		local sheet: Pixels.Sheet = (require :: any)("./src/shared/data/Sheet" .. n)
@@ -782,6 +798,27 @@ do
 		end)
 		assert(buffer.len(px) == sheet.width * sheet.height * 4, `sheet {n} pixels`)
 		return sheet, px
+	end
+	local function edgeOpaque(sheet: Pixels.Sheet, buf: buffer, pic: { number }): number
+		local x0, y0, w = pic[2], pic[3], pic[4]
+		local n = 0
+		for x = 0, w - 1 do
+			if buffer.readu8(buf, ((y0 * sheet.width + x0 + x) * 4) + 3) > 40 then
+				n += 1
+			end
+		end
+		return n / w
+	end
+	-- Old dest cell was 216×192; any remaining foe on that size is the clipped film.
+	for name, pic in Atlas.pics do
+		if string.match(name, "^foe%d+_") then
+			assert(pic[4] ~= 216 or pic[5] ~= 192, `{name} still the old clipped 216×192 cell`)
+			if pic[4] == 216 and pic[5] == 192 then
+				local sheet, buf = loadSheet(pic[1])
+				local ratio = edgeOpaque(sheet, buf, pic)
+				assert(ratio < 0.12, `{name} still looks clipped (top opaque {ratio})`)
+			end
+		end
 	end
 	local raw = 0
 	local core = (Atlas :: any).coreSheets or Atlas.sheets
@@ -1572,6 +1609,9 @@ do
 	you.packTurn = 0
 	assert(Gear.swapFromPack(you, news2), "swap from satchel")
 	assert(you.weapon == "steel_sword" and you.pack[1] == "iron_sword", "swapped weapons with pack")
+	you.packTurn = 0
+	assert(Gear.swapFromPack(you, news2, 1), "Tab satchel click equips that row")
+	assert(you.weapon == "iron_sword" and you.pack[1] == "steel_sword", "clicked pack row 1")
 end
 do
 	local Gear = require("./src/shared/Gear")
@@ -2254,7 +2294,7 @@ do
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
 	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
 	assert(Atlas.sheets >= 62, "class sheets plus dungeon foe packs")
-	assert((Atlas :: any).coreSheets == 62, "boot pack stays 62; dungeon sheets load on demand")
+	assert((Atlas :: any).coreSheets == 69, "boot pack includes unclipped wave zombies; dungeon packs load on demand")
 	assert(Atlas.pics.slot_bard_0, "bard loadout slot filmed")
 end
 
@@ -2467,7 +2507,20 @@ do
 	assert(Runes.mage(m))
 	assert(Musket.loaded(m))
 	assert(g:musketKey(m, "dump") == "volley", "X on a loaded mage musket inscribes volley")
-	assert(g:musketKey(m, "V") == "bayonet")
+	assert(g:musketKey(m, "V") == "fixing")
+	local Bayonet = require("./src/shared/Bayonet")
+	assert(not Bayonet.fixed(m), "bayonet seats after 1s")
+	Bayonet.tick(m, 1.05)
+	assert(Bayonet.fixed(m), "bayonet fixed after the web 1.0s mount")
+	assert(g:musketKey(m, "V") == "removing")
+	Bayonet.tick(m, 1.05)
+	assert(not Bayonet.fixed(m), "bayonet off after 1.0s remove")
+	assert(g:musketKey(m, "V") == "fixing")
+	Bayonet.tick(m, 1.05)
+	assert(Bayonet.fixed(m))
+	m.stamina = m.maxStamina
+	g:attack(m, 0, 0)
+	assert(Bayonet.of(m).meleeT > 0, "LMB thrusts when the bayonet is fixed")
 	local st = Runes.new()
 	assert(Runes.inscribe(st, "explode"))
 	assert(not Runes.inscribe(st, "volley"), "second rune waits until the first is done")

@@ -1022,8 +1022,19 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		act:FireServer("torch")
 	elseif input.KeyCode == Enum.KeyCode.Z or input.KeyCode == Enum.KeyCode.ButtonY then
 		act:FireServer("bandage")
+	elseif input.KeyCode == Enum.KeyCode.Tab then
+		Hud.toggleSatchel(function(i)
+			act:FireServer("pack", i)
+		end)
+	elseif input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.K then
+		Hud.toggleSettings()
 	elseif input.KeyCode == Enum.KeyCode.I then
 		act:FireServer("pack")
+		if not Hud.satchelShown() then
+			Hud.toggleSatchel(function(i)
+				act:FireServer("pack", i)
+			end)
+		end
 	elseif input.KeyCode == Enum.KeyCode.Four then
 		act:FireServer("heal")
 	elseif input.KeyCode == Enum.KeyCode.F3 then
@@ -1128,7 +1139,9 @@ Hud.potion.Activated:Connect(function()
 	act:FireServer("heal")
 end)
 Hud.pack.Activated:Connect(function()
-	act:FireServer("pack")
+	Hud.toggleSatchel(function(i)
+		act:FireServer("pack", i)
+	end)
 end)
 for _, b in { Hud.skip, Hud.again } do
 	b.Activated:Connect(function()
@@ -2274,6 +2287,22 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		if type(heldW) ~= "string" or heldW == "" then
 			heldW = hud:GetAttribute("Weapon")
 		end
+		if Hud.satchelShown() then
+			local packIds = me:GetAttribute("PackList")
+			local pack = {}
+			if type(packIds) == "string" and packIds ~= "" then
+				for id in string.gmatch(packIds, "[^,]+") do
+					table.insert(pack, { id = id, name = Gear.displayName(id) })
+				end
+			end
+			Hud.satchel({
+				primary = if type(heldW) == "string" and heldW ~= "" then Gear.displayName(heldW) else "—",
+				secondary = "—",
+				torch = me:GetAttribute("Torch") == true,
+				body = "",
+				pack = pack,
+			})
+		end
 		local xbStage = me:GetAttribute("XbStage")
 		if type(xbStage) == "string" and xbStage ~= "" then
 			Hud.reload(nil)
@@ -2317,11 +2346,56 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			local cls = bodyFacts():GetAttribute("Class") or me:GetAttribute("PilotClass")
 			local sub = bodyFacts():GetAttribute("Subclass") or me:GetAttribute("PilotSubclass") or cls
 			if shape and shape.shape == "musket" then
-				local rune = if sub == "mage_musketeer" then "  ·  loaded: R explode  G pierce  X volley" else ""
-				Hud.gun("Musket  R/G load  X dump  V bayonet" .. rune)
+				local loaded = me:GetAttribute("MusketLoaded") == true
+				local act = me:GetAttribute("BayonetAction")
+				local fixed = me:GetAttribute("BayonetFixed") == true
+				local prog = fact(me, "BayonetProgress", 0)
+				if type(act) == "string" and act ~= "" then
+					Hud.musket(nil)
+					Hud.runes(nil)
+					Hud.bayonet(string.upper(act) .. " BAYONET " .. math.floor(prog * 100) .. "%")
+				elseif fixed then
+					Hud.musket(nil)
+					Hud.runes(nil)
+					Hud.bayonet("[V] BAYONET: FIXED  ·  LMB THRUST  ·  NO SHOOTING")
+				else
+					Hud.gun(nil)
+					if loaded then
+						Hud.musket(nil)
+					else
+						Hud.musket({
+							loaded = false,
+							step = fact(me, "MusketStep", 0),
+							act = me:GetAttribute("MusketAct") or "",
+							t = fact(me, "MusketT", 0),
+							dur = fact(me, "MusketDur", 0),
+							pan = fact(me, "MusketPan", 0),
+							charge = me:GetAttribute("MusketCharge") or "ok",
+						})
+					end
+					if sub == "mage_musketeer" and loaded then
+						Hud.runes({
+							act = me:GetAttribute("RuneAct") or "",
+							t = fact(me, "RuneT", 0),
+							dur = fact(me, "RuneDur", 0),
+							list = me:GetAttribute("RuneList") or "",
+						})
+					else
+						Hud.runes(nil)
+					end
+					if loaded then
+						Hud.bayonet("[V] BAYONET: READY (OFF)")
+					else
+						Hud.gun(nil)
+					end
+				end
 			elseif cls == "mage" then
+				Hud.musket(nil)
+				Hud.runes(nil)
 				Hud.gun("Glyphs  Q cycle  click tile  Shift+click trap")
 			else
+				Hud.musket(nil)
+				Hud.runes(nil)
 				Hud.gun(nil)
 			end
 		end
