@@ -1271,7 +1271,7 @@ const versionNotes = [
   ],
   [
     'Experience bar on the belt',
-    'Your experience now has a bright gold bar on the hotbar, directly under health and thinner than it, with an XP label beside the bar. Party cards use the same gold track.',
+    'Your experience now has a bright gold bar on the hotbar, in the gap under the health row (never on the row border or weapon trim), always thinner than the health bar in every theme, with an XP label beside the bar. Party cards use the same gold track.',
     ['Interface', 'Experience is easier to see on the hotbar.'],
   ],
 ];

@@ -3,9 +3,32 @@
 const XP_BAR_FILL = '#ffd258';
 const XP_BAR_EDGE = '#c9a24a';
 
+function hotbarBarHeights() {
+  return themeOf() === 'plain' ? { barY: 8, barH: 5 } : { barY: 5, barH: 11 };
+}
+/** Always strictly thinner than the health/stamina bar it sits under. */
+function xpTrackHeight(healthBarH) {
+  return healthBarH <= 5 ? 4 : Math.min(6, healthBarH - 2);
+}
+const BELT_ROW_H = 21;
+const BELT_BAR_BLOCK = BELT_ROW_H * 2;
+const BELT_XP_MARGIN = 3;
+const BELT_SLOT_MARGIN = 3;
+const BELT_SLOT_H = 54;
+function beltPanelHeight() {
+  const xpH = xpTrackHeight(hotbarBarHeights().barH);
+  return BELT_BAR_BLOCK + BELT_XP_MARGIN + xpH + BELT_SLOT_MARGIN + BELT_SLOT_H;
+}
+function beltXpTop(y) {
+  return y + BELT_BAR_BLOCK + BELT_XP_MARGIN;
+}
+function beltSlotRowY(y) {
+  const xpH = xpTrackHeight(hotbarBarHeights().barH);
+  return y + BELT_BAR_BLOCK + BELT_XP_MARGIN + xpH + BELT_SLOT_MARGIN;
+}
+
 /** A bright gold experience track; optional "XP" label on the right so it stays clear of Stamina and Health names. */
-function drawXpTrack(x, y, w, part, labelRight = true) {
-  const h = 6;
+function drawXpTrack(x, y, w, part, labelRight = true, h = 6) {
   let barW = w;
   if (labelRight) {
     ctx.font = uiText(11, true);
@@ -57,7 +80,7 @@ function drawTouchRoster() {
       bar(y + 25, m.hp / m.maxhp, '#d49387');
       drawShieldPart(m, x + 1, y + 25, w - 2, 4);
     } else if (m.c.ink) bar(y + 25, m.ink / m.c.ink, '#dbd8d2');
-    else drawXpTrack(x + 8, y + 22, w - 16, m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level));
+    else drawXpTrack(x + 8, y + 22, w - 16, m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level), true, 4);
   });
   ctx.textAlign = 'left';
 }
@@ -105,7 +128,14 @@ function drawRoster() {
     if (m.c.ink) low.push([m.ink / m.c.ink, '#dbd8d2']);
     const lw = (w - 16 - 3 * (low.length - 1)) / low.length;
     low.forEach(([part, color], i) => bar(x + 8 + i * (lw + 3), y + (own ? 29 : 36), lw, 3, part, color));
-    drawXpTrack(x + 8, y + h - 7, w - 16, m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level), !own);
+    drawXpTrack(
+      x + 8,
+      y + h - (own ? 6 : 7),
+      w - 16,
+      m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level),
+      !own,
+      own ? 4 : xpTrackHeight(6)
+    );
     drawInfection(m, x + w + 6, y);
     drawTuneChips(m, x + w + 6, y);
     if (mouse.sx >= x && mouse.sx < x + w && mouse.sy >= y && mouse.sy < y + h) over = card;
@@ -161,7 +191,7 @@ function drawShieldPart(m, x, y, w, h) {
 const beltHands = ['weapon', 'secondary', 'offhand', 'heal'];
 const beltKeys = ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'];
 /** Top of the hotbar, and on a phone its middle: between the two thumbs. */
-const beltTop = () => VH - (touchOn ? 112 : 136);
+const beltTop = () => VH - (touchOn ? 8 : 32) - beltPanelHeight();
 const TOUCH_THUMBS = { stick: 220, attack: 370 }; // width each thumb needs at button size 1
 function beltLeft() {
   if (!touchOn) return (VW - beltWidth()) / 2;
@@ -188,10 +218,11 @@ function beltWidth() {
 function beltHit(x, y) {
   const w = beltWidth(),
     left = beltLeft(),
-    top = beltTop();
-  if (buildOn || invOpen || book || state !== 'play' || x < left || x >= left + w || y < top || y >= top + 104)
+    top = beltTop(),
+    tall = beltPanelHeight();
+  if (buildOn || invOpen || book || state !== 'play' || x < left || x >= left + w || y < top || y >= top + tall)
     return -1;
-  return y < top + 42 ? 4 : Math.floor(((x - left) * 4) / w);
+  return y < top + BELT_BAR_BLOCK ? 4 : Math.floor(((x - left) * 4) / w);
 }
 function drawHotbar() {
   if (spectating()) {
@@ -211,8 +242,9 @@ function drawHotbar() {
   ctx.textBaseline = 'middle';
   ctx.font = uiDisplay(15);
   ctx.lineWidth = 1;
+  const tall = beltPanelHeight();
   ctx.fillStyle = UI.raised;
-  ctx.fillRect(left, y, w, 104);
+  ctx.fillRect(left, y, w, tall);
   function frame(x, t, width, h) {
     ctx.strokeStyle = UI.edge;
     ctx.strokeRect(x + 0.5, t + 0.5, width - 1, h - 1);
@@ -226,7 +258,8 @@ function drawHotbar() {
     ctx.fillStyle = UI.paper;
     ctx.fillText(Math.ceil(ctrl.mana) + ' / ' + ctrl.c.mana, left + 34, y + 21, 60);
   }
-  const [barY, barH] = themeOf() === 'plain' ? [8, 5] : [5, 11];
+  const { barY, barH } = hotbarBarHeights();
+  const xpH = xpTrackHeight(barH);
   function row(label, t, value, max, color) {
     const x = left + mana,
       b = w - mana;
@@ -246,17 +279,19 @@ function drawHotbar() {
   drawShieldPart(ctrl, left + mana + 66, y + 21 + barY, w - mana - 146, barH);
   drawXpTrack(
     left + mana + 66,
-    y + 21 + barY + barH + 2,
+    beltXpTop(y),
     w - mana - 146,
-    ctrl.level >= levelCap() ? 1 : ctrl.xp / xpNeed(ctrl.level)
+    ctrl.level >= levelCap() ? 1 : ctrl.xp / xpNeed(ctrl.level),
+    true,
+    xpH
   );
-  if (themeOf() !== 'brass') drawTrim(left, y, w, 104); // its rivets would sit on the numbers
+  if (themeOf() !== 'brass') drawTrim(left, y, w, tall); // its rivets would sit on the numbers
   const hover = beltHit(mouse.sx, mouse.sy);
   for (let i = 0; i < 4; i++) {
     const b = w / 4,
       x = left + i * b,
       mid = x + b / 2,
-      t = y + 47,
+      t = beltSlotRowY(y),
       active = ctrl.hand === beltHands[i];
     ctx.strokeStyle = active ? UI.paper : hover === i ? UI.bright : UI.edge;
     ctx.lineWidth = active ? 2 : 1;
