@@ -1,3 +1,3 @@
 --!strict
 -- Written by tools/roblox-game.js from the web game. Don't edit by hand.
-return { width = 1023, height = 941, parts = 5 }
+return { width = 1017, height = 990, parts = 4, codec = "bz" }

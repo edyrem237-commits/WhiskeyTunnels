@@ -793,6 +793,7 @@ do
 	local function loadSheet(n: number): (Pixels.Sheet, buffer)
 		local sheet: Pixels.Sheet = (require :: any)("./src/shared/data/Sheet" .. n)
 		assert(sheet.width <= 1024 and sheet.height <= 1024, `sheet {n} {sheet.width}x{sheet.height} exceeds EditableImage 1024`)
+		assert((sheet :: any).codec == "bz", `sheet {n} is lossless bzip2`)
 		local px = Pixels.unpack(sheet, function(part: number)
 			return (require :: any)("./src/shared/data/Sheet" .. n .. "Part" .. part)
 		end)
@@ -2294,7 +2295,9 @@ do
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
 	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
 	assert(Atlas.sheets >= 62, "class sheets plus dungeon foe packs")
-	assert((Atlas :: any).coreSheets == 69, "boot pack includes unclipped wave zombies; dungeon packs load on demand")
+	assert((Atlas :: any).coreSheets == 50, "boot pack includes unclipped wave zombies; unused sheets dropped; dungeon packs load on demand")
+	assert(Atlas.pics["foe0_00_0"][1] <= ((Atlas :: any).coreSheets :: number), "wave zombies decode at boot")
+	assert(Atlas.pics["foe19_00_0"][1] > ((Atlas :: any).coreSheets :: number), "dungeon troll loads on demand")
 	assert(Atlas.pics.slot_bard_0, "bard loadout slot filmed")
 end
 

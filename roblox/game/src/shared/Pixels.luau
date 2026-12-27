@@ -1,10 +1,11 @@
 --!strict
 --!native
 --!optimize 2
--- Unpacks a sprite sheet written by tools/roblox-pixels.js: base64 of raw DEFLATE of red, green, blue, alpha bytes.
+-- Unpacks a sprite sheet written by tools/roblox-pixels.js: base64 of bzip2 (codec "bz")
+-- or raw DEFLATE of red, green, blue, alpha bytes. Both are lossless.
 local Pixels = {}
 
-export type Sheet = { width: number, height: number, parts: number, palette: { number }? }
+export type Sheet = { width: number, height: number, parts: number, palette: { number }?, codec: string? }
 
 local LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 local value = buffer.create(256)
@@ -321,6 +322,283 @@ function Pixels.inflate(src: buffer, destLen: number): buffer
 	return dest
 end
 
+-- bzip2 (micro-bunzip). Encoder is Python bz2 in tools/bzip2.js.
+function Pixels.bunzip(src: buffer, destLen: number): buffer
+	local srcLen = buffer.len(src)
+	local srcAt = 0
+	local bit = 0
+	local MASK = { 0, 1, 3, 7, 15, 31, 63, 127, 255 }
+	local function bits(n: number): number
+		local result = 0
+		while n > 0 do
+			local left = 8 - bit
+			if n >= left then
+				result = bit32.lshift(result, left) + bit32.band(MASK[left + 1], buffer.readu8(src, srcAt))
+				srcAt += 1
+				bit = 0
+				n -= left
+			else
+				local b = buffer.readu8(src, srcAt)
+				result = bit32.lshift(result, n)
+					+ bit32.rshift(bit32.band(b, bit32.lshift(MASK[n + 1], 8 - n - bit)), 8 - n - bit)
+				bit += n
+				n = 0
+			end
+		end
+		return result
+	end
+	if bits(24) ~= 0x425a68 then
+		error("bzip2: no BZh magic")
+	end
+	local blockSize = bits(8) - 48
+	if blockSize < 1 or blockSize > 9 then
+		error("bzip2: bad block size")
+	end
+	local dest = buffer.create(destLen)
+	local destAt = 0
+	local MAX_SYMBOLS = 258
+	local MAX_BITS = 20
+	while true do
+		local m1, m2, m3 = bits(8), bits(8), bits(8)
+		local m4, m5, m6 = bits(8), bits(8), bits(8)
+		if m1 == 0x17 and m2 == 0x72 and m3 == 0x45 and m4 == 0x38 and m5 == 0x50 and m6 == 0x90 then
+			break
+		end
+		if not (m1 == 0x31 and m2 == 0x41 and m3 == 0x59 and m4 == 0x26 and m5 == 0x53 and m6 == 0x59) then
+			error("bzip2: bad block magic")
+		end
+		bits(32)
+		if bits(1) == 1 then
+			error("bzip2: randomised blocks are not used")
+		end
+		local bufsize = 100000 * blockSize
+		local origPtr = bits(24)
+		if origPtr > bufsize then
+			error("bzip2: origPtr")
+		end
+		local t0 = bits(16)
+		local symToByte = buffer.create(256)
+		local symTotal = 0
+		for i = 0, 15 do
+			if bit32.band(t0, bit32.lshift(1, 15 - i)) ~= 0 then
+				local k = bits(16)
+				for j = 0, 15 do
+					if bit32.band(k, bit32.lshift(1, 15 - j)) ~= 0 then
+						buffer.writeu8(symToByte, symTotal, 16 * i + j)
+						symTotal += 1
+					end
+				end
+			end
+		end
+		local groupCount = bits(3)
+		if groupCount < 2 or groupCount > 6 then
+			error("bzip2: groupCount")
+		end
+		local nSelectors = bits(15)
+		if nSelectors == 0 then
+			error("bzip2: nSelectors")
+		end
+		local mtfGroup = table.create(groupCount)
+		for i = 1, groupCount do
+			mtfGroup[i] = i - 1
+		end
+		local selectors = buffer.create(nSelectors)
+		for i = 0, nSelectors - 1 do
+			local j = 0
+			while bits(1) == 1 do
+				j += 1
+				if j >= groupCount then
+					error("bzip2: selector MTF")
+				end
+			end
+			local uc = mtfGroup[j + 1]
+			table.remove(mtfGroup, j + 1)
+			table.insert(mtfGroup, 1, uc)
+			buffer.writeu8(selectors, i, uc)
+		end
+		local nSym = symTotal + 2
+		local groups = table.create(groupCount)
+		for g = 1, groupCount do
+			local length = table.create(nSym, 0)
+			local t = bits(5)
+			for i = 1, nSym do
+				while true do
+					if t < 1 or t > MAX_BITS then
+						error("bzip2: huffman length")
+					end
+					if bits(1) == 0 then
+						break
+					end
+					t += if bits(1) == 1 then -1 else 1
+				end
+				length[i] = t
+			end
+			local minLen, maxLen = length[1], length[1]
+			for i = 2, nSym do
+				local l = length[i]
+				if l > maxLen then
+					maxLen = l
+				elseif l < minLen then
+					minLen = l
+				end
+			end
+			local permute = table.create(MAX_SYMBOLS, 0)
+			local limit = table.create(MAX_BITS + 2, 0)
+			local base = table.create(MAX_BITS + 2, 0)
+			local temp = table.create(MAX_BITS + 2, 0)
+			local pp = 0
+			for i = minLen, maxLen do
+				for s = 1, nSym do
+					if length[s] == i then
+						pp += 1
+						permute[pp] = s - 1
+					end
+				end
+			end
+			for i = 1, nSym do
+				temp[length[i] + 1] += 1
+			end
+			pp = 0
+			local acc = 0
+			for i = minLen, maxLen - 1 do
+				pp += temp[i + 1]
+				limit[i + 1] = pp - 1
+				pp = pp * 2
+				acc += temp[i + 1]
+				base[i + 2] = pp - acc
+			end
+			limit[maxLen + 1] = pp + temp[maxLen + 1] - 1
+			base[minLen + 1] = 0
+			groups[g] = { permute = permute, limit = limit, base = base, minLen = minLen, maxLen = maxLen }
+		end
+		local byteCount = table.create(256, 0)
+		local mtfSymbol = buffer.create(256)
+		for i = 0, 255 do
+			buffer.writeu8(mtfSymbol, i, i)
+		end
+		local runPos, count, t, groupLeft, selector = 0, 0, 0, 0, 0
+		local buf = buffer.create(bufsize * 4)
+		local huf = groups[1]
+		while true do
+			groupLeft -= 1
+			if groupLeft < 0 then
+				groupLeft = 49
+				selector += 1
+				if selector > nSelectors then
+					error("bzip2: selector overrun")
+				end
+				huf = groups[buffer.readu8(selectors, selector - 1) + 1]
+			end
+			local i = huf.minLen
+			local j = bits(i)
+			while j > huf.limit[i + 1] do
+				i += 1
+				if i > huf.maxLen then
+					error("bzip2: huffman overrun")
+				end
+				j = j * 2 + bits(1)
+			end
+			j -= huf.base[i + 1]
+			if j < 0 or j >= MAX_SYMBOLS then
+				error("bzip2: symbol")
+			end
+			local nextSym = huf.permute[j + 1]
+			if nextSym == 0 or nextSym == 1 then
+				if runPos == 0 then
+					runPos = 1
+					t = 0
+				end
+				t += if nextSym == 0 then runPos else 2 * runPos
+				runPos = runPos * 2
+				continue
+			end
+			if runPos ~= 0 then
+				runPos = 0
+				if count + t >= bufsize then
+					error("bzip2: run overflow")
+				end
+				local uc = buffer.readu8(symToByte, buffer.readu8(mtfSymbol, 0))
+				byteCount[uc + 1] += t
+				while t > 0 do
+					buffer.writeu32(buf, count * 4, uc)
+					count += 1
+					t -= 1
+				end
+			end
+			if nextSym > symTotal then
+				break
+			end
+			if count >= bufsize then
+				error("bzip2: block overflow")
+			end
+			i = nextSym - 1
+			local ucMtf = buffer.readu8(mtfSymbol, i)
+			for k = i, 1, -1 do
+				buffer.writeu8(mtfSymbol, k, buffer.readu8(mtfSymbol, k - 1))
+			end
+			buffer.writeu8(mtfSymbol, 0, ucMtf)
+			local uc = buffer.readu8(symToByte, ucMtf)
+			byteCount[uc + 1] += 1
+			buffer.writeu32(buf, count * 4, uc)
+			count += 1
+		end
+		if origPtr < 0 or origPtr >= count then
+			error("bzip2: origPtr range")
+		end
+		local acc = 0
+		for i = 0, 255 do
+			local n = byteCount[i + 1]
+			byteCount[i + 1] = acc
+			acc += n
+		end
+		for i = 0, count - 1 do
+			local uc = buffer.readu32(buf, i * 4) % 256
+			local at = byteCount[uc + 1]
+			buffer.writeu32(buf, at * 4, bit32.bor(buffer.readu32(buf, at * 4), bit32.lshift(i, 8)))
+			byteCount[uc + 1] += 1
+		end
+		local packed = if count > 0 then buffer.readu32(buf, origPtr * 4) else 0
+		local current = packed % 256
+		local pos = packed // 256
+		local run = -1
+		local left = count
+		while left > 0 do
+			left -= 1
+			local previous = current
+			packed = buffer.readu32(buf, pos * 4)
+			current = packed % 256
+			pos = packed // 256
+			local copies: number
+			local outbyte: number
+			if run == 3 then
+				run += 1
+				copies = current
+				outbyte = previous
+				current = -1
+			else
+				run += 1
+				copies = 1
+				outbyte = current
+			end
+			while copies > 0 do
+				if destAt >= destLen then
+					error("bzip2: wrote past the picture")
+				end
+				buffer.writeu8(dest, destAt, outbyte)
+				destAt += 1
+				copies -= 1
+			end
+			if current ~= previous then
+				run = 0
+			end
+		end
+	end
+	if destAt ~= destLen then
+		error(`bzip2: got {destAt} bytes, want {destLen}`)
+	end
+	return dest
+end
+
 function Pixels.unpack(sheet: Sheet, getPart: (number) -> string): buffer
 	local chunks = table.create(sheet.parts)
 	for k = 1, sheet.parts do
@@ -353,7 +631,11 @@ function Pixels.unpack(sheet: Sheet, getPart: (number) -> string): buffer
 		end
 		return out
 	end
-	return Pixels.inflate(packed, sheet.width * sheet.height * 4)
+	local destLen = sheet.width * sheet.height * 4
+	if sheet.codec == "bz" then
+		return Pixels.bunzip(packed, destLen)
+	end
+	return Pixels.inflate(packed, destLen)
 end
 
 return Pixels

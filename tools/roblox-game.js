@@ -1,10 +1,11 @@
 // Converts the web game for the Roblox version (roblox/game/src/shared/data/): the numbers of the Knight, his sword, the
 // zombies and the first waves, one Zombie Field, and the art, all asked from the running game so they can't drift apart.
-// Party and zombies are filmed at FIGURE times the web pixels, with original colours, and stored as lossless DEFLATE.
+// Party and zombies are filmed at FIGURE times the web pixels, with original colours, and stored as lossless bzip2.
 //   node tools/roblox-game.js            everything
 //   node tools/roblox-game.js field      also draws up a new field
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
 //   node tools/roblox-game.js patch-numbers   tree, spell tiers, build, vision, dungeon, enemies from defaults.json (no Playwright)
+//   node tools/roblox-game.js squeeze    drop unused sheets and recompress with bzip2 (lossless, no Playwright)
 //   node tools/roblox-game.js forts [DIR]    film fort pictures onto extra sheets (Playwright); optional PNG dump
 //   node tools/roblox-game.js loadouts [DIR] film each class's hotbar slots (original item art) onto extra sheets
 //   node tools/roblox-game.js frames [DIR]   film missing companion cut 1+4 and zombie walk 1,3,5,7 onto extra sheets
@@ -14,7 +15,7 @@
 // Atlas.sheets may exceed 64: Panels loads coreSheets at boot and the rest on demand.
 const fs = require('fs');
 const path = require('path');
-const { deflate } = require('./roblox-pixels.js');
+const { deflate, decodeDeflate } = require('./roblox-pixels.js');
 
 const OUT = path.join(__dirname, '../roblox/game/src/shared/data');
 const SEED = 7; // which Zombie Field
@@ -1535,24 +1536,154 @@ function readForts(FIGURE) {
   return out;
 }
 
+function writeOneSheet(n, s) {
+  const { text, codec } = deflate(s.px, s.w, s.h);
+  const parts = text.match(new RegExp(`.{1,${PART}}`, 'g'));
+  const extra = codec ? `, codec = "${codec}"` : '';
+  save('Sheet' + n, `return { width = ${s.w}, height = ${s.h}, parts = ${parts.length}${extra} }`);
+  parts.forEach((t, k) =>
+    save(
+      `Sheet${n}Part${k + 1}`,
+      `return table.concat({\n${t
+        .match(/.{1,4000}/g)
+        .map(l => `\t"${l}",`)
+        .join('\n')}\n})`
+    )
+  );
+}
+
 function writePackedSheets(pics, firstSheet) {
   const packed = pack(pics);
-  packed.forEach((s, i) => {
-    const n = firstSheet + i;
-    const { text } = deflate(s.px, s.w, s.h);
-    const parts = text.match(new RegExp(`.{1,${PART}}`, 'g'));
-    save('Sheet' + n, `return { width = ${s.w}, height = ${s.h}, parts = ${parts.length} }`);
-    parts.forEach((t, k) =>
-      save(
-        `Sheet${n}Part${k + 1}`,
-        `return table.concat({\n${t
-          .match(/.{1,4000}/g)
-          .map(l => `\t"${l}",`)
-          .join('\n')}\n})`
-      )
-    );
-  });
+  packed.forEach((s, i) => writeOneSheet(firstSheet + i, s));
   return packed.length;
+}
+
+function loadSheetPixels(n) {
+  const meta = fs.readFileSync(path.join(OUT, `Sheet${n}.luau`), 'utf8');
+  const w = +/width = (\d+)/.exec(meta)[1],
+    h = +/height = (\d+)/.exec(meta)[1],
+    parts = +/parts = (\d+)/.exec(meta)[1];
+  let b64 = '';
+  for (let k = 1; k <= parts; k++) {
+    const t = fs.readFileSync(path.join(OUT, `Sheet${n}Part${k}.luau`), 'utf8');
+    b64 += [...t.matchAll(/"([^"]+)"/g)].map(m => m[1]).join('');
+  }
+  return { w, h, px: decodeDeflate(b64, w, h) };
+}
+
+function cutCell(sheet, x, y, w, h) {
+  const px = Buffer.alloc(w * h * 4);
+  for (let r = 0; r < h; r++) {
+    sheet.px.copy(px, r * w * 4, ((y + r) * sheet.w + x) * 4, ((y + r) * sheet.w + x + w) * 4);
+  }
+  return px;
+}
+
+/** Drop unused sheet files and recompress with bzip2. Lossless; no sprite is resized or dropped. */
+function squeezeAtlas() {
+  const atlasPath = path.join(OUT, 'Atlas.luau');
+  let atlas = fs.readFileSync(atlasPath, 'utf8');
+  const core = +(atlas.match(/coreSheets = (\d+)/) || [, 0])[1];
+  const oldSheets = +(atlas.match(/sheets = (\d+)/) || [, 0])[1];
+  const pics = {};
+  for (const m of atlas.matchAll(/\["([^"]+)"\] = \{ ([^}]+) \}/g)) {
+    pics[m[1]] = m[2].split(',').map(s => +s.trim());
+  }
+  const grounds = {};
+  const gm = atlas.match(/grounds = \{ ([^}]+) \}/);
+  if (gm) {
+    for (const p of gm[1].split(',')) {
+      const [k, v] = p.split('=').map(s => s.trim());
+      grounds[k] = +v;
+    }
+  }
+  const cache = new Map();
+  const sheetOf = n => {
+    if (!cache.has(n)) cache.set(n, loadSheetPixels(n));
+    return cache.get(n);
+  };
+  const boot = [],
+    rest = [];
+  for (const [name, at] of Object.entries(pics)) {
+    const key = at.slice(0, 5).join(',');
+    const row = { name, at, key };
+    if (at[0] <= core) boot.push(row);
+    else rest.push(row);
+  }
+  for (const row of boot.concat(rest)) sheetOf(row.at[0]);
+  for (const n of Object.values(grounds)) sheetOf(n);
+  const uniqueOf = rows => {
+    const out = [];
+    const had = new Map();
+    for (const row of rows) {
+      if (had.has(row.key)) {
+        row.same = had.get(row.key);
+        continue;
+      }
+      had.set(row.key, row);
+      const s = sheetOf(row.at[0]);
+      row.px = cutCell(s, row.at[1], row.at[2], row.at[3], row.at[4]);
+      out.push({
+        name: row.name,
+        w: row.at[3],
+        h: row.at[4],
+        x: row.at[5],
+        y: row.at[6],
+        k: row.at[7] == null ? 1 : row.at[7],
+        px: row.px,
+        src: row,
+      });
+    }
+    return out;
+  };
+  fs.readdirSync(OUT)
+    .filter(f => /^Sheet\d/.test(f))
+    .forEach(f => fs.unlinkSync(path.join(OUT, f)));
+  const bootPics = uniqueOf(boot);
+  const nBoot = writePackedSheets(bootPics, 1);
+  // Ground textures stay whole sheets: a Texture uses the entire image.
+  const groundStart = nBoot + 1;
+  const groundNames = Object.keys(grounds);
+  groundNames.forEach((name, i) => {
+    const s = sheetOf(grounds[name]);
+    writeOneSheet(groundStart + i, { px: s.px, w: s.w, h: s.h });
+    grounds[name] = groundStart + i;
+  });
+  const newCore = nBoot + groundNames.length;
+  const restPics = uniqueOf(rest);
+  const nRest = restPics.length ? writePackedSheets(restPics, newCore + 1) : 0;
+  if (nRest) {
+    for (const p of restPics) {
+      if (p.at) p.at[0] += newCore;
+    }
+  }
+  const total = newCore + nRest;
+  const apply = (rows, picsPacked) => {
+    const byName = new Map(picsPacked.map(p => [p.name, p]));
+    for (const row of rows) {
+      const from = row.same ? byName.get(row.same.name) : byName.get(row.name);
+      if (!from || !from.at) throw new Error('squeeze missed ' + row.name);
+      row.at = [...from.at];
+    }
+  };
+  apply(boot, bootPics);
+  apply(rest, restPics);
+  atlas = atlas.replace(/sheets = \d+/, `sheets = ${total}`);
+  atlas = atlas.replace(/coreSheets = \d+/, `coreSheets = ${newCore}`);
+  atlas = atlas.replace(
+    /grounds = \{ [^}]+ \}/,
+    `grounds = { ${groundNames.map(n => `${n} = ${grounds[n]}`).join(', ')} }`
+  );
+  atlas = atlas.replace(
+    /\tpics = \{[\s\S]*?\n\t\} :: \{ \[string\]: \{ number \} \}/,
+    `\tpics = {\n${[...boot, ...rest]
+      .map(row => `\t\t["${row.name}"] = { ${row.at.map((v, i) => (i < 7 ? Math.round(v) : v)).join(', ')} },`)
+      .join('\n')}\n\t} :: { [string]: { number } }`
+  );
+  fs.writeFileSync(atlasPath, atlas);
+  console.log(
+    `squeeze: ${Object.keys(pics).length} pics, dropped unused among ${oldSheets} sheets → ${total} (core ${core} → ${newCore}), bzip2`
+  );
 }
 
 function dropAtlasPrefixes(prefixes) {
@@ -1831,6 +1962,11 @@ function readMissingFrames(FIGURE) {
 
 if (process.argv[2] === 'patch-numbers') {
   patchNumbersFromWebDefaults();
+  process.exit(0);
+}
+
+if (process.argv[2] === 'squeeze') {
+  squeezeAtlas();
   process.exit(0);
 }
 
@@ -2434,12 +2570,7 @@ if (process.argv[2] === 'foes') {
   const sheets = pack(pics);
   fs.readdirSync(OUT).filter(f => /^Sheet\d/.test(f)).forEach(f => fs.unlinkSync(path.join(OUT, f))); // prettier-ignore
   const all = [...sheets, ...Object.values(grounds)];
-  all.forEach((s, i) => {
-    const { text } = deflate(s.px, s.w, s.h);
-    const parts = text.match(new RegExp(`.{1,${PART}}`, 'g'));
-    save('Sheet' + (i + 1), `return { width = ${s.w}, height = ${s.h}, parts = ${parts.length} }`); // prettier-ignore
-    parts.forEach((t, k) => save(`Sheet${i + 1}Part${k + 1}`, `return table.concat({\n${t.match(/.{1,4000}/g).map(l => `\t"${l}",`).join('\n')}\n})`)); // prettier-ignore
-  });
+  all.forEach((s, i) => writeOneSheet(i + 1, s));
   save(
     'Atlas',
     `-- where each picture is: sheet, left, top, width, height, and where its feet stand inside it\nreturn {\n\tsheets = ${all.length},\n\tgrounds = { ${Object.keys(

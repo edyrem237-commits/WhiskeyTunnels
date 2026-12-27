@@ -3,7 +3,7 @@
 Compare the web game on `origin/main` with the Roblox port on the `roblox` branch. Scope is **Zombie Waves**, then **Dungeons**. Campaign is listed as previously excluded.
 
 **Web baseline:** `origin/main` `89ffd28` (includes `cd67459` pull-only crossbow and `b2fc09d` double Waves XP).  
-**Roblox this stage:** Playable Dungeons (12 floors, **unclipped** filmed foes 10–22, original furniture art, stairs, vault, bosses). Waves subclasses including Musketeer, musket R/G/X/V with load/rune widgets, full bayonet charge, glyphs, extra mage spells. Atlas 98 sheets / 69 at boot (unclipped wave zombies; dungeon + forts on demand). Sounds mapped, not uploaded.  
+**Roblox this stage:** Playable Dungeons (12 floors, **unclipped** filmed foes 10–22, original furniture art, stairs, vault, bosses). Waves subclasses including Musketeer, musket R/G/X/V with load/rune widgets, full bayonet charge, glyphs, extra mage spells. Atlas **71 sheets / 50 at boot** (unused leftover packs dropped; lossless bzip2; unclipped wave zombies still at boot; dungeon + forts on demand). Sounds mapped, not uploaded.  
 **Name:** Spirit Tunnels. Gamble chest stays **Mystery Chest**.  
 **Art rule:** never hand-edit `src/shared/data`; generate with `node tools/roblox-game.js`. 2× sprites and visible faces stay. Balance 1:1 from the web game. The 64-sheet EditableImage cap is not a reason to omit art — store more, load on demand.
 
@@ -66,7 +66,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | UI2 | Isometric camera | canvas | `BACK` CFrame FOV 20 | **done** |
 | UI3–UI7 | Party cards, belt, portraits, loadouts, flash | `js/14-hud.js` | Hud / HudView | **done** |
 | UI8 | Spell wheel | `js/09-spellwheel.js` | SpellRadial / SpellWheel | **done** |
-| UI9 | Skill tree L | `js/50-skilltree.js` | SkillTree | **partial** (7 class names; extra classes use generated perk trees, not unique designer layouts) |
+| UI9 | Skill tree L | `js/50-skilltree.js` | SkillTree | **done** for Waves (generated perk trees for every non-magic class, same as web `js/50-skilltree.js`). Unique designer layouts are campaign `data/skills.json` (excluded). |
 | UI10 | Main menu / party setup / map picker / settings | `js/17-menu.js` | join → waves; rest map picker Field / Islands / Dungeons; Esc keymap | **partial** (no party creator / theme settings) |
 | UI11 | Satchel, captions, keymap, glyphs, musket strip | panels | Tab satchel; five-tile musket load + pan gauge; rune tiles; Esc keymap | **partial** (satchel is a list, not the web grid; keymap not editable) |
 | UI12 | Crossbow reload widget / aim cone | `js/27-crossbow.js` `cd67459` pull-only | `Hud.crossbow` 220×200 pull; `Hud.spread` cone | **done** (luau; not Studio) |

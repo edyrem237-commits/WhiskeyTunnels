@@ -48,7 +48,7 @@ end
 local sheets: { Content } = {}
 
 -- Sheets 1..coreSheets decode at boot (HUD, party, wave zombies, ground). Later packs
--- (dungeon foes, extra outfits) decode the first time a picture on that sheet is shown.
+-- (dungeon foes, forts) decode the first time a picture on that sheet is shown.
 -- Roblox caps concurrent EditableImages at 64; each sheet is converted to Content and the
 -- EditableImage is destroyed, so stored sheets can exceed 64.
 function Panels.coreUntil(): number

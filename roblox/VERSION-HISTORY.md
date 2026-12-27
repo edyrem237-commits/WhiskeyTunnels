@@ -2,6 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (y) — Place file under 24 MB (lossless)
+
+- **Zip size:** The def1c32 place zipped to 32.8 MB (over a 25 MB attachment cap). Sheets are now **bzip2** instead of raw DEFLATE, still the same 2× pixels, colours, and faces. Unused leftover sheets (old clipped-zombie packs that no picture pointed at) were dropped and the rest packed tight. Atlas **71 sheets** / boot **50** (wave zombies still at boot; dungeon + forts on demand). Data folder 44 MB → 30 MB. Place ~29 MB; download zip ~22 MB (under 24). `node tools/roblox-game.js squeeze` redid this without re-filming.
+- **Boot:** 50 sheets at join, under the 64 EditableImage cap. Dungeon preload starts at `coreSheets+1`.
+- **Not this stage:** Carpenter as its own atlas prefix, web 2D satchel grid + rotate, key rebinds, archived wave maps, remaining fall cells, uploaded original SFX. Automated luau only — not a Studio play test.
+- **Tests:** `node tools/roblox-parity.js`. `luau --codegen test.luau` unpacks bzip2 sheets (codec `bz`), checks wave zombies stay in the boot pack and the troll stays on-demand, and still runs the 12-floor Dungeons pass.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox place file shrunk without dropping art',
+  'Zombie Waves on Roblox still shows the unclipped troll and dungeon furniture, and the Studio file is now small enough to send as an attachment.',
+  ['Zombie Waves', 'Smaller Roblox place file, same 2× sprites.'],
+]
+```
+
 ## 2026-12-27 (x) — Unclipped foes, furniture art, bayonet charge, satchel, forts
 
 - **Clip (in-game too):** The troll boss (`foe19`) and other large LOOKS were filmed into a fixed 216×192 cell with feet at y=172. At 2× that box is shorter than a troll (size 0.84), brute, undead, and even wave zombies (size 0.45). Previews and atlas cells were the same crop. `node tools/roblox-game.js foes` now films `FoeArt.frame` at 2× into a scratch that scales with LOOKS.size, keeps the trimmed sprite (original proportions and relative sizes), and **throws** if paint reaches the scratch edge. Generator `assertPicsUnclipped` fails any leftover 216×192 cell. Luau fails any `foe*_` pic still 216×192, and checks the troll is taller than a goblin and taller than 192px. Troll idle is 298×252; goblin 134×136.

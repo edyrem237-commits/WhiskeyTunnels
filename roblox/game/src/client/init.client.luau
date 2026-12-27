@@ -1411,7 +1411,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Props.boot()
 		task.spawn(function()
 			local Atlas = require(Shared.data.Atlas)
-			Panels.preload((Atlas :: any).coreSheets or 62, Atlas.sheets)
+			Panels.preload(((Atlas :: any).coreSheets or 50) + 1, Atlas.sheets)
 		end)
 		Hud.say(if type(area) == "string" then area else "Dungeons", `Floor {floor}`, 2.4)
 	end,
