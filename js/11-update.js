@@ -93,7 +93,7 @@ function updateMember(m, dt) {
     m.bobWalk = false;
   } else updateWalkBob(m, dt, Math.hypot(m.x - bx, m.y - by), strideBefore);
   // eased crouch amount for the character art (js/24-characters.js)
-  m.crouchPose += ((m.crouch || m.sliding || seatOf(m) ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
+  m.crouchPose += ((m.crouch || m.sliding || m.lifting || seatOf(m) ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
 }
 function updateMemberMove(m, dt) {
   tickStatus(m, dt);
@@ -1349,6 +1349,7 @@ function updateWeatherAndTime(dt) {
 }
 function update(dt) {
   audioFrame(dt);
+  tickLastFalls(dt);
   if (state !== 'play' || settingsOpen() || editOn) return;
   syncDeckMask();
   if (dialogue) return; // dialogue and story prompts freeze time

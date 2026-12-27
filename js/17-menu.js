@@ -1289,6 +1289,11 @@ const versionNotes = [
     'Crossbows aim like muskets: hold right-click to tighten the shot (left-click still hip-fires when loaded), and crouching steadies aim faster. After a shot, press R for a top-down crossbow and quiver: pull straight down on the string with weighted resistance until it latches (faster when crouched, with attack speed, or on the Knight level-5 spike), then pick a bolt from the quiver and push it into the rail. Interrupting before the latch snaps the string back; after it latches you only load the bolt next time. Companions still reload on their own; touch uses Span / Seat bolt and drag on Shoot.',
     ['Combat', 'Crossbows aim with right-click and reload in two hands-on steps at a crossbow and quiver.'],
   ],
+  [
+    'Lifting the fallen works in a fight',
+    'Holding F over a downed party member now gets them up even while zombies are hitting you: each blow used to undo the work, now it only slows it. The tag over them counts REVIVING up with a bigger bar, you kneel while you hold, and nobody is told to revive themselves. Party members now fall for real: knocked off their feet with the weapon flying from their hand, then breathing, coughing and trying to get up while the clock runs, propped up as you lift them, and a last breath if nobody comes. The last one standing goes to their knees and falls before the end screen shows.',
+    ['Combat', 'Reviving is reliable under attack, and downed characters are animated.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
