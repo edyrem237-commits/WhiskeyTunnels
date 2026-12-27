@@ -514,12 +514,13 @@ Hud.shopTile = function(i: number)
 end
 
 ---------- map picker (rest only) ----------
-local mapBar = box(gui, UDim2.new(0.5, 0, 0, 10), UDim2.fromOffset(340, 36), Vector2.new(0.5, 0))
+local mapBar = box(gui, UDim2.new(0.5, 0, 0, 10), UDim2.fromOffset(510, 36), Vector2.new(0.5, 0))
 mapBar.BackgroundColor3 = RAISED
 mapBar.Visible = false
 local mapPick: ((string) -> ())? = nil
-local mapField = button(mapBar, "Zombie Field", UDim2.fromOffset(8, 4), UDim2.fromOffset(160, 28), Vector2.zero)
-local mapIslands = button(mapBar, "The Islands", UDim2.fromOffset(172, 4), UDim2.fromOffset(160, 28), Vector2.zero)
+local mapField = button(mapBar, "Zombie Field", UDim2.fromOffset(8, 4), UDim2.fromOffset(150, 28), Vector2.zero)
+local mapIslands = button(mapBar, "The Islands", UDim2.fromOffset(166, 4), UDim2.fromOffset(150, 28), Vector2.zero)
+local mapDelve = button(mapBar, "Dungeons", UDim2.fromOffset(324, 4), UDim2.fromOffset(178, 28), Vector2.zero)
 mapField.MouseButton1Click:Connect(function()
 	if mapPick then
 		mapPick("field")
@@ -530,11 +531,24 @@ mapIslands.MouseButton1Click:Connect(function()
 		mapPick("islands")
 	end
 end)
+mapDelve.MouseButton1Click:Connect(function()
+	if mapPick then
+		mapPick("delve")
+	end
+end)
 function Hud.onMap(fn: ((string) -> ())?)
 	mapPick = fn
 end
 
-function Hud.wave(wave: number, phase: string, seconds: number)
+function Hud.wave(wave: number, phase: string, seconds: number, mode: string?, floor: number?, area: string?)
+	if mode == "delve" then
+		waveBox.Visible = true
+		waveText:set(if area then area else "Dungeons")
+		waveNote.Text = `Floor {floor or 1}`
+		skip.Visible = false
+		mapBar.Visible = false
+		return
+	end
 	waveBox.Visible = phase == "rest" or phase == "fight"
 	waveText:set(if wave == 0 then "Zombie Waves" else `Wave {wave}`)
 	waveNote.Text = if phase == "rest" then `Next wave in {seconds} s` elseif phase == "fight" then "Fight" else ""
@@ -1098,6 +1112,21 @@ function Hud.perfSample(dt: number, mode: string, err: number)
 		)
 	perfAccum, perfFrames, perfHitch = 0, 0, 0
 	perfKeep, perfLerp, perfHard = 0, 0, 0
+end
+
+---------- musket / glyph strip (keys match js/01-config.js) ----------
+local gunBar = box(gui, UDim2.new(0.5, 0, 1, -16 - beltLay.beltH - 8), UDim2.fromOffset(520, 28), Vector2.new(0.5, 1))
+gunBar.BackgroundColor3 = RAISED
+gunBar.Visible = false
+local gunText = text(gunBar, UDim2.fromOffset(8, 2), UDim2.new(1, -16, 1, -4), 16)
+gunText.Font = Enum.Font.SourceSansSemibold
+function Hud.gun(line: string?)
+	if not line or line == "" then
+		gunBar.Visible = false
+		return
+	end
+	gunBar.Visible = true
+	gunText.Text = line
 end
 
 return Hud

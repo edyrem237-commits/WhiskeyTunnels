@@ -3,9 +3,9 @@
 Compare the web game on `origin/main` with the Roblox port on the `roblox` branch. Scope is **Zombie Waves**, then **Dungeons**. Campaign is listed as previously excluded.
 
 **Web baseline:** `origin/main` `89ffd28` (includes `cd67459` pull-only crossbow and `b2fc09d` double Waves XP).  
-**Roblox this stage:** Islands map picker, deep water / drown / rings, pull-only crossbow, companion+zombie interp from the drawn pose, double XP. Ranger / Engineer / Bard and Snap/camera from (t)/(u) stay. Dungeons = floor layout only.  
+**Roblox this stage:** Playable Dungeons (12 floors, filmed foes 10–22, furniture, stairs, vault, bosses). Waves subclasses including Musketeer, musket R/G/X/V, runes, glyphs, extra mage spells, class palettes. Atlas 101 sheets / 62 at boot (on-demand packs). Sounds mapped, not uploaded.  
 **Name:** Spirit Tunnels. Gamble chest stays **Mystery Chest**.  
-**Art rule:** never hand-edit `src/shared/data`; generate with `node tools/roblox-game.js`. 2× sprites and visible faces stay. Balance 1:1 from the web game.
+**Art rule:** never hand-edit `src/shared/data`; generate with `node tools/roblox-game.js`. 2× sprites and visible faces stay. Balance 1:1 from the web game. The 64-sheet EditableImage cap is not a reason to omit art — store more, load on demand.
 
 Status: `done` playable and checked against the web game · `partial` present but not faithful or not compared · `missing` · `excluded` on purpose.
 
@@ -20,7 +20,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | ID | Item | Web | Roblox | Pri | Status |
 | --- | --- | --- | --- | --- | --- |
 | M1 | Zombie Waves | `data-mode="waves"` | `Game` / `Waves` / `WaveKit` | P1 | **done** (Field seed 7) |
-| M2 | Dungeons | `js/62-delve.js`, `js/48-dungeon.js` | `Delve.luau` floor gen + `toMap` | P3 | **partial** (layout + area numbers; no playable run — dungeon foes unfilmed) |
+| M2 | Dungeons | `js/62-delve.js`, `js/48-dungeon.js` | `Delve.luau` + `Game.startDelve` | P3 | **done** (luau 12-floor run; not Studio) |
 | M3 | Campaign / story | `js/21-story.js`, `js/28-campaign.js` | — | P4 | **excluded** |
 | M4 | Dev Test / attract | `js/52-devlab.js`, `js/64-attract.js` | — | — | **excluded** (web tooling) |
 | M5 | Multiplayer lobby | `js/61-mp-*.js` | native 4-player | P1 | **partial** (native ≠ web P2P) |
@@ -32,16 +32,16 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | W1 | Procedural Zombie Field 144×144 seed 7 | `js/04-world.js` | `data/Field.luau` | P1 | **done** |
 | W2 | The Islands 168×150 | `maps.json` `islands`; `js/66–68` | `data/Islands.luau` padded 168×168; rest picker | P2 | **done** (luau; not Studio) |
 | W2b | Archived wave maps (Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, Ashen Springs, Mountain Ravine) | `js/62-wave-maps.js` | — | P2 | **missing** (archived on web menu) |
-| D1 | Dungeon floors | `js/62-delve.js` | `Delve.generate` / `toMap` | P3 | **partial** (connected rooms, 12 floors, 4 areas; no furniture / foes / stairs) |
+| D1 | Dungeon floors | `js/62-delve.js` | `Delve.generate` / `toMap` / `enterFloor` | P3 | **done** (rooms, furniture, foes, stairs, vault, secret, spikes; luau) |
 
 ### Classes / clothing
 
 | ID | Item | Web | Roblox | Pri | Status |
 | --- | --- | --- | --- | --- | --- |
 | P1a | Knight, Mage, Cleric, Barbarian | `defaults.json` | playable / companions | P1 | **done** |
-| P1b | Engineer, Ranger, Bard + subclasses (bowman, nun, musketeer, carpenter, glyph_engineer, mage_musketeer) | combat.md | `Bow` / `Engineer` / `Bard` + filmed ranger/engineer/bard; cycle via portrait | P2 | **partial** (base three playable; subclasses reuse the base body; musketeer / carpenter / glyph not separate) |
+| P1b | Engineer, Ranger, Bard + subclasses (bowman, nun, musketeer, carpenter, glyph_engineer, mage_musketeer) | combat.md | `Bow` / `Engineer` / `Bard` / `Musket` / `Runes`; portrait cycle | P2 | **partial** (all subclasses cycle and play; bodies reuse the parent class film + palettes, not unique subclass drawings) |
 | P1c | Dark Priest | `CLASSES_OFF` | — | — | **excluded** on web menu |
-| C11 | Clothing 14 ladders × 5 tiers (~70 outfits) | `js/24-clothes.js` | `Clothes.luau` class palettes; sprites already wear them | P2 | **partial** (class palettes; 70 shop ladders unfilmed — sheet budget) |
+| C11 | Clothing 14 ladders × 5 tiers (~70 outfits) | `js/24-clothes.js` | `Clothes.luau` 13 palettes + 4 armor kit names | P2 | **partial** (palettes on filmed sprites; shop ladders are not 70 unique drawings — armor overlays later) |
 | C11b | Hair 150 / face / beards | `js/19-*.js` | baked into sprites | P2 | **partial** (no picker) |
 
 ### Controls (`KB_DEFAULT` `js/01-config.js`)
@@ -52,7 +52,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | F5b | Attack LMB, block RMB, interact F, wheel E, switch \` | yes | yes | **done** |
 | F5c | Skip N, bandage Z, skills L | yes | yes | **done** |
 | F5d | Build B, pieces 1–9, wood/iron T | yes | yes | **partial** |
-| F5e | Inventory Tab, ultimate Q, musket R/G, dump X, bayonet V | yes | pack I; R is crossbow reload | **partial** (R reload this stage; Tab/musket/dump still missing) |
+| F5e | Inventory Tab, ultimate Q, musket R/G, dump X, bayonet V | yes | pack I; musket R/G/X/V; mage Q glyphs; cleric Q/V Turn Undead; crossbow R when not a musket | **partial** (musket load + dump + bayonet toggle; bayonet is melee not the full charge; Tab inventory still pack I) |
 | F5h | Torch key 3 / belt slot 3 | `setTorch` | `Game.torch` + belt | **done** (this stage) |
 | F5f | Keyboard map K, settings | yes | — | **missing** |
 | F5i | F3 perf overlay | web GPU name | frames vs SNAP keep/lerp/hard | **done** (Roblox-only) |
@@ -68,7 +68,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | UI8 | Spell wheel | `js/09-spellwheel.js` | SpellRadial / SpellWheel | **done** |
 | UI9 | Skill tree L | `js/50-skilltree.js` | SkillTree | **partial** (7 class names; extra classes use generated perk trees, not unique designer layouts) |
 | UI10 | Main menu / party setup / map picker / settings | `js/17-menu.js` | join → waves; rest map picker Field / Islands | **partial** (no settings / party setup) |
-| UI11 | Satchel, captions, keymap, glyphs, musket strip | panels | — | **missing** |
+| UI11 | Satchel, captions, keymap, glyphs, musket strip | panels | Hud.gun key strip; glyph Q prompt | **partial** (keys named; not the web reload/rune widgets) |
 | UI12 | Crossbow reload widget / aim cone | `js/27-crossbow.js` `cd67459` pull-only | `Hud.crossbow` 220×200 pull; `Hud.spread` cone | **done** (luau; not Studio) |
 
 ### Combat
@@ -79,11 +79,11 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | C2 | Block four sides, parry, counter | combat.md | `Game.block` | **done** |
 | C3 | Sprint, jump, crouch, slide, slide jump | `js/11-update.js` | Controls + Stance + walkSteer | **done** (this stage: accel, coyote, jumpBuf) |
 | C4–C6 | Infection, bandage, downed, F-revive, paid revive, skip carry | combat / WaveKit | Game | **done** |
-| C7 | Mage/Cleric spells from wheel | `js/20-spells.js` | Magic | **done** (ported set) |
+| C7 | Mage/Cleric spells from wheel | `js/20-spells.js` | Magic | **done** (ported set + stream/freeze/lightning/firewall/water/air/earth) |
 | C8 | Companion AI, `~`, orders | Companion | Companion, Orders | **done** |
 | C10 | Crossbow RMB aim, hip vs tight spread, reload | `js/27-crossbow.js` | `Crossbow.luau` + `Game.xb*` + R pull-only | **done** (player pull matches `cd67459`; AI timer remains) |
 | C12 | Stray rot | `tickStrays` | `Game.stepStrays` | **done** |
-| C13 | Musket / bow / runes / glyphs / bard songs | `js/27-*.js`, `js/51-glyphcast.js`, `js/63-bard.js` | `Bow.luau` + `Bard.luau` | **partial** (bow + bard; musket / runes / glyphs still missing) |
+| C13 | Musket / bow / runes / glyphs / bard songs | `js/27-*.js`, `js/51-glyphcast.js`, `js/63-bard.js` | `Bow` / `Bard` / `Musket` / `Runes` / `Glyphs` | **partial** (all wired in luau; musket HUD is a key strip; bayonet not full charge; not Studio) |
 | C14 | Intensity, recoil, death choreography (`js/59-falls.js`) | main | down/getup | **partial** |
 
 ### Movement (this stage)
@@ -108,13 +108,13 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | A5 | Hurt | overlay, not body swap | tint on current pose | **done** (this stage) |
 | A6 | Zombie walk | `WALK=8` | even cells 0,2,4,6 plus additive `_w1/_w3/_w5/_w7` | **done** (luau atlas; not Studio) |
 | A7 | Zombie wind/strike/hurt/fall | foeart | cells 4–9 | **partial** (fall 3 of more) |
-| A8 | Ship-drop FALLS / non-zombie LOOKS | `js/59-foeart.js` | — | **missing** |
+| A8 | Ship-drop FALLS / non-zombie LOOKS | `js/59-foeart.js` | dungeon looks 10–22 filmed 2×; ship-drop FALLS still wave-only | **partial** |
 
 ### Sounds
 
 | ID | Item | Web | Roblox | Status |
 | --- | --- | --- | --- | --- |
-| W8 | `data/sounds.json` | 131 ids / 370 files | `Sounds.luau` stand-ins + splash / steps / coin / crossbow | **partial** (still stand-ins; no uploads) |
+| W8 | `data/sounds.json` | 131 ids / 370 files | `Sounds.luau` full mapping; stand-ins until Studio upload | **partial** (mapping ready: `SOUNDS-UPLOAD.md`; nothing uploaded this run) |
 
 ### World
 
@@ -134,7 +134,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | ID | Item | Status |
 | --- | --- | --- |
 | MAG1 | Wheel 8 slots, Mage/Cleric ported spells | **done** |
-| MAG2 | Stream / freeze / lightning / glyphs / Turn Undead | **partial** / **missing** |
+| MAG2 | Stream / freeze / lightning / glyphs / Turn Undead | **done** (luau; freeze 3 shards, lightning wet surge, Q glyphs, Turn Undead stun+12) |
 | PAR1 | Companion AI, orders, `~` | **done** |
 | PAR2 | Companion stride easing (main `478632a`) | **partial** |
 | MP1 | Host-authoritative sim | **done** (native) |
@@ -162,9 +162,9 @@ F0 server does not copy client XZ · F1–F3 walls · F4 host skip · F6 3-pt tr
 | Built walls invisible / unchewed | Fixed earlier. |
 | Fog, night, weather | FoW **done** this stage (tile vis/seen/cone/torch). Night cycle + rain still **partial** (not Studio compared). |
 | Other maps and classes | Extra classes **partial**. Islands **done** (luau). Archived maps still **missing**. |
-| Dungeons | Floor gen + `toMap` **partial**. Playable run still **missing**. |
+| Dungeons | Playable 12-floor run **done** in luau (foes filmed, furniture, stairs, vault, bosses). Not a Studio play test. |
 | Crossbow gesture | Pull-only widget matching `cd67459`. |
-| Clothing tiers | Class palettes this stage; 70 outfits still **missing**. |
+| Clothing tiers | 13 palettes + 4 armor kit names; 70 unique shop films still **missing** (not a sheet-cap issue — they are not separate drawings). |
 | Companion 5-cut art | Cleric + barbarian cells 1 and 4 filmed 2× this stage. |
 | Zombie 8 walk frames | Odd phases `_w1/_w3/_w5/_w7` filmed 2× this stage. |
 | Fog stutter | Strip-merge + 12Hz; skip CFrame when the slab did not move. |
@@ -177,4 +177,4 @@ Slide trail puffs are untextured ivory parts `#d8d0b8` (web puff colour), not ne
 
 ## This stage vs later
 
-This stage: Islands, deep water / drown / rings, pull-only crossbow, interp from drawn pose, double XP, Dungeons floor layout. Snap/camera from (u) stay. Next: original SFX uploads, 70 clothing outfits, archived maps, dungeon foes (need film), musket. Campaign stays excluded.
+This stage: playable Dungeons, musket/runes/glyphs/extra spells, on-demand atlas. Snap/camera from (u) stay. Next: Studio SFX upload (`SOUNDS-UPLOAD.md`), armor overlays, archived maps, bayonet charge. Campaign stays excluded.

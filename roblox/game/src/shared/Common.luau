@@ -185,6 +185,8 @@ export type Member = {
 	markLeft: number?,
 	quickNockT: number?,
 	subclass: string?,
+	loads: any?,
+	runes: any?,
 }
 export type Kind = typeof(Numbers.zombie)
 export type Zombie = {

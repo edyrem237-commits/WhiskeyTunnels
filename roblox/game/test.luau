@@ -18,6 +18,9 @@ local Play = require("./src/shared/Play")
 local Stance = require("./src/shared/Stance")
 local Controls = require("./src/shared/Controls")
 local Crossbow = require("./src/shared/Crossbow")
+local Musket = require("./src/shared/Musket")
+local Runes = require("./src/shared/Runes")
+local Gear = require("./src/shared/Gear")
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
 
@@ -762,9 +765,14 @@ do
 		assert(p, name)
 		assert((p[8] or 1) == 2, `{name} is captured at 2x`)
 	end
-	-- Roblox CreateEditableImage max is 1024. Keep sheet count and raw pixels inside a client budget.
+	-- Roblox CreateEditableImage max is 1024. Core pack stays ≤64; extra packs load on demand.
 	assert(Atlas.sheets >= 17, "still has at least the old sheets plus 2x figures")
-	assert(Atlas.sheets <= 64, `sheet count {Atlas.sheets} must stay within EditableImage count`)
+	assert((Atlas :: any).coreSheets == nil or (Atlas :: any).coreSheets <= 64, "core pack fits the EditableImage cap")
+	assert(Atlas.pics["foe10_00_0"], "goblin filmed as look 10")
+	assert(Atlas.pics["foe14_00_0"], "orc filmed as look 14")
+	assert(Atlas.pics["foe16_00_0"], "skeleton filmed as look 16")
+	assert(Atlas.pics["foe19_00_0"], "troll filmed as look 19")
+	assert((Atlas.pics["foe10_00_0"][8] or 1) == 2, "dungeon foes at 2x")
 
 	local function loadSheet(n: number): (Pixels.Sheet, buffer)
 		local sheet: Pixels.Sheet = (require :: any)("./src/shared/data/Sheet" .. n)
@@ -776,11 +784,16 @@ do
 		return sheet, px
 	end
 	local raw = 0
-	for n = 1, Atlas.sheets do
+	local core = (Atlas :: any).coreSheets or Atlas.sheets
+	for n = 1, core do
 		local sheet = loadSheet(n)
 		raw += sheet.width * sheet.height * 4
 	end
-	assert(raw <= 256 * 1024 * 1024, `uncompressed art {raw} bytes exceeds 256 MB`)
+	if Atlas.sheets > core then
+		loadSheet(core + 1)
+		loadSheet(Atlas.sheets)
+	end
+	assert(raw <= 256 * 1024 * 1024, `uncompressed core art {raw} bytes exceeds 256 MB`)
 	local p = Atlas.pics["idle_2"]
 	local sheet, px = loadSheet(p[1])
 	local seen: { [number]: boolean } = {}
@@ -992,6 +1005,7 @@ do
 	local slots = SpellWheel.parse(csv)
 	assert(SpellWheel.slotCount() == 8, "eight wheel slots")
 	assert(slots[1] == "fire_bolt", "first slot is fire bolt")
+	assert(table.find(slots, "stream") and table.find(slots, "freeze"), "mage extra spells on the wheel")
 	local back = SpellWheel.encode(slots)
 	assert(back == csv, "wheel csv round trip")
 	assert(SpellWheel.hover(400, 180, 400, 300, 8) == 0, "top of wheel is slot 0")
@@ -1007,7 +1021,9 @@ do
 		assert(rx >= tw and ry >= th, "wheel radius clears a tile")
 	end
 	local cycled, at = SpellWheel.cycle(slots, 1)
-	assert(cycled == "fire_bolt" and at == 1, "Q wraps the one filled slot")
+	assert(cycled and cycled ~= "fire_bolt" and at ~= 1, "Q steps to the next filled extra spell")
+	local wrap, wrapAt = SpellWheel.cycle(slots, 8)
+	assert(wrap == "fire_bolt" and wrapAt == 1, "Q from last slot wraps to fire bolt")
 end
 
 do
@@ -2143,15 +2159,16 @@ do
 	local who = rangerId :: number
 	local seen: { [string]: boolean } = {}
 	local last: string? = nil
-	for _ = 1, 8 do
+	for _ = 1, 16 do
 		last = run:cycleClass(who)
 		if last then
 			seen[last] = true
 		end
 	end
 	assert(seen.ranger and seen.engineer and seen.bard, "companion card cycles through extra classes")
+	assert(seen.musketeer and seen.mage_musketeer and seen.glyph_engineer, "subclasses including Musketeer")
 	-- park on ranger and shoot
-	for _ = 1, 8 do
+	for _ = 1, 16 do
 		if last == "ranger" then
 			break
 		end
@@ -2186,7 +2203,7 @@ do
 			break
 		end
 	end
-	for _ = 1, 8 do
+	for _ = 1, 16 do
 		if eng:cycleClass(eid :: number) == "engineer" then
 			break
 		end
@@ -2215,7 +2232,7 @@ do
 			break
 		end
 	end
-	for _ = 1, 8 do
+	for _ = 1, 16 do
 		if songs:cycleClass(bid :: number) == "bard" then
 			break
 		end
@@ -2236,8 +2253,8 @@ do
 
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
 	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
-	assert(Atlas.sheets == 62, "eight compact class sheets, 62 total")
-	assert(Atlas.sheets <= 64, "within EditableImage cap")
+	assert(Atlas.sheets >= 62, "class sheets plus dungeon foe packs")
+	assert((Atlas :: any).coreSheets == 62, "boot pack stays 62; dungeon sheets load on demand")
 	assert(Atlas.pics.slot_bard_0, "bard loadout slot filmed")
 end
 
@@ -2373,12 +2390,197 @@ do
 	local wetFloor = Delve.generate(7, 4)
 	local wetMap = Delve.toMap(wetFloor)
 	assert(wetMap.deepFrom == 3, "Flooded Halls hallways are deep water")
+	assert(floor.rooms[1].kind == "camp" and floor.rooms[#floor.rooms].kind == "hatch")
+	local rng = Delve.rng(7)
+	local mix = Delve.pickEnemy(1, rng)
+	assert(mix == "goblin" or mix == "grunt" or mix == "archer" or mix == "brute", "mines mix " .. mix)
+	local decor = Delve.furnish(floor, Delve.rng(99))
+	assert(#decor > 0, "furniture on floor 1")
+	local spawns = Delve.populate(floor, 1, Delve.rng(11))
+	assert(#spawns > 0, "foes on floor 1")
+	local bossFloor = Delve.generate(7, 3)
+	local bosses = Delve.populate(bossFloor, 1, Delve.rng(3))
+	local hasBoss = false
+	for _, s in bosses do
+		if s.boss then
+			hasBoss = true
+			assert(s.name == "troll")
+		end
+	end
+	assert(hasBoss, "area boss on last mines floor")
 	Field.load(field)
 	Vision.reset()
 	assert(Field.size == 144)
 end
 
+do
+	local g = Game.new()
+	g:join(1)
+	g.phase = "rest"
+	assert(g:startDelve(7))
+	assert(g.mode == "delve" and g.delveFloor == 1)
+	assert(Field.id == "delve")
+	assert(#g.zombies > 0, "dungeon foes spawned")
+	assert(#g.furniture > 0, "furniture placed")
+	assert(g.stairs)
+	local looks = 0
+	for _, z in g.zombies do
+		if z.look >= 10 then
+			looks += 1
+		end
+	end
+	assert(looks > 0, "dungeon foes use filmed looks 10+")
+	assert(g.delveOpen == true, "non-boss floor stairs start open")
+	local m = g.members[1]
+	m.x, m.y = g.stairs.x, g.stairs.y
+	assert(g:takeStairs(m), "F on hatch goes down")
+	assert(g.delveFloor == 2)
+	m.x, m.y = g.stairs.x, g.stairs.y
+	assert(g:takeStairs(m))
+	assert(g.delveFloor == 3 and g.delveOpen == false, "boss floor sealed")
+	local boss: any = nil
+	for _, z in g.zombies do
+		if (z :: any).boss then
+			boss = z
+		end
+	end
+	assert(boss and boss.name == "troll" and boss.look == 19, "troll boss filmed look")
+	assert(boss.maxHp >= 500, "troll boss health from dungeon numbers")
+	g:restart()
+	assert(g.mode == "waves" and Field.id == "field")
+end
+
+do
+	local g = Game.new()
+	local m = g:join(1)
+	local Companion = require("./src/shared/Companion")
+	m.mind = Companion.mind("ranger")
+	m.subclass = "ranger"
+	m.kit = Companion.kit("ranger")
+	assert(g:cycleClass(m.id) == "bowman")
+	assert(g:cycleClass(m.id) == "musketeer")
+	assert(m.weapon == "musket")
+	assert(Musket.held(m) and Musket.loaded(m))
+	g:attack(m, 0, 0)
+	assert(not Musket.loaded(m), "shot empties the musket")
+	assert(g:cycleClass(m.id) == "mage_musketeer")
+	assert(Runes.mage(m))
+	assert(Musket.loaded(m))
+	assert(g:musketKey(m, "dump") == "volley", "X on a loaded mage musket inscribes volley")
+	assert(g:musketKey(m, "V") == "bayonet")
+	local st = Runes.new()
+	assert(Runes.inscribe(st, "explode"))
+	assert(not Runes.inscribe(st, "volley"), "second rune waits until the first is done")
+	Runes.step(st, Runes.time() + 0.01)
+	assert(Runes.inscribe(st, "volley"))
+	Runes.step(st, Runes.time() + 0.01)
+	local spent = Runes.spend(st)
+	assert(spent.explode == 1 and spent.volley == 1 and Runes.volleyCount(spent) == 5)
+end
+
+do
+	local Glyphs = require("./src/shared/Glyphs")
+	local Clothes = require("./src/shared/Clothes")
+	local Magic = require("./src/shared/Magic")
+	assert(Glyphs.has({ mind = { class = "mage" } }) and not Glyphs.has({ mind = { class = "knight" } }))
+	assert(Glyphs.next("light") == "dark")
+	assert(Clothes.of("musketeer") and Clothes.of("nun") and #Clothes.armor() == 4)
+	local g = Game.new(true)
+	g:join(1)
+	local mage = g.members[2]
+	assert(mage and mage.mind and mage.mind.class == "mage")
+	assert(Magic.knows(mage, "freeze") and Magic.knows(mage, "lightning") and Magic.knows(mage, "stream"))
+	mage.mana = mage.maxMana
+	g:cast(mage, "freeze", 0, nil, mage.x + 3, mage.y, false)
+	local ice = 0
+	for _, s in g.shots do
+		if s.spell == "freeze" then
+			ice += 1
+		end
+	end
+	assert(ice == 3, "Freeze sends three shards")
+	assert(g:glyph(mage, "light", mage.x, mage.y) == true, "Light glyph lands")
+	assert(Magic.knows(mage, "air") and Magic.knows(mage, "earth") and Magic.knows(mage, "water"))
+	mage.mana = mage.maxMana
+	g:cast(mage, "air", 0, nil, mage.x + 2, mage.y, false)
+end
+
+do
+	local g = Game.new()
+	g:join(1)
+	g.phase = "rest"
+	assert(g:startDelve(7))
+	assert(#g.chests > 0, "vault chest on the floor")
+	assert(#g.spikes > 0, "spike traps")
+	local m = g.members[1]
+	local vault = g.chests[1]
+	m.x, m.y = vault.x, vault.y
+	assert(g:interact(m), "F on a locked chest says so")
+	assert(vault.locked and not vault.opened)
+	g.delveKey = true
+	assert(g:interact(m) and vault.opened, "key opens the vault")
+end
+
 if not ({ ... })[1] then
+	do
+		local g = Game.new()
+		g:join(1)
+		g.phase = "rest"
+		assert(g:startDelve(7))
+		for n = 1, 12 do
+			local m = g.members[1]
+			local t = 0
+			local function living(): any
+				local z: any = nil
+				for _, o in g.zombies do
+					if o.hp > 0 then
+						if (o :: any).boss then
+							return o
+						end
+						z = z or o
+					end
+				end
+				return z
+			end
+			-- Clear the floor (XP to the next floor's level) then step off the hatch so boss stairs can open.
+			while t < 180 do
+				t += DT
+				g.phase = "fight"
+				m.maxHp, m.maxStamina = 4000, 4000
+				m.hp, m.stamina, m.mana = m.maxHp, m.maxStamina, m.maxMana
+				m.down, m.dead, m.stun, m.hurt = 0, false, 0, 0
+				m.stats.damage = 8
+				local z = living()
+				if z then
+					local face = math.atan2(z.y - m.y, z.x - m.x)
+					m.x = z.x - math.cos(face) * (0.55 + z.kind.size)
+					m.y = z.y - math.sin(face) * (0.55 + z.kind.size)
+					m.face = face
+					if m.swing.n == 0 then
+						g:attack(m, face, z.slot)
+					else
+						g:strike(m, face, z.slot)
+					end
+				elseif g.stairs then
+					m.x, m.y = g.stairs.x + 2.4, g.stairs.y
+				end
+				g:step(DT)
+				if not living() and g.delveOpen then
+					break
+				end
+			end
+			assert(g.delveOpen, `stairs closed on floor {n} after {t}s`)
+			m.hp = m.maxHp
+			m.x, m.y = g.stairs.x, g.stairs.y
+			assert(g:takeStairs(m), if n < 12 then `down from {n}` else "won the run")
+			if n == 12 then
+				assert(g.mode == "waves", "cleared dungeons return to waves")
+			else
+				assert(g.delveFloor == n + 1)
+			end
+		end
+		print("dungeons: 12 floors start to finish")
+	end
 	for try = 1, 3 do
 		local players = if try == 2 then 2 else 1
 		local line = {}

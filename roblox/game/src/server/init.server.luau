@@ -12,6 +12,7 @@ local Fort = require(Shared.Fort)
 local Game = require(Shared.Game)
 local Packet = require(Shared.Packet)
 local Waves = require(Shared.Waves)
+local Delve = require(Shared.Delve)
 local Snap = require(Shared.Snap)
 local Look = require(Shared.Look)
 local BuildKinds = require(Shared.BuildKinds)
@@ -189,6 +190,25 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 				workspace:SetAttribute("MapId", run.mapId)
 			end
 		end
+	elseif what == "delve" then
+		if run:hostIdOf() == m.id then
+			if run:startDelve() then
+				World()
+				workspace:SetAttribute("MapId", run.mapId)
+			end
+		end
+	elseif what == "musket" then
+		if type(a) == "string" then
+			run:musketKey(m, a)
+		end
+	elseif what == "glyph" then
+		if type(b) == "number" and type(c) == "number" then
+			run:glyph(m, if type(a) == "string" then a else nil, b, c, d == true)
+		end
+	elseif what == "glyphCycle" then
+		run:cycleGlyph(m)
+	elseif what == "turn" then
+		run:ability(m, face)
 	elseif what == "ability" then
 		run:ability(m, face)
 	elseif what == "class" then
@@ -292,6 +312,7 @@ local function moveCompanions()
 		facts:SetAttribute("Spells", spellCsv(m))
 		facts:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
 		facts:SetAttribute("Class", m.mind.class)
+		facts:SetAttribute("Subclass", m.subclass or m.mind.class)
 		facts:SetAttribute("Name", m.kit.name)
 		facts:SetAttribute("Weapon", m.weapon or "")
 		facts:SetAttribute("Instrument", m.instrument or 1)
@@ -353,6 +374,7 @@ local function publish()
 		player:SetAttribute("Spells", spellCsv(m))
 		player:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
 		player:SetAttribute("PilotClass", if m.mind then m.mind.class else "knight")
+		player:SetAttribute("PilotSubclass", m.subclass or (if m.mind then m.mind.class else "knight"))
 		player:SetAttribute("SkillPoints", m.treePts or knight.treePts or 0)
 		player:SetAttribute("Reload", m.reload or 0)
 		player:SetAttribute("PilotWeapon", m.weapon or knight.weapon or "")
@@ -369,6 +391,9 @@ local function publish()
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)
 	workspace:SetAttribute("Timer", math.max(0, math.ceil(run.timer)))
+	workspace:SetAttribute("Mode", run.mode)
+	workspace:SetAttribute("Floor", run.delveFloor)
+	workspace:SetAttribute("Area", if run.mode == "delve" then Delve.areaAt(run.delveFloor).name else "")
 	workspace:SetAttribute("Points", math.floor(run.kit.coins))
 	workspace:SetAttribute("ReviveCost", run.kit.reviveCost)
 	workspace:SetAttribute("Wood", run.kit.wood)
