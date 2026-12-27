@@ -177,6 +177,26 @@ do
 	end
 	assert(found, "can ~ onto the Mage")
 	assert(Play.help(st) == "wheel", "E on Mage opens the spell wheel")
+	Play.pickSpell(st, "fire_bolt", 1)
+	assert(st.spellHand and st.spellReady == "fire_bolt")
+	assert(Play.pressAttack(st) == "cast", "left click while the spell is ready aims")
+	assert(st.spellHand, "spell hand stays while holding")
+	assert(Play.releaseAttack(st) == "cast", "let go casts")
+	assert(st.spellHand, "spell hand stays after a cast so the next click still casts")
+	assert(Play.pressAttack(st) == "cast", "a second click still casts")
+	assert(Play.releaseAttack(st) == "cast")
+	local qId, qIndex = Play.cycleSpell(st, { "fire_bolt", nil, nil, nil, nil, nil, nil, nil })
+	assert(qId == "fire_bolt" and qIndex == 1, "Q cycles the filled wheel slots")
+	assert(st.spellHand)
+	for _ = 1, 4 do
+		Play.switch(st)
+		if Play.pilotClass(st) == "knight" then
+			break
+		end
+	end
+	assert(Play.pilotClass(st) == "knight" and not st.spellHand, "Knight does not keep a leftover spell hand")
+	st.blocking = true
+	assert(Play.pressAttack(st) == "blocked", "no attacking while blocking")
 end
 
 do
@@ -291,6 +311,131 @@ do
 	local back = SpellWheel.encode(slots)
 	assert(back == csv, "wheel csv round trip")
 	assert(SpellWheel.hover(400, 180, 400, 300, 8) == 0, "top of wheel is slot 0")
+	local cycled, at = SpellWheel.cycle(slots, 1)
+	assert(cycled == "fire_bolt" and at == 1, "Q wraps the one filled slot")
+end
+
+do
+	-- Radial pick, hold-to-aim, release-to-cast, and a second cast. Mage and Cleric. No zombie under the cursor required.
+	local function byClass(g: Game.Game, className: string): Game.Member
+		for _, one in g.members do
+			if one.mind and one.mind.class == className then
+				return one
+			end
+		end
+		error("missing " .. className)
+	end
+	local function switchTo(g: Game.Game, userId: number, className: string): Game.Member
+		for _ = 1, 8 do
+			local p = g:pilotOf(userId)
+			if p and p.mind and p.mind.class == className then
+				return p
+			end
+			g:switch(userId)
+		end
+		error("cannot ~ onto " .. className)
+	end
+	local function putZombie(g: Game.Game, x: number, y: number, hp: number): Game.Zombie
+		g.slots += 1
+		local z: Game.Zombie = {
+			slot = g.slots, name = "zombie", kind = Numbers.zombie, look = 0,
+			x = x, y = y, face = 0, hp = hp, maxHp = hp, level = 1, bite = 1,
+			state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+			pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+			stillX = x, stillY = y, still = 0, lonely = 0,
+		}
+		table.insert(g.zombies, z)
+		return z
+	end
+	local function shotsFrom(g: Game.Game, who: Game.Member): number
+		local n = 0
+		for _, s in g.shots do
+			if s.by == who then
+				n += 1
+			end
+		end
+		return n
+	end
+
+	local g = Game.new(true)
+	local knight = g:join(1)
+	local mage = byClass(g, "mage")
+	local cleric = byClass(g, "cleric")
+	local mid = Field.size / 2 + 0.5
+	knight.x, knight.y = mid, mid
+	mage.x, mage.y = mid, mid
+	cleric.x, cleric.y = mid + 0.8, mid
+	switchTo(g, knight.id, "mage")
+	assert(g:piloted(mage), "switched onto the Mage")
+	g:pickSpell(mage, "fire_bolt", 1)
+	assert(mage.spell == "fire_bolt")
+
+	local z = putZombie(g, mage.x + 2.5, mage.y, 80)
+	local before = shotsFrom(g, mage)
+	g:cast(mage, "fire_bolt", 0, nil, z.x, z.y, true)
+	assert(shotsFrom(g, mage) == before, "holding left click aims; it does not fire yet")
+	g:cast(mage, "fire_bolt", 0, nil, z.x, z.y, false)
+	assert(shotsFrom(g, mage) == before + 1, "letting go fires a bolt toward the cursor, with no zombie slot")
+	assert(mage.mana < mage.maxMana, "fire bolt spends mana")
+	local hp = z.hp
+	local hit = false
+	for _ = 1, 45 do
+		g:step(DT)
+		if z.hp < hp or z.hp <= 0 then
+			hit = true
+			break
+		end
+	end
+	assert(hit, "the bolt hurts the zombie")
+	assert(z.burn > 0, "fire bolt sets a burn")
+
+	-- cooldown 1.5 s, then a second cast still works (spell hand is not cleared)
+	for _ = 1, math.ceil(1.6 / DT) do
+		g:step(DT)
+	end
+	local mana2 = mage.mana
+	local shots2 = shotsFrom(g, mage)
+	g:cast(mage, "fire_bolt", 0, nil, mage.x + 4, mage.y, true)
+	g:cast(mage, "fire_bolt", 0, nil, mage.x + 4, mage.y, false)
+	assert(shotsFrom(g, mage) == shots2 + 1, "a second fire bolt after cooldown")
+	assert(mage.mana < mana2)
+
+	switchTo(g, knight.id, "cleric")
+	assert(g:piloted(cleric), "switched onto the Cleric")
+	g:pickSpell(cleric, "simple_heal", 1)
+	assert(cleric.spell == "simple_heal")
+	knight.hp = math.max(10, knight.maxHp - 30)
+	cleric.mana = cleric.maxMana * 0.5
+	local hurt = knight.hp
+	local mana0 = cleric.mana
+	g:cast(cleric, "simple_heal", 0, knight.id, knight.x, knight.y, true)
+	assert(cleric.healOn == knight, "holding simple heal locks the ally")
+	local healSecs = 1.2
+	for _ = 1, math.ceil(healSecs / DT) do
+		g:step(DT)
+	end
+	assert(knight.hp > hurt, "simple heal restores health while held")
+	local regen = Numbers.companions.magic.regen * healSecs
+	assert(cleric.mana < mana0 + regen - 1, "simple heal spends mana")
+	g:cast(cleric, "simple_heal", 0, knight.id, knight.x, knight.y, false)
+	assert(cleric.healOn == nil, "letting go stops the heal")
+	local midHp = knight.hp
+	for _ = 1, math.ceil(0.4 / DT) do
+		g:step(DT)
+	end
+	assert(knight.hp == midHp, "heal does not keep going after release")
+	-- repeated channel
+	g:cast(cleric, "simple_heal", 0, knight.id, knight.x, knight.y, true)
+	for _ = 1, math.ceil(0.6 / DT) do
+		g:step(DT)
+	end
+	assert(knight.hp > midHp, "a second simple heal still works")
+	g:cast(cleric, "simple_heal", 0, knight.id, knight.x, knight.y, false)
+
+	local qId, qAt = SpellWheel.cycle(SpellWheel.parse(Game.spellWheelCsv(cleric)), 1)
+	assert(qId == "simple_heal" and qAt == 1)
+	g:pickSpell(cleric, qId :: string, qAt)
+	assert(cleric.spell == "simple_heal")
 end
 
 do

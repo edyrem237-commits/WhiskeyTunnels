@@ -5,6 +5,7 @@ local Field = require("./Field")
 local Move = require("./Move")
 local Pose = require("./Pose")
 local Numbers = require("./data/Numbers")
+local SpellWheel = require("./SpellWheel")
 
 local Play = {}
 
@@ -35,6 +36,8 @@ export type State = {
 	buildOn: boolean,
 	pendingGo: boolean,
 	spellHand: boolean,
+	spellReady: string?,
+	spellPick: number,
 	helpVisible: boolean,
 	nearInteract: boolean,
 	stride: number,
@@ -93,6 +96,10 @@ function Play.snapTo(st: State, id: number)
 	st.stride = 0
 	st.snaps += 1
 	st.physicsReset += 1
+	if b.class ~= "mage" and b.class ~= "cleric" then
+		st.spellHand = false
+		st.spellReady = nil
+	end
 end
 
 function Play.switchable(st: State): { Body }
@@ -136,6 +143,29 @@ function Play.help(st: State): string
 		return "wheel"
 	end
 	return "none"
+end
+
+function Play.pickSpell(st: State, id: string, index: number)
+	st.spellReady = id
+	st.spellPick = index
+	st.spellHand = true
+end
+
+-- Q: next filled wheel slot, spell hand stays on (web Q is glyphs; Roblox cycles the wheel).
+function Play.cycleSpell(st: State, slots: { string? }): (string?, number)
+	local id, index = SpellWheel.cycle(slots, st.spellPick)
+	if id then
+		Play.pickSpell(st, id, index)
+	end
+	return id, index
+end
+
+function Play.releaseAttack(st: State): string
+	if st.spellHand then
+		return "cast"
+	end
+	st.swingN = 0
+	return "strike"
 end
 
 function Play.pressAttack(st: State): string
@@ -248,6 +278,8 @@ function Play.new(selfId: number, companions: { { id: number, class: string, nam
 		buildOn = false,
 		pendingGo = false,
 		spellHand = false,
+		spellReady = nil,
+		spellPick = 1,
 		helpVisible = false,
 		nearInteract = false,
 		stride = 0,

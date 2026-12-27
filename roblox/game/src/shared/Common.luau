@@ -57,7 +57,7 @@ export type Mind = {
 	lifting: Member?,
 	prayer: number, -- how far into a Healing Prayer
 	cooldowns: { [string]: number },
-	stream: { at: Zombie, left: number, tick: number }?,
+	stream: { at: { x: number, y: number, hp: number? }, left: number, tick: number }?,
 	dash: { x: number, y: number, left: number, hit: { [Zombie]: boolean } }?,
 	rage: number,
 	rageLeft: number,
@@ -148,6 +148,8 @@ export type Member = {
 	slideSp: number?,
 	slideGrace: number?,
 	healOn: Member?,
+	fatigueAt: { x: number, y: number }?,
+	prayerHold: boolean?,
 }
 export type Kind = typeof(Numbers.zombie)
 export type Zombie = {

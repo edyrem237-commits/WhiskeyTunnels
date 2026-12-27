@@ -1239,6 +1239,11 @@ const versionNotes = [
     'Every map takes less drawing work per frame, which helps most on laptops with built-in graphics. The floor in full light is copied in strips from ready-made pictures, and raised ground, bridges, weapons, legs, hands and faces are stamped from pictures instead of being outlined anew every frame. Zombies also decide faster whether a wall stands between them and you. It looks the same.',
     ['Performance', 'The game runs smoother on laptops with built-in graphics.'],
   ],
+  [
+    'Roblox Mage and Cleric spells',
+    'In Zombie Waves on Roblox, picking a spell from the E wheel now readies it: hold left click to aim, let go to cast, and you can cast again. Mage fire bolts fly toward where you point, Cleric simple heal works while held, and Q cycles the wheel.',
+    ['Zombie Waves', 'Mage and Cleric spells on the E wheel now cast.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
