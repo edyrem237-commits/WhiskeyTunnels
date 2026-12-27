@@ -1254,6 +1254,11 @@ const versionNotes = [
     "The Zombie Waves setup shows a picture of the map you will play. Click it to choose between the procedural field and The Islands, each with a large picture. The procedural field has a seed: ask for a new random map until you like one, or type a seed to get the same map again. The end screen says which seed you played. In every setup a × on a companion's tile takes them out of the party. In multiplayer, guests now get the same procedural map as the host.",
     ['Zombie Waves', 'See and choose your map before you start.'],
   ],
+  [
+    'Enemy health bars',
+    'Once an enemy has taken damage, a short red health bar appears at its feet showing what is left; untouched foes show nothing, and the bar vanishes when they die. Zombies and every other enemy use the same bar, and fog of war still hides enemies you cannot see.',
+    ['Combat', 'Hurt enemies show how much health they have left.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
