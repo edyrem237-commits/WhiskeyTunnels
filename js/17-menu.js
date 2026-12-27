@@ -1259,6 +1259,11 @@ const versionNotes = [
     'Once an enemy has taken damage, a short red health bar appears at its feet showing what is left; untouched foes show nothing, and the bar vanishes when they die. Zombies and every other enemy use the same bar, and fog of war still hides enemies you cannot see.',
     ['Combat', 'Hurt enemies show how much health they have left.'],
   ],
+  [
+    'Wave skip carries zombies forward',
+    "In Zombie Waves, N during a round jumps straight into the next wave without a break between them. Zombies still alive and any not yet spawned are carried forward into that wave with the same health and mix they would have had; they still pay kill points and experience as the wave they came from, but they do not count toward the new wave's size or progress. End-of-wave wood, iron and best-wave credit still use only the wave you skipped. N during the break still starts the next round early, and holding N through a break does not affect the wave that just began. Touch uses the same behavior.",
+    ['Zombie Waves', 'Skipping a wave pushes its leftovers into the next one.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

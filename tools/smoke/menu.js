@@ -919,26 +919,15 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     run(16, () => pace(z[0]));
     out.lonelyDies = z[0].hp <= 0;
     out.noXp = party.map(m => m.xp).join() === xp;
-    // N, with half and then almost all of the round dead
+    // N during a fight carries leftovers forward (see smoke/wave-carry.js); crumbling skip is gone
     const press = () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN' }));
       window.dispatchEvent(new KeyboardEvent('keyup', { key: 'n', code: 'KeyN' }));
     };
-    const best = bestWave;
-    bestWave = 0;
-    fresh(49, [[a.x + 9, a.y]]);
-    let wood = res.wood;
+    fresh(99, [[a.x + 9, a.y]]);
+    waveCarryBatches = [];
     press();
-    out.half = [wphase, toSpawn, ents.filter(e => e.hp > 0).length, res.wood - wood, bestWave];
-    press();
-    out.breakCut = wT;
-    fresh(0, [[a.x + 9, a.y]]);
-    wood = res.wood;
-    press();
-    out.last = [wphase, res.wood - wood, bestWave];
-    out.skipNoXp = party.map(m => m.xp).join() === xp;
-    bestWave = best;
-    localStorage.setItem('wt-best-wave', String(best));
+    out.carry = [wphase, wave, ents.some(e => e.zombie && e.waveCarry)];
     ents.length = 0;
     return out;
   });
@@ -947,8 +936,8 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     'stuck and lost zombies rot away, the rest stay ' + JSON.stringify(s)
   );
   check(
-    s.half.join() === 'build,0,0,5,0' && s.breakCut === 0 && s.last.join() === 'build,9,1' && s.skipNoXp,
-    'N skips the wave, paid by the share that died ' + JSON.stringify(s)
+    s.carry[0] === 'fight' && s.carry[1] === 2 && s.carry[2],
+    'N skip carries zombies into the next wave ' + JSON.stringify(s.carry)
   );
   // a big wave: the horde beds come in and the voice limit holds
   await page.evaluate(() => window.__game.setWave(8));
