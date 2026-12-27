@@ -84,6 +84,8 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		run:jump(m)
 	elseif what == "bandage" then
 		run:bandage(m)
+	elseif what == "potion" then
+		run:potion(m)
 	elseif what == "sprint" then
 		m.sprinting = a == true
 	elseif what == "help" then
@@ -149,6 +151,7 @@ local function moveCompanions()
 		facts:SetAttribute("Y", m.y * 100 // 1 / 100)
 		facts:SetAttribute("Face", m.face * 20 // 1 / 20)
 		facts:SetAttribute("Block", m.blocking)
+		facts:SetAttribute("Weapon", m.weapon or "")
 	end)
 end
 
@@ -186,7 +189,8 @@ local function publish()
 		player:SetAttribute("Potions", m.potions)
 		player:SetAttribute("Stunned", m.stun > 0)
 		player:SetAttribute("Face", m.face * 20 // 1 / 20)
-		player:SetAttribute("ShopOpen", run.kit.shop == m.id)
+		player:SetAttribute("ShopOpen", run.kit.shops[m.id] == true)
+		player:SetAttribute("Weapon", m.weapon or "")
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)

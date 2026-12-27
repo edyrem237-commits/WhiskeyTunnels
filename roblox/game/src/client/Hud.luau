@@ -148,12 +148,32 @@ end
 Hud.bandage = bandage
 Panels.picture(slot, "slot_weapon")
 Panels.picture(bandage, "slot_bandage")
+local potion = Instance.new("ImageButton")
+potion.BackgroundTransparency = 1
+potion.Position = if TOUCH then UDim2.new(1, -326, 0, 6) else UDim2.new(0, 376, 0, 66)
+potion.Size = UDim2.fromOffset(160, 58)
+potion.Parent = if TOUCH then gui else belt
+local potions = Letters.new(potion, UDim2.new(1, -40, 1, -24), UDim2.fromOffset(32, 20), 15, 1)
+if not TOUCH then
+	Letters.new(potion, UDim2.fromOffset(9, 14), UDim2.fromOffset(20, 20), 15, 0):set("4")
+end
+Panels.picture(potion, "slot_bandage")
+Hud.potion = potion
 
-function Hud.me(health: number, maxHealth: number, stamina: number, maxStamina: number, infection: number, left: number)
+function Hud.me(
+	health: number,
+	maxHealth: number,
+	stamina: number,
+	maxStamina: number,
+	infection: number,
+	left: number,
+	potionLeft: number
+)
 	setHealth(health / maxHealth, `{health} / {maxHealth}`)
 	setStamina(stamina / maxStamina, `{stamina} / {maxStamina // 1}`)
 	setInfection(infection, `{infection * 100 // 1}%`)
 	bandages:set(`×{left}`)
+	potions:set(`×{potionLeft}`)
 end
 
 ---------- wave ----------

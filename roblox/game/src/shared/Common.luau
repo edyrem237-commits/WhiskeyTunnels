@@ -105,6 +105,7 @@ export type Member = {
 	sick: number,
 	bandages: number,
 	potions: number,
+	weapon: string?, -- equipped gamble or start weapon
 	down: number, -- seconds left to be helped up, 0 while standing
 	help: number, -- how far someone has helped them up, 0 to 1
 	dead: boolean,

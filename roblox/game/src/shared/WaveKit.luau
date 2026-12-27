@@ -2,6 +2,7 @@
 -- Kill points, the supply post and the gamble chest (js/54-wavekit.js). The server runs purchases and payouts.
 local Field = require("./Field")
 local Fort = require("./Fort")
+local Gear = require("./Gear")
 local Loot = require("./Loot")
 local Numbers = require("./data/Numbers")
 local Waves = require("./Waves")
@@ -29,7 +30,7 @@ export type State = {
 	earned: number,
 	wood: number,
 	iron: number,
-	shop: number?, -- member id with the post open
+	shops: { [number]: boolean }, -- who has the supply post open
 	gamble: Gamble?,
 }
 
@@ -44,7 +45,7 @@ function WaveKit.new(): State
 		earned = 0,
 		wood = Res.wood,
 		iron = Res.iron,
-		shop = nil,
+		shops = {},
 		gamble = nil,
 	}
 end
@@ -52,7 +53,7 @@ end
 function WaveKit.reset(state: State)
 	state.coins, state.earned = 0, 0
 	state.wood, state.iron = Res.wood, Res.iron
-	state.shop = nil
+	table.clear(state.shops)
 	state.gamble = nil
 end
 
@@ -209,8 +210,13 @@ type Member = {
 	hp: number,
 	bandages: number,
 	potions: number,
+	weapon: string?,
 	mind: any?,
 	kit: any?,
+	swing: { n: number },
+	stun: number,
+	down: number,
+	dead: boolean,
 }
 
 function WaveKit.buy(state: State, index: number, buyer: Member, news: { { any } }): boolean
@@ -267,8 +273,16 @@ function WaveKit.toggleShop(state: State, m: Member): boolean
 	if not WaveKit.nearSupply(m) then
 		return false
 	end
-	state.shop = if state.shop == m.id then nil else m.id
+	if state.shops[m.id] then
+		state.shops[m.id] = nil
+	else
+		state.shops[m.id] = true
+	end
 	return true
+end
+
+function WaveKit.shopOpen(state: State, m: Member): boolean
+	return state.shops[m.id] == true
 end
 
 function WaveKit.beginGamble(state: State, wave: number, m: Member): boolean
@@ -326,33 +340,29 @@ function WaveKit.payoutGamble(
 	end
 	local mate = if #mates > 0 and math.random() < G.companionChance then mates[math.random(#mates)] else nil
 	local who = mate or buyer
-	local class = if mate and mate.mind then mate.mind.class else "knight"
-	local id = Loot.pick(class, tier, nil, math.random())
+	local class = Gear.classOf(who)
+	local held = Gear.shape(who)
+	local id = Loot.pick(class, tier, held, math.random())
 	if not id then
 		giveItem(buyer, "health_potion")
 		return
 	end
-	local label = if jackpot then "JACKPOT: " .. id else id
+	local name = Gear.displayName(id)
+	local label = if jackpot then "JACKPOT: " .. name else name
 	table.insert(news, { "gambleSay", gx, gy, label, jackpot })
-	if mate and mate.mind then
-		table.insert(news, { "gambleTake", mate.id, id })
-	else
-		table.insert(news, { "gambleItem", buyer.id, id })
+	if mate and Gear.awardWeapon(mate, id, news) then
+		return
 	end
+	if Gear.awardWeapon(buyer, id, news) then
+		return
+	end
+	giveItem(buyer, "health_potion")
 end
 
 function WaveKit.tick(state: State, wave: number, lead: number, members: { Member }, news: { { any } }, dt: number)
-	local shop = state.shop
-	if shop then
-		local open = false
-		for _, m in members do
-			if m.id == shop and WaveKit.nearSupply(m) then
-				open = true
-				break
-			end
-		end
-		if not open then
-			state.shop = nil
+	for _, m in members do
+		if state.shops[m.id] and not WaveKit.nearSupply(m) then
+			state.shops[m.id] = nil
 		end
 	end
 	local g = state.gamble

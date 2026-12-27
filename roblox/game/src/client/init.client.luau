@@ -338,6 +338,8 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		act:FireServer("skip")
 	elseif input.KeyCode == Enum.KeyCode.Z or input.KeyCode == Enum.KeyCode.ButtonY then
 		act:FireServer("bandage")
+	elseif input.KeyCode == Enum.KeyCode.Four or input.KeyCode == Enum.KeyCode.X then
+		act:FireServer("potion")
 	elseif me:GetAttribute("ShopOpen") then
 		local buy = ({
 			[Enum.KeyCode.One] = 0,
@@ -415,6 +417,9 @@ Hud.sprint.Activated:Connect(function()
 end)
 Hud.bandage.Activated:Connect(function()
 	act:FireServer("bandage")
+end)
+Hud.potion.Activated:Connect(function()
+	act:FireServer("potion")
 end)
 for _, b in { Hud.skip, Hud.again } do
 	b.Activated:Connect(function()
@@ -714,12 +719,20 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		end
 		play("container_open")
 	end,
-	gambleTake = function(id, name)
-		Hud.say("", `{nameOf(id)} takes the {name}`, 1.6)
-	end,
-	gambleItem = function(id, name)
+	equip = function(id, _wid, name)
 		if id == me.UserId then
 			Hud.say(name, nil, 2)
+		end
+	end,
+	equipSay = function(id, name)
+		Hud.say("", `{nameOf(id)} takes the {name}`, 1.6)
+	end,
+	potion = function(id, amount)
+		if id == me.UserId then
+			play("heal_item")
+			if feetNow then
+				Hud.word(`+{amount}`, feetNow + Vector3.new(0, 5, 0), Color3.fromRGB(126, 224, 126))
+			end
 		end
 	end,
 	denied = function(id)
@@ -1100,7 +1113,8 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			fact(me, "Stamina", 1),
 			fact(me, "MaxStamina", 1),
 			fact(me, "Infection", 0) / 100,
-			fact(me, "Bandages", 0)
+			fact(me, "Bandages", 0),
+			fact(me, "Potions", 0)
 		)
 		local friends = {}
 		for _, one in everyone() do

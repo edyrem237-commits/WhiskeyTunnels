@@ -109,6 +109,7 @@ end
 
 ---------- kill points, shop and chest ----------
 do
+	local Gear = require("./src/shared/Gear")
 	local WaveKit = require("./src/shared/WaveKit")
 	local W = Numbers.waves
 	local g = Game.new(false)
@@ -137,6 +138,30 @@ do
 	assert(kit.coins == 0, "gamble paid")
 	WaveKit.tick(kit, 1, 1, g.members, news, W.gamble.rollSeconds + 0.1)
 	assert(kit.gamble and kit.gamble.uses == 1, "one pull used")
+	local news2: { { any } } = {}
+	assert(Gear.awardWeapon(you, "steel_sword", news2), "equip weapon")
+	local base = Gear.damageScale({ weapon = Gear.defaultWeapon(you), mind = nil })
+	assert(Gear.damageScale(you) > base, "tier up")
+end
+do
+	local Gear = require("./src/shared/Gear")
+	local g = Game.new(false)
+	local m = g:join(1)
+	m.hp = 40
+	m.potions = 1
+	g:potion(m)
+	assert(m.potions == 0 and m.hp == 40 + Numbers.loot.potionHeal, "potion heals")
+end
+do
+	local WaveKit = require("./src/shared/WaveKit")
+	local kit = WaveKit.new()
+	local a = { id = 1, x = Numbers.kit.supply[1] + 0.5, y = Numbers.kit.supply[2] + 0.5, bandages = 0, potions = 0, weapon = nil, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
+	local b = { id = 2, x = a.x, y = a.y, bandages = 0, potions = 0, weapon = nil, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
+	WaveKit.toggleShop(kit, a)
+	WaveKit.toggleShop(kit, b)
+	assert(WaveKit.shopOpen(kit, a) and WaveKit.shopOpen(kit, b), "two shops at once")
+	WaveKit.toggleShop(kit, a)
+	assert(not WaveKit.shopOpen(kit, a) and WaveKit.shopOpen(kit, b), "one shop closes alone")
 end
 
 ---------- guard, falling and getting up ----------

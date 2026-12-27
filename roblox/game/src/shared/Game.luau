@@ -10,6 +10,7 @@ local Companion = require("./Companion")
 local Config = require("./Config")
 local Field = require("./Field")
 local Fire = require("./Fire")
+local Gear = require("./Gear")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
@@ -128,6 +129,7 @@ local function fresh(m: Member)
 	m.potions = if m.kit then m.kit.potions else 0
 	m.kills, m.damage, m.knocks, m.revives = 0, 0, 0, 0
 	m.blocking = false
+	m.weapon = Gear.defaultWeapon(m)
 	m.swing:stop()
 	if m.mind and m.kit then
 		m.mind = Companion.mind(m.mind.class)
@@ -156,7 +158,7 @@ local function add(self: Game, id: number, class: string?): Member
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
-		infection = 0, sick = 0, bandages = 0, potions = 0, down = 0, help = 0, dead = false,
+		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
 		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
@@ -262,11 +264,11 @@ end
 
 local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 	local share = m.stamina / m.maxStamina
-	if not pay(m, costOf(m, if m.kit then m.kit.swingCost else Knight.swingCost), 0.7) then
+	if not pay(m, costOf(m, Gear.swingCostPoints(m)), 0.7) then
 		table.insert(self.news, { "winded", m.id })
 		return
 	end
-	local haste = 1 + m.stats.haste + Companion.rage(m) * Rage.attackSpeed
+	local haste = (1 + m.stats.haste + Companion.rage(m) * Rage.attackSpeed) * Gear.hasteScale(m)
 	m.swing:begin(face, held, share, quickness(m), haste, 1 - math.min(0.5, m.stats.windup))
 	m.face = face
 	m.hit, m.struck, m.refunded = {}, 0, 0
@@ -316,6 +318,20 @@ function Game.bandage(self: Game, m: Member)
 	m.hp = math.min(m.maxHp, m.hp + Numbers.bandage.heal)
 	m.infection = math.max(0, m.infection - Infection.itemPush)
 	table.insert(self.news, { "bandage", m.id })
+end
+
+function Game.potion(self: Game, m: Member)
+	if not standing(m) or m.potions <= 0 or (m.hp >= m.maxHp and m.infection <= 0) then
+		return
+	end
+	m.potions -= 1
+	if m.mind then
+		m.mind.potions = math.max(0, (m.mind.potions or 0) - 1)
+	end
+	local heal = Numbers.loot.potionHeal
+	m.hp = math.min(m.maxHp, m.hp + heal)
+	m.infection = math.max(0, m.infection - Infection.itemPush)
+	table.insert(self.news, { "potion", m.id, shown(heal, fightLevel(self, m)) })
 end
 
 local function addXp(self: Game, m: Member, amount: number)
@@ -452,7 +468,7 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 		return
 	end
 	if how == "swing" then
-		local cost = costOf(m, if m.kit then m.kit.swingCost else Knight.swingCost)
+		local cost = costOf(m, Gear.swingCostPoints(m))
 		local back = math.min(cost - m.refunded, cost * Scale.refund)
 		if back > 0 then
 			m.refunded += back
@@ -489,7 +505,7 @@ local function cut(self: Game, m: Member)
 		return a.d < b.d
 	end)
 	local knock = Numbers.tiers.knockback[Waves.tier(fightLevel(self, m))]
-	local damage = step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage)
+	local damage = step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage) * Gear.damageScale(m)
 	for _, s in struck do
 		m.hit[s.z] = true
 		local share = math.max(Numbers.pierce.min, Numbers.pierce.keep ^ m.struck)
@@ -1178,7 +1194,7 @@ function Game.interact(self: Game, m: Member): boolean
 end
 
 function Game.buy(self: Game, m: Member, index: number): boolean
-	if self.kit.shop ~= m.id then
+	if not WaveKit.shopOpen(self.kit, m) then
 		return false
 	end
 	return WaveKit.buy(self.kit, index, m, self.news)

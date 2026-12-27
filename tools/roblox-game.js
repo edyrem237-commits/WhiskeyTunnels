@@ -193,11 +193,32 @@ function readGame({ WAVES, PARTY }) {
   numbers.kit = { supply: field.supply };
   const loot = (() => {
     const weapons = {};
+    const items = {};
+    const start = {};
     for (const cls of ['knight', 'mage', 'cleric', 'barbarian']) {
       const list = weaponsByClass()[cls] || [];
       weapons[cls] = list.map(id => ({ id, tier: IT[id].tier, shape: IT[id].shape }));
+      if (weapons[cls][0]) start[cls] = weapons[cls][0].id;
     }
-    return { weapons, potionHeal: IT.health_potion.heal, maxTier: LT.maxTier };
+    const seen = new Set();
+    for (const cls of Object.keys(weapons)) for (const w of weapons[cls]) seen.add(w.id);
+    seen.add('health_potion');
+    seen.add('bandage');
+    for (const id of seen) {
+      const it = IT[id];
+      items[id] = {
+        name: it.name,
+        type: it.type,
+        tier: it.tier || 0,
+        damage: it.damage || 0,
+        speed: it.speed || 1,
+        reach: it.reach,
+        staminaCost: it.staminaCost,
+        shape: it.shape,
+        heal: it.heal,
+      };
+    }
+    return { weapons, items, start, potionHeal: IT.health_potion.heal, maxTier: LT.maxTier };
   })();
   return { numbers, check, field, trees: TREE_IDS, plants: PLANT_IDS, loot };
 }

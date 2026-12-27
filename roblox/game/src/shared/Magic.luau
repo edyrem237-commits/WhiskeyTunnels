@@ -4,6 +4,7 @@
 -- Spells on the server: what flies, bursts and streams (js/08-magic.js, js/20-spells.js and js/58-held.js in the web game).
 -- `Fire` has what they set alight.
 local Common = require("./Common")
+local Gear = require("./Gear")
 local Field = require("./Field")
 local Fire = require("./Fire")
 local Numbers = require("./data/Numbers")
@@ -80,22 +81,23 @@ end
 local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?)
 	-- a shot is judged by where it came from, since by now it is on top of the target
 	local from = { x = shot.x - shot.goX, y = shot.y - shot.goY }
+	local scale = Gear.damageScale(shot.by)
 	if shot.spell == "fireball" then
 		local s = Spells.fireball
 		for _, o in near(run, shot.x, shot.y, s.radius) do
-			rules.hit(run, shot.by, o, s.damage * (1 - 0.5 * Common.apart(o, shot) / s.radius), 4, from, "blow")
+			rules.hit(run, shot.by, o, s.damage * scale * (1 - 0.5 * Common.apart(o, shot) / s.radius), 4, from, "blow")
 			o.burn = s.burnTime
 		end
 		Fire.area(run, shot.x, shot.y, math.max(1.8, s.radius * 0.85), shot.by, 1.6)
 	elseif z then
 		if shot.spell == "fire_bolt" then
 			local s = Spells.fire_bolt
-			rules.hit(run, shot.by, z, s.damage, s.knockback, from, "blow")
+			rules.hit(run, shot.by, z, s.damage * scale, s.knockback, from, "blow")
 			z.burn = math.max(z.burn, s.burnTime)
 			Fire.light(run, z.x, z.y, shot.by, 0, false)
 		else
 			-- every zombie is undead
-			rules.hit(run, shot.by, z, Spells.smite.damage + Spells.smite.undeadDamage, 1.5, from, "blow")
+			rules.hit(run, shot.by, z, (Spells.smite.damage + Spells.smite.undeadDamage) * scale, 1.5, from, "blow")
 		end
 	end
 	table.insert(run.news, { "shotEnd", shot.id, shot.x, shot.y })
@@ -192,8 +194,9 @@ function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 			Fire.light(run, x, y, m, 0, true)
 		end
 	end
+	local scale = Gear.damageScale(m)
 	for _, z in streamed(run, m, m.face) do
-		rules.hit(run, m, z, s.damagePerSecond * 0.2, s.knockback, m, "tick")
+		rules.hit(run, m, z, s.damagePerSecond * scale * 0.2, s.knockback, m, "tick")
 		z.burn = math.max(z.burn, s.burnTime)
 	end
 end
