@@ -102,6 +102,10 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		if type(a) == "number" and not run:buy(m, a // 1) then
 			table.insert(run.news, { "denied", m.id })
 		end
+	elseif what == "pack" then
+		if not run:equipFromPack(m) then
+			table.insert(run.news, { "denied", m.id })
+		end
 	end
 end)
 
@@ -189,6 +193,7 @@ local function publish()
 		player:SetAttribute("Fury", m.burst > 0)
 		player:SetAttribute("Bandages", m.bandages)
 		player:SetAttribute("Potions", m.potions)
+		player:SetAttribute("Pack", #m.pack)
 		player:SetAttribute("Stunned", m.stun > 0)
 		player:SetAttribute("Face", m.face * 20 // 1 / 20)
 		player:SetAttribute("ShopOpen", run.kit.shops[m.id] == true)
@@ -204,6 +209,32 @@ local function publish()
 	workspace:SetAttribute("GambleX", if g then g.x else -1)
 	workspace:SetAttribute("GambleY", if g then g.y else -1)
 	workspace:SetAttribute("GambleRoll", if g then g.roll else 0)
+	local drops = workspace:FindFirstChild("Drops") :: Folder?
+	if not drops then
+		drops = Instance.new("Folder")
+		drops.Name = "Drops"
+		drops.Parent = workspace
+	end
+	local live: { [number]: boolean } = {}
+	for _, p in run.pickups do
+		live[p.id] = true
+		local name = tostring(p.id)
+		local facts = drops:FindFirstChild(name)
+		if not facts then
+			facts = Instance.new("Configuration")
+			facts.Name = name
+			facts.Parent = drops
+		end
+		facts:SetAttribute("X", p.x * 100 // 1 / 100)
+		facts:SetAttribute("Y", p.y * 100 // 1 / 100)
+		facts:SetAttribute("Item", p.item)
+	end
+	for _, child in drops:GetChildren() do
+		local pid = tonumber(child.Name)
+		if pid and not live[pid] then
+			child:Destroy()
+		end
+	end
 end
 
 local STATES: { [string]: number } = { chase = 0, wind = 1, recover = 0, stun = 3 }

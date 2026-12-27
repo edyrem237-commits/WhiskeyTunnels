@@ -159,6 +159,18 @@ if not TOUCH then
 end
 Panels.picture(potion, "slot_potion")
 Hud.potion = potion
+local packBtn = Instance.new("ImageButton")
+packBtn.BackgroundTransparency = 1
+packBtn.Position = if TOUCH then UDim2.new(1, -482, 0, 6) else UDim2.new(0, 540, 0, 66)
+packBtn.Size = UDim2.fromOffset(160, 58)
+packBtn.Visible = false
+packBtn.Parent = if TOUCH then gui else belt
+local packCount = Letters.new(packBtn, UDim2.new(1, -40, 1, -24), UDim2.fromOffset(32, 20), 15, 1)
+if not TOUCH then
+	Letters.new(packBtn, UDim2.fromOffset(9, 14), UDim2.fromOffset(20, 20), 15, 0):set("I")
+end
+Panels.picture(packBtn, "slot_weapon")
+Hud.pack = packBtn
 
 function Hud.me(
 	health: number,
@@ -174,6 +186,11 @@ function Hud.me(
 	setInfection(infection, `{infection * 100 // 1}%`)
 	bandages:set(`×{left}`)
 	potions:set(`×{potionLeft}`)
+end
+
+function Hud.packSize(left: number)
+	packBtn.Visible = left > 0
+	packCount:set(`×{left}`)
 end
 
 ---------- wave ----------

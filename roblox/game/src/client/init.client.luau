@@ -283,11 +283,41 @@ local function letGo()
 end
 
 ---------- keys, buttons and pads ----------
-local function nearKit(): boolean
+local Pickups = require(Shared.Pickups)
+
+local function tileHere(): { x: number, y: number }?
 	if not feetNow then
+		return nil
+	end
+	return { x = feetNow.X / TILE, y = feetNow.Z / TILE }
+end
+
+local function nearDrop(m: { x: number, y: number }): boolean
+	local folder = workspace:FindFirstChild("Drops")
+	if not folder or not folder:IsA("Folder") then
 		return false
 	end
-	local m = { x = feetNow.X / TILE, y = feetNow.Z / TILE } :: any
+	for _, child in folder:GetChildren() do
+		if not child:IsA("Configuration") then
+			continue
+		end
+		local x = child:GetAttribute("X")
+		local y = child:GetAttribute("Y")
+		if type(x) == "number" and type(y) == "number" then
+			local d = math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2)
+			if d < Pickups.REACH then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function nearKit(): boolean
+	local m = tileHere()
+	if not m then
+		return false
+	end
 	if WaveKit.nearSupply(m) then
 		return true
 	end
@@ -295,6 +325,9 @@ local function nearKit(): boolean
 	local gy = workspace:GetAttribute("GambleY")
 	if type(gx) == "number" and type(gy) == "number" and gx >= 0 then
 		return WaveKit.nearGamble({ gamble = { x = gx, y = gy } } :: any, m)
+	end
+	if nearDrop(m) then
+		return true
 	end
 	return false
 end
@@ -420,6 +453,9 @@ Hud.bandage.Activated:Connect(function()
 end)
 Hud.potion.Activated:Connect(function()
 	act:FireServer("heal")
+end)
+Hud.pack.Activated:Connect(function()
+	act:FireServer("pack")
 end)
 for _, b in { Hud.skip, Hud.again } do
 	b.Activated:Connect(function()
@@ -735,9 +771,19 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			end
 		end
 	end,
-	stash = function(id, _wid, name)
+	pack = function(id, _wid, name)
 		if id == me.UserId then
-			Hud.say(name, "In your pack", 2)
+			Hud.say(name, "In your satchel", 2)
+		end
+	end,
+	drop = function(x, y, _item, name)
+		if feetNow then
+			Hud.word(name, Vector3.new((x + 0.5) * TILE, Field.height(x, y) * STEP + 4, (y + 0.5) * TILE), Color3.fromRGB(240, 237, 228))
+		end
+	end,
+	full = function(id)
+		if id == me.UserId then
+			Hud.say("", "No room in your satchel", 1.2)
 		end
 	end,
 	denied = function(id)
@@ -1105,6 +1151,8 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	Sounds.listen(spot)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people)
 	Effects.frame(dt, spot)
+	local drops = workspace:FindFirstChild("Drops")
+	Props.syncDrops(if drops and drops:IsA("Folder") then drops else nil)
 	Panels.flush()
 	Hud.frame(dt)
 	sinceHud += dt
@@ -1121,6 +1169,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			fact(me, "Bandages", 0),
 			fact(me, "Potions", 0)
 		)
+		Hud.packSize(fact(me, "Pack", 0))
 		local friends = {}
 		for _, one in everyone() do
 			local facts = one.facts

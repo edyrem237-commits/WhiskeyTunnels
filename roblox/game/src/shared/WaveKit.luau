@@ -317,7 +317,8 @@ function WaveKit.payoutGamble(
 	lead: number,
 	buyer: Member,
 	members: { Member },
-	news: { { any } }
+	news: { { any } },
+	place: Gear.Place?
 )
 	local g = state.gamble
 	if not g then
@@ -350,10 +351,10 @@ function WaveKit.payoutGamble(
 	local name = Gear.displayName(id)
 	local label = if jackpot then "JACKPOT: " .. name else name
 	table.insert(news, { "gambleSay", gx, gy, label, jackpot })
-	Gear.chestPayout(buyer, mate, id, news)
+	Gear.chestPayout(buyer, mate, id, news, place)
 end
 
-function WaveKit.tick(state: State, wave: number, lead: number, members: { Member }, news: { { any } }, dt: number)
+function WaveKit.tick(state: State, wave: number, lead: number, members: { Member }, news: { { any } }, dt: number, place: Gear.Place?)
 	for _, m in members do
 		if state.shops[m.id] and not WaveKit.nearSupply(m) then
 			state.shops[m.id] = nil
@@ -372,7 +373,7 @@ function WaveKit.tick(state: State, wave: number, lead: number, members: { Membe
 				end
 			end
 			g.by = nil
-			WaveKit.payoutGamble(state, wave, lead, buyer, members, news)
+			WaveKit.payoutGamble(state, wave, lead, buyer, members, news, place)
 			if g.uses >= G.uses then
 				WaveKit.placeGamble(state, members)
 			end

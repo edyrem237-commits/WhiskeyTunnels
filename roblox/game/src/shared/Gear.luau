@@ -22,7 +22,9 @@ function Gear.item(id: string): {
 	tier: number,
 	damage: number,
 	speed: number,
+	reach: number?,
 	staminaCost: number?,
+	shape: string?,
 	weaponClass: string?,
 }?
 	return (Items :: any)[id]
@@ -84,8 +86,11 @@ function Gear.canWield(m: { mind: any? }, id: string): boolean
 end
 
 export type Member = {
+	id: number,
+	x: number,
+	y: number,
 	weapon: string?,
-	stash: { string },
+	pack: { string },
 	mind: any?,
 	swing: { n: number },
 	stun: number,
@@ -93,10 +98,10 @@ export type Member = {
 	dead: boolean,
 }
 
-local function stash(m: Member, id: string, news: { { any } })
-	table.insert(m.stash, id)
-	table.insert(news, { "stash", m.id, id, Gear.displayName(id) })
-end
+export type Place = {
+	pack: (Member, string) -> boolean,
+	drop: (number, number, string) -> (),
+}
 
 -- Companion: take a better weapon when idle (js/54-wavekit.js gamblePays).
 function Gear.awardCompanion(m: Member, id: string, news: { { any } }): boolean
@@ -117,8 +122,8 @@ function Gear.awardCompanion(m: Member, id: string, news: { { any } }): boolean
 	return true
 end
 
--- Human player: equip only if wieldable and strictly better; otherwise pack or drop (stash).
-function Gear.givePlayerWeapon(m: Member, id: string, news: { { any } }): boolean
+-- Human: equip when wieldable and strictly better; else satchel; else drop (js giveOrDrop).
+function Gear.receiveWeapon(m: Member, id: string, news: { { any } }, place: Place?, allowDrop: boolean): boolean
 	if m.mind then
 		return false
 	end
@@ -126,27 +131,62 @@ function Gear.givePlayerWeapon(m: Member, id: string, news: { { any } }): boolea
 	if not it or it.type ~= "weapon" then
 		return false
 	end
-	if not Gear.canWield(m, id) then
-		stash(m, id, news)
+	local name = it.name
+	if Gear.canWield(m, id) then
+		local now = Gear.item(Gear.weaponOf(m))
+		if not now or it.tier > now.tier then
+			m.weapon = id
+			table.insert(news, { "equip", m.id, id, name })
+			return true
+		end
+	end
+	if place and place.pack(m, id) then
+		table.insert(news, { "pack", m.id, id, name })
 		return true
 	end
-	local now = Gear.item(Gear.weaponOf(m))
-	if now and it.tier <= now.tier then
-		stash(m, id, news)
+	if allowDrop and place then
+		place.drop(m.x, m.y, id)
+		table.insert(news, { "drop", m.x, m.y, id, name })
 		return true
 	end
-	m.weapon = id
-	table.insert(news, { "equip", m.id, id, it.name })
-	return true
+	return false
 end
 
-function Gear.chestPayout(buyer: Member, mate: Member?, id: string, news: { { any } })
+function Gear.givePlayerWeapon(m: Member, id: string, news: { { any } }, place: Place?): boolean
+	return Gear.receiveWeapon(m, id, news, place, place ~= nil)
+end
+
+function Gear.chestPayout(buyer: Member, mate: Member?, id: string, news: { { any } }, place: Place?)
 	if mate and Gear.awardCompanion(mate, id, news) then
 		return
 	end
-	if Gear.givePlayerWeapon(buyer, id, news) then
-		return
+	Gear.givePlayerWeapon(buyer, id, news, place)
+end
+
+-- Best wieldable in the pack that beats what is equipped.
+function Gear.equipFromPack(m: Member, news: { { any } }): boolean
+	if m.mind then
+		return false
 	end
+	local nowT = Gear.tier(m)
+	local bestAt: number? = nil
+	local bestId: string? = nil
+	for i, id in m.pack do
+		if Gear.canWield(m, id) then
+			local it = Gear.item(id)
+			if it and it.tier > nowT and (not bestId or it.tier > (Gear.item(bestId) :: any).tier) then
+				bestAt = i
+				bestId = id
+			end
+		end
+	end
+	if not bestAt or not bestId then
+		return false
+	end
+	table.remove(m.pack, bestAt)
+	m.weapon = bestId
+	table.insert(news, { "equip", m.id, bestId, Gear.displayName(bestId) })
+	return true
 end
 
 return Gear

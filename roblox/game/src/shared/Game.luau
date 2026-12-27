@@ -14,6 +14,7 @@ local Gear = require("./Gear")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
+local Pickups = require("./Pickups")
 local WaveKit = require("./WaveKit")
 local Waves = require("./Waves")
 
@@ -66,6 +67,8 @@ function Game.new(friends: boolean?)
 		clock = 0,
 		fires = { tiles = {}, burnt = {}, count = 0, tick = 0 } :: any,
 		kit = WaveKit.new(),
+		pickups = {} :: { Pickups.Pickup },
+		pickupId = 0,
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -130,7 +133,7 @@ local function fresh(m: Member)
 	m.kills, m.damage, m.knocks, m.revives = 0, 0, 0, 0
 	m.blocking = false
 	m.weapon = Gear.defaultWeapon(m)
-	table.clear(m.stash)
+	table.clear(m.pack)
 	m.swing:stop()
 	if m.mind and m.kit then
 		m.mind = Companion.mind(m.mind.class)
@@ -159,7 +162,7 @@ local function add(self: Game, id: number, class: string?): Member
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
-		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, stash = {}, down = 0, help = 0, dead = false,
+		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
 		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
@@ -1189,10 +1192,63 @@ function Game.step(self: Game, dt: number)
 	Magic.step(self :: any, RULES, dt)
 	Fire.step(self :: any, RULES, dt)
 	stepZombies(self, dt)
-	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt)
+	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt, self:weaponPlace())
+	local watch = self.members[1]
+	for _, m in self.members do
+		if not m.mind then
+			watch = m
+			break
+		end
+	end
+	Pickups.prune(self.pickups, watch.x, watch.y)
+end
+
+function Game.weaponPlace(self: Game): Gear.Place
+	return {
+		pack = function(mem: Gear.Member, id: string)
+			if #mem.pack >= Pickups.PACK_MAX then
+				return false
+			end
+			table.insert(mem.pack, id)
+			return true
+		end,
+		drop = function(x: number, y: number, id: string)
+			self.pickupId += 1
+			table.insert(self.pickups, { id = self.pickupId, x = x, y = y, item = id })
+		end,
+	}
+end
+
+function Game.dropPickup(self: Game, x: number, y: number, item: string)
+	self.weaponPlace().drop(x, y, item)
+end
+
+function Game.takePickup(self: Game, m: Member): boolean
+	local p = Pickups.nearMember(self.pickups, m)
+	if not p or m.dead or m.down > 0 then
+		return false
+	end
+	if not Gear.receiveWeapon(m, p.item, self.news, self:weaponPlace(), false) then
+		table.insert(self.news, { "full", m.id })
+		return false
+	end
+	for i, other in self.pickups do
+		if other.id == p.id then
+			table.remove(self.pickups, i)
+			break
+		end
+	end
+	return true
+end
+
+function Game.equipFromPack(self: Game, m: Member): boolean
+	return Gear.equipFromPack(m, self.news)
 end
 
 function Game.interact(self: Game, m: Member): boolean
+	if self:takePickup(m) then
+		return true
+	end
 	if WaveKit.nearGamble(self.kit, m) then
 		return WaveKit.beginGamble(self.kit, self.wave, m)
 	end

@@ -139,14 +139,27 @@ do
 	WaveKit.tick(kit, 1, 1, g.members, news, W.gamble.rollSeconds + 0.1)
 	assert(kit.gamble and kit.gamble.uses == 1, "one pull used")
 	you.weapon = Gear.defaultWeapon(you)
-	table.clear(you.stash)
+	table.clear(you.pack)
 	assert(math.abs(Gear.damageScale(you) - 1) < 0.001, "start knight unchanged")
 	local news2: { { any } } = {}
-	assert(Gear.givePlayerWeapon(you, "steel_sword", news2), "equip upgrade")
+	local dropped: { string } = {}
+	local place = {
+		pack = function(mem, id)
+			if #mem.pack >= 24 then
+				return false
+			end
+			table.insert(mem.pack, id)
+			return true
+		end,
+		drop = function(_x, _y, id)
+			table.insert(dropped, id)
+		end,
+	}
+	assert(Gear.givePlayerWeapon(you, "steel_sword", news2, place), "equip upgrade")
 	assert(you.weapon == "steel_sword", "steel equipped")
 	assert(Gear.damageScale(you) > 1, "tier up")
-	assert(Gear.givePlayerWeapon(you, "iron_sword", news2), "worse weapon stashed")
-	assert(you.weapon == "steel_sword" and #you.stash == 1, "kept equipped weapon")
+	assert(Gear.givePlayerWeapon(you, "iron_sword", news2, place), "worse weapon packed")
+	assert(you.weapon == "steel_sword" and #you.pack == 1 and you.pack[1] == "iron_sword", "kept equipped weapon")
 end
 do
 	local Gear = require("./src/shared/Gear")
@@ -163,8 +176,8 @@ end
 do
 	local WaveKit = require("./src/shared/WaveKit")
 	local kit = WaveKit.new()
-	local a = { id = 1, x = Numbers.kit.supply[1] + 0.5, y = Numbers.kit.supply[2] + 0.5, bandages = 0, potions = 0, weapon = nil, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
-	local b = { id = 2, x = a.x, y = a.y, bandages = 0, potions = 0, weapon = nil, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
+	local a = { id = 1, x = Numbers.kit.supply[1] + 0.5, y = Numbers.kit.supply[2] + 0.5, bandages = 0, potions = 0, weapon = nil, pack = {}, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
+	local b = { id = 2, x = a.x, y = a.y, bandages = 0, potions = 0, weapon = nil, pack = {}, mind = nil, kit = nil, swing = Swing.new(), stun = 0, down = 0, dead = false }
 	WaveKit.toggleShop(kit, a)
 	WaveKit.toggleShop(kit, b)
 	assert(WaveKit.shopOpen(kit, a) and WaveKit.shopOpen(kit, b), "two shops at once")

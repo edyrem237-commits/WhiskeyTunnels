@@ -2504,7 +2504,6 @@ return {
 				reach = 1.35,
 				staminaCost = 6.75,
 				shape = "sword",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			steel_sword = {
@@ -2516,7 +2515,6 @@ return {
 				reach = 1.38,
 				staminaCost = 6.75,
 				shape = "sword",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_arming_sword = {
@@ -2528,7 +2526,6 @@ return {
 				reach = 1.42,
 				staminaCost = 7.5,
 				shape = "sword",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_longsword = {
@@ -2540,7 +2537,6 @@ return {
 				reach = 1.5,
 				staminaCost = 8.25,
 				shape = "sword",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_bastard_sword = {
@@ -2552,7 +2548,6 @@ return {
 				reach = 1.55,
 				staminaCost = 8.25,
 				shape = "sword",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_claymore = {
@@ -2564,7 +2559,6 @@ return {
 				reach = 1.65,
 				staminaCost = 14,
 				shape = "sword",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_greatsword = {
@@ -2576,7 +2570,6 @@ return {
 				reach = 1.72,
 				staminaCost = 15,
 				shape = "sword",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_flamberge = {
@@ -2588,7 +2581,6 @@ return {
 				reach = 1.78,
 				staminaCost = 16,
 				shape = "sword",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_silver_greatsword = {
@@ -2600,7 +2592,6 @@ return {
 				reach = 1.82,
 				staminaCost = 16,
 				shape = "sword",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_mythril_zweihander = {
@@ -2612,7 +2603,6 @@ return {
 				reach = 1.9,
 				staminaCost = 17,
 				shape = "sword",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			crossbow = {
@@ -2624,7 +2614,6 @@ return {
 				reach = 1.05,
 				staminaCost = 6,
 				shape = "crossbow",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_steel_crossbow = {
@@ -2636,7 +2625,6 @@ return {
 				reach = 1.05,
 				staminaCost = 6,
 				shape = "crossbow",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_siege_crossbow = {
@@ -2648,7 +2636,6 @@ return {
 				reach = 1.05,
 				staminaCost = 6,
 				shape = "crossbow",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_arbalest = {
@@ -2660,7 +2647,6 @@ return {
 				reach = 1.05,
 				staminaCost = 6,
 				shape = "crossbow",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			knight_mythril_arbalest = {
@@ -2672,7 +2658,6 @@ return {
 				reach = 1.05,
 				staminaCost = 6,
 				shape = "crossbow",
-				heal = undefined,
 				weaponClass = "knight",
 			},
 			tome = {
@@ -2684,7 +2669,6 @@ return {
 				reach = 0.85,
 				staminaCost = 6,
 				shape = "book",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_bound_grimoire = {
@@ -2696,7 +2680,6 @@ return {
 				reach = 0.88,
 				staminaCost = 6,
 				shape = "book",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_copper_tome = {
@@ -2708,7 +2691,6 @@ return {
 				reach = 0.9,
 				staminaCost = 6,
 				shape = "book",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_iron_codex = {
@@ -2720,7 +2702,6 @@ return {
 				reach = 0.92,
 				staminaCost = 7,
 				shape = "book",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_heavy_folio = {
@@ -2732,7 +2713,6 @@ return {
 				reach = 0.95,
 				staminaCost = 7,
 				shape = "book",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_silver_tome = {
@@ -2744,7 +2724,6 @@ return {
 				reach = 0.98,
 				staminaCost = 7,
 				shape = "book",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_gilded_grimoire = {
@@ -2756,7 +2735,6 @@ return {
 				reach = 1,
 				staminaCost = 8,
 				shape = "book",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_steel_codex = {
@@ -2768,7 +2746,6 @@ return {
 				reach = 1.02,
 				staminaCost = 8,
 				shape = "book",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_master_folio = {
@@ -2780,7 +2757,6 @@ return {
 				reach = 1.05,
 				staminaCost = 8,
 				shape = "book",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_mythril_codex = {
@@ -2792,7 +2768,6 @@ return {
 				reach = 1.08,
 				staminaCost = 9,
 				shape = "book",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_echo_staff = {
@@ -2804,7 +2779,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_iron_echo_staff = {
@@ -2816,7 +2790,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_silver_echo_staff = {
@@ -2828,7 +2801,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_steel_echo_staff = {
@@ -2840,7 +2812,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_mythril_echo_staff = {
@@ -2852,7 +2823,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_split_staff = {
@@ -2864,7 +2834,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_iron_split_staff = {
@@ -2876,7 +2845,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_silver_split_staff = {
@@ -2888,7 +2856,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_steel_split_staff = {
@@ -2900,7 +2867,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_mythril_split_staff = {
@@ -2912,7 +2878,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_storm_staff = {
@@ -2924,7 +2889,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_iron_storm_staff = {
@@ -2936,7 +2900,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_silver_storm_staff = {
@@ -2948,7 +2911,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_steel_storm_staff = {
@@ -2960,7 +2922,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			mage_mythril_storm_staff = {
@@ -2972,7 +2933,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "mage",
 			},
 			morning_star = {
@@ -2984,7 +2944,6 @@ return {
 				reach = 1.2,
 				staminaCost = 11,
 				shape = "mace",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_iron_mace = {
@@ -2996,7 +2955,6 @@ return {
 				reach = 1.24,
 				staminaCost = 11,
 				shape = "mace",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_flanged_mace = {
@@ -3008,7 +2966,6 @@ return {
 				reach = 1.28,
 				staminaCost = 11,
 				shape = "mace",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_steel_morning_star = {
@@ -3020,7 +2977,6 @@ return {
 				reach = 1.32,
 				staminaCost = 12,
 				shape = "mace",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_iron_warhammer = {
@@ -3032,7 +2988,6 @@ return {
 				reach = 1.36,
 				staminaCost = 12,
 				shape = "mace",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_heavy_mace = {
@@ -3044,7 +2999,6 @@ return {
 				reach = 1.4,
 				staminaCost = 13,
 				shape = "mace",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_silver_mace = {
@@ -3056,7 +3010,6 @@ return {
 				reach = 1.44,
 				staminaCost = 13,
 				shape = "mace",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_gilded_maul = {
@@ -3068,7 +3021,6 @@ return {
 				reach = 1.5,
 				staminaCost = 14,
 				shape = "mace",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_great_warhammer = {
@@ -3080,7 +3032,6 @@ return {
 				reach = 1.56,
 				staminaCost = 14,
 				shape = "mace",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_mythril_warhammer = {
@@ -3092,7 +3043,6 @@ return {
 				reach = 1.62,
 				staminaCost = 15,
 				shape = "mace",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_mercy_staff = {
@@ -3104,7 +3054,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_iron_mercy_staff = {
@@ -3116,7 +3065,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_silver_mercy_staff = {
@@ -3128,7 +3076,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_steel_mercy_staff = {
@@ -3140,7 +3087,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			cleric_mythril_mercy_staff = {
@@ -3152,7 +3098,6 @@ return {
 				reach = 1.45,
 				staminaCost = 8,
 				shape = "staff",
-				heal = undefined,
 				weaponClass = "cleric",
 			},
 			two_handed_axe = {
@@ -3164,7 +3109,6 @@ return {
 				reach = 1.55,
 				staminaCost = 15,
 				shape = "axe",
-				heal = undefined,
 				weaponClass = "barbarian",
 			},
 			barb_cleaver_axe = {
@@ -3176,7 +3120,6 @@ return {
 				reach = 1.58,
 				staminaCost = 15,
 				shape = "axe",
-				heal = undefined,
 				weaponClass = "barbarian",
 			},
 			barb_bearded_axe = {
@@ -3188,7 +3131,6 @@ return {
 				reach = 1.6,
 				staminaCost = 16,
 				shape = "axe",
-				heal = undefined,
 				weaponClass = "barbarian",
 			},
 			barb_iron_battleaxe = {
@@ -3200,7 +3142,6 @@ return {
 				reach = 1.64,
 				staminaCost = 16,
 				shape = "axe",
-				heal = undefined,
 				weaponClass = "barbarian",
 			},
 			barb_double_bit_axe = {
@@ -3212,7 +3153,6 @@ return {
 				reach = 1.68,
 				staminaCost = 17,
 				shape = "axe",
-				heal = undefined,
 				weaponClass = "barbarian",
 			},
 			barb_steel_greataxe = {
@@ -3224,7 +3164,6 @@ return {
 				reach = 1.72,
 				staminaCost = 17,
 				shape = "axe",
-				heal = undefined,
 				weaponClass = "barbarian",
 			},
 			barb_executioner_axe = {
@@ -3236,7 +3175,6 @@ return {
 				reach = 1.76,
 				staminaCost = 18,
 				shape = "axe",
-				heal = undefined,
 				weaponClass = "barbarian",
 			},
 			barb_war_cleaver = {
@@ -3248,7 +3186,6 @@ return {
 				reach = 1.8,
 				staminaCost = 18,
 				shape = "axe",
-				heal = undefined,
 				weaponClass = "barbarian",
 			},
 			barb_siege_axe = {
@@ -3260,7 +3197,6 @@ return {
 				reach = 1.85,
 				staminaCost = 19,
 				shape = "axe",
-				heal = undefined,
 				weaponClass = "barbarian",
 			},
 			barb_mythril_greataxe = {
@@ -3272,7 +3208,6 @@ return {
 				reach = 1.92,
 				staminaCost = 19,
 				shape = "axe",
-				heal = undefined,
 				weaponClass = "barbarian",
 			},
 			health_potion = {
@@ -3281,11 +3216,7 @@ return {
 				tier = 0,
 				damage = 0,
 				speed = 1,
-				reach = undefined,
-				staminaCost = undefined,
-				shape = undefined,
 				heal = 40,
-				weaponClass = undefined,
 			},
 			bandage = {
 				name = "Bandage",
@@ -3293,11 +3224,7 @@ return {
 				tier = 0,
 				damage = 0,
 				speed = 1,
-				reach = undefined,
-				staminaCost = undefined,
-				shape = undefined,
 				heal = 15,
-				weaponClass = undefined,
 			},
 		},
 		start = {

@@ -16,14 +16,16 @@ const PARTY = 4; // most players
 const SOUNDS = 'swing_sword swing_axe swing_mace hit_flesh block parry guard_break hurt winded jump step_grass step_snow step_stone step_wood zombie_groan zombie_attack zombie_death enemy_windup cast_fire fireball_boom flame_ignite flame_roar clerical level_up member_fall wave_start wave_clear heal_item ui_click container_open'.split(' '); // prettier-ignore
 const NOTE = "--!strict\n-- Written by tools/roblox-game.js from the web game. Don't edit by hand.\n";
 
-/** Plain data as a Luau table. */
+/** Plain data as a Luau table (never writes JavaScript `undefined`). */
 function luau(v, tab = '') {
+  if (v === undefined) return 'nil';
   if (Array.isArray(v))
     return v.every(x => typeof x !== 'object')
       ? `{ ${v.map(x => luau(x)).join(', ')} }`
       : `{\n${v.map(x => `${tab}\t${luau(x, tab + '\t')},\n`).join('')}${tab}}`;
   if (v && typeof v === 'object')
     return `{\n${Object.entries(v)
+      .filter(([, x]) => x !== undefined)
       .map(([k, x]) => `${tab}\t${/^[a-z]\w*$/i.test(k) ? k : `[${JSON.stringify(k)}]`} = ${luau(x, tab + '\t')},\n`)
       .join('')}${tab}}`;
   return typeof v === 'number' ? String(Math.round(v * 1e4) / 1e4) : JSON.stringify(v);
@@ -207,18 +209,19 @@ function readGame({ WAVES, PARTY }) {
     seen.add('bandage');
     for (const id of seen) {
       const it = IT[id];
-      items[id] = {
+      const row = {
         name: it.name,
         type: it.type,
         tier: it.tier || 0,
         damage: it.damage || 0,
         speed: it.speed || 1,
-        reach: it.reach,
-        staminaCost: it.staminaCost,
-        shape: it.shape,
-        heal: it.heal,
-        weaponClass: it.weaponClass,
       };
+      if (it.reach != null) row.reach = it.reach;
+      if (it.staminaCost != null) row.staminaCost = it.staminaCost;
+      if (it.shape != null) row.shape = it.shape;
+      if (it.heal != null) row.heal = it.heal;
+      if (it.weaponClass != null) row.weaponClass = it.weaponClass;
+      items[id] = row;
     }
     return { weapons, items, start, potionHeal: IT.health_potion.heal, maxTier: LT.maxTier };
   })();
@@ -794,6 +797,7 @@ function pack(pics) {
       fs.writeFileSync(path.join(process.argv[3], `sheet${i + 1}.png`), Buffer.from(url.split(',')[1], 'base64'));
     }
   if (lab.errors.length) console.log(lab.errors.slice(0, 3));
+  require('./check-roblox-data.js');
   await lab.close();
   const kb = fs.readdirSync(OUT).map(f => `${f} ${Math.round(fs.statSync(path.join(OUT, f)).size / 1024)} KB`);
   console.log(kb.join('\n'));
