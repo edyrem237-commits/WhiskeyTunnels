@@ -308,19 +308,42 @@ function drawIslandWalk(x, y, ez, tex) {
     open = (a, b) => map[b * MW + a] !== 9 && !islandPier(a, b),
     s = open(x, y + 1),
     e = open(x + 1, y);
-  if (s) {
-    prismAt(x, y + 0.9, x + 1, y + 0.94, 0, top - 4, '#000', '#17110c', '#17110c');
-    if (x % 2 === 0) prismAt(x + 0.1, y + 0.78, x + 0.3, y + 1, -3, top - 2, '#000', '#4a3826', '#594530');
-    prismAt(x, y + 0.86, x + 1, y + 1, top - 8, 8, '#5d4a31', '#4a3826', '#5d4a31');
-    line3(x, y + 1, x + 1, y + 1, top - 8);
-  }
-  if (e) {
-    prismAt(x + 0.9, y, x + 0.94, y + 1, 0, top - 4, '#000', '#1d160f', '#1d160f');
-    if (y % 2 === 0) prismAt(x + 0.78, y + 0.1, x + 1, y + 0.3, -3, top - 2, '#000', '#4a3826', '#665038');
-    prismAt(x + 0.86, y, x + 1, y + 1, top - 8, 8, '#5d4a31', '#4a3826', '#665038');
-    line3(x + 1, y + 1, x + 1, y, top - 8);
+  if (s || e) {
+    // painted once for each kind of edge: drawing the beams anew cost more than the boards
+    const key = ['walkside', top, s && 1 + (x % 2), e && 1 + (y % 2)].join(),
+      c = bake(key, 2 * HW + 8, 2 * HH + Math.ceil(top) + 12, HW + 4, Math.ceil(top) + 4, () =>
+        walkSides(x % 2 === 0, y % 2 === 0, top, s, e)
+      );
+    ctx.drawImage(c, Math.round(sxOf(x, y)) - c.ox, Math.round(syOf(x, y)) - c.oy);
   }
   if (tex) stampFloor(tex, sxOf(x, y), syOf(x, y) - top);
+}
+/** The beams under the south (s) and east (e) edge of a walk tile, with a post under every other tile. */
+function walkSides(postS, postE, top, s, e) {
+  if (s) {
+    prismAt(0, 0.9, 1, 0.94, 0, top - 4, '#000', '#17110c', '#17110c');
+    if (postS) prismAt(0.1, 0.78, 0.3, 1, -3, top - 2, '#000', '#4a3826', '#594530');
+    prismAt(0, 0.86, 1, 1, top - 8, 8, '#5d4a31', '#4a3826', '#5d4a31');
+    line3(0, 1, 1, 1, top - 8);
+  }
+  if (e) {
+    prismAt(0.9, 0, 0.94, 1, 0, top - 4, '#000', '#1d160f', '#1d160f');
+    if (postE) prismAt(0.78, 0.1, 1, 0.3, -3, top - 2, '#000', '#4a3826', '#665038');
+    prismAt(0.86, 0, 1, 1, top - 8, 8, '#5d4a31', '#4a3826', '#665038');
+    line3(1, 1, 1, 0, top - 8);
+  }
+}
+/**
+ * Is raised walk tile (x, y) a plain part of the floor: walk of the same height on every side that shows or that it
+ * reaches up over? Then it hides nothing, and is drawn with the ground (js/37-ground.js) instead of being sorted.
+ */
+function flatWalk(x, y) {
+  const i = y * MW + x,
+    ez = elev ? elev[i] : 0;
+  if (map[i] !== 9 || !(ez > 0 && ez < 1) || x < 1 || y < 1 || x >= MW - 1 || y >= MH - 1 || !islandLooks())
+    return false;
+  for (const j of [i - 1, i + 1, i - MW, i + MW, i - MW - 1]) if (map[j] !== 9 || elev[j] !== ez) return false;
+  return true;
 }
 function line3(x0, y0, x1, y1, z) {
   ctx.strokeStyle = '#1b130d';

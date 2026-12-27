@@ -1228,6 +1228,11 @@ const versionNotes = [
     'The performance panel (F3) says which graphics card the browser draws with, or that it is not using one, which is the usual reason for a low frame rate on a good computer.',
     ['Performance', 'The F3 panel shows whether the graphics card is in use.'],
   ],
+  [
+    'Faster without a graphics card',
+    'On computers without a graphics card the game draws faster: the plank walks of The Islands are laid down with the ground instead of plank by plank, and the soft light is enlarged in a cheaper way. It looks the same.',
+    ['Performance', 'The game runs faster on computers without a graphics card.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
