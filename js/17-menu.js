@@ -1218,6 +1218,11 @@ const versionNotes = [
     'On The Islands, zombies from the pirate ship could walk up behind the barricade on the shore, or against a rope of a hanging bridge, and stay there for good. They now turn and go round. Nobody can stand inside a rail or barricade on the walks any more, either.',
     ['Zombie waves', 'Zombies on The Islands no longer get held up on the shore and the bridges.'],
   ],
+  [
+    'F3 names the graphics card',
+    'The performance panel (F3) says which graphics card the browser draws with, or that it is not using one, which is the usual reason for a low frame rate on a good computer.',
+    ['Performance', 'The F3 panel shows whether the graphics card is in use.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
