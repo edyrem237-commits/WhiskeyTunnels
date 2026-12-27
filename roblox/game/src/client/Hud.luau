@@ -129,6 +129,8 @@ local function row(label: string, y: number, color: Color3): (number, string) ->
 end
 local setStamina = row("Stamina", 0, SAGE)
 local setHealth = row("Health", 21, RED)
+local healthXpLabel = Letters.new(belt, UDim2.fromOffset(8, 34), UDim2.fromOffset(54, 12), 14, 0)
+healthXpLabel:set("XP")
 local healthXpEmpty = plate(belt, UDim2.fromOffset(66, 38), UDim2.new(1, -146, 0, 6), FACE)
 local healthXpFill = plate(healthXpEmpty, UDim2.new(), UDim2.fromScale(1, 1), XP_FILL)
 local healthXpStroke = Instance.new("UIStroke")

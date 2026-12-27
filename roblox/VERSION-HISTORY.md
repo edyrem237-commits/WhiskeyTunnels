@@ -4,7 +4,7 @@ Internal changelog for the Roblox build. The web game’s public `versionNotes` 
 
 ## 2026-12-27 (d) — Experience bar visibility
 
-- **Belt HUD:** A bright gold experience strip sits directly under the health bar (6px tall vs 11px health fill), with a gold outline so it reads clearly against the charcoal belt. It tracks whoever you are controlling (`bodyFacts`, including after `~` party switch).
+- **Belt HUD:** A bright gold experience strip sits directly under the health bar (6px tall vs 11px health fill), with a gold outline so it reads clearly against the charcoal belt. A small **XP** label lines up with Stamina, Health, and Infected on the left. It tracks whoever you are controlling (`bodyFacts`, including after `~` party switch).
 - **Party cards:** Companion XP uses the same gold fill on a dark track instead of a nearly invisible ivory hairline.
 
 **Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
@@ -15,7 +15,7 @@ Internal changelog for the Roblox build. The web game’s public `versionNotes` 
 [
   'Roblox experience bar easier to see',
   'In Zombie Waves on Roblox, your experience toward the next level shows as a bright gold bar right under your health bar, and updates when you switch which party member you control.',
-  ['Zombie Waves', 'A clearer gold experience bar sits under your health bar.'],
+  ['Zombie Waves', 'A labeled gold experience bar sits under your health bar.'],
 ]
 ```
 
