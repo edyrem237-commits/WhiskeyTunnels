@@ -1243,6 +1243,11 @@ const versionNotes = [
     'Every map takes less drawing work per frame, which helps most on laptops with built-in graphics. The floor in full light is copied in strips from ready-made pictures, and raised ground, bridges, weapons, legs, hands and faces are stamped from pictures instead of being outlined anew every frame. Zombies also decide faster whether a wall stands between them and you. It looks the same.',
     ['Performance', 'The game runs smoother on laptops with built-in graphics.'],
   ],
+  [
+    'A simpler Mage Musketeer screen',
+    'Reloading, runes and the volley now share one small strip under the Mage Musketeer instead of rows of tiles. The reload is five marks with the next key, the runes are three circles that fill up, and a volley counts down in dots. A red edge means you are standing and will shoot wide. Messages only appear when there is something to do. On a phone the rune buttons go away once the barrel is full.',
+    ['Interface', 'The Mage Musketeer shows everything in one small strip.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
