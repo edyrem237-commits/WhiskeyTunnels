@@ -131,15 +131,21 @@ function fortJoins(f) {
   return false;
 }
 function fortOnSegment(f, x0, y0, x1, y1) {
+  // a piece reaches less than a tile from its middle, and most are nowhere near the line. Every zombie asks about
+  // every piece, so the cheapest question comes first
+  const far = 1.1 + (f.d.thickness || 0) / 2;
+  if (f.x + far < x0 && f.x + far < x1) return false;
+  if (f.x - far > x0 && f.x - far > x1) return false;
+  if (f.y + far < y0 && f.y + far < y1) return false;
+  if (f.y - far > y0 && f.y - far > y1) return false;
   const len = Math.hypot(x1 - x0, y1 - y0);
-  if (len < 0.1) return false;
-  // a piece reaches less than a tile from its middle, and most are nowhere near the line
-  if (segDist(f.x, f.y, x0, y0, x1, y1) > 1.1 + (f.d.thickness || 0) / 2) return false;
+  if (len < 0.1 || segDist(f.x, f.y, x0, y0, x1, y1) > far) return false;
   const steps = Math.ceil(len * 3);
   for (let i = 0; i <= steps; i++) {
     const t = i / steps,
       px = x0 + (x1 - x0) * t,
       py = y0 + (y1 - y0) * t;
+    if (Math.abs(px - f.x) > far || Math.abs(py - f.y) > far) continue;
     if (fortPen(f, px, py, 0.35) > 0) return true;
   }
   return false;

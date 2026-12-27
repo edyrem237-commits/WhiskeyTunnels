@@ -32,6 +32,54 @@ function quad(ax, ay, bx, by, cx, cy, dx, dy, fill) {
 function prism(x0, y0, x1, y1, h, top, left, right) {
   prismAt(x0, y0, x1, y1, 0, h, top, left, right);
 }
+const BLOCK_MAX = 600; // pictures kept, about 40 kB each
+const blocks = new Map(),
+  blockParts = new WeakMap(); // a number for each texture that is part of a raisedBlock key
+let blockPartN = 0;
+/** As bake(), for shapes with many variants: the oldest pictures go once there are BLOCK_MAX. */
+function bakeBlock(key, w, h, ox, oy, draw) {
+  let c = blocks.get(key);
+  if (c) return c;
+  if (blocks.size >= BLOCK_MAX) blocks.delete(blocks.keys().next().value);
+  c = bake('block', w, h, ox, oy, draw);
+  BAKED.delete('block');
+  blocks.set(key, c);
+  return c;
+}
+/** prismAt() from a picture: one stamp instead of three fills, which cost a graphics chip far more. */
+function stampPrism(x0, y0, x1, y1, z, h, top, left, right) {
+  const w = x1 - x0,
+    d = y1 - y0,
+    c = bakeBlock(
+      w.toFixed(3) + ',' + d.toFixed(3) + ',' + h.toFixed(2) + top + left + right,
+      Math.ceil((w + d) * HW) + 4,
+      Math.ceil((w + d) * HH + h) + 4,
+      Math.ceil(d * HW) + 2,
+      Math.ceil(h) + 2,
+      () => prismAt(0, 0, w, d, 0, h, top, left, right)
+    );
+  ctx.drawImage(c, Math.round(sxOf(x0, y0)) - c.ox, Math.round(syOf(x0, y0) - z) - c.oy);
+}
+/**
+ * A tile of raised ground `high` px up, painted once for all tiles that look alike: sides, top, a stone rim, its
+ * texture and the shade in its corner and down its sides. One picture a frame in place of six drawings.
+ */
+function raisedBlock(high, top, left, right, rim, tex, corner, shaded) {
+  const id = c => {
+      if (!c) return 0;
+      if (!blockParts.has(c)) blockParts.set(c, ++blockPartN);
+      return blockParts.get(c);
+    },
+    key = 'raised' + high + top + left + right + (rim ? 1 : 0) + (shaded ? 1 : 0) + ',' + id(tex) + ',' + id(corner),
+    up = Math.ceil(high) + 2;
+  return bakeBlock(key, 2 * HW + 4, 2 * HH + up + 2, HW + 2, up, () => {
+    prismAt(0, 0, 1, 1, 0, high, top, left, right);
+    if (rim && high >= Z_PX / 2) prismAt(0.02, 0.02, 0.98, 0.98, Math.max(0, high - 4), 4, top, '#635d54', '#746e64');
+    if (tex) stampFloor(tex, sxOf(0, 0), syOf(0, 0) - high);
+    if (corner) stampFloor(corner, sxOf(0, 0), syOf(0, 0) - high);
+    if (shaded) shadeBlock(0, 0, 0, high);
+  });
+}
 /** The boards of a boardwalk tile: three across its run, each a little lighter or darker, with dark gaps. */
 function drawBoards(dk, topZ, c) {
   const y = dk.boards === 'y',
@@ -329,6 +377,8 @@ function render() {
   texFloor.length = 0;
   floorSpecial.length = 0;
   tickFloraWind();
+  drawGround(); // everything outside vision, from the cache; tiles in vision go on top
+  startLitGround();
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++) {
       const i = y * MW + x;
@@ -349,7 +399,7 @@ function render() {
       }
       const ez = elev ? elev[i] : 0;
       if (ez > 0 && t === 9 && !flora[i] && flatWalk(x, y)) {
-        const tex = v > 0 && floorTex(t, x, y);
+        const tex = v > 0 && !litFloor(x, y, ez) && floorTex(t, x, y);
         if (tex) texFloor.push(tex, sx, sy - ez * Z_PX, v);
         continue;
       }
@@ -376,11 +426,12 @@ function render() {
         o.x = x;
         o.y = y;
         o.v = v;
-        const under = underProp(x, y);
-        if (under) lightFloor(under, x, y, sx, sy);
+        const under = underProp(x, y),
+          lit = (under || t === 2) && litFloor(x, y, 0);
+        if (under && !lit) lightFloor(under, x, y, sx, sy);
         if (t === 2) {
-          lightFloor(tileColorFor(0, x, y), x, y, sx, sy);
-          if (v > 0) {
+          if (!lit) lightFloor(tileColorFor(0, x, y), x, y, sx, sy);
+          if (v > 0 && !lit) {
             const tex = floorTex(t, x, y);
             if (tex) texFloor.push(tex, sx, sy, v);
           }
@@ -388,8 +439,9 @@ function render() {
         }
         continue;
       }
-      lightFloor(tileColorFor(t, x, y), x, y, sx, sy);
-      if (v > 0) {
+      const lit = litFloor(x, y, 0);
+      if (!lit) lightFloor(tileColorFor(t, x, y), x, y, sx, sy);
+      if (v > 0 && !lit) {
         const tex = floorTex(t, x, y),
           corner = cornerAt(x, y);
         if (tex) texFloor.push(tex, sx, sy, v);
@@ -404,7 +456,7 @@ function render() {
         o.y = y;
       }
     }
-  drawGround(); // everything outside vision, from the cache; tiles in vision go on top
+  drawLitGround(); // whatever is in full light, from the cache too; the soft edge of vision goes on top
   for (const k in floorBuckets) {
     const B = floorBuckets[k];
     if (!B.length) continue;
@@ -736,30 +788,44 @@ function render() {
       } else if (mt === 9 && islandLooks()) {
         drawIslandWalk(o.x, o.y, o.cliff, floorTex(mt, o.x, o.y));
       } else {
-        if (dPal) stonePrism(o.x, o.y, 0, 0, 1, 1, 0, o.cliff * Z_PX, dPal.wallR, tileColorFor(mt, o.x, o.y));
-        else prismAt(o.x, o.y, o.x + 1, o.y + 1, 0, o.cliff * Z_PX, tileColorFor(mt, o.x, o.y), sideL, sideR);
-        // Subtle flat-shaded stone masonry cornice trim on elevated dungeon tiers
-        if (isStone && mt !== 1 && o.cliff >= 0.5) {
-          prismAt(
-            o.x + 0.02,
-            o.y + 0.02,
-            o.x + 0.98,
-            o.y + 0.98,
-            Math.max(0, o.cliff * Z_PX - 4),
-            4,
-            dPal ? DUNGEON_BONE.edge : tileColorFor(mt, o.x, o.y),
-            dPal ? DUNGEON_BONE.sideL : '#635d54',
-            dPal ? DUNGEON_BONE.sideR : '#746e64'
-          );
+        if (dPal) {
+          stonePrism(o.x, o.y, 0, 0, 1, 1, 0, o.cliff * Z_PX, dPal.wallR, tileColorFor(mt, o.x, o.y));
+          // Subtle flat-shaded stone masonry cornice trim on elevated dungeon tiers
+          if (mt !== 1 && o.cliff >= 0.5)
+            prismAt(
+              o.x + 0.02,
+              o.y + 0.02,
+              o.x + 0.98,
+              o.y + 0.98,
+              Math.max(0, o.cliff * Z_PX - 4),
+              4,
+              DUNGEON_BONE.edge,
+              DUNGEON_BONE.sideL,
+              DUNGEON_BONE.sideR
+            );
         }
         // raised tops are flagged too: in bone stone underground, where the cornice covers them
         const own = floorTex(mt, o.x, o.y),
-          tex = dPal && mt !== 1 ? flagTex(DUNGEON_BONE.edge, wangMask(o.x, o.y), 0, '') : own;
-        if (tex) stampFloor(tex, sxOf(o.x, o.y), syOf(o.x, o.y) - o.cliff * Z_PX);
-        const corner = cornerAt(o.x, o.y);
-        if (corner) stampFloor(corner, sxOf(o.x, o.y), syOf(o.x, o.y) - o.cliff * Z_PX);
-        if (!dPal && (elevAt(o.x + 1, o.y) < o.cliff || elevAt(o.x, o.y + 1) < o.cliff))
-          shadeBlock(o.x, o.y, 0, o.cliff * Z_PX);
+          tex = dPal && mt !== 1 ? flagTex(DUNGEON_BONE.edge, wangMask(o.x, o.y), 0, '') : own,
+          corner = cornerAt(o.x, o.y),
+          high = o.cliff * Z_PX;
+        if (!dPal) {
+          const shaded = elevAt(o.x + 1, o.y) < o.cliff || elevAt(o.x, o.y + 1) < o.cliff,
+            block = raisedBlock(
+              high,
+              tileColorFor(mt, o.x, o.y),
+              sideL,
+              sideR,
+              isStone && mt !== 1,
+              tex,
+              corner,
+              shaded
+            );
+          ctx.drawImage(block, Math.round(sxOf(o.x, o.y)) - block.ox, Math.round(syOf(o.x, o.y)) - block.oy);
+        } else {
+          if (tex) stampFloor(tex, sxOf(o.x, o.y), syOf(o.x, o.y) - high);
+          if (corner) stampFloor(corner, sxOf(o.x, o.y), syOf(o.x, o.y) - high);
+        }
         // Cell-transition hatch marker on raised dungeon tile
         if (mt === 5) {
           const hz = o.cliff * Z_PX;
@@ -837,7 +903,7 @@ function render() {
       }
       if (o.brail) {
         if (dk.rail === 'y')
-          prismAt(
+          stampPrism(
             dk.x + 0.88,
             dk.y,
             dk.x + 1,
@@ -849,7 +915,7 @@ function render() {
             shade(c, 0.68)
           );
         else
-          prismAt(
+          stampPrism(
             dk.x,
             dk.y + 0.88,
             dk.x + 1,
@@ -863,15 +929,25 @@ function render() {
         ctx.globalAlpha = 1;
         continue;
       }
-      prismAt(dk.x, dk.y, dk.x + 1, dk.y + 1, topZ - th, th, shade(c, 1.15), shade(c, 0.58), shade(c, 0.8));
+      stampPrism(dk.x, dk.y, dk.x + 1, dk.y + 1, topZ - th, th, shade(c, 1.15), shade(c, 0.58), shade(c, 0.8));
       if (dk.boards) drawBoards(dk, topZ, c);
       // Subtle support edge rail on north/south border of bridge deck
       if (!deckAt(dk.x, dk.y - 1) && dk.rail !== 'y' && dk.rail !== '')
-        prismAt(dk.x, dk.y, dk.x + 1, dk.y + 0.12, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
+        stampPrism(dk.x, dk.y, dk.x + 1, dk.y + 0.12, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
       if (dk.rail === 'y') {
         // a bridge that runs north to south has its rails on the east and west edges
         if (!deckAt(dk.x - 1, dk.y))
-          prismAt(dk.x, dk.y, dk.x + 0.12, dk.y + 1, topZ, 0.25 * Z_PX, shade(c, 0.9), shade(c, 0.5), shade(c, 0.68));
+          stampPrism(
+            dk.x,
+            dk.y,
+            dk.x + 0.12,
+            dk.y + 1,
+            topZ,
+            0.25 * Z_PX,
+            shade(c, 0.9),
+            shade(c, 0.5),
+            shade(c, 0.68)
+          );
       }
       ctx.globalAlpha = 1;
     } else if (o.pbox) {
@@ -885,7 +961,7 @@ function render() {
       ctx.globalAlpha = fade ? 0.28 : fogA(o.v);
       if (bx.whole || bx.tex) texturedBox(bx);
       else
-        prismAt(
+        stampPrism(
           bx.x0,
           bx.y0,
           bx.x1,
