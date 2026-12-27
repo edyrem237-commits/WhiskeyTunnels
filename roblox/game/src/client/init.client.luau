@@ -65,6 +65,7 @@ do
 end
 task.spawn(Panels.paintGround, workspace:WaitForChild("Ground"))
 Panels.dress()
+Props.boot()
 Hud.loading(nil)
 Hud.say("Zombie Waves", if Hud.touch then nil else "Click to cut, hold right click to block, Shift to sprint", 6)
 task.spawn(function()

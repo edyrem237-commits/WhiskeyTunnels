@@ -20,9 +20,11 @@ local function feet(x: number, y: number): Vector3
 	return Vector3.new((x + 0.5) * TILE, Field.height(x, y) * STEP + 0.4, (y + 0.5) * TILE)
 end
 
-Panels.show(supply, "prop_supply_post", feet(Supply[1], Supply[2]), 0)
-
 local Props = {} :: any
+
+function Props.boot()
+	Panels.show(supply, "prop_supply_post", feet(Supply[1], Supply[2]), 0)
+end
 
 function Props.gambleAt(x: number, y: number, rolling: boolean)
 	if x < 0 then
