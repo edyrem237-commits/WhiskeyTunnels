@@ -1305,6 +1305,11 @@ const versionNotes = [
     ['Magic', 'An early spell now has an impact effect.'],
   ],
   [
+    'Party rows flash red',
+    "A party member's row at the top left flashes red when they lose health, on desktop and phone, and their Down row flashes for the blow that put them there.",
+    ['Interface', 'Easier to notice when your side is taking hits.'],
+  ],
+  [
     'Smoother on built-in graphics, quicker to load',
     'With a graphics chip, small pictures are gathered on shared sheets before they are drawn, which is less work for it. The game is also sent in a more compact form, so there is less to download. It looks the same.',
     ['Performance', 'The game runs smoother and loads a little faster.'],
