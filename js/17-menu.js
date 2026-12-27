@@ -1259,6 +1259,11 @@ const versionNotes = [
     'Once an enemy has taken damage, a short red health bar appears at its feet showing what is left; untouched foes show nothing, and the bar vanishes when they die. Zombies and every other enemy use the same bar, and fog of war still hides enemies you cannot see.',
     ['Combat', 'Hurt enemies show how much health they have left.'],
   ],
+  [
+    'Buy the party back',
+    'In Zombie Waves, when everyone has fallen you can spend points to revive the whole party on the same wave, including members who bled out. The first buy costs 300 points and each one in a run costs twice as much as the last; the price resets on a new run. Say yes only if you have enough points, or end the run as before. Everyone comes back at the same health as a normal revive.',
+    ['Zombie Waves', 'Spend points to revive the whole party on the same wave.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

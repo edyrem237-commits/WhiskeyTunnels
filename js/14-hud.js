@@ -664,7 +664,8 @@ function hud() {
     ctx.fillText(bannerS, VW / 2, by + 26 + px * 0.32);
     ctx.globalAlpha = 1;
   }
-  if (state === 'dead' && mode === 'waves') drawWaveDeath();
+  if (state === 'wave_revive') drawWaveReviveOffer();
+  else if (state === 'dead' && mode === 'waves') drawWaveDeath();
   else if (state === 'dead' && delving()) drawDelveEnd();
   else if (state === 'dead') {
     ctx.fillStyle = 'rgba(0,0,0,.8)';
