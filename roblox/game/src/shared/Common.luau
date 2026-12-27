@@ -179,6 +179,8 @@ export type Zombie = {
 	stillY: number,
 	still: number,
 	lonely: number,
+	lodPh: number?,
+	lodDt: number?,
 }
 export type Fuse = { x: number, y: number, t: number, by: Member?, bite: number, level: number }
 export type Shot = {

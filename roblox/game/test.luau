@@ -35,6 +35,21 @@ do
 end
 
 do
+	local g = Game.new()
+	local m = g:join(1)
+	m.face = 0
+	m.sprinting = true
+	m.x, m.y = Field.size / 2, Field.size / 2
+	local slide = (Numbers :: any).slide
+	g:crouch(m, true, true)
+	assert(m.sliding, "sprint+crouch starts a slide")
+	assert(
+		m.slideSp >= Numbers.knight.speed * Numbers.knight.sprint / slide.startMult,
+		"slide carries sprint momentum"
+	)
+end
+
+do
 	local crouch = (Numbers :: any).crouch
 	local slide = (Numbers :: any).slide
 	assert(crouch and crouch.speed and crouch.slideCooldown, "crouch numbers missing from export")

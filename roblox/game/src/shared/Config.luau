@@ -9,4 +9,6 @@ return {
 	simRate = 30,
 	sendRate = 12,
 	near = 20, -- tiles; zombies farther from a player are off their screen and not sent to them
+	zombieLodNear = 36,
+	zombieLodFar = 60,
 }

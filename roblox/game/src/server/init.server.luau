@@ -156,13 +156,6 @@ local function place()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
 			pilot.x, pilot.y = root.Position.X / TILE, root.Position.Z / TILE
-			if pilot.id ~= knight.id then
-				if knight.anchorX and knight.anchorY then
-					knight.x, knight.y = knight.anchorX, knight.anchorY
-				end
-			else
-				knight.anchorX, knight.anchorY = knight.x, knight.y
-			end
 		end
 	end
 end
@@ -262,8 +255,8 @@ local function publish()
 		player:SetAttribute("ShopOpen", run.kit.shops[m.id] == true)
 		player:SetAttribute("Weapon", m.weapon or "")
 		player:SetAttribute("Pilot", run:pilotId(player.UserId))
-		player:SetAttribute("AnchorX", knight.anchorX or knight.x)
-		player:SetAttribute("AnchorY", knight.anchorY or knight.y)
+		player:SetAttribute("KnightX", knight.x)
+		player:SetAttribute("KnightY", knight.y)
 		player:SetAttribute("Spell", m.spell or "")
 		player:SetAttribute("Spells", spellCsv(m))
 		player:SetAttribute("PilotClass", if m.mind then m.mind.class else "knight")
@@ -308,6 +301,7 @@ local function publish()
 end
 
 local STATES: { [string]: number } = { chase = 0, wind = 1, recover = 0, stun = 3 }
+local hordeSeen: { Packet.Seen } = {}
 local function sendHorde()
 	for player, m in members do
 		-- someone out of the run watches a friend, so they need what is around that friend
@@ -324,16 +318,16 @@ local function sendHorde()
 				x, y = friend.x, friend.y
 			end
 		end
-		local seen: { Packet.Seen } = {}
+		table.clear(hordeSeen)
 		for _, z in run.zombies do
-			if math.abs(z.x - x) < Config.near and math.abs(z.y - y) < Config.near then
-				-- the bite itself shows for the first moment of getting over it
+			local dx, dy = z.x - x, z.y - y
+			if math.abs(dx) < Config.near and math.abs(dy) < Config.near then
 				local state = if z.hurt > 0 and z.state ~= "wind" then 3 elseif z.state == "recover" and z.t > z.kind.recover - 0.2 then 2 else STATES[z.state]
-				table.insert(seen, { slot = z.slot, x = z.x, y = z.y, face = z.face, look = z.look, state = state, side = z.side })
+				table.insert(hordeSeen, { slot = z.slot, x = z.x, y = z.y, face = z.face, look = z.look, state = state, side = z.side })
 			end
 		end
-		for first = 1, #seen, Packet.most do
-			horde:FireClient(player, Packet.write(seen, first))
+		for first = 1, #hordeSeen, Packet.most do
+			horde:FireClient(player, Packet.write(hordeSeen, first))
 		end
 	end
 end

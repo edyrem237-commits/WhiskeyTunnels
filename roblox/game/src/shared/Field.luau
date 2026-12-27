@@ -78,43 +78,87 @@ end
 export type Flow = { [number]: number }
 local AROUND = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
 
--- For every tile within reach of a target, the tile to walk to next. Spreads out from the targets.
-function Field.flow(targets: { { x: number, y: number } }, reach: number): Flow
-	local nextTile = table.create(SIZE * SIZE, 0)
-	local queue, far = table.create(4096, 0), table.create(4096, 0)
-	local head, tail = 1, 0
-	for _, t in targets do
-		local i = index(t.x, t.y)
-		if nextTile[i] == 0 then
-			tail += 1
-			queue[tail], far[tail], nextTile[i] = i, 0, i
-		end
+export type FlowRun = {
+	nextTile: { number },
+	queue: { number },
+	far: { number },
+	head: number,
+	tail: number,
+	reach: number,
+	done: boolean,
+}
+
+local function flowEnqueue(run: FlowRun, i: number, d: number)
+	local nextTile, queue, far = run.nextTile, run.queue, run.far
+	if nextTile[i] ~= 0 then
+		return
 	end
-	while head <= tail do
-		local i, d = queue[head], far[head]
-		head += 1
-		if d < reach then
+	run.tail += 1
+	queue[run.tail], far[run.tail], nextTile[i] = i, d, i
+end
+
+function Field.flowBegin(targets: { { x: number, y: number } }, reach: number): FlowRun
+	local nextTile = table.create(SIZE * SIZE, 0)
+	local run: FlowRun = {
+		nextTile = nextTile,
+		queue = table.create(4096, 0),
+		far = table.create(4096, 0),
+		head = 1,
+		tail = 0,
+		reach = reach,
+		done = false,
+	}
+	for _, t in targets do
+		flowEnqueue(run, index(t.x, t.y), 0)
+	end
+	return run
+end
+
+function Field.flowStep(run: FlowRun, steps: number): Flow?
+	if run.done then
+		return nil
+	end
+	local nextTile, queue, far = run.nextTile, run.queue, run.far
+	while run.head <= run.tail and steps > 0 do
+		local i, d = queue[run.head], far[run.head]
+		run.head += 1
+		steps -= 1
+		if d < run.reach then
 			local x, y = (i - 1) % SIZE, (i - 1) // SIZE
 			for k = 1, 8 do
 				local dx, dy = AROUND[k][1], AROUND[k][2]
 				local nx, ny = x + dx, y + dy
 				if nx >= 0 and ny >= 0 and nx < SIZE and ny < SIZE then
 					local n = ny * SIZE + nx + 1
-					-- walked the other way round: from n up or down to i
 					if nextTile[n] == 0 and not solid[n] and height[i] - height[n] <= 1 then
 						local sideA, sideB = y * SIZE + nx + 1, ny * SIZE + x + 1
-						-- no cutting corners past trees or ledges
 						if k <= 4 or not (solid[sideA] or solid[sideB] or height[sideA] - height[n] > 1 or height[sideB] - height[n] > 1) then
 							nextTile[n] = i
-							tail += 1
-							queue[tail], far[tail] = n, d + 1
+							run.tail += 1
+							queue[run.tail], far[run.tail] = n, d + 1
 						end
 					end
 				end
 			end
 		end
 	end
-	return nextTile
+	if run.head > run.tail then
+		run.done = true
+		return nextTile
+	end
+	return nil
+end
+
+Field.FLOW_STEPS = 2000
+
+function Field.flow(targets: { { x: number, y: number } }, reach: number): Flow
+	local run = Field.flowBegin(targets, reach)
+	while true do
+		local f = Field.flowStep(run, math.huge)
+		if f then
+			return f
+		end
+	end
 end
 
 -- The middle of the tile a walker at (x, y) should head for, or nothing when no path leads on.

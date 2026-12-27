@@ -66,7 +66,10 @@ function Game.new(friends: boolean?)
 		trails = {} :: { [Member]: { flow: Field.Flow, at: number } },
 		news = {} :: { { any } },
 		flow = nil :: Field.Flow?,
+		flowRun = nil :: Field.FlowRun?,
 		flowAge = 1,
+		simFrame = 0,
+		lodSeed = 0,
 		strayAge = 0,
 		clock = 0,
 		fires = { tiles = {}, burnt = {}, count = 0, tick = 0 } :: any,
@@ -355,12 +358,8 @@ function Game.switch(self: Game, userId: number)
 	local next = order[at % #order + 1]
 	local knight = self:memberFor(userId)
 	if knight then
-		if now == knight.id and next.id ~= knight.id then
-			knight.anchorX, knight.anchorY = knight.x, knight.y
-		end
 		knight.auto = next.id ~= knight.id
-		if next.id == knight.id and knight.anchorX and knight.anchorY then
-			knight.x, knight.y = knight.anchorX, knight.anchorY
+		if next.id == knight.id then
 			table.insert(self.news, { "snap", userId, knight.x, knight.y })
 		end
 	end
@@ -390,9 +389,6 @@ function Game.order(self: Game, userId: number, targetId: number, orderId: strin
 		self.pilots[userId] = target.id
 		local knight = self:memberFor(userId)
 		if knight then
-			if knight.id ~= target.id then
-				knight.anchorX, knight.anchorY = knight.x, knight.y
-			end
 			knight.auto = knight.id ~= target.id
 		end
 		table.insert(self.news, { "pilot", userId, target.id })
@@ -524,7 +520,7 @@ function Game.build(self: Game, m: Member, kind: string, tx: number, ty: number,
 	end
 	self.kit.wood -= wood
 	self.kit.iron -= iron
-	self.flow = nil
+	self.flow, self.flowRun = nil, nil
 	table.insert(self.news, { "build", m.id, kind, tx, ty })
 	return true
 end
@@ -630,16 +626,12 @@ function Game.crouch(_self: Game, m: Member, on: boolean, sprinting: boolean)
 	end
 	local walkSp = if m.kit then m.stats.speed else Knight.speed
 	local sprintSp = walkSp * Knight.sprint
-	if on and sprinting and not m.sliding and m.slideCd <= 0 and slide then
-		local vx, vy = math.cos(m.face), math.sin(m.face)
-		local cur = math.sqrt(vx * vx + vy * vy) * walkSp
-		if cur > walkSp * slide.startMult then
-			m.sliding = true
-			m.slideT = 0
-			m.slideSp = sprintSp
-			m.slideCd = crouch.slideCooldown
-			m.slideGrace = slide.jumpGrace
-		end
+	if on and sprinting and not m.sliding and m.slideCd <= 0 and slide and sprintSp > walkSp * slide.startMult then
+		m.sliding = true
+		m.slideT = 0
+		m.slideSp = sprintSp
+		m.slideCd = crouch.slideCooldown
+		m.slideGrace = slide.jumpGrace
 	end
 	if not on and not m.sliding then
 		m.crouch = false
@@ -1251,7 +1243,43 @@ local function spawn(self: Game, surge: boolean)
 end
 
 local GRID = 512
+local ZOMBIE_LOD_NEAR = Config.zombieLodNear
+local ZOMBIE_LOD_FAR = Config.zombieLodFar
+
+local function zombieLodStep(z: Zombie, living: { Member }): number
+	local d = 1e9
+	for _, m in living do
+		local dd = math.max(math.abs(m.x - z.x), math.abs(m.y - z.y))
+		if dd < d then
+			d = dd
+		end
+	end
+	return if d < ZOMBIE_LOD_NEAR then 1 elseif d < ZOMBIE_LOD_FAR then 2 else 4
+end
+
+local function sepZombieActive(self: Game, z: Zombie, living: { Member }): boolean
+	local step = zombieLodStep(z, living)
+	if step == 1 then
+		return true
+	end
+	if z.lodPh == nil then
+		z.lodPh = self.lodSeed % 4
+		self.lodSeed += 1
+	end
+	return (self.simFrame + z.lodPh) % step == 0
+end
+
+local function sepPairOk(self: Game, A: Zombie, B: Zombie, living: { Member }): boolean
+	local step = math.max(zombieLodStep(A, living), zombieLodStep(B, living))
+	if step == 1 then
+		return true
+	end
+	local ph = ((A.lodPh or 0) + (B.lodPh or 0)) % 4
+	return (self.simFrame + ph) % step == 0
+end
+
 local function stepZombies(self: Game, dt: number)
+	self.simFrame += 1
 	local living: { Member } = {}
 	for _, m in self.members do
 		if standing(m) then
@@ -1262,23 +1290,56 @@ local function stepZombies(self: Game, dt: number)
 		return
 	end
 	self.flowAge += dt
-	if not self.flow or self.flowAge > W.flowRebuildSeconds then
-		self.flowAge = 0
+	local due = self.flowAge > W.flowRebuildSeconds
+	if not self.flow then
 		self.flow = Field.flow(living :: any, 1e9)
+		self.flowRun = nil
+	elseif due then
+		self.flowAge = 0
+		self.flowRun = Field.flowBegin(living :: any, 1e9)
+	end
+	if self.flowRun and not self.flowRun.done then
+		local built = Field.flowStep(self.flowRun, Field.FLOW_STEPS)
+		if built then
+			self.flow = built
+			self.flowRun = nil
+		end
 	end
 	local flow = self.flow :: Field.Flow
 	local keep = 0.02 ^ dt
 	local gone: { Zombie } = {}
 	for _, z in self.zombies do
+		local stepLod = zombieLodStep(z, living)
+		local ldt = dt
+		if stepLod > 1 then
+			if z.lodPh == nil then
+				z.lodPh = self.lodSeed % 4
+				self.lodSeed += 1
+			end
+			z.lodDt = (z.lodDt or 0) + dt
+			if (self.simFrame + z.lodPh) % stepLod ~= 0 then
+				continue
+			end
+			ldt = math.min(z.lodDt, 0.2)
+			z.lodDt = 0
+		elseif z.lodDt and z.lodDt > 0 then
+			ldt = math.min(z.lodDt + dt, 0.2)
+			z.lodDt = 0
+		end
 		local kind = z.kind
-		z.stun = math.max(0, z.stun - dt)
-		z.dazed = math.max(0, z.dazed - dt)
-		z.slow = math.max(0, z.slow - dt)
-		z.hurt = math.max(0, z.hurt - dt)
-		local moveX, moveY = z.pushX * dt, z.pushY * dt
-		z.pushX *= keep
-		z.pushY *= keep
-		z.t -= dt
+		z.stun = math.max(0, z.stun - ldt)
+		z.dazed = math.max(0, z.dazed - ldt)
+		z.slow = math.max(0, z.slow - ldt)
+		z.hurt = math.max(0, z.hurt - ldt)
+		local moveX, moveY = z.pushX * ldt, z.pushY * ldt
+		if ldt == dt then
+			z.pushX *= keep
+			z.pushY *= keep
+		else
+			z.pushX *= keep ^ (ldt / dt)
+			z.pushY *= keep ^ (ldt / dt)
+		end
+		z.t -= ldt
 		if z.state == "stun" then
 			if z.t <= 0 and z.stun <= 0 then
 				z.state = "chase"
@@ -1322,8 +1383,8 @@ local function stepZombies(self: Game, dt: number)
 				local pace = kind.speed
 					* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
 					* (if Field.water(z.x, z.y) then Numbers.water else 1)
-				moveX += math.cos(z.face) * pace * dt
-				moveY += math.sin(z.face) * pace * dt
+				moveX += math.cos(z.face) * pace * ldt
+				moveY += math.sin(z.face) * pace * ldt
 			end
 		end
 		if Field.passable(z.x, z.y, z.x + moveX, z.y) then
@@ -1351,13 +1412,21 @@ local function stepZombies(self: Game, dt: number)
 		first[cell] = i
 	end
 	for i, z in all do
+		if not sepZombieActive(self, z, living) then
+			continue
+		end
 		local cx, cy, size = z.x // 1, z.y // 1, z.kind.size
-		for gy = cy - 1, cy + 1 do
-			for gx = cx - 1, cx + 1 do
+		local rad = if zombieLodStep(z, living) >= 4 then 0 else 1
+		for gy = cy - rad, cy + rad do
+			for gx = cx - rad, cx + rad do
 				local j = first[gy * GRID + gx] or 0
 				while j ~= 0 do
 					if j > i then
 						local other = all[j]
+						if not sepPairOk(self, z, other, living) then
+							j = after[j]
+							continue
+						end
 						local dx, dy = other.x - z.x, other.y - z.y
 						local d = dx * dx + dy * dy
 						local room = size + other.kind.size
@@ -1483,6 +1552,9 @@ local function beginWave(self: Game)
 		end
 		table.sort(self.surges)
 	end
+	self.flow, self.flowRun, self.flowAge = nil, nil, 0
+	self.simFrame = 0
+	self.lodSeed = 0
 	table.insert(self.news, { "wave", self.wave, Waves.tougher(self.wave) })
 end
 
@@ -1511,7 +1583,7 @@ function Game.restart(self: Game)
 	table.clear(self.pickups)
 	self.pickupId = 0
 	table.clear(Fort.pieces)
-	self.flow = nil
+	self.flow, self.flowRun, self.simFrame, self.lodSeed = nil, nil, 0, 0
 	self.wave, self.phase, self.timer, self.toCome = 0, "rest", W.intermission, 0
 	WaveKit.reset(self.kit)
 	WaveKit.start(self.kit, self.members)
