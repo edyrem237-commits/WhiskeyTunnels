@@ -2682,6 +2682,152 @@ do
 	assert(g:interact(m) and vault.opened, "key opens the vault")
 end
 
+---------- boot sequence (67c0f42: PlayStart required Game on the client; Studio sat on terrain) ----------
+do
+	local Boot = require("./src/shared/Boot")
+	local PlayStart = require("./src/shared/PlayStart")
+	assert(PlayStart.CLIENT_SAFE == true, "PlayStart must stay client-safe")
+	assert(Boot.playStartPullsGame('local Game = require("./Game")'))
+	assert(Boot.playStartPullsGame("require(Shared.Game)"))
+	assert(not Boot.playStartPullsGame('local Boot = require("./Boot")'))
+	-- Luau CLI has no io; the live file is scanned by tools/check-roblox-data.js.
+	-- The 67c0f42 source is the known-bad require; today's PlayStart uses Boot instead.
+	assert(Boot.playStartPullsGame('local Game = require("./Game")\nlocal PlayStart = {}'))
+	assert(not Boot.playStartPullsGame('local Boot = require("./Boot")\nPlayStart.CLIENT_SAFE = true'))
+
+	local function schedFrom(clock: () -> number, wait: (number) -> (), spawn: (() -> ()) -> ()): Boot.Sched
+		return { now = clock, wait = wait, spawn = spawn }
+	end
+	local ticks = 0
+	local shares = {}
+	local yieldSched = schedFrom(function()
+		return ticks * 0.05
+	end, function()
+		ticks += 1
+	end, function(fn)
+		fn()
+	end)
+
+	-- Full client sequence: require, yielding load (Panels.load yields per sheet), Ground, then menu.
+	local required = false
+	local sawGround = false
+	local problem = Boot.start({
+		playStartSource = 'local Boot = require("./Boot")',
+		requireMods = function()
+			required = true
+			assert(PlayStart.CLIENT_SAFE)
+		end,
+		load = function(progress)
+			progress(0.25)
+			yieldSched.wait(0.05)
+			progress(1)
+		end,
+		progress = function(share)
+			table.insert(shares, share)
+		end,
+		waitGround = function(_sec)
+			sawGround = true
+			return true
+		end,
+		sched = yieldSched,
+		limit = 5,
+	})
+	assert(problem == nil and required and sawGround, "happy-path client start")
+	assert(shares[1] == 0.25 and shares[#shares] == 1, "yielding load reports progress")
+	assert(Boot.progressWords(0.42) == "Loading 42%")
+
+	-- PlayStart→Game must fail visibly, not sit on the 3D field.
+	local stuck = Boot.start({
+		playStartSource = 'local Game = require("./Game")',
+		load = function() end,
+		progress = function() end,
+		waitGround = function()
+			return true
+		end,
+		sched = yieldSched,
+		limit = 5,
+	})
+	assert(type(stuck) == "string" and string.find(stuck, "PlayStart required Game", 1, true))
+
+	-- A require error is the start-fail text, not a silent hang.
+	local boom = Boot.start({
+		requireMods = function()
+			error("Hud exploded")
+		end,
+		load = function() end,
+		progress = function() end,
+		waitGround = function()
+			return true
+		end,
+		sched = yieldSched,
+		limit = 5,
+	})
+	assert(type(boom) == "string" and string.find(boom, "Hud exploded", 1, true))
+	assert(string.find(boom, "failed to start", 1, true))
+
+	-- Load error is a visible string (Allow Mesh / Image APIs).
+	local art = Boot.start({
+		load = function()
+			error("no EditableImage")
+		end,
+		progress = function() end,
+		waitGround = function()
+			return true
+		end,
+		sched = schedFrom(function()
+			return 0
+		end, function() end, function(fn)
+			fn()
+		end),
+		limit = 5,
+	})
+	assert(type(art) == "string" and string.find(art, "EditableImage", 1, true))
+	assert(string.find(art, "Allow Mesh", 1, true))
+
+	-- Hung unpack: spawn never completes → timeout words, not an infinite wait.
+	local t = 0
+	local hung = Boot.start({
+		load = function() end,
+		progress = function() end,
+		waitGround = function()
+			return true
+		end,
+		sched = schedFrom(function()
+			return t
+		end, function()
+			t += 1
+		end, function(_fn) end),
+		limit = 2,
+	})
+	assert(type(hung) == "string" and hung == Boot.timeoutText())
+
+	-- Missing Ground after a successful unpack.
+	local noField = Boot.start({
+		load = function(progress)
+			progress(1)
+		end,
+		progress = function() end,
+		waitGround = function()
+			return false
+		end,
+		sched = yieldSched,
+		limit = 5,
+	})
+	assert(noField == Boot.groundMissingText())
+
+	-- Server init order: World-less Game.new, begun false, join, steps, then PlayStart.begin.
+	local g = Game.new(true)
+	g.begun = false
+	g:bootKit()
+	local host = g:join(1)
+	for _ = 1, 30 do
+		g:step(DT)
+	end
+	assert(g.phase == "rest" and g.wave == 0)
+	assert(PlayStart.begin(g, host.id, "waves"))
+	assert(g.begun == true)
+end
+
 ---------- button-to-gameplay path (menu + map bar + revive) ----------
 do
 	local PlayStart = require("./src/shared/PlayStart")

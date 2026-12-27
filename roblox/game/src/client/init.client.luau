@@ -7,61 +7,110 @@ local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
-local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = require(Shared.Config)
-local Field = require(Shared.Field)
-local Numbers = require(Shared.data.Numbers)
-local Packet = require(Shared.Packet)
-local Swing = require(Shared.Swing)
-local WaveKit = require(Shared.WaveKit)
-local Effects = require(script.Effects)
-local Props = require(script.Props)
-local Hud = require(script.Hud)
-local Panels = require(script.Panels)
-local Trees = require(script.Trees)
-local SkillTree = require(script.SkillTree)
-local Orders = require(Shared.Orders)
-local Skills = require(Shared.Skills)
-local Sounds = require(script.Sounds)
-local SpellRadial = require(script.SpellRadial)
-local SpellWheel = require(Shared.SpellWheel)
-local Move = require(Shared.Move)
-local Play = require(Shared.Play)
-local PlayStart = require(Shared.PlayStart)
-local HudView = require(Shared.HudView)
-local Pose = require(Shared.Pose)
-local Stance = require(Shared.Stance)
-local Controls = require(Shared.Controls)
-local Forts = require(script.Forts)
-local Weather = require(script.Weather)
-local Look = require(Shared.Look)
-local BuildKinds = require(Shared.BuildKinds)
-local Crossbow = require(Shared.Crossbow)
-local Bow = require(Shared.Bow)
-local Gear = require(Shared.Gear)
-local Vision = require(Shared.Vision)
-local Fog = require(script.Fog)
-local Interp = require(Shared.Interp)
-local Classes = require(Shared.data.Classes)
-local Maps = require(Shared.Maps)
-local Water = require(Shared.Water)
-local Glyphs = require(Shared.Glyphs)
-local Delve = require(Shared.Delve)
-local Falls = require(Shared.Falls)
-local Death = require(Shared.Death)
-local Ships = require(Shared.Ships)
-local Looks = require(Shared.Looks)
-local Keys = require(Shared.Keys)
-local Inv = require(Shared.Inv)
-local Clothes = require(Shared.Clothes)
+local me = Players.LocalPlayer
+-- Shown if a require or the art load fails. 67c0f42 died during PlayStart→Game before Hud.loading ran,
+-- so Studio sat on the 3D field with no message.
+local function bootFail(words: string)
+	pcall(function()
+		local pg = me:FindFirstChildOfClass("PlayerGui") or me:WaitForChild("PlayerGui", 5)
+		if not pg then
+			return
+		end
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "BootFail"
+		gui.ResetOnSpawn = false
+		gui.IgnoreGuiInset = true
+		gui.DisplayOrder = 100
+		gui.Parent = pg
+		local t = Instance.new("TextLabel")
+		t.BackgroundColor3 = Color3.fromRGB(18, 16, 15)
+		t.TextColor3 = Color3.fromRGB(240, 237, 228)
+		t.Size = UDim2.fromScale(1, 1)
+		t.TextWrapped = true
+		t.Font = Enum.Font.SourceSans
+		t.TextSize = 22
+		t.Text = words
+		t.Parent = gui
+	end)
+end
+
+-- A failed require used to kill the LocalScript on the default camera (3D terrain, no HUD).
+local function need(mod: any): any
+	local ok, result = pcall(require, mod)
+	if not ok then
+		bootFail("The game failed to start.\n" .. tostring(result))
+		error(result)
+	end
+	return result
+end
+local function waitRemote(name: string): Instance
+	local r = ReplicatedStorage:WaitForChild(name, 15)
+	if not r then
+		bootFail(name .. " did not appear.")
+		error(name .. " missing")
+	end
+	return r
+end
+
+local Shared = ReplicatedStorage:WaitForChild("Shared", 15)
+if not Shared then
+	bootFail("ReplicatedStorage.Shared did not appear.")
+	return
+end
+local Config = need(Shared.Config)
+local Field = need(Shared.Field)
+local Numbers = need(Shared.data.Numbers)
+local Packet = need(Shared.Packet)
+local Swing = need(Shared.Swing)
+local WaveKit = need(Shared.WaveKit)
+local Effects = need(script.Effects)
+local Props = need(script.Props)
+local Hud = need(script.Hud)
+local Panels = need(script.Panels)
+local Trees = need(script.Trees)
+local SkillTree = need(script.SkillTree)
+local Orders = need(Shared.Orders)
+local Skills = need(Shared.Skills)
+local Sounds = need(script.Sounds)
+local SpellRadial = need(script.SpellRadial)
+local SpellWheel = need(Shared.SpellWheel)
+local Move = need(Shared.Move)
+local Play = need(Shared.Play)
+local PlayStart = need(Shared.PlayStart)
+local Boot = need(Shared.Boot)
+local HudView = need(Shared.HudView)
+local Pose = need(Shared.Pose)
+local Stance = need(Shared.Stance)
+local Controls = need(Shared.Controls)
+local Forts = need(script.Forts)
+local Weather = need(script.Weather)
+local Look = need(Shared.Look)
+local BuildKinds = need(Shared.BuildKinds)
+local Crossbow = need(Shared.Crossbow)
+local Bow = need(Shared.Bow)
+local Gear = need(Shared.Gear)
+local Vision = need(Shared.Vision)
+local Fog = need(script.Fog)
+local Interp = need(Shared.Interp)
+local Classes = need(Shared.data.Classes)
+local Maps = need(Shared.Maps)
+local Water = need(Shared.Water)
+local Glyphs = need(Shared.Glyphs)
+local Delve = need(Shared.Delve)
+local Falls = need(Shared.Falls)
+local Death = need(Shared.Death)
+local Ships = need(Shared.Ships)
+local Looks = need(Shared.Looks)
+local Keys = need(Shared.Keys)
+local Inv = need(Shared.Inv)
+local Clothes = need(Shared.Clothes)
 local play = Sounds.play
-local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
-local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
-local act = ReplicatedStorage:WaitForChild("Act") :: RemoteEvent
+local horde = waitRemote("Horde") :: UnreliableRemoteEvent
+local news = waitRemote("News") :: RemoteEvent
+local act = waitRemote("Act") :: RemoteEvent
 
 local TILE, STEP = Config.tile, Config.step
 -- data/defaults.json water.sink: body drawn that share of its height below the surface.
-local me = Players.LocalPlayer
 
 ---------- camera ----------
 -- From high in the +x +z corner through a narrow lens, which comes close to the web game's flat angle.
@@ -85,20 +134,39 @@ follow(0)
 ---------- loading ----------
 Hud.loading("Loading")
 Panels.aim(BACK)
+local ground: Instance? = nil
 do
-	local ok, problem = pcall(Panels.load, function(share: number)
-		Hud.loading(`Loading {math.floor(share * 100)}%`)
-	end)
-	if not ok then
-		Hud.loading(
-			"The art could not load. In a published game, turn on Allow Mesh / Image APIs in Experience Settings, Security. ("
-				.. tostring(problem)
-				.. ")"
-		)
+	local problem = Boot.start({
+		load = function(progress)
+			Panels.load(progress)
+		end,
+		progress = function(share: number)
+			Hud.loading(Boot.progressWords(share))
+		end,
+		waitGround = function(sec)
+			ground = workspace:WaitForChild("Ground", sec)
+			return ground ~= nil
+		end,
+		sched = {
+			now = os.clock,
+			wait = function(dt)
+				task.wait(dt)
+			end,
+			spawn = function(fn)
+				task.spawn(fn)
+			end,
+		},
+	})
+	if problem then
+		Hud.loading(problem)
 		return
 	end
 end
-task.spawn(Panels.paintGround, workspace:WaitForChild("Ground"))
+if not ground then
+	Hud.loading(Boot.groundMissingText())
+	return
+end
+task.spawn(Panels.paintGround, ground)
 Panels.dress()
 Props.boot()
 Hud.loading(nil)
@@ -402,7 +470,11 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	forget(player.UserId)
 end)
-local party = workspace:WaitForChild("Party")
+local party = workspace:WaitForChild("Party", Boot.GROUND_SECONDS)
+if not party then
+	Hud.loading("The party folder did not appear.")
+	return
+end
 party.ChildRemoved:Connect(function(facts)
 	forget(tonumber(facts.Name) :: number)
 end)

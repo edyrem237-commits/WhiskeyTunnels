@@ -2,45 +2,40 @@
 -- One click path for the boot menu and the rest-phase map bar. Client, server, and tests
 -- call the same functions so a button cannot "work" in isolation and fail in the place.
 -- Host checks use the Knight's user id, never the body currently piloted with ~.
+--
+-- Do not require Game here. The client loads this module during boot. Requiring Game compiled
+-- the whole --!native sim on the LocalScript (67c0f42) and Studio sat on the 3D field with no
+-- HUD, sprites, or loading text.
 
-local Game = require("./Game")
+local Boot = require("./Boot")
 
 local PlayStart = {}
 
+-- Luau CLI has no io; tests and tools/check-roblox-data.js enforce this.
+PlayStart.CLIENT_SAFE = true
 PlayStart.MENU = { "waves", "islands", "delve" }
 PlayStart.MAP_BAR = { "field", "islands", "delve" }
 
-function PlayStart.packFor(id: string): string
-	if id == "delve" then
-		return "delve"
-	end
-	return "waves"
-end
+PlayStart.packFor = Boot.packFor
+PlayStart.needsShips = Boot.needsShips
+PlayStart.label = Boot.label
 
-function PlayStart.needsShips(id: string): boolean
-	return id == "islands"
-end
-
-function PlayStart.label(id: string): string
-	if id == "delve" then
-		return "Dungeons"
-	end
-	if id == "islands" then
-		return "The Islands"
-	end
-	if id == "field" then
-		return "Zombie Field"
-	end
-	return "Zombie Waves"
-end
+export type Run = {
+	hostIdOf: (any, any?) -> number?,
+	beginPlay: (any, string) -> boolean,
+	startDelve: (any, number?) -> boolean,
+	setMap: (any, string) -> boolean,
+	memberFor: (any, number) -> any,
+	reviveParty: (any, any) -> boolean,
+}
 
 -- The player who joined first (the Knight), not whoever ~ is holding.
-function PlayStart.hostAllows(g: Game.Game, userId: number): boolean
+function PlayStart.hostAllows(g: Run, userId: number): boolean
 	return g:hostIdOf() == userId
 end
 
 -- Boot menu: Waves, The Islands, or Dungeons. Waits until this call before the rest timer starts.
-function PlayStart.begin(g: Game.Game, userId: number, id: string): boolean
+function PlayStart.begin(g: Run, userId: number, id: string): boolean
 	if not PlayStart.hostAllows(g, userId) then
 		return false
 	end
@@ -48,7 +43,7 @@ function PlayStart.begin(g: Game.Game, userId: number, id: string): boolean
 end
 
 -- In-game rest picker. Same host rule as begin, so ~ does not silently eat the click.
-function PlayStart.pickMap(g: Game.Game, userId: number, id: string): boolean
+function PlayStart.pickMap(g: Run, userId: number, id: string): boolean
 	if not PlayStart.hostAllows(g, userId) then
 		return false
 	end
@@ -59,7 +54,7 @@ function PlayStart.pickMap(g: Game.Game, userId: number, id: string): boolean
 end
 
 -- The widget the HUD fires: menu / mapBar / revive. Tests press the same names the buttons use.
-function PlayStart.click(g: Game.Game, userId: number, where: string, id: string?): boolean
+function PlayStart.click(g: Run, userId: number, where: string, id: string?): boolean
 	if where == "menu" then
 		return PlayStart.begin(g, userId, id or "waves")
 	end

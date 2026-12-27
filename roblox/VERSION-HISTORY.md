@@ -2,6 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (ac) — Boot no longer stuck on 3D terrain
+
+- **Cause:** `67c0f42` made the LocalScript `require(PlayStart)` before `Hud.loading` / the isometric camera. PlayStart required `--!native` `Game` (~3760 lines). The client compiled the whole sim, never reached loading text or sprites, and Studio sat on World() terrain. Working `3452920` did not require PlayStart (or Game) on the client.
+- **Fix:** PlayStart requires `Boot` only (`CLIENT_SAFE`). Menu pack/label helpers live on Boot. `Boot.start` is the real join sequence (require, yielding unpack, Ground wait) with a 90s load timeout and 15s Ground timeout. A failed require or missing Shared/Horde/News/Act/Ground shows a full-screen BootFail / Hud.loading message instead of a silent field. Dungeons/Islands buttons, kinematic walk, and Roblox-only paid party revive are unchanged.
+- **Not this stage:** Studio play-test of the new boot. Automated luau + source scan only. Campaign excluded. SFX still not uploaded.
+- **Tests:** `Boot.start` happy path, PlayStart→Game, require throw, EditableImage error, hung unpack timeout, missing Ground; server `Game.new` + `begun=false` + join/step + `PlayStart.begin`. `node tools/check-roblox-data.js` refuses `require("./Game")` from every client module and from shared except `Game.luau`. `luau --codegen test.luau -a quick`. Place file grepped for the fix.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Waves loads again after a stuck boot',
+  'Zombie Waves on Roblox was sitting on empty terrain after a bad client require; it now unpacks pictures and shows an error if loading fails.',
+  ['Zombie Waves', 'Roblox boot loads again.'],
+]
+```
+
 ## 2026-12-27 (ab) — Play buttons, party revive, kinematic walk
 
 - **Play buttons:** The boot menu has Play Zombie Waves, Play The Islands, and Play Dungeons. Clicks go through `PlayStart` on client and server (same function the tests press). The rest timer does not run until Play, so Dungeons can no longer fail because a wave already started behind the menu. In-game rest picker is right-aligned under Skip so the wave slate, Skip, and party cards do not cover it. Host checks use the Knight, not the body `~` is holding.

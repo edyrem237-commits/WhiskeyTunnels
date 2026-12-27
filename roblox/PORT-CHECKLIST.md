@@ -3,7 +3,7 @@
 Compare the web game on `origin/main` with the Roblox port on the `roblox` branch. Scope is **Zombie Waves**, then **Dungeons**. Campaign is listed as previously excluded.
 
 **Web baseline:** `origin/main` `89ffd28` (includes `cd67459` pull-only crossbow, `b2fc09d` double Waves XP, `da3d7bc` shop revive, `478632a` companion stride).  
-**Roblox this stage:** Same Dungeons/Waves combat as before, plus **working** boot-menu and rest-bar Islands/Dungeons (`PlayStart`, rest timer waits on Play, host = Knight not `~`), kinematic walk (no Humanoid vs SNAP fight), paid wipe-party revive kept. Atlas **111 sheets / 50 core**. Sounds mapped, not uploaded.  
+**Roblox this stage:** Same Dungeons/Waves combat as `67c0f42`, plus the **boot hang fix**: PlayStart no longer requires Game on the client (that stuck Studio on World() terrain). `Boot.start` unpacks art with timeouts; load failures are on-screen. Buttons, kinematic walk, paid wipe-party revive kept. Atlas **111 sheets / 50 core**. Sounds mapped, not uploaded.  
 **Name:** Spirit Tunnels. Gamble chest stays **Mystery Chest**.  
 **Art rule:** never hand-edit `src/shared/data`; generate with `node tools/roblox-game.js`. 2× sprites and visible faces stay. Balance 1:1 from the web game. The 64-sheet EditableImage cap is not a reason to omit art — store more, load on demand.
 
@@ -67,7 +67,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | UI3–UI7 | Party cards, belt, portraits, loadouts, flash   | `js/14-hud.js`                          | Hud / HudView                                                            | **done**                                                                                                                                                                   |
 | UI8     | Spell wheel                                     | `js/09-spellwheel.js`                   | SpellRadial / SpellWheel                                                 | **done**                                                                                                                                                                   |
 | UI9     | Skill tree L                                    | `js/50-skilltree.js`                    | SkillTree                                                                | **done** for Waves (generated perk trees for every non-magic class, same as web `js/50-skilltree.js`). Unique designer layouts are campaign `data/skills.json` (excluded). |
-| UI10    | Main menu / party setup / map picker / settings | `js/17-menu.js`                         | join waits; boot Waves / Islands / Dungeons; rest map picker; Esc keymap | **done** in luau (`PlayStart` + HudView overlap tests at 800/1280/1920). Not Studio.                                                                                       |
+| UI10    | Main menu / party setup / map picker / settings | `js/17-menu.js`                         | join waits; boot Waves / Islands / Dungeons; rest map picker; Esc keymap | **done** in luau (`PlayStart` + HudView overlap tests at 800/1280/1920). `67c0f42` hung on terrain because PlayStart required Game before Hud.loading; PlayStart is client-safe again. Not Studio. |
 | UI11    | Satchel, captions, keymap, glyphs, musket strip | panels                                  | Tab satchel; five-tile musket load + pan gauge; rune tiles; Esc keymap   | **done** in luau (satchel is the web 7×7 grid + slots + pointer ghost; keymap rebindable). Not Studio.                                                                     |
 | UI12    | Crossbow reload widget / aim cone               | `js/27-crossbow.js` `cd67459` pull-only | `Hud.crossbow` 220×200 pull; `Hud.spread` cone                           | **done** (luau; not Studio)                                                                                                                                                |
 
@@ -181,4 +181,4 @@ Slide trail puffs are untextured ivory parts `#d8d0b8` (web puff colour), not ne
 
 ## This stage vs later
 
-This stage: working Waves / Islands / Dungeons buttons (`PlayStart`, menu wait, host = Knight), kinematic walk, wipe-party revive click path. Next: Studio SFX upload (`SOUNDS-UPLOAD.md`), Studio play-test of the HUD, archived wave maps. Campaign stays excluded. Wipe-party offer is kept (web `da3d7bc` removed it).
+This stage: boot no longer compiles Game on the LocalScript (`Boot` / `PlayStart.CLIENT_SAFE` / visible BootFail). Working Waves / Islands / Dungeons buttons, kinematic walk, wipe-party revive click path kept. Next: Studio play-test of this boot, Studio SFX upload (`SOUNDS-UPLOAD.md`), archived wave maps. Campaign stays excluded. Wipe-party offer is kept (web `da3d7bc` removed it).
