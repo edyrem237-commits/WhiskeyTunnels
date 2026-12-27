@@ -9,14 +9,14 @@ local Numbers = require(Shared.data.Numbers)
 local TILE, STEP, SIZE = Config.tile, Config.step, Field.size
 local DEEP = 6 -- studs of earth under the lowest ground
 
--- the sides of a ledge show these; the painted ground covers the tops
+-- the web game's colours for the sides of a ledge; the painted ground covers the tops
 local EARTH = {
-	["."] = Color3.fromRGB(52, 50, 38),
-	["*"] = Color3.fromRGB(150, 158, 166),
+	["."] = Color3.fromRGB(74, 59, 42),
+	["*"] = Color3.fromRGB(123, 138, 153),
 	["="] = Color3.fromRGB(78, 72, 66),
-	["#"] = Color3.fromRGB(40, 42, 34),
+	["#"] = Color3.fromRGB(74, 59, 42),
 	["~"] = Color3.fromRGB(44, 56, 60),
-	["w"] = Color3.fromRGB(104, 78, 52),
+	["w"] = Color3.fromRGB(159, 122, 67),
 }
 local NAMES = { ["."] = "grass", ["*"] = "snow", ["="] = "road", ["#"] = "grass", ["~"] = "bed", ["w"] = "bridge" }
 
@@ -58,7 +58,7 @@ return function()
 		local wet = b.ground == "~" or b.ground == "w"
 		if wet then
 			local water =
-				block(ground, "water", Vector3.new(x0, top - 0.7, y0), Vector3.new(x1, top - 0.3, y1), Color3.fromRGB(70, 104, 118))
+				block(ground, "water", Vector3.new(x0, top - 0.7, y0), Vector3.new(x1, top - 0.3, y1), Color3.fromRGB(58, 84, 96))
 			water.CanCollide = false
 			top -= 0.9
 		end

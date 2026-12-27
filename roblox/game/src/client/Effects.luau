@@ -1,176 +1,195 @@
 --!strict
 --!native
--- What spells look like: small bright balls that fly, rise and fade. Only for show; the server decides what they do.
+-- Fire, spells, sparks and blessings, played from pictures the web game drew. Only for show; the server decides what
+-- they do.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Field = require(Shared.Field)
+local Numbers = require(Shared.data.Numbers)
+local Atlas = require(Shared.data.Atlas)
+local Panels = require(script.Parent.Panels)
 
 local TILE, STEP = Config.tile, Config.step
-local MOST = 420
-local HAND = 3.2 -- studs over the ground at which spells fly
-local AWAY = CFrame.new(0, -1000, 0)
-local DULL, ORANGE, AMBER, PALE = Color3.fromRGB(150, 48, 26), Color3.fromRGB(232, 104, 40), Color3.fromRGB(246, 178, 66), Color3.fromRGB(255, 236, 170)
-local FIRE = { DULL, ORANGE, ORANGE, AMBER, AMBER, PALE }
-local GOLD, GREEN = Color3.fromRGB(248, 222, 140), Color3.fromRGB(126, 210, 126)
-local DUST = Color3.fromRGB(128, 118, 98)
+local FILMS = Atlas.films
+local HAND = 1.7 -- studs over the ground at which spells fly
+local MOST = 240 -- pictures at once
+local STREAM_RATE = 110 -- blobs of fire a second
 
-type Bit = { part: Part, at: Vector3, go: Vector3, left: number, faded: boolean, color: Color3 }
-type Shot = { at: Vector3, go: Vector3, left: number, spell: string }
-type Fire = { x: number, y: number, at: Vector3, left: number, light: boolean }
+type Film = { panel: Panels.Panel, name: string, at: Vector3, age: number, length: number, frames: number }
+type Blob = { panel: Panels.Panel, name: string, at: Vector3, go: Vector3, age: number, life: number }
+type Shot = { panel: Panels.Panel, name: string, at: Vector3, go: Vector3, left: number, spell: string, tier: number }
+type Fire = { panel: Panels.Panel?, name: string, at: Vector3, left: number, start: number }
+type Stream = { from: Vector3, angle: number, left: number, owed: number, tier: number }
 
-local folder = Instance.new("Folder")
-folder.Name = "Effects"
-folder.Parent = workspace
-local bits: { Bit } = {}
-for i = 1, MOST do
-	local part = Instance.new("Part")
-	part.Shape = Enum.PartType.Ball
-	part.Material = Enum.Material.Neon
-	part.Color = GOLD
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.CFrame = AWAY
-	part.Parent = folder
-	bits[i] = { part = part, at = Vector3.zero, go = Vector3.zero, left = 0, faded = true, color = GOLD }
-end
-local nextBit = 1
+local films: { Film } = {}
+local blobs: { Blob } = {}
 local shots: { [number]: Shot } = {}
 local fires: { [number]: Fire } = {}
+local streams: { [number]: Stream } = {}
+local clock = 0
 
-local function spark(at: Vector3, go: Vector3, wide: number, seconds: number, color: Color3)
-	local b = bits[nextBit]
-	nextBit = nextBit % MOST + 1
-	b.at, b.go, b.left, b.faded = at, go, seconds, false
-	b.part.Size = Vector3.new(wide, wide, wide)
-	b.part.Transparency = 0.1
-	if b.color ~= color then
-		b.color = color
-		b.part.Color = color
-	end
-end
-local function any(size: number): Vector3
-	return Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * size
-end
-local function ground(x: number, y: number): number
-	return Field.height(x, y) * STEP
-end
 local function spot(x: number, y: number, up: number): Vector3
-	return Vector3.new(x * TILE, ground(x, y) + up, y * TILE)
+	return Vector3.new(x * TILE, Field.height(x, y) * STEP + up, y * TILE)
+end
+-- The look of a spell grows with its caster, at the same levels as in the web game.
+local function tierOf(level: number): number
+	local tier = 1
+	for i, from in Atlas.tiers do
+		if level >= from then
+			tier = i
+		end
+	end
+	return tier
 end
 
 local Effects = {}
 
-function Effects.shot(id: number, spell: string, x: number, y: number, goX: number, goY: number)
-	shots[id] = { at = spot(x, y, HAND), go = Vector3.new(goX, 0, goY) * TILE, left = 1.5, spell = spell }
+function Effects.play(name: string, at: Vector3)
+	local film = FILMS[name]
+	if film and #films < MOST then
+		table.insert(films, { panel = Panels.take(), name = name, at = at, age = 0, length = film.seconds, frames = film.frames })
+	end
 end
-function Effects.shotEnd(id: number, x: number, y: number)
+function Effects.shot(id: number, spell: string, x: number, y: number, goX: number, goY: number, level: number)
+	local tier = tierOf(level)
+	local d = (math.atan2(goY, goX) / (math.pi / 4) + 0.5) // 1 % 8
+	shots[id] = {
+		panel = Panels.take(), name = `{spell}{tier}_{d}`, at = spot(x, y, HAND), go = Vector3.new(goX, 0, goY) * TILE,
+		left = 1.5, spell = spell, tier = tier,
+	}
+	if spell == "fireball" then
+		Effects.play("cast_fire", spot(x, y, 0))
+	elseif spell == "smite" then
+		Effects.play("cast_clerical", spot(x, y, 0))
+	end
+end
+function Effects.shotEnd(id: number, x: number, y: number): string?
 	local s = shots[id]
-	shots[id] = nil
 	if not s then
-		return
+		return nil
 	end
-	local at = spot(x, y, HAND)
-	if s.spell == "fireball" then
-		for _ = 1, 46 do
-			local go = any(1)
-			spark(at + go, go * 16 + Vector3.new(0, 4, 0), 0.7 + math.random() * 0.9, 0.35 + math.random() * 0.3, FIRE[math.random(#FIRE)])
-		end
-	else
-		for _ = 1, 8 do
-			spark(at, any(9), 0.4, 0.25, if s.spell == "smite" then GOLD else FIRE[math.random(2, #FIRE)])
-		end
-	end
+	shots[id] = nil
+	Panels.give(s.panel)
+	local name = `{s.spell}_hit{s.tier}`
+	Effects.play(if FILMS[name] then name else "hit", spot(x, y, 0))
+	return s.spell
 end
--- A fifth of a second of the stream.
-function Effects.flame(feet: Vector3, angle: number)
-	for _ = 1, 16 do
-		local a = angle + (math.random() - 0.5) * 0.24
-		local way = Vector3.new(math.cos(a), 0, math.sin(a))
-		local lead = math.random() * 4
-		spark(feet + Vector3.new(0, HAND, 0) + way * (2 + lead), way * 58 + any(3), 0.6 + math.random() * 0.9, 0.38, FIRE[math.random(#FIRE)])
+-- A fifth of a second of the stream. True when it has only just begun.
+function Effects.flame(id: number, feet: Vector3, angle: number, level: number): boolean
+	local s = streams[id]
+	if s then
+		s.from, s.angle, s.left = feet, angle, 0.25
+		return false
 	end
+	streams[id] = { from = feet, angle = angle, left = 0.25, owed = 0, tier = tierOf(level) }
+	return true
 end
 function Effects.fire(x: number, y: number, seconds: number, light: boolean)
-	fires[y * Field.size + x] = { x = x, y = y, at = spot(x + 0.5, y + 0.5, 0.3), left = seconds, light = light }
+	local i = y * Field.size + x
+	local had = fires[i]
+	fires[i] = {
+		panel = had and had.panel, name = if light then "fire1" else "fire2", at = spot(x + 0.5, y + 0.5, 0), left = seconds,
+		start = (x * 0.37 + y * 0.61) % 1,
+	}
 end
-function Effects.burn(feet: Vector3)
-	for _ = 1, 3 do
-		spark(feet + Vector3.new(0, 2.5, 0) + any(1), Vector3.new(0, 5, 0), 0.5, 0.4, FIRE[math.random(#FIRE)])
-	end
-end
--- A ring that widens to so many tiles.
-function Effects.ring(x: number, y: number, reach: number, holy: boolean)
-	local at = spot(x, y, 0.6)
-	for k = 1, 22 do
-		local a = k / 22 * 2 * math.pi
-		local go = Vector3.new(math.cos(a), 0, math.sin(a)) * reach * TILE / 0.45
-		spark(at, go, 0.55, 0.45, if holy then GREEN else GOLD)
-	end
-end
-function Effects.dust(feet: Vector3)
-	for _ = 1, 12 do
-		spark(feet + any(0.8) + Vector3.new(0, 0.8, 0), any(4), 0.6, 0.35, DUST)
-	end
+-- `reach` is in tiles: a blessing for one, or a prayer for all around.
+function Effects.bless(x: number, y: number, reach: number, level: number)
+	Effects.play(if reach > 1.5 then "prayer" else `bless{tierOf(level)}`, spot(x, y, 0))
 end
 function Effects.clear()
-	table.clear(shots)
-	table.clear(fires)
+	for _, list in { films, blobs, shots, fires } :: { { [number]: any } } do
+		for _, thing in list do
+			if thing.panel then
+				Panels.give(thing.panel)
+			end
+		end
+		table.clear(list)
+	end
+	table.clear(streams)
 end
 
-local moved: { BasePart }, frames: { CFrame } = {}, {}
-local owed = 0
--- `middle` is what the camera looks at: fires out of view cost nothing.
-function Effects.frame(dt: number, middle: Vector3)
-	for id, s in shots do
-		s.left -= dt
-		s.at += s.go * dt
-		if s.left <= 0 then
-			shots[id] = nil
+local function pour(s: Stream, dt: number)
+	local fire = Numbers.companions.spells.firebolt
+	s.owed += dt * STREAM_RATE
+	while s.owed >= 1 do
+		s.owed -= 1
+		if #blobs >= MOST then
 			continue
 		end
-		local holy = s.spell == "smite"
-		local wide = if s.spell == "fireball" then 1.9 else 0.95
-		spark(s.at, Vector3.zero, wide, 0.05, if holy then PALE else AMBER)
-		spark(s.at - s.go * dt * 0.5, any(1.5), wide * 0.6, 0.2, if holy then GOLD else FIRE[math.random(#FIRE)])
+		local a = s.angle + (math.random() - 0.5) * math.rad(fire.arc) * 0.85
+		local life = 0.34 + math.random() * 0.1
+		local way = Vector3.new(math.cos(a), 0, math.sin(a))
+		local go = way * (fire.range / life * (1.05 + math.random() * 0.25) * TILE)
+		table.insert(blobs, {
+			panel = Panels.take(), name = `stream{s.tier}{if math.random() < 0.3 then "a" else "b"}`,
+			at = s.from + Vector3.new(0, HAND, 0) + way * 0.45 * TILE + go * math.random() * dt, go = go, age = 0, life = life,
+		})
 	end
-	owed += dt * 30
-	local puffs = owed // 1
-	owed -= puffs
+end
+
+-- `middle` is what the camera looks at: fires out of view cost nothing.
+function Effects.frame(dt: number, middle: Vector3)
+	clock += dt
+	for id, s in streams do
+		s.left -= dt
+		if s.left <= 0 then
+			streams[id] = nil
+		else
+			pour(s, dt)
+		end
+	end
+	for id, s in shots do
+		s.left -= dt
+		if s.left <= 0 then
+			shots[id] = nil
+			Panels.give(s.panel)
+		else
+			s.at += s.go * dt
+			Panels.show(s.panel, s.name, s.at, 0)
+		end
+	end
+	local drag = 0.35 ^ dt
+	for i = #blobs, 1, -1 do
+		local b = blobs[i]
+		b.age += dt
+		if b.age >= b.life then
+			Panels.give(b.panel)
+			blobs[i] = blobs[#blobs]
+			blobs[#blobs] = nil
+		else
+			b.at += b.go * dt
+			b.go *= drag
+			Panels.show(b.panel, `{b.name}_{b.age / b.life * 6 // 1}`, b.at, 0)
+		end
+	end
+	for i = #films, 1, -1 do
+		local f = films[i]
+		if f.age >= f.length then
+			Panels.give(f.panel)
+			films[i] = films[#films]
+			films[#films] = nil
+		else
+			Panels.show(f.panel, `{f.name}_{f.age / f.length * f.frames // 1}`, f.at, 0)
+			f.age += dt
+		end
+	end
 	for i, f in fires do
 		f.left -= dt
+		local seen = f.left > 0 and (f.at - middle).Magnitude < 13 * TILE
+		if seen then
+			local panel = f.panel or Panels.take()
+			f.panel = panel
+			local film = FILMS[f.name]
+			local frame = ((clock / film.seconds + f.start) % 1 * film.frames) // 1
+			Panels.show(panel, `{f.name}_{frame}`, f.at, if f.left < 0.5 then 1 - f.left * 2 else 0)
+		elseif f.panel then
+			Panels.give(f.panel)
+			f.panel = nil
+		end
 		if f.left <= 0 then
 			fires[i] = nil
-		elseif (f.at - middle).Magnitude < 13 * TILE then
-			for _ = 1, puffs do
-				if math.random() < (if f.light then 0.25 else 0.5) then
-					local small = if f.light then 0.6 else 1
-					local up = Vector3.new(0, (4 + math.random() * 5) * small, 0)
-					local at = f.at + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * TILE * 0.9
-					spark(at, up, (0.5 + math.random() * 0.7) * small, 0.3 + math.random() * 0.3, FIRE[math.random(#FIRE)])
-				end
-			end
 		end
-	end
-	for _, b in bits do
-		if b.left > 0 then
-			b.left -= dt
-			b.at += b.go * dt
-			if b.left < 0.15 and not b.faded then
-				b.faded = true
-				b.part.Transparency = 0.55
-			end
-			table.insert(moved, b.part)
-			table.insert(frames, if b.left > 0 then CFrame.new(b.at) else AWAY)
-		end
-	end
-	if #moved > 0 then
-		workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
-		table.clear(moved)
-		table.clear(frames)
 	end
 end
 

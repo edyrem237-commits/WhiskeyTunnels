@@ -234,10 +234,12 @@ do
 		return m.hp > 0
 	end), "nobody lifts the player")
 	assert(mage.revives + barbarian.revives == 1 and cleric.revives == 0)
-	-- they win the first wave with somebody who only stands there and cannot fall
+	-- they win the first wave with somebody who only stands there; nobody can fall, or it would be down to luck
 	g.timer = 0
 	assert(until_(g, 200, function()
-		m.hp, m.infection = m.maxHp, 0
+		for _, one in g.members do
+			one.hp, one.infection = one.maxHp, 0
+		end
 		return g.wave == 1 and g.phase == "rest"
 	end), `stuck in wave {g.wave} with {#g.zombies} zombies`)
 	assert(mage.kills > 0 and barbarian.kills > 0, "someone does not fight")

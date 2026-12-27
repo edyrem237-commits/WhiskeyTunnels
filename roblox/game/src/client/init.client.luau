@@ -17,7 +17,8 @@ local Effects = require(script.Effects)
 local Hud = require(script.Hud)
 local Panels = require(script.Panels)
 local Trees = require(script.Trees)
-local play = require(script.Sounds)
+local Sounds = require(script.Sounds)
+local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
 local act = ReplicatedStorage:WaitForChild("Act") :: RemoteEvent
@@ -61,6 +62,7 @@ do
 	end
 end
 task.spawn(Panels.paintGround, workspace:WaitForChild("Ground"))
+Panels.dress()
 Hud.loading(nil)
 Hud.say("Zombie Waves", if Hud.touch then nil else "Click to cut, hold right click to block, Shift to sprint", 6)
 task.spawn(function()
@@ -96,7 +98,7 @@ end
 type Zombie = {
 	x: number, y: number, high: number,
 	toX: number, toY: number, face: number,
-	look: number, state: number, side: number, walked: number,
+	look: number, said: number, state: number, side: number, walked: number,
 	heard: number, panel: Panels.Panel,
 }
 type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3 }
@@ -120,7 +122,7 @@ horde.OnClientEvent:Connect(function(packet: buffer)
 				Panels.give(z.panel)
 			end
 			z = {
-				x = x, y = y, high = groundAt(x, y), toX = x, toY = y, face = face, look = look, state = state, side = side,
+				x = x, y = y, high = groundAt(x, y), toX = x, toY = y, face = face, look = look, said = 0, state = state, side = side,
 				walked = slot % 4, heard = now, panel = Panels.take(),
 			}
 			zombies[slot] = z
@@ -236,7 +238,7 @@ local function begin(toward: number, slot: number)
 	swing:begin(toward, held.attack, fact(me, "Stamina", 100) / fact(me, "MaxStamina", 100), quick)
 	face = toward
 	plan(feetNow, slot)
-	play(if swing.n == #Numbers.combo.steps then "heavy" else "swing", 0.94 + math.random() * 0.12)
+	play("swing_sword")
 end
 local function canSwing(): boolean
 	return standing(me) and me:GetAttribute("Stunned") ~= true and not held.block
@@ -255,6 +257,7 @@ local function pressAttack()
 		if tired <= 0 then
 			tired = 2
 			Hud.say("", "Winded", 1)
+			play("winded")
 		end
 		return
 	end
@@ -448,34 +451,57 @@ local function chest(id: number): Vector3?
 	local f = figures[id]
 	return if f and f.feet then f.feet + Vector3.new(0, 5, 0) else nil
 end
+-- what the caster of a spell looks like depends on its level
+local function levelOf(id: number): number
+	for _, one in everyone() do
+		if one.id == id then
+			return fact(one.facts, "Level", 1)
+		end
+	end
+	return 1
+end
+local WEAPONS: { [string]: string } = { [""] = "swing_sword", barbarian_ = "swing_axe", cleric_ = "swing_mace" }
+local function struck(slot: number, damage: number, by: number, plated: boolean?, how: string, dead: boolean)
+	if by == me.UserId and how == "swing" then
+		landed = true
+		swing:hit()
+	end
+	local z = zombies[slot]
+	if not z then
+		return
+	end
+	local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
+	local burning = how == "burn" or how == "tick"
+	if burning then
+		Effects.play("burn", feet)
+	elseif how == "swing" then
+		Effects.play(if plated then "block" else "hit", feet)
+		play(if plated then "block" else "hit_flesh", feet)
+	end
+	if dead then
+		play("zombie_death", feet)
+	else
+		z.state = 3
+	end
+	local kind = if burning then "fire" elseif plated then "plate" else "hit"
+	Hud.number(damage, feet + Vector3.new(0, 5.5, 0), kind, by ~= me.UserId)
+end
+local function guarded(id: number, how: string)
+	local f = figures[id]
+	if f and f.feet then
+		Effects.play(how, f.feet)
+		play(if how == "broken" then "guard_break" else how, f.feet)
+	end
+end
+local function floorAt(x: number, y: number): Vector3
+	return Vector3.new(x * TILE, groundAt(x, y), y * TILE)
+end
 local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> () } = {
 	hit = function(slot, damage, by, plated, how)
-		if by == me.UserId and how == "swing" then
-			landed = true
-			swing:hit()
-		end
-		if plated then
-			play("guard", 1.8)
-		end
-		local z = zombies[slot]
-		if z then
-			local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
-			if how == "burn" then
-				Effects.burn(feet)
-			end
-			z.state = 3
-			Hud.number(damage, feet + Vector3.new(0, 5.5, 0), if how == "burn" or how == "tick" then "fire" else "hit")
-		end
+		struck(slot, damage, by, plated, how, false)
 	end,
 	die = function(slot, damage, away, by, how)
-		if by == me.UserId and how == "swing" then
-			landed = true
-			swing:hit()
-		end
-		local z = zombies[slot]
-		if z then
-			Hud.number(damage, Vector3.new(z.x * TILE, z.high + 5.5, z.y * TILE), if how == "burn" or how == "tick" then "fire" else "hit")
-		end
+		struck(slot, damage, by, false, how, true)
 		drop(slot, away)
 	end,
 	rot = function(slot)
@@ -487,13 +513,14 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			local s = f.swing
 			s.last, s.window = n - 1, 1
 			s:begin(toward, false, 1, 1)
-			play("swing", 0.9)
+			play(WEAPONS[f.art] or "swing_mace", f.feet)
 		end
 	end,
 	hurt = function(id, damage, away, strength, hard)
 		local at = chest(id)
 		if at then
-			Hud.number(damage, at, "hurt")
+			Hud.number(damage, at, "hurt", id ~= me.UserId)
+			play("hurt", at)
 		end
 		if id == me.UserId then
 			Hud.hurt()
@@ -504,19 +531,20 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		end
 	end,
 	block = function(id)
+		guarded(id, "block")
 		if id == me.UserId then
-			play("guard", 1.5)
 			quickFor, quickBy = Numbers.intensity.riposteWindow, Numbers.intensity.riposteWindup
 		end
 	end,
 	parry = function(id)
+		guarded(id, "parry")
 		if id == me.UserId then
-			play("guard", 2)
 			Hud.say("", "Parry!", 0.8)
 			quickFor, quickBy = Numbers.intensity.riposteWindow, Numbers.intensity.riposteWindup
 		end
 	end,
 	broken = function(id)
+		guarded(id, "broken")
 		if id == me.UserId then
 			Hud.say("", "Guard broken", 1.2)
 		end
@@ -542,62 +570,64 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 	heal = function(id, amount)
 		local at = chest(id)
 		if at then
-			Hud.number(amount, at, "heal")
+			Hud.word(`+{amount}`, at, Color3.fromRGB(126, 224, 126))
 		end
 	end,
-	shot = function(id, spell, x, y, goX, goY)
-		Effects.shot(id, spell, x, y, goX, goY)
+	shot = function(id, spell, x, y, goX, goY, by)
+		Effects.shot(id, spell, x, y, goX, goY, levelOf(by))
+		play(if spell == "smite" then "clerical" else "cast_fire", floorAt(x, y))
 	end,
 	shotEnd = function(id, x, y)
-		Effects.shotEnd(id, x, y)
+		if Effects.shotEnd(id, x, y) == "fireball" then
+			play("fireball_boom", floorAt(x, y))
+		end
 	end,
 	flame = function(id, toward)
 		local f = figures[id]
 		if f and f.feet then
-			Effects.flame(f.feet, toward)
+			local new = Effects.flame(id, f.feet, toward, levelOf(id))
+			play(if new then "flame_ignite" else "flame_roar", f.feet)
 		end
 	end,
 	fire = function(x, y, seconds, light)
 		Effects.fire(x, y, seconds, light)
 	end,
-	bless = function(x, y, reach)
-		Effects.ring(x, y, reach, true)
+	bless = function(x, y, reach, by)
+		Effects.bless(x, y, reach, levelOf(by))
+		play("clerical", floorAt(x, y))
 	end,
-	refresh = function(x, y, reach)
-		Effects.ring(x, y, reach, false)
+	refresh = function(x, y)
+		Effects.play("refresh", floorAt(x, y))
+		play("clerical", floorAt(x, y))
 	end,
 	charge = function(id)
 		local f = figures[id]
 		if f and f.feet then
 			f.swing:stop()
-			Effects.dust(f.feet)
-			play("heavy", 0.7)
+			Effects.play("dust", f.feet)
+			play("swing_axe", f.feet)
 		end
 	end,
 	rage = function(id)
 		local at = chest(id)
 		if at then
-			Hud.number("Rage!", at + Vector3.new(0, 2, 0), "hurt")
+			Hud.word("Rage!", at + Vector3.new(0, 2, 0), Color3.fromRGB(255, 143, 106))
 		end
 	end,
 	surge = function()
 		Hud.say("", "Horde surge", 3)
-		play("guard", 0.6)
+		play("wave_start")
 	end,
 	blast = function(x, y)
-		local at = Vector3.new(x * TILE, groundAt(x, y) + 1, y * TILE)
-		local boom = Instance.new("Explosion")
-		boom.BlastPressure = 0
-		boom.BlastRadius = 0
-		boom.DestroyJointRadiusPercent = 0
-		boom.ExplosionType = Enum.ExplosionType.NoCraters
-		boom.Position = at
-		boom.Parent = workspace
+		local at = floorAt(x, y)
+		Effects.play("blast", at)
+		play("fireball_boom", at)
 		if (at - spot).Magnitude < 9 * TILE then
 			shake = 0.5
 		end
 	end,
 	fall = function(id)
+		play("member_fall")
 		if id ~= me.UserId then
 			Hud.say("", `{nameOf(id)} is down`, 2.5)
 		end
@@ -605,14 +635,16 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 	level = function(id, level)
 		if id == me.UserId then
 			Hud.say("", `Level {level}`, 2)
+			play("level_up")
 		end
 	end,
 	wave = function(wave, tougher)
 		Hud.say(`Wave {wave}`, if tougher then "Tougher zombies" else nil)
-		play("guard", 0.7)
+		play("wave_start")
 	end,
 	cleared = function(wave, skipped)
 		Hud.say(`Wave {wave} {if skipped then "skipped" else "cleared"}`)
+		play("wave_clear")
 	end,
 	restart = function()
 		for slot in zombies do
@@ -789,6 +821,7 @@ local function onCharacter(character: Model)
 	human.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Jumping then
 			act:FireServer("jump")
+			play("jump")
 		end
 	end)
 end
@@ -799,6 +832,7 @@ end
 
 -- companions have fewer pictures of a cut
 local FEWER = { [0] = 0, 2, 2, 3, 3 }
+local FLOORS: { [string]: string } = { ["*"] = "snow", ["="] = "stone", ["w"] = "wood" }
 local function drawParty(dt: number, people: { Vector3 })
 	local friendDown = false
 	for _, one in everyone() do
@@ -857,7 +891,11 @@ local function drawParty(dt: number, people: { Vector3 })
 			elseif blockNow then
 				name = `block_{d}`
 			elseif going.Magnitude > dt * 2 then
+				local before = f.walked
 				f.walked += going.Magnitude / TILE * 5
+				if before // 3 ~= f.walked // 3 then
+					play("step_" .. (FLOORS[Field.ground(feet.X / TILE // 1, feet.Z / TILE // 1)] or "grass"), feet)
+				end
 				name = `walk{f.walked // 1 % 6}_{d}`
 			end
 		end
@@ -896,6 +934,16 @@ local function drawZombies(dt: number, people: { Vector3 })
 		z.walked += math.sqrt(dx * dx + dy * dy) * 4
 		local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
 		Panels.show(z.panel, zombiePicture(z), feet, 0)
+		if z.state ~= z.said then
+			z.said = z.state
+			if z.state == 1 then
+				play("enemy_windup", feet)
+			elseif z.state == 2 then
+				play("zombie_attack", feet)
+			end
+		elseif math.random() < dt * 0.08 then
+			play("zombie_groan", feet)
+		end
 		if z.state == 1 and (feet - spot).Magnitude < 5 * TILE then
 			Hud.sign(feet + Vector3.new(0, 6.4, 0), z.side)
 		end
@@ -961,6 +1009,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	local people: { Vector3 } = {}
 	drawParty(dt, people)
 	drawZombies(dt, people)
+	Sounds.listen(spot)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people)
 	Effects.frame(dt, spot)
 	Panels.flush()
@@ -971,22 +1020,26 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		local phase = workspace:GetAttribute("Phase")
 		phase = if type(phase) == "string" then phase else "rest"
 		Hud.me(
-			fact(me, "Level", 1),
-			fact(me, "Hp", 1) / fact(me, "MaxHp", 1),
-			fact(me, "Stamina", 1) / fact(me, "MaxStamina", 1),
+			fact(me, "Hp", 1),
+			fact(me, "MaxHp", 1),
+			fact(me, "Stamina", 1),
+			fact(me, "MaxStamina", 1),
 			fact(me, "Infection", 0) / 100,
 			fact(me, "Bandages", 0)
 		)
 		local friends = {}
 		for _, one in everyone() do
-			if one.player ~= me then
-				local facts = one.facts
-				table.insert(friends, {
-					name = one.figure.name, level = fact(facts, "Level", 1),
-					health = fact(facts, "Hp", 0) / fact(facts, "MaxHp", 1), mana = fact(facts, "Mana", 0) / math.max(1, fact(facts, "MaxMana", 0)),
-					infection = fact(facts, "Infection", 0), dead = facts:GetAttribute("Dead") == true,
-				})
-			end
+			local facts = one.facts
+			local class = facts:GetAttribute("Class")
+			local down = fact(facts, "Hp", 1) <= 0
+			table.insert(friends, if one.player == me then 1 else #friends + 1, {
+				name = one.figure.name, class = if type(class) == "string" then class else "knight", level = fact(facts, "Level", 1),
+				health = fact(facts, "Hp", 0) / fact(facts, "MaxHp", 1),
+				stamina = fact(facts, "Stamina", 0) / math.max(1, fact(facts, "MaxStamina", 0)),
+				mana = fact(facts, "Mana", 0) / math.max(1, fact(facts, "MaxMana", 0)), xp = fact(facts, "Xp", 0) / 100,
+				infection = fact(facts, "Infection", 0), down = if down then fact(facts, "Down", 0) else nil,
+				dead = facts:GetAttribute("Dead") == true,
+			})
 		end
 		Hud.party(friends)
 		Hud.down(not standing(me) and phase == "fight")

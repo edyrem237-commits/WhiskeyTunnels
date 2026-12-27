@@ -13,6 +13,7 @@ const OUT = path.join(__dirname, '../roblox/game/src/shared/data');
 const SEED = 7; // which Zombie Field
 const WAVES = 60; // how many the test compares
 const PARTY = 4; // most players
+const SOUNDS = 'swing_sword swing_axe swing_mace hit_flesh block parry guard_break hurt winded jump step_grass step_snow step_stone step_wood zombie_groan zombie_attack zombie_death enemy_windup cast_fire fireball_boom flame_ignite flame_roar clerical level_up member_fall wave_start wave_clear heal_item ui_click'.split(' '); // prettier-ignore
 const NOTE = "--!strict\n-- Written by tools/roblox-game.js from the web game. Don't edit by hand.\n";
 
 /** Plain data as a Luau table. */
@@ -23,7 +24,7 @@ function luau(v, tab = '') {
       : `{\n${v.map(x => `${tab}\t${luau(x, tab + '\t')},\n`).join('')}${tab}}`;
   if (v && typeof v === 'object')
     return `{\n${Object.entries(v)
-      .map(([k, x]) => `${tab}\t${/^[a-z]\w*$/i.test(k) ? k : `["${k}"]`} = ${luau(x, tab + '\t')},\n`)
+      .map(([k, x]) => `${tab}\t${/^[a-z]\w*$/i.test(k) ? k : `[${JSON.stringify(k)}]`} = ${luau(x, tab + '\t')},\n`)
       .join('')}${tab}}`;
   return typeof v === 'number' ? String(Math.round(v * 1e4) / 1e4) : JSON.stringify(v);
 }
@@ -197,7 +198,7 @@ function readArt() {
     for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
     return btoa(t);
   };
-  function add(name, canvas, x, y, trim = true) {
+  const add = (window.addArt = (name, canvas, x, y, trim = true, k = 1) => {
     const { width: w, height: h } = canvas;
     const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
     let x0 = 0, y0 = 0, x1 = w - 1, y1 = h - 1; // prettier-ignore
@@ -217,8 +218,8 @@ function readArt() {
     if (x1 < x0) throw new Error('nothing drawn: ' + name);
     const cw = x1 - x0 + 1,
       ch = y1 - y0 + 1;
-    out.push({ name, w: cw, h: ch, x: x - x0, y: y - y0, px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data) }); // prettier-ignore
-  }
+    out.push({ name, w: cw, h: ch, x: x - x0, y: y - y0, k, px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data) }); // prettier-ignore
+  });
   // ---- the Knight and his companions, in every one of eight directions
   weather.wind = 0;
   const all = party.slice();
@@ -327,7 +328,269 @@ function readArt() {
       add(`plant${k}_${s}`, bake('roblox', HW * 2 + 24, HH * 2 + up + 6, HW + 12, up, () => drawPlantKind(P, 1, s, 0, 0)), HW + 12, up + HH); // prettier-ignore
     });
   }
+  window.artMade = out;
   return out;
+}
+
+/**
+ * In the page: fire, spells, blows and blessings, filmed frame by frame while the web game's own code plays them. Each is
+ * filmed once for every power tier it looks different in. Large ones are kept at half size.
+ */
+function readEffects() {
+  const out = window.artMade;
+  out.length = 0;
+  const films = {};
+  // the middles of update() and render(), which move and draw the effects
+  const cut = (f, from, to) => {
+    const t = f.toString(),
+      a = t.indexOf(from),
+      b = t.indexOf(to, a);
+    if (a < 0 || b < 0) throw new Error('the web game changed: ' + from);
+    return t.slice(a, b);
+  };
+  const step = new Function('dt', cut(update, 'for (const f of fx) {', 'for (const t of texts)'));
+  const under = new Function(cut(render, "for (const f of fx)\n    if (f.kind === 'ring')", 'drawDelveGround();'));
+  const above = new Function(cut(render, 'for (const f of fx) {', '// texts'));
+  const X = 8,
+    Y = 8;
+  /** Draws with X, Y in the middle, and keeps the picture shrunk to a share `k` of its size. */
+  function shot(name, k, draw) {
+    BAKED.delete('roblox');
+    const big = bake('roblox', 900, 800, 450, 560, () => {
+      camSX += sxOf(X, Y) - 450;
+      camSY += syOf(X, Y) - 560;
+      draw();
+    });
+    let c = big;
+    if (k < 1) {
+      c = document.createElement('canvas');
+      c.width = big.width * k;
+      c.height = big.height * k;
+      const g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(big, 0, 0, c.width, c.height);
+    }
+    // the last wisps may leave nothing to see
+    const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let any = false;
+    for (let i = 3; i < px.length && !any; i += 4) any = px[i] > 40;
+    if (!any) return false;
+    window.addArt(name, c, 450 * k, 560 * k, true, k);
+    return true;
+  }
+  function film(name, { seconds, frames, k = 1, start }) {
+    fx.length = 0;
+    zones.length = 0;
+    // the same dice every time, so the pictures only change when the art does
+    const dice = Math.random;
+    rnd = seededDice(7);
+    let seed = 7;
+    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    start();
+    let n = 0;
+    for (let i = 0; i < frames; i++) {
+      time = 10 + (i * seconds) / frames;
+      for (let q = 0; q < 4; q++) step(seconds / frames / 4);
+      if (!shot(`${name}_${n}`, k, () => (under(), above()))) break;
+      n++;
+    }
+    Math.random = dice;
+    films[name] = { frames: n, seconds: (seconds * n) / frames };
+  }
+  const cycle = (name, seconds, frames, k, draw) => {
+    for (let i = 0; i < frames; i++) {
+      time = 10 + (i * seconds) / frames;
+      shot(`${name}_${i}`, k, draw);
+    }
+    films[name] = { frames, seconds };
+  };
+  map.fill(0);
+  elev.fill(0);
+  seen.fill(1);
+  vis.fill(1);
+  weather.wind = weather.rain = 0;
+  // a wide glow would only show as a square round the picture
+  const glow = drawGlow;
+  window.drawGlow = (x, y, r, stops, alpha, add = true) => (r < 40 || !add) && glow(x, y, r, stops, alpha, add);
+  const LOOKS = PT.from.map((_, i) => i + 1);
+  const away = { vx: 1, vy: 0 };
+  // ---- fire that burns on
+  const at = () => toScreenZ(X, Y, 0);
+  for (const [i, level] of ['low', 'med', 'high', 'xhigh'].entries())
+    cycle(`fire${i + 1}`, 0.9, 8, i > 1 ? 0.7 : 1, () => drawFlameCluster(at().x, at().y, level, 3, 1, 0.95, 0));
+  for (const [t, look] of LOOKS.entries()) {
+    const tier = t + 1;
+    // one blob of the stream, from the hand to the end of its flight
+    for (const seed of [1, 4]) {
+      const name = `stream${tier}${seed === 1 ? 'a' : 'b'}`;
+      for (let i = 0; i < 6; i++) shot(`${name}_${i}`, tier > 1 ? 0.7 : 1, () => drawFlamePuff({ x: X, y: Y, z: 0, h: 0, t: 1 - (i + 0.5) / 6, dur: 1, size: 0.85, seed, look: Math.max(look, Math.min(3, SP.firebolt.tier || 1)) })); // prettier-ignore
+      films[name] = { frames: 6, seconds: 0.39 };
+    }
+    // ---- what flies, in eight directions
+    for (const [id, kind] of [
+      ['fire_bolt', 'fire'],
+      ['fireball', 'fire'],
+      ['smite', 'clerical'],
+    ])
+      // prettier-ignore
+      for (let d = 0; d < 8; d++) {
+        const s = SP[id],
+          a = (d * Math.PI) / 4;
+        const p = { x: X, y: Y, vx: Math.cos(a) * s.speed, vy: Math.sin(a) * s.speed, team: 'party', kind, spell: id, form: true, life: 1, r: s.size || (s.form === 'ball' ? 0.26 : 0.16), aoe: s.form === 'ball' ? s.radius : 0, look: s.tier === 1 && look < 2 ? 1 : Math.max(look, s.tier || 1), age: 1, traveled: 3 }; // prettier-ignore
+        time = 10.3;
+        shot(`${id}${tier}_${d}`, 1, () => drawProj(p));
+      }
+    // ---- what happens once
+    const hit = (kind, spell, aoe) => ({ x: X, y: Y, ...away, kind, spell, aoe, look: Math.max(look, SP[spell].tier || 1), r: 0.16, team: 'party', src: party[0], life: 0 }); // prettier-ignore
+    if (tier > 1) {
+      film(`fire_bolt_hit${tier}`, {
+        seconds: 0.7,
+        frames: 7,
+        k: 0.6,
+        start: () => powerImpact(hit('fire', 'fire_bolt', 0)),
+      });
+      film(`smite_hit${tier}`, {
+        seconds: 0.7,
+        frames: 7,
+        k: 0.6,
+        start: () => powerImpact(hit('clerical', 'smite', 0)),
+      });
+    }
+    film(`fireball_hit${tier}`, {
+      seconds: 1.2,
+      frames: 11,
+      k: 0.5,
+      start: () => {
+        const p = hit('fire', 'fireball', SP.fireball.radius);
+        fx.push({ kind: 'ring', x: X, y: Y, r: p.aoe, t: 0.5, c: ELCOL.fire });
+        emitFireFx(X, Y, 10);
+        fxImpact('fire', X, Y, p.aoe);
+        if (p.look >= 2) powerBlast(p);
+      },
+    });
+    const holy = Math.max(look, SP.big_heal.tier || 1);
+    film(`bless${tier}`, {
+      seconds: 1.2,
+      frames: 9,
+      k: 0.6,
+      start: () => {
+        const r = 0.8;
+        fx.push({ kind: 'ring', x: X, y: Y, r, t: 0.5, c: ELCOL.clerical });
+        fxImpact('clerical', X, Y, r);
+        if (holy >= 2) powerBlessing(X, Y, holy);
+      },
+    });
+  }
+  film('prayer', { seconds: 1.2, frames: 9, k: 0.5, start: () => {
+    const r = SP.healing_prayer.radius;
+    fx.push({ kind: 'ring', x: X, y: Y, r, t: 0.55, c: '#7ee07e' });
+    fxImpact('clerical', X, Y, r);
+  } }); // prettier-ignore
+  film('refresh', { seconds: 0.5, frames: 5, k: 0.6, start: () => fx.push({ kind: 'ring', x: X, y: Y, r: SP.fatigue_sapping.radius, t: 0.5, c: '#f3c76a' }) }); // prettier-ignore
+  film('blast', { seconds: 1.2, frames: 11, k: 0.5, start: () => {
+    fx.push({ kind: 'ring', x: X, y: Y, r: WV.bomber.blastRadius, t: 0.5, c: '#ff8a3d' });
+    emitFireFx(X, Y, 10);
+    fxImpact('fire', X, Y, WV.bomber.blastRadius);
+  } }); // prettier-ignore
+  film('burn', { seconds: 0.8, frames: 6, k: 0.8, start: () => emitFireFx(X, Y, 2) });
+  film('cast_fire', { seconds: 0.6, frames: 6, k: 0.8, start: () => fxCast({ x: X, y: Y, z: 0 }, 'fire', 0) });
+  film('cast_clerical', { seconds: 0.6, frames: 6, k: 0.8, start: () => fxCast({ x: X, y: Y, z: 0 }, 'clerical', 0) });
+  film('hit', { seconds: 0.4, frames: 5, start: () => fxHitSparks(X, Y, 20, 0, 8, 0) });
+  film('block', { seconds: 0.5, frames: 6, start: () => {
+    fxHitSparks(X, Y, 20, 0, 14, 0);
+    fx.push({ kind: 'spark', x: X, y: Y, t: 0.2 });
+  } }); // prettier-ignore
+  film('parry', { seconds: 0.5, frames: 6, k: 0.8, start: () => {
+    fxRing(X, Y, 0.12, 1.05, 3, '#7fe3ff', 0.32, 0);
+    fxGlint(X, Y, 22, 22, '#fffdf0', 0, 0.16);
+    fxHitSparks(X, Y, 20, 0, 18, 0);
+    fx.push({ kind: 'spark', x: X, y: Y, t: 0.3 });
+  } }); // prettier-ignore
+  film('broken', { seconds: 0.5, frames: 6, k: 0.8, start: () => {
+    fxRing(X, Y, 0.15, 1.1, 3.2, '#ff6b6b', 0.35, 0);
+    fxHitSparks(X, Y, 20, 0, 16, 0);
+    fx.push({ kind: 'spark', x: X, y: Y, t: 0.3 });
+  } }); // prettier-ignore
+  film('dust', { seconds: 0.4, frames: 5, start: () => fx.push({ kind: 'puff', x: X, y: Y, t: 0.4, c: '#d8d0b8' }) });
+  fx.length = 0;
+  window.drawGlow = glow;
+  return { pics: out, films, tiers: PT.from };
+}
+
+/** In the page: the lettering, the damage numbers, the class emblems and the pictures in the belt. */
+async function readScreen() {
+  const out = window.artMade;
+  out.length = 0;
+  await Promise.all(['48px Cormorant', '48px "Germania One"', '48px "Metal Mania"'].map(f => document.fonts.load(f)));
+  const paper = (w, h) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  };
+  // white, to be tinted; each stands on its line, with its pen where it starts
+  const SIZE = 48,
+    advance = {};
+  for (const ch of Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('') + '×·—◆') {
+    const c = paper(120, 100),
+      g = c.getContext('2d');
+    g.font = SIZE + 'px Cormorant';
+    g.fillStyle = '#fff';
+    g.fillText(ch, 30, 60);
+    advance[ch] = Math.round(g.measureText(ch).width * 10) / 10;
+    if (ch !== ' ') window.addArt('letter_' + ch.codePointAt(0), c, 30, 60);
+  }
+  const numbers = {};
+  for (const [kind, color] of [
+    ['hit', '#fff'],
+    ['fire', ELCOL.fire],
+    ['hurt', '#e14b4b'],
+    ['plate', NUMBER_DULL],
+  ])
+    // prettier-ignore
+    for (let look = 0; look < NUMBER_LOOKS.length; look++) {
+      const sheet = numberSheet(look, color),
+        k = (NUMBER_LOOKS[look].px * 1.4) / NUMBER_BAKE,
+        at = {};
+      for (const ch of '0123456789,-') {
+        const [x, adv] = sheet.at[ch],
+          w = Math.ceil(adv) + NUMBER_PAD * 2,
+          c = paper(Math.ceil(w * k), Math.ceil(sheet.back.height * k)),
+          g = c.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        for (const layer of [sheet.back, sheet.front]) g.drawImage(layer, x, 0, w, sheet.back.height, 0, 0, w * k, sheet.back.height * k); // prettier-ignore
+        window.addArt(`number_${kind}${look + 1}_${ch.charCodeAt(0)}`, c, NUMBER_PAD * k, (NUMBER_PAD + NUMBER_BAKE * 0.8) * k); // prettier-ignore
+        at[ch] = Math.round(adv * k * 10) / 10;
+      }
+      numbers[look + 1] = { size: NUMBER_LOOKS[look].px, scale: 1.4, advance: at };
+    }
+  for (const id of ['knight', 'mage', 'cleric', 'barbarian']) {
+    const c = paper(64, 64),
+      g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(gameArt[id], 0, 0, 64, 64);
+    window.addArt('emblem_' + id, c, 0, 0, false);
+  }
+  // the belt's slots for the weapon and for bandages, as the web game paints them, without their words
+  const main = ctx,
+    c = paper(VW, VH),
+    b = beltWidth() / 4;
+  ctx = c.getContext('2d');
+  ctx.fillText = () => {};
+  state = 'play';
+  ctrl = window.everyone[0];
+  ctrl.healPick = 'bandage';
+  drawHotbar();
+  ctx = main;
+  for (const [name, i] of [
+    ['slot_weapon', 0],
+    ['slot_bandage', 3],
+  ]) {
+    const cut = paper(b, 58);
+    cut.getContext('2d').drawImage(c, beltLeft() + i * b, beltTop() + 46, b, 58, 0, 0, b, 58);
+    window.addArt(name, cut, 0, 0, false);
+  }
+  return { pics: out, letters: { size: SIZE, advance }, numbers: Object.values(numbers) };
 }
 
 /** In the page: seamless ground, looked at from straight above. The web game's floor of 8 by 8 tiles, turned back from its slant. */
@@ -339,6 +602,7 @@ function readGround() {
     ['grass', 0, 0],
     ['snow', 0, 1],
     ['road', 9, 0],
+    ['water', 11, 0],
   ]) {
     map.fill(tile);
     biome.fill(b);
@@ -388,8 +652,16 @@ function readGround() {
 /** Lay pictures out in rows on sheets no larger than Roblox lets a game make (1024). */
 function pack(pics) {
   const sheets = [];
+  const had = new Map(); // some look the same in every power tier
   let x = 0, y = 0, tall = 0; // prettier-ignore
   for (const p of [...pics].sort((a, b) => b.h - a.h || b.w - a.w)) {
+    const same = `${p.w} ${p.px.toString('base64')}`,
+      twin = had.get(same);
+    if (twin) {
+      p.at = [...twin.at.slice(0, 5), p.x, p.y, ...twin.at.slice(7)];
+      continue;
+    }
+    had.set(same, p);
     if (x + p.w + 1 > 1024) [x, y, tall] = [0, y + tall + 1, 0];
     if (!sheets.length || y + p.h > 1024) {
       sheets.push({ w: 1024, h: 0, px: new Uint8Array(1024 * 1024 * 4) });
@@ -398,6 +670,7 @@ function pack(pics) {
     const s = sheets[sheets.length - 1];
     for (let r = 0; r < p.h; r++) s.px.set(p.px.subarray(r * p.w * 4, (r + 1) * p.w * 4), ((y + r) * 1024 + x) * 4);
     p.at = [sheets.length, x, y, p.w, p.h, p.x, p.y];
+    if (p.k < 1) p.at.push(p.k);
     s.h = Math.max(s.h, y + p.h);
     x += p.w + 1;
     tall = Math.max(tall, p.h);
@@ -425,6 +698,10 @@ function pack(pics) {
     party.push(...window.everyone);
   });
   const pics = await lab.page.evaluate(readArt);
+  const effects = await lab.page.evaluate(readEffects);
+  pics.push(...effects.pics);
+  const screen = await lab.page.evaluate(readScreen);
+  for (const p of screen.pics) p.px = Buffer.from(p.px, 'base64');
   for (const p of pics) p.px = Buffer.from(p.px, 'base64');
   const grounds = await lab.page.evaluate(readGround);
   save('Numbers', 'return ' + luau(game.numbers));
@@ -432,7 +709,13 @@ function pack(pics) {
   // the web game makes another field every time, so the one the Roblox version is played on is kept
   if (process.argv.includes('field')) save('Field', 'return ' + luau(game.field));
 
-  const sheets = pack(pics);
+  // the sounds it plays: how loud, how much they vary, and their files, which have to be uploaded to Roblox by hand
+  const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/sounds.json'), 'utf8')).sounds;
+  save('Sounds', 'return ' + luau(Object.fromEntries(SOUNDS.map(id => [id, { volume: bank[id].volume, vary: bank[id].pitchVar, gap: bank[id].cooldown, files: bank[id].files.map(f => path.basename(f, '.mp3')) }]))) + ' :: { [string]: { volume: number, vary: number, gap: number, files: { string } } }'); // prettier-ignore
+
+  const sheets = [...pack(pics), ...pack(screen.pics)];
+  screen.pics.forEach(p => (p.at[0] += sheets.length - 1));
+  pics.push(...screen.pics);
   fs.readdirSync(OUT).filter(f => /^Sheet\d/.test(f)).forEach(f => fs.unlinkSync(path.join(OUT, f))); // prettier-ignore
   const all = [...sheets, ...Object.values(grounds)];
   all.forEach((s, i) => {
@@ -447,7 +730,7 @@ function pack(pics) {
       grounds
     )
       .map((g, i) => `${g} = ${sheets.length + i + 1}`)
-      .join(', ')} },\n\ttrees = ${game.trees.length},\n\tpics = {\n${pics.map(p => `\t\t["${p.name}"] = { ${p.at.map(Math.round).join(', ')} },`).join('\n')}\n\t} :: { [string]: { number } },\n}` // prettier-ignore
+      .join(', ')} },\n\ttrees = ${game.trees.length},\n\tpics = {\n${pics.map(p => `\t\t["${p.name}"] = { ${p.at.map((v, i) => (i < 7 ? Math.round(v) : v)).join(', ')} },`).join('\n')}\n\t} :: { [string]: { number } },\n\t-- the moving ones: how many pictures, and how long they last\n\tfilms = ${luau(effects.films, '\t')} :: { [string]: { frames: number, seconds: number } },\n\ttiers = ${luau(effects.tiers)},\n\tletters = ${luau(screen.letters, '\t')},\n\tnumbers = ${luau(screen.numbers, '\t')} :: { { size: number, scale: number, advance: { [string]: number } } },\n}` // prettier-ignore
   );
   if (process.argv[2] === 'pics')
     for (const [i, s] of all.entries()) {
