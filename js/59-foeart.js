@@ -1360,6 +1360,7 @@ const FoeArt = (() => {
     image.width = x1 - x0 + 1;
     image.height = y1 - y0 + 1;
     image.getContext('2d').drawImage(scratch.canvas, -x0, -y0);
+    image.keep = true;
     f = { image, ox: w / 2 - x0, oy: feet - y0 };
     frames.set(key, f);
     return f;

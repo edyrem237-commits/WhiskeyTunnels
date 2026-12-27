@@ -233,3 +233,13 @@ declare function fallFromShip(e: any, dt: number): boolean;
 declare function drawRopeRail(dk: any, near: boolean): void;
 declare function drawRopeDeck(dk: any): void;
 declare function standSolids(S: any, rects: any[], z: number): void;
+
+/** A picture that may be copied onto a shared sheet (js/12-actors.js), and where it is there. */
+interface HTMLCanvasElement {
+  keep?: boolean;
+  at?: { c: HTMLCanvasElement; x: number; y: number; gen: number } | null;
+}
+interface CanvasImageSource {
+  keep?: boolean;
+  at?: { c: HTMLCanvasElement; x: number; y: number; gen: number } | null;
+}

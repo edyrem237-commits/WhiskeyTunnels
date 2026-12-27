@@ -300,6 +300,65 @@ function prismAt(x0, y0, x1, y1, z, h, top, left, right) {
   quad(bx, by, cx, cy, cx, cy - h, bx, by - h, right); // east face
   quad(ax, ay - h, bx, by - h, cx, cy - h, dx, dy - h, top);
 }
+// Shared sheets: small pictures are copied onto a few big canvases and stamped from there. A graphics chip draws a run
+// of stamps from one canvas in one go and starts over at each other source, so this is most of what it saves. Only
+// pictures marked `keep` go on a sheet: whoever paints on one again must drop its place first (`c.at = null`).
+const SHEET = 1024, // px, square
+  SHEET_MAX = 24, // 4 MB each; when all are full they are cleared and filled anew
+  SHEET_PIC = 256, // the largest picture that goes on one
+  SHEET_GAP = 2;
+const sheets = [], // { c, g, gen }
+  shelves = new Map(); // by picture height: the row being filled, { s, x, y }
+let sheetAt = 0, // the sheet that new rows go on, and how far down it is filled
+  sheetTop = 0,
+  sheetGen = 1;
+// Only with a graphics chip: drawing on the processor, a sheet that gains a picture is slower than separate canvases.
+let sheetsOn = null; // unknown until the first stamp
+/** Copy a picture onto a sheet and say where it is. */
+function putOnSheet(pic) {
+  const w = pic.width + SHEET_GAP,
+    h = pic.height + SHEET_GAP;
+  let row = shelves.get(h);
+  if (!row || row.x + w > SHEET) {
+    if (sheetTop + h > SHEET) {
+      sheetTop = 0;
+      if (++sheetAt >= SHEET_MAX) {
+        sheetAt = 0;
+        sheetGen++;
+        shelves.clear();
+      }
+    }
+    let s = sheets[sheetAt];
+    if (!s) {
+      const c = document.createElement('canvas');
+      c.width = c.height = SHEET;
+      s = sheets[sheetAt] = { c, g: c.getContext('2d'), gen: sheetGen };
+    } else if (s.gen !== sheetGen) {
+      s.g.clearRect(0, 0, SHEET, SHEET);
+      s.gen = sheetGen;
+    }
+    row = { s, x: 0, y: sheetTop };
+    shelves.set(h, row);
+    sheetTop += h;
+  }
+  row.s.g.drawImage(pic, row.x, row.y);
+  pic.at = { c: row.s.c, x: row.x, y: row.y, gen: sheetGen };
+  row.x += w;
+  return pic.at;
+}
+const drawPlain = worldCtx.drawImage;
+worldCtx.drawImage = function (pic, a, b, c, d, e, f, g, h) {
+  if (!pic.keep || pic.width > SHEET_PIC || pic.height > SHEET_PIC || !pic.width || !pic.height)
+    return drawPlain.apply(this, arguments);
+  if (sheetsOn === null) sheetsOn = perfGpu().startsWith('graphics:');
+  if (!sheetsOn) return drawPlain.apply(this, arguments);
+  const at = pic.at && pic.at.gen === sheetGen ? pic.at : putOnSheet(pic),
+    W = pic.width,
+    H = pic.height;
+  if (arguments.length === 3) return drawPlain.call(this, at.c, at.x, at.y, W, H, a, b, W, H);
+  if (arguments.length === 5) return drawPlain.call(this, at.c, at.x, at.y, W, H, a, b, c, d);
+  return drawPlain.call(this, at.c, at.x + a, at.y + b, c, d, e, f, g, h);
+};
 // Baked sprites: the iso projection is the same everywhere on screen, so a shape drawn once at the
 // origin can be stamped with drawImage. Used for zombies, trees and wall tiles (the big crowds).
 const BAKED = new Map();
@@ -324,6 +383,7 @@ function bake(key, w, h, ox, oy, draw) {
   }
   c.ox = ox;
   c.oy = oy;
+  c.keep = key !== 'struct'; // a building is too big for a sheet
   BAKED.set(key, c);
   return c;
 }
