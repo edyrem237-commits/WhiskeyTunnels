@@ -81,7 +81,7 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
     from: document.getElementById('diffFrom').textContent,
   }));
   await page.screenshot({ path: path.join(shots, 'editions-diff.png') });
-  check(diff.button === '2 updates not public yet' && diff.fresh.join() === notes.slice(-2).reverse().join() && diff.kept.includes('Campaign') && diff.from.includes('2026'), 'the home menu lists what the public game does not have ' + JSON.stringify(diff)); // prettier-ignore
+  check(diff.button === '2 updates not public yet' && diff.fresh.join() === `2. ${notes.at(-1)},1. ${notes.at(-2)}` && diff.kept.includes('Campaign') && diff.from.includes('2026'), 'the home menu lists what the public game does not have ' + JSON.stringify(diff)); // prettier-ignore
   await page.keyboard.press('Escape');
   check(!(await page.locator('#editionDiff').isVisible()), 'Escape closes the list');
   check(kept.best === 7 && kept.sounds.join() === 'x' && kept.modes === 4, 'home starts with the saves from the main link ' + JSON.stringify(kept)); // prettier-ignore

@@ -1205,7 +1205,7 @@ const versionNotes = [
   ],
   [
     'Home and public side by side',
-    'The home edition’s main menu has a list of everything the public game doesn’t have: what stays at home, and every update made since the last release. It fills itself in.',
+    'The home edition’s main menu has a list of everything the public game doesn’t have: what stays at home, and every update made since the last release, numbered. It fills itself in.',
     ['Menus', 'Menu improvements.'],
   ],
   [
@@ -1323,7 +1323,10 @@ async function loadEditionDiff() {
     '.';
   document.getElementById('diffKept').textContent = WT_HOME_ONLY.names.join(', ') + '.';
   document.getElementById('diffCount').textContent = fresh.length ? waiting : 'Everything else is public';
-  document.getElementById('diffNew').replaceChildren(...fresh.map(([title, note]) => row(title, note)));
+  // the oldest is 1, so a number stays with its update until the next release
+  document
+    .getElementById('diffNew')
+    .replaceChildren(...fresh.map(([title, note], i) => row(fresh.length - i + '. ' + title, note)));
   diffButton.textContent = fresh.length ? waiting : 'Home and public';
   diffKnown = true;
   diffButton.hidden = menu.dataset.screen !== 'home';
