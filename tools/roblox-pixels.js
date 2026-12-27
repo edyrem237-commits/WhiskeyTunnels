@@ -1,4 +1,6 @@
-// Pixels as palette numbers in runs (colour, length) in base64, the form the Roblox scripts unpack.
+// Pixels as raw DEFLATE of red, green, blue, alpha, in base64, the form the Roblox scripts unpack.
+// The old palette-run form is still decoded so a comparison can read sheets written before this change.
+const zlib = require('zlib');
 
 /** `px` holds w by h pixels of red, green, blue, alpha. Rarer colours take the nearest of the `colours` most common. */
 function runs(px, w, h, colours) {
@@ -27,4 +29,46 @@ function runs(px, w, h, colours) {
   }
   return { palette: palette.flat(), text: Buffer.from(out).toString('base64') };
 }
-module.exports = { runs };
+
+/** Lossless: original colours and alpha, compressed. */
+function deflate(px, w, h) {
+  const bytes = w * h * 4;
+  const raw =
+    px instanceof Uint8Array ? Buffer.from(px.buffer, px.byteOffset, bytes) : Buffer.from(px).subarray(0, bytes);
+  return { text: zlib.deflateRawSync(raw, { level: 9 }).toString('base64') };
+}
+
+function decode64(text) {
+  return Buffer.from(text, 'base64');
+}
+
+/** Unpack a palette-run sheet (the old export). */
+function decodeRuns(palette, text, w, h) {
+  const packed = decode64(text);
+  const out = Buffer.alloc(w * h * 4);
+  let at = 0,
+    half = false,
+    color = 0;
+  for (let i = 0; i < packed.length; i++) {
+    const b = packed[i];
+    if (half) {
+      for (let n = 0; n < b && at < out.length; n++, at += 4) {
+        out[at] = color & 255;
+        out[at + 1] = (color >> 8) & 255;
+        out[at + 2] = (color >> 16) & 255;
+        out[at + 3] = (color >> 24) & 255;
+      }
+    } else {
+      const p = b * 4;
+      color = palette[p] + palette[p + 1] * 256 + palette[p + 2] * 65536 + palette[p + 3] * 16777216;
+    }
+    half = !half;
+  }
+  return out;
+}
+
+function decodeDeflate(text, w, h) {
+  return zlib.inflateRawSync(decode64(text), { maxOutputLength: w * h * 4 });
+}
+
+module.exports = { runs, deflate, decodeRuns, decodeDeflate, decode64 };

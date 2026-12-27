@@ -2,6 +2,24 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (d) — Clearer party and zombie sprites
+
+- **Figures:** The Knight, Mage, Cleric, Barbarian and zombies are filmed at twice the web game’s pixels, with the original colours and smooth edges instead of a 160-colour sheet and three levels of transparency. Faces stay readable at the normal camera distance. They still stand the same size in the world, on the same foot marks.
+- **Storage:** Sheets keep every colour, compressed losslessly (40 EditableImage sheets, about 21 MB of data, up from 17 sheets and 6 MB). Loading unpacks every sheet once at start. Trees, spells, numbers and the belt are unchanged.
+- **Balance:** No combat or movement numbers change.
+
+**Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Clearer Roblox sprites',
+  'In Zombie Waves on Roblox, the Knight, companions and zombies use the web game’s pictures at twice the pixels, with the original colours, so faces stay clear at the usual camera distance. They are the same size in the world.',
+  ['Zombie Waves', 'Party and zombie pictures are sharper, with faces you can still make out.'],
+]
+```
+
 ## 2026-12-27 (c) — Party movement and animations
 
 - **Movement:** WASD is isometric in world space (same as the web game), not Roblox’s camera stick, so the Knight and every companion still walk after `~` and after switching back. A snap onto a companion plants the Humanoid (clears velocity, leftover swings, and ragdoll) instead of leaving them stuck.

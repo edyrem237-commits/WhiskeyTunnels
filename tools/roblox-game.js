@@ -1,5 +1,6 @@
 // Converts the web game for the Roblox version (roblox/game/src/shared/data/): the numbers of the Knight, his sword, the
 // zombies and the first waves, one Zombie Field, and the art, all asked from the running game so they can't drift apart.
+// Party and zombies are filmed at FIGURE times the web pixels, with original colours, and stored as lossless DEFLATE.
 //   node tools/roblox-game.js            everything
 //   node tools/roblox-game.js field      also draws up a new field
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
@@ -7,7 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { open } = require('./devlab-browser.js');
-const { runs } = require('./roblox-pixels.js');
+const { deflate } = require('./roblox-pixels.js');
 
 const OUT = path.join(__dirname, '../roblox/game/src/shared/data');
 const SEED = 7; // which Zombie Field
@@ -15,6 +16,7 @@ const WAVES = 60; // how many the test compares
 const PARTY = 4; // most players
 const SOUNDS = 'swing_sword swing_axe swing_mace hit_flesh block parry guard_break hurt winded jump step_grass step_snow step_stone step_wood zombie_groan zombie_attack zombie_death enemy_windup cast_fire fireball_boom flame_ignite flame_roar clerical level_up member_fall wave_start wave_clear heal_item ui_click container_open'.split(' '); // prettier-ignore
 const NOTE = "--!strict\n-- Written by tools/roblox-game.js from the web game. Don't edit by hand.\n";
+const FIGURE = 2; // party and zombies, in this many times the web game's pixels; Panels keeps the world size the same
 
 /** Plain data as a Luau table (never writes JavaScript `undefined`). */
 function luau(v, tab = '') {
@@ -253,7 +255,7 @@ function readGame({ WAVES, PARTY }) {
 }
 
 /** In the page: every picture as { name, w, h, x, y (the feet), px }. */
-function readArt() {
+function readArt(FIGURE) {
   const out = [];
   const text64 = bytes => {
     let t = '';
@@ -282,6 +284,27 @@ function readArt() {
       ch = y1 - y0 + 1;
     out.push({ name, w: cw, h: ch, x: x - x0, y: y - y0, k, px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data) }); // prettier-ignore
   });
+  const snap = (window.snapArt = (name, w, h, ox, oy, scale, draw) => {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * scale);
+    c.height = Math.ceil(h * scale);
+    const sc = ctx,
+      sx = camSX,
+      sy = camSY;
+    ctx = c.getContext('2d');
+    if (scale !== 1) ctx.scale(scale, scale);
+    camSX = VW / 2 - ox;
+    camSY = VH / 2 - oy;
+    try {
+      draw();
+    } finally {
+      ctx = sc;
+      camSX = sx;
+      camSY = sy;
+    }
+    add(name, c, ox * scale, oy * scale, true, scale);
+    return c;
+  });
   // ---- the Knight and his companions, in every one of eight directions
   weather.wind = 0;
   const all = party.slice();
@@ -294,12 +317,12 @@ function readArt() {
     me.x = me.y = me.z = 0;
     me.face = face;
     BAKED.delete('roblox');
-    const picture = bake('roblox', 320, 280, 160, 190, () => {
-      ctx.fillText = () => {}; // no guard sign over the head
-      drawEnt(me);
-    });
+    let picture;
     try {
-      add(who + name, picture, 160, 190);
+      picture = snap(who + name, 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {}; // no guard sign over the head
+        drawEnt(me);
+      });
     } catch (e) {
       if (!String(e.message || e).includes('nothing drawn')) throw e;
       return;
@@ -409,17 +432,25 @@ function readArt() {
   }
   // ---- zombies: equal cells, so the crowd never changes a panel's size
   const cell = document.createElement('canvas');
-  cell.width = 108;
-  cell.height = 96;
+  cell.width = 108 * FIGURE;
+  cell.height = 96 * FIGURE;
   const pen = cell.getContext('2d');
   for (const [look, type, variant] of [[0, 'zombie', 0], [1, 'zombie', 1], [2, 'zombie_runner', 0], [3, 'zombie_bomber', 0], [4, 'zombie_armored', 0]]) // prettier-ignore
     for (const back of [false, true])
       for (const flip of [false, true])
         [['walk', 0], ['walk', 2], ['walk', 4], ['walk', 6], ['wind', 3], ['strike', 1], ['hurt', 0], ['fall', 0], ['fall', 2], ['fall', 4]].forEach(([act, n], k) => {
-          pen.clearRect(0, 0, 108, 96);
-          const f = FoeArt.frame(type, EN[type].color, back, act, n, '', variant, flip);
-          pen.drawImage(f.image, 54 - f.ox, 86 - f.oy);
-          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_${k}`, cell, 54, 86, false);
+          pen.clearRect(0, 0, cell.width, cell.height);
+          const L = FoeArt.looks[type],
+            saved = L.size;
+          L.size = saved * FIGURE;
+          let f;
+          try {
+            f = FoeArt.frame(type, EN[type].color, back, act, n, '\0hires', variant, flip);
+          } finally {
+            L.size = saved;
+          }
+          pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_${k}`, cell, 54 * FIGURE, 86 * FIGURE, false, FIGURE);
         }); // prettier-ignore
   // ---- trees and plants, on grass and on snow
   for (let s = 0; s < 2; s++) {
@@ -792,7 +823,7 @@ function pack(pics) {
     const s = sheets[sheets.length - 1];
     for (let r = 0; r < p.h; r++) s.px.set(p.px.subarray(r * p.w * 4, (r + 1) * p.w * 4), ((y + r) * 1024 + x) * 4);
     p.at = [sheets.length, x, y, p.w, p.h, p.x, p.y];
-    if (p.k < 1) p.at.push(p.k);
+    if (p.k !== 1) p.at.push(p.k);
     s.h = Math.max(s.h, y + p.h);
     x += p.w + 1;
     tall = Math.max(tall, p.h);
@@ -820,7 +851,7 @@ function pack(pics) {
     party.length = 0;
     party.push(...window.everyone);
   });
-  const pics = await lab.page.evaluate(readArt);
+  const pics = await lab.page.evaluate(readArt, FIGURE);
   const proof = await lab.page.evaluate(() => window.animProof || []);
   const proofDir = process.env.ROBLOX_ANIM_PROOF;
   if (proofDir && proof.length) {
@@ -852,9 +883,9 @@ function pack(pics) {
   fs.readdirSync(OUT).filter(f => /^Sheet\d/.test(f)).forEach(f => fs.unlinkSync(path.join(OUT, f))); // prettier-ignore
   const all = [...sheets, ...Object.values(grounds)];
   all.forEach((s, i) => {
-    const { palette, text } = runs(s.px, s.w, s.h, s.name ? 24 : 160);
+    const { text } = deflate(s.px, s.w, s.h);
     const parts = text.match(new RegExp(`.{1,${PART}}`, 'g'));
-    save('Sheet' + (i + 1), `return { width = ${s.w}, height = ${s.h}, parts = ${parts.length}, palette = { ${palette.join(', ')} } }`); // prettier-ignore
+    save('Sheet' + (i + 1), `return { width = ${s.w}, height = ${s.h}, parts = ${parts.length} }`); // prettier-ignore
     parts.forEach((t, k) => save(`Sheet${i + 1}Part${k + 1}`, `return table.concat({\n${t.match(/.{1,4000}/g).map(l => `\t"${l}",`).join('\n')}\n})`)); // prettier-ignore
   });
   save(

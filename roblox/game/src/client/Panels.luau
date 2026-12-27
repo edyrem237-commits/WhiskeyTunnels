@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Data = Shared:WaitForChild("data")
 local Atlas = require(Data.Atlas)
+local Pixels = require(Shared.Pixels)
 
 local Panels = {}
 
@@ -18,66 +19,20 @@ local AWAY = CFrame.new(0, -1000, 0)
 local NUDGE = 1.5 -- studs toward the camera, so the ground can't cut into a picture
 
 ---------- unpacking ----------
-local value = buffer.create(256)
-do
-	local letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-	for i = 1, 64 do
-		buffer.writeu8(value, string.byte(letters, i), i - 1)
-	end
-end
-
-type Sheet = { width: number, height: number, parts: number, palette: { number } }
-
--- Runs of (colour, length) in base64, three bytes to four letters, painted straight into the picture.
-local function unpack64(n: number, sheet: Sheet): buffer
-	local colors = table.create(256, 0)
-	for i = 0, #sheet.palette // 4 - 1 do
-		local p = sheet.palette
-		colors[i + 1] = p[i * 4 + 1] + p[i * 4 + 2] * 256 + p[i * 4 + 3] * 65536 + p[i * 4 + 4] * 16777216
-	end
-	local out = buffer.create(sheet.width * sheet.height * 4)
-	local at, size = 0, sheet.width * sheet.height * 4
-	local color, half = 0, false
-	local function byte(b: number)
-		if half then
-			for _ = 1, b do
-				if at < size then
-					buffer.writeu32(out, at, color)
-					at += 4
-				end
-			end
-		else
-			color = colors[b + 1]
-		end
-		half = not half
-	end
-	for k = 1, sheet.parts do
-		local text = buffer.fromstring((require :: any)(Data:WaitForChild(`Sheet{n}Part{k}`)))
-		for i = 0, buffer.len(text) - 4, 4 do
-			local c, d = buffer.readu8(text, i + 2), buffer.readu8(text, i + 3)
-			local bits = buffer.readu8(value, buffer.readu8(text, i)) * 262144
-				+ buffer.readu8(value, buffer.readu8(text, i + 1)) * 4096
-				+ buffer.readu8(value, c) * 64
-				+ buffer.readu8(value, d)
-			byte(bits // 65536)
-			if c ~= 61 then -- "=" fills up the end
-				byte(bits // 256 % 256)
-			end
-			if d ~= 61 then
-				byte(bits % 256)
-			end
-		end
+local function unpackSheet(n: number, sheet: Pixels.Sheet): buffer
+	return Pixels.unpack(sheet, function(k: number)
+		local text = (require :: any)(Data:WaitForChild(`Sheet{n}Part{k}`))
 		task.wait()
-	end
-	return out
+		return text
+	end)
 end
 
 local function loadSheet(n: number): Content
-	local sheet: Sheet = (require :: any)(Data:WaitForChild(`Sheet{n}`))
+	local sheet: Pixels.Sheet = (require :: any)(Data:WaitForChild(`Sheet{n}`))
 	local size = Vector2.new(sheet.width, sheet.height)
 	local image = AssetService:CreateEditableImage({ Size = size })
 	assert(image, "no memory left for the picture")
-	image:WritePixelsBuffer(Vector2.zero, size, unpack64(n, sheet))
+	image:WritePixelsBuffer(Vector2.zero, size, unpackSheet(n, sheet))
 	local content = Content.fromObject(image)
 	-- a finished picture is much cheaper to keep once it can no longer be edited
 	local ok, result, fixed = pcall(function()
@@ -157,7 +112,7 @@ function Panels.aim(camera: CFrame)
 	-- how far toward the camera a stud under the feet has to come to clear the ground
 	local slope = math.abs(camera.UpVector.Y / camera.LookVector.Y)
 	for name, p in Atlas.pics do
-		local sheet: Sheet = (require :: any)(Data:WaitForChild(`Sheet{p[1]}`))
+		local sheet: Pixels.Sheet = (require :: any)(Data:WaitForChild(`Sheet{p[1]}`))
 		local w, h = p[4], p[5]
 		local scale = STUDS_PER_PIXEL / (p[8] or 1) -- large ones are kept small
 		local near = NUDGE

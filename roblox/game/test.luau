@@ -16,6 +16,7 @@ local Move = require("./src/shared/Move")
 local Pose = require("./src/shared/Pose")
 local Play = require("./src/shared/Play")
 local Atlas = require("./src/shared/data/Atlas")
+local Pixels = require("./src/shared/Pixels")
 
 local DT = 1 / Config.simRate
 
@@ -243,6 +244,59 @@ do
 	local fall = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = true, fallAge = 0.2 })
 	assert(Pose.has(fall), "zombie fall has an atlas picture")
 	assert(Atlas.pics["idle_0"], "knight idle exists")
+end
+
+---------- sprite sheets: 2x capture, original colours, loading ----------
+do
+	local function shown(p: { number }): (number, number, number, number)
+		local k = p[8] or 1
+		return p[4] / k, p[5] / k, p[6] / k, p[7] / k
+	end
+	local idle = Atlas.pics["idle_0"]
+	assert(idle, "knight idle")
+	assert((idle[8] or 1) == 2, "knight idle is captured at 2x")
+	local w, h = shown(idle)
+	assert(math.abs(w - 38) <= 4, `idle_0 display width {w}, was 38`)
+	assert(math.abs(h - 86) <= 4, `idle_0 display height {h}, was 86`)
+	for _, name in { "idle_2", "mage_idle_2", "cleric_idle_2", "barbarian_idle_2", "foe0_00_0" } do
+		local p = Atlas.pics[name]
+		assert(p, name)
+		assert((p[8] or 1) == 2, `{name} is captured at 2x`)
+	end
+	local foe = Atlas.pics["foe0_00_0"]
+	assert(foe[4] == 216 and foe[5] == 192, "zombie cells stay equal at 2x")
+	assert(Atlas.sheets <= 40, `sheet count {Atlas.sheets} should stay near the old 17`)
+	assert(Atlas.sheets >= 17, "still has at least the old sheets plus 2x figures")
+
+	local function loadSheet(n: number): (Pixels.Sheet, buffer)
+		local sheet: Pixels.Sheet = (require :: any)("./src/shared/data/Sheet" .. n)
+		local px = Pixels.unpack(sheet, function(part: number)
+			return (require :: any)("./src/shared/data/Sheet" .. n .. "Part" .. part)
+		end)
+		assert(buffer.len(px) == sheet.width * sheet.height * 4, `sheet {n} pixels`)
+		return sheet, px
+	end
+	for n = 1, Atlas.sheets do
+		loadSheet(n)
+	end
+	local p = Atlas.pics["idle_2"]
+	local sheet, px = loadSheet(p[1])
+	local seen: { [number]: boolean } = {}
+	local unique = 0
+	local x0, y0, wide, tall = p[2], p[3], p[4], p[5]
+	for y = y0, y0 + math.min(tall // 3, 48) - 1 do
+		for x = x0, x0 + wide - 1 do
+			local at = (y * sheet.width + x) * 4
+			if buffer.readu8(px, at + 3) > 40 then
+				local key = buffer.readu32(px, at)
+				if not seen[key] then
+					seen[key] = true
+					unique += 1
+				end
+			end
+		end
+	end
+	assert(unique > 40, `face keeps original colours, got {unique}`)
 end
 
 do
