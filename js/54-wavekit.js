@@ -205,7 +205,7 @@ function waveBlast(x, y, z, e, by) {
     const d = Math.hypot(o.x - x, o.y - y) - o.r;
     if (o.hp <= 0 || d >= R) continue;
     if (by) o.lastBy = by;
-    damage(o, hit * fall(d), { x, y }, { kb: 5, col: '#ff8a3d' });
+    damage(o, hit * fall(d), { x, y }, { kb: 5, col: '#ff8a3d', die: 'blast' });
   }
 }
 

@@ -1193,6 +1193,11 @@ const versionNotes = [
     'Companions no longer flick left and right between two enemies that are equally close, or while dodging a bomber: they stay on one target until another is clearly the bigger threat, finish a sidestep once begun, and turn at a natural speed.',
     ['Party', 'Companions hold their eyes on one enemy at a time.'],
   ],
+  [
+    'A death for every weapon and spell',
+    'Enemies now die by what killed them: five animations for each of ten kinds of magic (fire, explosions, water, ice, wind, lightning, earth, holy, dark and arcane) and each of thirteen kinds of weapon, from swords and axes to muskets, torches and spikes. The same one never plays twice in a row, and anyone frozen solid shatters whatever hits them.',
+    ['Combat', 'Enemies fall in many new ways, depending on what hit them.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

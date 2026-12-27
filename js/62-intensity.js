@@ -72,7 +72,7 @@ function detonateBomberKeg(e, by) {
   if (by) e.lastBy = by;
   waveBlast(x, y, z, e, by);
   e.hp = 0;
-  FoeArt.fall(e);
+  startDeath(e, 'blast', e.face + Math.PI);
   if (isMember(by)) {
     refundSwing(by);
     onPartyKill(by);
