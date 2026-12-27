@@ -1,0 +1,379 @@
+--!strict
+-- Kill points, the supply post and the gamble chest (js/54-wavekit.js). The server runs purchases and payouts.
+local Field = require("./Field")
+local Fort = require("./Fort")
+local Loot = require("./Loot")
+local Numbers = require("./data/Numbers")
+local Waves = require("./Waves")
+
+local W = Numbers.waves
+local P = W.points
+local G = W.gamble
+local Res = Numbers.resources
+local Supply = Numbers.kit.supply
+
+local function hypot(dx: number, dy: number): number
+	return math.sqrt(dx * dx + dy * dy)
+end
+
+export type Gamble = {
+	x: number,
+	y: number,
+	uses: number,
+	roll: number,
+	by: number?,
+}
+
+export type State = {
+	coins: number,
+	earned: number,
+	wood: number,
+	iron: number,
+	shop: number?, -- member id with the post open
+	gamble: Gamble?,
+}
+
+local SIZE = Field.size
+local MIDDLE = SIZE / 2
+
+local WaveKit = {}
+
+function WaveKit.new(): State
+	return {
+		coins = 0,
+		earned = 0,
+		wood = Res.wood,
+		iron = Res.iron,
+		shop = nil,
+		gamble = nil,
+	}
+end
+
+function WaveKit.reset(state: State)
+	state.coins, state.earned = 0, 0
+	state.wood, state.iron = Res.wood, Res.iron
+	state.shop = nil
+	state.gamble = nil
+end
+
+local function flowOk(x: number, y: number, nx: number, ny: number): boolean
+	return Field.passable(x + 0.5, y + 0.5, nx + 0.5, ny + 0.5)
+end
+
+local function walkableFrom(x: number, y: number, far: number): { number }
+	local found: { [number]: boolean } = {}
+	local todo: { number } = { y * SIZE + x }
+	found[y * SIZE + x] = true
+	local out: { number } = {}
+	local k = 1
+	while k <= #todo do
+		local at = todo[k]
+		k += 1
+		table.insert(out, at)
+		local cx, cy = at % SIZE, at // SIZE
+		if hypot(cx - x, cy - y) >= far then
+			continue
+		end
+		for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			local nx, ny = cx + d[1], cy + d[2]
+			if nx < 0 or ny < 0 or nx >= SIZE or ny >= SIZE then
+				continue
+			end
+			local i = ny * SIZE + nx
+			if found[i] or not flowOk(cx, cy, nx, ny) then
+				continue
+			end
+			found[i] = true
+			table.insert(todo, i)
+		end
+	end
+	return out
+end
+
+local function nearSpawn(x: number, y: number): boolean
+	for _, s in Field.spawns do
+		if math.abs(s[1] - x) + math.abs(s[2] - y) < 4 then
+			return true
+		end
+	end
+	return false
+end
+
+local function openSpot(x: number, y: number, old: Gamble?, members: { { x: number, y: number } }): boolean
+	local cx, cy = MIDDLE, MIDDLE
+	if hypot(x - cx, y - cy) < G.minTiles then
+		return false
+	end
+	if old and hypot(x - old.x, y - old.y) < G.minTiles then
+		return false
+	end
+	for _, m in members do
+		if hypot(m.x - x - 0.5, m.y - y - 0.5) < 2 then
+			return false
+		end
+	end
+	for yy = y - 1, y + 1 do
+		for xx = x - 1, x + 1 do
+			if Field.solid(xx, yy) or Field.ground(xx, yy) == "~" then
+				return false
+			end
+			if math.abs(Field.height(xx, yy) - Field.height(x, y)) > 0.05 then
+				return false
+			end
+		end
+	end
+	if nearSpawn(x, y) or Field.ground(x, y) == "w" then
+		return false
+	end
+	return true
+end
+
+function WaveKit.placeGamble(state: State, members: { { x: number, y: number } })
+	local old = state.gamble
+	local spots = {}
+	for _, i in walkableFrom(math.floor(MIDDLE), math.floor(MIDDLE), G.maxTiles) do
+		local x, y = i % SIZE, i // SIZE
+		if openSpot(x, y, old, members) then
+			table.insert(spots, i)
+		end
+	end
+	if #spots == 0 then
+		return
+	end
+	local pick = spots[math.random(#spots)]
+	state.gamble = {
+		x = pick % SIZE,
+		y = pick // SIZE,
+		uses = 0,
+		roll = 0,
+	}
+end
+
+function WaveKit.start(state: State, members: { { x: number, y: number } })
+	WaveKit.placeGamble(state, members)
+end
+
+local KIND_POINTS = { runner = W.runner.points, bomber = W.bomber.points, armored = W.armored.points }
+
+function WaveKit.onKill(
+	state: State,
+	wave: number,
+	total: number,
+	kind: string,
+	memberId: number,
+	news: { { any } }
+)
+	local extra = KIND_POINTS[kind] or 0
+	local scale = if Waves.warmup(wave) then W.prelim.pointsScale else 1
+	local n = (Waves.ramp(math.max(1, wave), P.perWave) / math.max(100, total) + extra) * scale
+	state.coins += n
+	state.earned += n
+	if extra > 0 then
+		table.insert(news, { "points", memberId, extra, P.name })
+	end
+	table.insert(news, { "coin", memberId, math.floor(n) })
+end
+
+local function pay(state: State, price: number): boolean
+	if state.coins < price then
+		return false
+	end
+	state.coins -= price
+	return true
+end
+
+local function repairPrice(): number
+	return math.ceil(Fort.missingHp() / 100 * P.repairPer100Hp - 1e-6)
+end
+
+function WaveKit.shelf(state: State): { { name: string, note: string, price: number } }
+	local all = repairPrice()
+	local payFor = if state.coins >= 1 then math.min(all, math.floor(state.coins)) else all
+	local repairNote = if all == 0
+		then "Nothing is damaged"
+		elseif payFor < all then "Worst pieces first"
+		else "Every piece"
+	return {
+		{ name = "Repairs", note = repairNote, price = payFor },
+		{ name = "Bandages", note = "x" .. P.bandages, price = P.bandagePrice },
+		{ name = "Health Potion", note = "x1", price = P.potionPrice },
+		{ name = "Wood", note = "+" .. P.wood, price = P.woodPrice },
+		{ name = "Iron", note = "+" .. P.iron, price = P.ironPrice },
+	}
+end
+
+type Member = {
+	id: number,
+	x: number,
+	y: number,
+	hp: number,
+	bandages: number,
+	potions: number,
+	mind: any?,
+	kit: any?,
+}
+
+function WaveKit.buy(state: State, index: number, buyer: Member, news: { { any } }): boolean
+	local row = WaveKit.shelf(state)[index + 1]
+	if not row then
+		return false
+	end
+	if index == 0 then
+		if row.price <= 0 then
+			return false
+		end
+		local left = if row.price >= repairPrice() then math.huge else row.price / P.repairPer100Hp * 100
+		if not pay(state, row.price) then
+			return false
+		end
+		Fort.repair(left)
+		table.insert(news, { "shop", buyer.id, row.name, row.note })
+		return true
+	end
+	if not pay(state, row.price) then
+		return false
+	end
+	if index == 3 then
+		state.wood += P.wood
+	elseif index == 4 then
+		state.iron += P.iron
+	elseif index == 1 then
+		buyer.bandages += P.bandages
+	elseif index == 2 then
+		buyer.potions += 1
+		if buyer.mind then
+			buyer.mind.potions = (buyer.mind.potions or 0) + 1
+		end
+	end
+	table.insert(news, { "shop", buyer.id, row.name, row.note })
+	return true
+end
+
+local function nearProp(m: Member, x: number, y: number): boolean
+	return hypot(x + 0.5 - m.x, y + 0.5 - m.y) <= 1.6
+end
+
+function WaveKit.nearSupply(m: Member): boolean
+	local x, y = Supply[1], Supply[2]
+	return nearProp(m, x, y)
+end
+
+function WaveKit.nearGamble(state: State, m: Member): boolean
+	local g = state.gamble
+	return g ~= nil and nearProp(m, g.x, g.y)
+end
+
+function WaveKit.toggleShop(state: State, m: Member): boolean
+	if not WaveKit.nearSupply(m) then
+		return false
+	end
+	state.shop = if state.shop == m.id then nil else m.id
+	return true
+end
+
+function WaveKit.beginGamble(state: State, wave: number, m: Member): boolean
+	local g = state.gamble
+	if not g or g.roll > 0 or not nearProp(m, g.x, g.y) then
+		return false
+	end
+	local price = Waves.chestPrice(wave)
+	if not pay(state, price) then
+		return false
+	end
+	g.roll = G.rollSeconds
+	g.uses += 1
+	g.by = m.id
+	return true
+end
+
+local function giveItem(m: Member, id: string)
+	if id == "bandage" then
+		m.bandages += 1
+	elseif id == "health_potion" then
+		m.potions += 1
+		if m.mind then
+			m.mind.potions = (m.mind.potions or 0) + 1
+		end
+	end
+end
+
+function WaveKit.payoutGamble(
+	state: State,
+	wave: number,
+	lead: number,
+	buyer: Member,
+	members: { Member },
+	news: { { any } }
+)
+	local g = state.gamble
+	if not g then
+		return
+	end
+	local r = math.random()
+	local gx, gy = g.x + 0.5, g.y + 0.5
+	if r < G.dudChance then
+		table.insert(news, { "gambleSay", gx, gy, "Only bandages", false })
+		giveItem(buyer, "bandage")
+		return
+	end
+	local jackpot = r > 1 - G.jackpotChance
+	local tier = Waves.chestTier(wave, lead, if jackpot then G.jackpotTiers else math.random(0, 2) - 1)
+	local mates = {}
+	for _, m in members do
+		if m.mind and m.hp > 0 and Loot.weapons[m.mind.class] then
+			table.insert(mates, m)
+		end
+	end
+	local mate = if #mates > 0 and math.random() < G.companionChance then mates[math.random(#mates)] else nil
+	local who = mate or buyer
+	local class = if mate and mate.mind then mate.mind.class else "knight"
+	local id = Loot.pick(class, tier, nil, math.random())
+	if not id then
+		giveItem(buyer, "health_potion")
+		return
+	end
+	local label = if jackpot then "JACKPOT: " .. id else id
+	table.insert(news, { "gambleSay", gx, gy, label, jackpot })
+	if mate and mate.mind then
+		table.insert(news, { "gambleTake", mate.id, id })
+	else
+		table.insert(news, { "gambleItem", buyer.id, id })
+	end
+end
+
+function WaveKit.tick(state: State, wave: number, lead: number, members: { Member }, news: { { any } }, dt: number)
+	local shop = state.shop
+	if shop then
+		local open = false
+		for _, m in members do
+			if m.id == shop and WaveKit.nearSupply(m) then
+				open = true
+				break
+			end
+		end
+		if not open then
+			state.shop = nil
+		end
+	end
+	local g = state.gamble
+	if g and g.roll > 0 then
+		g.roll -= dt
+		if g.roll <= 0 then
+			g.roll = 0
+			local buyer = members[1]
+			for _, m in members do
+				if m.id == g.by then
+					buyer = m
+					break
+				end
+			end
+			g.by = nil
+			WaveKit.payoutGamble(state, wave, lead, buyer, members, news)
+			if g.uses >= G.uses then
+				WaveKit.placeGamble(state, members)
+			end
+		end
+	end
+end
+
+return WaveKit

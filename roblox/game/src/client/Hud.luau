@@ -21,6 +21,7 @@ local SAGE = Color3.fromRGB(142, 159, 118)
 local BLUE = Color3.fromRGB(55, 94, 130)
 local SICK = Color3.fromRGB(71, 96, 42)
 local WARN = Color3.fromRGB(225, 75, 75)
+local GOLD = Color3.fromRGB(201, 162, 74)
 
 local Hud = {} :: any
 
@@ -161,6 +162,50 @@ local waveText = Letters.new(waveBox, UDim2.fromOffset(0, 2), UDim2.new(1, 0, 0,
 local waveNote = text(waveBox, UDim2.fromOffset(0, 30), UDim2.new(1, 0, 0, 18), 15)
 local skip = button(gui, if TOUCH then "Start now" else "Start now (N)", UDim2.new(0.5, 0, 0, 66), UDim2.fromOffset(120, 32), Vector2.new(0.5, 0))
 skip.Visible = false
+
+local purse = text(gui, UDim2.new(0.5, 0, 0, 44), UDim2.fromOffset(220, 22), 16)
+purse.AnchorPoint = Vector2.new(0.5, 0)
+purse.Font = Enum.Font.SourceSansSemibold
+purse.TextColor3 = GOLD
+
+function Hud.points(coins: number, wood: number, iron: number, label: string)
+	purse.Text = `{label}: {math.floor(coins)}   Wood {wood}   Iron {iron}`
+end
+
+---------- supply post ----------
+local shopFrame = box(gui, UDim2.new(0.5, 0, 1, -220), UDim2.fromOffset(820, 64), Vector2.new(0.5, 0))
+shopFrame.Visible = false
+local shopTiles: { TextButton } = {}
+local shopHint = text(shopFrame, UDim2.new(0, 0, 1, -18), UDim2.new(1, 0, 0, 16), 14)
+shopHint.TextColor3 = BRIGHT
+for i = 0, 4 do
+	local t = button(shopFrame, "", UDim2.fromOffset(8 + i * 162, 6), UDim2.fromOffset(154, 48), Vector2.zero)
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.BackgroundColor3 = RAISED
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = LINE
+	t.Parent = shopFrame
+	shopTiles[i + 1] = t
+end
+
+function Hud.shop(open: boolean, rows: { { name: string, note: string, price: number } }, coins: number, hint: string)
+	shopFrame.Visible = open
+	shopHint.Text = hint
+	for i, row in rows do
+		local tile = shopTiles[i]
+		if tile then
+			local price = row.price
+			local locked = coins < price or (i == 1 and price == 0)
+			tile.Text = `{i}  {row.name}\n{row.note}`
+			tile.TextColor3 = if locked then BRIGHT else IVORY
+			tile.AutoButtonColor = not locked
+		end
+	end
+end
+
+Hud.shopTile = function(i: number)
+	return shopTiles[i]
+end
 
 function Hud.wave(wave: number, phase: string, seconds: number)
 	waveBox.Visible = phase == "rest" or phase == "fight"
@@ -398,6 +443,29 @@ function Hud.loading(words: string?)
 	loading.Visible = words ~= nil
 	loading.TextWrapped = true
 	loading.Text = words or ""
+end
+
+-- off-screen marker for the gamble chest
+local edge = text(gui, UDim2.new(0.5, 0, 0, 96), UDim2.fromOffset(260, 22), 15)
+edge.AnchorPoint = Vector2.new(0.5, 0)
+edge.TextColor3 = GOLD
+edge.Visible = false
+
+function Hud.gamblePointer(at: Vector3?)
+	if not at then
+		edge.Visible = false
+		return
+	end
+	local camera = workspace.CurrentCamera :: Camera
+	local spot, onScreen = camera:WorldToViewportPoint(at)
+	edge.Visible = true
+	if onScreen and spot.Z > 0 and spot.X > 40 and spot.X < camera.ViewportSize.X - 40 and spot.Y > 60 and spot.Y < camera.ViewportSize.Y - 120 then
+		edge.Position = UDim2.fromOffset(spot.X, spot.Y - 40)
+		edge.Text = "GAMBLE CHEST"
+	else
+		edge.Position = UDim2.new(0.5, 0, 0, 96)
+		edge.Text = "GAMBLE CHEST →"
+	end
 end
 
 function Hud.frame(dt: number)

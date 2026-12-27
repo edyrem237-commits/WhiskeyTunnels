@@ -28,6 +28,7 @@ World()
 
 -- companions make up a party of four
 local run = Game.new(true)
+run:bootKit()
 local members: { [Player]: Game.Member } = {}
 
 ---------- players ----------
@@ -89,6 +90,14 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		m.helping = a == true
 	elseif what == "skip" then
 		run:skip()
+	elseif what == "interact" then
+		if not run:interact(m) then
+			table.insert(run.news, { "denied", m.id })
+		end
+	elseif what == "buy" then
+		if type(a) == "number" and not run:buy(m, a // 1) then
+			table.insert(run.news, { "denied", m.id })
+		end
 	end
 end)
 
@@ -174,12 +183,21 @@ local function publish()
 		player:SetAttribute("Slow", m.slow > 0)
 		player:SetAttribute("Fury", m.burst > 0)
 		player:SetAttribute("Bandages", m.bandages)
+		player:SetAttribute("Potions", m.potions)
 		player:SetAttribute("Stunned", m.stun > 0)
 		player:SetAttribute("Face", m.face * 20 // 1 / 20)
+		player:SetAttribute("ShopOpen", run.kit.shop == m.id)
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)
 	workspace:SetAttribute("Timer", math.max(0, math.ceil(run.timer)))
+	workspace:SetAttribute("Points", math.floor(run.kit.coins))
+	workspace:SetAttribute("Wood", run.kit.wood)
+	workspace:SetAttribute("Iron", run.kit.iron)
+	local g = run.kit.gamble
+	workspace:SetAttribute("GambleX", if g then g.x else -1)
+	workspace:SetAttribute("GambleY", if g then g.y else -1)
+	workspace:SetAttribute("GambleRoll", if g then g.roll else 0)
 end
 
 local STATES: { [string]: number } = { chase = 0, wind = 1, recover = 0, stun = 3 }

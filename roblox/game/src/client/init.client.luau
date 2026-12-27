@@ -13,7 +13,9 @@ local Field = require(Shared.Field)
 local Numbers = require(Shared.data.Numbers)
 local Packet = require(Shared.Packet)
 local Swing = require(Shared.Swing)
+local WaveKit = require(Shared.WaveKit)
 local Effects = require(script.Effects)
+local Props = require(script.Props)
 local Hud = require(script.Hud)
 local Panels = require(script.Panels)
 local Trees = require(script.Trees)
@@ -281,7 +283,27 @@ local function letGo()
 end
 
 ---------- keys, buttons and pads ----------
+local function nearKit(): boolean
+	if not feetNow then
+		return false
+	end
+	local m = { x = feetNow.X / TILE, y = feetNow.Z / TILE } :: any
+	if WaveKit.nearSupply(m) then
+		return true
+	end
+	local gx = workspace:GetAttribute("GambleX")
+	local gy = workspace:GetAttribute("GambleY")
+	if type(gx) == "number" and type(gy) == "number" and gx >= 0 then
+		return WaveKit.nearGamble({ gamble = { x = gx, y = gy } } :: any, m)
+	end
+	return false
+end
+
 local function hold(what: string, on: boolean)
+	if what == "help" and on and nearKit() and not Hud.help.Visible then
+		act:FireServer("interact")
+		return
+	end
 	if what == "attack" then
 		if on then
 			pressAttack()
@@ -316,6 +338,17 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		act:FireServer("skip")
 	elseif input.KeyCode == Enum.KeyCode.Z or input.KeyCode == Enum.KeyCode.ButtonY then
 		act:FireServer("bandage")
+	elseif me:GetAttribute("ShopOpen") then
+		local buy = ({
+			[Enum.KeyCode.One] = 0,
+			[Enum.KeyCode.Two] = 1,
+			[Enum.KeyCode.Three] = 2,
+			[Enum.KeyCode.Four] = 3,
+			[Enum.KeyCode.Five] = 4,
+		})[input.KeyCode]
+		if buy then
+			act:FireServer("buy", buy)
+		end
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
@@ -386,6 +419,11 @@ end)
 for _, b in { Hud.skip, Hud.again } do
 	b.Activated:Connect(function()
 		act:FireServer("skip")
+	end)
+end
+for i = 1, 5 do
+	Hud.shopTile(i).Activated:Connect(function()
+		act:FireServer("buy", i - 1)
 	end)
 end
 
@@ -651,6 +689,43 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			drop(slot)
 		end
 		Effects.clear()
+	end,
+	coin = function(_id, n)
+		play("coin")
+		if feetNow then
+			Hud.word(`+{n}`, feetNow + Vector3.new(0, 5, 0), Color3.fromRGB(227, 194, 106))
+		end
+	end,
+	points = function(_id, extra, label)
+		if feetNow then
+			Hud.word(`+{extra} {label}`, feetNow + Vector3.new(0, 6, 0), Color3.fromRGB(227, 194, 106))
+		end
+	end,
+	shop = function(id, title, note)
+		if id == me.UserId then
+			Hud.say(title, note, 1.2)
+			play("ui_click")
+		end
+	end,
+	gambleSay = function(x, y, words, jackpot)
+		Hud.say(words, nil, if jackpot then 2.2 else 1.8)
+		if jackpot then
+			play("level_up")
+		end
+		play("container_open")
+	end,
+	gambleTake = function(id, name)
+		Hud.say("", `{nameOf(id)} takes the {name}`, 1.6)
+	end,
+	gambleItem = function(id, name)
+		if id == me.UserId then
+			Hud.say(name, nil, 2)
+		end
+	end,
+	denied = function(id)
+		if id == me.UserId then
+			Hud.say("", `Not enough {Numbers.waves.points.name:lower()}`, 1)
+		end
 	end,
 }
 news.OnClientEvent:Connect(function(list: { { any } })
@@ -1045,5 +1120,36 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		Hud.down(not standing(me) and phase == "fight")
 		Hud.wave(fact(workspace, "Wave", 0), phase :: string, fact(workspace, "Timer", 0))
 		results(phase :: string)
+		local kit = {
+			coins = fact(workspace, "Points", 0),
+			earned = 0,
+			wood = fact(workspace, "Wood", 0),
+			iron = fact(workspace, "Iron", 0),
+			shop = nil,
+			gamble = nil,
+		}
+		Hud.points(kit.coins, kit.wood, kit.iron, Numbers.waves.points.name)
+		local open = me:GetAttribute("ShopOpen") == true
+		Hud.shop(
+			open,
+			WaveKit.shelf(kit),
+			kit.coins,
+			if Hud.touch
+				then "SUPPLY POST   TAP TO BUY"
+				else "SUPPLY POST   1-5: BUY   E: CLOSE"
+		)
+		local gx, gy = workspace:GetAttribute("GambleX"), workspace:GetAttribute("GambleY")
+		local roll = workspace:GetAttribute("GambleRoll")
+		if type(gx) == "number" and type(gy) == "number" and gx >= 0 then
+			Props.gambleAt(gx, gy, (roll :: number) > 0)
+			if feetNow and not WaveKit.nearGamble({ gamble = { x = gx, y = gy } } :: any, { x = feetNow.X / TILE, y = feetNow.Z / TILE } :: any) then
+				Hud.gamblePointer(Vector3.new((gx + 0.5) * TILE, Field.height(gx, gy) * STEP + 4, (gy + 0.5) * TILE))
+			else
+				Hud.gamblePointer(nil)
+			end
+		else
+			Props.gambleAt(-1, 0, false)
+			Hud.gamblePointer(nil)
+		end
 	end
 end)

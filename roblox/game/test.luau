@@ -107,6 +107,38 @@ do
 	assert(heard == 300)
 end
 
+---------- kill points, shop and chest ----------
+do
+	local WaveKit = require("./src/shared/WaveKit")
+	local W = Numbers.waves
+	local g = Game.new(false)
+	local you = g:join(1)
+	g.wave, g.total, g.phase = 6, 150, "fight"
+	local kit = g.kit
+	local news: { { any } } = {}
+	WaveKit.onKill(kit, 6, 150, "bomber", you.id, news)
+	assert(kit.coins > 6 and kit.coins < 12, "both kills pay points: " .. kit.coins)
+	kit.coins = 100
+	assert(WaveKit.buy(kit, 3, you, news), "wood buys")
+	assert(kit.wood == Numbers.resources.wood + W.points.wood, "wood amount")
+	you.bandages = 0
+	kit.coins = W.points.bandagePrice
+	assert(WaveKit.buy(kit, 1, you, news), "bandages buy")
+	assert(you.bandages == W.points.bandages, "bandage count")
+	kit.coins = 0
+	assert(not WaveKit.buy(kit, 1, you, news), "no credit")
+	g.wave = 1
+	local price = require("./src/shared/Waves").chestPrice(1)
+	kit.coins = price
+	WaveKit.start(kit, g.members)
+	assert(kit.gamble, "gamble chest placed")
+	you.x, you.y = kit.gamble.x + 0.5, kit.gamble.y + 0.5
+	assert(WaveKit.beginGamble(kit, 1, you), "gamble pull")
+	assert(kit.coins == 0, "gamble paid")
+	WaveKit.tick(kit, 1, 1, g.members, news, W.gamble.rollSeconds + 0.1)
+	assert(kit.gamble and kit.gamble.uses == 1, "one pull used")
+end
+
 ---------- guard, falling and getting up ----------
 local function until_(g: Game.Game, seconds: number, done: () -> boolean): boolean
 	for _ = 1, seconds / DT do

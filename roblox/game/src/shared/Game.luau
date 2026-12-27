@@ -13,6 +13,7 @@ local Fire = require("./Fire")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
+local WaveKit = require("./WaveKit")
 local Waves = require("./Waves")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
@@ -63,6 +64,7 @@ function Game.new(friends: boolean?)
 		strayAge = 0,
 		clock = 0,
 		fires = { tiles = {}, burnt = {}, count = 0, tick = 0 } :: any,
+		kit = WaveKit.new(),
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -123,6 +125,7 @@ local function fresh(m: Member)
 	m.riposte, m.riposteOn, m.follow, m.fury, m.burst = 0, nil, 0, 0, 0
 	m.burn = 0
 	m.infection, m.sick, m.bandages = 0, 0, if m.kit then m.kit.bandages else Numbers.bandage.count
+	m.potions = if m.kit then m.kit.potions else 0
 	m.kills, m.damage, m.knocks, m.revives = 0, 0, 0, 0
 	m.blocking = false
 	m.swing:stop()
@@ -153,7 +156,7 @@ local function add(self: Game, id: number, class: string?): Member
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
-		infection = 0, sick = 0, bandages = 0, down = 0, help = 0, dead = false,
+		infection = 0, sick = 0, bandages = 0, potions = 0, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
 		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
@@ -385,13 +388,12 @@ local function killed(self: Game, z: Zombie, away: number, damage: number, how: 
 	table.insert(self.news, { "die", z.slot, damage, away, if z.lastBy then z.lastBy.id else 0, how })
 	remove(self, z)
 	local by = z.lastBy
-	if by then
+	if by and standing(by) then
 		by.kills += 1
-		if standing(by) then
-			by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
-			by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
-			Companion.enrage(self, by)
-		end
+		by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
+		by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
+		Companion.enrage(self, by)
+		WaveKit.onKill(self.kit, self.wave, self.total, z.name, by.id, self.news)
 	end
 	if z.name == "bomber" then
 		table.insert(self.fuses, { x = z.x, y = z.y, t = W.bomber.deathFuse, by = by, bite = z.bite, level = z.level })
@@ -1063,7 +1065,15 @@ function Game.restart(self: Game)
 		fresh(m)
 	end
 	self.wave, self.phase, self.timer, self.toCome = 0, "rest", W.intermission, 0
+	WaveKit.reset(self.kit)
+	WaveKit.start(self.kit, self.members)
 	table.insert(self.news, { "restart" })
+end
+
+function Game.bootKit(self: Game)
+	if not self.kit.gamble then
+		WaveKit.start(self.kit, self.members)
+	end
 end
 
 -- Cuts a break short, or the end screen. In a round it ends the round: what is left falls apart, for no XP.
@@ -1154,6 +1164,24 @@ function Game.step(self: Game, dt: number)
 	Magic.step(self :: any, RULES, dt)
 	Fire.step(self :: any, RULES, dt)
 	stepZombies(self, dt)
+	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt)
+end
+
+function Game.interact(self: Game, m: Member): boolean
+	if WaveKit.nearGamble(self.kit, m) then
+		return WaveKit.beginGamble(self.kit, self.wave, m)
+	end
+	if WaveKit.nearSupply(m) then
+		return WaveKit.toggleShop(self.kit, m)
+	end
+	return false
+end
+
+function Game.buy(self: Game, m: Member, index: number): boolean
+	if self.kit.shop ~= m.id then
+		return false
+	end
+	return WaveKit.buy(self.kit, index, m, self.news)
 end
 
 return Game

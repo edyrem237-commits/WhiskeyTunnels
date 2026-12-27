@@ -249,6 +249,30 @@ return {
 			breakPush = 0.35,
 			afterRevive = 0.75,
 		},
+		points = {
+			name = "Points",
+			perWave = { 100, 400 },
+			repairPer100Hp = 3,
+			potionPrice = 45,
+			bandagePrice = 25,
+			bandages = 3,
+			woodPrice = 40,
+			wood = 20,
+			ironPrice = 45,
+			iron = 8,
+			shopTiles = 2.4,
+		},
+		gamble = {
+			price = { 100, 300, 600 },
+			rollSeconds = 2.2,
+			uses = 3,
+			minTiles = 13,
+			maxTiles = 20,
+			dudChance = 0.15,
+			jackpotChance = 0.12,
+			jackpotTiers = 3,
+			companionChance = 0.3,
+		},
 	},
 	intensity = {
 		killGain = 0.12,
@@ -317,6 +341,7 @@ return {
 		lag = 1,
 		reference = 143,
 		refund = 0.35,
+		lootPerLevel = 0.47,
 	},
 	tiers = {
 		from = { 1, 8, 15 },
@@ -330,6 +355,10 @@ return {
 		},
 		knockback = { 1, 1.4, 2 },
 	},
+	resources = {
+		wood = 15,
+		iron = 0,
+	},
 	levels = {
 		max = 20,
 		first = 160,
@@ -338,6 +367,9 @@ return {
 		spike = 5,
 		followWindow = 0.4,
 		followWindup = 0.1,
+	},
+	kit = {
+		supply = { 78, 72 },
 	},
 	companions = {
 		kits = {
@@ -2125,5 +2157,344 @@ return {
 				ahead = -2.3,
 			},
 		},
+	},
+	loot = {
+		weapons = {
+			knight = {
+				{
+					id = "iron_sword",
+					tier = 1,
+					shape = "sword",
+				},
+				{
+					id = "steel_sword",
+					tier = 2,
+					shape = "sword",
+				},
+				{
+					id = "knight_arming_sword",
+					tier = 3,
+					shape = "sword",
+				},
+				{
+					id = "knight_longsword",
+					tier = 4,
+					shape = "sword",
+				},
+				{
+					id = "knight_bastard_sword",
+					tier = 5,
+					shape = "sword",
+				},
+				{
+					id = "knight_claymore",
+					tier = 6,
+					shape = "sword",
+				},
+				{
+					id = "knight_greatsword",
+					tier = 7,
+					shape = "sword",
+				},
+				{
+					id = "knight_flamberge",
+					tier = 8,
+					shape = "sword",
+				},
+				{
+					id = "knight_silver_greatsword",
+					tier = 9,
+					shape = "sword",
+				},
+				{
+					id = "knight_mythril_zweihander",
+					tier = 10,
+					shape = "sword",
+				},
+				{
+					id = "crossbow",
+					tier = 1,
+					shape = "crossbow",
+				},
+				{
+					id = "knight_steel_crossbow",
+					tier = 3,
+					shape = "crossbow",
+				},
+				{
+					id = "knight_siege_crossbow",
+					tier = 5,
+					shape = "crossbow",
+				},
+				{
+					id = "knight_arbalest",
+					tier = 7,
+					shape = "crossbow",
+				},
+				{
+					id = "knight_mythril_arbalest",
+					tier = 9,
+					shape = "crossbow",
+				},
+			},
+			mage = {
+				{
+					id = "tome",
+					tier = 1,
+					shape = "book",
+				},
+				{
+					id = "mage_bound_grimoire",
+					tier = 2,
+					shape = "book",
+				},
+				{
+					id = "mage_copper_tome",
+					tier = 3,
+					shape = "book",
+				},
+				{
+					id = "mage_iron_codex",
+					tier = 4,
+					shape = "book",
+				},
+				{
+					id = "mage_heavy_folio",
+					tier = 5,
+					shape = "book",
+				},
+				{
+					id = "mage_silver_tome",
+					tier = 6,
+					shape = "book",
+				},
+				{
+					id = "mage_gilded_grimoire",
+					tier = 7,
+					shape = "book",
+				},
+				{
+					id = "mage_steel_codex",
+					tier = 8,
+					shape = "book",
+				},
+				{
+					id = "mage_master_folio",
+					tier = 9,
+					shape = "book",
+				},
+				{
+					id = "mage_mythril_codex",
+					tier = 10,
+					shape = "book",
+				},
+				{
+					id = "mage_echo_staff",
+					tier = 2,
+					shape = "staff",
+				},
+				{
+					id = "mage_iron_echo_staff",
+					tier = 4,
+					shape = "staff",
+				},
+				{
+					id = "mage_silver_echo_staff",
+					tier = 6,
+					shape = "staff",
+				},
+				{
+					id = "mage_steel_echo_staff",
+					tier = 8,
+					shape = "staff",
+				},
+				{
+					id = "mage_mythril_echo_staff",
+					tier = 10,
+					shape = "staff",
+				},
+				{
+					id = "mage_split_staff",
+					tier = 2,
+					shape = "staff",
+				},
+				{
+					id = "mage_iron_split_staff",
+					tier = 4,
+					shape = "staff",
+				},
+				{
+					id = "mage_silver_split_staff",
+					tier = 6,
+					shape = "staff",
+				},
+				{
+					id = "mage_steel_split_staff",
+					tier = 8,
+					shape = "staff",
+				},
+				{
+					id = "mage_mythril_split_staff",
+					tier = 10,
+					shape = "staff",
+				},
+				{
+					id = "mage_storm_staff",
+					tier = 2,
+					shape = "staff",
+				},
+				{
+					id = "mage_iron_storm_staff",
+					tier = 4,
+					shape = "staff",
+				},
+				{
+					id = "mage_silver_storm_staff",
+					tier = 6,
+					shape = "staff",
+				},
+				{
+					id = "mage_steel_storm_staff",
+					tier = 8,
+					shape = "staff",
+				},
+				{
+					id = "mage_mythril_storm_staff",
+					tier = 10,
+					shape = "staff",
+				},
+			},
+			cleric = {
+				{
+					id = "morning_star",
+					tier = 1,
+					shape = "mace",
+				},
+				{
+					id = "cleric_iron_mace",
+					tier = 2,
+					shape = "mace",
+				},
+				{
+					id = "cleric_flanged_mace",
+					tier = 3,
+					shape = "mace",
+				},
+				{
+					id = "cleric_steel_morning_star",
+					tier = 4,
+					shape = "mace",
+				},
+				{
+					id = "cleric_iron_warhammer",
+					tier = 5,
+					shape = "mace",
+				},
+				{
+					id = "cleric_heavy_mace",
+					tier = 6,
+					shape = "mace",
+				},
+				{
+					id = "cleric_silver_mace",
+					tier = 7,
+					shape = "mace",
+				},
+				{
+					id = "cleric_gilded_maul",
+					tier = 8,
+					shape = "mace",
+				},
+				{
+					id = "cleric_great_warhammer",
+					tier = 9,
+					shape = "mace",
+				},
+				{
+					id = "cleric_mythril_warhammer",
+					tier = 10,
+					shape = "mace",
+				},
+				{
+					id = "cleric_mercy_staff",
+					tier = 2,
+					shape = "staff",
+				},
+				{
+					id = "cleric_iron_mercy_staff",
+					tier = 4,
+					shape = "staff",
+				},
+				{
+					id = "cleric_silver_mercy_staff",
+					tier = 6,
+					shape = "staff",
+				},
+				{
+					id = "cleric_steel_mercy_staff",
+					tier = 8,
+					shape = "staff",
+				},
+				{
+					id = "cleric_mythril_mercy_staff",
+					tier = 10,
+					shape = "staff",
+				},
+			},
+			barbarian = {
+				{
+					id = "two_handed_axe",
+					tier = 1,
+					shape = "axe",
+				},
+				{
+					id = "barb_cleaver_axe",
+					tier = 2,
+					shape = "axe",
+				},
+				{
+					id = "barb_bearded_axe",
+					tier = 3,
+					shape = "axe",
+				},
+				{
+					id = "barb_iron_battleaxe",
+					tier = 4,
+					shape = "axe",
+				},
+				{
+					id = "barb_double_bit_axe",
+					tier = 5,
+					shape = "axe",
+				},
+				{
+					id = "barb_steel_greataxe",
+					tier = 6,
+					shape = "axe",
+				},
+				{
+					id = "barb_executioner_axe",
+					tier = 7,
+					shape = "axe",
+				},
+				{
+					id = "barb_war_cleaver",
+					tier = 8,
+					shape = "axe",
+				},
+				{
+					id = "barb_siege_axe",
+					tier = 9,
+					shape = "axe",
+				},
+				{
+					id = "barb_mythril_greataxe",
+					tier = 10,
+					shape = "axe",
+				},
+			},
+		},
+		potionHeal = 40,
+		maxTier = 10,
 	},
 }
