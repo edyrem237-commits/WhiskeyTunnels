@@ -1244,6 +1244,11 @@ const versionNotes = [
     'In Zombie Waves, zombies far from the party still march at the same pace as before, but they push each other apart less often and only check nearby fort tiles when deciding if a wall blocks the way. Fog of war waits until you move, build, or light a fire.',
     ['Performance', 'Big hordes cost less when most zombies are still far away.'],
   ],
+  [
+    'Five tiers of clothing for every class',
+    'Every class (plus Carpenter) now has five tiers of clothing at tiers 1, 3, 5, 7 and 9 — 45 outfits in all — with matching satchel icons, tooltips and stat bonuses (armor plus stamina, stamina regen, mana regen, mana cost reduction or move speed). Higher tiers add trim, straps, pauldrons, stoles, gilded borders, standing collars, boot greaves and split capes. All classes start in Tier 1 outside the campaign, chests, traders and the Zombie Waves gamble chest roll clothing (upgrading companions automatically), and equipping another class’s outfit changes your appearance to match.',
+    ['Gear', 'Five tiers of clothing per class with distinct looks and stats.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

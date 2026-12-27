@@ -108,7 +108,7 @@ function updateMemberMove(m, dt) {
       ms,
       m.sta +
         staShare(m, SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) *
-          (1 + m.mul.staminaRegen) *
+          (1 + m.mul.staminaRegen + bodyBonus(m).staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
           (rule('staminaRegen') || 1) *
@@ -138,6 +138,7 @@ function updateMemberMove(m, dt) {
   if (!m.ai) m.blocking = (m.netRemote ? netGuardHeld(m) : guardHeld(m)) && !m.atk && !m.flurry; // a swing under way finishes first
   let sp =
     m.c.speed *
+    (1 + bodyBonus(m).speed) *
     hasteMul(m) *
     (1 + tuneOf(m, 'pace')) *
     (1 + rageOf(m) * RAGE.speed) *

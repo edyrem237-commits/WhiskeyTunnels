@@ -8,6 +8,7 @@ const TR = Object.assign(
     sellRate: 0.4,
     buyMarkup: 1,
     traderWeapons: 4,
+    traderArmor: 2,
     traderTierAbove: 1,
     traderStock: '',
     freeplayTraderEvery: 2,
@@ -113,6 +114,49 @@ function rollWeapon(bonus = 0, bias) {
   const c = lootClass(bias);
   return c ? pickWeapon(c, rollTier(bonus)) : null;
 }
+/** @type {Record<string, string[]> | null} */
+let armorIndex = null;
+/** Tiered clothing items grouped by armorClass. */
+function armorsByClass() {
+  if (armorIndex) return armorIndex;
+  armorIndex = {};
+  for (const [id, it] of Object.entries(/** @type {Record<string, any>} */ (IT)))
+    if (it.type === 'armor' && it.tier && it.armorClass)
+      (armorIndex[it.armorClass] = armorIndex[it.armorClass] || []).push(id);
+  return armorIndex;
+}
+/** Whose clothing ladder a member uses: Carpenter has its own, else the class id. */
+const armorKit = m => (m.subclass === 'carpenter' ? 'carpenter' : m.cid);
+/** Whether a clothing ladder's parent class is enabled (`darkpriest` stays off while in CLASSES_OFF). */
+const armorClassOn = c => (c === 'carpenter' ? classOn('engineer') : classOn(c));
+/** A clothing ladder to roll for: usually one in the party (classBias), else any enabled ladder. */
+function armorLootClass(bias = LT.classBias ?? 0.75) {
+  const idx = armorsByClass(),
+    all = Object.keys(idx).filter(armorClassOn);
+  if (!all.length) return null;
+  const mine = party.map(armorKit).filter(c => idx[c]);
+  if (mine.length && rnd() < bias) return mine[Math.floor(rnd() * mine.length)];
+  return all[Math.floor(rnd() * all.length)];
+}
+/** The clothing item closest to a tier on one ladder (ties broken at random). */
+function pickArmor(cls, tier) {
+  const list = armorsByClass()[cls];
+  if (!list) return null;
+  let best = null,
+    bd = Infinity;
+  for (const id of list) {
+    const d = Math.abs(IT[id].tier - tier) + rnd() * 0.5;
+    if (d < bd) {
+      bd = d;
+      best = id;
+    }
+  }
+  return best;
+}
+function rollArmor(bonus = 0, bias) {
+  const c = armorLootClass(bias);
+  return c ? pickArmor(c, rollTier(bonus)) : null;
+}
 function tablePool(str) {
   const pool = [];
   for (const [id, n] of parseList(str)) for (let k = 0; k < n; k++) pool.push(id);
@@ -124,12 +168,18 @@ const tableItem = () => {
 };
 
 // ---------- containers ----------
-/** Fill a container: each roll is a class weapon (weaponChance, only where it fits) or an item from the table. */
+/** Fill a container: each roll is a class weapon (weaponChance), clothing (armorChance), or an item from the table. */
 function fillContainer(p, rolls) {
+  const wc = LT.weaponChance ?? 0,
+    ac = LT.armorChance ?? 0.12;
   for (let k = 0; k < rolls; k++) {
-    if (rnd() < (LT.weaponChance ?? 0)) {
+    const r = rnd();
+    if (r < wc) {
       const w = rollWeapon();
       if (w && autoPlace(p, w)) continue;
+    } else if (r < wc + ac) {
+      const a = rollArmor();
+      if (a && autoPlace(p, a)) continue;
     }
     const id = tableItem();
     if (id) autoPlace(p, id);
@@ -140,12 +190,16 @@ function scaledCoins(lo, hi) {
   if (!(hi > 0)) return 0;
   return Math.round((lo + rnd() * (hi - lo)) * coinScale());
 }
-/** A main chest: one or more weapons a tier up, the usual rolls, and a purse. */
+/** A main chest: one or more weapons and clothing a tier up, the usual rolls, and a purse. */
 function fillMainChest(chest, rolls) {
   chest.inv = [];
   for (let k = 0; k < (LT.mainChestWeapons ?? 1); k++) {
     const w = rollWeapon(LT.mainChestTierBonus ?? 1, 0.9);
     if (w) autoPlace(chest, w);
+  }
+  for (let k = 0; k < (LT.mainChestArmor ?? 1); k++) {
+    const a = rollArmor(LT.mainChestTierBonus ?? 1, 0.9);
+    if (a) autoPlace(chest, a);
   }
   fillContainer(chest, rolls);
   if (!chest.inv.length && IT.health_potion) autoPlace(chest, 'health_potion');
@@ -183,7 +237,8 @@ function enemyDrops(e) {
     if (n > 0) dropCoins(e.x, e.y, z, n);
   }
   if (rnd() < (LT.enemyItemChance ?? 0)) {
-    const id = rnd() < 0.5 ? rollWeapon() : tableItem();
+    const r = rnd();
+    const id = r < 0.4 ? rollWeapon() : r < 0.6 ? rollArmor() : tableItem();
     if (id) addFloorItem(id, e.x + 0.1, e.y + 0.1, z + 0.4, 1.2, 0.8, 2.4);
   }
 }
@@ -245,7 +300,7 @@ function updateLoot(dt) {
 }
 
 // ---------- traders ----------
-/** Put a trader at a tile and stock it: party-class weapons above the loot tier, plus the usual supplies. */
+/** Put a trader at a tile and stock it: party-class weapons and clothing above the loot tier, plus the usual supplies. */
 function addTrader(tx, ty, stock) {
   if (!PR.trader) return null;
   const p = addProp('trader', tx, ty);
@@ -256,6 +311,10 @@ function addTrader(tx, ty, stock) {
     for (let k = 0; k < (TR.traderWeapons ?? 4); k++) {
       const w = rollWeapon(TR.traderTierAbove ?? 1, 1);
       if (w && !p.inv.some(e => e.id === w)) autoPlace(p, w);
+    }
+    for (let k = 0; k < (TR.traderArmor ?? 2); k++) {
+      const a = rollArmor(TR.traderTierAbove ?? 1, 1);
+      if (a && !p.inv.some(e => e.id === a)) autoPlace(p, a);
     }
     for (const [id, n] of parseList(TR.traderStock)) for (let k = 0; k < n; k++) autoPlace(p, id);
   }

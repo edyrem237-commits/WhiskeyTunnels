@@ -147,12 +147,26 @@ function drawInvDetails(L) {
       it.range ? 'Range ' + it.range : '',
       it.shape === 'musket' ? 'Reload ' + musketLoadTime(it).toFixed(1) + ' s' : '',
       it.shape === 'crossbow' ? 'Reload ' + it.reload.toFixed(1) + ' s' : '',
+      it.type === 'armor' && it.armor ? 'Armor +' + Math.round(it.armor * 100) + '%' : '',
+      it.type === 'armor' && it.stamina ? '+' + it.stamina + ' Stamina' : '',
+      it.type === 'armor' && it.staminaRegen ? '+' + Math.round(it.staminaRegen * 100) + '% Sta Regen' : '',
+      it.type === 'armor' && it.manaRegen ? '+' + Math.round(it.manaRegen * 100) + '% Mana Regen' : '',
+      it.type === 'armor' && it.manaCost ? '-' + Math.round(it.manaCost * 100) + '% Mana Cost' : '',
+      it.type === 'armor' && it.speed ? '+' + Math.round(it.speed * 100) + '% Move Speed' : '',
       ...(it.type === 'weapon' ? focusText(it, ctrl) : []),
     ]
       .filter(Boolean)
       .join('   '),
     [
-      it.tier ? 'Tier ' + it.tier + (it.weaponClass && CL[it.weaponClass] ? ' · ' + CL[it.weaponClass].name : '') : '',
+      it.tier
+        ? 'Tier ' +
+          it.tier +
+          (it.weaponClass && CL[it.weaponClass]
+            ? ' · ' + CL[it.weaponClass].name
+            : it.armorClass
+              ? ' · ' + (it.armorClass === 'carpenter' ? 'Carpenter' : CL[it.armorClass]?.name || it.armorClass)
+              : '')
+        : '',
       shopEntry
         ? 'Price ' + buyPrice(id) + ' ' + currency()
         : openProp && openProp.d.shop
@@ -199,12 +213,32 @@ function itemBox(x, y, w, h, id, a) {
     ctx.drawImage(wi, -128 * k, -64 * k, 256 * k, 128 * k);
     ctx.restore();
   }
+  const ai = !ic && !wi && it.type === 'armor' && typeof floorArt === 'function' ? floorArt(id) : null;
+  if (ai) {
+    const s = Math.min(w, h) - (w >= 120 ? 8 : 10);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    if (w >= 120) ctx.drawImage(ai, x + 6, y + (h - s) / 2, s, s);
+    else ctx.drawImage(ai, x + (w - s) / 2, y + (h - s) / 2, s, s);
+    ctx.restore();
+    if (it.tier) {
+      ctx.fillStyle = UI.paper;
+      ctx.font = uiText(10, true);
+      ctx.textAlign = 'right';
+      ctx.fillText('T' + it.tier, x + w - 5, y + 13);
+    }
+  }
   ctx.fillStyle = '#f0ead8';
   ctx.font = uiText(9, true);
   ctx.textAlign = 'left';
   if (w >= 120) {
     ctx.font = uiDisplay(18);
-    ctx.fillText(it.name, x + 10, y + h / 2 + 6, w - 20);
+    const tx = ai ? x + Math.min(w, h) + 6 : x + 10;
+    ctx.fillText(it.name, tx, y + h / 2 + 6, x + w - tx - (ai && it.tier ? 22 : 10));
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (ai) {
     ctx.globalAlpha = 1;
     return;
   }

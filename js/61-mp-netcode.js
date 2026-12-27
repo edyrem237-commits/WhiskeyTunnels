@@ -50,6 +50,7 @@ function packMember(m) {
     m.atk ? 1 : 0,
     m.cid,
     m.dir || 'right',
+    (m.eq && m.eq.body) || '',
   ];
 }
 
@@ -66,6 +67,7 @@ function unpackMember(m, row) {
   m.sliding = !!row[9];
   const atkOn = !!row[10];
   if (!atkOn) m.atk = null;
+  if (row[13] !== undefined && m.eq) m.eq.body = row[13] || null;
   m.vx = m.vy = 0;
 }
 

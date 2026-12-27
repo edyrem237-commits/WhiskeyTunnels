@@ -87,6 +87,10 @@ function devGive(id, m = ctrl) {
     m.hand = 'weapon';
     return true;
   }
+  if (d.type === 'armor') {
+    m.eq.body = id;
+    return true;
+  }
   return autoPlace(m, id);
 }
 function devAllSpells(m = ctrl) {
@@ -223,6 +227,43 @@ function devScenes() {
     // alone unless a party is asked for, so the damage meter measures only you
     devStartRun('devtest', o.seed || 1, o.party ? o : { party: CL[o.cls] ? o.cls : partySlots[0].cid });
     devArena();
+  });
+  add('Sandbox', 'clothing-tiers', 'Clothing tiers lineup (T1–T9)', o => {
+    const cls = o.cls === 'carpenter' ? 'carpenter' : CL[o.cls] ? o.cls : 'knight';
+    const baseCid = cls === 'carpenter' ? 'engineer' : cls;
+    const sub = cls === 'carpenter' ? 'carpenter' : baseCid;
+    devStartRun('devtest', o.seed || 1, { party: Array(5).fill(baseCid).join(',') });
+    devArena();
+    const tiers = Object.keys(IT)
+      .filter(id => IT[id].type === 'armor' && IT[id].armorClass === cls)
+      .sort((a, b) => (IT[a].tier || 0) - (IT[b].tier || 0));
+    const cx = Math.floor(MW / 2),
+      cy = Math.floor(MH / 2);
+    party.forEach((m, i) => {
+      m.subclass = sub;
+      if (tiers[i]) m.eq.body = tiers[i];
+      m.x = cx + (i - 2) * 1.9;
+      m.y = cy - (i - 2) * 1.2;
+      m.face = Math.PI * 0.25;
+      m.ai = m !== ctrl;
+      if (m.ai) m.holdAt = { x: m.x, y: m.y };
+    });
+    // Put controlled member at the center (Tier 5) so the camera frames all 5 side-by-side
+    const mid = party[2];
+    if (mid) {
+      const mx = ctrl.x,
+        my = ctrl.y;
+      ctrl.x = mid.x;
+      ctrl.y = mid.y;
+      mid.x = mx;
+      mid.y = my;
+      const body0 = ctrl.eq.body;
+      ctrl.eq.body = mid.eq.body;
+      mid.eq.body = body0;
+      mid.holdAt = { x: mid.x, y: mid.y };
+      delete ctrl.holdAt;
+    }
+    computeVis();
   });
   for (const b of (MAPS.devtest && MAPS.devtest.bays) || [])
     add('Sandbox', 'bay-' + b.id, 'Gym: ' + b.label.toLowerCase(), o => {
