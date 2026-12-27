@@ -32,10 +32,12 @@ const GRIP_Z = 0.55;
 const animKeys = id => (AN[id] && AN[id].kind === 'pose' ? [...AN[id].keys].sort((a, b) => a.t - b.t) : null);
 const restPose = o => keysAt(animKeys((o.team === 'party' ? 'player' : 'enemy') + '.rest'), 0);
 /** A crossbow is carried level, and points down while it is being spanned. */
-const crossbowPose = o =>
-  o.team === 'party' && o.reloads[weaponId(o)] > 0 && time - (o.firedAt ?? -9) > 0.25
-    ? { a: 0.35, z: -34, ext: 0.75 }
-    : { a: 0.05, z: 2, ext: 1.15 };
+const crossbowPose = o => {
+  const draw = crossbowDrawAmount(o),
+    spanning = draw < 0.98 && time - (o.firedAt ?? -9) > 0.25;
+  const active = crossbowLoad(o)?.active;
+  return spanning || active ? { a: 0.35, z: -34, ext: 0.75 } : { a: 0.05, z: 2, ext: 1.15 };
+};
 const blockPose = () => keysAt(animKeys('player.block'), 0) || { a: 0.2, z: 26, ext: 0.7 };
 function poseAt(an, t) {
   if (an.fig) return comboPose(an, t); // a combo step brings its own choreography
