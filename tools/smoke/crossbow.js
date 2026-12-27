@@ -118,7 +118,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     const hp = e.hp;
     m.aimTime = null;
     m.face = 0;
-  Object.assign(e, { x: m.x + 3, y: m.y });
+    Object.assign(e, { x: m.x + 3, y: m.y });
     startSwing(m, 'thrust');
     window.xbStep(2);
     const hip = hp - e.hp;
