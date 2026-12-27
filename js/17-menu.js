@@ -1269,6 +1269,11 @@ const versionNotes = [
     "The strip with the Mage Musketeer's reload, runes and volley now sits just above the health bar, instead of under the character.",
     ['Interface', 'The Mage Musketeer strip sits above the health bar.'],
   ],
+  [
+    'Experience bar on the belt',
+    'Your experience now has a bright gold bar on the hotbar, directly under health and thinner than it, with an XP label beside the bar. Party cards use the same gold track.',
+    ['Interface', 'Experience is easier to see on the hotbar.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

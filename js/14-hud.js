@@ -1,5 +1,33 @@
 // Bars, hotbar, prompts and on-screen text.
 
+const XP_BAR_FILL = '#ffd258';
+const XP_BAR_EDGE = '#c9a24a';
+
+/** A bright gold experience track; optional "XP" label on the right so it stays clear of Stamina and Health names. */
+function drawXpTrack(x, y, w, part, labelRight = true) {
+  const h = 6;
+  let barW = w;
+  if (labelRight) {
+    ctx.font = uiText(11, true);
+    barW = Math.max(8, w - ctx.measureText('XP').width - 6);
+  }
+  ctx.fillStyle = UI.face;
+  ctx.fillRect(x, y, barW, h);
+  ctx.fillStyle = XP_BAR_FILL;
+  ctx.fillRect(x, y, barW * clamp(part || 0, 0, 1), h);
+  ctx.strokeStyle = XP_BAR_EDGE;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, barW - 1, h - 1);
+  if (labelRight) {
+    ctx.fillStyle = UI.paper;
+    ctx.textAlign = 'left';
+    const mid = ctx.textBaseline === 'middle';
+    if (!mid) ctx.textBaseline = 'middle';
+    ctx.fillText('XP', x + barW + 4, y + h / 2);
+    if (!mid) ctx.textBaseline = 'alphabetic';
+  }
+}
+
 /** A phone has no room for full cards: your own bars are on the hotbar, and each companion gets one row. */
 function drawTouchRoster() {
   const x = 12 + touchSafe.l,
@@ -29,7 +57,7 @@ function drawTouchRoster() {
       bar(y + 25, m.hp / m.maxhp, '#d49387');
       drawShieldPart(m, x + 1, y + 25, w - 2, 4);
     } else if (m.c.ink) bar(y + 25, m.ink / m.c.ink, '#dbd8d2');
-    else bar(y + 25, m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level), UI.paper);
+    else drawXpTrack(x + 8, y + 22, w - 16, m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level));
   });
   ctx.textAlign = 'left';
 }
@@ -77,7 +105,7 @@ function drawRoster() {
     if (m.c.ink) low.push([m.ink / m.c.ink, '#dbd8d2']);
     const lw = (w - 16 - 3 * (low.length - 1)) / low.length;
     low.forEach(([part, color], i) => bar(x + 8 + i * (lw + 3), y + (own ? 29 : 36), lw, 3, part, color));
-    bar(x + 1, y + h - 3, w - 2, 2, m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level), UI.paper);
+    drawXpTrack(x + 8, y + h - 7, w - 16, m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level), !own);
     drawInfection(m, x + w + 6, y);
     drawTuneChips(m, x + w + 6, y);
     if (mouse.sx >= x && mouse.sx < x + w && mouse.sy >= y && mouse.sy < y + h) over = card;
@@ -216,6 +244,12 @@ function drawHotbar() {
   row('Stamina', y, ctrl.sta, maxSta(ctrl), UI.sta);
   row('Health', y + 21, shown(ctrl.hp, ctrl), shown(ctrl.maxhp, ctrl), UI.hp);
   drawShieldPart(ctrl, left + mana + 66, y + 21 + barY, w - mana - 146, barH);
+  drawXpTrack(
+    left + mana + 66,
+    y + 21 + barY + barH + 2,
+    w - mana - 146,
+    ctrl.level >= levelCap() ? 1 : ctrl.xp / xpNeed(ctrl.level)
+  );
   if (themeOf() !== 'brass') drawTrim(left, y, w, 104); // its rivets would sit on the numbers
   const hover = beltHit(mouse.sx, mouse.sy);
   for (let i = 0; i < 4; i++) {
