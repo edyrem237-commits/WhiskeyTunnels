@@ -123,7 +123,7 @@ const FoeArt = (() => {
     front: {
       rest: [8, -74, 0, 0.13, 0, 3, 60, -80],
       hurt: [-40, -76, 0, -0.2, -8, 6, 50, -96],
-      fall: [[-52, -120, 0, -0.12, -6, -4, 46, -138], [-34, -142, 0, 0.1, 6, -4, 60, -112]], // prettier-ignore
+      fall: [[-52, -120, 0, -0.12, -6, -4, 46, -138], [-34, -142, 0, 0.1, 6, -4, 60, -112], [-14, -150, 0, 0.04, -8, -4, 26, -152], [18, -44, 0, 0.42, 8, 20, 44, -46], [-66, -84, 0, 0, 0, -2, 68, -90]], // prettier-ignore
       land: [-34, -26, 0, 0.34, 10, 26, 48, -28],
       over: [
         [-16, -126, 0, -0.16, -6, 3, 38, -128],
@@ -133,7 +133,7 @@ const FoeArt = (() => {
     back: {
       rest: [58, -98, 0, 0.12, 0, 3, 8, -108],
       hurt: [54, -80, 0, -0.18, -8, 6, -46, -84],
-      fall: [[52, -124, 0, -0.12, -6, -4, -44, -138], [34, -144, 0, 0.1, 6, -4, -58, -112]], // prettier-ignore
+      fall: [[52, -124, 0, -0.12, -6, -4, -44, -138], [34, -144, 0, 0.1, 6, -4, -58, -112], [24, -152, 0, 0.04, -8, -4, -14, -152], [40, -46, 0, 0.36, 8, 20, -8, -48], [66, -90, 0, 0, 0, -2, -66, -86]], // prettier-ignore
       land: [40, -30, 0, 0.3, 10, 26, -40, -34],
       over: [
         [36, -130, 0, -0.14, -6, 3, -16, -130],
@@ -187,7 +187,7 @@ const FoeArt = (() => {
     REC = 3;
   /** The body position for frame `n` of an action. */
   function poseFor(set, act, n, dir) {
-    if (act === 'fall') return set.fall ? set.fall[n % 2] : set.hurt || set.rest;
+    if (act === 'fall') return set.fall ? set.fall[n] : set.hurt || set.rest;
     if (act === 'block' || act === 'land' || act === 'hurt') return set[act] || set.rest;
     if (act === 'idle' || act === 'walk') return set.rest;
     const [up, hit] = set[dir] || set.over;
@@ -1214,7 +1214,7 @@ const FoeArt = (() => {
       thin = L.thin || 1,
       wide = L.wide || 1,
       walking = act === 'walk',
-      kicking = act === 'fall',
+      kicking = act === 'fall' && n < 2,
       phase = walking ? (n / WALK) * 2 * Math.PI : kicking ? (n + 0.5) * Math.PI : 0,
       s = Math.sin(phase),
       open = act === 'wind' || act === 'strike',
@@ -1335,7 +1335,7 @@ const FoeArt = (() => {
     g.canvas.height = h;
     g.translate(w / 2, feet);
     g.scale(flip ? -L.size : L.size, L.size);
-    if (L.claws && act !== 'hurt' && act !== 'fall') {
+    if (L.claws && act !== 'hurt' && act !== 'fall' && act !== 'land') {
       // zombies carry their shadow in the frame; the others stand on the one drawEnt draws
       g.fillStyle = 'rgba(0,0,0,.4)';
       g.beginPath();
@@ -1394,10 +1394,8 @@ const FoeArt = (() => {
       n = Math.floor(time * 2 + s.seed) % IDLE,
       dir = '';
     const a = o.anim;
-    const leaving = o.drop && dropPlace(o.drop).act;
-    if (leaving === 'climb') [act, n] = ['fall', 0];
-    else if (leaving === 'fall') [act, n] = ['fall', Math.floor(o.drop.t * 9) % 2];
-    else if (leaving === 'land') [act, n] = ['land', 0];
+    const leaving = o.drop && dropPose(o.drop);
+    if (leaving && leaving.act) [act, n] = [leaving.act, leaving.n];
     else if (o.st === 'stun' || o.stunT > 0) {
       act = 'hurt';
       n = 0;

@@ -10,11 +10,34 @@ const SHIP_EXITS = {
 const DROP = {
   climb: 0.45, // seconds to get over the rail
   walk: 0.7, // seconds along the plank
-  land: 0.4, // seconds down in a crouch
   plank: 1.2, // tiles the plank reaches out
   sunk: 1, // how far below the rail the climb starts
   reach: 3, // how far from the plank's end a zombie may come down
 };
+/**
+ * Eight ways to come down. `pose`: the figure's frames in the air (js/59-foeart.js, `fall`). `turn(u, t)`: how far the body
+ * has turned forward in the air, in radians, u from 0 to 1 over the fall and t in seconds. `land`: what it does on the
+ * ground, as [seconds, turn, squash, crouching] with everything between read off a straight line; the last one ends it.
+ * `slide`: tiles it still travels on the ground.
+ */
+const FALLS = {
+  flail: { pose: [0, 1], turn: (u, t) => Math.sin(t * 11) * 0.16, land: [[0, 0, 0.8, 1], [0.12, 0, 1, 1], [0.4, 0, 1, 1]] }, // prettier-ignore
+  // head first, stuck on its head for a moment, then over onto its back
+  dive: { pose: [2], turn: u => Math.min(1, u * 1.7) * 2.9, land: [[0, 2.9, 0.75, 0], [0.12, 3.14, 1, 0], [0.4, 3.3, 1, 0], [0.62, 4.71, 1, 0], [0.9, 4.71, 1, 0], [1.2, 6.28, 1, 1], [1.35, 6.28, 1, 1]] }, // prettier-ignore
+  // a somersault that rolls on along the ground
+  tumble: { pose: [3], turn: u => u * 6.28, slide: 1.3, land: [[0, 6.28, 0.8, 0], [0.55, 12.57, 0.9, 0], [0.56, 12.57, 0.9, 1], [0.8, 12.57, 1, 1]] }, // prettier-ignore
+  // flat on its face
+  flop: { pose: [4], turn: u => Math.min(1, u * 1.5) * 1.57, land: [[0, 1.57, 1.25, 0], [0.12, 1.57, 1, 0], [0.75, 1.57, 1, 0], [1.05, 0, 1, 1], [1.2, 0, 1, 1]] }, // prettier-ignore
+  // rolled up like a cannonball
+  ball: { pose: [3], turn: () => 0, land: [[0, 0, 0.5, 1], [0.14, 0, 1.15, 1], [0.26, 0, 0.85, 1], [0.38, 0, 1, 1], [0.5, 0, 1, 1]] }, // prettier-ignore
+  // stiff as a board: lands standing, then keels over
+  plank: { pose: [4], turn: (u, t) => Math.sin(t * 26) * 0.04, land: [[0, 0, 0.9, 0], [0.1, 0, 1, 0], [0.4, 0.1, 1, 0], [0.62, 1.57, 1, 0], [0.95, 1.57, 1, 0], [1.25, 0, 1, 1], [1.4, 0, 1, 1]] }, // prettier-ignore
+  // tips over backwards and lands on its back, legs in the air
+  back: { pose: [0, 1], turn: u => -Math.min(1, u * 1.4) * 1.57, land: [[0, -1.57, 1.25, 0], [0.12, -1.57, 1, 0], [0.7, -1.57, 1, 0], [1, 0, 1, 1], [1.15, 0, 1, 1]] }, // prettier-ignore
+  // cartwheels all the way, then skids on its face
+  wheel: { pose: [4], turn: u => u * 14.14, slide: 0.9, land: [[0, 14.14, 1.2, 0], [0.4, 14.14, 1, 0], [0.7, 14.14, 1, 0], [1, 12.57, 1, 1], [1.15, 12.57, 1, 1]] }, // prettier-ignore
+};
+const FALL_NAMES = Object.keys(FALLS);
 function shipExits(along, off, up) {
   const z = (up * SHIP_UP) / Z_PX;
   // one side, then the other, never two planks beside each other in a row
@@ -51,10 +74,13 @@ function boardForDrop(e, x, y, spots) {
     far = ([sx, sy]) => Math.hypot(sx + 0.5 - ex, sy + 0.5 - ey),
     under = spots.filter(p => far(p) < DROP.reach),
     to = under.length ? under[ri(0, under.length - 1)] : spots.reduce((a, b) => (far(b) < far(a) ? b : a));
+  // never the same fall twice in a row from one ship
+  best.fell = ((best.fell ?? 0) + ri(1, FALL_NAMES.length - 1)) % FALL_NAMES.length;
   const slack = Math.max(0, 0.48 - e.r) * 2; // the whole body inside the tile, as in spawnInTile
   e.drop = {
     ship: airships.indexOf(best),
     exit,
+    fall: FALL_NAMES[best.fell],
     t: 0,
     x: to[0] + 0.5 + (rnd() - 0.5) * slack,
     y: to[1] + 0.5 + (rnd() - 0.5) * slack,
@@ -74,15 +100,31 @@ function dropPlace(d) {
   if (t < DROP.walk) return { act: 'walk', ...on(-0.2 + ((DROP.plank + 0.2) * t) / DROP.walk, q.z) };
   t -= DROP.walk;
   const end = on(DROP.plank, 0),
-    k = Math.min(1, t / fall);
+    k = Math.min(1, t / fall),
+    F = FALLS[d.fall],
+    lies = F.land[F.land.length - 1][0],
+    // where it touches down: short of its spot when it slides the rest
+    gap = Math.hypot(d.x - end.x, d.y - end.y) || 1,
+    left = Math.min(F.slide || 0, gap * 0.6) / gap,
+    hit = { x: d.x - (d.x - end.x) * left, y: d.y - (d.y - end.y) * left };
   if (k < 1)
     return {
       act: 'fall',
-      x: end.x + (d.x - end.x) * k,
-      y: end.y + (d.y - end.y) * k,
+      k,
+      s: t,
+      x: end.x + (hit.x - end.x) * k,
+      y: end.y + (hit.y - end.y) * k,
       z: q.z - (MOVE.gravity * t * t) / 2,
     };
-  return { act: t - fall < DROP.land ? 'land' : 'done', x: d.x, y: d.y, z: floor };
+  const s = t - fall,
+    slid = 1 - (1 - Math.min(1, s / 0.55)) ** 2;
+  return {
+    act: s < lies ? 'land' : 'done',
+    s,
+    x: hit.x + (d.x - hit.x) * slid,
+    y: hit.y + (d.y - hit.y) * slid,
+    z: floor,
+  };
 }
 function putDropped(e) {
   const p = dropPlace(e.drop),
@@ -128,6 +170,22 @@ function overShip(e) {
 /** How clearly a zombie leaving a ship shows: like its ship, or fully once the ground below is in sight. */
 const dropSeen = e =>
   vis[Math.floor(e.y) * MW + Math.floor(e.x)] ? 1 : e.hp > 0 ? shipSeen(airships[e.drop.ship]) : 0;
+/** How the body is held right now: turned forward by `turn`, squashed to `squash` of its height, and in which frame. */
+function dropPose(d) {
+  const p = dropPlace(d),
+    F = FALLS[d.fall],
+    air = F.pose[Math.floor(d.t * 9) % F.pose.length];
+  if (p.act === 'fall') return { act: 'fall', n: air, turn: F.turn(p.k, p.s), squash: 1, down: p.k };
+  if (p.act !== 'land') return { act: p.act === 'climb' ? 'fall' : '', n: 0, turn: 0, squash: 1, down: 0 };
+  let i = 1;
+  while (i < F.land.length - 1 && F.land[i][0] < p.s) i++;
+  const a = F.land[i - 1],
+    b = F.land[i],
+    k = clamp((p.s - a[0]) / (b[0] - a[0]), 0, 1),
+    mix = j => a[j] + (b[j] - a[j]) * k,
+    crouched = k < 0.5 ? a[3] : b[3];
+  return { act: crouched ? 'land' : 'fall', n: crouched ? 0 : air, turn: mix(1), squash: mix(2), down: 1 };
+}
 function drawLeaving(e) {
   const v = dropSeen(e);
   if (!v) return;
@@ -140,6 +198,18 @@ function drawLeaving(e) {
     ctx.beginPath();
     ctx.rect(rail.x - 200, rail.y - 400, 400, 404);
     ctx.clip();
+  }
+  const h = dropPose(e.drop);
+  if (h.turn || h.squash !== 1) {
+    const at = toScreenZ(e.x, e.y, e.z),
+      mid = FoeArt.height(e.type) * 0.45, // it turns round its middle
+      flat = Math.abs(Math.sin(h.turn)) * h.down * (mid - 14), // lying down, the middle is near the ground
+      way = Math.cos(e.face) < Math.sin(e.face) ? -1 : 1;
+    ctx.translate(at.x, at.y);
+    ctx.scale(2 - h.squash, h.squash);
+    ctx.translate(0, flat - mid);
+    ctx.rotate(h.turn * way);
+    ctx.translate(-at.x, mid - at.y);
   }
   drawZombie(e);
   ctx.restore();
