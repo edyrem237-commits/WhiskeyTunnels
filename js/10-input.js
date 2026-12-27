@@ -556,7 +556,6 @@ cv.addEventListener('mousedown', e => {
     return;
   }
   if (healRad) return;
-  if (crossbowMouseDown(mouse.sx, mouse.sy, e.button)) return;
   const belt = beltHit(mouse.sx, mouse.sy);
   if (belt >= 0 && !aimed) {
     if (e.button === 0 && belt < 4) readyHand(ctrl, beltHands[belt]);

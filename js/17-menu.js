@@ -1320,6 +1320,11 @@ const versionNotes = [
     ['Performance', 'The game runs smoother and loads a little faster.'],
   ],
   [
+    'Crossbow drawstring reload',
+    'Crossbows still aim like muskets on right-click, with crouching for a faster settle. After a shot, press R for a centered top-down crossbow panel: pull straight down on the string with weighted resistance until it latches and you are loaded in one step (faster when crouched, with attack speed, or on the Knight level-5 spike). Interrupting before the latch snaps the string back to empty. Companions still reload on their own; touch uses Span and drag on Shoot while you span.',
+    ['Combat', 'Crossbows reload with one weighted drawstring pull after a shot.'],
+  ],
+  [
     'Zombie Waves kills give double XP',
     'In Zombie Waves every kill now gives twice the XP, with every weapon and spell, in the warmup rounds too. Clearing a round is worth about two levels for each party member instead of one.',
     ['Zombie Waves', 'Kills give more experience.'],
