@@ -9,7 +9,7 @@
 //   node tools/roblox-game.js loadouts [DIR] film each class's hotbar slots (original item art) onto extra sheets
 //   node tools/roblox-game.js frames [DIR]   film missing companion cut 1+4 and zombie walk 1,3,5,7 onto extra sheets
 //   node tools/roblox-game.js classes [DIR]  film Ranger/Engineer/Bard at 2× (compact poses) and write Classes.luau
-//   node tools/roblox-game.js foes [DIR]     film dungeon foe looks (goblin/orc/skeleton/bosses) onto sheets after core
+//   node tools/roblox-game.js foes [DIR]     film wave zombies + dungeon foes unclipped at 2×, plus furniture art
 // Playwright is needed for a full run: npm i --no-save playwright
 // Atlas.sheets may exceed 64: Panels loads coreSheets at boot and the rest on demand.
 const fs = require('fs');
@@ -490,43 +490,61 @@ function readArt(FIGURE) {
       me.swingFrom = null;
     }
   }
-  // ---- zombies: equal cells, so the crowd never changes a panel's size
-  const cell = document.createElement('canvas');
-  cell.width = 108 * FIGURE;
-  cell.height = 96 * FIGURE;
-  const pen = cell.getContext('2d');
-  for (const [look, type, variant] of [[0, 'zombie', 0], [1, 'zombie', 1], [2, 'zombie_runner', 0], [3, 'zombie_bomber', 0], [4, 'zombie_armored', 0]]) // prettier-ignore
+  // ---- zombies: FoeArt.frame at 2×, trimmed so large LOOKS keep their heads and relative sizes
+  const FOE_LEFT = 176,
+    FOE_TOP = 240,
+    FOE_BOTTOM = 34;
+  const frameOf = (type, color, back, act, n, variant, flip) => {
+    const L = FoeArt.looks[type],
+      saved = L.size;
+    L.size = saved * FIGURE;
+    let f;
+    try {
+      f = FoeArt.frame(type, color, back, act, n, '\0hires', variant, flip);
+    } finally {
+      L.size = saved;
+    }
+    const size = saved * FIGURE;
+    const sw = 2 * Math.ceil(FOE_LEFT * size);
+    const sh = Math.ceil((FOE_TOP + FOE_BOTTOM) * size);
+    const feet = Math.round(FOE_TOP * size);
+    const x0 = sw / 2 - f.ox;
+    const y0 = feet - f.oy;
+    if (y0 <= 0.5 || x0 <= 0.5 || x0 + f.image.width >= sw - 0.5 || y0 + f.image.height >= sh - 0.5) {
+      throw new Error(`clipped foe frame ${type} ${act}${n}`);
+    }
+    return f;
+  };
+  for (const [look, type, variant] of [
+    [0, 'zombie', 0],
+    [1, 'zombie', 1],
+    [2, 'zombie_runner', 0],
+    [3, 'zombie_bomber', 0],
+    [4, 'zombie_armored', 0],
+  ])
     for (const back of [false, true])
-      for (const flip of [false, true])
+      for (const flip of [false, true]) {
         // Even walk cells stay at k 0..3 so combat k 4..9 do not shift. Odds are additive `_w{n}`.
-        [['walk', 0], ['walk', 2], ['walk', 4], ['walk', 6], ['wind', 3], ['strike', 1], ['hurt', 0], ['fall', 0], ['fall', 2], ['fall', 4]].forEach(([act, n], k) => {
-          pen.clearRect(0, 0, cell.width, cell.height);
-          const L = FoeArt.looks[type],
-            saved = L.size;
-          L.size = saved * FIGURE;
-          let f;
-          try {
-            f = FoeArt.frame(type, EN[type].color, back, act, n, '\0hires', variant, flip);
-          } finally {
-            L.size = saved;
-          }
-          pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
-          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_${k}`, cell, 54 * FIGURE, 86 * FIGURE, false, FIGURE);
+        ;[
+          ['walk', 0],
+          ['walk', 2],
+          ['walk', 4],
+          ['walk', 6],
+          ['wind', 3],
+          ['strike', 1],
+          ['hurt', 0],
+          ['fall', 0],
+          ['fall', 2],
+          ['fall', 4],
+        ].forEach(([act, n], k) => {
+          const f = frameOf(type, EN[type].color, back, act, n, variant, flip);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_${k}`, f.image, f.ox, f.oy, true, FIGURE);
         });
         [1, 3, 5, 7].forEach(n => {
-          pen.clearRect(0, 0, cell.width, cell.height);
-          const L = FoeArt.looks[type],
-            saved = L.size;
-          L.size = saved * FIGURE;
-          let f;
-          try {
-            f = FoeArt.frame(type, EN[type].color, back, 'walk', n, '\0hires', variant, flip);
-          } finally {
-            L.size = saved;
-          }
-          pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
-          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, cell, 54 * FIGURE, 86 * FIGURE, false, FIGURE);
-        }); // prettier-ignore
+          const f = frameOf(type, EN[type].color, back, 'walk', n, variant, flip);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, f.image, f.ox, f.oy, true, FIGURE);
+        });
+      }
   // ---- trees and plants, on grass and on snow
   for (let s = 0; s < 2; s++) {
     biome.fill(s);
@@ -1242,76 +1260,193 @@ const FOE_LOOKS = {
   undead: 22,
 };
 
-/** In the page: dungeon foe cells, same equal-cell layout as wave zombies, named foe{look}_{back}{flip}_{k}. */
-function readDungeonFoes({ FIGURE, types, looks }) {
+const WAVE_FOES = [
+  [0, 'zombie', 0],
+  [1, 'zombie', 1],
+  [2, 'zombie_runner', 0],
+  [3, 'zombie_bomber', 0],
+  [4, 'zombie_armored', 0],
+];
+
+/** Old 108×96×2 cell: a large LOOKS.size overflows it (troll head, brute helm, undead). */
+const OLD_FOE_CELL_W = 108 * FIGURE;
+const OLD_FOE_CELL_H = 96 * FIGURE;
+
+/** Fail if a filmed picture still uses the old equal cell (heads overflowed that box). */
+function assertPicsUnclipped(pics, label) {
+  for (const p of pics) {
+    if (p.w === OLD_FOE_CELL_W && p.h === OLD_FOE_CELL_H) {
+      throw new Error(`${label}: ${p.name} still uses the old ${p.w}×${p.h} clip cell`);
+    }
+  }
+}
+
+/**
+ * In the page: FoeArt.frame at 2×, keep the trimmed sprite (original proportions and relative sizes).
+ * Throws if paint reached the FoeArt scratch edge (true clip, not a tight bbox).
+ */
+function readFoeLooks({ FIGURE, rows }) {
   const out = [];
   const text64 = bytes => {
     let t = '';
     for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
     return btoa(t);
   };
-  const cell = document.createElement('canvas');
-  cell.width = 108 * FIGURE;
-  cell.height = 96 * FIGURE;
-  const pen = cell.getContext('2d');
+  const FOE_LEFT = 176,
+    FOE_TOP = 240,
+    FOE_BOTTOM = 34;
   const add = (name, canvas, x, y) => {
     const { width: w, height: h } = canvas;
     const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    let x0 = w,
+      y0 = h,
+      x1 = 0,
+      y1 = 0;
+    for (let i = 3, n = 0; i < px.length; i += 4, n++)
+      if (px[i] > 40) {
+        x0 = Math.min(x0, n % w);
+        x1 = Math.max(x1, n % w);
+        y0 = Math.min(y0, (n / w) | 0);
+        y1 = Math.max(y1, (n / w) | 0);
+      }
+    if (x1 < x0) throw new Error('nothing drawn: ' + name);
+    const cw = x1 - x0 + 1,
+      ch = y1 - y0 + 1;
     out.push({
       name,
-      w,
-      h,
-      x,
-      y,
+      w: cw,
+      h: ch,
+      x: x - x0,
+      y: y - y0,
       k: FIGURE,
-      px: text64(px),
+      px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data),
     });
   };
-  for (const type of types) {
-    const look = looks[type];
-    if (look == null || !FoeArt.looks[type] || !EN[type]) continue;
+  const frameOf = (type, color, back, act, n, variant, flip) => {
+    const L = FoeArt.looks[type],
+      saved = L.size;
+    L.size = saved * FIGURE;
+    let f;
+    try {
+      f = FoeArt.frame(type, color, back, act, n, '\0hires', variant, flip);
+    } finally {
+      L.size = saved;
+    }
+    const size = saved * FIGURE;
+    const sw = 2 * Math.ceil(FOE_LEFT * size);
+    const sh = Math.ceil((FOE_TOP + FOE_BOTTOM) * size);
+    const feet = Math.round(FOE_TOP * size);
+    const x0 = sw / 2 - f.ox;
+    const y0 = feet - f.oy;
+    if (y0 <= 0.5 || x0 <= 0.5 || x0 + f.image.width >= sw - 0.5 || y0 + f.image.height >= sh - 0.5) {
+      throw new Error(`clipped foe frame ${type} ${act}${n} ${back ? 'back' : 'front'}${flip ? 'L' : 'R'}`);
+    }
+    return f;
+  };
+  const acts = [
+    ['walk', 0],
+    ['walk', 2],
+    ['walk', 4],
+    ['walk', 6],
+    ['wind', 3],
+    ['strike', 1],
+    ['hurt', 0],
+    ['fall', 0],
+    ['fall', 2],
+    ['fall', 4],
+  ];
+  const odds = [1, 3, 5, 7];
+  for (const [look, type, variant] of rows) {
+    if (!FoeArt.looks[type] || !EN[type]) continue;
+    const color = EN[type].color;
     for (const back of [false, true])
       for (const flip of [false, true]) {
-        ;[
-          ['walk', 0],
-          ['walk', 2],
-          ['walk', 4],
-          ['walk', 6],
-          ['wind', 3],
-          ['strike', 1],
-          ['hurt', 0],
-          ['fall', 0],
-          ['fall', 2],
-          ['fall', 4],
-        ].forEach(([act, n], k) => {
-          pen.clearRect(0, 0, cell.width, cell.height);
-          const L = FoeArt.looks[type],
-            saved = L.size;
-          L.size = saved * FIGURE;
-          let f;
-          try {
-            f = FoeArt.frame(type, EN[type].color, back, act, n, '\0hires', 0, flip);
-          } finally {
-            L.size = saved;
-          }
-          pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
-          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_${k}`, cell, 54 * FIGURE, 86 * FIGURE);
+        acts.forEach(([act, n], k) => {
+          const f = frameOf(type, color, back, act, n, variant, flip);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_${k}`, f.image, f.ox, f.oy);
         });
-        [1, 3, 5, 7].forEach(n => {
-          pen.clearRect(0, 0, cell.width, cell.height);
-          const L = FoeArt.looks[type],
-            saved = L.size;
-          L.size = saved * FIGURE;
-          let f;
-          try {
-            f = FoeArt.frame(type, EN[type].color, back, 'walk', n, '\0hires', 0, flip);
-          } finally {
-            L.size = saved;
-          }
-          pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
-          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, cell, 54 * FIGURE, 86 * FIGURE);
+        odds.forEach(n => {
+          const f = frameOf(type, color, back, 'walk', n, variant, flip);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, f.image, f.ox, f.oy);
         });
       }
+  }
+  return out;
+}
+
+/** In the page: original dungeon furniture from js/48-dungeon.js boxModel, painted at FIGURE. */
+function readDungeonFurniture(FIGURE) {
+  const out = [];
+  const text64 = bytes => {
+    let t = '';
+    for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(t);
+  };
+  const add = (name, canvas, x, y, k) => {
+    const { width: w, height: h } = canvas;
+    const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    let x0 = w,
+      y0 = h,
+      x1 = 0,
+      y1 = 0;
+    for (let i = 3, n = 0; i < px.length; i += 4, n++)
+      if (px[i] > 40) {
+        x0 = Math.min(x0, n % w);
+        x1 = Math.max(x1, n % w);
+        y0 = Math.min(y0, (n / w) | 0);
+        y1 = Math.max(y1, (n / w) | 0);
+      }
+    if (x1 < x0) throw new Error('nothing drawn: ' + name);
+    const cw = x1 - x0 + 1,
+      ch = y1 - y0 + 1;
+    out.push({
+      name,
+      w: cw,
+      h: ch,
+      x: x - x0,
+      y: y - y0,
+      k,
+      px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data),
+    });
+  };
+  BAKED.clear();
+  for (const kind of Object.keys(DUNGEON_PROPS)) {
+    const P = DUNGEON_PROPS[kind];
+    const tall = Math.max(...P.boxes.map(b => b[4] + b[5]));
+    const w = Math.ceil((P.w + P.d) * HW) + 4;
+    const h = Math.ceil(tall + (P.w + P.d) * HH) + 4;
+    const ox = Math.ceil(P.d * HW) + 2;
+    const oy = Math.ceil(tall) + 2;
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * FIGURE);
+    c.height = Math.ceil(h * FIGURE);
+    const sc = ctx,
+      sx = camSX,
+      sy = camSY;
+    ctx = c.getContext('2d');
+    if (FIGURE !== 1) ctx.scale(FIGURE, FIGURE);
+    camSX = VW / 2 - ox;
+    camSY = VH / 2 - oy;
+    try {
+      faceSeed = 29;
+      for (const [x0, y0, x1, y1, z, hh, color, pattern] of P.boxes)
+        paintPrism(
+          [
+            [x0, y0],
+            [x1, y0],
+            [x1, y1],
+            [x0, y1],
+          ],
+          z / Z_PX,
+          (z + hh) / Z_PX,
+          { color, pattern: pattern || 'flat' }
+        );
+    } finally {
+      ctx = sc;
+      camSX = sx;
+      camSY = sy;
+    }
+    add(`dprop_${kind}`, c, ox * FIGURE, oy * FIGURE, FIGURE);
   }
   return out;
 }
@@ -1420,6 +1555,34 @@ function writePackedSheets(pics, firstSheet) {
   return packed.length;
 }
 
+function dropAtlasPrefixes(prefixes) {
+  const atlasPath = path.join(OUT, 'Atlas.luau');
+  let atlas = fs.readFileSync(atlasPath, 'utf8');
+  for (const prefix of prefixes) {
+    atlas = atlas.replace(new RegExp(`\\t\\t\\["${prefix}[^"]+"\\] = \\{[^}]+\\},\\n`, 'g'), '');
+  }
+  fs.writeFileSync(atlasPath, atlas);
+}
+
+async function dumpPreviewPngs(lab, pics, dump, want) {
+  fs.mkdirSync(dump, { recursive: true });
+  for (const p of pics) {
+    if (want && !want(p.name)) continue;
+    const url = await lab.page.evaluate(
+      ({ w, h, b }) => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const bytes = Uint8ClampedArray.from(atob(b), ch => ch.charCodeAt(0));
+        c.getContext('2d').putImageData(new ImageData(bytes, w, h), 0, 0);
+        return c.toDataURL();
+      },
+      { w: p.w, h: p.h, b: p.px.toString('base64') }
+    );
+    fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
+  }
+}
+
 function appendNamedPics(pics, fromSheet, dropPrefix) {
   const atlasPath = path.join(OUT, 'Atlas.luau');
   let atlas = fs.readFileSync(atlasPath, 'utf8');
@@ -1432,7 +1595,10 @@ function appendNamedPics(pics, fromSheet, dropPrefix) {
     .filter(f => /^Sheet(\d+)/.test(f) && +RegExp.$1 >= fromSheet)
     .forEach(f => fs.unlinkSync(path.join(OUT, f)));
   const nNew = writePackedSheets(pics, fromSheet);
-  const total = Math.max(+m[1], fromSheet + nNew - 1);
+  const packedEnd = fromSheet + nNew - 1;
+  const oldTotal = +m[1];
+  // Deleting from fromSheet onward must not keep a stale higher sheet count (gap of missing files).
+  const total = fromSheet <= oldTotal ? packedEnd : Math.max(oldTotal, packedEnd);
   atlas = atlas.replace(/sheets = \d+/, `sheets = ${total}`);
   const lines = pics
     .map(p => {
@@ -1623,10 +1789,30 @@ function readMissingFrames(FIGURE) {
       me.swingFrom = null;
     }
   }
-  const cell = document.createElement('canvas');
-  cell.width = 108 * FIGURE;
-  cell.height = 96 * FIGURE;
-  const pen = cell.getContext('2d');
+  const FOE_LEFT = 176,
+    FOE_TOP = 240,
+    FOE_BOTTOM = 34;
+  const frameOf = (type, color, back, act, n, variant, flip) => {
+    const L = FoeArt.looks[type],
+      saved = L.size;
+    L.size = saved * FIGURE;
+    let f;
+    try {
+      f = FoeArt.frame(type, color, back, act, n, '\0hires', variant, flip);
+    } finally {
+      L.size = saved;
+    }
+    const size = saved * FIGURE;
+    const sw = 2 * Math.ceil(FOE_LEFT * size);
+    const sh = Math.ceil((FOE_TOP + FOE_BOTTOM) * size);
+    const feet = Math.round(FOE_TOP * size);
+    const x0 = sw / 2 - f.ox;
+    const y0 = feet - f.oy;
+    if (y0 <= 0.5 || x0 <= 0.5 || x0 + f.image.width >= sw - 0.5 || y0 + f.image.height >= sh - 0.5) {
+      throw new Error(`clipped foe frame ${type} ${act}${n}`);
+    }
+    return f;
+  };
   for (const [look, type, variant] of [
     [0, 'zombie', 0],
     [1, 'zombie', 1],
@@ -1637,18 +1823,8 @@ function readMissingFrames(FIGURE) {
     for (const back of [false, true])
       for (const flip of [false, true])
         [1, 3, 5, 7].forEach(n => {
-          pen.clearRect(0, 0, cell.width, cell.height);
-          const L = FoeArt.looks[type],
-            saved = L.size;
-          L.size = saved * FIGURE;
-          let f;
-          try {
-            f = FoeArt.frame(type, EN[type].color, back, 'walk', n, '\0hires', variant, flip);
-          } finally {
-            L.size = saved;
-          }
-          pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
-          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, cell, 54 * FIGURE, 86 * FIGURE, false, FIGURE);
+          const f = frameOf(type, EN[type].color, back, 'walk', n, variant, flip);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, f.image, f.ox, f.oy, true, FIGURE);
         });
   return out;
 }
@@ -2133,8 +2309,10 @@ if (process.argv[2] === 'forts') {
         fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
       }
     }
-    const info = appendFortPics(pics, 48);
-    console.log(`forts: ${pics.length} pictures on ${info.nNew} sheet(s), Atlas.sheets=${info.total}`);
+    const atlas0 = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+    const fromSheet = +(atlas0.match(/sheets = (\d+)/) || [, 0])[1] + 1;
+    const info = appendNamedPics(pics, fromSheet, 'fort_');
+    console.log(`forts: ${pics.length} pictures on sheets ${info.first}–${info.total}, Atlas.sheets=${info.total}`);
     if (lab.errors.length) console.log(lab.errors.slice(0, 5));
     await lab.close();
   })().catch(err => {
@@ -2159,43 +2337,44 @@ if (process.argv[2] === 'foes') {
     const dump = process.argv[3] || '/tmp/roblox-foes';
     fs.mkdirSync(dump, { recursive: true });
     const atlas0 = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
-    const core = +(atlas0.match(/sheets = (\d+)/) || [, 62])[1];
-    setAtlasCore(core);
+    // Party/HUD/ground stay on 1..62. Unclipped foes always replace from 63, even if a
+    // previous foes run inflated coreSheets.
+    const core = Math.min(62, +(atlas0.match(/coreSheets = (\d+)/) || [, 62])[1]);
     let fromSheet = core + 1;
-    const types = Object.keys(FOE_LOOKS);
     let totalPics = 0;
-    for (const type of types) {
-      if (!(await lab.page.evaluate(t => !!(FoeArt.looks[t] && EN[t]), type))) {
-        console.log(`foes: skip ${type} (no FoeArt/EN)`);
-        continue;
+    const filmRows = async (rows, label) => {
+      for (const row of rows) {
+        const [look, type] = row;
+        if (!(await lab.page.evaluate(t => !!(FoeArt.looks[t] && EN[t]), type))) {
+          console.log(`foes: skip ${type} (no FoeArt/EN)`);
+          continue;
+        }
+        const pics = await lab.page.evaluate(readFoeLooks, { FIGURE, rows: [row] });
+        for (const p of pics) p.px = Buffer.from(p.px, 'base64');
+        assertPicsUnclipped(pics, `${label} ${type}`);
+        await dumpPreviewPngs(lab, pics, dump, name => /_00_0$/.test(name) || /_00_5$/.test(name));
+        const info = appendNamedPics(pics, fromSheet, `foe${look}_`);
+        totalPics += pics.length;
+        fromSheet = info.total + 1;
+        console.log(`foes: ${label} ${type} look ${look} ${pics.length} pics, sheets ${info.first}–${info.total}`);
       }
-      const pics = await lab.page.evaluate(readDungeonFoes, { FIGURE, types: [type], looks: FOE_LOOKS });
-      for (const p of pics) p.px = Buffer.from(p.px, 'base64');
-      const preview = pics.filter(p => /_00_0$/.test(p.name) || /_00_5$/.test(p.name));
-      for (const p of preview) {
-        const url = await lab.page.evaluate(
-          ({ w, h, b }) => {
-            const c = document.createElement('canvas');
-            c.width = w;
-            c.height = h;
-            const bytes = Uint8ClampedArray.from(atob(b), ch => ch.charCodeAt(0));
-            c.getContext('2d').putImageData(new ImageData(bytes, w, h), 0, 0);
-            return c.toDataURL();
-          },
-          { w: p.w, h: p.h, b: p.px.toString('base64') }
-        );
-        fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
-      }
-      const look = FOE_LOOKS[type];
-      const info = appendNamedPics(pics, fromSheet, `foe${look}_`);
-      totalPics += pics.length;
-      fromSheet = info.total + 1;
-      console.log(`foes: ${type} look ${look} ${pics.length} pics, sheets ${info.first}–${info.total}`);
-    }
-    setAtlasCore(core);
+    };
+    await filmRows(WAVE_FOES, 'wave');
+    const zombieCore = fromSheet - 1;
+    setAtlasCore(zombieCore);
+    dropAtlasPrefixes([...Object.values(FOE_LOOKS).map(n => `foe${n}_`), 'dprop_']);
+    const dungeonRows = Object.entries(FOE_LOOKS).map(([type, look]) => [look, type, 0]);
+    await filmRows(dungeonRows, 'dungeon');
+    const furn = await lab.page.evaluate(readDungeonFurniture, FIGURE);
+    for (const p of furn) p.px = Buffer.from(p.px, 'base64');
+    assertPicsUnclipped(furn, 'furniture');
+    await dumpPreviewPngs(lab, furn, dump);
+    const furnInfo = appendNamedPics(furn, fromSheet, 'dprop_');
+    totalPics += furn.length;
+    console.log(`foes: furniture ${furn.length} pics, sheets ${furnInfo.first}–${furnInfo.total}`);
     const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
-    const total = +(atlas.match(/sheets = (\d+)/) || [, core])[1];
-    console.log(`foes: ${totalPics} pictures, Atlas.sheets=${total} coreSheets=${core}`);
+    const total = +(atlas.match(/sheets = (\d+)/) || [, zombieCore])[1];
+    console.log(`foes: ${totalPics} pictures, Atlas.sheets=${total} coreSheets=${zombieCore}`);
     if (lab.errors.length) console.log(lab.errors.slice(0, 8));
     await lab.close();
   })().catch(err => {
