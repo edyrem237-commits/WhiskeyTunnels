@@ -217,6 +217,7 @@ declare function pickWaveLane(n: number): number;
 declare function attractCamera(): void;
 declare function attractFrame(dt: number): void;
 declare function buildDeepWater(m: any): void;
+declare function clearDeepWater(): void;
 declare function deepTile(i: number): boolean;
 declare let ropePosts: any[];
 declare function drawRopePost(post: any): void;

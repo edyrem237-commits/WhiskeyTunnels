@@ -1319,6 +1319,11 @@ const versionNotes = [
     'With a graphics chip, small pictures are gathered on shared sheets before they are drawn, which is less work for it. The game is also sent in a more compact form, so there is less to download. It looks the same.',
     ['Performance', 'The game runs smoother and loads a little faster.'],
   ],
+  [
+    'No more phantom bridges',
+    'After a run on The Islands, the next map kept its rope bridge posts and ropes: they showed up in the middle of the field and blocked the way. A new map now starts clean.',
+    ['Fix', 'Bridge posts and ropes no longer follow you onto other maps.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
