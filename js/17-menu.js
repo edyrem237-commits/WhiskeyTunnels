@@ -1233,6 +1233,11 @@ const versionNotes = [
     'On computers without a graphics card the game draws faster: the plank walks of The Islands are laid down with the ground instead of plank by plank, and the soft light is enlarged in a cheaper way. It looks the same.',
     ['Performance', 'The game runs faster on computers without a graphics card.'],
   ],
+  [
+    'Party setup on one screen',
+    'Setting up a party no longer scrolls: the members stand in a row at the top, a click on one shows them in the arch with every class beside them and their class details or appearance on the right, and Start is always in view. Companions are added and removed one at a time, and character creation for the Campaign has the same layout. In play each party member is one slim row of bars; point at a row for the numbers. Anyone who is down stays on the list with the seconds left to lift them.',
+    ['Menus', 'Setting up a party and keeping an eye on it are simpler.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1570,8 +1575,6 @@ function controlsTable() {
     tr.append(a, b);
     t.append(tr);
   }
-  document.getElementById('partyHelp').textContent =
-    'Subclass sets starting gear. ' + K('switchChar') + ' switches who you control.';
 }
 const setEl = document.getElementById('settings');
 let setFromMenu = false;
@@ -1822,19 +1825,23 @@ document.getElementById('sMenu').onclick = () => {
 };
 document.getElementById('openSet').onclick = () => openSettings(true);
 
-document.getElementById('customize').onclick = () => document.getElementById('partyLabel').scrollIntoView();
-document.getElementById('partyStart').onclick = () => document.getElementById('go').click();
 const classListEl = document.getElementById('classList');
+const rosterEl = document.getElementById('roster');
+let partyEdit = 0, // which member the party setup shows
+  partyTab = 'class'; // the open half of the member's card: 'class' or 'looks'
 for (const id of OPEN_CLASS_IDS) {
   const button = document.createElement('button');
+  button.type = 'button';
   button.dataset.cid = id;
-  button.textContent = id === 'darkpriest' ? 'Dark Priest' : id[0].toUpperCase() + id.slice(1);
+  const icon = document.createElement('img');
+  icon.src = 'ui/' + id + '.webp?v=' + WT_V;
+  icon.alt = '';
+  button.append(icon, id === 'darkpriest' ? 'Dark Priest' : id[0].toUpperCase() + id.slice(1));
   button.onclick = () => {
-    const select = document.querySelector('#slots select[name=class]');
-    if (select instanceof HTMLSelectElement && select.value !== id) {
-      select.value = id;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+    const slot = partySlots[partyEdit];
+    if (slot.cid === id) return;
+    slot.cid = slot.subclass = id;
+    buildCard();
   };
   classListEl.append(button);
 }
@@ -1844,14 +1851,11 @@ const slotClass = slot => {
     prof = subclassProfile(slot.cid, slot.subclass);
   return prof ? Object.assign(base, prof) : base;
 };
-function showClassPreview(slot, kit) {
+/** Fills a card's Class half: what the class is, its numbers and what it starts with. */
+function showClass(card, slot, kit) {
   const c = slotClass(slot);
-  for (const button of classListEl.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.cid === slot.cid));
-  }
-  document.getElementById('className').textContent = c.name;
-  document.getElementById('sigil').setAttribute('src', 'ui/' + slot.cid + '.webp?v=' + WT_V);
-  const stats = document.getElementById('stats');
+  card.querySelector('.blurb').textContent = c.blurb || '';
+  const stats = card.querySelector('.stats');
   stats.replaceChildren();
   const values = {
     Health: Math.round(c.hp * SC.base),
@@ -1860,6 +1864,7 @@ function showClassPreview(slot, kit) {
     Ink: c.ink,
   };
   for (const [label, n] of Object.entries(values)) {
+    if (!n) continue;
     const row = document.createElement('div'),
       bar = document.createElement('progress'),
       value = document.createElement('span');
@@ -1871,18 +1876,87 @@ function showClassPreview(slot, kit) {
     row.append(value, bar);
     stats.append(row);
   }
-  const list = document.getElementById('kit');
+  fillKit(card.querySelector('.kit'), kit);
+}
+function fillKit(list, kit) {
   list.replaceChildren();
   for (const [id, n] of kit) {
-    const item = document.createElement('li');
-    item.textContent = IT[id].name + (n > 1 ? ' × ' + n : '');
+    const item = document.createElement('li'),
+      it = IT[id];
+    item.textContent = it.name + (n > 1 ? ' × ' + n : '');
+    if (it.range) {
+      const how = document.createElement('small');
+      how.textContent =
+        fmtNum(it.damage * SC.base) +
+        ' damage · ' +
+        it.maxTargets +
+        (it.maxTargets === 1 ? ' target' : ' targets') +
+        ' · ' +
+        (it.shape === 'musket' ? musketLoadTime(it).toFixed(1) + 's manual reload' : it.reload + 's reload');
+      item.append(how);
+    }
     list.append(item);
   }
+}
+/** The row of members: click one to edit it, the last tile adds a companion. */
+function buildRoster() {
+  rosterEl.replaceChildren();
+  for (let i = 0; i < partySize; i++) {
+    const slot = partySlots[i],
+      b = document.createElement('button'),
+      art = document.createElement('canvas'),
+      who = document.createElement('span'),
+      what = document.createElement('small');
+    b.type = 'button';
+    b.dataset.member = String(i);
+    b.setAttribute('aria-pressed', String(i === partyEdit));
+    art.width = art.height = 96;
+    who.textContent = i ? 'Ally ' + i : 'You';
+    what.textContent = slotClass(slot).name;
+    b.append(art, who, what);
+    b.onclick = () => {
+      partyEdit = i;
+      buildRoster();
+      buildCard();
+      /** @type {HTMLElement} */ (rosterEl.children[i]).focus();
+    };
+    rosterEl.append(b);
+    drawRosterTile(i);
+  }
+  if (partySize < PARTY_MAX) {
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.id = 'partyAdd';
+    add.textContent = '+ Add';
+    add.setAttribute('aria-label', 'Add a companion');
+    add.onclick = () => {
+      partyEdit = partySize++;
+      buildRoster();
+      buildCard();
+    };
+    rosterEl.append(add);
+  }
+}
+function drawRosterTile(i) {
+  const b = rosterEl.querySelector('[data-member="' + i + '"]');
+  if (!b) return;
+  const slot = partySlots[i];
+  readySlot(slot, i);
+  b.querySelector('small').textContent = slotClass(slot).name;
+  drawSlotLook(b.querySelector('canvas'), slot, {}, 1 / 34, 1.84);
+}
+/** Takes a companion out. Their slot goes to the end, so adding one again brings back who was taken out last. */
+function removeMember(i) {
+  if (!i || partySize < 2) return;
+  const [gone] = partySlots.splice(i, 1);
+  partySlots.splice(--partySize, 0, gone);
+  partyEdit = Math.min(i, partySize - 1);
+  buildRoster();
+  buildCard();
 }
 function buildMenu() {
   controlsTable();
   partySetup.classList.toggle('story', storyPick);
-  document.getElementById('partyStart').textContent = goLabel();
   document.getElementById('go').textContent = goLabel();
   delete document.getElementById('go').dataset.sure;
   const saved = storyPick ? campaignSave() : null;
@@ -1893,118 +1967,158 @@ function buildMenu() {
   importedSave = null;
   importButton.textContent = 'Import save';
   saveNote('');
-  const sz = document.getElementById('sizes');
-  sz.innerHTML = '';
-  sz.hidden = storyPick;
-  document.getElementById('sizesTitle').hidden = storyPick;
-  document.getElementById('partyHelp').textContent = storyPick
-    ? 'Create your character. You start at level 1 with only a dagger; your class comes from the weapon you go after on the first venture. ' +
-      Object.values(STORY.companions || {})
-        .map(c => c.name + ' (level ' + c.level + ')')
-        .join(', ') +
-      ' goes with you.'
-    : 'Subclass sets starting gear.';
-  document.getElementById('partyLabel').textContent = storyPick ? 'Your character' : 'Party';
-  for (let n = 1; n <= 7; n++) {
-    const b = document.createElement('button');
-    b.textContent = String(n);
-    b.className = n === partySize ? 'on' : '';
-    b.onclick = () => {
-      partySize = n;
-      buildMenu();
+  const help = document.getElementById('partyHelp');
+  help.hidden = !storyPick;
+  help.textContent =
+    'You start at level 1 with only a dagger. Your class comes from the weapon you go after on the first venture. ' +
+    Object.values(STORY.companions || {})
+      .map(c => c.name + ' (level ' + c.level + ')')
+      .join(', ') +
+    ' goes with you.';
+  rosterEl.hidden = document.getElementById('classes').hidden = storyPick;
+  const showWaveMaps = mode === 'waves' && !storyPick,
+    maps = /** @type {HTMLSelectElement} */ (document.getElementById('wavesMapList'));
+  document.getElementById('wavesMapPick').hidden = !showWaveMaps;
+  if (showWaveMaps) {
+    maps.replaceChildren(...waveMapsAvailable().map(o => new Option(o.label, o.id)));
+    maps.value = wavesMapId || '';
+    const blurb = () =>
+      (document.getElementById('wavesMapBlurb').textContent = (
+        WAVE_MAP_OPTIONS.find(o => o.id === (wavesMapId || '')) || WAVE_MAP_OPTIONS[0]
+      ).blurb);
+    maps.onchange = () => {
+      applyWavesMapChoice(maps.value);
+      maps.value = wavesMapId || '';
+      blurb();
     };
-    sz.append(b);
+    blurb();
   }
-  const wmp = document.getElementById('wavesMapPick');
-  const wml = document.getElementById('wavesMapList');
-  const wmb = document.getElementById('wavesMapBlurb');
-  const showWaveMaps = mode === 'waves' && !storyPick;
-  if (wmp) wmp.hidden = !showWaveMaps;
-  if (showWaveMaps && wml) {
-    wml.replaceChildren();
-    const cur = wavesMapId || '';
-    for (const opt of waveMapsAvailable()) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = opt.label;
-      b.className = opt.id === cur ? 'on' : '';
-      b.setAttribute('role', 'option');
-      b.setAttribute('aria-selected', String(opt.id === cur));
-      b.onclick = () => {
-        applyWavesMapChoice(opt.id);
-        buildMenu();
-      };
-      wml.append(b);
-    }
-    const picked = WAVE_MAP_OPTIONS.find(o => o.id === cur) || WAVE_MAP_OPTIONS[0];
-    if (wmb) wmb.textContent = picked.blurb;
-  }
-  const sl = document.getElementById('slots');
-  sl.innerHTML = '';
-  if (storyPick) sl.append(partyCard(storyPlayerSlot, 0));
-  else
-    for (let i = 0; i < partySize; i++) {
-      sl.append(partyCard(partySlots[i], i));
-    }
+  partyEdit = Math.min(partyEdit, partySize - 1);
+  if (!storyPick) buildRoster();
+  buildCard();
 }
-function partyCard(slot, index) {
-  const card = document.createElement('div');
-  card.className = 'slot';
-  card.innerHTML = `
-    <div class="portrait"><canvas width="220" height="220"></canvas><b></b></div>
-    <div class="slot-fields">
-      ${slot === storyPlayerSlot ? '<label>Name<input name="name" maxlength="24" placeholder="Your name" /></label>' : ''}
-      <label>Class<select name="class"></select></label>
-      <label>Subclass<select name="subclass"></select></label>
-      <label>Gender<select name="gender"></select></label>
-      ${mode === 'waves' && !storyPick ? '<label>Weapon<select name="weapon"></select></label>' : ''}
-      <button type="button" class="hair-btn" name="randomize">Randomize</button>
-      <label>Preset<button type="button" class="hair-btn" name="nekomimi">Nekomimi (&gt;.&lt; 3)</button></label>
-    </div>
-    <small></small>
-    <details><summary>Inventory</summary><ul></ul></details>`;
-  card.querySelector('b').textContent = index ? 'AI ' + index : 'You';
-  const canvasEl = card.querySelector('canvas');
-  const nekoBtn = /** @type {HTMLButtonElement} */ (card.querySelector('[name=nekomimi]'));
-  const [role, sub, gender] = card.querySelectorAll('select');
-  if (slot === storyPlayerSlot) {
-    card.querySelector('details').open = true;
-    // story mode: the class comes from the door opened on the first venture
-    role.closest('label').hidden = true;
-    sub.closest('label').hidden = true;
-  }
-  const weaponPick = /** @type {HTMLSelectElement} */ (card.querySelector('[name=weapon]'));
-  const nameIn = /** @type {HTMLInputElement} */ (card.querySelector('input[name=name]'));
-  if (nameIn) {
-    nameIn.value = slot.name || '';
-    nameIn.oninput = () => (slot.name = nameIn.value);
-  }
-  for (const id of OPEN_CLASS_IDS) role.add(new Option(CL[id].name, id));
-  for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
-  role.value = slot.cid;
-  gender.value = slot.gender;
-  if (!slot.beard) slot.beard = 'none';
-  if (!slot.mustache) slot.mustache = 'none';
-  if (!slot.eyes) slot.eyes = slot.gender === 'Female' ? 'f_default' : 'm_default';
-  if (!slot.eyeColor) slot.eyeColor = 'default';
-  if (!slot.brows) slot.brows = 'default';
-  if (!slot.mouth) slot.mouth = slot.gender === 'Female' ? 'f_default' : 'm_default';
-  if (!slot.blemish) slot.blemish = 'none';
+/** Shows the member being edited. */
+function buildCard() {
+  const slot = storyPick ? storyPlayerSlot : partySlots[partyEdit];
+  document.getElementById('slots').replaceChildren(partyCard(slot, storyPick ? 0 : partyEdit));
+  for (const b of classListEl.querySelectorAll('button'))
+    b.setAttribute('aria-pressed', String(b.dataset.cid === slot.cid));
+}
+/** A slot starts with only a class; this gives it a whole face. */
+function readySlot(slot, index) {
+  const own = slot.gender === 'Female' ? 'f_default' : 'm_default';
+  slot.beard ||= 'none';
+  slot.mustache ||= 'none';
+  slot.eyes ||= own;
+  slot.eyeColor ||= 'default';
+  slot.brows ||= 'default';
+  slot.mouth ||= own;
+  slot.blemish ||= 'none';
   if (!Array.isArray(slot.faceAcc)) slot.faceAcc = [];
   // Female and Male offer their own sets. Unspecified and Nonbinary offer the full catalog.
-  function fillHair() {
-    const group = hairGroupFor(slot.gender);
-    if (!slot.hair || !hairIdsFor(group).includes(slot.hair)) slot.hair = defaultHair(slot.gender, index);
-    if (!slot.hairColor) slot.hairColor = defaultHairColor(index);
+  if (!slot.hair || !hairIdsFor(hairGroupFor(slot.gender)).includes(slot.hair))
+    slot.hair = defaultHair(slot.gender, index);
+  slot.hairColor ||= defaultHairColor(index);
+}
+function partyCard(slot, index) {
+  const story = slot === storyPlayerSlot,
+    card = document.createElement('div');
+  card.className = 'slot';
+  const you = `
+      <label>Gender<select name="gender"></select></label>
+      <div class="pair">
+        <button type="button" class="hair-btn" name="randomize">Randomize</button>
+        <button type="button" class="hair-btn" name="nekomimi" title="Nekomimi eyes and mouth">Nekomimi (&gt;.&lt; 3)</button>
+      </div>`;
+  card.innerHTML = `
+    <div class="arch portrait">
+      <canvas width="440" height="440"></canvas>
+      <strong></strong>
+      ${
+        story
+          ? ''
+          : `<div class="subs" role="group" aria-label="Subclass"></div>
+      ${mode === 'waves' ? '<label>Weapon<select name="weapon"></select></label>' : ''}
+      ${index ? '<button type="button" class="hair-btn" name="remove">Remove from party</button>' : ''}`
+      }
+    </div>
+    ${
+      story
+        ? `<div class="pane about">
+      <label>Name<input name="name" maxlength="24" placeholder="Your name" /></label>${you}
+      <h3>You carry</h3><ul class="kit"></ul>
+    </div>`
+        : ''
+    }
+    <div class="pane more">
+      ${
+        story
+          ? ''
+          : `<div class="halves" role="tablist">
+        <button type="button" role="tab" data-half="class">Class</button>
+        <button type="button" role="tab" data-half="looks">Appearance</button>
+      </div>
+      <div class="half" data-half="class">
+        <p class="blurb"></p><div class="stats"></div><h3>Starting kit</h3><ul class="kit"></ul>
+      </div>`
+      }
+      <div class="half" data-half="looks">${story ? '' : you}</div>
+    </div>`;
+  const canvasEl = card.querySelector('canvas'),
+    named = card.querySelector('strong'),
+    subs = /** @type {HTMLElement} */ (card.querySelector('.subs')),
+    gender = /** @type {HTMLSelectElement} */ (card.querySelector('[name=gender]')),
+    weaponPick = /** @type {HTMLSelectElement} */ (card.querySelector('[name=weapon]')),
+    nameIn = /** @type {HTMLInputElement} */ (card.querySelector('input[name=name]')),
+    halves = /** @type {NodeListOf<HTMLElement>} */ (card.querySelectorAll('[role=tab][data-half]'));
+  if (nameIn) {
+    nameIn.value = slot.name || '';
+    nameIn.oninput = () => {
+      slot.name = nameIn.value;
+      named.textContent = slot.name.trim() || 'You';
+    };
   }
+  for (const name of ['Unspecified', 'Female', 'Male', 'Nonbinary']) gender.add(new Option(name, name));
+  gender.value = slot.gender;
+  readySlot(slot, index);
   const looks = looksPicker(slot, canvasEl, () => refresh());
-  card.querySelector('small').before(looks.el);
+  card.querySelector('.half[data-half=looks]').append(looks.el);
+  function showHalf() {
+    for (const b of halves) b.setAttribute('aria-selected', String(b.dataset.half === partyTab));
+    for (const h of /** @type {NodeListOf<HTMLElement>} */ (card.querySelectorAll('.half')))
+      h.hidden = !story && h.dataset.half !== partyTab;
+  }
+  for (const b of halves)
+    b.onclick = () => {
+      partyTab = b.dataset.half;
+      showHalf();
+    };
+  showHalf();
   function refresh() {
-    const opts = subclassOptions(slot.cid);
-    sub.replaceChildren();
-    for (const o of opts) sub.add(new Option(o.name, o.id));
-    if (!opts.some(o => o.id === slot.subclass)) slot.subclass = slot.cid;
-    sub.value = slot.subclass;
+    const kit = story ? storyKitList(slot) : parseList(startingItems(slot.cid, slot.subclass));
+    if (story) fillKit(card.querySelector('.kit'), kit);
+    else {
+      const opts = subclassOptions(slot.cid);
+      if (!opts.some(o => o.id === slot.subclass)) slot.subclass = slot.cid;
+      subs.hidden = opts.length < 2;
+      subs.replaceChildren();
+      for (const o of opts) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.sub = o.id;
+        b.textContent = o.name;
+        b.setAttribute('aria-pressed', String(o.id === slot.subclass));
+        b.onclick = () => {
+          slot.subclass = o.id;
+          refresh();
+          /** @type {HTMLElement} */ (subs.querySelector('[aria-pressed=true]')).focus();
+        };
+        subs.append(b);
+      }
+      showClass(card, slot, kit);
+      drawRosterTile(index);
+    }
+    named.textContent = story ? (slot.name || '').trim() || 'You' : slotClass(slot).name;
     if (weaponPick) {
       weaponPick.replaceChildren(new Option('Usual', ''));
       for (const w of waveWeapons(slot.cid, slot.subclass)) {
@@ -2017,60 +2131,27 @@ function partyCard(slot, index) {
         : '';
       weaponPick.onchange = () => (slot.waveWeapon = weaponPick.value);
     }
-    card.querySelector('small').textContent = slot === storyPlayerSlot ? '' : slotClass(slot).blurb;
     drawSlotLook(canvasEl, slot);
     looks.sync();
-    const list = card.querySelector('ul');
-    list.replaceChildren();
-    let count = 0;
-    const kit = slot === storyPlayerSlot ? storyKitList(slot) : parseList(startingItems(slot.cid, slot.subclass));
-    if (index === 0 && !storyPick) showClassPreview(slot, kit);
-    for (const [id, n] of kit) {
-      const item = document.createElement('li');
-      const it = IT[id];
-      item.textContent = it.name + (n > 1 ? ' × ' + n : '');
-      if (it.range)
-        item.textContent +=
-          ' · ' +
-          fmtNum(it.damage * SC.base) +
-          ' damage · ' +
-          it.maxTargets +
-          (it.maxTargets === 1 ? ' target' : ' targets') +
-          ' · ' +
-          (it.shape === 'musket' ? musketLoadTime(it).toFixed(1) + 's manual reload' : it.reload + 's reload');
-      list.append(item);
-      count += n;
-    }
-    card.querySelector('summary').textContent = 'Inventory (' + count + ')';
   }
-  role.onchange = () => {
-    slot.cid = role.value;
-    slot.subclass = slot.cid;
-    refresh();
-  };
-  sub.onchange = () => {
-    slot.subclass = sub.value;
-    refresh();
-  };
   gender.onchange = () => {
     slot.gender = gender.value;
-    if (slot.hair && !hairIdsFor(hairGroupFor(slot.gender)).includes(slot.hair))
-      slot.hair = defaultHair(slot.gender, index);
-    fillHair();
+    readySlot(slot, index);
     refresh();
   };
-  /** @type {HTMLButtonElement} */ (card.querySelector('[name=randomize]')).onclick = () => {
+  const press = (name, act) => {
+    const b = /** @type {HTMLButtonElement} */ (card.querySelector('[name=' + name + ']'));
+    if (b) b.onclick = act;
+  };
+  press('randomize', () => {
     randomizeLook(slot);
     refresh();
-  };
-  nekoBtn.onclick = () => {
-    slot.eyes = 'nekomimi';
-    slot.mouth = 'nekomimi';
+  });
+  press('nekomimi', () => {
+    slot.eyes = slot.mouth = 'nekomimi';
     refresh();
-  };
-  // story creation has no class columns: the inventory sits under the name and gender
-  if (slot === storyPlayerSlot) card.querySelector('.slot-fields').append(card.querySelector('details'));
-  fillHair();
+  });
+  press('remove', () => removeMember(index));
   refresh();
   return card;
 }

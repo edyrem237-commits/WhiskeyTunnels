@@ -5,6 +5,7 @@ module.exports = async ({ browser, base, check }) => {
   await fPage.waitForSelector('#play');
   await fPage.click('#play');
   await fPage.click('#modes button[data-mode="dungeon"]');
+  await fPage.click('#slots [role=tab][data-half=looks]');
   await fPage.waitForSelector('#slots .slot .look-grid');
 
   // 1. Appearance picker: every choice is visible on the card, hover previews, leave reverts, click picks

@@ -33,78 +33,92 @@ function drawTouchRoster() {
   });
   ctx.textAlign = 'left';
 }
+/** One slim row per member: who, health, and stamina with mana or ink under it. Pointing at a row shows the numbers. */
 function drawRoster() {
   if (touchOn) return drawTouchRoster();
-  let y = 12;
+  const x = 12,
+    w = 196;
+  let y = 12,
+    over = null;
   rosterCards = [];
-  const large = VW >= 940 && VH >= 600;
   for (const m of party) {
     const me = m === ctrl,
-      expanded = me && large,
-      w = expanded ? 292 : 208,
-      h =
-        me && !buildOn && !book && state === 'play'
-          ? (expanded ? 62 : 36) + (m.c.ink ? 18 : 0)
-          : expanded
-            ? m.c.ink
-              ? 164
-              : 144
-            : 66;
-    rosterCards.push({ m, x: 12, y, w, h });
-    drawSlate(12, y, w, h, me ? UI.bright : UI.edge);
-    const icon = m.classless ? null : gameArt[m.cid];
-    const size = m.classless ? 0 : expanded ? 54 : 28;
-    if (icon?.naturalWidth) ctx.drawImage(icon, 20, y + 5, size, size);
+      own = me && !buildOn && !book && state === 'play', // the hotbar already shows these bars
+      h = own ? (m.c.ink ? 39 : 33) : 45,
+      hurt = m.hp / m.maxhp,
+      card = { m, x, y, w, h };
+    rosterCards.push(card);
+    drawSlate(x, y, w, h, hurt < 0.25 ? '#e14b4b' : me ? UI.bright : UI.edge);
+    const icon = m.classless ? null : gameArt[m.cid],
+      left = icon?.naturalWidth ? x + 32 : x + 9;
+    if (icon?.naturalWidth) ctx.drawImage(icon, x + 5, y + 3, 24, 24);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = UI.paper;
+    ctx.font = uiText(12, true);
+    const note = 'Lv ' + m.level + (m.points ? '  +' + m.points : '');
+    ctx.fillText(note, x + w - 9, y + 20);
+    const room = x + w - 17 - ctx.measureText(note).width - left;
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#f0ede4';
-    ctx.font = expanded ? uiDisplay(24) : uiDisplay(16);
-    const level = 'Lv ' + m.level + (m.points ? '  +' + m.points : '') + (m.ai ? '   AI' : '');
-    ctx.fillText(
-      (me && !expanded ? '◆ ' : '') + (m.name || m.c.name) + (expanded ? '' : '   ' + level),
-      28 + size,
-      y + (expanded ? 29 : 22),
-      w - size - 26
-    );
-    if (expanded) {
-      ctx.font = '12px system-ui';
-      ctx.fillText(level, 28 + size, y + 48);
-    }
-    function meter(label, value, limit, color, index) {
-      const x = expanded ? 24 : 20 + (index % 2) * 97,
-        top = y + (expanded ? 73 + 20 * index : 39 + 13 * Math.floor(index / 2)),
-        track = x + (expanded ? 68 : 23),
-        width = expanded ? 152 : 42;
-      ctx.fillStyle = '#f0ede4';
-      ctx.font = expanded ? '13px system-ui' : '10px system-ui';
-      ctx.fillText(label, x, top);
-      ctx.textAlign = 'right';
-      // the small card has room for five digits
-      ctx.fillText(
-        (expanded ? fmtNum : value < 99999 ? fmtNum : shortNum)(Math.ceil(value)),
-        x + (expanded ? 264 : 91),
-        top
-      );
-      ctx.textAlign = 'left';
+    ctx.fillStyle = UI.paper;
+    ctx.font = uiDisplay(16);
+    ctx.fillText((me ? '◆ ' : '') + (m.name || m.c.name), left, y + 20, room);
+    const bar = (bx, by, bw, bh, part, color) => {
       ctx.fillStyle = UI.line;
-      ctx.fillRect(track, top - 7, width, 5);
+      ctx.fillRect(bx, by, bw, bh);
       ctx.fillStyle = color;
-      ctx.fillRect(track, top - 7, width * clamp(limit ? value / limit : 0, 0, 1), 5);
+      ctx.fillRect(bx, by, bw * clamp(part || 0, 0, 1), bh);
+    };
+    if (!own) {
+      bar(x + 8, y + 28, w - 16, 6, hurt, UI.hp);
+      drawShieldPart(m, x + 8, y + 28, w - 16, 6);
     }
-    if (me && !buildOn && !book && state === 'play') {
-      if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 0);
-    } else {
-      meter(expanded ? 'Health' : 'HP', shown(m.hp, m), shown(m.maxhp, m), '#d49387', 0);
-      drawShieldPart(m, expanded ? 92 : 43, y + (expanded ? 66 : 32), expanded ? 152 : 42, 5);
-      meter(expanded ? 'Stamina' : 'ST', m.sta, maxSta(m), '#cac09f', 1);
-      meter(expanded ? 'Mana' : 'MP', m.mana, m.c.mana, '#92b1c8', 2);
-      if (m.c.ink) meter('Ink', m.ink, m.c.ink, '#dbd8d2', 3);
-    }
-    drawInfection(m, 12 + w + 6, y);
-    drawTuneChips(m, 12 + w + 6, y);
-    ctx.fillStyle = '#f0ede4';
-    ctx.fillRect(13, y + h - 4, (w - 2) * clamp(m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level), 0, 1), 3);
-    y += h + 6;
+    const low = own ? [] : [[m.sta / maxSta(m), UI.sta]];
+    if (!own && m.c.mana) low.push([m.mana / m.c.mana, UI.mana]);
+    if (m.c.ink) low.push([m.ink / m.c.ink, '#dbd8d2']);
+    const lw = (w - 16 - 3 * (low.length - 1)) / low.length;
+    low.forEach(([part, color], i) => bar(x + 8 + i * (lw + 3), y + (own ? 29 : 36), lw, 3, part, color));
+    bar(x + 1, y + h - 3, w - 2, 2, m.level >= levelCap() ? 1 : m.xp / xpNeed(m.level), UI.paper);
+    drawInfection(m, x + w + 6, y);
+    drawTuneChips(m, x + w + 6, y);
+    if (mouse.sx >= x && mouse.sx < x + w && mouse.sy >= y && mouse.sy < y + h) over = card;
+    y += h + 5;
   }
+  for (const d of downed) {
+    if (d.m === ctrl) continue; // the hotbar says so
+    drawSlate(x, y, w, 30, '#e14b4b');
+    ctx.fillStyle = '#e3938a';
+    ctx.textAlign = 'right';
+    ctx.font = uiText(12, true);
+    ctx.fillText('Down ' + Math.ceil(d.t) + 's', x + w - 9, y + 20);
+    ctx.textAlign = 'left';
+    ctx.font = uiDisplay(16);
+    ctx.fillText(d.m.name || d.m.c.name, x + 9, y + 20, w - 82);
+    y += 35;
+  }
+  if (over && !orderMenu && !dialogue) drawRosterNumbers(over);
+  ctx.textAlign = 'left';
+}
+/** The numbers behind a row's bars, beside the row. */
+function drawRosterNumbers({ m, x, y, w }) {
+  const pair = (n, max) => fmtNum(Math.ceil(n)) + ' / ' + fmtNum(Math.ceil(max)),
+    rows = [
+      ['Health', pair(shown(m.hp, m), shown(m.maxhp, m))],
+      ['Stamina', pair(m.sta, maxSta(m))],
+    ];
+  if (m.c.mana) rows.push(['Mana', pair(m.mana, m.c.mana)]);
+  if (m.c.ink) rows.push(['Ink', pair(m.ink, m.c.ink)]);
+  rows.push(['XP', m.level >= levelCap() ? 'Highest level' : pair(m.xp, xpNeed(m.level))]);
+  const at = x + w + 6,
+    wide = 178;
+  drawSlate(at, y, wide, rows.length * 18 + 12, UI.bright);
+  ctx.font = uiText(13);
+  ctx.fillStyle = UI.paper;
+  rows.forEach(([label, value], i) => {
+    ctx.textAlign = 'left';
+    ctx.fillText(label, at + 10, y + 20 + i * 18);
+    ctx.textAlign = 'right';
+    ctx.fillText(value, at + wide - 10, y + 20 + i * 18);
+  });
 }
 /** A mercy shield over a health bar at (x, y): it eats into the bar from the right, and thins out as it fades. */
 function drawShieldPart(m, x, y, w, h) {

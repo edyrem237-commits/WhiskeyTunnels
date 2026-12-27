@@ -87,9 +87,13 @@ module.exports = async ({ browser, base, check, failures }) => {
     out.high = e.z;
     g.update(0.05);
     out.still = e.x === x && e.z > 2;
-    // checked as it touches down: a moment later it may be walking up onto a bridge or a walk
-    for (let k = 0; k < 100 && e.drop; k++) g.update(0.05);
-    out.landed = !e.drop && e.z <= elevAt(Math.floor(e.x), Math.floor(e.y)) + 0.01 && e.hp > 0;
+    // measured while it lies where it fell: in the step it gets up it can already be on the edge of a walk or bridge
+    let ground = false;
+    for (let k = 0; k < 100 && e.drop; k++) {
+      if (dropPlace(e.drop).act === 'land') ground = e.z <= elevAt(Math.floor(e.x), Math.floor(e.y)) + 0.01;
+      g.update(0.05);
+    }
+    out.landed = ground && !e.drop && e.hp > 0;
     // both airship lanes: every ship lets them go from six places, and all of them reach dry land near the ship
     const left = new Map(),
       falls = new Set();
