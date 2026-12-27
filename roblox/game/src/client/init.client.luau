@@ -210,6 +210,7 @@ local held = { attack = false, block = false, sprint = false, help = false, crou
 local spellPick = 1
 local spellReady: string? = nil
 local spellHand = false
+local lastSpellAim = 0
 local sliding = false
 local slideT = 0
 local slideSp = 0
@@ -409,6 +410,13 @@ end
 me:GetAttributeChangedSignal("Pilot"):Connect(function()
 	snapToPilot(pilotId())
 end)
+me:GetAttributeChangedSignal("PilotClass"):Connect(function()
+	local cls = me:GetAttribute("PilotClass")
+	if cls ~= "mage" and cls ~= "cleric" then
+		spellHand = false
+		spellReady = nil
+	end
+end)
 local function openCompanionOrders(targetId: number)
 	local ctrl = pilotMember() or everyone()[1]
 	if not ctrl then
@@ -488,20 +496,28 @@ local function meant(from: Vector3): (number, Zombie?)
 	return slot, best
 end
 
+-- Tile under the mouse, or a few steps along facing (touch / gamepad).
+local function cursorTile(from: Vector3): (number, number)
+	if UserInputService.MouseEnabled and not Hud.touch then
+		local mouse = UserInputService:GetMouseLocation()
+		local ray = (workspace.CurrentCamera :: Camera):ViewportPointToRay(mouse.X, mouse.Y)
+		if math.abs(ray.Direction.Y) > 1e-4 then
+			local far = (from.Y - ray.Origin.Y) / ray.Direction.Y
+			local at = ray.Origin + ray.Direction * far
+			return at.X / TILE, at.Z / TILE
+		end
+	end
+	return from.X / TILE + math.cos(face) * 4, from.Z / TILE + math.sin(face) * 4
+end
+
 -- Where a swing goes, and at whom.
 local function aim(from: Vector3): (number, number)
 	local slot, z = meant(from)
 	if z then
 		return math.atan2(z.y - from.Z / TILE, z.x - from.X / TILE), slot
 	end
-	if UserInputService.MouseEnabled and not Hud.touch then
-		local mouse = UserInputService:GetMouseLocation()
-		local ray = (workspace.CurrentCamera :: Camera):ViewportPointToRay(mouse.X, mouse.Y)
-		local far = (from.Y - ray.Origin.Y) / ray.Direction.Y
-		local at = ray.Origin + ray.Direction * far - from
-		return math.atan2(at.Z, at.X), 0
-	end
-	return face, 0
+	local tx, ty = cursorTile(from)
+	return math.atan2(ty - from.Z / TILE, tx - from.X / TILE), 0
 end
 
 -- A step carries the Knight up to the zombie it is meant for, a little farther than usual if need be.
@@ -538,37 +554,65 @@ end
 local function canSwing(): boolean
 	return standing(bodyFacts()) and bodyFacts():GetAttribute("Stunned") ~= true and not held.block
 end
+local function currentSpell(): string
+	local facts = bodyFacts()
+	local spells = spellIds(facts)
+	local ready = spellReady or facts:GetAttribute("Spell")
+	if type(ready) == "string" and ready ~= "" then
+		return ready
+	end
+	return spells[spellPick] or spells[1] or ""
+end
+
+local function aimAlly(from: Vector3, reach: number): number?
+	local tx, ty = cursorTile(from)
+	local best: number? = nil
+	local score = math.huge
+	for _, one in everyone() do
+		if fact(one.facts, "Hp", 0) <= 0 then
+			continue
+		end
+		local f = one.figure.feet
+		if not f then
+			continue
+		end
+		local mx, my = from.X / TILE, from.Z / TILE
+		local px, py = f.X / TILE, f.Z / TILE
+		if (px - mx) ^ 2 + (py - my) ^ 2 > reach * reach then
+			continue
+		end
+		local d = (px - tx) ^ 2 + (py - ty) ^ 2
+		if d < score then
+			best, score = one.id, d
+		end
+	end
+	return best
+end
+
 local function castSpell(on: boolean): boolean
 	local facts = bodyFacts()
-	local class = facts:GetAttribute("Class")
+	local class = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
 	if class ~= "mage" and class ~= "cleric" then
 		return false
 	end
-	local spells = spellIds(facts)
-	local spell = spellReady or facts:GetAttribute("Spell") or spells[spellPick] or spells[1] or ""
+	local spell = currentSpell()
 	if spell == "" then
 		return false
 	end
-	local toward, slot = aim(feetNow)
+	local _, slot = aim(feetNow)
+	local tx, ty = cursorTile(feetNow)
 	local ally: number? = nil
-	if spell == "simple_heal" or spell == "fatigue_sapping" then
-		for _, one in everyone() do
-			if one.id > 0 and fact(one.facts, "Hp", 0) > 0 then
-				local f = one.figure.feet
-				if f and (f - feetNow).Magnitude < 8 then
-					ally = one.id
-					break
-				end
-			end
-		end
+	if spell == "simple_heal" then
+		local reach = ((Numbers.companions.spells :: any).simple_heal.maxRange or 2)
+		ally = aimAlly(feetNow, reach)
 	end
-	act:FireServer("cast", spell, on, slot, ally)
+	act:FireServer("cast", spell, on, slot, ally, tx, ty)
 	return true
 end
 
 local function pressAttack()
 	held.attack = true
-	if spellHand and (spellReady or bodyFacts():GetAttribute("Spell")) then
+	if spellHand then
 		castSpell(true)
 		return
 	end
@@ -614,7 +658,6 @@ local function letGo()
 	if spellHand then
 		held.attack = false
 		castSpell(false)
-		spellHand = false
 		return
 	end
 	held.attack = false
@@ -701,10 +744,21 @@ local function hold(what: string, on: boolean)
 			end
 		else
 			if SpellRadial.isOpen() then
-				SpellRadial.close(true)
+				SpellRadial.release()
 			end
 			(held :: any).help = false
 		end
+		return
+	end
+	if what == "block" then
+		if spellHand then
+			if on then
+				held.attack = false
+				act:FireServer("cancelSpell")
+			end
+			return
+		end
+		(held :: any).block = on
 		return
 	end
 	if what == "attack" then
@@ -751,13 +805,16 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		act:FireServer("skip")
 	elseif input.KeyCode == Enum.KeyCode.Q then
 		local facts = bodyFacts()
-		local spells = spellIds(facts)
-		if #spells > 0 then
-			spellPick = spellPick % #spells + 1
-			spellReady = spells[spellPick]
-			spellHand = true
-			act:FireServer("spell", spellReady, spellPick)
-			Hud.say(spellReady, "Hold left click to cast", 1.2)
+		local cls = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
+		if cls == "mage" or cls == "cleric" then
+			local id, index = SpellWheel.cycle(wheelSlots(facts), spellPick)
+			if id then
+				spellPick = index
+				spellReady = id
+				spellHand = true
+				act:FireServer("spell", id, index)
+				Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.2)
+			end
 		end
 	elseif input.KeyCode == Enum.KeyCode.L then
 		SkillTree.toggle(
@@ -1217,6 +1274,10 @@ local function control(dt: number)
 	local feet = feetOf(me, root)
 	feetNow = feet
 	refreshNearZombies(feet.X / TILE, feet.Z / TILE)
+	if spellHand and held.attack and os.clock() - lastSpellAim > 0.1 then
+		lastSpellAim = os.clock()
+		castSpell(true)
+	end
 	local who = bodyFacts()
 	local up = standing(who)
 	local stunned = me:GetAttribute("Stunned") == true

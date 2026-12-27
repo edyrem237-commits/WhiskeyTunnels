@@ -154,6 +154,7 @@ local function fresh(m: Member)
 	m.sliding, m.slideT, m.slideSp, m.slideGrace = false, 0, 0, 0
 	m.anchorX, m.anchorY = nil, nil
 	m.healOn = nil
+	m.fatigueAt, m.prayerHold = nil, nil
 	m.rts, m.task, m.holdAt, m.way, m.orderTrail = nil, nil, nil, nil, nil
 	m.held = false
 	m.spellPick = 0
@@ -210,6 +211,8 @@ local function add(self: Game, id: number, class: string?): Member
 		healOn = nil,
 		slots = nil,
 		spell = nil,
+		fatigueAt = nil,
+		prayerHold = nil,
 		points = if kit then nil else 0,
 		ranks = if kit then nil else {},
 		rts = nil,
@@ -408,6 +411,8 @@ function Game.order(self: Game, userId: number, targetId: number, orderId: strin
 	return false
 end
 
+local applyHeal: (self: Game, by: Member, to: Member, amount: number) -> number
+
 local function ensureSlots(m: Member)
 	local book: { [string]: boolean }? = nil
 	if m.stats ~= nil then
@@ -447,12 +452,48 @@ function Game.pickSpell(self: Game, m: Member, spellId: string, index: number?)
 	ensureSlots(m)
 	if index and m.slots and m.slots[index] then
 		m.spell = m.slots[index]
+	elseif spellId ~= "" and Magic.knows(m, spellId) then
+		m.spell = spellId
 	elseif spellId ~= "" then
 		m.spell = spellId
 	end
 end
 
--- spell cast: zombie slot, ally id, or ground tile from the client aim.
+local function memberById(self: Game, id: number?): Member?
+	if not id then
+		return nil
+	end
+	for _, p in self.members do
+		if p.id == id then
+			return p
+		end
+	end
+	return nil
+end
+
+local function aimPoint(self: Game, m: Member, slot: number, tx: number?, ty: number?): (number, number, Common.Zombie?)
+	if slot > 0 then
+		for _, z in self.zombies do
+			if z.slot == slot then
+				return z.x, z.y, z
+			end
+		end
+	end
+	if tx and ty then
+		return tx, ty, nil
+	end
+	return m.x + math.cos(m.face) * 4, m.y + math.sin(m.face) * 4, nil
+end
+
+function Game.cancelSpell(self: Game, m: Member)
+	m.healOn, m.fatigueAt, m.prayerHold = nil, nil, nil
+	local mind = m.mind
+	if mind then
+		mind.stream, mind.prayer = nil, 0
+	end
+end
+
+-- Web: hold left click to aim (or channel), let go to cast instant bolts. No zombie under the cursor is required.
 function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId: number?, tx: number?, ty: number?, held: boolean?)
 	if not standing(m) or m.stun > 0 then
 		return
@@ -466,60 +507,115 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 	if not s then
 		return
 	end
-	if id == "simple_heal" or id == "fatigue_sapping" then
-		if not held then
+	local ax, ay, foe = aimPoint(self, m, slot, tx, ty)
+	m.face = math.atan2(ay - m.y, ax - m.x)
+	local down = held == true
+
+	if id == "simple_heal" then
+		if not down then
 			m.healOn = nil
 			return
 		end
-		local who: Member? = nil
-		if allyId then
-			for _, p in self.members do
-				if p.id == allyId then
-					who = p
-					break
-				end
-			end
-		end
-		if not who then
+		local who = memberById(self, allyId)
+		if not who or not standing(who) or apart(who, m) > (s.maxRange or 2) then
+			m.healOn = nil
 			return
 		end
 		if not Magic.ready(m, id, s.manaPerSecond or 3) then
 			return
 		end
 		m.healOn = who
-		m.face = math.atan2(who.y - m.y, who.x - m.x)
 		return
 	end
-	if id == "firebolt" and held then
-		local at: Common.Zombie? = nil
-		for _, z in self.zombies do
-			if z.slot == slot then
-				at = z
-				break
-			end
+	if id == "fatigue_sapping" then
+		if not down then
+			m.fatigueAt = nil
+			return
 		end
-		if at and Magic.ready(m, id, 0) and Magic.pay(m, 0) then
-			local mind = m.mind
+		if Common.apart(m, { x = ax, y = ay }) > (s.maxRange or 5) then
+			m.fatigueAt = nil
+			return
+		end
+		if not Magic.knows(m, id) then
+			return
+		end
+		m.fatigueAt = { x = ax, y = ay }
+		return
+	end
+	if id == "healing_prayer" then
+		if not down then
+			m.prayerHold = nil
+			if m.mind then
+				m.mind.prayer = 0
+			end
+			return
+		end
+		if Magic.ready(m, id, 0) then
+			m.prayerHold = true
+		end
+		return
+	end
+	if id == "firebolt" then
+		local mind = m.mind
+		if not down then
 			if mind then
+				mind.stream = nil
+			end
+			return
+		end
+		if mind and Magic.ready(m, id, 0) then
+			local at: { x: number, y: number, hp: number? } = if foe then foe else { x = ax, y = ay }
+			if mind.stream then
+				mind.stream.at = at
+				mind.stream.left = 1
+			else
 				mind.stream = { at = at, left = 1, tick = 0 }
 			end
 		end
 		return
 	end
-	local at: Common.Zombie? = nil
-	for _, z in self.zombies do
-		if z.slot == slot then
-			at = z
-			break
+	if id == "big_heal" then
+		if down then
+			return
 		end
+		local reach = s.range or 5
+		local rad = s.radius or 1.3
+		local who: Member? = nil
+		local worst = math.huge
+		for _, p in self.members do
+			if standing(p) and Common.apart(p, { x = ax, y = ay }) <= rad + p.size and Common.apart(p, m) <= reach then
+				local need = if p.hp < p.maxHp then p.hp / p.maxHp else 1 + Common.apart(p, { x = ax, y = ay })
+				if p.hp < p.maxHp and need < worst then
+					who, worst = p, need
+				end
+			end
+		end
+		if not who then
+			return
+		end
+		if not Magic.ready(m, id, 0) or not Magic.pay(m, s.mana) then
+			return
+		end
+		local mind = m.mind
+		if mind then
+			mind.cooldowns.big_heal = s.cooldown
+		end
+		applyHeal(self, m, who, (s.heal or 28) + (s.healPerLevel or 0) * (m.level - 1))
+		table.insert(self.news, { "bless", who.x, who.y, 0.8, m.id })
+		return
 	end
-	if at and Magic.ready(m, id, 0) and (id == "smite" or id == "fire_bolt" or id == "fireball") then
-		Magic.cast(self :: any, m, id, at)
+	if Magic.bolt(id) then
+		if down then
+			return
+		end
+		if Magic.ready(m, id, 0) then
+			Magic.cast(self :: any, m, id, if foe then foe else { x = ax, y = ay })
+		end
 	end
 end
 
-function Game.castSpell(self: Game, m: Member, spellId: string, slot: number)
-	self:cast(m, spellId, slot, nil, nil, nil, false)
+function Game.castSpell(self: Game, m: Member, spellId: string, slot: number, tx: number?, ty: number?)
+	self:cast(m, spellId, slot, nil, tx, ty, false)
 end
 
 function Game.build(self: Game, m: Member, kind: string, tx: number, ty: number, mat: string)
@@ -701,16 +797,6 @@ function Game.stepCrouch(self: Game, m: Member, dt: number)
 		local regen = (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt
 		m.stamina = math.min(m.maxStamina, m.stamina + regen * (crouch.regen - 1))
 	end
-	if m.healOn then
-		local sp = (Numbers.companions.spells :: any).simple_heal
-		if m.healOn.hp <= 0 or not Magic.pay(m, (sp.manaPerSecond or 3) * dt) then
-			m.healOn = nil
-		else
-			local heal = (sp.healPerSecond or 2) * dt
-			m.healOn.hp = math.min(m.healOn.maxHp, m.healOn.hp + heal)
-			table.insert(self.news, { "heal", m.id, m.healOn.id, heal })
-		end
-	end
 	if Fort.work(m, dt) then
 		self.flow = nil
 	end
@@ -791,6 +877,71 @@ local function heal(self: Game, by: Member, to: Member, amount: number): number
 		to.slow, to.burn = 0, 0
 	end
 	return given
+end
+applyHeal = heal
+
+-- Player-held clerical channels (web js/08-magic.js): Simple Heal, Fatigue Sapping, Healing Prayer.
+local function stepHeldMagic(self: Game, m: Member, dt: number)
+	if m.healOn then
+		local sp = (Numbers.companions.spells :: any).simple_heal
+		if not standing(m.healOn) or apart(m.healOn, m) > (sp.maxRange or 2) or not Magic.pay(m, (sp.manaPerSecond or 2.5) * dt) then
+			m.healOn = nil
+		else
+			applyHeal(self, m, m.healOn, (sp.healPerSecond or 2.5) * dt)
+		end
+	end
+	if m.fatigueAt then
+		local sp = (Numbers.companions.spells :: any).fatigue_sapping
+		local at = m.fatigueAt
+		if Common.apart(m, at) > (sp.maxRange or 5) then
+			m.fatigueAt = nil
+		else
+			local needy = false
+			for _, p in self.members do
+				if standing(p) and p.stamina < p.maxStamina and Common.apart(p, at) <= (sp.radius or 2.8) then
+					needy = true
+					break
+				end
+			end
+			if needy then
+				if not Magic.pay(m, (sp.manaPerSecond or 6.5) * dt) then
+					m.fatigueAt = nil
+				else
+					for _, p in self.members do
+						if standing(p) and Common.apart(p, at) <= (sp.radius or 2.8) then
+							p.stamina = math.min(p.maxStamina, p.stamina + (sp.staminaPerSecond or 6) * dt)
+						end
+					end
+					table.insert(self.news, { "refresh", at.x, at.y })
+				end
+			end
+		end
+	end
+	if m.prayerHold then
+		local mind = m.mind
+		local sp = (Numbers.companions.spells :: any).healing_prayer
+		if not mind or not Magic.ready(m, "healing_prayer", 0) then
+			m.prayerHold = nil
+			if mind then
+				mind.prayer = 0
+			end
+		else
+			mind.prayer += dt
+			if mind.prayer >= (sp.holdTime or 3.2) then
+				mind.prayer = 0
+				m.prayerHold = nil
+				if Magic.pay(m, sp.mana) then
+					mind.cooldowns.healing_prayer = sp.cooldown
+					for _, p in self.members do
+						if standing(p) and apart(p, m) <= (sp.radius or 2.5) then
+							applyHeal(self, m, p, sp.heal)
+						end
+					end
+					table.insert(self.news, { "bless", m.x, m.y, sp.radius, m.id })
+				end
+			end
+		end
+	end
 end
 
 ---------- blows on zombies ----------
@@ -1197,6 +1348,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 		return
 	end
 	self:stepCrouch(m, dt)
+	stepHeldMagic(self, m, dt)
 	if m.mind then
 		Companion.tick(self :: any, RULES, m, dt, self:piloted(m))
 	elseif m.auto then

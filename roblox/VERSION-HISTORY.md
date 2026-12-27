@@ -2,6 +2,27 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (f) — Mage and Cleric spells from the E wheel
+
+- **Casting:** Picking a spell from the E wheel readies it and keeps it ready. Hold left click to aim, let go to cast (the four held spells still work while the button is down). A later click casts again; right click cancels the aim without swinging a sword.
+- **Aim:** Bolts fly toward the cursor. They no longer need a zombie under the mouse, so a shot still leaves the hand in an empty field.
+- **Mage:** Fire bolt on release, 8 mana, 1.5 s cooldown, 32 damage and a short burn. Flamethrower while held. Fireball and Smite on release when known.
+- **Cleric:** Simple Heal while held (2.5 HP/s, 2 tiles). Fatigue Sapping, Big Heal and Healing Prayer match the web costs and times when known.
+- **Q** cycles the filled wheel slots and keeps the spell ready. Sword still cannot attack while blocking. No screen shake on combo hits.
+- **Tests:** Radial pick, hold, release, a second cast, and Q for both Mage and Cleric.
+
+**Home vs public:** this Roblox change is on the personal/home list only. Do not edit `release.json`.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Mage and Cleric spells',
+  'In Zombie Waves on Roblox, picking a spell from the E wheel now readies it: hold left click to aim, let go to cast, and you can cast again. Mage fire bolts fly toward where you point, Cleric simple heal works while held, and Q cycles the wheel.',
+  ['Zombie Waves', 'Mage and Cleric spells on the E wheel now cast.'],
+]
+```
+
 ## 2026-12-27 (e) — Wave skip carry
 
 - **Skip into the next wave:** Pressing **N** or **Start now** during an active wave immediately starts the next wave. Every zombie still unspawned or alive from that wave is carried forward, in addition to the new wave’s normal count.

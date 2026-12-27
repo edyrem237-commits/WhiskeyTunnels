@@ -258,6 +258,16 @@ function SpellRadial.close(pick: boolean?)
 	onPick = nil
 end
 
+-- Web: a tap of E leaves the wheel open for a click; only a pointed release picks.
+function SpellRadial.release()
+	if not open then
+		return
+	end
+	if moved and hover >= 0 then
+		SpellRadial.close(true)
+	end
+end
+
 function SpellRadial.click(button: number)
 	if not open then
 		return
@@ -267,6 +277,7 @@ function SpellRadial.click(button: number)
 		if hover < 0 then
 			SpellRadial.close(false)
 		else
+			moved = true
 			SpellRadial.close(true)
 		end
 	end

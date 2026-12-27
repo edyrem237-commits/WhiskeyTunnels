@@ -55,6 +55,20 @@ function SpellWheel.hover(mx: number, my: number, cx: number, cy: number, count:
 	return ((math.round(t) % count) + count) % count
 end
 
+-- Next filled place after `from` (1-based). Same spell comes back if it is the only one.
+function SpellWheel.cycle(slots: { string? }, from: number): (string?, number)
+	local n = SpellWheel.slotCount()
+	local start = if from >= 1 then from else 0
+	for i = 1, n do
+		local idx = (start + i - 1) % n + 1
+		local id = slots[idx]
+		if id and id ~= "" then
+			return id, idx
+		end
+	end
+	return nil, start
+end
+
 function SpellWheel.layout(cx: number, cy: number, count: number): { { x: number, y: number } }
 	local out = table.create(count)
 	for i = 1, count do

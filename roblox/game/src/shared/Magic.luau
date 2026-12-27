@@ -24,11 +24,21 @@ local Magic = {}
 function Magic.knows(m: Member, id: string): boolean
 	return m.stats.spells[id] == true
 end
+-- Held while the button is down (web js/58-held.js and clerical channels). Instant bolts fire on release.
+function Magic.channeled(id: string): boolean
+	return id == "firebolt" or id == "simple_heal" or id == "fatigue_sapping" or id == "healing_prayer"
+end
+function Magic.bolt(id: string): boolean
+	return id == "fire_bolt" or id == "fireball" or id == "smite"
+end
 -- Whether m knows a spell, has it ready, and can pay for it with this much left over.
 function Magic.ready(m: Member, id: string, reserve: number): boolean
 	local mind = m.mind
 	local s = (Spells :: any)[id]
-	local mana = if s.mana > 0 then s.mana else s.manaPerSecond
+	if not s then
+		return false
+	end
+	local mana = if (s.mana or 0) > 0 then s.mana else (s.manaPerSecond or 0)
 	return Magic.knows(m, id) and mind ~= nil and (mind.cooldowns[id] or 0) <= 0 and m.mana >= mana * m.stats.manaCost + reserve
 end
 function Magic.pay(m: Member, mana: number): boolean
@@ -40,9 +50,10 @@ function Magic.pay(m: Member, mana: number): boolean
 	return true
 end
 
-function Magic.cast(run: Run, m: Member, id: string, at: Zombie)
+-- `at` is a point (a zombie is fine: it has x, y). Bolts fly that way even with nobody there.
+function Magic.cast(run: Run, m: Member, id: string, at: { x: number, y: number, hp: number? })
 	local s = (Spells :: any)[id]
-	if not Magic.pay(m, s.mana) then
+	if not s or not Magic.pay(m, s.mana or 0) then
 		return
 	end
 	local mind = m.mind
@@ -57,6 +68,9 @@ function Magic.cast(run: Run, m: Member, id: string, at: Zombie)
 		return
 	end
 	local shot = SHOTS[id]
+	if not shot then
+		return
+	end
 	local c, sn = math.cos(m.face), math.sin(m.face)
 	run.shotId += 1
 	local new: Common.Shot = {
@@ -173,7 +187,8 @@ function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 	end
 	local s = Spells.firebolt
 	stream.left -= dt
-	if stream.left <= 0 or stream.at.hp <= 0 or m.stun > 0 or not Magic.pay(m, s.manaPerSecond * dt) then
+	local hp = stream.at.hp
+	if stream.left <= 0 or (type(hp) == "number" and hp <= 0) or m.stun > 0 or not Magic.pay(m, s.manaPerSecond * dt) then
 		mind.stream = nil
 		return
 	end

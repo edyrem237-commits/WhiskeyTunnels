@@ -74,7 +74,7 @@ local function bodyOf(player: Player): Game.Member?
 	return run:pilotOf(player.UserId) or m
 end
 
-act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown, c: unknown, d: unknown)
+act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown, c: unknown, d: unknown, e: unknown, f: unknown)
 	local m = bodyOf(player)
 	local knight = members[player]
 	if not m or not knight then
@@ -133,8 +133,12 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		if type(a) == "string" then
 			local slot = if type(c) == "number" then c // 1 else 0
 			local ally = if type(d) == "number" then d // 1 else nil
-			run:cast(m, a, slot, ally, nil, nil, b == true)
+			local tx = if type(e) == "number" then e else nil
+			local ty = if type(f) == "number" then f else nil
+			run:cast(m, a, slot, ally, tx, ty, b == true)
 		end
+	elseif what == "cancelSpell" then
+		run:cancelSpell(m)
 	elseif what == "spell" then
 		if type(a) == "string" then
 			run:pickSpell(m, a, if type(b) == "number" then b // 1 else nil)
