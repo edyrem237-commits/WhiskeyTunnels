@@ -1213,6 +1213,11 @@ const versionNotes = [
     'Enemies now die by what killed them: five animations for each of ten kinds of magic (fire, explosions, water, ice, wind, lightning, earth, holy, dark and arcane) and each of thirteen kinds of weapon, from swords and axes to muskets, torches and spikes. The same one never plays twice in a row, and anyone frozen solid shatters whatever hits them.',
     ['Combat', 'Enemies fall in many new ways, depending on what hit them.'],
   ],
+  [
+    'Zombies jump from the airships',
+    'On The Islands the airships now hang over the beaches where their zombies land. The dead climb over the rail at six places on each ship, walk out along a plank, drop with their arms flailing and land in a crouch. A shadow shows where each one comes down. A second small airship now brings those that attack the palisade island.',
+    ['Zombie Waves', 'You can see zombies leave the airships and drop.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

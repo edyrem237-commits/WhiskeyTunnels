@@ -10,7 +10,7 @@ let shoreDist = null;
 function buildDeepWater(m) {
   shoreDist = null;
   findRopeSpans();
-  for (const a of m.ships || []) addAirship(a.kind, a.x, a.y, { face: a.face || 0, z: a.z });
+  for (const a of m.ships || []) addAirship(a.kind, a.x, a.y, { face: a.face || 0, z: a.z, drop: !!a.drop });
   if (!m.deepFrom) return;
   shoreDist = new Uint8Array(MW * MH).fill(255);
   const todo = [];
@@ -92,19 +92,6 @@ function driftDowned(m, dt) {
   m.x += (dx / d) * step;
   m.y += (dy / d) * step;
   m.z = 0;
-}
-
-/** Let go from an airship: a zombie falls to the ground before it starts walking. True while it falls. */
-function fallFromShip(e, dt) {
-  if (!e.dropV) return false;
-  const floor = elevAt(Math.floor(e.x), Math.floor(e.y));
-  e.dropV += MOVE.gravity * dt;
-  e.z -= e.dropV * dt;
-  if (e.z > floor) return true;
-  e.z = floor;
-  e.dropV = 0;
-  if (burstRoom('puff')) fx.push({ kind: 'puff', x: e.x, y: e.y, t: 0.35, c: '#d9c79a' });
-  return false;
 }
 
 // ---------- looks ----------
