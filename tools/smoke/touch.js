@@ -138,16 +138,22 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await load('arena', { cls: 'mage' });
   await is(() => window.WT_DEV.allSpells());
   await tap('ability');
-  check(await until(() => !!radial && VW / 2 === radial.cx), 'Spells opens the spell radial in the middle');
-  const pick = () => is(() => { const o = radialLayout().find(o => o.unlocked); return o && [o.x, o.y]; }); // prettier-ignore
-  await tapAt(...(await pick()));
-  check(await until(() => radial && radial.stage === 'spell'), 'a tap picks a kind of magic');
+  check(await until(() => !!radial && VW / 2 === radial.cx), 'Spells opens the spell wheel in the middle');
   await shot('spells');
   const fits = await is(() => radialLayout().every(o => o.x > 50 && o.x < VW - 50 && o.y > 20 && o.y < VH - 20));
   const apart = await is(() => radialLayout().every((a, i, all) => all.every((b, k) => k <= i || Math.abs(a.x - b.x) > 96 || Math.abs(a.y - b.y) > 38))); // prettier-ignore
   check(apart, 'and none lies over another');
-  check(fits, 'every spell of the largest radial is on the screen');
-  await is(() => closeRadial(false));
+  check(fits, 'every spell of the wheel is on the screen');
+  await tapAt(...(await is(() => [radial.cx, radial.cy])));
+  check(await until(() => memOpen && !radial), 'a tap on its middle opens the spell list');
+  await shot('spell-list');
+  const spellCell = (slot, id) => is(([slot, id]) => { const c = spellListLayout().cells.find(c => c.slot === slot && (slot >= 0 || c.id === id)); return [c.x + c.w / 2, c.y + c.h / 2]; }, [slot, id]); // prettier-ignore
+  check(await is(() => { const L = spellListLayout(); return L.x >= 0 && L.y >= 0 && L.x + L.w <= VW && L.y + L.h <= VH; }), 'the list fits on the phone'); // prettier-ignore
+  const spare = await is(() => ctrl.mem[0]);
+  await tapAt(...(await spellCell(-1, spare)));
+  await tapAt(...(await spellCell(2)));
+  check(await is(id => ctrl.slots[2] === id, spare), 'two taps put a spell on the wheel');
+  await is(() => closeSpellList());
   await is(() => {
     ctrl.spell = 'fireball';
     ctrl.hand = 'spell';

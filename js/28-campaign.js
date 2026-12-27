@@ -1046,6 +1046,7 @@ function restoreMember(d) {
   m.inv = (Array.isArray(m.inv) ? m.inv : []).filter(e => e && IT[e.id]).slice(0, 200);
   for (const k of Object.keys(m.eq)) if (!IT[m.eq[k]]) m.eq[k] = null;
   m.slots = (Array.isArray(m.slots) ? m.slots : []).map(id => (SP[id] ? id : null));
+  while (m.slots.length < (SP.slots || 8)) m.slots.push(null);
   m.mem = (Array.isArray(m.mem) ? m.mem : []).filter(id => SP[id]);
   if (!SP[m.spell]) m.spell = null;
   if (m.known && typeof m.known === 'object') for (const id of Object.keys(m.known)) if (!SP[id]) delete m.known[id];

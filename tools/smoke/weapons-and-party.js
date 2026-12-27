@@ -77,24 +77,24 @@ module.exports = async ({ browser, base, check }) => {
       JSON.stringify(wData.byClass)
   );
 
-  // 3. 2-tier Q magic radial + Clerical Simple Heal & Healing Prayer
+  // 3. Spell wheel, spell list + Clerical Simple Heal & Healing Prayer
   const magRes = await rwPage.evaluate(() => {
     const g = window.__game;
     g.startRun();
-    // Switch to Mage (index 1): Fire unlocked, Clerical/Water/Air/Earth locked & visible
+    // Mage (index 1): the elements are open in the spell list, Clerical is there but locked
     g.setCtrl(1);
-    g.openRadial();
-    const mageCats = g.radialItems().map(c => ({ id: c.id, unlocked: c.unlocked }));
-    g.closeRadial(false);
+    const cats = () => g.spellListRows().map(r => ({ id: r.cat.id, unlocked: r.open }));
+    const mageCats = cats();
 
-    // Switch to Cleric (index 2): Clerical unlocked, Fire/Water/Air/Earth locked & visible
+    // Cleric (index 2): Clerical open, the elements there but locked
     g.setCtrl(2);
+    const clericCats = cats();
+    const clericSpells = g
+      .spellListRows()
+      .find(r => r.cat.id === 'clerical')
+      .items.map(s => ({ id: s.id, unlocked: s.unlocked }));
     g.openRadial();
-    const clericCats = g.radialItems().map(c => ({ id: c.id, unlocked: c.unlocked }));
-    const clrCat = g.radialItems().find(c => c.id === 'clerical');
-    g.radial.stage = 'spell';
-    g.radial.cat = clrCat.cat;
-    const clericSpells = g.radialItems().map(s => ({ id: s.id, unlocked: s.unlocked }));
+    const wheel = g.radialItems().length;
     g.closeRadial(false);
 
     // Test Simple Heal: max 2 tiles, 2.5 HP/s, 2.5 mana/s
@@ -156,6 +156,7 @@ module.exports = async ({ browser, base, check }) => {
     }
     g.setMouse(400, 300, false);
     return {
+      wheel,
       mageCats,
       clericCats,
       clericSpells,
@@ -172,7 +173,8 @@ module.exports = async ({ browser, base, check }) => {
     };
   });
   check(
-    magRes.mageCats.length === 5 &&
+    magRes.wheel === 8 &&
+      magRes.mageCats.length === 5 &&
       magRes.mageCats.find(c => c.id === 'fire').unlocked === true &&
       magRes.mageCats.find(c => c.id === 'clerical').unlocked === false &&
       magRes.mageCats.find(c => c.id === 'water').unlocked === true &&
@@ -183,7 +185,7 @@ module.exports = async ({ browser, base, check }) => {
         .slice(0, 3)
         .map(s => s.id)
         .join() === 'simple_heal,fatigue_sapping,healing_prayer',
-    '2-tier modular Q radial separates categories -> spells and keeps locked types visible & greyed out'
+    'the spell wheel has eight places, and the spell list keeps locked types visible & greyed out'
   );
   check(
     magRes.hpOutOfRange === 50 && magRes.hovered && Math.abs(magRes.healGain - 2.5) < 0.25,

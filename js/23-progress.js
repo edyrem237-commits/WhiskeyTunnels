@@ -150,7 +150,7 @@ function learnBonusSpells(m) {
 const spellKnown = (m, id) => !m || !m.known || !!m.known[id];
 // ---------- spell knowledge (campaign) ----------
 // m.discovered: spells the character has found out about in the story. Known is not castable: a discovered spell
-// shows greyed out in the radial until it is learned. A member without m.discovered (Dungeons, waves, dev test)
+// shows greyed out in the spell list until it is learned. A member without m.discovered (Dungeons, waves, dev test)
 // knows every spell. Learned spells always count as discovered.
 const spellDiscovered = (m, id) => !m || !m.discovered || !!m.discovered[id] || !!(m.known && m.known[id]);
 const catDiscovered = (m, cat) => !!cat && catSpells(m, cat).some(id => SP[id] && spellDiscovered(m, id));
@@ -174,13 +174,38 @@ function discoverCategory(m, catId, maxTier = Infinity) {
 function startingSpells(c) {
   return ownSpells(c).filter(id => SP[id].starter && spellTier(id) <= 1);
 }
-/** Put a known spell into the first free radial slot, else into spell memory. */
+// ---------- the eight on the wheel ----------
+// m.slots: the spells on the wheel, in order from the top (null: a free place). m.mem: known spells left off it.
+/** Put a newly learned spell on the first free place of the wheel, else leave it in the spell list. */
 function slotSpell(m, id) {
   if (m.slots.includes(id) || m.mem.includes(id)) return;
   const free = m.slots.indexOf(null);
   if (free >= 0) m.slots[free] = id;
   else m.mem.push(id);
   if (!m.spell) m.spell = id;
+}
+/** After the wheel changed: `off` is the spell that left it, and the spell in hand has to be on it. */
+function wheelChanged(m, off) {
+  m.mem = [...new Set(m.mem.concat(off || []))].filter(id => !m.slots.includes(id));
+  if (!m.slots.includes(m.spell)) m.spell = m.slots.find(Boolean) || null;
+}
+/** Put a known spell on place i of the wheel. One already on the wheel trades places with what was there. */
+function placeSpell(m, id, i) {
+  if (!magicSpellUnlocked(m, id) || !(i in m.slots)) return false;
+  const from = m.slots.indexOf(id),
+    old = m.slots[i];
+  if (from >= 0) m.slots[from] = old;
+  m.slots[i] = id;
+  wheelChanged(m, old);
+  return true;
+}
+/** Take a spell off the wheel. The last one stays, so there is always something to cast. */
+function takeOffSpell(m, i) {
+  const old = m.slots[i];
+  if (!old || m.slots.filter(Boolean).length < 2) return false;
+  m.slots[i] = null;
+  wheelChanged(m, old);
+  return true;
 }
 // ---------- mana skills ----------
 /** Spell cost after the member's cost reduction (manaCost skill, capped at 60% off). */
