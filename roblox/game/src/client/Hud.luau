@@ -384,10 +384,17 @@ type Card = {
 }
 local cards: { Card } = {}
 type Friend = {
+	id: number?,
 	name: string, class: string, level: number, health: number, stamina: number, mana: number?, xp: number, infection: number,
 	down: number?, dead: boolean,
 }
 local CARD = if TOUCH then 160 else 196
+local orderPick: ((id: number) -> ())? = nil
+
+function Hud.partyOrder(onPick: ((id: number) -> ())?)
+	orderPick = onPick
+end
+
 -- The first is you, whose bars are in the belt.
 function Hud.party(friends: { Friend })
 	local y = if TOUCH then 76 else 6
@@ -420,8 +427,17 @@ function Hud.party(friends: { Friend })
 				xp = plate(back, UDim2.new(0, 1, 1, -3), UDim2.fromOffset(0, 2), IVORY), sick = sick, sickFill = sickFill, sickText = sickText,
 			}
 			cards[i] = card
+			back.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton2 and orderPick then
+					local memberId = back:GetAttribute("MemberId")
+					if type(memberId) == "number" and memberId < 0 then
+						orderPick(memberId)
+					end
+				end
+			end)
 		end
 		card.box.Visible = true
+		card.box:SetAttribute("MemberId", friend.id or 0)
 		card.box.Position = UDim2.fromOffset(12, y)
 		local stroke = card.box:FindFirstChildOfClass("UIStroke")
 		if stroke then

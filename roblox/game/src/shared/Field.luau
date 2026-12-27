@@ -40,7 +40,17 @@ end
 function Field.height(x: number, y: number): number
 	return height[index(x, y)]
 end
+local fortBlock: ((number, number) -> boolean)? = nil
+
+function Field.setFortBlock(fn: ((number, number) -> boolean)?)
+	fortBlock = fn
+end
+
 function Field.solid(x: number, y: number): boolean
+	local tx, ty = math.floor(x), math.floor(y)
+	if fortBlock and fortBlock(tx, ty) then
+		return true
+	end
 	return solid[index(x, y)]
 end
 function Field.water(x: number, y: number): boolean

@@ -19,6 +19,9 @@ local Props = require(script.Props)
 local Hud = require(script.Hud)
 local Panels = require(script.Panels)
 local Trees = require(script.Trees)
+local SkillTree = require(script.SkillTree)
+local Orders = require(Shared.Orders)
+local Skills = require(Shared.Skills)
 local Sounds = require(script.Sounds)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
@@ -167,14 +170,25 @@ end
 local swing = Swing.new()
 local face = math.pi / 4
 local held = { attack = false, block = false, sprint = false, help = false, crouch = false }
-local spellList = { "fire_bolt", "fireball", "firebolt" }
 local spellPick = 1
-local orderTarget: number? = nil
-local lastPilot = me.UserId
+local spellReady: string? = nil
+local sliding = false
+local slideT = 0
+local slideSp = 0
+local buildOn = false
+local pendingOrder: { target: number, kind: string }? = nil
 
 local function pilotId(): number
 	local p = me:GetAttribute("Pilot")
 	return if type(p) == "number" then p // 1 else me.UserId
+end
+
+local function spellIds(facts: Instance): { string }
+	local csv = facts:GetAttribute("Spells")
+	if type(csv) == "string" and csv ~= "" then
+		return string.split(csv, ",")
+	end
+	return {}
 end
 
 local function bodyFacts(): Instance
@@ -279,6 +293,26 @@ local function canSwing(): boolean
 end
 local function pressAttack()
 	held.attack = true
+	if buildOn then
+		local t = tileHere()
+		if t then
+			act:FireServer("build", "wall", t.x, t.y, "wood")
+		end
+		return
+	end
+	if pendingOrder then
+		local toward, slot = aim(feetNow)
+		if pendingOrder.kind == "attack" then
+			act:FireServer("order", pendingOrder.target, "attack", slot)
+		elseif pendingOrder.kind == "go" then
+			local t = tileHere()
+			if t then
+				act:FireServer("order", pendingOrder.target, "go", t.x, t.y)
+			end
+		end
+		pendingOrder = nil
+		return
+	end
 	if not canSwing() then
 		return
 	end
@@ -375,8 +409,21 @@ local function hold(what: string, on: boolean)
 		local class = facts:GetAttribute("Class")
 		if class == "mage" or class == "cleric" then
 			local toward, slot = aim(feetNow)
-			local spell = if class == "cleric" then "smite" else spellList[spellPick]
-			act:FireServer("cast", spell, toward, slot)
+			local spells = spellIds(facts)
+			local spell = spellReady or facts:GetAttribute("Spell") or spells[spellPick] or spells[1] or "smite"
+			local ally: number? = nil
+			if spell == "simple_heal" or spell == "fatigue_sapping" then
+				for _, one in everyone() do
+					if one.id > 0 and fact(one.facts, "Hp", 0) > 0 then
+						local f = one.figure.feet
+						if f and (f - feetNow).Magnitude < 8 then
+							ally = one.id
+							break
+						end
+					end
+				end
+			end
+			act:FireServer("cast", spell, on, slot, ally)
 			return
 		end
 	end
@@ -419,26 +466,30 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	elseif input.KeyCode == Enum.KeyCode.N then
 		act:FireServer("skip")
 	elseif input.KeyCode == Enum.KeyCode.Q then
-		spellPick = spellPick % #spellList + 1
-		Hud.say(spellList[spellPick], "Spell ready — E to cast at target", 1.2)
+		local facts = bodyFacts()
+		local spells = spellIds(facts)
+		if #spells > 0 then
+			spellPick = spellPick % #spells + 1
+			spellReady = spells[spellPick]
+			act:FireServer("spell", spellReady, spellPick)
+			Hud.say(spellReady, "Hold left click / E to cast", 1.2)
+		end
+	elseif input.KeyCode == Enum.KeyCode.L then
+		SkillTree.toggle(
+			me:GetAttribute("PilotClass") :: string or "knight",
+			fact(me, "Level", 1),
+			fact(me, "SkillPoints", 0),
+			function(nodeId)
+				act:FireServer("skill", nodeId)
+			end
+		)
+	elseif input.KeyCode == Enum.KeyCode.B then
+		buildOn = not buildOn
+		Hud.say(if buildOn then "Build" else "Fight", if buildOn then "Click a tile for a wood wall" else nil, 1.5)
 	elseif input.KeyCode == Enum.KeyCode.O then
 		for _, one in everyone() do
 			if one.id < 0 and fact(one.facts, "Hp", 1) > 0 then
-				Hud.ordersOpen(
-					one.figure.name,
-					{
-						{ id = "follow", label = "Follow me" },
-						{ id = "point", label = "Take point" },
-						{ id = "guard", label = "Stay at my side" },
-						{ id = "hold", label = "Hold here" },
-						{ id = "healMe", label = "Heal me" },
-						{ id = "stop", label = "Stop order" },
-						{ id = "control", label = "Let me take over" },
-					},
-					function(id)
-						act:FireServer("order", one.id, id)
-					end
-				)
+				openCompanionOrders(one.id)
 				break
 			end
 		end
@@ -604,6 +655,69 @@ local function nameOf(id: number): string
 	local f = figures[id]
 	return if f then f.name else "A friend"
 end
+
+local function fakeMember(id: number, facts: Instance): any
+	local spells: { [string]: boolean } = {}
+	for _, sid in spellIds(facts) do
+		spells[sid] = true
+	end
+	local class = facts:GetAttribute("Class")
+	return {
+		id = id,
+		mind = if type(class) == "string" then { class = class } else nil,
+		task = nil,
+		stats = { spells = spells },
+		rts = nil,
+	}
+end
+
+local function pilotMember(): Someone?
+	for _, one in everyone() do
+		if one.id == pilotId() then
+			return one
+		end
+	end
+	return nil
+end
+
+local function openCompanionOrders(targetId: number)
+	local ctrl = pilotMember() or everyone()[1]
+	if not ctrl then
+		return
+	end
+	local target: Someone? = nil
+	for _, one in everyone() do
+		if one.id == targetId then
+			target = one
+			break
+		end
+	end
+	if not target or target.id >= 0 then
+		return
+	end
+	local rows = Orders.rows(fakeMember(target.id, target.facts), fakeMember(ctrl.id, ctrl.facts))
+	local ui: { { id: string, label: string } } = {}
+	for _, row in rows do
+		table.insert(ui, { id = row.id, label = row.label })
+	end
+	Hud.ordersOpen(target.figure.name, ui, function(id)
+		if id == "attack" then
+			pendingOrder = { target = targetId, kind = "attack" }
+			Hud.say("", "Click a zombie to attack", 1.2)
+			return
+		end
+		if id == "hold" then
+			pendingOrder = { target = targetId, kind = "go" }
+			Hud.say("", "Click where they should stand", 1.2)
+			return
+		end
+		act:FireServer("order", targetId, id)
+	end)
+end
+
+Hud.partyOrder(function(memberId)
+	openCompanionOrders(memberId)
+end)
 
 ---------- what happened ----------
 local function chest(id: number): Vector3?
@@ -828,6 +942,14 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			play("ui_click")
 		end
 	end,
+	snap = function(userId, x, y)
+		if userId == me.UserId then
+			local root = rootOf(me)
+			if root then
+				root.CFrame = CFrame.new(x * TILE, root.Position.Y, y * TILE)
+			end
+		end
+	end,
 	pilot = function(userId, id)
 		if userId == me.UserId then
 			local name = nameOf(id)
@@ -976,8 +1098,31 @@ local function control(dt: number)
 		pace *= Numbers.knight.sprint
 	end
 	local crouch = (Numbers :: any).crouch
-	if held.crouch and crouch then
+	local slideN = (Numbers :: any).slide
+	local sprintingNow = sprinting and not held.crouch
+	if sprintingNow and held.crouch and slideN and not sliding and human.MoveDirection.Magnitude > 0.1 then
+		if pace >= Numbers.knight.speed * TILE * Numbers.knight.sprint * slideN.startMult then
+			sliding = true
+			slideT = 0
+			slideSp = pace
+		end
+	end
+	if sliding and slideN then
+		slideT += dt
+		local target = math.min(slideSp * slideN.maxMultSpeed, slideSp + slideN.accel * dt)
+		if slideT <= slideN.peakWindow then
+			pace = target
+		else
+			pace = math.max(Numbers.knight.speed * TILE * (crouch and crouch.speed or 0.5), pace * math.exp(-slideN.decayFriction * dt))
+			if pace < Numbers.knight.speed * TILE * (crouch and crouch.speed or 0.5) * 1.25 then
+				sliding = false
+			end
+		end
+	elseif held.crouch and crouch then
 		pace *= crouch.speed
+	end
+	if not held.crouch then
+		sliding = false
 	end
 	if who:GetAttribute("Slow") then
 		pace *= 0.5
@@ -1093,8 +1238,14 @@ local function drawParty(dt: number, people: { Vector3 })
 		if player and root and not (player == me and pilotId() ~= me.UserId) then
 			feet = feetOf(player, root)
 		elseif player == me and pilotId() ~= me.UserId then
-			f.feet = nil
-			continue
+			local ax = me:GetAttribute("AnchorX")
+			local ay = me:GetAttribute("AnchorY")
+			if type(ax) == "number" and type(ay) == "number" then
+				feet = Vector3.new(ax * TILE, groundAt(ax, ay), ay * TILE)
+			else
+				f.feet = nil
+				continue
+			end
 		else
 			local x, y = fact(facts, "X", 0), fact(facts, "Y", 0)
 			if math.abs(x - f.x) + math.abs(y - f.y) > 5 then
@@ -1284,6 +1435,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			local class = facts:GetAttribute("Class")
 			local down = fact(facts, "Hp", 1) <= 0
 			table.insert(friends, if one.player == me then 1 else #friends + 1, {
+				id = one.id,
 				name = one.figure.name, class = if type(class) == "string" then class else "knight", level = fact(facts, "Level", 1),
 				health = fact(facts, "Hp", 0) / fact(facts, "MaxHp", 1),
 				stamina = fact(facts, "Stamina", 0) / math.max(1, fact(facts, "MaxStamina", 0)),

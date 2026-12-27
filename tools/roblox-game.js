@@ -165,12 +165,35 @@ function readGame({ WAVES, PARTY }) {
     water: D.water.speedMultiplier,
     jump: { cost: JUMP_STAM_COST, delay: MOVE_STAM_DELAY, up: MOVE.jumpV ** 2 / 2 / MOVE.gravity, gravity: MOVE.gravity },
     crouch: { speed: D.crouch.speedMultiplier, regen: D.crouch.staminaRegen, slideCooldown: D.crouch.slideCooldown },
+    slide: {
+      maxMult: MOVE.maxMult, accel: MOVE.slideAccel, startMult: MOVE.slideStartMult, minMult: MOVE.slideMinMult,
+      maxMultSpeed: MOVE.slideMaxMult, peakWindow: MOVE.slidePeakWindow, friction: MOVE.slideFriction,
+      decayFriction: MOVE.slideDecayFriction, jumpGrace: MOVE.slideJumpGrace, jumpKeep: MOVE.slideJumpKeep,
+      jumpBleed: MOVE.slideJumpBleed, downhillAccel: MOVE.downhillSlideAccel,
+    },
+    spellSlots: SP.slots || 8,
+    build: (() => {
+      const kinds = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier', 'piano'];
+      const out = { effortSeconds: BU.effortSeconds, repairPer100Hp: D.build.repairPer100Hp };
+      for (const k of kinds) {
+        const d = BU[k];
+        if (!d) continue;
+        out[k] = {
+          wood: d.wood || 0, iron: d.iron || 0, woodHp: d.woodHp, ironHp: d.ironHp, hp: d.hp,
+          buildSeconds: d.buildSeconds, floor: !!d.floor, rise: d.rise || 0, stands: !d.floor,
+        };
+      }
+      return out;
+    })(),
     bandage: { heal: IT.bandage.heal, count: 3 },
     down: { time: DOWN.time, hold: DOWN.hold, reach: DOWN.reach, hp: DOWN.hp },
     scaling: { base: SC.base, weakest: SC.weakHitFloor, lag: SC.companionLag, reference: SC.staminaReference, refund: SC.killRefund, lootPerLevel: PT.lootPerLevel },
     tiers: { from: PT.from, curve: PT.curve, knockback: PT.knockback },
     resources: { wood: D.resources.startWood, iron: D.resources.startIron },
-    levels: { max: LV.maxLevel, first: LV.xpFirst, growth: LV.xpGrowth, share: LV.teamXpShare, spike: LV.spikeLevel, followWindow: SPK().followWindow, followWindup: SPK().followWindup },
+    levels: {
+      max: LV.maxLevel, first: LV.xpFirst, growth: LV.xpGrowth, share: LV.teamXpShare, spike: LV.spikeLevel,
+      followWindow: SPK().followWindow, followWindup: SPK().followWindup, pointsPerLevel: LV.pointsPerLevel,
+    },
   }; // prettier-ignore
 
   const cells = f => {
@@ -758,6 +781,8 @@ function pack(pics) {
   for (const p of pics) p.px = Buffer.from(p.px, 'base64');
   const grounds = await lab.page.evaluate(readGround);
   save('Numbers', 'return ' + luau(game.numbers));
+  const skills = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/skills.json'), 'utf8'));
+  save('Skills', 'return ' + luau(skills.classes));
   fs.writeFileSync(path.join(OUT, '../../../check.luau'), NOTE + 'return ' + luau(game.check) + '\n');
   // the web game makes another field every time, so the one the Roblox version is played on is kept
   if (process.argv.includes('field')) save('Field', 'return ' + luau(game.field));

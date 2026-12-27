@@ -4,6 +4,9 @@ local Config = require("./src/shared/Config")
 local Field = require("./src/shared/Field")
 local Check = require("./check")
 local Game = require("./src/shared/Game")
+local Fort = require("./src/shared/Fort")
+local Orders = require("./src/shared/Orders")
+local Skills = require("./src/shared/Skills")
 local Numbers = require("./src/shared/data/Numbers")
 local Packet = require("./src/shared/Packet")
 local Swing = require("./src/shared/Swing")
@@ -29,6 +32,64 @@ do
 		near(Waves.xpNeed(wave), web.xpNeed, "xp for level " .. wave)
 		assert(Waves.tougher(wave) == web.tougher)
 	end
+end
+
+do
+	local crouch = (Numbers :: any).crouch
+	local slide = (Numbers :: any).slide
+	assert(crouch and crouch.speed and crouch.slideCooldown, "crouch numbers missing from export")
+	assert(slide and slide.accel and slide.peakWindow, "slide numbers missing from export")
+	assert((Numbers :: any).build and (Numbers :: any).build.wall, "build numbers missing")
+end
+
+do
+	local g = Game.new(true)
+	local a = g:join(1)
+	local b = g:join(2)
+	local ally: Game.Member? = nil
+	for _, m in g.members do
+		if m.mind then
+			ally = m
+			m.hp, m.down = m.maxHp, 0
+		end
+	end
+	assert(ally, "companion present")
+	a.x, a.y = 5, 5
+	b.x, b.y = 7, 7
+	ally.x, ally.y = 6, 6
+	g.pilots[2] = b.id
+	assert(g:pilotId(2) == b.id, "player two stays on own knight")
+	g:switch(1)
+	assert(g:pilotId(1) < 0, "switch reaches a companion")
+	ally = nil
+	for _, m in g.members do
+		if m.id == g:pilotId(1) then
+			ally = m
+		end
+	end
+	Orders.apply(g, ally :: Game.Member, a, "follow")
+	assert(ally.rts and ally.rts.post == "follow", "companion follows")
+end
+
+do
+	Field.setFortBlock(Fort.blocks)
+	local g = Game.new(true)
+	local m = g:join(1)
+	g.kit.wood = 50
+	local tx, ty = 22, 22
+	assert(g:build(m, "wall", tx, ty, "wood"), "wall places")
+	assert(#Fort.pieces == 1, "one fort piece")
+	Fort.pieces[1].built = true
+	assert(Fort.blocks(tx, ty), "fort blocks tile")
+	assert(Field.solid(tx + 0.5, ty + 0.5), "wall blocks movement")
+end
+
+do
+	local g = Game.new(true)
+	local m = g:join(1)
+	m.level = 3
+	Skills.onLevel(m, 1, 3)
+	assert((m.points or 0) >= 2, "skill points from levels")
 end
 
 ---------- the combo ----------

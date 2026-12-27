@@ -19,6 +19,8 @@ local Swing = require("./Swing")
 local Pickups = require("./Pickups")
 local WaveKit = require("./WaveKit")
 local Waves = require("./Waves")
+local Skills = require("./Skills")
+local Fort = require("./Fort")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 local W, Scale, Hot = Numbers.waves, Numbers.scaling, Numbers.intensity
@@ -111,6 +113,7 @@ end
 
 ---------- the party ----------
 local function setLevel(m: Member, level: number)
+	local old = m.level or 0
 	local kit = m.kit
 	if kit then
 		-- the web game worked these out with the skills a companion picks; past the last one only the levels add up
@@ -124,6 +127,11 @@ local function setLevel(m: Member, level: number)
 		m.maxStamina = Knight.stamina + Knight.staminaPerLevel * (level - 1)
 	end
 	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
+	if not m.kit then
+		m.points = m.points or 0
+		m.ranks = m.ranks or {}
+		Skills.onLevel(m, old, level)
+	end
 end
 local function fresh(m: Member)
 	m.xp = 0
@@ -138,9 +146,16 @@ local function fresh(m: Member)
 	m.auto = false
 	m.crouch = false
 	m.slide, m.slideCd = 0, 0
+	m.sliding, m.slideT, m.slideSp, m.slideGrace = false, 0, 0, 0
+	m.anchorX, m.anchorY = nil, nil
+	m.healOn = nil
 	m.rts, m.task, m.holdAt, m.way, m.orderTrail = nil, nil, nil, nil, nil
 	m.held = false
 	m.spellPick = 0
+	m.slots, m.spell = nil, nil
+	if not m.kit then
+		m.points, m.ranks = 0, {}
+	end
 	m.weapon = Gear.defaultWeapon(m)
 	table.clear(m.pack)
 	m.packTurn = 0
@@ -181,6 +196,17 @@ local function add(self: Game, id: number, class: string?): Member
 		crouch = false,
 		slide = 0,
 		slideCd = 0,
+		sliding = false,
+		slideT = 0,
+		slideSp = 0,
+		slideGrace = 0,
+		anchorX = nil,
+		anchorY = nil,
+		healOn = nil,
+		slots = nil,
+		spell = nil,
+		points = if kit then nil else 0,
+		ranks = if kit then nil else {},
 		rts = nil,
 		task = nil,
 		holdAt = nil,
@@ -286,17 +312,35 @@ function Game.piloted(self: Game, m: Member): boolean
 	return false
 end
 
--- ~ or the orders menu: take the next party member.
-function Game.switch(self: Game, userId: number)
-	local order: { Member } = {}
-	for _, m in self.members do
-		if Common.standing(m) and not m.dead then
-			table.insert(order, m)
+local function pilotTaken(self: Game, memberId: number, except: number): boolean
+	for uid, pid in self.pilots do
+		if uid ~= except and pid == memberId then
+			return true
 		end
 	end
-	table.sort(order, function(a, b)
+	return false
+end
+
+local function switchable(self: Game, userId: number): { Member }
+	local list: { Member } = {}
+	local knight = self:memberFor(userId)
+	if knight and standing(knight) and not knight.dead then
+		table.insert(list, knight)
+	end
+	for _, m in self.members do
+		if m.mind and m.id < 0 and standing(m) and not m.dead and not pilotTaken(self, m.id, userId) then
+			table.insert(list, m)
+		end
+	end
+	table.sort(list, function(a, b)
 		return a.id < b.id
 	end)
+	return list
+end
+
+-- ~ or the orders menu: take the next party member you may control (your Knight and free companions).
+function Game.switch(self: Game, userId: number)
+	local order = switchable(self, userId)
 	if #order < 2 then
 		return
 	end
@@ -311,11 +355,13 @@ function Game.switch(self: Game, userId: number)
 	local next = order[at % #order + 1]
 	local knight = self:memberFor(userId)
 	if knight then
+		if now == knight.id and next.id ~= knight.id then
+			knight.anchorX, knight.anchorY = knight.x, knight.y
+		end
 		knight.auto = next.id ~= knight.id
-	end
-	for _, m in self.members do
-		if m.id > 0 and m.id ~= userId then
-			m.auto = false
+		if next.id == knight.id and knight.anchorX and knight.anchorY then
+			knight.x, knight.y = knight.anchorX, knight.anchorY
+			table.insert(self.news, { "snap", userId, knight.x, knight.y })
 		end
 	end
 	self.pilots[userId] = next.id
@@ -338,9 +384,15 @@ function Game.order(self: Game, userId: number, targetId: number, orderId: strin
 		return false
 	end
 	if orderId == "control" then
+		if target.id > 0 or pilotTaken(self, target.id, userId) then
+			return false
+		end
 		self.pilots[userId] = target.id
 		local knight = self:memberFor(userId)
 		if knight then
+			if knight.id ~= target.id then
+				knight.anchorX, knight.anchorY = knight.x, knight.y
+			end
 			knight.auto = knight.id ~= target.id
 		end
 		table.insert(self.news, { "pilot", userId, target.id })
@@ -358,8 +410,91 @@ function Game.order(self: Game, userId: number, targetId: number, orderId: strin
 	return false
 end
 
-function Game.castSpell(self: Game, m: Member, spellId: string, slot: number)
-	if not m.mind or not standing(m) or m.stun > 0 then
+local function ensureSlots(m: Member)
+	if not m.mind and not (m.stats.spells and next(m.stats.spells)) then
+		return
+	end
+	local n = (Numbers :: any).spellSlots or 8
+	if m.slots and #m.slots >= n then
+		return
+	end
+	m.slots = table.create(n)
+	local known: { string } = {}
+	for id, on in m.stats.spells do
+		if on then
+			table.insert(known, id)
+		end
+	end
+	table.sort(known)
+	for i = 1, n do
+		m.slots[i] = known[i]
+	end
+	if not m.spell then
+		m.spell = m.slots[1]
+	end
+end
+
+function Game.pickSpell(self: Game, m: Member, spellId: string, index: number?)
+	ensureSlots(m)
+	if index and m.slots and m.slots[index] then
+		m.spell = m.slots[index]
+	elseif spellId ~= "" then
+		m.spell = spellId
+	end
+end
+
+-- spell cast: zombie slot, ally id, or ground tile from the client aim.
+function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId: number?, tx: number?, ty: number?, held: boolean?)
+	if not standing(m) or m.stun > 0 then
+		return
+	end
+	local id = if spellId ~= "" then spellId else m.spell or ""
+	if id == "" then
+		return
+	end
+	ensureSlots(m)
+	local s = (Numbers.companions.spells :: any)[id]
+	if not s then
+		return
+	end
+	if id == "simple_heal" or id == "fatigue_sapping" then
+		if not held then
+			m.healOn = nil
+			return
+		end
+		local who: Member? = nil
+		if allyId then
+			for _, p in self.members do
+				if p.id == allyId then
+					who = p
+					break
+				end
+			end
+		end
+		if not who then
+			return
+		end
+		if not Magic.ready(m, id, s.manaPerSecond or 3) then
+			return
+		end
+		m.healOn = who
+		m.face = math.atan2(who.y - m.y, who.x - m.x)
+		return
+	end
+	if id == "firebolt" and held then
+		local at: Common.Zombie? = nil
+		for _, z in self.zombies do
+			if z.slot == slot then
+				at = z
+				break
+			end
+		end
+		if at and Magic.ready(m, id, 0) and Magic.pay(m, 0) then
+			local mind = m.mind
+			if mind then
+				mind.stream = { at = at, left = 1, tick = 0 }
+			end
+		end
 		return
 	end
 	local at: Common.Zombie? = nil
@@ -369,13 +504,38 @@ function Game.castSpell(self: Game, m: Member, spellId: string, slot: number)
 			break
 		end
 	end
-	if not at then
-		return
+	if at and Magic.ready(m, id, 0) and (id == "smite" or id == "fire_bolt" or id == "fireball") then
+		Magic.cast(self :: any, m, id, at)
 	end
-	if not Magic.ready(m, spellId, 0) then
-		return
+end
+
+function Game.castSpell(self: Game, m: Member, spellId: string, slot: number)
+	self:cast(m, spellId, slot, nil, nil, nil, false)
+end
+
+function Game.build(self: Game, m: Member, kind: string, tx: number, ty: number, mat: string)
+	local wood, iron = Fort.cost(kind, mat)
+	if self.kit.wood < wood or self.kit.iron < iron then
+		return false
 	end
-	Magic.cast(self :: any, m, spellId, at)
+	local f = Fort.place(kind, tx + 0.5, ty + 0.5, mat, m.level)
+	if not f then
+		return false
+	end
+	self.kit.wood -= wood
+	self.kit.iron -= iron
+	self.flow = nil
+	table.insert(self.news, { "build", m.id, kind, tx, ty })
+	return true
+end
+
+function Game.buySkill(self: Game, m: Member, nodeId: number)
+	if not Skills.buy(m, nodeId) then
+		return false
+	end
+	ensureSlots(m)
+	table.insert(self.news, { "skill", m.id, nodeId })
+	return true
 end
 function Game.leave(self: Game, id: number)
 	self.pilots[id] = nil
@@ -463,27 +623,91 @@ end
 
 function Game.crouch(_self: Game, m: Member, on: boolean, sprinting: boolean)
 	local crouch = (Numbers :: any).crouch
+	local slide = (Numbers :: any).slide
 	if not crouch then
 		m.crouch = on
 		return
 	end
-	if on and sprinting and m.slide <= 0 and m.slideCd <= 0 and not m.crouch then
-		m.slide = 0.45
-		m.slideCd = crouch.slideCooldown
+	local walkSp = if m.kit then m.stats.speed else Knight.speed
+	local sprintSp = walkSp * Knight.sprint
+	if on and sprinting and not m.sliding and m.slideCd <= 0 and slide then
+		local vx, vy = math.cos(m.face), math.sin(m.face)
+		local cur = math.sqrt(vx * vx + vy * vy) * walkSp
+		if cur > walkSp * slide.startMult then
+			m.sliding = true
+			m.slideT = 0
+			m.slideSp = sprintSp
+			m.slideCd = crouch.slideCooldown
+			m.slideGrace = slide.jumpGrace
+		end
 	end
-	m.crouch = on or m.slide > 0
+	if not on and not m.sliding then
+		m.crouch = false
+	else
+		m.crouch = on or m.sliding
+	end
+end
+
+function Game.slideSpeed(m: Member, dt: number): number
+	local slide = (Numbers :: any).slide
+	local crouch = (Numbers :: any).crouch
+	if not slide or not crouch then
+		return if m.crouch then Knight.speed * crouch.speed else Knight.speed
+	end
+	local walkSp = if m.kit then m.stats.speed else Knight.speed
+	local crouchSp = walkSp * crouch.speed
+	if not m.sliding then
+		return if m.crouch then crouchSp else walkSp
+	end
+	local cur = m.slideSp
+	local maxSp = walkSp * slide.maxMult
+	if m.slideT <= slide.peakWindow then
+		local target = math.min(maxSp, math.max(cur, m.slideSp * slide.maxMultSpeed))
+		cur = if cur < target then math.min(target, cur + slide.accel * dt) else cur * math.exp(-slide.friction * dt)
+		m.slideSp = cur
+		return cur
+	end
+	cur = crouchSp + math.max(0, cur - crouchSp) * math.exp(-slide.decayFriction * dt)
+	m.slideSp = cur
+	return cur
 end
 
 function Game.stepCrouch(self: Game, m: Member, dt: number)
-	if m.slide > 0 then
-		m.slide = math.max(0, m.slide - dt)
-		m.crouch = m.slide > 0 or m.crouch
-	end
-	m.slideCd = math.max(0, m.slideCd - dt)
 	local crouch = (Numbers :: any).crouch
+	local slide = (Numbers :: any).slide
+	m.slideCd = math.max(0, m.slideCd - dt)
+	m.slideGrace = math.max(0, m.slideGrace - dt)
+	if m.sliding and slide then
+		m.slideT += dt
+		local walkSp = if m.kit then m.stats.speed else Knight.speed
+		local crouchSp = walkSp * (crouch and crouch.speed or 0.5)
+		local speed = self.slideSpeed(m, dt)
+		m.x += math.cos(m.face) * speed * dt
+		m.y += math.sin(m.face) * speed * dt
+		if m.slideT > slide.peakWindow and speed < crouchSp * 1.25 then
+			m.sliding = false
+		end
+		if not m.crouch and m.slideT > 0.05 then
+			m.sliding = false
+		end
+	end
+	m.crouch = m.crouch or m.sliding
 	if m.crouch and crouch and m.rest <= 0 and not m.blocking then
 		local regen = (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt
 		m.stamina = math.min(m.maxStamina, m.stamina + regen * (crouch.regen - 1))
+	end
+	if m.healOn then
+		local sp = (Numbers.companions.spells :: any).simple_heal
+		if m.healOn.hp <= 0 or not Magic.pay(m, (sp.manaPerSecond or 3) * dt) then
+			m.healOn = nil
+		else
+			local heal = (sp.healPerSecond or 2) * dt
+			m.healOn.hp = math.min(m.healOn.maxHp, m.healOn.hp + heal)
+			table.insert(self.news, { "heal", m.id, m.healOn.id, heal })
+		end
+	end
+	if Fort.work(m, dt) then
+		self.flow = nil
 	end
 end
 
@@ -1286,6 +1510,8 @@ function Game.restart(self: Game)
 	end
 	table.clear(self.pickups)
 	self.pickupId = 0
+	table.clear(Fort.pieces)
+	self.flow = nil
 	self.wave, self.phase, self.timer, self.toCome = 0, "rest", W.intermission, 0
 	WaveKit.reset(self.kit)
 	WaveKit.start(self.kit, self.members)
@@ -1293,6 +1519,7 @@ function Game.restart(self: Game)
 end
 
 function Game.bootKit(self: Game)
+	Field.setFortBlock(Fort.blocks)
 	if not self.kit.gamble then
 		WaveKit.start(self.kit, self.members)
 	end

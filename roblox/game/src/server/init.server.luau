@@ -117,13 +117,33 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		run:switch(player.UserId)
 	elseif what == "order" then
 		if type(a) == "number" and type(b) == "string" then
-			if not run:order(player.UserId, a // 1, b, c) then
+			local extra: any = c
+			if b == "go" and type(c) == "number" and type(d) == "number" then
+				extra = { x = c, y = d }
+			end
+			if not run:order(player.UserId, a // 1, b, extra) then
 				table.insert(run.news, { "denied", m.id })
 			end
 		end
 	elseif what == "cast" then
-		if type(a) == "string" and type(c) == "number" then
-			run:castSpell(m, a, c // 1)
+		if type(a) == "string" then
+			local slot = if type(c) == "number" then c // 1 else 0
+			local ally = if type(d) == "number" then d // 1 else nil
+			run:cast(m, a, slot, ally, nil, nil, b == true)
+		end
+	elseif what == "spell" then
+		if type(a) == "string" then
+			run:pickSpell(m, a, if type(b) == "number" then b // 1 else nil)
+		end
+	elseif what == "build" then
+		if type(a) == "string" and type(b) == "number" and type(c) == "number" then
+			if not run:build(m, a, b // 1, c // 1, if type(d) == "string" then d else "wood") then
+				table.insert(run.news, { "denied", m.id })
+			end
+		end
+	elseif what == "skill" then
+		if type(a) == "number" and not run:buySkill(m, a // 1) then
+			table.insert(run.news, { "denied", m.id })
 		end
 	elseif what == "crouch" then
 		run:crouch(m, a == true, knight.sprinting == true)
@@ -132,10 +152,17 @@ end)
 
 local function place()
 	for player, knight in members do
-		local m = run:pilotOf(player.UserId) or knight
+		local pilot = run:pilotOf(player.UserId) or knight
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
-			m.x, m.y = root.Position.X / TILE, root.Position.Z / TILE
+			pilot.x, pilot.y = root.Position.X / TILE, root.Position.Z / TILE
+			if pilot.id ~= knight.id then
+				if knight.anchorX and knight.anchorY then
+					knight.x, knight.y = knight.anchorX, knight.anchorY
+				end
+			else
+				knight.anchorX, knight.anchorY = knight.x, knight.y
+			end
 		end
 	end
 end
@@ -145,6 +172,17 @@ end
 local party = Instance.new("Folder")
 party.Name = "Party"
 party.Parent = workspace
+local function spellCsv(m: Game.Member): string
+	local t: { string } = {}
+	for id, on in m.stats.spells do
+		if on then
+			table.insert(t, id)
+		end
+	end
+	table.sort(t)
+	return table.concat(t, ",")
+end
+
 local function eachCompanion(tell: (m: Game.Member, facts: Instance) -> ())
 	for _, m in run.members do
 		if m.mind and m.kit then
@@ -180,6 +218,8 @@ local function moveCompanions()
 		facts:SetAttribute("Face", m.face * 20 // 1 / 20)
 		facts:SetAttribute("Block", m.blocking)
 		facts:SetAttribute("Weapon", m.weapon or "")
+		facts:SetAttribute("Spell", m.spell or "")
+		facts:SetAttribute("Spells", spellCsv(m))
 	end)
 end
 
@@ -205,10 +245,11 @@ local function publish()
 		facts:SetAttribute("Mana", m.mana // 1)
 		facts:SetAttribute("MaxMana", m.maxMana)
 	end)
-	for player, m in members do
-		shared(m, player)
-		player:SetAttribute("Stamina", m.stamina // 1)
-		player:SetAttribute("MaxStamina", m.maxStamina)
+	for player, knight in members do
+		local m = run:pilotOf(player.UserId) or knight
+		shared(knight, player)
+		player:SetAttribute("Stamina", knight.stamina // 1)
+		player:SetAttribute("MaxStamina", knight.maxStamina)
 		player:SetAttribute("Block", m.blocking)
 		player:SetAttribute("Side", m.side)
 		player:SetAttribute("Slow", m.slow > 0)
@@ -221,6 +262,12 @@ local function publish()
 		player:SetAttribute("ShopOpen", run.kit.shops[m.id] == true)
 		player:SetAttribute("Weapon", m.weapon or "")
 		player:SetAttribute("Pilot", run:pilotId(player.UserId))
+		player:SetAttribute("AnchorX", knight.anchorX or knight.x)
+		player:SetAttribute("AnchorY", knight.anchorY or knight.y)
+		player:SetAttribute("Spell", m.spell or "")
+		player:SetAttribute("Spells", spellCsv(m))
+		player:SetAttribute("PilotClass", if m.mind then m.mind.class else "knight")
+		player:SetAttribute("SkillPoints", knight.points or 0)
 	end
 	workspace:SetAttribute("Wave", run.wave)
 	workspace:SetAttribute("Phase", run.phase)

@@ -137,6 +137,17 @@ export type Member = {
 	way: any?,
 	orderTrail: { tx: number, ty: number, flow: Field.Flow, at: number }?,
 	spellPick: number, -- index in a caster's known attack spells
+	slots: { string? }?,
+	spell: string?,
+	points: number?,
+	ranks: { [string]: number }?,
+	anchorX: number?,
+	anchorY: number?,
+	sliding: boolean?,
+	slideT: number?,
+	slideSp: number?,
+	slideGrace: number?,
+	healOn: Member?,
 }
 export type Kind = typeof(Numbers.zombie)
 export type Zombie = {
