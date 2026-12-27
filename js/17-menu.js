@@ -1319,6 +1319,11 @@ const versionNotes = [
     'With a graphics chip, small pictures are gathered on shared sheets before they are drawn, which is less work for it. The game is also sent in a more compact form, so there is less to download. It looks the same.',
     ['Performance', 'The game runs smoother and loads a little faster.'],
   ],
+  [
+    'Zombie Waves kills give double XP',
+    'In Zombie Waves every kill now gives twice the XP, with every weapon and spell, in the warmup rounds too. Clearing a round is worth about two levels for each party member instead of one.',
+    ['Zombie Waves', 'Kills give more experience.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

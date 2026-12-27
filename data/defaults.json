@@ -6089,6 +6089,7 @@
     "hitDamage": 20,
     "tiers": {
       "rounds": 7,
+      "levelsPerRound": 2,
       "counts": [
         [150, 900],
         [500, 2000],

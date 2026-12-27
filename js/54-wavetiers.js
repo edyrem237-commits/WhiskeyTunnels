@@ -36,12 +36,13 @@ const waveLevel = w =>
   isPrelimWave(w) ? 1 : clamp(waveScale(w), 1, Math.min(LV.maxLevel, tierEnd(powerTier(leadLevel()))));
 /** The highest level there is: Zombie Waves go on past the usual one. */
 const levelCap = () => (mode === 'waves' ? WTI.endless.maxLevel : LV.maxLevel);
-/** XP one member gets out of clearing the round: a level, until levels run past the usual highest and come slower and slower. */
+/** XP one member gets out of clearing the round: `levelsPerRound` levels, until levels run past the usual highest and come slower and slower. */
 function waveXpFor(w) {
-  if (isPrelimWave(w)) return xpNeed(1) * WV.prelim.xpScale;
+  if (isPrelimWave(w)) return xpNeed(1) * WV.prelim.xpScale * WTI.levelsPerRound;
   const s = waveScale(w),
-    past = s - LV.maxLevel;
-  return past < 0 ? xpNeed(s) : xpNeed(LV.maxLevel) * WTI.endless.xp * WTI.endless.xpGrowth ** past;
+    past = s - LV.maxLevel,
+    one = past < 0 ? xpNeed(s) : xpNeed(LV.maxLevel) * WTI.endless.xp * WTI.endless.xpGrowth ** past;
+  return one * WTI.levelsPerRound;
 }
 function waveXp() {
   return waveXpFor(wave);
