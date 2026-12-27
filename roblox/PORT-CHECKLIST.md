@@ -2,82 +2,174 @@
 
 Compare the web game on `origin/main` with the Roblox port on the `roblox` branch. Scope is **Zombie Waves**, then **Dungeons**. Campaign is listed as previously excluded.
 
-**Web baseline:** `origin/main` `6d823f99557b3020727f6544525bc9a9c4c4b060` (clothing-tiers merge).  
-**Roblox baseline before this stage:** `1dcbbcc0369d53e085941fda3748beae83140572`.  
+**Web baseline:** `origin/main` `dbb1554` (merge of companion stride, crossbow gesture #290, revive/falls #291).  
+**Roblox this stage:** movement/animation fidelity + inventory vs that commit.  
 **Name:** Spirit Tunnels. Gamble chest stays **Mystery Chest**.  
 **Art rule:** never hand-edit `src/shared/data`; generate with `node tools/roblox-game.js`. 2× sprites and visible faces stay. Balance 1:1 from the web game.
 
 Status: `done` playable and checked against the web game · `partial` present but not faithful or not compared · `missing` · `excluded` on purpose.
 
-**Verification (every build):** feed the same inputs to web numbers and Roblox `Game.step` (movement, slide, slide jump, damage, zombie deaths, cooldowns, rewards). Cover the client tell() → server path, not only isolated helpers. Rerun `luau --codegen test.luau -a quick` before a zip. Automated checks are not Studio play tests — say so. Do not mark `done` if the system uses placeholder art or has not been compared with the web game. Port art, animations and UI with the gameplay.
+**Verification (every build):** feed the same inputs to the web game’s code and Roblox `Game.step` (movement, slide, slide jump, damage, zombie deaths, cooldowns, rewards). Cover the client tell() → server path, not only isolated helpers. Run `node tools/roblox-parity.js` (executes `js/05-physics.js` MOVE + the `js/11-update.js` movement block vs `parity-move.luau`) and `cd roblox/game && luau --codegen test.luau -a quick`. Automated checks are not Studio play tests — say so. Do not mark `done` if the system uses placeholder art or has not been compared with the web game. Port art, animations and UI with the gameplay.
 
 Priority: **P0** foundation / authority · **P1** combat, waves, party, building · **P2** remaining Waves content · **P3** Dungeons · **P4** campaign (out of scope).
 
-| ID  | System                                                         | Web source                                          | Roblox                                           | Deps          | Pri | Status                | Verification                                 |
-| --- | -------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------ | ------------- | --- | --------------------- | -------------------------------------------- |
-| F0  | Server does not copy client positions; sim walks from steer    | `js/11-update.js` movement                          | `Game.steer` / `walkSteer`; server snaps HRP     | —             | P0  | **done** (this stage) | `test.luau` steer walk; skip client HRP copy |
-| F1  | Built walls block `passable`                                   | `js/06-build.js` `fortStands`                       | `Field.passable` → `Field.solid` / `Fort.blocks` | F0            | P0  | **done** (this stage) | fort solid + passable asserts                |
-| F2  | Zombies chew walls (`kind.damage`, armored ×4)                 | `js/11-update.js` ~619–758                          | `Game` wind-on-fort + `Fort.hit`                 | F1            | P0  | **done** (this stage) | chew test drops wall HP                      |
-| F3  | Walls visible as 3D timber boxes                               | `js/12-forts.js`                                    | `workspace.Forts` parts                          | F1            | P1  | **done** (this stage) | server publishes Forts folder                |
-| F4  | Host-only wave skip; leftovers still carry                     | web MP host; Roblox carry already                   | `Game.skip(by)` first player                     | —             | P1  | **done** (this stage) | second joiner skip is a no-op                |
-| F5  | F = revive/interact, E = spell wheel, RMB = block              | `js/01-config.js` KB                                | client KEYS                                      | —             | P1  | **done** (this stage) | Play.help F; ability E                       |
-| F6  | Radial skill tree, 3 pts/level, all four classes               | `js/50-skilltree.js`, `defaults.json` `levels.tree` | `Skills.luau`                                    | numbers patch | P1  | **done** (this stage) | 6 pts after 2 levels; perk buy               |
-| F7  | Enemy HP bars when hurt                                        | `js/12-actors.js`                                   | Packet hp share + billboard                      | Packet        | P1  | **done** (this stage) | packet round-trip; client bar                |
-| F8  | Build wood/iron costs from web `woodCost`                      | `data/defaults.json` `build`                        | `Numbers.build` via `patch-numbers`              | exporter      | P1  | **done** (this stage) | wall wood=2                                  |
-| C1  | Sword five-cut combo, no attack while blocking, no combo shake | `js/07-combat.js`                                   | `Swing` + client                                 | —             | P1  | done                  | existing tests                               |
-| C2  | Block four sides, parry, counter                               | combat.md                                           | `Game.block`                                     | —             | P1  | done                  | existing                                     |
-| C3  | Sprint, jump, crouch, slide, slide jump                        | `js/11-update.js`                                   | `Controls` + `Stance` + `walkSteer`              | F0            | P1  | **done** (this stage) | tell()→`Game.step` slide, jump, crouch; not Studio |
-| C4  | Infection, bandage, downed, F-revive                           | combat.md                                           | `Game`                                           | F5            | P1  | done                  | existing; key remapped                       |
-| C5  | Paid party revive                                              | WaveKit                                             | `Game.reviveParty`                               | —             | P1  | done                  | keep                                         |
-| C6  | Wave skip carry-over                                           | later web / Roblox                                  | `Game.skip` carryBatches                         | F4            | P1  | done                  | keep                                         |
-| C7  | Mage/Cleric spells from wheel                                  | `js/20-spells.js`                                   | `Magic` + SpellRadial                            | F5            | P1  | done                  | keep                                         |
-| C8  | Companion AI, `~` switch, orders                               | Companion                                           | Companion, Orders                                | —             | P1  | done                  | keep                                         |
-| C9  | XP bar                                                         | HUD                                                 | Hud gold XP                                      | —             | P1  | done                  | keep                                         |
-| C12 | Stray rot (`strayX`/`stillT`), not chew `stillX`               | `js/11-update.js` `tickStrays`                      | `Game.stepStrays`                                | —             | P1  | **done** (this stage) | walking 13s alive; pinned 16s dead           |
-| C10 | Crossbow RMB aim, manual reload                                | main clothing/combat PRs                            | `Crossbow.luau` + reload bar                     | C1            | P2  | **partial**           | luau reload numbers; not Studio aim/gesture  |
-| C11 | Clothing 5-tier ladders (~70 outfits)                          | clothing-tiers on main                              | —                                                | art export    | P2  | **missing**           | —                                            |
-| W1  | Zombie Field seed 7                                            | `js/04-world.js`                                    | `data/Field.luau`                                | —             | P1  | done                  | parity waves                                 |
-| W2  | Other wave maps                                                | world.md                                            | —                                                | W1            | P2  | **missing**           | —                                            |
-| W3  | Fog / vision                                                   | `js/11-update.js`                                   | `Look.luau` + `Weather.luau`                     | —             | P2  | **partial**           | web vision numbers; not Studio compared      |
-| W4  | Night and weather                                              | world.md                                            | `Look.sky` cycle                                 | W3            | P2  | **partial**           | 90s weather cycle coded; not Studio          |
-| W5  | Horde flow extra cost through forts                            | web weighted flow                                   | `Field.flow` Dijkstra + `Fort.pathCost`          | F2            | P2  | **partial**           | luau flow tests; not Studio horde pathing    |
-| W6  | Gates, spikes, platforms, steps, ballista, brazier, piano      | `js/06-build.js`                                    | `BuildKinds` + `Forts.luau` panels               | F3            | P2  | **partial**           | kinds/spikes/ballista coded; not all filmed compared |
-| W7  | Supply post + Mystery Chest                                    | WaveKit                                             | Props                                            | —             | P1  | done                  | keep name                                    |
-| W8  | Most SFX from `sounds/`                                        | `data/Sounds.luau`                                  | stand-ins until upload                           | —             | P2  | **partial**           | README                                       |
-| P1a | Playable classes: Knight, Mage, Cleric, Barbarian              | party                                               | companions                                       | —             | P1  | done                  | —                                            |
-| P1b | Other classes (Musketeer, Bard, …)                             | combat.md                                           | —                                                | P1a           | P2  | **missing**           | —                                            |
-| UI1 | HUD “Wave x” only, never a zombie count                        | menu / waves                                        | Hud                                              | —             | P1  | done                  | keep                                         |
-| UI2 | Isometric camera                                               | client BACK CFrame                                  | `init.client.luau`                               | —             | P1  | done                  | keep                                         |
-| UI3 | Party cards follow `ctrl` on `~` (emblem, bars, diamond)       | `js/14-hud.js` `drawRoster`                         | `HudView.partyCards` + `Hud.party`               | C8            | P1  | **done** (this stage) | switch tests; parked Knight keeps class      |
-| UI4 | Screen hurt flash is the body you hold                         | web `ctrl`; sprite `hurtT` on the victim            | `HudView.screenFlash`                            | C8            | P1  | **done** (this stage) | parked Knight does not flash the screen      |
-| UI5 | Belt Stamina, Health, thinner XP; no overlap; scales           | `js/14-hud.js` `drawHotbar`                         | `Hud.luau` belt + UIScale                        | UI1           | P1  | **done**              | slots inside the panel; wave top-right       |
-| UI6 | Portraits, class loadouts, mana well, hurt card fill           | web roster + hotbar                                 | `Hud.luau` + `slot_{class}_*`                    | UI5           | P1  | **done**              | idle faces; filmed 160×58 slots              |
-| UI7 | Belt XP/slot gap; compact cards; wheel tiles; any-hit card     | web roster + hotbar + radial                        | `Hud.luau` / `HudView` / `SpellWheel`            | UI6           | P1  | **done** (this stage) | 8px pad; 40/52 cards; 108×46 tiles           |
-| D1  | Dungeons mode                                                  | `js` dungeon                                        | —                                                | Waves done    | P3  | **missing**           | after Waves                                  |
-| X1  | Campaign, villages, story                                      | `docs/handoff/campaign.md`                          | —                                                | —             | P4  | **excluded**          | previously excluded                          |
+## Inventory vs `origin/main` `dbb1554`
+
+### Modes
+
+| ID | Item | Web | Roblox | Pri | Status |
+| --- | --- | --- | --- | --- | --- |
+| M1 | Zombie Waves | `data-mode="waves"` | `Game` / `Waves` / `WaveKit` | P1 | **done** (Field seed 7) |
+| M2 | Dungeons | `js/62-delve.js`, `js/48-dungeon.js` | — | P3 | **missing** |
+| M3 | Campaign / story | `js/21-story.js`, `js/28-campaign.js` | — | P4 | **excluded** |
+| M4 | Dev Test / attract | `js/52-devlab.js`, `js/64-attract.js` | — | — | **excluded** (web tooling) |
+| M5 | Multiplayer lobby | `js/61-mp-*.js` | native 4-player | P1 | **partial** (native ≠ web P2P) |
+
+### Maps
+
+| ID | Map | Web | Roblox | Pri | Status |
+| --- | --- | --- | --- | --- | --- |
+| W1 | Procedural Zombie Field 144×144 seed 7 | `js/04-world.js` | `data/Field.luau` | P1 | **done** |
+| W2 | The Islands 168×150 | `maps.json` `islands`; `js/66–68` | — | P2 | **missing** |
+| W2b | Archived wave maps (Basalt Tideway, Sunken Root-Sanctum, Astrolabe Mesa, Ashen Springs, Mountain Ravine) | `js/62-wave-maps.js` | — | P2 | **missing** (archived on web menu) |
+| D1 | Dungeon floors | `js/62-delve.js` | — | P3 | **missing** |
+
+### Classes / clothing
+
+| ID | Item | Web | Roblox | Pri | Status |
+| --- | --- | --- | --- | --- | --- |
+| P1a | Knight, Mage, Cleric, Barbarian | `defaults.json` | playable / companions | P1 | **done** |
+| P1b | Engineer, Ranger, Bard + subclasses (bowman, nun, musketeer, carpenter, glyph_engineer, mage_musketeer) | combat.md | — | P2 | **missing** |
+| P1c | Dark Priest | `CLASSES_OFF` | — | — | **excluded** on web menu |
+| C11 | Clothing 14 ladders × 5 tiers (~70 outfits) | `js/24-clothes.js` | base-tier film only | P2 | **missing** |
+| C11b | Hair 150 / face / beards | `js/19-*.js` | baked into sprites | P2 | **partial** (no picker) |
+
+### Controls (`KB_DEFAULT` `js/01-config.js`)
+
+| ID | Action | Default | Roblox | Status |
+| --- | --- | --- | --- | --- |
+| F5 | Move WASD, sprint Shift, crouch C, jump Space | yes | yes | **done** |
+| F5b | Attack LMB, block RMB, interact F, wheel E, switch \` | yes | yes | **done** |
+| F5c | Skip N, bandage Z, skills L | yes | yes | **done** |
+| F5d | Build B, pieces 1–9, wood/iron T | yes | yes | **partial** |
+| F5e | Inventory Tab, ultimate Q, musket R/G, dump X, bayonet V | yes | pack I only | **missing** / **partial** |
+| F5f | Keyboard map K, settings | yes | — | **missing** |
+| F5g | Quests / world map / village | campaign | — | **excluded** |
+
+### UI screens
+
+| ID | Screen | Web | Roblox | Status |
+| --- | --- | --- | --- | --- |
+| UI1 | HUD “Wave x” only | menu / waves | Hud | **done** |
+| UI2 | Isometric camera | canvas | `BACK` CFrame FOV 20 | **done** |
+| UI3–UI7 | Party cards, belt, portraits, loadouts, flash | `js/14-hud.js` | Hud / HudView | **done** |
+| UI8 | Spell wheel | `js/09-spellwheel.js` | SpellRadial / SpellWheel | **done** |
+| UI9 | Skill tree L | `js/50-skilltree.js` | SkillTree | **done** (4 classes) |
+| UI10 | Main menu / party setup / map picker / settings | `js/17-menu.js` | join → waves | **partial** / **missing** |
+| UI11 | Satchel, captions, keymap, glyphs, musket strip | panels | — | **missing** |
+| UI12 | Crossbow reload widget / aim cone | `js/27-crossbow.js` | reload bar + RMB aim | **partial** |
+
+### Combat
+
+| ID | System | Web | Roblox | Status |
+| --- | --- | --- | --- | --- |
+| C1 | Sword five-cut combo, no attack while blocking, no combo shake | `js/07-combat.js` | Swing + client | **done** |
+| C2 | Block four sides, parry, counter | combat.md | `Game.block` | **done** |
+| C3 | Sprint, jump, crouch, slide, slide jump | `js/11-update.js` | Controls + Stance + walkSteer | **done** (this stage: accel, coyote, jumpBuf) |
+| C4–C6 | Infection, bandage, downed, F-revive, paid revive, skip carry | combat / WaveKit | Game | **done** |
+| C7 | Mage/Cleric spells from wheel | `js/20-spells.js` | Magic | **done** (ported set) |
+| C8 | Companion AI, `~`, orders | Companion | Companion, Orders | **done** |
+| C10 | Crossbow RMB aim, hip vs tight spread, reload | `js/27-crossbow.js` | `Crossbow.luau` + `Game.block` | **partial** (aim/spread this stage; gesture/quiver **missing**) |
+| C12 | Stray rot | `tickStrays` | `Game.stepStrays` | **done** |
+| C13 | Musket / bow / runes / glyphs / bard songs | `js/27-*.js`, `js/51-glyphcast.js`, `js/63-bard.js` | — | **missing** |
+| C14 | Intensity, recoil, death choreography (`js/59-falls.js`) | main | down/getup | **partial** |
+
+### Movement (this stage)
+
+| ID | Item | Web | Roblox | Status |
+| --- | --- | --- | --- | --- |
+| MV1 | Ground accel 26 / friction 14 | `MOVE` in `js/05-physics.js` | `Stance.drive` | **done** (parity vs web JS) |
+| MV2 | Air accel 10 / drag 0.45 | MOVE | Stance.drive | **done** |
+| MV3 | Coyote 0.12 | MOVE | `Game.jump` + `coyoteT` | **done** |
+| MV4 | Jump buffer 0.14 | `js/10-input.js` | Space always tells sim | **done** |
+| MV5 | Slide trail ivory puffs `#d8d0b8` every 0.09s | `js/11-update.js` | `Effects.puff` | **done** (client; not Studio) |
+| MV6 | Water wade / drown / bridges | world.md | speed only | **partial** / Islands **missing** |
+
+### Animations
+
+| ID | Pose | Web | Filmed atlas | Status |
+| --- | --- | --- | --- | --- |
+| A1 | Directions | 6 doll views | 8 octants | **partial** (8 vs 6) |
+| A2 | Idle / walk / run / crouch / slide | procedural | filmed 2× | **done** |
+| A3 | Knight cut | 5 cells | 5 moments | **done** |
+| A4 | Companion cut | 5 cells | filmed 0,2,3; Pose times 5 and picks nearest | **partial** (timing done, art until next film) |
+| A5 | Hurt | overlay, not body swap | tint on current pose | **done** (this stage) |
+| A6 | Zombie walk | `WALK=8` | filmed 0,2,4,6; Pose maps 8→4; cadence `2.7/size/2` | **partial** (4 cells, 8-phase timing) |
+| A7 | Zombie wind/strike/hurt/fall | foeart | cells 4–9 | **partial** (fall 3 of more) |
+| A8 | Ship-drop FALLS / non-zombie LOOKS | `js/59-foeart.js` | — | **missing** |
+
+### Sounds
+
+| ID | Item | Web | Roblox | Status |
+| --- | --- | --- | --- | --- |
+| W8 | `data/sounds.json` | 131 ids / 370 files | `Sounds.luau` ~30 stand-ins | **partial** |
+
+### World
+
+| ID | System | Web | Roblox | Status |
+| --- | --- | --- | --- | --- |
+| W3 | Fog / vision (near, ahead, night, torch) | `vision` in defaults | `Look.sky` vision + `Look.haze` Lighting (starts behind the iso camera; 8924af1 used vision×tile as FogEnd and painted the screen sage) | **partial** (distant haze; no 3-state tile FoW / cone) |
+| W4 | Day 300s / night 300s | `js/01-config.js` | Look + ClockTime | **partial** (cycle done; lighting not Studio compared) |
+| W4b | Weather sunny/rainy/thunder/windy, timer 75+rnd×60 | `js/11-update.js` | Look hash spans + rain particles | **partial** |
+| W5 | Horde flow extra cost through forts | weighted Dijkstra | `Field.flow` + `Fort.pathCost` | **partial** (luau tests; not Studio) |
+| W5b | Horde snap rate | web MP 18 Hz | `Config.sendRate = 18` + lerp | **done** (this stage; interp coded) |
+| W6 | Gates, spikes, platforms, steps, ballista, brazier, piano | `js/06-build.js` | BuildKinds 9 + Forts panels | **partial** |
+| W7 | Supply post + Mystery Chest | WaveKit | Props | **done** |
+| F0–F4 | Server steer, walls chew, host skip | update / forts | Game / Field / Fort | **done** |
+
+### Magic / party / MP
+
+| ID | Item | Status |
+| --- | --- | --- |
+| MAG1 | Wheel 8 slots, Mage/Cleric ported spells | **done** |
+| MAG2 | Stream / freeze / lightning / glyphs / Turn Undead | **partial** / **missing** |
+| PAR1 | Companion AI, orders, `~` | **done** |
+| PAR2 | Companion stride easing (main `478632a`) | **partial** |
+| MP1 | Host-authoritative sim | **done** (native) |
+| MP2 | Web P2P transport | **missing** (different model) |
+
+### New on `origin/main` since old baseline `6d823f9`
+
+| Commit | Change | Roblox |
+| --- | --- | --- |
+| `478632a` / `586ed8b` | Smoother companion movement | **partial** |
+| `956f681` #290 | Crossbow gesture reload + quiver | aim/spread this stage; gesture **missing** |
+| `1aa8000` #291 | Revive under attack; `js/59-falls.js` | down/getup filmed; full falls **missing** |
+| (in 6d823f9) | Clothing 70 outfits | still **missing** |
+
+### Foundation already done (kept)
+
+F0 server does not copy client XZ · F1–F3 walls · F4 host skip · F6 3-pt trees · F7 hurt HP bars · F8 wood costs · C9 XP bar.
 
 ## Recheck of earlier review (not assumed)
 
-| Claim                               | Recheck                                                                                                                                                   |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server trusts client HRP            | **Was true** (`place()` copied `HumanoidRootPart`). This stage: steer → `Move.advance` on server, snap HRP, do not copy client XZ.                        |
-| Built walls invisible               | **Was true** (news unused). This stage: `workspace.Forts` wood boxes.                                                                                     |
-| Zombies don’t damage walls          | **Was true** (`Fort.damageAt` unused; `passable` ignored forts). This stage: `Field.passable` uses `Field.solid`; chew on wind.                           |
-| Skill tree 1 pt/level, Knight only  | **Was true** (`pointsPerLevel=1`, `data/Skills.luau` L-panel). This stage: `levels.tree.pointsPerLevel=3`, radial trees for knight/mage/cleric/barbarian. |
-| Any player can skip                 | **Was true**. This stage: first joined player only.                                                                                                       |
-| Revive/interact on E not F          | **Was true**. This stage: F help/interact, E wheel, RMB block.                                                                                            |
-| Fog, night, weather                 | Still missing (P2).                                                                                                                                       |
-| Enemy health bars                   | **Were missing** (Packet 8 bytes). This stage: 9th byte hp share.                                                                                         |
-| Most sounds                         | Still stand-ins (P2).                                                                                                                                     |
-| Other maps and classes              | Still missing (P2).                                                                                                                                       |
-| Dungeons                            | Still missing (P3).                                                                                                                                       |
-| Crossbow aim/reload, clothing tiers | On `origin/main` since baseline; still missing on Roblox (P2).                                                                                            |
-| Skip leftovers                      | Roblox already carries (keep). Older `roblox` JS crumbled; do not regress.                                                                                |
+| Claim | Recheck |
+| --- | --- |
+| Server trusts client HRP | Fixed earlier: steer → `Move.advance`, never copy client XZ. |
+| Built walls invisible / unchewed | Fixed earlier. |
+| Fog, night, weather | Still **partial** (radii + cycle + rain; no tile FoW). |
+| Other maps and classes | Still **missing**. |
+| Dungeons | Still **missing**. |
+| Crossbow gesture | Still **missing**; RMB aim is in this stage. |
+| Clothing tiers | Still **missing**. |
+| Companion 5-cut art | Timing uses 5 cells; atlas still 3 until re-film. |
+| Zombie 8 walk frames | Timing uses 8 phases; atlas still 4 cells until re-film. |
+| Combo screen shake | Still none. 2× and faces still on. |
 
-## Licensing / policy (new assets this stage)
+## Licensing / policy
 
-Walls are untextured brown parts using the web puff colour `#8a6a3a` (timber), not new character art. No new sound files. No uploaded marketplace assets. 2× filmed sprites unchanged.
+Slide trail puffs are untextured ivory parts `#d8d0b8` (web puff colour), not new character art. No new sound files. No uploaded marketplace assets. 2× filmed sprites unchanged this stage.
 
 ## This stage vs later
 
-Finish whole playable systems: authority, walls that exist and can be chewed, host skip, F/E keys, 3-point class trees, hurt HP bars. Next: remaining Waves (fog/night/weather, sounds, maps, classes, clothing, crossbow), then Dungeons. Campaign stays excluded.
+This stage: complete inventory; movement (accel, coyote, jump buffer); hurt tint; slide streak; 5-cut timing / 8-phase zombie walk; horde 18 Hz; crossbow RMB aim; weather timer closer to web. Next: remaining Waves (Islands, classes, clothing, gesture reload, sounds, full FoW), then Dungeons. Campaign stays excluded.

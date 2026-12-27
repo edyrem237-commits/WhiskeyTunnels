@@ -2,6 +2,39 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (q) — World visible again; party cards below the Roblox bar
+
+- **Cause:** Lighting fog used the web *vision* radii (about 4–16 tiles → 16–64 studs). The isometric camera sits ~146 studs from the ground, past FogEnd, so Roblox filled the viewport with day FogColor `{148,158,148}`. HUD and AlwaysOnTop names still drew; terrain, figures and zombies did not.
+- **Fix:** Lighting haze starts *behind* the playfield (`Look.haze`). Web vision numbers stay for gameplay. Night still darkens ambient and ClockTime; rain is unchanged. The world is visible in day and night.
+- **HUD:** Party cards start below the Roblox menu/chat buttons (`GetGuiInset`, at least 58px + 8).
+- **Tests:** camera vs vision vs haze; cards sit below the top bar. Automated only — not a Studio play test.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-27 (p) — Movement and animation closer to the web game
+
+Inventory vs web `origin/main` `dbb1554` is in `roblox/PORT-CHECKLIST.md` (every mode, map, class, key, screen, pose, sound, and asset). Campaign stays excluded.
+
+- **Move:** Walking eases in and out with the web `MOVE` numbers (ground accel 26, friction 14, air accel/drag). A jump still works 0.12s after leaving the ground (coyote). Space a moment before you land is a jump buffer (0.14s), including when Roblox eats the Space key.
+- **Slide:** Ivory floor puffs (`#d8d0b8`, every 0.09s above 1.2 tiles/s) match the web trail. Distance and stamina are unchanged.
+- **Pictures:** A hit tints the current pose instead of swapping to `hurt_`. Companion swings use five timing cells and the nearest filmed cut (0, 2, 3) until the next film. Zombie walks use the web 8-phase cadence on the four filmed cells. Faces stay visible; sprites stay 2×; combo hits still do not shake the screen.
+- **Horde:** Snaps at 18 Hz (web MP) and lerp catches that rate.
+- **Crossbow:** Right-click aims and tightens spread; hip fire stays wide. Gesture reload and the quiver widget are still missing.
+- **Sky:** Day/night 300s, weather spans 75–135s like the web timer, rain heavier in thunder, ClockTime for night.
+- **Tests:** `node tools/roblox-parity.js` runs the same sprint→slide→slide-jump inputs through the web `js/11-update.js` movement block and Roblox `Game.step`. `luau --codegen test.luau -a quick` covers coyote, buffer, accel, poses, and earlier regressions. Automated only — not a Roblox Studio play test.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox movement matches the web game more closely',
+  'In Zombie Waves on Roblox, walking eases in, you can still jump just after leaving the ground, slides leave an ivory streak, and hits tint the body you are controlling instead of swapping the picture.',
+  ['Zombie Waves', 'Walking, jumping and slides follow the web game more closely.'],
+]
+```
+
 ## 2026-12-27 (o) — Slide, stray rot, melee pictures
 
 - **Slide:** Sprint+**C** slides again, and **Space** during a slide is a slide jump, for the Knight and every companion you hold. Distance, speed and stamina match the web game. Plain **C** is still a crouch; a standing jump is still a jump. The sprint key stays counted while C is down (web `canSprint`), so server-authoritative steer no longer cancels the slide.

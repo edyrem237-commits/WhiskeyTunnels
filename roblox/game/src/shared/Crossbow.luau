@@ -1,5 +1,5 @@
 --!strict
--- Knight crossbow: click fires at once, then auto-reload while held (js/07-combat.js). No draw. Guard is still RMB.
+-- Knight crossbow: click fires at once. RMB raises aim (js/27-crossbow.js). Auto-reload while held until the gesture film.
 local Gear = require("./Gear")
 local Numbers = require("./data/Numbers")
 
@@ -12,7 +12,9 @@ local RELOAD: { [string]: number } = {
 	knight_mythril_arbalest = 2.2,
 }
 local SPIKE = 0.7 -- Knight level-5 reload
-local SPREAD = (2.5 * math.pi) / 180
+local HIP = (17 * math.pi) / 180 -- CROSSBOW_HIP_SPREAD_DEG
+local TIGHT = (2.5 * math.pi) / 180
+local AIM_RAISE = 1.15 -- XB.aimRaise
 local RANGE = 10
 local SPEED = 40
 local CROUCH = ((Numbers :: any).crouch and (Numbers :: any).crouch.musketReload) or 0.8
@@ -39,8 +41,13 @@ function Crossbow.speed(): number
 	return SPEED
 end
 
-function Crossbow.spread(): number
-	return SPREAD
+-- Hip fire is wide; holding RMB tightens to 2.5° over aimRaise seconds (js/27-crossbow.js).
+function Crossbow.spread(aimTime: number?): number
+	if aimTime == nil then
+		return HIP
+	end
+	local t = math.clamp(aimTime / AIM_RAISE, 0, 1)
+	return HIP - (HIP - TIGHT) * t
 end
 
 function Crossbow.maxTargets(weaponId: string): number

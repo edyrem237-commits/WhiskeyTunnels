@@ -2,6 +2,7 @@
 -- What is written over the game: bars, the wave, buttons for a touch screen, damage numbers and the end of a run.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
@@ -551,9 +552,19 @@ function Hud.partyOrder(onPick: ((id: number) -> ())?)
 	partyClick = onPick
 end
 
+local function insetY(): number
+	local ok, inset = pcall(function()
+		return GuiService:GetGuiInset()
+	end)
+	if ok and typeof(inset) == "Vector2" then
+		return inset.Y
+	end
+	return 58
+end
+
 -- Compact web-like rows. Faces stay readable. A hit flashes that card; low HP keeps a red edge.
 function Hud.party(friends: { Friend })
-	local y = 12
+	local y = HudView.partyTop(insetY())
 	for i, friend in friends do
 		local own = friend.selected == true
 		local low = friend.health < 0.25 and not friend.dead

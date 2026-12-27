@@ -37,30 +37,31 @@ local function rainPart(): ParticleEmitter
 	return e
 end
 
-function Weather.frame(spot: Vector3)
+function Weather.frame(spot: Vector3, cameraDist: number?)
 	local night = workspace:GetAttribute("Night") == true
 	local weather = workspace:GetAttribute("Weather")
 	weather = if type(weather) == "string" then weather else "sunny"
-	local fogStart = workspace:GetAttribute("FogStart")
-	local fogEnd = workspace:GetAttribute("FogEnd")
-	fogStart = if type(fogStart) == "number" then fogStart else 4
-	fogEnd = if type(fogEnd) == "number" then fogEnd else 16
+	local dist = cameraDist or Look.cameraDistance(TILE)
 	local rgb = Look.fogColor(night)
 	Lighting.FogColor = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
-	Lighting.FogStart = fogStart * TILE
-	Lighting.FogEnd = fogEnd * TILE
+	-- Haze starts behind the playfield. Do not use web vision tiles as Lighting fog.
+	local fogStart, fogEnd = Look.haze(dist, night)
+	Lighting.FogStart = fogStart
+	Lighting.FogEnd = fogEnd
 	if night then
+		Lighting.ClockTime = 0
 		Lighting.Ambient = Color3.fromRGB(70, 78, 96)
 		Lighting.OutdoorAmbient = Color3.fromRGB(48, 54, 72)
 		Lighting.Brightness = 0
 	else
+		Lighting.ClockTime = 14
 		Lighting.Ambient = Color3.fromRGB(255, 255, 255)
 		Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
 		Lighting.Brightness = 0
 	end
 	local raining = weather == "rainy" or weather == "thunder"
 	local e = rainPart()
-	e.Rate = if raining then 180 else 0
+	e.Rate = if raining then (if weather == "thunder" then 280 else 180) else 0
 	e.Enabled = raining
 	if rain then
 		rain.CFrame = CFrame.new(spot + Vector3.new(0, 28, 0))

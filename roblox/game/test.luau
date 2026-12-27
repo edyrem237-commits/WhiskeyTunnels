@@ -17,6 +17,7 @@ local Pose = require("./src/shared/Pose")
 local Play = require("./src/shared/Play")
 local Stance = require("./src/shared/Stance")
 local Controls = require("./src/shared/Controls")
+local Crossbow = require("./src/shared/Crossbow")
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
 
@@ -57,7 +58,7 @@ do
 	g:crouch(m, true, true)
 	g:stepCrouch(m, DT)
 	assert(m.sliding, "sprint+crouch starts a slide")
-	assert(m.slideSp >= sprintSp * ((Numbers :: any).slide.minMult - 0.05), "slide carries sprint momentum")
+	assert((m.lastSp or 0) >= sprintSp * ((Numbers :: any).slide.minMult - 0.05), "slide carries sprint momentum")
 	local sta = m.stamina
 	assert(sta < m.maxStamina, "a slide costs stamina")
 end
@@ -103,6 +104,9 @@ do
 	assert(HudView.idlePic("knight") == "idle_0" and HudView.idlePic("cleric") == "cleric_idle_0")
 	assert(Atlas.pics["slot_knight_0"] and Atlas.pics["slot_mage_0"] and Atlas.pics["slot_cleric_0"] and Atlas.pics["slot_barbarian_0"], "every class has a filmed weapon slot")
 	assert(Atlas.pics["idle_0"] and Atlas.pics["mage_idle_0"] and Atlas.pics["cleric_idle_0"] and Atlas.pics["barbarian_idle_0"], "idle portraits exist")
+	assert(HudView.partyTop(0) >= 66, "party cards sit below the Roblox top-bar buttons")
+	assert(HudView.partyTop(36) >= 66)
+	assert(HudView.partyTop(58) == 66)
 	assert(HudView.waveLabel(3) == "Wave 3", "wave label never a zombie count")
 	assert(not string.find(HudView.waveLabel(12), "zombie", 1, true), "wave text has no zombie count")
 
@@ -331,10 +335,11 @@ do
 				blocking = false, casting = false, sprinting = true, moving = true, stride = 1.15, clock = 0, playerCut = false,
 			})
 			assert(string.find(run, "run", 1, true) or string.find(run, "walk", 1, true) or string.find(run, "idle", 1, true), `{className} run`)
-			shown({
+			local idleHurt = shown({
 				art = art, face = face, down = false, dead = false, hurt = true, swingN = 0, swingCell = 0,
 				blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = false,
 			})
+			assert(not string.find(idleHurt, "hurt", 1, true), `{className} hurt tints idle, does not replace it`)
 			shown({
 				art = art, face = face, down = true, dead = false, hurt = false, swingN = 0, swingCell = 0,
 				blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = false, help = 0,
@@ -372,6 +377,21 @@ do
 			assert(string.find(slidePose, "slide", 1, true) or string.find(slidePose, "crouch", 1, true) or string.find(slidePose, "walk", 1, true) or string.find(slidePose, "idle", 1, true), `{className} slide`)
 		end
 	end
+	local clericCut1 = shown({
+		art = "cleric_", face = 0, down = false, dead = false, hurt = false, swingN = 1, swingCell = 1,
+		blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = true,
+	})
+	assert(string.find(clericCut1, "cut0", 1, true), `companion five-cell swing uses nearest filmed cut, got {clericCut1}`)
+	local clericCut4 = shown({
+		art = "cleric_", face = 0, down = false, dead = false, hurt = false, swingN = 1, swingCell = 4,
+		blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = true,
+	})
+	assert(string.find(clericCut4, "cut03", 1, true) or string.find(clericCut4, "cut02", 1, true) or string.find(clericCut4, "cut00", 1, true), `companion last cut cell falls back, got {clericCut4}`)
+	assert(Pose.zombieWalkCell(0) == 0)
+	assert(Pose.zombieWalkCell(0.25) == 1, "web walk phase 2 is filmed cell 1")
+	assert(Pose.zombieWalkCell(0.5) == 2)
+	assert(Pose.zombieWalkCell(0.75) == 3)
+	assert(math.abs(Pose.zombieWalk(0, 0.1) - 0.1 * 2.7 / 0.45 / 2) < 1e-9, "zombie walk cadence is foeart 2.7/size/2")
 	local fall = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = true, fallAge = 0.2 })
 	assert(Pose.has(fall), "zombie fall has an atlas picture")
 	assert(Atlas.pics["idle_0"], "knight idle exists")
@@ -538,7 +558,7 @@ do
 	feed(g, m, sent, held)
 	g:step(DT)
 	assert(m.sliding and not m.crouch, "sprint+C through remotes starts a slide")
-	assert(m.slideSp >= sprintSp * (slide.minMult - 0.08), `slide speed {m.slideSp}, web >= {sprintSp * slide.minMult}`)
+	assert((m.lastSp or 0) >= sprintSp * (slide.minMult - 0.08), `slide speed {m.lastSp}, web >= {sprintSp * slide.minMult}`)
 	for _ = 1, 4 do
 		feed(g, m, sent, held)
 		g:step(DT)
@@ -547,6 +567,7 @@ do
 	assert(slideGone / (5 * DT) > walkSp * 1.3, `slide covers ground {slideGone / (5 * DT)} tiles/s`)
 	local staBefore = m.stamina
 	g:jump(m)
+	g:step(DT)
 	assert(m.hopSp > 0 and (m.airT or 0) > 0.5, "Space during a slide is a slide jump with hang time")
 	assert(not m.sliding and not m.crouch, "a slide jump stands you up")
 	assert(m.stamina < staBefore, "slide jump costs stamina")
@@ -576,6 +597,7 @@ do
 	end
 	assert(math.abs((m.x - crouchX) / (8 * DT) - walkSp * crouch.speed) < 0.2, "crouch is half walking speed")
 	g:jump(m)
+	g:step(DT)
 	assert(m.hopSp == 0, "a standing jump is not a slide jump")
 	assert(not m.crouch, "jump from a crouch stands you up")
 
@@ -605,10 +627,56 @@ do
 		g:step(DT)
 		assert(body.sliding, `{className} slides from sprint+C`)
 		g:jump(body)
+		g:step(DT)
 		assert(body.hopSp > 0, `{className} slide jumps`)
 		g:switch(user.id)
 	end
 	assert(seenClass.knight and seenClass.mage and seenClass.cleric and seenClass.barbarian, "every class slides after ~")
+
+	assert(math.abs(Stance.MOVE.coyote - 0.12) < 1e-9 and math.abs(Stance.MOVE.jumpBuf - 0.14) < 1e-9)
+	assert(Config.sendRate == 18, "horde snaps match web MP 18 Hz")
+	assert(Crossbow.spread(nil) > Crossbow.spread(1.15) + 0.1, "RMB aim tightens crossbow spread")
+
+	-- Ground accel: first frame is not full sprint (js/11-update.js MOVE.groundAccel).
+	g = Game.new()
+	m = g:join(1)
+	m.x, m.y = Field.size / 2, Field.size / 2
+	m.lastX, m.lastY = m.x, m.y
+	m.vx, m.vy, m.lastSp = 0, 0, 0
+	m.sprintHeld, m.sprinting = true, true
+	m.steerX, m.steerY = 1, 0
+	g:step(DT)
+	assert((m.lastSp or 0) < sprintSp * 0.9, `first sprint frame eases in, got {m.lastSp}`)
+	assert((m.lastSp or 0) > sprintSp * 0.4, "groundAccel still covers ground")
+	for _ = 1, 12 do
+		g:step(DT)
+	end
+	assert(math.abs((m.lastSp or 0) - sprintSp) < 0.15, `sprint settles at {m.lastSp}, web {sprintSp}`)
+
+	-- Coyote: a jump just after leaving the ground still works.
+	g = Game.new()
+	m = g:join(1)
+	m.stamina = m.maxStamina
+	m.airT, m.coyoteT, m.jumpBufT = 0.05, Stance.MOVE.coyote, 0
+	g:jump(m)
+	g:step(DT)
+	assert((m.airT or 0) > 0.5, "coyote time still jumps")
+	assert((m.coyoteT or 0) == 0, "a jump spends coyote")
+
+	-- Jump buffer: Space in the air fires when you land.
+	g = Game.new()
+	m = g:join(1)
+	m.x, m.y = Field.size / 2, Field.size / 2
+	m.lastX, m.lastY, m.vx, m.vy = m.x, m.y, 0, 0
+	m.stamina = m.maxStamina
+	m.airT, m.coyoteT = 0.08, 0
+	g:jump(m)
+	assert((m.jumpBufT or 0) > 0.1, "Space in the air is a jump buffer")
+	assert((m.airT or 0) < 0.09, "buffer does not jump yet")
+	for _ = 1, 10 do
+		g:step(DT)
+	end
+	assert((m.airT or 0) > 0.2, "buffered jump fires on landing")
 
 	-- Walking zombies must not rot; a pinned one still does after stuckSeconds (web stillT / strayX).
 	g = Game.new()
@@ -1142,6 +1210,19 @@ do
 	assert(not day.night and day.fogStart > 0)
 	local night = Look.sky(320)
 	assert(night.night and night.fogEnd < day.fogEnd)
+	-- Client startup / rendering: Lighting fog must not swallow the iso camera (8924af1 gray-green screen).
+	local tile = Config.tile
+	local dist = Look.cameraDistance(tile)
+	assert(dist > 80 and dist < 400, `iso camera distance {dist}`)
+	assert(day.fogEnd * tile < dist, "web vision ends closer than the camera; using it as Lighting fog fills the screen")
+	local hs, he = Look.haze(dist, false)
+	assert(hs > dist, "day haze starts behind the playfield so terrain and figures stay visible")
+	assert(he > hs)
+	local ns, ne = Look.haze(dist, true)
+	assert(ns > dist, "night haze still leaves the isometric world visible")
+	assert(ne > ns)
+	local sage = Look.fogColor(false)
+	assert(sage[1] == 148 and sage[2] == 158 and sage[3] == 148, "day fog colour is the web sage, used only as distant haze")
 end
 
 do

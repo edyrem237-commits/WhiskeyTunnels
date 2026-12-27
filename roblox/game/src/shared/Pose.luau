@@ -5,7 +5,15 @@ local Move = require("./Move")
 
 local Pose = {}
 
-local FEWER = { [0] = 0, 2, 2, 3, 3 }
+-- Companion cuts were filmed at moments 0, 2, 3. A five-cell swing uses the nearest of those until the next film.
+local function filmedCut(cell: number): number
+	if cell <= 1 then
+		return 0
+	elseif cell >= 4 then
+		return 3
+	end
+	return 2
+end
 
 local function has(name: string): boolean
 	return Atlas.pics[name] ~= nil
@@ -87,16 +95,13 @@ function Pose.party(s: Party): string
 	end
 	-- A cut keeps its pictures; web hurt is a face/flash overlay, not a replacement body (js/24-characters.js).
 	if s.swingN > 0 then
+		local n = s.swingN - 1
 		local cell = s.swingCell
-		if not s.playerCut then
-			cell = FEWER[cell] or cell
-		end
-		local cut = `{p}cut{s.swingN - 1}{cell}_{d}`
-		return Pose.pick({ cut, `{p}cut{s.swingN - 1}0_{d}`, idle })
+		local exact = `{p}cut{n}{cell}_{d}`
+		local near = `{p}cut{n}{filmedCut(cell)}_{d}`
+		return Pose.pick({ exact, near, `{p}cut{n}0_{d}`, idle })
 	end
-	if s.hurt then
-		return Pose.pick({ `{p}hurt_{d}`, idle })
-	end
+	-- Hurt tints the current pose on the client; do not swap the body for hurt_.
 	if s.casting then
 		local breath = Move.idleCell(s.clock)
 		return Pose.pick({ `{p}cast{breath % 2}_{d}`, `{p}block_{d}`, idle })
@@ -152,8 +157,23 @@ function Pose.zombie(z: Zombie): string
 		local n = math.clamp(((z.fallAge or 0) * 4) // 1, 0, 2)
 		return Pose.pick({ `{base}{7 + n}`, `{base}6`, `{base}0` })
 	end
-	local cell = if z.state == 0 then z.walked // 1 % 4 else z.state + 3
+	local cell = if z.state == 0 then Pose.zombieWalkCell(z.walked) else z.state + 3
 	return Pose.pick({ `{base}{cell}`, `{base}0` })
+end
+
+-- js/59-foeart.js: s.walk += moved * 2.7 / L.size / 2, L.size 0.45 for zombies.
+function Pose.zombieWalk(walked: number, moved: number, size: number?): number
+	local s = size or 0.45
+	if moved > 0.0008 and moved < 1 then
+		return walked + moved * 2.7 / s / 2
+	end
+	return walked
+end
+
+-- Web WALK=8; atlas filmed every other cell (0,2,4,6 → 0..3).
+function Pose.zombieWalkCell(walked: number): number
+	local phase = math.floor(walked * 8) % 8
+	return phase // 2
 end
 
 function Pose.classes(): { string }

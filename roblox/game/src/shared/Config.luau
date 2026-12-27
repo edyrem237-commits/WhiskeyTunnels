@@ -7,7 +7,7 @@ return {
 	maxPlayers = 4,
 	overSeconds = 15, -- how long the end of a run stays up
 	simRate = 30,
-	sendRate = 12,
+	sendRate = 18, -- web MP snaps (js/61-mp-netcode.js)
 	near = 20, -- tiles; zombies farther from a player are off their screen and not sent to them
 	zombieLodNear = 36,
 	zombieLodFar = 60,
