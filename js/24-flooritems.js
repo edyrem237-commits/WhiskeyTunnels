@@ -373,17 +373,217 @@ function paintFloorShape(g, id, it) {
     box(-20, -3, 28, 6, '#6b4a2c');
     box(8, -6, 12, 12, it.color);
   } else if (it.type === 'armor') {
-    g.fillStyle = it.color;
+    const cls = it.armorClass || '';
+    const vTier = it.tier ? Math.max(1, Math.min(5, Math.ceil(it.tier / 2))) : 1;
+    const pal = cls ? outfitPalette(cls, vTier) : null;
+    const base = pal ? pal.cloth : it.color;
+    const trim = pal ? pal.trim : '#dbbb7a';
+    const metal = pal ? pal.metal : it.color;
+    const accent = pal ? pal.accent : shade(base, 0.65);
+    const mantle = pal ? pal.mantle : shade(base, 0.72);
+    const robe = cls === 'mage' || cls === 'cleric' || cls === 'darkpriest' || cls === 'nun';
+    const coat = cls === 'musketeer' || cls === 'mage_musketeer';
+    const pts = robe
+      ? [
+          [-9, -18],
+          [9, -18],
+          [18, -9],
+          [14, 0],
+          [11, -4],
+          [16, 18],
+          [-16, 18],
+          [-11, -4],
+          [-14, 0],
+          [-18, -9],
+        ]
+      : cls === 'knight'
+        ? [
+            [-10, -18],
+            [10, -18],
+            [22, -9],
+            [17, 1],
+            [12, -3],
+            [13, 17],
+            [-13, 17],
+            [-12, -3],
+            [-17, 1],
+            [-22, -9],
+          ]
+        : coat
+          ? [
+              [-9, -18],
+              [9, -18],
+              [20, -8],
+              [15, 1],
+              [11, -3],
+              [14, 18],
+              [-14, 18],
+              [-11, -3],
+              [-15, 1],
+              [-20, -8],
+            ]
+          : [
+              [-9, -18],
+              [9, -18],
+              [21, -8],
+              [15, 1],
+              [11, -3],
+              [12, 18],
+              [-12, 18],
+              [-11, -3],
+              [-15, 1],
+              [-21, -8],
+            ];
+    g.fillStyle = cls === 'knight' ? metal : base;
     g.beginPath();
-    for (const [x, y] of [[-9, -18], [9, -18], [21, -8], [15, 1], [11, -3], [12, 18], [-12, 18], [-11, -3], [-15, 1], [-21, -8]]) g.lineTo(x, y); // prettier-ignore
+    pts.forEach(([px, py], idx) => (idx ? g.lineTo(px, py) : g.moveTo(px, py)));
     g.closePath();
     g.fill();
     g.stroke();
+    // Class-specific interior accent
+    if (cls === 'knight') {
+      g.fillStyle = base;
+      g.fillRect(-10, 6, 20, 10);
+      g.strokeRect(-10, 6, 20, 10);
+      g.fillStyle = trim;
+      g.beginPath();
+      g.moveTo(0, -11);
+      g.lineTo(4, -5);
+      g.lineTo(0, 3);
+      g.lineTo(-4, -5);
+      g.closePath();
+      g.fill();
+    } else if (cls === 'bowman') {
+      g.fillStyle = accent;
+      g.fillRect(-9, -12, 18, 18);
+      g.strokeRect(-9, -12, 18, 18);
+      g.strokeStyle = trim;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(11, -13);
+      g.lineTo(-10, 10);
+      g.stroke();
+      g.lineWidth = 2;
+      g.strokeStyle = '#1c1c1e';
+    } else if (cls === 'nun') {
+      g.fillStyle = accent;
+      g.fillRect(-5, -10, 10, 28);
+      g.fillStyle = trim;
+      g.beginPath();
+      g.moveTo(-10, -16);
+      g.lineTo(10, -16);
+      g.lineTo(8, -5);
+      g.lineTo(0, 0);
+      g.lineTo(-8, -5);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    } else if (robe) {
+      g.fillStyle = cls === 'cleric' ? accent : cls === 'darkpriest' ? accent : mantle;
+      g.fillRect(-5, -13, 10, 31);
+      g.fillStyle = trim;
+      g.fillRect(-2, -11, 4, 27);
+    } else if (cls === 'barbarian') {
+      g.fillStyle = mantle;
+      g.fillRect(-16, -15, 32, 8);
+      g.strokeRect(-16, -15, 32, 8);
+      g.strokeStyle = accent;
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(-12, -10);
+      g.lineTo(12, 10);
+      g.stroke();
+      g.lineWidth = 2;
+      g.strokeStyle = '#1c1c1e';
+    } else if (cls === 'bard') {
+      g.fillStyle = trim;
+      g.beginPath();
+      g.moveTo(10, -15);
+      g.lineTo(14, -12);
+      g.lineTo(-9, 13);
+      g.lineTo(-14, 9);
+      g.closePath();
+      g.fill();
+    } else if (cls === 'musketeer') {
+      g.fillStyle = accent;
+      g.beginPath();
+      g.moveTo(-12, -12);
+      g.lineTo(11, 12);
+      g.lineTo(8, 15);
+      g.lineTo(-15, -9);
+      g.closePath();
+      g.fill();
+      g.fillStyle = trim;
+      for (const py of [-10, -3, 4]) {
+        g.fillRect(-5, py, 3, 3);
+        g.fillRect(3, py, 3, 3);
+      }
+    } else if (cls === 'mage_musketeer') {
+      g.fillStyle = accent;
+      g.beginPath();
+      g.moveTo(-12, -12);
+      g.lineTo(11, 12);
+      g.lineTo(8, 15);
+      g.lineTo(-15, -9);
+      g.closePath();
+      g.fill();
+      g.fillStyle = trim;
+      g.beginPath();
+      g.moveTo(0, -12);
+      g.lineTo(5, -6);
+      g.lineTo(0, 0);
+      g.lineTo(-5, -6);
+      g.closePath();
+      g.fill();
+    } else if (cls === 'glyph_engineer') {
+      g.fillStyle = accent;
+      g.fillRect(-8, -11, 16, 27);
+      g.strokeRect(-8, -11, 16, 27);
+      g.fillStyle = trim;
+      g.beginPath();
+      g.moveTo(-5, -6);
+      g.lineTo(5, -6);
+      g.lineTo(0, 4);
+      g.closePath();
+      g.fill();
+    } else if (cls === 'engineer' || cls === 'carpenter') {
+      g.fillStyle = accent;
+      g.fillRect(-8, -11, 16, 27);
+      g.strokeRect(-8, -11, 16, 27);
+      g.fillStyle = trim;
+      g.fillRect(-6, 5, 12, 6);
+    } else if (cls === 'ranger') {
+      g.fillStyle = mantle;
+      g.fillRect(-14, -17, 28, 9);
+      g.fillStyle = accent;
+      g.beginPath();
+      g.moveTo(-10, -11);
+      g.lineTo(11, 10);
+      g.lineTo(8, 13);
+      g.lineTo(-13, -8);
+      g.closePath();
+      g.fill();
+    }
+    // Collar + belt trim
+    g.fillStyle = vTier >= 2 ? trim : accent;
+    g.fillRect(-11, 1, 22, 4);
+    if (vTier >= 3) {
+      g.fillStyle = vTier >= 4 ? trim : metal;
+      g.fillRect(-11, 13, 22, 3);
+    }
+    if (vTier >= 4) {
+      // Shoulder pauldron caps on high-tier icons
+      for (const sx of [-1, 1]) {
+        g.fillStyle = cls === 'knight' || cls === 'barbarian' ? metal : mantle;
+        g.beginPath();
+        g.roundRect(sx > 0 ? 10 : -22, -14, 12, 9, 2);
+        g.fill();
+        g.stroke();
+      }
+    }
     g.beginPath();
     g.moveTo(-6, -18);
     g.quadraticCurveTo(0, -9, 6, -18);
-    g.moveTo(0, -12);
-    g.lineTo(0, 18);
     g.stroke();
   } else if (it.type === 'scroll') {
     box(-14, -7, 28, 14, it.color);

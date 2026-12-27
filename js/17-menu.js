@@ -1284,6 +1284,11 @@ const versionNotes = [
     'Your experience now has a bright gold bar on the hotbar, in the gap under the health row (never on the row border or weapon trim), always thinner than the health bar in every theme, with an XP label beside the bar. Party cards use the same gold track.',
     ['Interface', 'Experience is easier to see on the hotbar.'],
   ],
+  [
+    'Five tiers of clothing for every class and subclass',
+    'Every class and subclass (8 base classes plus Bowman, Nun, Musketeer, Mage Musketeer, Carpenter and Glyph Engineer) now has five tiers of clothing at tiers 1, 3, 5, 7 and 9 — 70 outfits in all — with matching satchel icons, tooltips and stat bonuses (armor plus stamina, stamina regen, mana regen, mana cost reduction or move speed). Higher tiers add trim, straps, pauldrons, stoles, wimple bibs, bandoliers, double sashes, gilded borders, standing collars, boot greaves and split capes. All classes and subclasses start in their own Tier 1 outfit outside the campaign; chests, traders and the Zombie Waves gamble chest roll clothing for each class/subclass (upgrading companions automatically), and equipping another outfit changes your appearance to match.',
+    ['Gear', 'Five tiers of clothing per class and subclass with distinct looks and stats.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

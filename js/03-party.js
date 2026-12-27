@@ -4,7 +4,7 @@
 const CLASS_EXTRA_SUBCLASSES = {
   ranger: {
     mage_musketeer: {
-      items: 'musket, bandage x3',
+      items: 'musket, bandage x3, runegun_coat',
       name: 'Mage Musketeer',
       blurb:
         'Inscribes runes around the barrel of a loaded musket: explosive, piercing or a volley, up to three for one shot. Hits far harder than a plain musket, but takes much longer to set up.',
@@ -15,7 +15,7 @@ const CLASS_EXTRA_SUBCLASSES = {
   },
   engineer: {
     glyph_engineer: {
-      items: 'eng_hammer',
+      items: 'eng_hammer, glyph_eng_coat',
       name: 'Glyph Engineer',
       blurb:
         'Sets rune turrets and wards that shoot on their own. Cannot build the heaviest iron machines the Engineer mans by hand.',
@@ -302,10 +302,24 @@ function nearProp(m) {
 }
 const weaponId = m => (m.hand === 'weapon' || m.hand === 'secondary' ? m.eq[m.hand] : null);
 const weapon = m => IT[weaponId(m)] || UN;
+const ZERO_BODY = { armor: 0, stamina: 0, staminaRegen: 0, manaRegen: 0, manaCost: 0, speed: 0 };
+/** Dynamic stat bonuses from equipped body clothing (`IT[m.eq.body]`). */
+function bodyBonus(m) {
+  const it = m && m.eq && m.eq.body ? IT[m.eq.body] : null;
+  if (!it || it.type !== 'armor') return ZERO_BODY;
+  return {
+    armor: it.armor || 0,
+    stamina: it.stamina || 0,
+    staminaRegen: it.staminaRegen || 0,
+    manaRegen: it.manaRegen || 0,
+    manaCost: it.manaCost || 0,
+    speed: it.speed || 0,
+  };
+}
 const armor = m =>
   Math.min(
     0.9,
-    (m.eq.body ? IT[m.eq.body].armor || 0 : 0) +
+    bodyBonus(m).armor +
       (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).armor : 0) +
       (m.mul ? m.mul.armor : 0) +
       (m.crouch && m.add ? m.add.crouchArmor || 0 : 0) +
@@ -394,6 +408,7 @@ function quickUse(m, id) {
 }
 const maxSta = m =>
   m.c.stamina * (1 + (m.mul ? m.mul.stamina || 0 : 0)) +
+  bodyBonus(m).stamina +
   (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).stamina : 0);
 
 function spawnEnemy(type, x, y, mult) {
