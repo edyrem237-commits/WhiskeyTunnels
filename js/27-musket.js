@@ -326,11 +326,25 @@ function musketLoadLabel(m, id) {
   if (ld.foul) return ' · dump';
   return ld.step >= MUSKET_STEPS.length ? '' : ld.step ? ' · ' + ld.step + '/' + MUSKET_STEPS.length : ' · empty';
 }
+/** What the player should know about the reload right now, or nothing. */
+function musketLoadNote(ld) {
+  const dump = keyName(KB.dumpCharge);
+  if (ctrl.inWater) return 'Wading: musket disabled in water';
+  if (ld.act === 'burst') return 'Burst! Shaking it off';
+  if (ld.act === 'dump') return 'Dumping powder and ball';
+  if (ld.foul === 'misfire') return 'Misfire: press ' + dump + ' to dump it';
+  if (ld.foul) return 'Fumbled: press ' + dump + ' to dump it';
+  if (ld.charge !== 'ok' && !ld.act)
+    return (ld.charge === 'low' ? 'Too little powder' : 'Too much powder') + ': press ' + dump + ' to dump it';
+  if (ld.act === 'pan') return 'Let go in the green';
+  if (ld.step === 1 && !ld.act) return touchOn ? 'Hold the button to pour' : 'Hold ' + keyName(KB.reloadB) + ' to pour';
+  return '';
+}
 /** Reload strip under the character: five steps with their keys, a pour gauge, and what to do when it went wrong. */
 function drawMusketLoadHud() {
   if (!ctrl || state !== 'play' || ctrl.hp <= 0 || buildOn || invOpen || skillsOpen || memOpen) return;
   const ld = musketLoad(ctrl);
-  if (!ld || !holdingMusket(ctrl)) return;
+  if (!ld || !holdingMusket(ctrl) || isMageMusketeer(ctrl)) return; // theirs is drawRuneHud
   const at = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0),
     w = touchOn ? 72 : 74, // on a phone one button does every step: only the names
     h = touchOn ? 26 : 38,
@@ -370,18 +384,7 @@ function drawMusketLoadHud() {
     ctx.fillRect(x0 + 2, gy + 6, Math.max(0, gx(ld.pan) - x0 - 2), 6);
     ctx.fillRect(gx(ld.pan) - 1, gy + 1, 3, 16);
   }
-  const dump = keyName(KB.dumpCharge);
-  let note = '';
-  if (ctrl.inWater) note = 'Wading: musket disabled in water';
-  else if (ld.act === 'burst') note = 'Burst! Shaking it off';
-  else if (ld.act === 'dump') note = 'Dumping powder and ball';
-  else if (ld.foul === 'misfire') note = 'Misfire: press ' + dump + ' to dump it';
-  else if (ld.foul) note = 'Fumbled: press ' + dump + ' to dump it';
-  else if (ld.charge !== 'ok' && !ld.act)
-    note = (ld.charge === 'low' ? 'Too little powder' : 'Too much powder') + ': press ' + dump + ' to dump it';
-  else if (ld.act === 'pan') note = 'Let go in the green';
-  else if (ld.step === 1 && !ld.act)
-    note = touchOn ? 'Hold the button to pour' : 'Hold ' + keyName(KB.reloadB) + ' to pour';
+  const note = musketLoadNote(ld);
   if (note)
     drawUiTag(x0 + full / 2, y + h + (ld.act === 'pan' ? 38 : 16), note, {
       accent: ctrl.inWater || bad || ld.charge !== 'ok' ? red : '',

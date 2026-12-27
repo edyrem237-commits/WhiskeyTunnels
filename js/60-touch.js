@@ -61,6 +61,7 @@ function touchClick(x, y, button = 0) {
 function touchMode() {
   if (!touchOn || editOn || devView || !ctrl) return '';
   if (state === 'dead') return 'dead';
+  if (state === 'wave_revive') return 'revive';
   if (state !== 'play' || settingsOpen()) return '';
   if (dialogue) return 'dialogue';
   if (command) return 'command';
@@ -589,6 +590,10 @@ function touchPanelTap(f) {
   }
   if (f.moved && (dialogue || f.zoom !== undefined)) return;
   if (f.mode === 'dead') return touchPress('r');
+  if (f.mode === 'revive') {
+    waveReviveClick(f.x, f.y);
+    return;
+  }
   if (f.mode === 'pack' && !held) {
     const it = touchItemAt(f.x, f.y);
     touchPicked = it && it.verb ? { x: f.x, y: f.y, ...it } : null;
@@ -760,13 +765,13 @@ function touchDraw(now) {
   touchButtons.bayonet.node.classList.toggle('lit', !!gun && !!ctrl.bayonetFixed);
   // the runes, while the musket is loaded; Cancel takes their place while you aim
   const inscribe = gun && isMageMusketeer(ctrl) && musketReady(ctrl) && !ctrl.bayonetFixed && !ctrl.bayonetAction && !touchAttack, // prettier-ignore
-    runes = gun && runesOf(ctrl);
+    runes = gun && runesOf(ctrl),
+    room = !runes || runes.list.length < RUNES.max; // a full barrel needs no buttons
   for (const r of RUNE_LIST) {
-    const n = runes ? runeCount(runes.list, r.id) : 0,
-      busy = !!runes && runes.act === r.id,
+    const busy = !!runes && runes.act === r.id,
       node = touchButtons['rune-' + r.id].node;
-    show('rune-' + r.id, inscribe, r.name + (n ? ' ×' + n : ''));
-    node.classList.toggle('wait', !!runes && !busy && (!!runes.act || runes.list.length >= RUNES.max));
+    show('rune-' + r.id, inscribe && room, r.name);
+    node.classList.toggle('wait', !!runes && !busy && !!runes.act);
     node.style.setProperty('--p', busy ? Math.round(100 * clamp(1 - runes.t / runes.dur, 0, 1)) + '%' : '0%');
   }
   show(

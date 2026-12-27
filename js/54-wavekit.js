@@ -18,14 +18,24 @@ let wavePointsEarned = 0;
 let waveBestBefore = 0; // your best when this run began
 /** @type {{ wave: number, best: number, cause: string, crowd: number, points: number, seconds: number } | null} */
 let waveEnd = null;
+/** How many party revives were bought this run; cost doubles each time (300, 600, 1200, …). */
+let waveReviveCount = 0;
+let waveReviveGraceT = 0;
+let waveRevivePaying = false;
+/** @type {{ m: any } | null} last casualty while the revive offer is up (no waveEnd until decline or fail). */
+let waveReviveOffer = null;
 
 function resetWaveKit() {
-  waveFeature = waveShop = gamble = waveEnd = null;
+  waveFeature = waveShop = gamble = waveEnd = waveReviveOffer = null;
   waveFuses = [];
   wavePointsEarned = 0;
   waveBestBefore = bestWave;
+  waveReviveCount = 0;
+  waveReviveGraceT = 0;
+  waveRevivePaying = false;
   resetIntensity();
 }
+const wavePartyRevivePrice = () => 300 * (1 << waveReviveCount);
 /** The post by the start and the first gamble chest. Optional kit.supply is [tx, ty] on dry ground. */
 function startWaveKit(cx, cy, kit) {
   let px = kit && kit.supply ? kit.supply[0] : cx + 6;
@@ -61,21 +71,25 @@ function pickWaveMix() {
   const open = mode === 'waves' ? WAVE_KINDS.filter(([, k]) => waveScale(wave) >= WV[k].from) : [];
   waveFeature = open.length > 1 ? open[ri(0, open.length - 1)][0] : null;
 }
-/** What the next arrival is. Specials take the place of ordinary zombies, they are never extra. */
-function waveKind() {
+/** What the next arrival is for display wave `w` and that wave's featured special (or null). */
+function waveKindFor(w, feature) {
   if (mode !== 'waves') return 'zombie'; // the dev-test stage keeps its script
-  if (isPrelimWave(wave)) {
+  if (isPrelimWave(w)) {
     const P = WV.prelim;
-    if (wave >= P.runnerFrom && rnd() < waveRampPrelim(wave, P.runnerShare)) return 'zombie_runner';
+    if (w >= P.runnerFrom && rnd() < waveRampPrelim(w, P.runnerShare)) return 'zombie_runner';
     return 'zombie';
   }
   let r = rnd();
   for (const [type, k] of WAVE_KINDS) {
-    if (waveScale(wave) < WV[k].from) continue;
-    r -= waveRamp(wave, WV[k].share) * (!waveFeature ? 1 : waveFeature === type ? WV.featuredShare : WV.otherShare);
+    if (waveScale(w) < WV[k].from) continue;
+    r -= waveRamp(w, WV[k].share) * (!feature ? 1 : feature === type ? WV.featuredShare : WV.otherShare);
     if (r < 0) return type;
   }
   return 'zombie';
+}
+/** What the next arrival is. Specials take the place of ordinary zombies, they are never extra. */
+function waveKind() {
+  return waveKindFor(wave, waveFeature);
 }
 /** True when this damage should stagger a zombie (substantial party hit, not a light or DoT tick). */
 function zombieStrikeQualifies(t, dmg, src, o) {
@@ -324,11 +338,13 @@ function waveKill(t) {
   if (t.type === 'zombie_bomber' && !t.kegBlown)
     waveFuses.push({ x: t.x, y: t.y, z: t.z || 0, t: WV.bomber.deathFuse, by: t.lastBy, e: t });
   if (!isMember(t.lastBy)) return;
+  const w = t.waveCarry ? t.waveCarryWave : wave,
+    tot = t.waveCarry ? t.waveCarryTotal : waveTotal;
   const kind = WAVE_KINDS.find(([type]) => type === t.type),
     extra = kind ? WV[kind[1]].points : 0,
     n =
-      (waveRamp(Math.max(1, wave), WV.points.perWave) / Math.max(100, waveTotal) + extra) *
-      (isPrelimWave(wave) ? WV.prelim.pointsScale : 1);
+      (waveRamp(Math.max(1, w), WV.points.perWave) / Math.max(100, tot) + extra) *
+      (isPrelimWave(w) ? WV.prelim.pointsScale : 1);
   coins += n;
   wavePointsEarned += n;
   if (extra) texts.push({ x: t.x, y: t.y, z: 1.8, s: '+' + extra + ' ' + currency(), c: '#e3c26a', t: 1 });
@@ -545,6 +561,7 @@ function gamblePays() {
   }
 }
 function tickWaveKit(dt) {
+  tickWaveReviveGrace(dt);
   tickInfection(dt);
   if (waveFuses.length) {
     for (const f of waveFuses) f.t -= dt;
@@ -578,6 +595,159 @@ function drawWavePropTag(p) {
 }
 function drawGamblePointer() {
   if (mode === 'waves' && gamble) drawEdgePointer(gamble.prop.x + 0.5, gamble.prop.y + 0.5, 'GAMBLE CHEST');
+}
+
+/** Seconds after a bought party revive during which members cannot be knocked down again. */
+function tickWaveReviveGrace(dt) {
+  if (waveReviveGraceT > 0) waveReviveGraceT = Math.max(0, waveReviveGraceT - dt);
+}
+
+// ---------- party wipe revival ----------
+/** The whole party is gone: offer to spend points and keep this wave going. */
+function openWavePartyRevive(m) {
+  if (mode !== 'waves' || waveReviveOffer || state !== 'play') return false;
+  waveReviveOffer = { m };
+  waveShop = null;
+  freezeInput();
+  state = 'wave_revive';
+  return true;
+}
+function finalizeWaveDefeat() {
+  const m = waveReviveOffer && waveReviveOffer.m;
+  waveReviveOffer = null;
+  if (mode === 'waves' && !waveEnd && m) waveOver(m);
+  if (!party.length) for (const d of downed) addTally(d.m, 'deaths');
+  if (story && state !== 'dead') returnToSaveSoon();
+  state = 'dead';
+  if (delving()) delveOver(false, m);
+}
+function wavePartyReviveAll() {
+  if (state !== 'wave_revive' || waveRevivePaying) return;
+  const price = wavePartyRevivePrice();
+  if (coins < price) {
+    say(ctrl || waveReviveOffer.m, 'Not enough ' + currency().toLowerCase() + ' (' + price + ')', '#b8b6b0');
+    sfx('ui_denied');
+    return;
+  }
+  waveRevivePaying = true;
+  coins -= price;
+  sfx('coin', ctrl || waveReviveOffer.m);
+  waveReviveCount++;
+  waveReviveGraceT = 2;
+  for (const d of downed.slice()) {
+    tallyOf(d.m);
+    downed.splice(downed.indexOf(d), 1);
+  }
+  for (const m of tallied.slice()) {
+    if (story && story.fallen) story.fallen = story.fallen.filter(x => x !== m);
+    m.hp = Math.max(1, Math.round(m.maxhp * DOWN.hp));
+    if (m.infection > 0) m.infection = Math.min(m.infection, WV.infection.afterRevive);
+    m.atk = m.flurry = null;
+    m.blocking = m.sliding = m.sprint = m.crouch = false;
+    m.stunT = m.burn = m.slowT = 0;
+    clearOrders(m);
+    if (!party.includes(m)) party.push(m);
+    m.ai = m !== ctrl;
+  }
+  if (!ctrl || ctrl.hp <= 0) takeControl(party.find(canControl) || party[0]);
+  for (const m of party) m.ai = m !== ctrl;
+  addTally(ctrl, 'revives');
+  for (const m of party) say(m, 'Back up', '#7ee07e', 1.2);
+  sfx('level_up');
+  waveReviveOffer = null;
+  waveRevivePaying = false;
+  state = 'play';
+}
+function wavePartyReviveDecline() {
+  if (state !== 'wave_revive' || waveRevivePaying) return;
+  finalizeWaveDefeat();
+}
+function waveReviveKey(k) {
+  if (state !== 'wave_revive') return false;
+  if (k === 'y' || k === 'enter') {
+    wavePartyReviveAll();
+    return true;
+  }
+  if (k === 'n' || k === 'escape') {
+    wavePartyReviveDecline();
+    return true;
+  }
+  return true;
+}
+const REVIVE_BTN_W = 200,
+  REVIVE_BTN_H = 48;
+const waveReviveBtnY = () => VH / 2 + 28;
+const waveReviveYesTile = () => ({ x: VW / 2 - REVIVE_BTN_W - 12, y: waveReviveBtnY() });
+const waveReviveNoTile = () => ({ x: VW / 2 + 12, y: waveReviveBtnY() });
+function waveReviveAt(sx, sy) {
+  const yes = waveReviveYesTile(),
+    no = waveReviveNoTile();
+  if (sx >= yes.x && sx < yes.x + REVIVE_BTN_W && sy >= yes.y && sy < yes.y + REVIVE_BTN_H) return 'yes';
+  if (sx >= no.x && sx < no.x + REVIVE_BTN_W && sy >= no.y && sy < no.y + REVIVE_BTN_H) return 'no';
+  return '';
+}
+function waveReviveClick(sx, sy) {
+  if (state !== 'wave_revive') return false;
+  const hit = waveReviveAt(sx, sy);
+  if (hit === 'yes') wavePartyReviveAll();
+  else if (hit === 'no') wavePartyReviveDecline();
+  return !!hit;
+}
+/** Spend points to bring everyone back, or end the run. */
+function drawWaveReviveOffer() {
+  ctx.fillStyle = 'rgba(0,0,0,.8)';
+  ctx.fillRect(0, 0, VW, VH);
+  const price = wavePartyRevivePrice(),
+    afford = coins >= price,
+    overYes = waveReviveAt(mouse.sx, mouse.sy) === 'yes',
+    overNo = waveReviveAt(mouse.sx, mouse.sy) === 'no',
+    w = Math.min(560, VW - 32),
+    h = 200,
+    x = VW / 2 - w / 2,
+    y = VH / 2 - h / 2 - 20;
+  drawArchPanel(x, y, w, h);
+  ctx.textAlign = 'center';
+  ctx.font = uiDisplay(34);
+  ctx.fillStyle = UI.paper;
+  ctx.fillText('The party has fallen', VW / 2, y + 44);
+  ctx.font = uiText(16);
+  ctx.fillStyle = UI.text;
+  ctx.fillText('Wave ' + wave + ' · you have ' + Math.floor(coins) + ' ' + currency().toLowerCase(), VW / 2, y + 74);
+  ctx.fillStyle = afford ? UI.paper : UI.muted;
+  ctx.font = uiText(15, true);
+  ctx.fillText(
+    afford
+      ? 'Revive everyone at ' +
+          Math.round(DOWN.hp * 100) +
+          '% health for ' +
+          price +
+          ' ' +
+          currency().toLowerCase() +
+          '?'
+      : 'Need ' + price + ' ' + currency().toLowerCase() + ' to revive the party',
+    VW / 2,
+    y + 104,
+    w - 40
+  );
+  const yes = waveReviveYesTile(),
+    no = waveReviveNoTile(),
+    yesLook = { on: overYes, locked: !afford, accent: '#c9a24a' },
+    noLook = { on: overNo, accent: UI.line };
+  drawUiTile(yes.x, yes.y, REVIVE_BTN_W, REVIVE_BTN_H, yesLook);
+  drawUiTile(no.x, no.y, REVIVE_BTN_W, REVIVE_BTN_H, noLook);
+  ctx.font = uiDisplay(18);
+  ctx.fillStyle = uiTileInk(yesLook);
+  ctx.fillText(afford ? 'Revive' : 'Not enough', yes.x + REVIVE_BTN_W / 2, yes.y + 30);
+  ctx.fillStyle = uiTileInk(noLook);
+  ctx.fillText('End run', no.x + REVIVE_BTN_W / 2, no.y + 30);
+  drawUiHint(
+    VW / 2,
+    waveReviveBtnY() + REVIVE_BTN_H + 18,
+    touchOn
+      ? 'Tap Revive or End run'
+      : (afford ? 'Y' : '') + (afford ? ' or Enter: revive   ' : '') + 'N or Esc: end run'
+  );
+  ctx.textAlign = 'left';
 }
 
 // ---------- the end of a run ----------
@@ -655,7 +825,8 @@ function drawWaveDeath() {
       mins +
       ' min ' +
       Math.floor(E.seconds % 60) +
-      ' s',
+      ' s' +
+      (wavesMapId ? '' : '   ·   map seed ' + zombieSeed),
     y + 154,
     uiText(14),
     UI.text

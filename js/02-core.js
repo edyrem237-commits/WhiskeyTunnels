@@ -121,6 +121,7 @@ let wave = 0,
   wT = 0,
   toSpawn = 0,
   waveTotal = 0,
+  waveCarryBatches = [],
   spawnAcc = 0,
   bestWave = +(localStorage.getItem('wt-best-wave') || 0);
 let buildOn = false,
@@ -153,6 +154,8 @@ const weather = {
 const weatherAudioState = { active: false, type: 'sunny', muffled: false, lowpassHz: 18000, gain: 0 };
 let dayTime = 60;
 let zombieSeed = 0;
+/** The seed of the next procedural Zombie Waves field, as the party setup shows it. Null rolls one at the start. @type {number | null} */
+let waveSeed = null;
 const PARTY_MAX = 7;
 let partySize = 4;
 const partySlots = (

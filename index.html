@@ -235,6 +235,27 @@
             </header>
             <ul tabindex="0" aria-labelledby="creditsTitle"></ul>
           </dialog>
+          <dialog id="mapPage" aria-labelledby="mapTitle">
+            <header>
+              <h2 id="mapTitle">Choose a map</h2>
+              <form method="dialog"><button autofocus>Done</button></form>
+            </header>
+            <div class="map-pick">
+              <div id="wavesMapList" role="group" aria-label="Maps"></div>
+              <div class="map-detail">
+                <canvas id="mapBig" width="1120" height="600" role="img"></canvas>
+                <div id="mapSeedRow">
+                  <label for="mapSeed">Seed</label>
+                  <input id="mapSeed" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false" />
+                  <button type="button" id="mapRoll">New random map</button>
+                </div>
+                <p id="mapBlurb" role="status"></p>
+                <p class="map-key">
+                  <i></i>Your party <span id="mapFrom"><i></i>Zombies arrive</span>
+                </p>
+              </div>
+            </div>
+          </dialog>
           <section class="menu-party mp-lobby" id="mpLobby" aria-labelledby="mpTitle" hidden>
             <h2 id="mpTitle">Play with friends</h2>
             <p class="mp-hint mp-intro">
@@ -353,8 +374,9 @@
             </div>
             <div class="party-bar">
               <div id="wavesMapPick" hidden>
-                <label>Battlefield<select id="wavesMapList" aria-describedby="wavesMapBlurb"></select></label>
-                <p id="wavesMapBlurb" role="status"></p>
+                <button type="button" id="wavesMapOpen" aria-haspopup="dialog">
+                  <canvas width="192" height="102"></canvas><span></span><small></small>
+                </button>
               </div>
               <div id="saveFile" hidden>
                 <button id="saveExport">Export save</button><button id="saveImport">Import save</button>
@@ -623,6 +645,7 @@
         'js/50-skilltree.js',
         'js/51-report.js',
         'js/62-wave-maps.js',
+        'js/62-map-pick.js',
         'js/66-deepwater.js',
         'js/12-render.js',
         'js/12-depth.js',

@@ -1245,6 +1245,41 @@ const versionNotes = [
     ['Performance', 'Big hordes cost less when most zombies are still far away.'],
   ],
   [
+    'A simpler Mage Musketeer screen',
+    'Reloading, runes and the volley now share one small strip under the Mage Musketeer instead of rows of tiles. The reload is five marks with the next key, the runes are three circles that fill up, and a volley counts down in dots. A red edge means you are standing and will shoot wide. Messages only appear when there is something to do. On a phone the rune buttons go away once the barrel is full.',
+    ['Interface', 'The Mage Musketeer shows everything in one small strip.'],
+  ],
+  [
+    'See the map before the waves',
+    "The Zombie Waves setup shows a picture of the map you will play. Click it to choose between the procedural field and The Islands, each with a large picture. The procedural field has a seed: ask for a new random map until you like one, or type a seed to get the same map again. The end screen says which seed you played. In every setup a × on a companion's tile takes them out of the party. In multiplayer, guests now get the same procedural map as the host.",
+    ['Zombie Waves', 'See and choose your map before you start.'],
+  ],
+  [
+    'Enemy health bars',
+    'Once an enemy has taken damage, a short red health bar appears at its feet showing what is left; untouched foes show nothing, and the bar vanishes when they die. Zombies and every other enemy use the same bar, and fog of war still hides enemies you cannot see.',
+    ['Combat', 'Hurt enemies show how much health they have left.'],
+  ],
+  [
+    'Wave skip carries zombies forward',
+    "In Zombie Waves, N during a round jumps straight into the next wave without a break between them. Zombies still alive and any not yet spawned are carried forward into that wave with the same health and mix they would have had; they still pay kill points and experience as the wave they came from, but they do not count toward the new wave's size or progress. End-of-wave wood, iron and best-wave credit still use only the wave you skipped. N during the break still starts the next round early, and holding N through a break does not affect the wave that just began. Touch uses the same behavior.",
+    ['Zombie Waves', 'Skipping a wave pushes its leftovers into the next one.'],
+  ],
+  [
+    'The Mage Musketeer strip moved',
+    "The strip with the Mage Musketeer's reload, runes and volley now sits just above the health bar, instead of under the character.",
+    ['Interface', 'The Mage Musketeer strip sits above the health bar.'],
+  ],
+  [
+    'Buy the party back',
+    'In Zombie Waves, when everyone has fallen you can spend points to revive the whole party on the same wave, including members who bled out. The first buy costs 300 points and each one in a run costs twice as much as the last; the price resets on a new run. Say yes only if you have enough points, or end the run as before. Everyone comes back at the same health as a normal revive.',
+    ['Zombie Waves', 'Spend points to revive the whole party on the same wave.'],
+  ],
+  [
+    'Experience bar on the belt',
+    'Your experience now has a bright gold bar on the hotbar, in the gap under the health row (never on the row border or weapon trim), always thinner than the health bar in every theme, with an XP label beside the bar. Party cards use the same gold track.',
+    ['Interface', 'Experience is easier to see on the hotbar.'],
+  ],
+  [
     'Five tiers of clothing for every class and subclass',
     'Every class and subclass (8 base classes plus Bowman, Nun, Musketeer, Mage Musketeer, Carpenter and Glyph Engineer) now has five tiers of clothing at tiers 1, 3, 5, 7 and 9 — 70 outfits in all — with matching satchel icons, tooltips and stat bonuses (armor plus stamina, stamina regen, mana regen, mana cost reduction or move speed). Higher tiers add trim, straps, pauldrons, stoles, wimple bibs, bandoliers, double sashes, gilded borders, standing collars, boot greaves and split capes. All classes and subclasses start in their own Tier 1 outfit outside the campaign; chests, traders and the Zombie Waves gamble chest roll clothing for each class/subclass (upgrading companions automatically), and equipping another outfit changes your appearance to match.',
     ['Gear', 'Five tiers of clothing per class and subclass with distinct looks and stats.'],
@@ -1384,6 +1419,10 @@ function menuEscapeKey() {
   }
   if (creditsPage.open) {
     creditsPage.close();
+    return true;
+  }
+  if (mapPage.open) {
+    mapPage.close();
     return true;
   }
   if (versionHistory.open) {
@@ -1908,11 +1947,12 @@ function fillKit(list, kit) {
     list.append(item);
   }
 }
-/** The row of members: click one to edit it, the last tile adds a companion. */
+/** The row of members: click one to edit it, × takes a companion out, the last tile adds one. */
 function buildRoster() {
   rosterEl.replaceChildren();
   for (let i = 0; i < partySize; i++) {
     const slot = partySlots[i],
+      tile = document.createElement('div'),
       b = document.createElement('button'),
       art = document.createElement('canvas'),
       who = document.createElement('span'),
@@ -1928,9 +1968,21 @@ function buildRoster() {
       partyEdit = i;
       buildRoster();
       buildCard();
-      /** @type {HTMLElement} */ (rosterEl.children[i]).focus();
+      focusMember(i);
     };
-    rosterEl.append(b);
+    tile.className = 'member';
+    tile.append(b);
+    if (i) {
+      const out = document.createElement('button');
+      out.type = 'button';
+      out.className = 'take-out';
+      out.textContent = '×';
+      out.title = 'Remove from party';
+      out.setAttribute('aria-label', 'Remove Ally ' + i + ', ' + slotClass(slot).name + ', from the party');
+      out.onclick = () => removeMember(i);
+      tile.append(out);
+    }
+    rosterEl.append(tile);
     drawRosterTile(i);
   }
   if (partySize < PARTY_MAX) {
@@ -1947,6 +1999,9 @@ function buildRoster() {
     rosterEl.append(add);
   }
 }
+function focusMember(i) {
+  /** @type {HTMLElement} */ (rosterEl.querySelector('[data-member="' + i + '"]')).focus();
+}
 function drawRosterTile(i) {
   const b = rosterEl.querySelector('[data-member="' + i + '"]');
   if (!b) return;
@@ -1960,9 +2015,12 @@ function removeMember(i) {
   if (!i || partySize < 2) return;
   const [gone] = partySlots.splice(i, 1);
   partySlots.splice(--partySize, 0, gone);
-  partyEdit = Math.min(i, partySize - 1);
+  // whoever was being edited still is, unless it was them
+  if (partyEdit > i) partyEdit--;
+  partyEdit = Math.min(partyEdit, partySize - 1);
   buildRoster();
   buildCard();
+  focusMember(partyEdit);
 }
 function buildMenu() {
   controlsTable();
@@ -1986,23 +2044,9 @@ function buildMenu() {
       .join(', ') +
     ' goes with you.';
   rosterEl.hidden = document.getElementById('classes').hidden = storyPick;
-  const showWaveMaps = mode === 'waves' && !storyPick,
-    maps = /** @type {HTMLSelectElement} */ (document.getElementById('wavesMapList'));
+  const showWaveMaps = mode === 'waves' && !storyPick;
   document.getElementById('wavesMapPick').hidden = !showWaveMaps;
-  if (showWaveMaps) {
-    maps.replaceChildren(...waveMapsAvailable().map(o => new Option(o.label, o.id)));
-    maps.value = wavesMapId || '';
-    const blurb = () =>
-      (document.getElementById('wavesMapBlurb').textContent = (
-        WAVE_MAP_OPTIONS.find(o => o.id === (wavesMapId || '')) || WAVE_MAP_OPTIONS[0]
-      ).blurb);
-    maps.onchange = () => {
-      applyWavesMapChoice(maps.value);
-      maps.value = wavesMapId || '';
-      blurb();
-    };
-    blurb();
-  }
+  if (showWaveMaps) mapBar();
   partyEdit = Math.min(partyEdit, partySize - 1);
   if (!storyPick) buildRoster();
   buildCard();
@@ -2174,6 +2218,7 @@ function showMenu() {
     document.getElementById('godPanel').hidden = true;
   }
   state = 'menu';
+  freshWaveSeed();
   buildMenu();
   menuScreen('home');
   menu.style.display = 'flex';

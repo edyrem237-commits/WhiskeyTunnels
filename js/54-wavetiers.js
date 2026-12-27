@@ -37,11 +37,14 @@ const waveLevel = w =>
 /** The highest level there is: Zombie Waves go on past the usual one. */
 const levelCap = () => (mode === 'waves' ? WTI.endless.maxLevel : LV.maxLevel);
 /** XP one member gets out of clearing the round: a level, until levels run past the usual highest and come slower and slower. */
-function waveXp() {
-  if (isPrelimWave(wave)) return xpNeed(1) * WV.prelim.xpScale;
-  const s = waveScale(wave),
+function waveXpFor(w) {
+  if (isPrelimWave(w)) return xpNeed(1) * WV.prelim.xpScale;
+  const s = waveScale(w),
     past = s - LV.maxLevel;
   return past < 0 ? xpNeed(s) : xpNeed(LV.maxLevel) * WTI.endless.xp * WTI.endless.xpGrowth ** past;
+}
+function waveXp() {
+  return waveXpFor(wave);
 }
 /** The power tier wave weapons and prices go by. */
 const waveTier = () => Math.min(WTI.counts.length, waveStretch(waveScale(wave)).k + 1);

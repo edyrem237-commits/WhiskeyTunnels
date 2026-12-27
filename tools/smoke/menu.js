@@ -189,6 +189,53 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     check((await members.count()) === 3, label + ' a companion can be added');
     await page.click('#slots [name=remove]');
     check((await members.count()) === 2, label + ' and taken out again');
+    // × on a tile takes that one out and leaves whoever is being edited open
+    await page.click('#partyAdd');
+    await members.first().click();
+    const last = await page.evaluate(() => partySlots[2].cid);
+    await page.click('#roster .member:nth-child(2) .take-out');
+    check(
+      await page.evaluate(c => partySize === 2 && partyEdit === 0 && partySlots[1].cid === c, last),
+      label + ': × on a tile takes out that companion'
+    );
+    check((await page.locator('#roster .take-out').count()) === 1, label + ': no × on your own tile');
+    if (id === 'waves') {
+      await page.click('#wavesMapOpen');
+      const maps = await page.evaluate(() =>
+        [...document.querySelectorAll('#wavesMapList button')].map(b => b.getAttribute('data-map'))
+      );
+      check(
+        maps.join() ===
+          (await page.evaluate(() =>
+            waveMapsAvailable()
+              .map(o => o.id)
+              .join()
+          )),
+        'the map page lists the maps on the menu ' + maps
+      );
+      const picture = () => page.evaluate(() => mapBig.toDataURL());
+      const field = await picture();
+      await page.click('#wavesMapList [data-map=islands]');
+      check(
+        (await picture()) !== field &&
+          (await page.evaluate(() => wavesMapId)) === 'islands' &&
+          !(await page.locator('#mapSeedRow').isVisible()),
+        'The Islands has its own picture and no seed'
+      );
+      await page.click('#wavesMapList [data-map=""]');
+      check((await picture()) === field, 'the same seed draws the same field');
+      await page.click('#mapRoll');
+      check((await picture()) !== field, 'New random map draws another field');
+      await page.fill('#mapSeed', '481516');
+      await page.keyboard.press('Enter');
+      check(await page.evaluate(() => mapPage.open && waveSeed === 481516), 'a typed seed is taken');
+      await page.screenshot({ path: path.join(shots, '0-map-page.png') });
+      await page.keyboard.press('Escape');
+      check(
+        await page.evaluate(() => !mapPage.open && !partySetup.hidden && mapOpen.textContent.includes('Seed 481516')),
+        'Escape closes only the map page, and the bar shows the seed'
+      );
+    }
     await members.last().click();
     const main = id === 'dungeon' ? 'knight' : 'ranger';
     await page.click('#classList [data-cid="' + main + '"]');
@@ -239,6 +286,14 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
       label + ' starts with the chosen party'
     );
     check(!(await page.locator('#menu').isVisible()), label + ' hides the menu during play');
+    if (id === 'waves')
+      check(
+        await page.evaluate(() => {
+          const land = waveLand(481516);
+          return zombieSeed === 481516 && elev.every((z, i) => z === land.elev[i]);
+        }),
+        'the run is on the field that was shown'
+      );
     if (id === 'devtest') {
       const lv = await page.evaluate(() => {
         window.__game.paused = true;
@@ -864,26 +919,15 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     run(16, () => pace(z[0]));
     out.lonelyDies = z[0].hp <= 0;
     out.noXp = party.map(m => m.xp).join() === xp;
-    // N, with half and then almost all of the round dead
+    // N during a fight carries leftovers forward (see smoke/wave-carry.js); crumbling skip is gone
     const press = () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN' }));
       window.dispatchEvent(new KeyboardEvent('keyup', { key: 'n', code: 'KeyN' }));
     };
-    const best = bestWave;
-    bestWave = 0;
-    fresh(49, [[a.x + 9, a.y]]);
-    let wood = res.wood;
+    fresh(99, [[a.x + 9, a.y]]);
+    waveCarryBatches = [];
     press();
-    out.half = [wphase, toSpawn, ents.filter(e => e.hp > 0).length, res.wood - wood, bestWave];
-    press();
-    out.breakCut = wT;
-    fresh(0, [[a.x + 9, a.y]]);
-    wood = res.wood;
-    press();
-    out.last = [wphase, res.wood - wood, bestWave];
-    out.skipNoXp = party.map(m => m.xp).join() === xp;
-    bestWave = best;
-    localStorage.setItem('wt-best-wave', String(best));
+    out.carry = [wphase, wave, ents.some(e => e.zombie && e.waveCarry)];
     ents.length = 0;
     return out;
   });
@@ -892,8 +936,8 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     'stuck and lost zombies rot away, the rest stay ' + JSON.stringify(s)
   );
   check(
-    s.half.join() === 'build,0,0,5,0' && s.breakCut === 0 && s.last.join() === 'build,9,1' && s.skipNoXp,
-    'N skips the wave, paid by the share that died ' + JSON.stringify(s)
+    s.carry[0] === 'fight' && s.carry[1] === 2 && s.carry[2],
+    'N skip carries zombies into the next wave ' + JSON.stringify(s.carry)
   );
   // a big wave: the horde beds come in and the voice limit holds
   await page.evaluate(() => window.__game.setWave(8));
