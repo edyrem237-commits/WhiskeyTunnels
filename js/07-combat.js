@@ -492,6 +492,8 @@ function startSwing(m, dir) {
   choreograph(m, m.atk);
   if (m.team === 'party') m.guardT = 0;
 }
+/** The share of a swing's damage left for the next enemy once it has gone through `n` others. */
+const pierceShare = n => Math.max(SW.pierce.min, SW.pierce.keep ** n);
 function updateSwing(m, dt, foes) {
   const a = m.atk;
   if (!a) return;
@@ -540,14 +542,19 @@ function updateSwing(m, dt, foes) {
   if (a.t > a.wind && a.t < a.wind + a.strike && (!a.fig || swingBeat(m, a))) {
     const arc = (a.arc || (a.dir === 'thrust' ? 0.45 : 1.15)) * (a.cleave ? SPK().cleaveArc || 1.4 : 1),
       reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
-    for (const e of foes) {
-      if (e.hp <= 0 || a.hit.has(e)) continue;
-      if (dist(e, m) - e.r > reach) continue;
+    const struck = foes.filter(e => {
+      if (e.hp <= 0 || a.hit.has(e) || dist(e, m) - e.r > reach) return false;
       const ang = Math.atan2(e.y - m.y, e.x - m.x);
-      if (Math.abs(Math.atan2(Math.sin(ang - a.face), Math.cos(ang - a.face))) > arc) continue;
+      return Math.abs(Math.atan2(Math.sin(ang - a.face), Math.cos(ang - a.face))) <= arc;
+    });
+    // the enemy the swing was aimed at takes the full blow, then the nearest
+    if (struck.length > 1)
+      struck.sort((p, q) => Number(q === a.aimed) - Number(p === a.aimed) || dist(p, m) - dist(q, m));
+    for (const e of struck) {
+      const dmg = a.dmg * pierceShare(a.hit.size);
       a.hit.add(e);
       const look = powerLook(m);
-      meleeHit(m, e, a.dmg, a.dir, look >= 2 ? (a.kb ?? 3) * powerKnock(m) : a.kb);
+      meleeHit(m, e, dmg, a.dir, look >= 2 ? (a.kb ?? 3) * powerKnock(m) : a.kb);
       if (look >= 2) powerHit(m, e, look);
       swingImpact(a);
     }

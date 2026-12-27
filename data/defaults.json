@@ -2770,6 +2770,10 @@
     "staminaRegen": 14.3,
     "windup": 0.16,
     "firstStrikeWind": 0.65,
+    "pierce": {
+      "keep": 0.5,
+      "min": 0.1
+    },
     "recover": 0.22,
     "blockCostPerDamage": 0.8,
     "wrongGuardDamage": 0.5,
