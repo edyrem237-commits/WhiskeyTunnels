@@ -1035,6 +1035,7 @@ const Weapons2D = (() => {
     } finally {
       ctx = saved;
     }
+    c.keep = true;
     pictures.set(key, c);
     return c;
   }

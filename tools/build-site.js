@@ -43,6 +43,9 @@ function buildSite(edition, from, to, build, released) {
     fs.writeFileSync(path.join(to, 'public.json'), JSON.stringify(released));
     list.push('public.json');
   }
+  if (fs.existsSync(path.join(from, 'tools/minify.js'))) {
+    require('./minify.js').minifyScripts(path.join(to, 'js'));
+  }
   fs.writeFileSync(path.join(to, 'offline.json'), JSON.stringify(list));
 }
 module.exports = { buildSite, noteTitles };
