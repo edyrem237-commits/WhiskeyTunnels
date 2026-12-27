@@ -101,6 +101,48 @@ module.exports = async ({ browser, base, check, watch }) => {
     'cleric heals a critical ally instead of casting Smite ' + JSON.stringify(s)
   );
 
+  s = await page.evaluate(() => {
+    fresh();
+    const mage = makeMember({ cid: 'mage', subclass: 'mage', gender: 'Unspecified' }, true);
+    Object.assign(mage, { x: ctrl.x, y: ctrl.y + 0.5, z: 0, ai: true });
+    party.push(mage);
+    // two foes on opposite sides, taking turns at being the nearer one
+    const foes = [-3, 3].map(d => {
+      spawnEnemy('zombie', ctrl.x + d, ctrl.y, waveHp(1));
+      return Object.assign(ents[ents.length - 1], { aggro: true });
+    });
+    let flips = 0,
+      most = 0,
+      targets = 0,
+      was = null,
+      side = 0,
+      face = mage.face;
+    for (let i = 0; i < 120; i++) {
+      Object.assign(mage, { x: ctrl.x, y: ctrl.y + 0.5, castT: 9 });
+      foes.forEach((e, k) => (e.x = ctrl.x + (k ? 1 : -1) * ((i + k) % 2 ? 3 : 3.2)));
+      sense.fill(1);
+      time += 1 / 60;
+      const foe = nearestFoe(mage, 9);
+      if (foe !== was) targets++;
+      was = foe;
+      updateMember(mage, 1 / 60);
+      most = Math.max(most, Math.abs(angDiff(mage.face, face)));
+      face = mage.face;
+      const now = Math.sign(Math.cos(face));
+      if (side && now !== side) flips++;
+      side = now;
+    }
+    // a much nearer one still takes over
+    foes[was === foes[0] ? 1 : 0].x = ctrl.x + (was === foes[0] ? 1 : -1);
+    sense.fill(1);
+    return { targets, flips, most, switches: nearestFoe(mage, 9) !== was };
+  });
+  check(
+    s.targets === 1 && s.flips <= 1 && s.most < 0.25 && s.switches,
+    'a companion between two foes keeps facing one, turns smoothly, and still takes a much nearer one ' +
+      JSON.stringify(s)
+  );
+
   s = await page.evaluate(() => document.querySelectorAll('#sizes button').length);
   check(s === 7, 'party size buttons go up to seven (' + s + ')');
 };

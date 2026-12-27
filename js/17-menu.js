@@ -1188,6 +1188,11 @@ const versionNotes = [
     'Four companions fight zombies on The Islands in the window of the main menu, in every theme that has one. Settings > Theme can also put the fight behind the whole menu, or go back to the still picture. It makes no sound and stops as soon as you leave the main menu. With reduced motion turned on in your system, the picture stays still.',
     ['Menus', 'The main menu shows live combat. Settings has the choices.'],
   ],
+  [
+    'Steady companions',
+    'Companions no longer flick left and right between two enemies that are equally close, or while dodging a bomber: they stay on one target until another is clearly the bigger threat, finish a sidestep once begun, and turn at a natural speed.',
+    ['Party', 'Companions hold their eyes on one enemy at a time.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

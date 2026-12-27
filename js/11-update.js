@@ -40,7 +40,8 @@ function nearestFoe(m, maxD) {
   const smart = m.ai && m.team === 'party';
   if (smart && focusOf(m)) return focusOf(m); // the one you told them to attack
   let best = null,
-    bd = maxD;
+    bd = maxD,
+    kept = Infinity; // how the one they already face scores
   // a companion holds fire until someone has seen you, and only defends themself while you run
   const hush = smart && stealthOn(),
     running = hush && !!(story.venture && story.venture.ran);
@@ -53,12 +54,13 @@ function nearestFoe(m, maxD) {
     if (supporting(m) && ctrl && dist(e, ctrl) > 6) continue;
     if (!(e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)])) continue;
     const score = smart ? foePriority(m, e) : e.markT > 0 ? Math.min(d, 0.1) : d;
+    if (smart && e === m.foeT) kept = score;
     if (score < bd) {
       bd = score;
       best = e;
     }
   }
-  return best;
+  return smart ? keepFoe(m, best, bd, kept, maxD) : best;
 }
 function updateMember(m, dt) {
   const bx = m.x,
@@ -69,7 +71,10 @@ function updateMember(m, dt) {
   tickDeepWater(m, dt);
   if (m.hp <= 0) return;
   if (!m.ai && !wasWet && m.inWater) sfx('splash_in', m);
+  const faced = m.ai ? aiFaceBegin(m) : 0;
   updateMemberMove(m, dt);
+  if (m.ai) aiFaceEnd(m, faced, dt);
+  else m.faceWant = undefined;
   // the way you walk, for whoever takes point
   if (m === ctrl && Math.hypot(m.x - bx, m.y - by) > 0.004) m.heading = Math.atan2(m.y - by, m.x - bx);
   // companions get down when you do, until the fighting starts
