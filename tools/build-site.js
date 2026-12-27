@@ -1,14 +1,24 @@
 // Makes one edition of the website from a copy of the repository (docs/handoff/editions.md). The deploy runs:
 //   node tools/build-site.js public <folder with the released commit> site
-//   node tools/build-site.js home . site/lalulelilo
+//   node tools/build-site.js home . site/lalulelilo .release
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const { execFileSync } = require('child_process');
 
 const STAMPED = ['index.html', 'editor.html', 'creator.html', 'export.html', 'js/boot.js', 'js/edition.js', 'sw.js'];
 
-/** @param {'home' | 'public'} edition @param {string} from @param {string} to @param {string} build */
-function buildSite(edition, from, to, build) {
+/** The titles of a copy's version notes (js/17-menu.js). */
+function noteTitles(from) {
+  const code = fs.readFileSync(path.join(from, 'js/17-menu.js'), 'utf8');
+  return vm.runInNewContext(/const versionNotes = (\[[\s\S]*?\n\]);/.exec(code)[1]).map(n => n[0]);
+}
+
+/**
+ * @param {'home' | 'public'} edition @param {string} from @param {string} to @param {string} build
+ * @param {{ notes: string[], date: string }} [released] what the public edition has, for the list on the home menu
+ */
+function buildSite(edition, from, to, build, released) {
   from = path.resolve(from);
   to = path.resolve(to);
   const list = require(path.join(from, 'tools/offline-files.js')).offlineFiles();
@@ -33,15 +43,22 @@ function buildSite(edition, from, to, build) {
       app = JSON.parse(fs.readFileSync(file, 'utf8'));
     Object.assign(app, { name: 'Whiskey Tunnels Home', short_name: 'Tunnels Home', id: 'whiskeytunnels-home' });
     fs.writeFileSync(file, JSON.stringify(app, null, 2));
+    if (!released) throw new Error('the home edition needs to know what is released');
+    fs.writeFileSync(path.join(to, 'public.json'), JSON.stringify(released));
+    list.push('public.json');
   }
   fs.writeFileSync(path.join(to, 'offline.json'), JSON.stringify(list));
 }
-module.exports = { buildSite };
+module.exports = { buildSite, noteTitles };
 if (require.main === module) {
-  const [edition, from, to] = process.argv.slice(2);
-  if ((edition !== 'home' && edition !== 'public') || !from || !to)
-    throw new Error('node tools/build-site.js home|public <from> <to>');
-  const build = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: from, encoding: 'utf8' }).slice(0, 8);
-  buildSite(edition, from, to, build);
+  const [edition, from, to, release] = process.argv.slice(2);
+  if ((edition !== 'home' && edition !== 'public') || !from || !to || (edition === 'home' && !release))
+    throw new Error(
+      'node tools/build-site.js public <from> <to>, or home <from> <to> <folder with the released commit>'
+    );
+  const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+  const build = git(from, 'rev-parse', 'HEAD').slice(0, 8);
+  const released = release && { notes: noteTitles(release), date: git(release, 'show', '-s', '--format=%cI', 'HEAD') };
+  buildSite(edition, from, to, build, released || undefined);
   console.log(edition + ' edition: build ' + build + ' in ' + to);
 }

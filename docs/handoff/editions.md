@@ -13,6 +13,8 @@ One code base, two links:
 
 **Home only.** `WT_HOME_ONLY` in `js/edition.js`: menu modes, test links and parts of the page that the public edition leaves out. The editor and character creator pages aren't copied to it (`tools/offline-files.js` lists what is). To hold back something else, check `WT_EDITION === 'public'` where it is offered. The campaign is home only at the designer’s ask (2026-12-26). A change to the list reaches the public with the next release.
 
+**The list on the home menu.** The button under Credits says how many updates aren't public yet and opens a list of them, with what stays at home above it. It keeps itself up to date: the deploy writes the released game's version note titles to `public.json`, and home shows every note of its own that isn't there. So an update without a version note doesn't show, and rewording an old title makes it look new. What stays at home comes from `WT_HOME_ONLY.names`: change it together with the rest of `WT_HOME_ONLY`.
+
 **The lock.** The home edition's pages show one empty field and load no scripts or data until the designer's word is typed; the browser remembers it. Only the word's fingerprint is in the code: never write the word in the repository. It is a light lock, since the code and link are public. `export.html` stays open so saves can always be rescued.
 
 **Saves.** Both links share one browser storage. The public edition uses the plain names; at home `js/edition.js` puts `home:` in front of every localStorage key and database name, so nothing else has to know. The first time it opens, home copies what the main link has, and after that they are separate. A new IndexedDB database goes in `WT_HOME_DBS`. Offline copies are separate too (`COPIES` in `sw.js`), and so are the Home Screen apps.
