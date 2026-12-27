@@ -40,6 +40,7 @@ local height = table.create(SIZE * SIZE, 0)
 local groundRows: { string } = Data.ground
 local plantRows: { string } = Data.plants
 local shore: { number }? = nil
+local propSolid: { [number]: boolean } = {}
 
 local function index(x: number, y: number): number
 	return math.clamp(y // 1, 0, SIZE - 1) * SIZE + math.clamp(x // 1, 0, SIZE - 1) + 1
@@ -108,9 +109,8 @@ function Field.load(data: MapData)
 		end
 	end
 	fillShore()
+	table.clear(propSolid)
 end
-
-Field.load(Data :: MapData)
 
 function Field.ground(x: number, y: number): string
 	return string.sub(groundRows[y + 1], x + 1, x + 1)
@@ -124,13 +124,48 @@ function Field.height(x: number, y: number): number
 end
 local fortBlock: ((number, number, boolean?) -> boolean)? = nil
 
+Field.load(Data :: MapData)
+
 function Field.setFortBlock(fn: ((number, number, boolean?) -> boolean)?)
 	fortBlock = fn
+end
+
+function Field.clearPropSolid()
+	table.clear(propSolid)
+end
+
+-- Furniture and dungeon props that occupy tiles (js/48-dungeon.js prefabSolidCells).
+function Field.setPropSolid(tiles: { { number } })
+	table.clear(propSolid)
+	for _, t in tiles do
+		propSolid[index(t[1] + 0.5, t[2] + 0.5)] = true
+	end
+end
+
+function Field.baseSolid(x: number, y: number): boolean
+	return solid[index(x, y)]
+end
+
+-- Crack a dungeon wall: that tile becomes open floor (js/62-delve.js breakSecret).
+function Field.setOpen(x: number, y: number)
+	local tx, ty = math.floor(x), math.floor(y)
+	if tx < 0 or ty < 0 or tx >= SIZE or ty >= SIZE then
+		return
+	end
+	local i = ty * SIZE + tx + 1
+	solid[i] = false
+	local row = groundRows[ty + 1]
+	if type(row) == "string" and #row >= tx + 1 then
+		groundRows[ty + 1] = string.sub(row, 1, tx) .. "." .. string.sub(row, tx + 2)
+	end
 end
 
 function Field.solid(x: number, y: number, party: boolean?): boolean
 	local tx, ty = math.floor(x), math.floor(y)
 	if fortBlock and fortBlock(tx, ty, party == true) then
+		return true
+	end
+	if propSolid[index(tx + 0.5, ty + 0.5)] then
 		return true
 	end
 	return solid[index(x, y)]

@@ -272,7 +272,7 @@ function Play.pickSpell(st: State, id: string, index: number)
 	st.spellHand = true
 end
 
--- Q: next filled wheel slot, spell hand stays on (web Q is glyphs; Roblox cycles the wheel).
+-- Q: Mage glyphs (cycle then click a tile). Cleric Turn Undead. Others: next wheel slot.
 function Play.cycleSpell(st: State, slots: { string? }): (string?, number)
 	local id, index = SpellWheel.cycle(slots, st.spellPick)
 	if id then

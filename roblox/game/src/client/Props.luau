@@ -8,6 +8,7 @@ local Field = require(Shared.Field)
 local Gear = require(Shared.Gear)
 local Numbers = require(Shared.data.Numbers)
 local Vision = require(Shared.Vision)
+local Furniture = require(Shared.data.Furniture)
 local function supplyAt(): { number }
 	return Field.supply or Numbers.kit.supply
 end
@@ -29,6 +30,10 @@ end
 local Props = {} :: any
 
 function Props.boot()
+	if Field.id == "delve" then
+		Panels.show(supply, supply.name, supply.part.Position, 1)
+		return
+	end
 	local s = supplyAt()
 	Panels.show(supply, "prop_supply_post", feet(s[1], s[2]), 0)
 end
@@ -96,6 +101,88 @@ function Props.syncDrops(folder: Folder?)
 			Panels.give(panel)
 			dropPanels[key] = nil
 		end
+	end
+end
+
+local function hexColor(c: string): Color3
+	local r = tonumber(string.sub(c, 2, 3), 16) or 100
+	local g = tonumber(string.sub(c, 4, 5), 16) or 100
+	local b = tonumber(string.sub(c, 6, 7), 16) or 100
+	return Color3.fromRGB(r, g, b)
+end
+
+local decorFolder: Folder? = nil
+local hatchPart: Part? = nil
+local PX = STEP * 2 / 32 -- web Z_PX pixels to studs
+
+function Props.clearDecor()
+	if decorFolder then
+		decorFolder:Destroy()
+		decorFolder = nil
+	end
+	hatchPart = nil
+end
+
+-- Untextured Parts from js/48-dungeon.js DUNGEON_PROPS boxes (original colours).
+function Props.delveDecor(list: { any }, stairsX: number?, stairsY: number?, open: boolean?)
+	Props.clearDecor()
+	local folder = Instance.new("Folder")
+	folder.Name = "Decor"
+	folder.Parent = workspace
+	decorFolder = folder
+	local props = (Furniture :: any).props
+	for _, d in list do
+		local P = props[d.kind]
+		if d.kind == "chest" and (type(P) ~= "table" or type(P.boxes) ~= "table") then
+			P = {
+				solid = true,
+				boxes = {
+					{ 0.15, 0.2, 0.85, 0.8, 0, 14, "#c98a4a" },
+					{ 0.18, 0.24, 0.82, 0.76, 14, 6, "#6b4a2e" },
+					{ 0.4, 0.38, 0.6, 0.62, 16, 4, "#e3c26a" },
+				},
+			}
+		end
+		if type(P) ~= "table" or type(P.boxes) ~= "table" then
+			continue
+		end
+		local z0 = Field.height(d.x, d.y) * STEP
+		for _, box in P.boxes do
+			local x0, y0, x1, y1, base, h, color = box[1], box[2], box[3], box[4], box[5], box[6], box[7]
+			local part = Instance.new("Part")
+			part.Anchored = true
+			part.CanCollide = P.solid == true
+			part.CanQuery = false
+			part.CastShadow = false
+			part.Material = Enum.Material.SmoothPlastic
+			part.Color = if type(color) == "string" then hexColor(color) else Color3.fromRGB(90, 80, 70)
+			local sx = math.max(0.12, (x1 - x0) * TILE)
+			local sz = math.max(0.12, (y1 - y0) * TILE)
+			local sy = math.max(0.08, h * PX)
+			part.Size = Vector3.new(sx, sy, sz)
+			part.Position = Vector3.new((d.x + (x0 + x1) * 0.5) * TILE, z0 + base * PX + sy * 0.5, (d.y + (y0 + y1) * 0.5) * TILE)
+			part.Parent = folder
+		end
+	end
+	if stairsX and stairsY then
+		local part = Instance.new("Part")
+		part.Name = "Hatch"
+		part.Anchored = true
+		part.CanCollide = open ~= true
+		part.Material = Enum.Material.SmoothPlastic
+		part.Color = Color3.fromRGB(48, 44, 40)
+		part.Size = Vector3.new(TILE * 1.4, 0.35, TILE * 1.4)
+		part.Position = Vector3.new(stairsX * TILE, Field.height(stairsX, stairsY) * STEP + 0.2, stairsY * TILE)
+		part.Parent = folder
+		hatchPart = part
+	end
+end
+
+function Props.hatchOpen(open: boolean)
+	if hatchPart then
+		hatchPart.CanCollide = not open
+		hatchPart.Transparency = if open then 0.55 else 0
+		hatchPart.Color = if open then Color3.fromRGB(28, 24, 20) else Color3.fromRGB(48, 44, 40)
 	end
 end
 

@@ -99,7 +99,7 @@ return function()
 	end
 	for y = 0, SIZE - 1 do
 		for x = 0, SIZE - 1 do
-			if Field.solid(x, y) and Field.ground(x, y) ~= "#" then
+			if Field.baseSolid(x, y) and Field.ground(x, y) ~= "#" then
 				local top = Field.height(x, y) * STEP
 				local at = Vector3.new((x + 0.5) * TILE, top, (y + 0.5) * TILE)
 				wall(walls, at - Vector3.new(TILE / 2, 0, TILE / 2), at + Vector3.new(TILE / 2, 12, TILE / 2))

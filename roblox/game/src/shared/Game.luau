@@ -29,6 +29,11 @@ local Engineer = require("./Engineer")
 local Bard = require("./Bard")
 local Maps = require("./Maps")
 local Water = require("./Water")
+local Delve = require("./Delve")
+local Loot = require("./Loot")
+local Musket = require("./Musket")
+local Runes = require("./Runes")
+local Glyphs = require("./Glyphs")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 
@@ -107,6 +112,26 @@ function Game.new(friends: boolean?)
 		mapId = Field.id,
 		waveLane = 0,
 		laneLeft = 0,
+		mode = "waves" :: string, -- waves | delve
+		delveFloor = 0,
+		delveSeed = 0,
+		delveOpen = false,
+		delveKey = false,
+		delveKills = 0,
+		delveBosses = 0,
+		stairs = nil :: { x: number, y: number }?,
+		furniture = {} :: { any },
+		fountain = {} :: { { x: number, y: number, used: boolean } },
+		graves = {} :: { { x: number, y: number, used: boolean } },
+		chests = {} :: { { x: number, y: number, locked: boolean, mimic: boolean, opened: boolean, vault: boolean } },
+		spikes = {} :: { { x: number, y: number, t: number, up: number } },
+		blasts = {} :: { { x: number, y: number, r: number, wait: number, t: number, by: any } },
+		traps = {} :: { Glyphs.Trap },
+		secret = nil :: Delve.Secret?,
+		wet = {} :: { [number]: number },
+		delvePool = 0,
+		glyphPick = "light",
+		delve = nil :: any,
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -206,8 +231,10 @@ local function fresh(m: Member)
 	m.playing = false
 	m.markOn, m.markLeft = nil, 0
 	m.quickNockT = 0
+	m.loads = {}
 	-- Knight loadout includes a torch; companions do not start with one (js/03-party.js light).
 	m.torch = m.kit == nil
+	;(m :: any).bayonet = false
 	m.weapon = Gear.defaultWeapon(m)
 	table.clear(m.pack)
 	m.packTurn = 0
@@ -295,6 +322,8 @@ local function add(self: Game, id: number, class: string?): Member
 		markOn = nil,
 		markLeft = 0,
 		quickNockT = 0,
+		loads = {},
+		runes = nil,
 	}
 	m.stats.spells = {}
 	-- whoever joins a run under way starts at the level of the others
@@ -542,6 +571,13 @@ local function ensureSlots(m: Member)
 		end
 	end
 	table.sort(known)
+	if m.mind and m.mind.class == "mage" then
+		for _, extra in { "stream", "freeze", "lightning", "firewall", "water", "air", "earth" } do
+			if not table.find(known, extra) then
+				table.insert(known, extra)
+			end
+		end
+	end
 	for i = 1, n do
 		m.slots[i] = known[i]
 	end
@@ -612,7 +648,7 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 		return
 	end
 	ensureSlots(m)
-	local s = (Numbers.companions.spells :: any)[id]
+	local s = Magic.spec(id)
 	if not s then
 		return
 	end
@@ -713,11 +749,33 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 		table.insert(self.news, { "bless", who.x, who.y, 0.8, m.id })
 		return
 	end
-	if Magic.bolt(id) then
+	if id == "stream" or id == "water" then
+		local mind = m.mind
+		if not down then
+			if mind then
+				mind.stream = nil
+			end
+			return
+		end
+		if mind and Magic.ready(m, id, 0) then
+			local at: { x: number, y: number, hp: number? } = if foe then foe else { x = ax, y = ay }
+			if mind.stream then
+				mind.stream.at = at
+				mind.stream.left = 1
+				;(mind.stream :: any).kind = id
+			else
+				mind.stream = { at = at, left = 1, tick = 0 }
+				;(mind.stream :: any).kind = id
+			end
+		end
+		return
+	end
+	if Magic.bolt(id) or id == "lightning" or id == "firewall" or id == "air" then
 		if down then
 			return
 		end
 		if Magic.ready(m, id, 0) then
+			(self :: any)._rules = RULES
 			Magic.cast(self :: any, m, id, if foe then foe else { x = ax, y = ay })
 		end
 	end
@@ -803,7 +861,7 @@ local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 	table.insert(self.news, { "swing", m.id, m.swing.n, face })
 end
 
-local function fireBolt(self: Game, m: Member, x: number, y: number, face: number, damage: number, range: number, pierce: number, speed: number, tag: string)
+local function fireBolt(self: Game, m: Member, x: number, y: number, face: number, damage: number, range: number, pierce: number, speed: number, tag: string, explode: number?)
 	local c, sn = math.cos(face), math.sin(face)
 	self.shotId += 1
 	local shot: Common.Shot = {
@@ -820,6 +878,9 @@ local function fireBolt(self: Game, m: Member, x: number, y: number, face: numbe
 		hurt = damage,
 		seen = {},
 	}
+	if explode and explode > 0 then
+		(shot :: any).explode = explode
+	end
 	table.insert(self.shots, shot)
 	table.insert(self.news, { "shot", shot.id, tag, shot.x, shot.y, shot.goX, shot.goY, m.id })
 end
@@ -869,6 +930,37 @@ local function shootBow(self: Game, m: Member, face: number)
 	table.insert(self.news, { "bolt", m.id, aim })
 end
 
+local function shootMusket(self: Game, m: Member, face: number)
+	if not Musket.loaded(m) then
+		table.insert(self.news, { "xbSay", m.id, "Not loaded" })
+		return
+	end
+	if not pay(m, costOf(m, Gear.swingCostPoints(m)), 0.7) then
+		table.insert(self.news, { "winded", m.id })
+		return
+	end
+	local spent = { explode = 0, pierce = 0, volley = 0 }
+	if m.runes and Runes.mage(m) then
+		spent = Runes.spend(m.runes)
+	end
+	local n = Runes.volleyCount(spent)
+	local pierce = Musket.pierce() + Runes.pierceExtra(spent)
+	local spread = Musket.spread(m.crouch == true)
+	m.face = face
+	m.loads = m.loads or {}
+	m.loads[Gear.weaponOf(m)] = Musket.newLoad()
+	for i = 1, n do
+		local sway = (math.random() * 2 - 1) * spread
+		local aim = face + sway
+		local hurt = Musket.damage(m)
+		if spent.volley > 0 then
+			hurt *= 0.4
+		end
+		fireBolt(self, m, m.x, m.y, aim, hurt, Musket.range(), pierce, Musket.speed(), "musket", Runes.explodeRadius(spent))
+	end
+	table.insert(self.news, { "bolt", m.id, face })
+end
+
 -- R toggles the reload widget. Returns a short tag for the HUD.
 function Game.xbKey(_self: Game, m: Member): string
 	if not Crossbow.held(m) or m.hp <= 0 then
@@ -911,6 +1003,14 @@ function Game.attack(self: Game, m: Member, face: number, aimed: number)
 	if Crossbow.held(m) then
 		shootCrossbow(self, m, face)
 		return
+	end
+	if Musket.held(m) then
+		if (m :: any).bayonet then
+			-- V bayonet: melee with the musket instead of firing.
+		else
+			shootMusket(self, m, face)
+			return
+		end
 	end
 	if Bow.held(m) then
 		shootBow(self, m, face)
@@ -1052,6 +1152,22 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 		end
 		table.insert(self.news, { "charge", m.id, m.face })
 		return true
+	elseif cls == "cleric" and m.level >= (Numbers.levels.spike or 5) then
+		if cd and (cd.turnUndead or 0) > 0 then
+			return false
+		end
+		if cd then
+			cd.turnUndead = 12
+		end
+		for _, z in self.zombies do
+			if z.hp > 0 and Common.apart(z, m) < 6 then
+				z.stun = math.max(z.stun, 2.4)
+				z.dazed = math.max(z.dazed, 2.4)
+				z.hp = math.max(1, z.hp - 12)
+			end
+		end
+		table.insert(self.news, { "turn", m.id })
+		return true
 	end
 	return false
 end
@@ -1068,18 +1184,49 @@ function Game.cycleClass(self: Game, id: number): string?
 	if not who or not who.mind then
 		return nil
 	end
-	local next = Companion.nextClass(who.mind.class)
-	local kit = Companion.kit(next)
+	local CYCLE = { "mage", "cleric", "nun", "barbarian", "ranger", "bowman", "musketeer", "mage_musketeer", "engineer", "glyph_engineer", "carpenter", "bard" }
+	local PARENT: { [string]: string } = {
+		nun = "cleric",
+		bowman = "ranger",
+		musketeer = "ranger",
+		mage_musketeer = "ranger",
+		glyph_engineer = "engineer",
+		carpenter = "engineer",
+	}
+	local now = who.subclass or who.mind.class
+	local at = 1
+	for i, name in CYCLE do
+		if name == now then
+			at = i
+			break
+		end
+	end
+	local next = CYCLE[at % #CYCLE + 1]
+	local parent = PARENT[next] or next
+	local kit = Companion.kit(parent)
 	if not kit then
 		return nil
 	end
 	who.kit = kit
-	who.mind = Companion.mind(next)
+	who.mind = Companion.mind(parent)
 	who.mind.potions = kit.potions
 	who.subclass = next
 	who.size = kit.size
 	who.swing = Swing.new(kit.combo, kit.combo.reset * 2)
 	fresh(who)
+	if next == "musketeer" or next == "mage_musketeer" then
+		who.weapon = "musket"
+		who.runes = if next == "mage_musketeer" then Runes.new() else nil
+	elseif next == "bowman" then
+		who.weapon = "shortbow"
+		who.runes = nil
+	end
+	who.subclass = next
+	if next == "carpenter" then
+		who.weapon = "one_handed_axe"
+	elseif next == "nun" then
+		who.weapon = Gear.defaultWeapon(who)
+	end
 	local level = lead(self)
 	setLevel(who, level)
 	table.insert(self.news, { "class", who.id, next })
@@ -1332,6 +1479,35 @@ local function killed(self: Game, z: Zombie, away: number, damage: number, how: 
 	local rw = if z.carry then z.carryWave else self.wave
 	local rt = if z.carry then z.carryTotal else self.total
 	local xp = Waves.xp(rw :: number) / math.max(1, rt :: number) * n / (1 + Numbers.levels.share * (n - 1))
+	if self.mode == "delve" then
+		local part = (z :: any).xpPart
+		if type(part) == "number" then
+			xp = (self.delvePool or 0) * part
+		else
+			local kindXp = ((z.kind :: any).xp or 20)
+			if (z :: any).boss then
+				kindXp = math.max(kindXp, 80)
+			end
+			xp = kindXp
+		end
+		xp = xp * n / (1 + Numbers.levels.share * (n - 1))
+		self.delveKills += 1
+		if (z :: any).bearer then
+			self.delveKey = true
+			table.insert(self.news, { "key", if by then by.id else 0 })
+		end
+		if (z :: any).boss then
+			self.delveBosses += 1
+			table.insert(self.news, { "boss", z.name, z.x, z.y })
+			local cls = if by then (if by.mind then by.mind.class else "knight") else "knight"
+			local w = Loot.pick(cls, math.min(Numbers.loot.maxTier or 10, 3 + self.delveFloor // 3), nil, math.random())
+			if w then
+				self:dropPickup(z.x, z.y, w)
+			end
+			self:dropPickup(z.x + 0.4, z.y, "health_potion")
+			WaveKit.onKill(self.kit, math.max(1, self.delveFloor), 1, z.name, if by then by.id else 0, self.news)
+		end
+	end
 	for _, m in self.members do
 		if standing(m) then
 			addXp(self, m, if m == by then xp else xp * Numbers.levels.share)
@@ -1453,6 +1629,10 @@ local function offerOrLose(self: Game)
 	if self.phase == "lost" or self.phase == "offer" then
 		return
 	end
+	if self.mode == "delve" then
+		lose(self)
+		return
+	end
 	if countStanding(self) == 0 and WaveKit.canPartyRevive(self.kit) then
 		-- keep the same wave if it is still going; otherwise return to the break
 		self.resumePhase = if self.toCome > 0 or #self.zombies > 0 then "fight" else self.phase
@@ -1483,7 +1663,7 @@ local function raiseParty(self: Game)
 	end
 end
 
-local spawnAt: (self: Game, name: string, x: number, y: number, atWave: number?, carry: boolean?, carryTotal: number?) -> ()
+local spawnAt: (self: Game, name: string, x: number, y: number, atWave: number?, carry: boolean?, carryTotal: number?, extra: any?) -> ()
 
 local function die(self: Game, m: Member)
 	m.down, m.dead = 0, true
@@ -2008,10 +2188,16 @@ end
 
 ---------- zombies ----------
 local LOOKS = { runner = 2, bomber = 3, armored = 4 } :: { [string]: number }
+for name, look in Delve.looks do
+	LOOKS[name] = look
+end
 
-spawnAt = function(self: Game, name: string, x: number, y: number, atWave: number?, carry: boolean?, carryTotal: number?)
+spawnAt = function(self: Game, name: string, x: number, y: number, atWave: number?, carry: boolean?, carryTotal: number?, extra: any?)
 	atWave = atWave or self.wave
 	local kind = (Numbers :: any)[name] :: Kind
+	if not kind then
+		return
+	end
 	local slot = 0
 	-- a slot rests a while before it is used again, so late messages can't mix up two zombies
 	if #self.free > 60 then
@@ -2021,15 +2207,28 @@ spawnAt = function(self: Game, name: string, x: number, y: number, atWave: numbe
 		slot = self.slots
 	end
 	local hp = Waves.health(atWave) * kind.hp / Numbers.zombie.hp
+	if self.mode == "delve" then
+		hp = kind.hp * (if extra and extra.hpMul then extra.hpMul else 1)
+		local lv = Delve.floorLevel(self.delveFloor)
+		atWave = lv
+	end
 	table.insert(self.zombies, {
 		slot = slot, name = name, kind = kind, look = LOOKS[name] or math.random(0, 1),
 		x = x, y = y, face = 0, hp = hp, maxHp = hp,
-		level = Waves.level(atWave, lead(self)), bite = Waves.bite(atWave),
+		level = if self.mode == "delve" then Delve.floorLevel(self.delveFloor) else Waves.level(atWave, lead(self)),
+		bite = Waves.bite(atWave),
 		state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
 		pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
 		stillX = x, stillY = y, still = 0, strayX = x, strayY = y, stillT = 0, lonely = 0,
 		carry = carry, carryWave = if carry then atWave else nil, carryTotal = carryTotal,
 		tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
+		boss = if extra then extra.boss else nil,
+		bearer = if extra then extra.bearer else nil,
+		xpPart = if extra then extra.xpPart else nil,
+		called = 0,
+		angry = false,
+		moveT = 4,
+		frozenT = 0,
 	})
 end
 
@@ -2198,6 +2397,10 @@ local function stepZombies(self: Game, dt: number)
 		z.dazed = math.max(0, z.dazed - ldt)
 		z.slow = math.max(0, z.slow - ldt)
 		z.hurt = math.max(0, z.hurt - ldt)
+		if ((z :: any).frozenT or 0) > 0 then
+			(z :: any).frozenT -= ldt
+			continue
+		end
 		local moveX, moveY = z.pushX * ldt, z.pushY * ldt
 		if ldt == dt then
 			z.pushX *= keep
@@ -2233,6 +2436,50 @@ local function stepZombies(self: Game, dt: number)
 			end
 		elseif z.state == "chase" or z.t <= 0 then
 			z.state = "chase"
+			if (z :: any).boss then
+				local share = z.hp / math.max(1, z.maxHp)
+				if not (z :: any).angry and share < 1 / 3 then
+					(z :: any).angry = true
+					table.insert(self.news, { "xbSay", 0, "Enraged" })
+				end
+				if ((z :: any).called or 0) < 2 and share < (2 - ((z :: any).called or 0)) / 3 then
+					(z :: any).called = ((z :: any).called or 0) + 1
+					local A = Delve.areaAt(self.delveFloor)
+					local d = Delve.numbers() and Delve.numbers()[A.id]
+					local mix = if d then Delve.parseMix(d.summon or "", "", 9) else { { "goblin", 2 } }
+					for _, row in mix do
+						for _ = 1, row[2] :: number do
+							local a = math.random() * math.pi * 2
+							spawnAt(self, row[1] :: string, z.x + math.cos(a) * 1.4, z.y + math.sin(a) * 1.4, self.delveFloor, nil, nil, { hpMul = 1, xpPart = 0 })
+						end
+					end
+					table.insert(self.news, { "summon", z.slot })
+				end
+				(z :: any).moveT = ((z :: any).moveT or 4) - ldt
+				if ((z :: any).moveT or 0) <= 0 then
+					(z :: any).moveT = if (z :: any).angry then 4.5 else 6.5
+					local moves = string.split((Delve.numbers() and Delve.numbers()[Delve.areaAt(self.delveFloor).id] and Delve.numbers()[Delve.areaAt(self.delveFloor).id].bossMoves) or "quake", ",")
+					local move = (string.match(moves[1 + math.floor(math.random() * #moves)] or "quake", "^%s*(%S+)") or "quake")
+					if move == "quake" then
+						for i, mem in living do
+							for k = 0, 2 do
+								table.insert(self.blasts, { x = mem.x, y = mem.y, r = 1.35, wait = k * 0.55 + (i - 1) * 0.1, t = 0.8, by = z })
+							end
+						end
+					elseif move == "volley" then
+						local n = if (z :: any).angry then 16 else 12
+						local turn = math.random() * math.pi * 2
+						local dmg = z.kind.damage * 0.6
+						for k = 0, n - 1 do
+							local a = turn + (k / n) * math.pi * 2
+							fireBolt(self, living[1], z.x, z.y, a, dmg, 7, 1, 6, "boss_volley")
+						end
+					elseif move == "blink" then
+						local prey = living[1]
+						z.x, z.y = prey.x + (math.random() - 0.5) * 3, prey.y + (math.random() - 0.5) * 3
+					end
+				end
+			end
 			local target, best = living[1], math.huge
 			for _, m in living do
 				local d = (m.x - z.x) ^ 2 + (m.y - z.y) ^ 2
@@ -2270,9 +2517,10 @@ local function stepZombies(self: Game, dt: number)
 				z.tf = bf
 				z.face = math.atan2(bf.y - z.y, bf.x - z.x)
 				local d = math.sqrt((bf.x - z.x) ^ 2 + (bf.y - z.y) ^ 2)
-				local pace = kind.speed
+					local pace = kind.speed
 					* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
 					* (if Field.water(z.x, z.y) then Numbers.water else 1)
+					* (if (z :: any).angry then 1.25 else 1)
 				if d > kind.reach + 0.4 then
 					moveX += math.cos(z.face) * pace * ldt
 					moveY += math.sin(z.face) * pace * ldt
@@ -2312,6 +2560,7 @@ local function stepZombies(self: Game, dt: number)
 					local pace = kind.speed
 						* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
 						* (if Field.water(z.x, z.y) then Numbers.water else 1)
+						* (if (z :: any).angry then 1.25 else 1)
 					moveX += math.cos(z.face) * pace * ldt
 					moveY += math.sin(z.face) * pace * ldt
 				end
@@ -2537,6 +2786,253 @@ local function clearWave(self: Game, share: number, skipped: boolean)
 	self.phase, self.timer = "rest", W.intermission
 end
 
+local function enterFloor(self: Game)
+	local f = Delve.generate(self.delveSeed, self.delveFloor)
+	self.delve = f
+	local rng = Delve.rng(self.delveSeed * 31 + self.delveFloor * 7919)
+	self.secret = Delve.secret(f, rng)
+	local map = Delve.toMap(f)
+	Field.load(map)
+	self.mapId = "delve"
+	self.furniture = Delve.furnish(f, rng)
+	local solids: { { number } } = {}
+	self.fountain, self.graves, self.chests, self.spikes, self.blasts, self.traps = {}, {}, {}, {}, {}, {}
+	self.wet = {}
+	for _, d in self.furniture do
+		if d.solid then
+			for ty = d.y, d.y + d.d - 1 do
+				for tx = d.x, d.x + d.w - 1 do
+					table.insert(solids, { tx, ty })
+				end
+			end
+		end
+		if d.kind == "fountain" then
+			table.insert(self.fountain, { x = d.x + d.w * 0.5, y = d.y + d.d * 0.5, used = false })
+		elseif d.kind == "grave" then
+			table.insert(self.graves, { x = d.x + 0.5, y = d.y + 1, used = false })
+		end
+	end
+	Field.setPropSolid(solids)
+	local hx, hy = Delve.hatchAt(f)
+	self.stairs = { x = hx + 0.5, y = hy + 0.5 }
+	self.delveOpen = not Delve.areaAt(self.delveFloor).last
+	self.delveKey = false
+	for _, z in self.zombies do
+		table.insert(self.free, z.slot)
+	end
+	table.clear(self.zombies)
+	table.clear(self.pickups)
+	local spawns = Delve.populate(f, math.max(1, #self.members), rng)
+	for _, s in spawns do
+		spawnAt(self, s.name, s.x, s.y, self.delveFloor, nil, nil, { boss = s.boss, bearer = s.bearer, hpMul = s.hpMul })
+	end
+	local vx, vy = Delve.vaultAt(f)
+	table.insert(self.chests, { x = vx + 0.5, y = vy + 0.5, locked = true, mimic = false, opened = false, vault = true })
+	if self.secret then
+		table.insert(self.chests, {
+			x = self.secret.x + 1.5,
+			y = self.secret.y + 1.5,
+			locked = false,
+			mimic = false,
+			opened = false,
+			vault = false,
+		})
+	end
+	local dg = Delve.numbers() or {}
+	if self.delveFloor > 1 then
+		for _, c in self.chests do
+			if not c.vault and rng() < (dg.mimicChance or 0.12) then
+				c.mimic = true
+			end
+		end
+	end
+	local trapsN = dg.trapsPerFloor or 7
+	for _ = 1, trapsN do
+		for _try = 1, 20 do
+			local r = f.rooms[1 + math.floor(rng() * #f.rooms)]
+			local x = r.x + 1 + math.floor(rng() * math.max(1, r.w - 2))
+			local y = r.y + 1 + math.floor(rng() * math.max(1, r.h - 2))
+			if Delve.walkable(f, x, y) then
+				table.insert(self.spikes, { x = x + 0.5, y = y + 0.5, t = 0, up = 0 })
+				break
+			end
+		end
+	end
+	local weight = function(z: Zombie): number
+		if (z :: any).boss then
+			return 0
+		end
+		return ((z.kind :: any).xp or 1) * (if (z :: any).bearer then 2 else 1)
+	end
+	local all = 0
+	for _, z in self.zombies do
+		all += weight(z)
+	end
+	all = math.max(1, all)
+	local bossShare = if (function()
+		for _, z in self.zombies do
+			if (z :: any).boss then
+				return true
+			end
+		end
+		return false
+	end)()
+		then (dg.bossXpShare or 0.35)
+		else 0
+	for _, z in self.zombies do
+		(z :: any).xpPart = if (z :: any).boss then bossShare else ((1 - bossShare) * weight(z)) / all
+	end
+	self.delvePool = Delve.floorXp(self.delveFloor, Waves.xpNeed)
+	local home = Field.home
+	for _, m in self.members do
+		m.x, m.y = home[1] + 0.5, home[2] + 0.5
+		m.lastX, m.lastY = m.x, m.y
+		if m.dead or m.down > 0 then
+			m.down, m.dead, m.help = 0, false, 0
+			m.hp = math.max(1, math.round(m.maxHp * (Delve.reviveHealth or 0.5)))
+		end
+	end
+	self.phase = "fight"
+	self.flow, self.flowRun = nil, nil
+	table.insert(self.news, { "delve", self.delveFloor, self.delveSeed, Delve.areaAt(self.delveFloor).name, if self.delveOpen then 1 else 0 })
+end
+
+function Game.startDelve(self: Game, seed: number?): boolean
+	if self.phase ~= "rest" and self.mode ~= "delve" then
+		return false
+	end
+	self.mode = "delve"
+	self.delveSeed = seed or math.random(1, 2147483646)
+	self.delveFloor = 1
+	self.delveKills, self.delveBosses = 0, 0
+	self.wave, self.toCome, self.timer = 0, 0, 0
+	enterFloor(self)
+	return true
+end
+
+function Game.takeStairs(self: Game, m: Member): boolean
+	if self.mode ~= "delve" or not self.delveOpen or not self.stairs then
+		return false
+	end
+	if not standing(m) then
+		return false
+	end
+	local d = math.sqrt((m.x - self.stairs.x) ^ 2 + (m.y - self.stairs.y) ^ 2)
+	if d > 1.6 then
+		return false
+	end
+	if self.delveFloor >= Delve.floors then
+		self.kit.coins += 200
+		self.mode = "waves"
+		self.delveFloor = 0
+		Field.load(Maps.get("field"))
+		self.mapId = Field.id
+		Field.clearPropSolid()
+		self.phase, self.timer = "rest", W.intermission
+		for _, mem in self.members do
+			mem.x, mem.y = Field.home[1] + 0.5, Field.home[2] + 0.5
+			mem.lastX, mem.lastY = mem.x, mem.y
+		end
+		table.insert(self.news, { "won", Delve.floors, self.delveKills })
+		table.insert(self.news, { "map", Field.id })
+		return true
+	end
+	self.delveFloor += 1
+	enterFloor(self)
+	return true
+end
+
+function Game.glyph(self: Game, m: Member, el: string?, tx: number, ty: number, trap: boolean?, paid: boolean?): boolean
+	if not m or (not paid and (not standing(m) or not Glyphs.has(m))) then
+		return false
+	end
+	local id = el or self.glyphPick or "light"
+	if el and el ~= "" then
+		self.glyphPick = el
+		id = el
+	end
+	local s = Glyphs.spec(id)
+	if not s then
+		return false
+	end
+	if not paid and not Glyphs.pay(m, id) then
+		return false
+	end
+	local power = Glyphs.power()
+	if trap then
+		while #self.traps >= ((Numbers :: any).glyphs and (Numbers :: any).glyphs.trap and (Numbers :: any).glyphs.trap.max or 3) do
+			table.remove(self.traps, 1)
+		end
+		table.insert(self.traps, { el = id, x = tx, y = ty, by = m, arm = 0.5, power = power })
+		table.insert(self.news, { "trap", m.id, id, tx, ty })
+		return true
+	end
+	local rad = (s.radius or 3) * power
+	local dmg = (s.damage or 16) * power
+	for _, z in self.zombies do
+		if z.hp > 0 and Common.apart(z, { x = tx, y = ty }) <= rad + z.kind.size then
+			local mul = if Glyphs.undead(z) then (s.undeadMultiplier or 1) else 1
+			z.hp -= dmg * mul
+			z.stun = math.max(z.stun, s.stun or 0)
+			z.lastBy = m
+			if z.hp <= 0 then
+				killed(self, z, math.atan2(z.y - ty, z.x - tx), dmg * mul, "blow")
+			end
+		end
+	end
+	if id == "dark" then
+		local n = 0
+		for _, z in self.zombies do
+			if z.hp > 0 and n < (s.drainHits or 3) and Common.apart(z, { x = tx, y = ty }) <= rad then
+				m.hp = math.min(m.maxHp, m.hp + dmg * (s.drain or 0.5))
+				n += 1
+			end
+		end
+	end
+	table.insert(self.news, { "glyph", m.id, id, tx, ty })
+	return true
+end
+
+function Game.cycleGlyph(self: Game, m: Member): string
+	self.glyphPick = Glyphs.next(self.glyphPick)
+	table.insert(self.news, { "xbSay", m.id, self.glyphPick })
+	return self.glyphPick
+end
+
+function Game.musketKey(self: Game, m: Member, which: string): string
+	if not standing(m) or not Musket.held(m) then
+		return "no"
+	end
+	if which == "V" then
+		(m :: any).bayonet = not (m :: any).bayonet
+		table.insert(self.news, { "xbSay", m.id, if (m :: any).bayonet then "Bayonet on" else "Bayonet off" })
+		return if (m :: any).bayonet then "bayonet" else "unfix"
+	end
+	if Runes.canInscribe(m) then
+		m.runes = m.runes or Runes.new()
+		local id = if which == "A" then "explode" elseif which == "B" then "pierce" elseif which == "dump" then "volley" else nil
+		if id and Runes.inscribe(m.runes, id) then
+			table.insert(self.news, { "xbSay", m.id, id })
+			return id
+		end
+	end
+	if which == "dump" then
+		m.loads = m.loads or {}
+		m.loads[Gear.weaponOf(m)] = Musket.newLoad()
+		table.insert(self.news, { "xbSay", m.id, "Dumped" })
+		return "dump"
+	end
+	if Musket.loaded(m) then
+		return "loaded"
+	end
+	m.loads = m.loads or {}
+	local ld = m.loads[Gear.weaponOf(m)] or Musket.newLoad()
+	m.loads[Gear.weaponOf(m)] = ld
+	local tag = Musket.key(ld, which, m)
+	table.insert(self.news, { "xbSay", m.id, tag })
+	return tag
+end
+
 function Game.restart(self: Game)
 	for _, z in self.zombies do
 		table.insert(self.free, z.slot)
@@ -2557,6 +3053,21 @@ function Game.restart(self: Game)
 	table.clear(self.carryBatches)
 	WaveKit.reset(self.kit)
 	WaveKit.start(self.kit, self.members)
+	if self.mode == "delve" then
+		self.mode = "waves"
+		self.delveFloor = 0
+		self.delve = nil
+		self.stairs = nil
+		table.clear(self.furniture)
+		Field.clearPropSolid()
+		Field.load(Maps.get("field"))
+		self.mapId = Field.id
+		for _, mem in self.members do
+			mem.x, mem.y = Field.home[1] + 0.5, Field.home[2] + 0.5
+			mem.lastX, mem.lastY = mem.x, mem.y
+		end
+		table.insert(self.news, { "map", Field.id })
+	end
 	table.insert(self.news, { "restart" })
 end
 
@@ -2674,6 +3185,8 @@ function Game.step(self: Game, dt: number)
 	if #self.members == 0 then
 		return
 	end
+	(self :: any)._rules = RULES
+	;(self :: any)._hurt = hurtMember
 	self.clock += dt
 	if self.phase == "lost" then
 		self.timer -= dt
@@ -2686,7 +3199,31 @@ function Game.step(self: Game, dt: number)
 		-- fight is frozen until someone buys the revive or declines
 		return
 	end
-	if self.phase == "rest" then
+	if self.mode == "delve" then
+		-- Dungeons: no wave clock. Stairs open once the floor's boss (if any) is dead.
+		local bossUp = false
+		for _, z in self.zombies do
+			if (z :: any).boss and z.hp > 0 then
+				bossUp = true
+				break
+			end
+		end
+		if not bossUp and not self.delveOpen then
+			local hx = if self.stairs then self.stairs.x else -9
+			local hy = if self.stairs then self.stairs.y else -9
+			local onHatch = false
+			for _, mem in self.members do
+				if standing(mem) and math.sqrt((mem.x - hx) ^ 2 + (mem.y - hy) ^ 2) < 1.6 then
+					onHatch = true
+					break
+				end
+			end
+			if not onHatch then
+				self.delveOpen = true
+				table.insert(self.news, { "stairs", 1 })
+			end
+		end
+	elseif self.phase == "rest" then
 		self.timer -= dt
 		if self.timer <= 0 then
 			beginWave(self)
@@ -2705,9 +3242,98 @@ function Game.step(self: Game, dt: number)
 	end
 	for _, m in self.members do
 		stepMember(self, m, dt)
+		if m.loads and Musket.held(m) then
+			local ld = m.loads[Gear.weaponOf(m)]
+			if ld then
+				local tag = Musket.step(ld, dt, false)
+				if tag == "done" then
+					if Musket.finishStep(ld, m) then
+						m.loads[Gear.weaponOf(m)] = nil
+						table.insert(self.news, { "xbSay", m.id, "Loaded" })
+					end
+				elseif tag == "snap" then
+					local charge = Musket.snapPan(ld, m)
+					table.insert(self.news, { "xbSay", m.id, if charge == "ok" then "Good measure" elseif charge == "low" then "Too little powder" else "Too much powder" })
+					if ld.step >= 5 and ld.charge == "ok" then
+						m.loads[Gear.weaponOf(m)] = nil
+					end
+				end
+			end
+		end
+		if m.runes then
+			Runes.step(m.runes, dt)
+		end
 	end
 	Magic.step(self :: any, RULES, dt)
 	Fire.step(self :: any, RULES, dt)
+	for i = #self.traps, 1, -1 do
+		local tr = self.traps[i]
+		tr.arm -= dt
+		if tr.arm > 0 then
+			continue
+		end
+		local sprung = false
+		for _, z in self.zombies do
+			if z.hp > 0 and Common.apart(z, tr) < 0.9 then
+				sprung = true
+				break
+			end
+		end
+		if sprung then
+			self:glyph(tr.by, tr.el, tr.x, tr.y, false, true)
+			table.remove(self.traps, i)
+		end
+	end
+	local dg = Delve.numbers() or {}
+	for _, sp in self.spikes do
+		if sp.up > 0 then
+			sp.up -= dt
+			continue
+		end
+		if sp.t > 0 then
+			sp.t -= dt
+			if sp.t <= 0 then
+				sp.up = 0.4
+				for _, mem in self.members do
+					if standing(mem) and Common.apart(mem, sp) < 0.7 then
+						hurtMember(self, mem, dg.trapDamage or 22, nil, 0)
+					end
+				end
+				for _, z in self.zombies do
+					if z.hp > 0 and Common.apart(z, sp) < 0.7 then
+						z.hp -= dg.trapDamage or 22
+						if z.hp <= 0 then
+							killed(self, z, 0, dg.trapDamage or 22, "blow")
+						end
+					end
+				end
+			end
+		else
+			for _, mem in self.members do
+				if standing(mem) and Common.apart(mem, sp) < 0.55 then
+					sp.t = dg.trapDelay or 0.45
+					break
+				end
+			end
+		end
+	end
+	for i = #self.blasts, 1, -1 do
+		local b = self.blasts[i]
+		if b.wait > 0 then
+			b.wait -= dt
+			continue
+		end
+		b.t -= dt
+		if b.t <= 0 then
+			table.remove(self.blasts, i)
+			continue
+		end
+		for _, mem in self.members do
+			if standing(mem) and Common.apart(mem, b) < b.r then
+				hurtMember(self, mem, (b.by and b.by.kind.damage) or 10, b.by, 2)
+			end
+		end
+	end
 	local living: { { x: number, y: number } } = {}
 	for _, mem in self.members do
 		if standing(mem) then
@@ -2837,7 +3463,7 @@ function Game.weaponPlace(self: Game): Gear.Place
 end
 
 function Game.dropPickup(self: Game, x: number, y: number, item: string)
-	self.weaponPlace().drop(x, y, item)
+	self:weaponPlace().drop(x, y, item)
 end
 
 function Game.takePickup(self: Game, m: Member): boolean
@@ -2871,6 +3497,85 @@ function Game.interact(self: Game, m: Member): boolean
 	end
 	if self:takePickup(m) then
 		return true
+	end
+	if self.mode == "delve" then
+		if self:takeStairs(m) then
+			return true
+		end
+		if self.secret and not self.secret.open then
+			local d = math.sqrt((m.x - (self.secret.doorX + 0.5)) ^ 2 + (m.y - (self.secret.doorY + 0.5)) ^ 2)
+			if d < 1.6 then
+				Delve.openSecret(self.delve, self.secret)
+				Field.setOpen(self.secret.doorX, self.secret.doorY)
+				table.insert(self.news, { "secret", self.secret.doorX, self.secret.doorY })
+				return true
+			end
+		end
+		for _, c in self.chests do
+			if not c.opened and math.sqrt((m.x - c.x) ^ 2 + (m.y - c.y) ^ 2) < 1.5 then
+				if c.mimic then
+					c.opened = true
+					spawnAt(self, "brute", c.x, c.y, self.delveFloor, nil, nil, { hpMul = 1.4 })
+					table.insert(self.news, { "xbSay", m.id, "Mimic!" })
+					return true
+				end
+				if c.locked and not self.delveKey then
+					table.insert(self.news, { "xbSay", m.id, "Locked. Someone on this floor has the key" })
+					return true
+				end
+				c.opened, c.locked = true, false
+				if c.vault then
+					self.delveKey = false
+				end
+				local cls = if m.mind then m.mind.class else "knight"
+				local w = Loot.pick(cls, math.min(Numbers.loot.maxTier or 10, 2 + self.delveFloor // 3), nil, math.random())
+				if w then
+					self:dropPickup(c.x, c.y, w)
+				end
+				self.kit.coins += 8 + self.delveFloor * 2
+				table.insert(self.news, { "chest", m.id, c.x, c.y })
+				return true
+			end
+		end
+		for _, o in self.fountain do
+			if not o.used and math.sqrt((m.x - o.x) ^ 2 + (m.y - o.y) ^ 2) < 1.4 then
+				o.used = true
+				local dg = Delve.numbers() or {}
+				local roll = math.random()
+				if roll < (dg.fountainFoul or 0.25) then
+					m.hp = math.max(1, m.hp - math.round(m.maxHp * (dg.fountainFoulDamage or 0.25)))
+					table.insert(self.news, { "xbSay", m.id, "Foul water" })
+				elseif roll < (dg.fountainFoul or 0.25) + (dg.fountainGift or 0.2) then
+					addXp(self, m, Waves.xpNeed(math.min(m.level, (Numbers.levels.max or 20) - 1)) * 0.5)
+					table.insert(self.news, { "xbSay", m.id, "You feel wiser" })
+				else
+					m.hp = m.maxHp
+					m.stamina = m.maxStamina
+					m.mana = m.maxMana
+					table.insert(self.news, { "xbSay", m.id, "Refreshed" })
+				end
+				return true
+			end
+		end
+		for _, o in self.graves do
+			if not o.used and math.sqrt((m.x - o.x) ^ 2 + (m.y - o.y) ^ 2) < 1.4 then
+				o.used = true
+				self.kit.coins += math.random(5, 15)
+				table.insert(self.news, { "coin", m.id, 10 })
+				local dg = Delve.numbers() or {}
+				if math.random() < (dg.graveItemChance or 0.5) then
+					local w = Loot.pick(if m.mind then m.mind.class else "knight", 2, nil, math.random())
+					if w then
+						self:dropPickup(o.x, o.y + 0.5, w)
+					end
+				end
+				if math.random() < (dg.graveUndead or 0.5) then
+					spawnAt(self, "undead", o.x, o.y + 0.4, self.delveFloor)
+				end
+				return true
+			end
+		end
+		return false
 	end
 	if WaveKit.nearGamble(self.kit, m) then
 		return WaveKit.beginGamble(self.kit, self.wave, m)

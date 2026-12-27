@@ -44,6 +44,8 @@ local Interp = require(Shared.Interp)
 local Classes = require(Shared.data.Classes)
 local Maps = require(Shared.Maps)
 local Water = require(Shared.Water)
+local Glyphs = require(Shared.Glyphs)
+local Delve = require(Shared.Delve)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -244,6 +246,8 @@ local held = { attack = false, block = false, sprint = false, help = false, crou
 local spellPick = 1
 local spellReady: string? = nil
 local spellHand = false
+local glyphHand = false
+local glyphId = "light"
 local lastSpellAim = 0
 local stance = Stance.new()
 local lastPace = 0
@@ -512,7 +516,11 @@ Hud.partyCycle(function(memberId)
 	act:FireServer("class", memberId)
 end)
 Hud.onMap(function(id)
-	act:FireServer("map", id)
+	if id == "delve" then
+		act:FireServer("delve")
+	else
+		act:FireServer("map", id)
+	end
 end)
 Hud.partyOrder(function(memberId)
 	openCompanionOrders(memberId)
@@ -678,6 +686,12 @@ end
 
 local function pressAttack()
 	held.attack = true
+	if glyphHand then
+		local t = tileHere()
+		act:FireServer("glyph", glyphId, t.x, t.y, UserInputService:IsKeyDown(Enum.KeyCode.LeftShift))
+		glyphHand = false
+		return
+	end
 	if spellHand then
 		castSpell(true)
 		return
@@ -902,7 +916,14 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	elseif input.KeyCode == Enum.KeyCode.Q then
 		local facts = bodyFacts()
 		local cls = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
-		if cls == "mage" or cls == "cleric" then
+		if cls == "mage" then
+			glyphId = Glyphs.next(glyphId)
+			act:FireServer("glyphCycle")
+			glyphHand = true
+			Hud.say(glyphId:gsub("_", " "), "Click a tile · Shift+click a floor trap", 1.6)
+		elseif cls == "cleric" then
+			act:FireServer("turn")
+		elseif cls == "mage" or cls == "cleric" then
 			local id, index = SpellWheel.cycle(wheelSlots(facts), spellPick)
 			if id then
 				spellPick = index
@@ -978,7 +999,25 @@ UserInputService.InputBegan:Connect(function(input, taken)
 			act:FireServer("buy", buy)
 		end
 	elseif input.KeyCode == Enum.KeyCode.R then
-		act:FireServer("xb")
+		local heldW = me:GetAttribute("PilotWeapon") or me:GetAttribute("Weapon")
+		local it = if type(heldW) == "string" then Gear.item(heldW) else nil
+		if it and it.shape == "musket" then
+			act:FireServer("musket", "A")
+		else
+			act:FireServer("xb")
+		end
+	elseif input.KeyCode == Enum.KeyCode.G then
+		act:FireServer("musket", "B")
+	elseif input.KeyCode == Enum.KeyCode.X then
+		act:FireServer("musket", "dump")
+	elseif input.KeyCode == Enum.KeyCode.V then
+		local facts = bodyFacts()
+		local cls = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
+		if cls == "cleric" then
+			act:FireServer("turn")
+		else
+			act:FireServer("musket", "V")
+		end
 	elseif input.KeyCode == Enum.KeyCode.Three then
 		act:FireServer("torch")
 	elseif input.KeyCode == Enum.KeyCode.Z or input.KeyCode == Enum.KeyCode.ButtonY then
@@ -1335,8 +1374,49 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Fog.clear()
 		Trees.clear()
 		Effects.clear()
+		Props.clearDecor()
 		Props.boot()
 		Hud.say(Maps.label(id), "Zombie Waves map", 2)
+	end,
+	delve = function(floor, seed, area, open)
+		if type(floor) ~= "number" or type(seed) ~= "number" then
+			return
+		end
+		local Delve = require(Shared.Delve)
+		local f = Delve.generate(seed, floor)
+		Field.load(Delve.toMap(f))
+		Vision.reset()
+		Fog.clear()
+		Trees.clear()
+		Effects.clear()
+		local rng = Delve.rng(seed * 31 + floor * 7919)
+		local hx, hy = Delve.hatchAt(f)
+		local decor = Delve.furnish(f, rng)
+		local vx, vy = Delve.vaultAt(f)
+		table.insert(decor, { kind = "chest", x = vx, y = vy, w = 1, d = 1, solid = true, fire = false })
+		Props.delveDecor(decor, hx + 0.5, hy + 0.5, open == 1)
+		Props.boot()
+		task.spawn(function()
+			local Atlas = require(Shared.data.Atlas)
+			Panels.preload((Atlas :: any).coreSheets or 62, Atlas.sheets)
+		end)
+		Hud.say(if type(area) == "string" then area else "Dungeons", `Floor {floor}`, 2.4)
+	end,
+	stairs = function()
+		Props.hatchOpen(true)
+		Hud.say("Stairs open", "Press F on the hatch", 2)
+	end,
+	boss = function(name)
+		Hud.say(if type(name) == "string" then string.upper(name) .. " SLAIN" else "BOSS SLAIN", nil, 2.4)
+		play("wave_clear")
+	end,
+	key = function()
+		Hud.say("Vault key", nil, 1.8)
+		play("coin")
+	end,
+	won = function(floors, kills)
+		Hud.say("Dungeons cleared", `{kills or 0} kills, {floors or 12} floors`, 4)
+		play("level_up")
 	end,
 	coin = function(_id, n)
 		play("coin")
@@ -2225,7 +2305,26 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			Hud.spread(nil)
 		end
 		Hud.down(not standing(bodyFacts()) and phase == "fight")
-		Hud.wave(fact(workspace, "Wave", 0), phase :: string, fact(workspace, "Timer", 0))
+		Hud.wave(
+			fact(workspace, "Wave", 0),
+			phase :: string,
+			fact(workspace, "Timer", 0),
+			workspace:GetAttribute("Mode") :: string?,
+			fact(workspace, "Floor", 0),
+			workspace:GetAttribute("Area") :: string?
+		)
+		do
+			local cls = bodyFacts():GetAttribute("Class") or me:GetAttribute("PilotClass")
+			local sub = bodyFacts():GetAttribute("Subclass") or me:GetAttribute("PilotSubclass") or cls
+			if shape and shape.shape == "musket" then
+				local rune = if sub == "mage_musketeer" then "  ·  loaded: R explode  G pierce  X volley" else ""
+				Hud.gun("Musket  R/G load  X dump  V bayonet" .. rune)
+			elseif cls == "mage" then
+				Hud.gun("Glyphs  Q cycle  click tile  Shift+click trap")
+			else
+				Hud.gun(nil)
+			end
+		end
 		results(phase :: string)
 		local kit = {
 			coins = fact(workspace, "Points", 0),

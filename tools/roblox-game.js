@@ -4,12 +4,14 @@
 //   node tools/roblox-game.js            everything
 //   node tools/roblox-game.js field      also draws up a new field
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
-//   node tools/roblox-game.js patch-numbers   tree, spell tiers, build costs, vision from defaults.json (no Playwright)
+//   node tools/roblox-game.js patch-numbers   tree, spell tiers, build, vision, dungeon, enemies from defaults.json (no Playwright)
 //   node tools/roblox-game.js forts [DIR]    film fort pictures onto extra sheets (Playwright); optional PNG dump
 //   node tools/roblox-game.js loadouts [DIR] film each class's hotbar slots (original item art) onto extra sheets
 //   node tools/roblox-game.js frames [DIR]   film missing companion cut 1+4 and zombie walk 1,3,5,7 onto extra sheets
 //   node tools/roblox-game.js classes [DIR]  film Ranger/Engineer/Bard at 2× (compact poses) and write Classes.luau
+//   node tools/roblox-game.js foes [DIR]     film dungeon foe looks (goblin/orc/skeleton/bosses) onto sheets after core
 // Playwright is needed for a full run: npm i --no-save playwright
+// Atlas.sheets may exceed 64: Panels loads coreSheets at boot and the rest on demand.
 const fs = require('fs');
 const path = require('path');
 const { deflate } = require('./roblox-pixels.js');
@@ -1061,8 +1063,257 @@ function patchNumbersFromWebDefaults() {
     };
     text = text.replace(/(\n\tbandage = \{)/, `\n\tvision = ${luau(v, '\t')},$1`);
   }
+  const ENEMY_IDS = [
+    'goblin',
+    'grunt',
+    'archer',
+    'brute',
+    'orc',
+    'orc_archer',
+    'skeleton',
+    'skeleton_archer',
+    'skeleton_mage',
+    'troll',
+    'mercenary',
+    'mercenary_archer',
+    'undead',
+  ];
+  if (D.enemies && !/\n\tgoblin = \{/.test(text)) {
+    const rows = [];
+    for (const id of ENEMY_IDS) {
+      const e = D.enemies[id];
+      if (!e) continue;
+      rows.push(
+        `\t${id} = ${luau(
+          {
+            hp: e.hp,
+            speed: e.speed,
+            size: e.size,
+            damage: e.damage,
+            reach: e.reach,
+            windup: e.windup,
+            recover: e.recover,
+            ranged: !!e.ranged,
+            undead: !!e.undead,
+            xp: e.xp || 0,
+            coinsMin: e.coinsMin || 0,
+            coinsMax: e.coinsMax || 0,
+            ai: e.ai || '',
+            bolt: e.bolt || '',
+            boltSpeed: e.boltSpeed || 9,
+            guard: e.guard || 0,
+            stamina: e.stamina || 40,
+          },
+          '\t'
+        )},`
+      );
+    }
+    text = text.replace(/(\trunner = \{[\s\S]*?\n\t\},)/, `$1\n${rows.join('\n')}`);
+  }
+  if (D.dungeon && !/\n\tdungeon = \{/.test(text)) {
+    const areaOf = A => ({
+      name: A.name,
+      floors: A.floors,
+      mix: A.mix,
+      strong: A.strong,
+      themes: A.themes,
+      tint: A.tint,
+      wet: !!A.wet,
+      boss: A.boss,
+      bossName: A.bossName,
+      bossAi: A.bossAi,
+      bossHealth: A.bossHealth,
+      bossDamage: A.bossDamage,
+      bossSize: A.bossSize,
+      bossMoves: A.bossMoves,
+      summon: A.summon,
+    });
+    const d = {
+      reviveHealth: D.dungeon.reviveHealth,
+      foesPerRoom: D.dungeon.foesPerRoom,
+      foesPerMember: D.dungeon.foesPerMember,
+      denFoes: D.dungeon.denFoes,
+      keyBearerHealth: D.dungeon.keyBearerHealth,
+      bossHealthPerMember: D.dungeon.bossHealthPerMember,
+      bossXpShare: D.dungeon.bossXpShare,
+      xpShare: D.dungeon.xpShare,
+      trapDamage: D.dungeon.trapDamage,
+      trapDelay: D.dungeon.trapDelay,
+      fountainFoul: D.dungeon.fountainFoul,
+      fountainGift: D.dungeon.fountainGift,
+      fountainFoulDamage: D.dungeon.fountainFoulDamage,
+      graveUndead: D.dungeon.graveUndead,
+      graveItemChance: D.dungeon.graveItemChance,
+      mimicChance: D.dungeon.mimicChance,
+      trapsPerFloor: D.dungeon.trapsPerFloor,
+      mines: areaOf(D.dungeon.mines),
+      flooded: areaOf(D.dungeon.flooded),
+      crypt: areaOf(D.dungeon.crypt),
+      depths: areaOf(D.dungeon.depths),
+    };
+    text = text.replace(/(\n\twaves = \{)/, `\n\tdungeon = ${luau(d, '\t')},$1`);
+  }
+  if (D.waves && D.waves.tiers && D.waves.tiers.levelsPerRound != null && !/levelsPerRound/.test(text)) {
+    text = text.replace(/(\ttiers = \{\n\t\trounds = )/, `\ttiers = {\n\t\tlevelsPerRound = ${D.waves.tiers.levelsPerRound},\n\t\trounds = `);
+  }
+  if (D.scaling && D.scaling.levelsPerFloor != null && !/levelsPerFloor/.test(text)) {
+    text = text.replace(/(\tscaling = \{)/, `$1\n\t\tlevelsPerFloor = ${D.scaling.levelsPerFloor},`);
+  }
+  if (D.musketLoad && !/\n\tmusketLoad = \{/.test(text)) {
+    text = text.replace(/(\n\tcrouch = \{)/, `\n\tmusketLoad = ${luau(D.musketLoad, '\t')},$1`);
+  }
+  const extraIds = ['stream', 'freeze', 'lightning', 'firewall', 'water', 'air', 'earth'];
+  if (D.spells && !/\n\tbook = \{/.test(text)) {
+    const book = {};
+    for (const id of extraIds) {
+      const s = D.spells[id];
+      if (!s) continue;
+      book[id] = Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean'));
+    }
+    text = text.replace(/(\n\twaves = \{)/, `\n\tbook = ${luau(book, '\t')},$1`);
+  }
+  if (D.glyphs && !/\n\tglyphs = \{/.test(text)) {
+    const G = D.glyphs;
+    const glyphs = {
+      minAccuracy: G.minAccuracy,
+      powerMin: G.powerMin,
+      powerMax: G.powerMax,
+      castSlow: G.castSlow,
+      light: { mana: G.light.mana, damage: G.light.damage, radius: G.light.radius, stun: G.light.stun, undeadMultiplier: G.light.undeadMultiplier },
+      dark: { mana: G.dark.mana, damage: G.dark.damage, drain: G.dark.drain, drainHits: G.dark.drainHits, radius: G.dark.radius },
+      cross_eight: { mana: G.cross_eight.mana, damage: G.cross_eight.damage, radius: G.cross_eight.radius, stun: G.cross_eight.stun, undeadMultiplier: G.cross_eight.undeadMultiplier },
+      trap: G.trap,
+    };
+    text = text.replace(/(\n\twaves = \{)/, `\n\tglyphs = ${luau(glyphs, '\t')},$1`);
+  }
   fs.writeFileSync(file, text);
-  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision)');
+  writeDungeonFurniture();
+  writeSounds();
+  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs)');
+}
+
+function writeSounds() {
+  const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/sounds.json'), 'utf8')).sounds;
+  const out = {};
+  for (const [id, row] of Object.entries(bank)) {
+    const files = (row.files || []).map(f => path.basename(f, path.extname(f)));
+    if (!files.length) continue;
+    out[id] = { volume: row.volume, vary: row.pitchVar, gap: row.cooldown, files };
+  }
+  save('Sounds', 'return ' + luau(out) + ' :: { [string]: { volume: number, vary: number, gap: number, files: { string } } }');
+}
+
+/** Furniture boxes and room themes from js/48-dungeon.js (original colours, untextured Parts in Roblox). */
+function writeDungeonFurniture() {
+  const src = fs.readFileSync(path.join(__dirname, '../js/48-dungeon.js'), 'utf8');
+  const propsM = src.match(/const DUNGEON_PROPS = (\{[\s\S]*?\n\});/);
+  const themesM = src.match(/const DUNGEON_THEMES = (\{[\s\S]*?\n\});/);
+  if (!propsM || !themesM) throw new Error('DUNGEON_PROPS / DUNGEON_THEMES missing');
+  const WOOD = '#6b4a2e',
+    WOOD_D = '#4a3420',
+    IRON = '#34343a',
+    SLAB = '#77756d';
+  const props = Function('WOOD', 'WOOD_D', 'IRON', 'SLAB', 'return ' + propsM[1])(WOOD, WOOD_D, IRON, SLAB);
+  const themes = Function('return ' + themesM[1])();
+  save('Furniture', 'return ' + luau({ props, themes }));
+}
+
+function setAtlasCore(core) {
+  const atlasPath = path.join(OUT, 'Atlas.luau');
+  let atlas = fs.readFileSync(atlasPath, 'utf8');
+  if (/\n\tcoreSheets = /.test(atlas)) atlas = atlas.replace(/\n\tcoreSheets = \d+,/, `\n\tcoreSheets = ${core},`);
+  else atlas = atlas.replace(/(\tsheets = \d+,)/, `$1\n\tcoreSheets = ${core},`);
+  fs.writeFileSync(atlasPath, atlas);
+}
+
+const FOE_LOOKS = {
+  goblin: 10,
+  grunt: 11,
+  archer: 12,
+  brute: 13,
+  orc: 14,
+  orc_archer: 15,
+  skeleton: 16,
+  skeleton_archer: 17,
+  skeleton_mage: 18,
+  troll: 19,
+  mercenary: 20,
+  mercenary_archer: 21,
+  undead: 22,
+};
+
+/** In the page: dungeon foe cells, same equal-cell layout as wave zombies, named foe{look}_{back}{flip}_{k}. */
+function readDungeonFoes({ FIGURE, types, looks }) {
+  const out = [];
+  const text64 = bytes => {
+    let t = '';
+    for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(t);
+  };
+  const cell = document.createElement('canvas');
+  cell.width = 108 * FIGURE;
+  cell.height = 96 * FIGURE;
+  const pen = cell.getContext('2d');
+  const add = (name, canvas, x, y) => {
+    const { width: w, height: h } = canvas;
+    const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    out.push({
+      name,
+      w,
+      h,
+      x,
+      y,
+      k: FIGURE,
+      px: text64(px),
+    });
+  };
+  for (const type of types) {
+    const look = looks[type];
+    if (look == null || !FoeArt.looks[type] || !EN[type]) continue;
+    for (const back of [false, true])
+      for (const flip of [false, true]) {
+        ;[
+          ['walk', 0],
+          ['walk', 2],
+          ['walk', 4],
+          ['walk', 6],
+          ['wind', 3],
+          ['strike', 1],
+          ['hurt', 0],
+          ['fall', 0],
+          ['fall', 2],
+          ['fall', 4],
+        ].forEach(([act, n], k) => {
+          pen.clearRect(0, 0, cell.width, cell.height);
+          const L = FoeArt.looks[type],
+            saved = L.size;
+          L.size = saved * FIGURE;
+          let f;
+          try {
+            f = FoeArt.frame(type, EN[type].color, back, act, n, '\0hires', 0, flip);
+          } finally {
+            L.size = saved;
+          }
+          pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_${k}`, cell, 54 * FIGURE, 86 * FIGURE);
+        });
+        [1, 3, 5, 7].forEach(n => {
+          pen.clearRect(0, 0, cell.width, cell.height);
+          const L = FoeArt.looks[type],
+            saved = L.size;
+          L.size = saved * FIGURE;
+          let f;
+          try {
+            f = FoeArt.frame(type, EN[type].color, back, 'walk', n, '\0hires', 0, flip);
+          } finally {
+            L.size = saved;
+          }
+          pen.drawImage(f.image, 54 * FIGURE - f.ox, 86 * FIGURE - f.oy);
+          add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, cell, 54 * FIGURE, 86 * FIGURE);
+        });
+      }
+  }
+  return out;
 }
 
 /** In the page: timber/iron fort pictures from js/12-forts.js, same bake the web game stamps. */
@@ -1893,6 +2144,67 @@ if (process.argv[2] === 'forts') {
   return;
 }
 
+if (process.argv[2] === 'foes') {
+  (async () => {
+    patchNumbersFromWebDefaults();
+    const { open } = require('./devlab-browser.js');
+    const lab = await open({ width: 1280, height: 800 });
+    lab.page.setDefaultTimeout(180000);
+    await lab.page.setViewportSize({ width: 1280, height: 800 });
+    await lab.page.evaluate(() => {
+      wavesMapId = null;
+      devStartRun('waves', 7, {});
+      menu.style.display = 'none';
+    });
+    const dump = process.argv[3] || '/tmp/roblox-foes';
+    fs.mkdirSync(dump, { recursive: true });
+    const atlas0 = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+    const core = +(atlas0.match(/sheets = (\d+)/) || [, 62])[1];
+    setAtlasCore(core);
+    let fromSheet = core + 1;
+    const types = Object.keys(FOE_LOOKS);
+    let totalPics = 0;
+    for (const type of types) {
+      if (!(await lab.page.evaluate(t => !!(FoeArt.looks[t] && EN[t]), type))) {
+        console.log(`foes: skip ${type} (no FoeArt/EN)`);
+        continue;
+      }
+      const pics = await lab.page.evaluate(readDungeonFoes, { FIGURE, types: [type], looks: FOE_LOOKS });
+      for (const p of pics) p.px = Buffer.from(p.px, 'base64');
+      const preview = pics.filter(p => /_00_0$/.test(p.name) || /_00_5$/.test(p.name));
+      for (const p of preview) {
+        const url = await lab.page.evaluate(
+          ({ w, h, b }) => {
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const bytes = Uint8ClampedArray.from(atob(b), ch => ch.charCodeAt(0));
+            c.getContext('2d').putImageData(new ImageData(bytes, w, h), 0, 0);
+            return c.toDataURL();
+          },
+          { w: p.w, h: p.h, b: p.px.toString('base64') }
+        );
+        fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
+      }
+      const look = FOE_LOOKS[type];
+      const info = appendNamedPics(pics, fromSheet, `foe${look}_`);
+      totalPics += pics.length;
+      fromSheet = info.total + 1;
+      console.log(`foes: ${type} look ${look} ${pics.length} pics, sheets ${info.first}–${info.total}`);
+    }
+    setAtlasCore(core);
+    const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+    const total = +(atlas.match(/sheets = (\d+)/) || [, core])[1];
+    console.log(`foes: ${totalPics} pictures, Atlas.sheets=${total} coreSheets=${core}`);
+    if (lab.errors.length) console.log(lab.errors.slice(0, 8));
+    await lab.close();
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  return;
+}
+
 (async () => {
   const { open } = require('./devlab-browser.js');
   const lab = await open();
@@ -1937,9 +2249,7 @@ if (process.argv[2] === 'forts') {
   // the web game makes another field every time, so the one the Roblox version is played on is kept
   if (process.argv.includes('field')) save('Field', 'return ' + luau(game.field));
 
-  // the sounds it plays: how loud, how much they vary, and their files, which have to be uploaded to Roblox by hand
-  const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/sounds.json'), 'utf8')).sounds;
-  save('Sounds', 'return ' + luau(Object.fromEntries(SOUNDS.map(id => [id, { volume: bank[id].volume, vary: bank[id].pitchVar, gap: bank[id].cooldown, files: bank[id].files.map(f => path.basename(f, '.mp3')) }]))) + ' :: { [string]: { volume: number, vary: number, gap: number, files: { string } } }'); // prettier-ignore
+  writeSounds();
 
   pics.push(...screen.pics);
   const sheets = pack(pics);

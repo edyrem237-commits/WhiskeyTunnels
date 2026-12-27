@@ -2,6 +2,29 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-27 (w) — Playable Dungeons; musket, runes, glyphs, extra spells
+
+- **Atlas cap:** Roblox still allows 64 concurrent EditableImages. The generator now writes **101 sheets** at 2×, original colours, faces visible. Boot loads `coreSheets` 62 (HUD, party, wave zombies). Dungeon packs 63–101 load on demand (`Panels.preload`); each sheet is CreateEditableImage → Content → Destroy, so stored sheets can exceed 64. Never hand-edit `src/shared/data`; `node tools/roblox-game.js foes` / `patch-numbers`.
+- **Dungeons (playable run):** Rest-phase **Dungeons** on the map picker. 12 floors, four areas (Mines, Flooded Halls, Crypt, Depths), 9/8/6 rooms, furniture as untextured Parts from web `DUNGEON_PROPS` colours, hatch stairs, vault key, secret cracked wall, fountain, graves, spikes, mimics. Goblin / grunt / archer / brute / orc / skeleton / troll / mercenary / undead filmed as `foe{look}_` cells (looks 10–22) so `Pose.zombie` uses original art. Area bosses (troll, orc chief, bone mage, iron brute): summon, enrage ×1.25 speed, quake, volley, blink. Stairs stay sealed while the boss lives and while you stand on the hatch (web: loot first). Floor XP matches `levelsPerFloor`. Killing a floor of foes in luau, then F on the hatch, goes through all 12 floors and returns to Waves.
+- **Musketeer:** Portrait cycle includes nun, bowman, musketeer, mage_musketeer, glyph_engineer, carpenter. **R/G** load the flintlock (web steps), **X** dumps, **V** fixes/removes a bayonet (melee instead of a shot; not the full charge lunge). Mage Musketeer: same keys inscribe explode / pierce / volley on a **loaded** musket (5 s each, up to three). HUD strip names the keys.
+- **Glyphs / Turn Undead / extra spells:** Mage **Q** cycles Light / Dark / Crossed Eight, click a tile, Shift+click a trap. Cleric **Q** or **V** Turn Undead (nearby undead stun + 12). Mage wheel also has stream, freeze (three shards), lightning (wet surge), firewall (mana per tile), water, air, earth from `Numbers.book`.
+- **Clothes:** 13 class/subclass palettes + 4 armor kit names. Filmed sprites already wear class colours. The web shop’s ~70 ladders are not seventy unique drawings in this atlas.
+- **Sounds:** `Sounds.luau` now lists all 131 ids / 370 files. Still stand-ins in play. Exact Studio upload is `roblox/SOUNDS-UPLOAD.md` — do not upload or publish from this run.
+- **Not this stage:** Full bayonet charge/lunge, 70 unique outfit films, archived wave maps, original SFX in the place, campaign. Automated luau only — not a Studio play test.
+- **Tests:** `node tools/roblox-parity.js` (movement + visionRange). `luau --codegen test.luau` includes a 12-floor Dungeons run, musket/runes/glyphs/freeze, vault key, and earlier regressions (interp jump 0.00, Snap jitter, pull-only crossbow).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Dungeons, musket and glyphs',
+  'Zombie Waves on Roblox can start a 12-floor Dungeons run with original goblin, orc, skeleton and boss pictures, and the Musketeer, runes, glyphs and remaining mage spells from the web game.',
+  ['Zombie Waves', 'Dungeons, musket, runes and glyphs on Roblox.'],
+]
+```
+
 ## 2026-12-27 (v) — Islands, water, pull-only crossbow, interp jump, double XP
 
 - **Interp jump (companions and zombies):** A new snapshot used to set `from` to the previous destination. If the packet arrived before that lerp finished, the drawn pose jumped (measured **0.50 tiles** at u=0.5). `Interp.push` now starts from the pose currently on screen. Early-packet jump is **0.00 tiles**. After a pause both methods stay put. Snap keep/tau/hard and camera XZ ease are unchanged.

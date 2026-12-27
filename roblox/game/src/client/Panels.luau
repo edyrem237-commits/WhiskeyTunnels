@@ -46,11 +46,51 @@ local function loadSheet(n: number): Content
 end
 
 local sheets: { Content } = {}
--- Waits until everything is unpacked, and reports how far it is from 0 to 1.
-function Panels.load(progress: (number) -> ())
-	for n = 1, Atlas.sheets do
+
+-- Sheets 1..coreSheets decode at boot (HUD, party, wave zombies, ground). Later packs
+-- (dungeon foes, extra outfits) decode the first time a picture on that sheet is shown.
+-- Roblox caps concurrent EditableImages at 64; each sheet is converted to Content and the
+-- EditableImage is destroyed, so stored sheets can exceed 64.
+function Panels.coreUntil(): number
+	local n = (Atlas :: any).coreSheets
+	if type(n) == "number" and n > 0 then
+		return math.min(n, Atlas.sheets)
+	end
+	return Atlas.sheets
+end
+
+function Panels.ensure(n: number): Content?
+	if n < 1 or n > Atlas.sheets then
+		return nil
+	end
+	if not sheets[n] then
 		sheets[n] = loadSheet(n)
-		progress(n / Atlas.sheets)
+	end
+	return sheets[n]
+end
+
+-- Decode a range in the background (dungeon pack when a run starts).
+function Panels.preload(from: number, to: number, progress: ((number) -> ())?)
+	local a = math.max(1, from)
+	local b = math.min(Atlas.sheets, to)
+	if b < a then
+		return
+	end
+	for n = a, b do
+		Panels.ensure(n)
+		if progress then
+			progress((n - a + 1) / (b - a + 1))
+		end
+		task.wait()
+	end
+end
+
+-- Waits until the core pack is unpacked, and reports how far it is from 0 to 1.
+function Panels.load(progress: (number) -> ())
+	local untilN = Panels.coreUntil()
+	for n = 1, untilN do
+		sheets[n] = loadSheet(n)
+		progress(n / untilN)
 		task.wait()
 	end
 end
@@ -62,7 +102,7 @@ function Panels.paintGround(ground: Instance)
 		if n and part:IsA("BasePart") then
 			local texture = Instance.new("Texture")
 			texture.Face = Enum.NormalId.Top
-			texture.TextureContent = sheets[n]
+			texture.TextureContent = Panels.ensure(n)
 			texture.StudsPerTileU = 8 * Config.tile
 			texture.StudsPerTileV = 8 * Config.tile
 			texture.Parent = part
@@ -91,8 +131,9 @@ function Panels.picture(label: ImageLabel | ImageButton, name: string)
 	if not p then
 		return
 	end
-	if sheets[p[1]] then
-		label.ImageContent = sheets[p[1]]
+	local content = Panels.ensure(p[1])
+	if content then
+		label.ImageContent = content
 	else
 		early[label] = p[1]
 	end
@@ -203,7 +244,7 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 		if not decal then
 			decal = Instance.new("Decal")
 			decal.Face = Enum.NormalId.Front
-			decal.TextureContent = sheets[p.sheet]
+			decal.TextureContent = Panels.ensure(p.sheet)
 			decal.Parent = panel.part
 			panel.decals[p.sheet] = decal
 		end
