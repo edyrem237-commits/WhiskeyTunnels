@@ -1,7 +1,40 @@
 // Shared companion AI: blast avoidance, threat-weighted targets, melee spacing helpers.
 // Used by js/11-update.js and js/53-clericai.js.
 
-const AI_BLAST = { margin: 1.12, sidestep: 1.35 };
+const AI_BLAST = { margin: 1.12, sidestep: 1.35, start: 0.22, stop: 0.12, commit: 0.35 };
+// Steadiness: a new target must score this much better than the one they face, and not right after the last change.
+const AI_STEADY = { better: 0.7, hold: 0.5, turn: 12 }; // share, seconds, radians per second
+
+/** The foe to go on with: the one m already faces, unless `best` (scoring bd) is clearly the more pressing one. */
+function keepFoe(m, best, bd, kept, maxD) {
+  const cur = m.foeT;
+  if (best === cur) return best;
+  // a little past the limit is still in range for the one they are on
+  if (cur && kept < maxD * 1.1 && (bd > kept * AI_STEADY.better || time < (m.foeAt || 0) + AI_STEADY.hold)) return cur;
+  m.foeAt = time;
+  return (m.foeT = best);
+}
+
+/**
+ * Companions pick a facing afresh each frame and may change their mind. The AI and its shots use that facing as is
+ * (faceWant); what is left on m.face between frames, and drawn, turns toward it at AI_STEADY.turn.
+ */
+function aiFaceBegin(m) {
+  const shown = m.faceShown;
+  if (m.faceWant === undefined || shown === undefined) return m.face;
+  if (m.face === shown) m.face = m.faceWant; // otherwise something else turned them: that is what they want now
+  return shown;
+}
+function aiFaceEnd(m, from, dt) {
+  m.faceWant = m.face;
+  // a blow or a shot goes where they face
+  if (!m.atk && m.firedAt !== time) {
+    const d = angDiff(m.face, from),
+      step = AI_STEADY.turn * dt;
+    if (Math.abs(d) > step) m.face = from + Math.sign(d) * step;
+  }
+  m.faceShown = m.face;
+}
 
 /** How dangerous standing at (x,y) is from bomber blasts (lit fuses, death fuses, flashing bombers). 0–1. */
 function blastDangerAt(x, y, who) {
@@ -28,7 +61,14 @@ function blastDangerAt(x, y, who) {
 /** Step out of an imminent bomber blast. True when movement was applied. */
 function aiDodgeBlasts(m, sp, dt) {
   const here = blastDangerAt(m.x, m.y, m);
-  if (here < 0.22) return false;
+  const D = m.dodge && time < m.dodge.until ? m.dodge : null;
+  if (here < (D ? AI_BLAST.stop : AI_BLAST.start)) return false;
+  // see a sidestep through before choosing another way
+  if (D && blastDangerAt(m.x + Math.cos(D.a) * 0.5, m.y + Math.sin(D.a) * 0.5, m) <= here) {
+    m.face = D.a;
+    moveBody(m, Math.cos(D.a) * sp * dt, Math.sin(D.a) * sp * dt);
+    return true;
+  }
   let bx = 0,
     by = 0,
     w = 0;
@@ -54,6 +94,7 @@ function aiDodgeBlasts(m, sp, dt) {
   }
   const len = Math.hypot(bx, by) || 1;
   const a = Math.atan2(by / len, bx / len);
+  m.dodge = { a, until: time + AI_BLAST.commit };
   m.face = a;
   moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
   return true;
