@@ -214,5 +214,52 @@ module.exports = async ({ browser, base, check, watch }) => {
   );
   check(ai.off.most === 0 && ai.off.fired >= 0 && ai.off.fired < 1, 'the order switches it off ' + JSON.stringify(ai));
 
+  // the strip under the character: one small panel, words only when there is something to do
+  const strip = await page.evaluate(() => {
+    const m = window.mmMember(),
+      wid = weaponId(m),
+      real = ctx.fillText,
+      slate = drawSlate;
+    const look = f => {
+      m.runes = null;
+      m.loads[wid] = undefined;
+      m.standT = 0;
+      m.crouch = false;
+      f();
+      const words = [];
+      let panels = 0;
+      ctx.fillText = t => void words.push(t.trim());
+      drawSlate = (...a) => (panels++, slate(...a));
+      drawMusketLoadHud();
+      drawRuneHud();
+      delete ctx.fillText;
+      drawSlate = slate;
+      return panels + ':' + words.join(' ');
+    };
+    const load = o => () => (m.loads[wid] = { ...newMusketLoad(), ...o }),
+      runes = list => () => (m.runes = { ...newRunes(wid), list });
+    return {
+      empty: look(() => {}),
+      two: look(runes(['explode', 'volley'])),
+      full: look(runes(['explode', 'volley', 'pierce'])),
+      powder: look(load({ step: 2 })),
+      pour: look(load({ step: 1, act: 'pan', pan: 0.5 })),
+      misfire: look(load({ step: 3, foul: 'misfire' })),
+      holding: look(() => (m.standT = 0.3)),
+      back: ctx.fillText === real,
+    };
+  });
+  check(
+    strip.empty === '1:R Explosive G Piercing X Volley' &&
+      strip.two === '1:R G X' &&
+      strip.full === '1:' &&
+      strip.powder === '1:R   Powder' &&
+      strip.pour === '1:G   Prime pan Let go in the green' &&
+      strip.misfire === '1:Misfire: press X to dump it' &&
+      strip.holding.endsWith('Crouch for a steady shot') &&
+      strip.back,
+    'one strip shows the reload, the runes and what to do ' + JSON.stringify(strip)
+  );
+
   await page.close();
 };

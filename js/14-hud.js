@@ -733,7 +733,9 @@ function drawBayonetHud() {
     text = '[' + key + '] BAYONET: FIXED  ·  LMB THRUST  ·  NO SHOOTING';
     col = '#e9e4d4';
   } else {
-    text = '[' + key + '] BAYONET: READY (OFF)  ·  ' + (ctrl.aimTime !== null ? 'AIMING' : 'LOW READY');
+    text = isMageMusketeer(ctrl)
+      ? '[' + key + '] BAYONET'
+      : '[' + key + '] BAYONET: READY (OFF)  ·  ' + (ctrl.aimTime !== null ? 'AIMING' : 'LOW READY');
     col = ctrl.aimTime !== null ? '#f0ede4' : '#b8b0a0';
   }
   if (!touchOn) {

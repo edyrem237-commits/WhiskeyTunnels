@@ -1244,6 +1244,11 @@ const versionNotes = [
     'In Zombie Waves, zombies far from the party still march at the same pace as before, but they push each other apart less often and only check nearby fort tiles when deciding if a wall blocks the way. Fog of war waits until you move, build, or light a fire.',
     ['Performance', 'Big hordes cost less when most zombies are still far away.'],
   ],
+  [
+    'A simpler Mage Musketeer screen',
+    'Reloading, runes and the volley now share one small strip under the Mage Musketeer instead of rows of tiles. The reload is five marks with the next key, the runes are three circles that fill up, and a volley counts down in dots. A red edge means you are standing and will shoot wide. Messages only appear when there is something to do. On a phone the rune buttons go away once the barrel is full.',
+    ['Interface', 'The Mage Musketeer shows everything in one small strip.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
