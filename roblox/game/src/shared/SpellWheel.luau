@@ -1,0 +1,67 @@
+--!strict
+-- Eight-slot spell wheel layout (js/09-spellwheel.js). Shared so tests can cover it.
+local Numbers = require("./data/Numbers")
+
+local N = (Numbers :: any).spellSlots or 8
+local WHEEL_RX, WHEEL_RY = 158, 158
+
+local SpellWheel = {}
+
+function SpellWheel.slotCount(): number
+	return N
+end
+
+function SpellWheel.parse(csv: string?): { string? }
+	local out = table.create(N)
+	for i = 1, N do
+		out[i] = nil
+	end
+	if type(csv) ~= "string" or csv == "" then
+		return out
+	end
+	local parts = string.split(csv, ",")
+	for i = 1, N do
+		local s = parts[i]
+		out[i] = if s and s ~= "" then s else nil
+	end
+	return out
+end
+
+function SpellWheel.encode(slots: { string? }): string
+	local parts: { string } = {}
+	for i = 1, N do
+		local id = slots[i]
+		table.insert(parts, if id and id ~= "" then id else "")
+	end
+	return table.concat(parts, ",")
+end
+
+function SpellWheel.angle(i: number, count: number): number
+	return -math.pi / 2 + ((i - 1) / count) * math.pi * 2
+end
+
+-- Slot index 0..count-1, or -1 for centre / none.
+function SpellWheel.hover(mx: number, my: number, cx: number, cy: number, count: number): number
+	if count < 1 then
+		return -1
+	end
+	local dx = (mx - cx) / (WHEEL_RX / WHEEL_RY)
+	local dy = my - cy
+	if math.sqrt(dx * dx + dy * dy) < 46 then
+		return -1
+	end
+	local a = math.atan2(dy, dx)
+	local t = ((a + math.pi / 2) / (math.pi * 2)) * count
+	return ((math.round(t) % count) + count) % count
+end
+
+function SpellWheel.layout(cx: number, cy: number, count: number): { { x: number, y: number } }
+	local out = table.create(count)
+	for i = 1, count do
+		local a = SpellWheel.angle(i, count)
+		out[i] = { x = cx + math.cos(a) * WHEEL_RX, y = cy + math.sin(a) * WHEEL_RY }
+	end
+	return out
+end
+
+return SpellWheel

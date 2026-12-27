@@ -23,6 +23,8 @@ local SkillTree = require(script.SkillTree)
 local Orders = require(Shared.Orders)
 local Skills = require(Shared.Skills)
 local Sounds = require(script.Sounds)
+local SpellRadial = require(script.SpellRadial)
+local SpellWheel = require(Shared.SpellWheel)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -37,6 +39,7 @@ local LENS = 20
 local BACK: CFrame = CFrame.lookAt(Vector3.new(math.cos(math.pi / 6), math.sqrt(2) / 2, math.cos(math.pi / 6)), Vector3.zero)
 local DISTANCE = 800 * TILE * math.sqrt(2) / 88 / 2 / math.tan(math.rad(LENS / 2))
 local spot = Vector3.new((Field.size / 2 + 0.5) * TILE, 0, (Field.size / 2 + 0.5) * TILE)
+local camKick = 0 -- after ~ switch, follow the body tightly for a moment
 local shake: number = 0
 local function follow(dt: number)
 	local camera = workspace.CurrentCamera :: Camera
@@ -74,7 +77,7 @@ Hud.say(
 	Config.title,
 	if Hud.touch
 		then "Zombie Waves"
-		else "Zombie Waves — click to cut, ~ switch ally, right-click their card for orders, C crouch, Q/E spells",
+		else "Zombie Waves — click to cut, ~ switch ally, right-click their card for orders, C crouch, E spell wheel, hold click to cast",
 	6
 )
 task.spawn(function()
@@ -197,6 +200,7 @@ local face = math.pi / 4
 local held = { attack = false, block = false, sprint = false, help = false, crouch = false }
 local spellPick = 1
 local spellReady: string? = nil
+local spellHand = false
 local sliding = false
 local slideT = 0
 local slideSp = 0
@@ -214,6 +218,50 @@ local function spellIds(facts: Instance): { string }
 		return string.split(csv, ",")
 	end
 	return {}
+end
+
+local function spellKnown(): { [string]: boolean }
+	local t: { [string]: boolean } = {}
+	for _, id in spellIds(bodyFacts()) do
+		t[id] = true
+	end
+	return t
+end
+
+local function wheelSlots(facts: Instance): { string? }
+	local csv = facts:GetAttribute("SpellWheel")
+	if type(csv) == "string" and csv ~= "" then
+		return SpellWheel.parse(csv)
+	end
+	local ids = spellIds(facts)
+	local out = table.create(SpellWheel.slotCount())
+	for i = 1, #out do
+		out[i] = ids[i]
+	end
+	return out
+end
+
+local function pilotSpeed(): number
+	local cls = me:GetAttribute("PilotClass")
+	if cls == nil or cls == "knight" then
+		return Numbers.knight.speed
+	end
+	local kit = (Numbers.companions.kits :: any)[cls]
+	if not kit or not kit.levels then
+		return Numbers.knight.speed
+	end
+	local lv = fact(bodyFacts(), "Level", 1)
+	local row = kit.levels[math.clamp(lv, 1, #kit.levels)]
+	return if row and row.speed then row.speed else Numbers.knight.speed
+end
+
+local function swingCost(): number
+	local cls = me:GetAttribute("PilotClass")
+	if cls == nil or cls == "knight" then
+		return Numbers.knight.swingCost
+	end
+	local kit = (Numbers.companions.kits :: any)[cls]
+	return if kit and kit.swingCost then kit.swingCost else Numbers.knight.swingCost
 end
 
 local function bodyFacts(): Instance
@@ -317,8 +365,40 @@ end
 local function canSwing(): boolean
 	return standing(bodyFacts()) and bodyFacts():GetAttribute("Stunned") ~= true and not held.block
 end
+local function castSpell(on: boolean): boolean
+	local facts = bodyFacts()
+	local class = facts:GetAttribute("Class")
+	if class ~= "mage" and class ~= "cleric" then
+		return false
+	end
+	local spells = spellIds(facts)
+	local spell = spellReady or facts:GetAttribute("Spell") or spells[spellPick] or spells[1] or ""
+	if spell == "" then
+		return false
+	end
+	local toward, slot = aim(feetNow)
+	local ally: number? = nil
+	if spell == "simple_heal" or spell == "fatigue_sapping" then
+		for _, one in everyone() do
+			if one.id > 0 and fact(one.facts, "Hp", 0) > 0 then
+				local f = one.figure.feet
+				if f and (f - feetNow).Magnitude < 8 then
+					ally = one.id
+					break
+				end
+			end
+		end
+	end
+	act:FireServer("cast", spell, on, slot, ally)
+	return true
+end
+
 local function pressAttack()
 	held.attack = true
+	if spellHand and (spellReady or bodyFacts():GetAttribute("Spell")) then
+		castSpell(true)
+		return
+	end
 	if buildOn then
 		local t = tileHere()
 		if t then
@@ -345,7 +425,7 @@ local function pressAttack()
 	local toward, slot = aim(feetNow)
 	if swing.n > 0 then
 		swing.queued = true
-	elseif fact(bodyFacts(), "Stamina", 100) >= Numbers.knight.swingCost then
+	elseif fact(bodyFacts(), "Stamina", 100) >= swingCost() then
 		begin(toward, slot)
 	else
 		if tired <= 0 then
@@ -360,6 +440,11 @@ end
 -- Letting go strikes: a held wind-up is aimed again.
 local function letGo()
 	if not held.attack then
+		return
+	end
+	if spellHand then
+		held.attack = false
+		castSpell(false)
 		return
 	end
 	held.attack = false
@@ -426,32 +511,40 @@ local function nearWorldInteract(): boolean
 end
 
 local function hold(what: string, on: boolean)
-	if what == "help" and on and not Hud.help.Visible then
-		if nearWorldInteract() then
-			act:FireServer("interact")
-			return
-		end
-		local facts = bodyFacts()
-		local class = facts:GetAttribute("Class")
-		if class == "mage" or class == "cleric" then
-			local toward, slot = aim(feetNow)
-			local spells = spellIds(facts)
-			local spell = spellReady or facts:GetAttribute("Spell") or spells[spellPick] or spells[1] or "smite"
-			local ally: number? = nil
-			if spell == "simple_heal" or spell == "fatigue_sapping" then
-				for _, one in everyone() do
-					if one.id > 0 and fact(one.facts, "Hp", 0) > 0 then
-						local f = one.figure.feet
-						if f and (f - feetNow).Magnitude < 8 then
-							ally = one.id
-							break
-						end
-					end
+	if what == "help" then
+		if on then
+			if SpellRadial.isOpen() then
+				return
+			end
+			if not Hud.help.Visible and nearWorldInteract() then
+				act:FireServer("interact")
+				return
+			end
+			local cls = me:GetAttribute("PilotClass")
+			if (cls == "mage" or cls == "cleric") and not Hud.help.Visible then
+				local facts = bodyFacts()
+				if
+					SpellRadial.open(wheelSlots(facts), spellKnown(), function(id, index)
+						spellReady = id
+						spellHand = true
+						spellPick = index
+						act:FireServer("spell", id, index)
+						Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.1)
+					end)
+				then
+					return
 				end
 			end
-			act:FireServer("cast", spell, on, slot, ally)
-			return
+			if Hud.help.Visible then
+				(held :: any).help = true
+			end
+		else
+			if SpellRadial.isOpen() then
+				SpellRadial.close(true)
+			end
+			(held :: any).help = false
 		end
+		return
 	end
 	if what == "attack" then
 		if on then
@@ -484,6 +577,10 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	if taken then
 		return
 	end
+	if SpellRadial.isOpen() and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2) then
+		SpellRadial.click(if input.UserInputType == Enum.UserInputType.MouseButton1 then 0 else 2)
+		return
+	end
 	local what = KEYS[input.KeyCode] or MOUSE[input.UserInputType]
 	if what then
 		hold(what, true)
@@ -497,8 +594,9 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		if #spells > 0 then
 			spellPick = spellPick % #spells + 1
 			spellReady = spells[spellPick]
+			spellHand = true
 			act:FireServer("spell", spellReady, spellPick)
-			Hud.say(spellReady, "Hold left click / E to cast", 1.2)
+			Hud.say(spellReady, "Hold left click to cast", 1.2)
 		end
 	elseif input.KeyCode == Enum.KeyCode.L then
 		SkillTree.toggle(
@@ -706,6 +804,32 @@ local function pilotMember(): Someone?
 	end
 	return nil
 end
+
+local function feetFromFacts(facts: Instance): Vector3
+	local x, y = fact(facts, "X", 0), fact(facts, "Y", 0)
+	local gy = groundAt(x, y)
+	return Vector3.new(x * TILE, gy, y * TILE)
+end
+
+local function snapToPilot(id: number)
+	local root = rootOf(me)
+	if not root or id == me.UserId then
+		return
+	end
+	for _, one in everyone() do
+		if one.id == id then
+			local at = feetFromFacts(one.facts)
+			root.CFrame = CFrame.new(at.X, at.Y + 3, at.Z)
+			spot = Vector3.new(at.X, at.Y, at.Z)
+			camKick = 0.3
+			break
+		end
+	end
+end
+
+me:GetAttributeChangedSignal("Pilot"):Connect(function()
+	snapToPilot(pilotId())
+end)
 
 local function openCompanionOrders(targetId: number)
 	local ctrl = pilotMember() or everyone()[1]
@@ -981,16 +1105,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		if userId == me.UserId then
 			local name = nameOf(id)
 			Hud.say("You: " .. name, nil, 1.5)
-			local root = rootOf(me)
-			if id ~= me.UserId and root then
-				for _, one in everyone() do
-					if one.id == id and one.figure.feet then
-						local f = one.figure.feet
-						root.CFrame = CFrame.new(f.X, f.Y + 3, f.Z)
-						break
-					end
-				end
-			end
+			snapToPilot(id)
 		end
 	end,
 	say = function(memberId, _kind, _word)
@@ -1070,7 +1185,7 @@ local function control(dt: number)
 	refreshNearZombies(feet.X / TILE, feet.Z / TILE)
 	local who = bodyFacts()
 	local up = standing(who)
-	local stunned = who:GetAttribute("Stunned") == true
+	local stunned = me:GetAttribute("Stunned") == true
 	local moving = human.MoveDirection.Magnitude > 0.1
 	quickFor = math.max(0, quickFor - dt)
 	if not up or stunned then
@@ -1081,7 +1196,7 @@ local function control(dt: number)
 		if landed and fact(who, "Level", 1) >= Numbers.levels.spike then
 			quickFor, quickBy = Numbers.levels.followWindow, Numbers.levels.followWindup
 		end
-		if again and canSwing() and fact(who, "Stamina", 100) >= Numbers.knight.swingCost then
+		if again and canSwing() and fact(who, "Stamina", 100) >= swingCost() then
 			local toward, slot = aim(feet)
 			begin(toward, slot)
 			-- where it goes; the server knows from the press that it is wanted
@@ -1118,7 +1233,7 @@ local function control(dt: number)
 	end
 	Hud.guard(side, blocking, if Hud.touch or not up then nil else UserInputService:GetMouseLocation())
 
-	local basePace = Numbers.knight.speed * TILE
+	local basePace = pilotSpeed() * TILE
 	local sprintPace = basePace * Numbers.knight.sprint
 	local pace = basePace
 	if not up or stunned or swing:rooted() then
@@ -1154,10 +1269,10 @@ local function control(dt: number)
 	if not held.crouch and not sliding then
 		sliding = false
 	end
-	if who:GetAttribute("Slow") then
+	if me:GetAttribute("Slow") then
 		pace *= 0.5
 	end
-	if who:GetAttribute("Fury") then
+	if me:GetAttribute("Fury") then
 		pace *= Numbers.intensity.burstSpeed
 	end
 	local x, y = feet.X / TILE, feet.Z / TILE
@@ -1270,7 +1385,14 @@ local function drawParty(dt: number, people: { Vector3 })
 			continue
 		end
 		local feet: Vector3
-		if player and root and not (player == me and pilotId() ~= me.UserId) then
+		if not player and one.id == pilotId() and pilotId() ~= me.UserId then
+			local proot = rootOf(me)
+			if proot then
+				feet = feetOf(me, proot)
+			else
+				feet = feetFromFacts(facts)
+			end
+		elseif player and root and not (player == me and pilotId() ~= me.UserId) then
 			feet = feetOf(player, root)
 		elseif player == me and pilotId() ~= me.UserId then
 			local kx = me:GetAttribute("KnightX")
@@ -1296,7 +1418,7 @@ local function drawParty(dt: number, people: { Vector3 })
 		f.last, f.feet = feet, feet
 		going = Vector3.new(going.X, 0, going.Z)
 		local blockNow = facts:GetAttribute("Block") == true
-		if player == me then
+		if player == me or one.id == pilotId() then
 			f.swing, f.face, blockNow = swing, face, blocking
 		else
 			f.swing:tick(dt, blockNow and player ~= nil)
@@ -1434,10 +1556,13 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 	end
 	if feet then
-		-- height eases, so ledges and jumps don't jerk the view
-		spot = Vector3.new(feet.X, spot.Y + (feet.Y - spot.Y) * math.min(1, 6 * dt), feet.Z)
+		local rate = if camKick > 0 then 44 else 22
+		camKick = math.max(0, camKick - dt)
+		local goal = Vector3.new(feet.X, feet.Y, feet.Z)
+		spot = spot:Lerp(goal, math.min(1, rate * dt))
 	end
 	follow(dt)
+	SpellRadial.frame()
 	local people: { Vector3 } = {}
 	drawParty(dt, people)
 	drawZombies(dt, people)
@@ -1453,12 +1578,13 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		Props.syncDrops(if drops and drops:IsA("Folder") then drops else nil)
 		local phase = workspace:GetAttribute("Phase")
 		phase = if type(phase) == "string" then phase else "rest"
+		local hud = bodyFacts()
 		Hud.me(
-			fact(me, "Hp", 1),
-			fact(me, "MaxHp", 1),
+			fact(hud, "Hp", 1),
+			fact(hud, "MaxHp", 1),
 			fact(me, "Stamina", 1),
 			fact(me, "MaxStamina", 1),
-			fact(me, "Infection", 0) / 100,
+			fact(hud, "Infection", 0) / 100,
 			fact(me, "Bandages", 0),
 			fact(me, "Potions", 0)
 		)
@@ -1466,7 +1592,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		Hud.interactNear(nearWorldInteract() and not Hud.help.Visible)
 		local friends = {}
 		for _, one in everyone() do
-			local facts = one.facts
+			local facts = if one.player == me then bodyFacts() else one.facts
 			local class = facts:GetAttribute("Class")
 			local down = fact(facts, "Hp", 1) <= 0
 			table.insert(friends, if one.player == me then 1 else #friends + 1, {
@@ -1480,7 +1606,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			})
 		end
 		Hud.party(friends)
-		Hud.down(not standing(me) and phase == "fight")
+		Hud.down(not standing(bodyFacts()) and phase == "fight")
 		Hud.wave(fact(workspace, "Wave", 0), phase :: string, fact(workspace, "Timer", 0))
 		results(phase :: string)
 		local kit = {

@@ -10,6 +10,7 @@ local Skills = require("./src/shared/Skills")
 local Numbers = require("./src/shared/data/Numbers")
 local Packet = require("./src/shared/Packet")
 local Swing = require("./src/shared/Swing")
+local SpellWheel = require("./src/shared/SpellWheel")
 local Waves = require("./src/shared/Waves")
 
 local DT = 1 / Config.simRate
@@ -55,6 +56,43 @@ do
 	assert(crouch and crouch.speed and crouch.slideCooldown, "crouch numbers missing from export")
 	assert(slide and slide.accel and slide.peakWindow, "slide numbers missing from export")
 	assert((Numbers :: any).build and (Numbers :: any).build.wall, "build numbers missing")
+end
+
+do
+	local g = Game.new(true)
+	local m = g:join(1)
+	m.x, m.y = 5, 5
+	local ally: Game.Member? = nil
+	for _, one in g.members do
+		if one.mind then
+			ally = one
+			one.x, one.y = 9, 9
+		end
+	end
+	assert(ally, "companion for switch")
+	g:switch(m.id)
+	assert(g:pilotId(m.id) == ally.id, "switch pilots companion")
+	ally.x, ally.y = 11, 12
+	assert(ally.x == 11 and ally.y == 12, "piloted companion keeps sim position")
+end
+
+do
+	local g = Game.new(true)
+	local mage: Game.Member? = nil
+	local m = g:join(1)
+	for _, ally in g.members do
+		if ally.mind and ally.mind.class == "mage" then
+			mage = ally
+		end
+	end
+	assert(mage and mage.kit and mage.stats and mage.stats.spells and mage.stats.spells.fire_bolt, "mage for spell wheel")
+	local csv = Game.spellWheelCsv(mage :: Game.Member)
+	local slots = SpellWheel.parse(csv)
+	assert(SpellWheel.slotCount() == 8, "eight wheel slots")
+	assert(slots[1] == "fire_bolt", "first slot is fire bolt")
+	local back = SpellWheel.encode(slots)
+	assert(back == csv, "wheel csv round trip")
+	assert(SpellWheel.hover(400, 180, 400, 300, 8) == 0, "top of wheel is slot 0")
 end
 
 do

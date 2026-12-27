@@ -407,7 +407,11 @@ function Game.order(self: Game, userId: number, targetId: number, orderId: strin
 end
 
 local function ensureSlots(m: Member)
-	if not m.mind and not (m.stats.spells and next(m.stats.spells)) then
+	local book: { [string]: boolean }? = nil
+	if m.stats ~= nil then
+		book = m.stats.spells
+	end
+	if not m.mind and not (book and next(book)) then
 		return
 	end
 	local n = (Numbers :: any).spellSlots or 8
@@ -416,7 +420,7 @@ local function ensureSlots(m: Member)
 	end
 	m.slots = table.create(n)
 	local known: { string } = {}
-	for id, on in m.stats.spells do
+	for id, on in book or {} do
 		if on then
 			table.insert(known, id)
 		end
@@ -428,6 +432,13 @@ local function ensureSlots(m: Member)
 	if not m.spell then
 		m.spell = m.slots[1]
 	end
+end
+
+function Game.spellWheelCsv(m: Member): string
+	ensureSlots(m)
+	local SpellWheel = require("./SpellWheel")
+	local slots: { string? } = if m.slots then m.slots else {}
+	return SpellWheel.encode(slots)
 end
 
 function Game.pickSpell(self: Game, m: Member, spellId: string, index: number?)

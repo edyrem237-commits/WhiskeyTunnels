@@ -213,6 +213,7 @@ local function moveCompanions()
 		facts:SetAttribute("Weapon", m.weapon or "")
 		facts:SetAttribute("Spell", m.spell or "")
 		facts:SetAttribute("Spells", spellCsv(m))
+		facts:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
 	end)
 end
 
@@ -241,8 +242,10 @@ local function publish()
 	for player, knight in members do
 		local m = run:pilotOf(player.UserId) or knight
 		shared(knight, player)
-		player:SetAttribute("Stamina", knight.stamina // 1)
-		player:SetAttribute("MaxStamina", knight.maxStamina)
+		player:SetAttribute("Stamina", m.stamina // 1)
+		player:SetAttribute("MaxStamina", m.maxStamina)
+		player:SetAttribute("Mana", m.mana // 1)
+		player:SetAttribute("MaxMana", m.maxMana)
 		player:SetAttribute("Block", m.blocking)
 		player:SetAttribute("Side", m.side)
 		player:SetAttribute("Slow", m.slow > 0)
@@ -259,6 +262,7 @@ local function publish()
 		player:SetAttribute("KnightY", knight.y)
 		player:SetAttribute("Spell", m.spell or "")
 		player:SetAttribute("Spells", spellCsv(m))
+		player:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
 		player:SetAttribute("PilotClass", if m.mind then m.mind.class else "knight")
 		player:SetAttribute("SkillPoints", knight.points or 0)
 	end
