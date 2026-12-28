@@ -2,6 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-28 (af) — Switch seq, every-frame draw, bursted inputs
+
+- **Found (on `02c58d3`):** (1) The client has one rising `inputSeq`, but `Game.applyMove` compared it to the *body*. `switch`, control orders and `fresh()` on restart left a companion at 0, so after ~48 inputs the server rejected every move (`seq > last + 48`). (2) `control()` only stepped `pred` at 30 Hz, and `Snap.draw` keep snapped to that pose, so 60/144 Hz frames were still and a key waited for the next tick; small replay errors also snapped. (3) `applyMove` acked seq immediately. A burst of more than two samples dropped later jumps while still advancing seq; 45 remotes/s dropped hitch catch-up.
+- **Fix:** Switch / control copy the player's last seq onto the new body; restart folds the highest seq onto the Knight. Inputs queue and `Game.step` processes one; seq advances only then, so a burst still delivers its jump and its stop. Admit 90 remotes/s into the queue. The client previews leftover dt with current keys (`SimMove.preview`) so a press moves this frame at 60/144 Hz; `Snap.draw` follows one frame of motion and eases larger corrections.
+- **Not this stage:** Studio play-test. Campaign excluded. Combat/content/balance unchanged.
+- **Tests:** `luau --codegen test.luau -a quick` (switch after 3 s, switch-back, control order, restart, 60/144 Hz preview, burst jump+stop, four players). `node tools/roblox-parity.js`. Compile of every `src` script. GIF is a SimMove simulation, not Studio.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Waves switching and walking stay smooth',
+  'Zombie Waves on Roblox keeps walking when you switch party members, and your figure moves on the next frame even with ping.',
+  ['Zombie Waves', 'Roblox switching and walking stay smooth.'],
+]
+```
+
 ## 2026-12-28 (ae) — Predicted web movement (no SNAP tug)
 
 - **Cause (proven on `0e3953d`, with 200 ms added ping):** One key never reached the screen on the next frame. The client ran `Stance.tick` + constant-speed `Move.advance` and sent unnumbered `steer`. The server ran `Stance.drive` accel/friction, then `Snap.place()` tugged the Humanoid CFrame toward that delayed pose. Jumps used `Humanoid.JumpHeight = jump.up * STEP * 2`, not web `vz`/`gravity`. At 200 ms the SNAP error sat past `keep` (0.62 tiles) every walk, so the figure rubber-banded. Turning and wall-slides fought the same tug because client speed ≠ server speed.

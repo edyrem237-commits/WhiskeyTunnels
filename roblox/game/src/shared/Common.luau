@@ -107,8 +107,9 @@ export type Member = {
 	vy: number?,
 	z: number?, -- web blocks (js/11-update.js m.z); Field.height is half-steps
 	vz: number?,
-	inputSeq: number?, -- last numbered client input this body processed
-	moveInbox: number?, -- samples accepted this sim step (rate limit)
+	inputSeq: number?, -- last numbered client input this body processed (not merely queued)
+	moveQueue: { any }?, -- unprocessed move samples; Game.step takes one per tick
+	moveInbox: number?, -- samples processed this sim step (at most one)
 	aimTime: number?,
 	helping: boolean,
 	stun: number,

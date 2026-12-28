@@ -294,6 +294,7 @@ function SimMove.copyPose(from: Mover, to: Mover)
 	to.x, to.y = from.x, from.y
 	to.z, to.vz = from.z or 0, from.vz or 0
 	to.vx, to.vy = from.vx or 0, from.vy or 0
+	to.steerX, to.steerY = from.steerX or 0, from.steerY or 0
 	to.heading, to.face = from.heading, from.face
 	to.wantCrouch, to.crouch = from.wantCrouch, from.crouch
 	to.sliding, to.slideT, to.slideSp = from.sliding, from.slideT, from.slideSp
@@ -304,6 +305,10 @@ function SimMove.copyPose(from: Mover, to: Mover)
 	to.blocking = from.blocking
 	to.stamina = from.stamina
 	to.inputSeq = from.inputSeq
+	to.stun = from.stun
+	to.slow = from.slow
+	to.burst = from.burst
+	to.stats = from.stats
 end
 
 function SimMove.fresh(x: number, y: number): Mover
@@ -341,6 +346,18 @@ function SimMove.fresh(x: number, y: number): Mover
 		inputSeq = 0,
 		stats = { crouchSpeed = 0 },
 	}
+end
+
+-- Draw pose for the leftover time until the next 30 Hz sample. Does not mutate `from`.
+function SimMove.preview(into: Mover, from: Mover, leftover: number, sample: Sample?, walkSp: number, pass: (number, number, number, number) -> boolean)
+	SimMove.copyPose(from, into)
+	if leftover <= 1e-5 then
+		return
+	end
+	if sample then
+		SimMove.applySample(into, sample)
+	end
+	SimMove.step(into, leftover, walkSp, pass)
 end
 
 -- Restore `to` from `from`, then replay samples with seq > ack.
