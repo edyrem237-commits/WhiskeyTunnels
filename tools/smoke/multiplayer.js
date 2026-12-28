@@ -1,4 +1,15 @@
+const fs = require('fs');
 const path = require('path');
+
+const ARTIFACTS = '/opt/cursor/artifacts';
+
+/** @param {import('playwright').Page} page */
+async function useLoopbackLobbies(page, hub) {
+  await page.evaluate(id => {
+    WT_MP_TRANSPORT.lobbyBoardKind = 'loopback';
+    WT_MP_TRANSPORT.lobbyBoardHubId = id;
+  }, hub);
+}
 
 /** @param {import('playwright').Page} page */
 async function mpLayoutOk(page) {
@@ -33,6 +44,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   watch(desk, 'game');
   await desk.goto(base);
   await desk.waitForFunction(() => window.__game && window.__game.state === 'menu');
+  await useLoopbackLobbies(desk, 'smoke-ui');
   await openMp(desk);
   check(await mpLayoutOk(desk), 'desktop multiplayer grid fits viewport');
   check(
@@ -42,6 +54,52 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   check(await desk.locator('#mpHostPanel').isVisible(), 'host panel visible by default');
   check(await desk.locator('#mpJoinPanel').isHidden(), 'join panel hidden on host tab');
   check(!(await desk.locator('#mpTransport').count()), 'no technical transport picker');
+  check(await desk.locator('#mpVisibility button[data-mp-vis="public"]').isVisible(), 'public toggle visible');
+  check(await desk.locator('#mpVisibility button[data-mp-vis="private"]').isVisible(), 'private toggle visible');
+  check(await desk.locator('#mpPublicWrap').isVisible(), 'public list visible on host tab');
+
+  await desk.evaluate(async () => {
+    await mpEnsureLobbyBoard();
+    const hub = WT_MP_TRANSPORT.lobbyBoardHubId;
+    const injA = WT_MP_TRANSPORT.createLobbyBoard({ kind: 'loopback', hubId: hub });
+    const injB = WT_MP_TRANSPORT.createLobbyBoard({ kind: 'loopback', hubId: hub });
+    injA.advertise({ room: 'CELLAR', host: 'Ranger', mode: 'dungeon', players: 2, max: 4 });
+    injB.advertise({ room: 'KEEP12', host: 'Knight', mode: 'waves', players: 1, max: 4 });
+    window.__mpInj = [injA, injB];
+    mpRenderPublicList();
+  });
+  const listText = (await desk.locator('#mpPublicList').textContent()) || '';
+  check(listText.includes('Ranger'), 'list shows host name');
+  check(listText.includes('Dungeons'), 'list shows mode');
+  check(listText.includes('2/4'), 'list shows player count');
+  check(await desk.locator('[data-mp-join-room="CELLAR"]').isVisible(), 'list has join button');
+
+  fs.mkdirSync(ARTIFACTS, { recursive: true });
+  const publicShot = path.join(ARTIFACTS, 'multiplayer-public-lobbies.png');
+  await desk.screenshot({ path: publicShot, fullPage: true });
+  await desk.screenshot({ path: path.join(shots, 'multiplayer-public-lobbies.png') });
+
+  await desk.click('#mpVisibility button[data-mp-vis="private"]');
+  check(await desk.evaluate(() => mpUi.publicLobby === false), 'private toggle stored');
+  await desk.click('#mpVisibility button[data-mp-vis="public"]');
+  check(await desk.evaluate(() => mpUi.publicLobby === true), 'public toggle restored');
+
+  await desk.click('[data-mp-join-room="CELLAR"]');
+  check(
+    await desk.evaluate(
+      () => WT_MP_TRANSPORT.parseJoinFromInput(document.getElementById('mpRoomCode').value) === 'CELLAR'
+    ),
+    'join from list fills room code'
+  );
+  check(await desk.evaluate(() => mpUi.action === 'guest'), 'join from list switches to guest');
+  await desk.evaluate(() => {
+    const inj = window.__mpInj;
+    if (Array.isArray(inj)) inj.forEach(b => b && b.close());
+    else if (inj) inj.close();
+    mpLeaveLobby();
+  });
+  await desk.click('#openMultiplayer');
+  await desk.waitForSelector('#mpLobby:not([hidden])');
   await desk.click('#mpAction button[data-mp-action="guest"]');
   check(await desk.locator('#mpJoinPanel').isVisible(), 'join panel visible');
   check(await desk.locator('#mpGuestSlotRow').isVisible(), 'guest slot on join tab');
@@ -69,6 +127,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   watch(mobile, 'game');
   await mobile.goto(base);
   await mobile.waitForFunction(() => window.__game && window.__game.state === 'menu');
+  await useLoopbackLobbies(mobile, 'smoke-mobile');
   await openMp(mobile);
   check(await mpLayoutOk(mobile), 'mobile multiplayer grid fits viewport');
   await mobile.click('#mpAction button[data-mp-action="guest"]');
@@ -87,6 +146,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   watch(page, 'game');
   await page.goto(base + '?stage=devtest&noaudio=1');
   await page.waitForFunction(() => window.WT_MP && window.__game);
+  await useLoopbackLobbies(page, 'smoke-eval');
 
   const regressions = await page.evaluate(() => {
     try {
@@ -413,6 +473,141 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
     return WT_MP_TRANSPORT.roomPeerId(code).startsWith('wt-') && code.length === 6;
   });
   check(compact, 'room codes map to peer ids');
+
+  const lobbyBoard = await page.evaluate(async () => {
+    const out = {};
+    const oldTtl = WT_MP_TRANSPORT.LOBBY_TTL_MS;
+    WT_MP_TRANSPORT.LOBBY_TTL_MS = 80;
+    const hub = 'board-' + Date.now();
+    const a = WT_MP_TRANSPORT.createLobbyBoard({ kind: 'loopback', hubId: hub });
+    const b = WT_MP_TRANSPORT.createLobbyBoard({ kind: 'loopback', hubId: hub });
+    await a.ready;
+    await b.ready;
+    a.advertise({ room: 'CELLAR', host: 'Ranger', mode: 'dungeon', players: 2, max: 4 });
+    out.listed = b
+      .list()
+      .some(ad => ad.room === 'CELLAR' && ad.host === 'Ranger' && ad.mode === 'dungeon' && ad.players === 2);
+    out.selfHidden = a.list().every(ad => ad.room !== 'CELLAR');
+    a.unadvertise();
+    out.unadvertised = b.list().every(ad => ad.room !== 'CELLAR');
+    a.advertise({ room: 'KEEP12', host: 'Knight', mode: 'waves', players: 1, max: 4 });
+    out.relisted = b.list().some(ad => ad.room === 'KEEP12');
+    a.advertise({ room: 'KEEP12', host: 'Knight', mode: 'waves', players: 4, max: 4 });
+    out.fullHidden = b.list().every(ad => ad.room !== 'KEEP12');
+    a.advertise({ room: 'KEEP12', host: 'Knight', mode: 'waves', players: 1, max: 4 });
+    await new Promise(r => setTimeout(r, 140));
+    out.staleGone = b.list().every(ad => ad.room !== 'KEEP12');
+    WT_MP_TRANSPORT.LOBBY_TTL_MS = oldTtl;
+    a.close();
+    b.close();
+    return out;
+  });
+  check(lobbyBoard.listed, 'loopback board advertises to other clients');
+  check(lobbyBoard.selfHidden, 'host does not see its own listing');
+  check(lobbyBoard.unadvertised, 'unadvertise removes listing');
+  check(lobbyBoard.relisted, 're-advertise after unadvertise');
+  check(lobbyBoard.fullHidden, 'full rooms are not listed');
+  check(lobbyBoard.staleGone, 'stale listings expire');
+
+  const visToggle = await page.evaluate(async () => {
+    mpLeaveLobby();
+    WT_MP_TRANSPORT.lobbyBoardKind = 'loopback';
+    WT_MP_TRANSPORT.lobbyBoardHubId = 'vis-' + Date.now();
+    await mpEnsureLobbyBoard();
+    mpUi.action = 'host';
+    mpUi.publicLobby = true;
+    MP.role = 'host';
+    mpUi.linked = true;
+    MP.running = false;
+    partySize = 4;
+    MP.slotOfPeer.clear();
+    const t = WT_MP_TRANSPORT.createLoopback('CELLAR');
+    MP.transport = t;
+    await t.host();
+    mpSetVisibility(true);
+    const pub = !!mpShouldAdvertise();
+    mpSetVisibility(false);
+    const priv = mpShouldAdvertise();
+    mpSetVisibility(true);
+    MP.running = true;
+    const started = mpShouldAdvertise();
+    MP.running = false;
+    MP.slotOfPeer.set('guest-1', 1);
+    MP.slotOfPeer.set('guest-2', 2);
+    MP.slotOfPeer.set('guest-3', 3);
+    const full = mpShouldAdvertise();
+    MP.slotOfPeer.clear();
+    mpSyncAdvertise();
+    const watcher = WT_MP_TRANSPORT.createLobbyBoard({
+      kind: 'loopback',
+      hubId: WT_MP_TRANSPORT.lobbyBoardHubId,
+    });
+    const seen = watcher.list().some(ad => ad.room === 'CELLAR');
+    mpStopAdvertising();
+    const gone = watcher.list().every(ad => ad.room !== 'CELLAR');
+    watcher.close();
+    mpLeaveLobby();
+    return { pub, privNull: priv == null, startedNull: started == null, fullNull: full == null, seen, gone };
+  });
+  check(visToggle.pub, 'public host advertises');
+  check(visToggle.privNull, 'private host does not advertise');
+  check(visToggle.startedNull, 'started run is unadvertised');
+  check(visToggle.fullNull, 'full party is unadvertised');
+  check(visToggle.seen, 'directory sees public ad');
+  check(visToggle.gone, 'stop advertising removes listing');
+
+  const joinFromList = await page.evaluate(async () => {
+    mpLeaveLobby();
+    WT_MP_TRANSPORT.lobbyBoardKind = 'loopback';
+    WT_MP_TRANSPORT.lobbyBoardHubId = 'join-dir-' + Date.now();
+    await mpEnsureLobbyBoard();
+    MP.role = 'host';
+    MP.mode = 'waves';
+    mpUi.mpMode = 'waves';
+    mpUi.action = 'host';
+    mpUi.publicLobby = true;
+    mpUi.linked = true;
+    partySize = 4;
+    MP.guestSlot = -1;
+    MP.peers.clear();
+    MP.slotOfPeer.clear();
+    MP.peerOfSlot.clear();
+    MP.transport = null;
+    await mpConnectTransport('loopback', { hubId: 'CELLAR' });
+    mpSyncAdvertise();
+    const watcher = WT_MP_TRANSPORT.createLobbyBoard({
+      kind: 'loopback',
+      hubId: WT_MP_TRANSPORT.lobbyBoardHubId,
+    });
+    const ads = watcher.list();
+    const found = ads.some(ad => ad.room === 'CELLAR');
+    watcher.close();
+    const hostTransport = MP.transport;
+    hostTransport.onMessage = (id, msg) => onTransportMessage(id, msg);
+    MP.onPeersChanged = () => {};
+    MP.role = 'host';
+    const guestT = WT_MP_TRANSPORT.createLoopback('CELLAR');
+    let assigned = -1;
+    guestT.onMessage = (id, msg) => {
+      if (msg.t === 'assign') assigned = msg.slot;
+    };
+    await guestT.join();
+    guestT.send('host', { t: 'hello', slot: 1, look: { cid: 'ranger', subclass: 'ranger', gender: 'm' } });
+    const t0 = performance.now();
+    while (assigned < 0 && performance.now() - t0 < 2000) await new Promise(r => setTimeout(r, 20));
+    const listedThenJoined = found && assigned === 1;
+    guestT.close();
+    mpUi.linked = false;
+    document.getElementById('mpRoomCode').value = '';
+    const joinPromise = mpJoinPublicListing('CELLAR');
+    const filled = WT_MP_TRANSPORT.parseJoinFromInput(document.getElementById('mpRoomCode').value) === 'CELLAR';
+    await joinPromise.catch(() => {});
+    mpLeaveLobby();
+    return { found, assigned, listedThenJoined, filled };
+  });
+  check(joinFromList.found, 'join-from-list: listing visible to others');
+  check(joinFromList.assigned === 1, 'join-from-list: guest connects to advertised room');
+  check(joinFromList.filled, 'join-from-list: helper fills the room code');
 
   const hostPage = await browser.newPage({ viewport: { width: 960, height: 540 } });
   const guestPage = await browser.newPage({ viewport: { width: 960, height: 540 } });

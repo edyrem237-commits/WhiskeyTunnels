@@ -2085,6 +2085,50 @@ input[type='range'] {
   min-height: 36px;
   padding: 6px 8px;
 }
+#mpLobby .mp-public-wrap {
+  width: auto;
+  margin: 8px 0 14px;
+  padding: 10px 12px 8px;
+  background: var(--face);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+#mpLobby .mp-public-wrap[hidden] {
+  display: none;
+}
+#mpLobby .mp-public-scroller {
+  max-height: min(28vh, 220px);
+  overflow: auto;
+}
+#mpLobby .mp-public-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+#mpLobby .mp-public-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+#mpLobby .mp-public-row:last-child {
+  border-bottom: none;
+}
+#mpLobby .mp-public-host {
+  color: var(--paper);
+  font-size: 15px;
+}
+#mpLobby .mp-public-meta {
+  font-size: 13px;
+  color: #9a9588;
+}
+#mpLobby .mp-public-row button {
+  min-height: 36px;
+  min-width: 88px;
+  font-size: 15px;
+}
 #mpLobby .mp-field-row {
   margin-bottom: 4px;
 }

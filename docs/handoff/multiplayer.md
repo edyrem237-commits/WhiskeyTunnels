@@ -4,6 +4,12 @@ Part of [HANDOFF.md](../../HANDOFF.md), which has the rules and the list of topi
 
 WhiskeyTunnels supports optional **serverless peer-to-peer co-op** from the main menu (**Multiplayer**). Nothing loads third-party networking scripts until you connect from that screen. Single-player boot and tests stay offline-safe.
 
+## Public and private rooms
+
+Hosts toggle **Public** or **Private** on the Multiplayer screen. The only difference is advertising: a **Public** lobby appears in **Open public games** (host name, mode, player count, Join). A **Private** lobby is joinable only with the room code or invite link, as before.
+
+PeerJS Cloud cannot list rooms (`listAllPeers` / `GET /peers` returns 401 on the shared key). The public list is a bulletin board on a well-known Trystero/Nostr room (`edyrem237-commits.github.io/WhiskeyTunnels` / `wt-public-lobbies-v1`) — the same public-relay import already used in `js/61-mp-transport.js`. Hosts heartbeat their listing; peers drop it on `onPeerLeave`, when it goes stale (~12s without a heartbeat), when the host closes, starts the run, fills the party, or switches to Private. Guests still join the actual match over PeerJS room codes. If the public-relay list cannot load, the UI says so and codes still work. Tests use an in-memory loopback board (`WT_MP_TRANSPORT.createLobbyBoard({ kind: 'loopback' })`), not live relays. Playwright (`navigator.webdriver`) defaults the directory to loopback so opening Multiplayer stays offline-safe.
+
 ## Transports
 
 All modes use the same adapter in `js/61-mp-transport.js`: `host`, `join`, `send`, `broadcast`, `close`, with `onPeerJoin`, `onPeerLeave`, `onMessage`, `onStatus`.
@@ -31,7 +37,7 @@ Supported lobby modes: **Zombie Waves** (`waves`) and **Dungeons** (`dungeon`). 
 ## Testing locally
 
 1. `npm ci` and Playwright Chromium as in [testing.md](testing.md).
-2. **Automated**: `npm test -- multiplayer` runs loopback handshake, slot assignment, input, snapshot, disconnect, and a real browser SDP loopback WebRTC test.
+2. **Automated**: `npm test -- multiplayer` runs loopback handshake, slot assignment, input, snapshot, disconnect, a real browser SDP loopback WebRTC test, and public/private lobby advertising (toggle, list, join, unadvertise on close/start/full).
 3. **Manual**: serve the folder (`python3 -m http.server`), open two browsers or tabs, Multiplayer → Host game / Join game with the same room code, or use the manual copy-paste fallback if the broker is blocked.
 
 Test hooks: `window.WT_MP` exposes `MP`, transport factory, and helpers for in-page tests.

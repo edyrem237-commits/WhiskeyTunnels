@@ -275,8 +275,9 @@
           <section class="menu-party mp-lobby" id="mpLobby" aria-labelledby="mpTitle" hidden>
             <h2 id="mpTitle">Play with friends</h2>
             <p class="mp-hint mp-intro">
-              Cooperate in <strong>Zombie Waves</strong> or <strong>Dungeons</strong>. One player hosts; everyone else
-              joins with a short room code or invite link.
+              Cooperate in <strong>Zombie Waves</strong> or <strong>Dungeons</strong>. Hosts can list a room as
+              <strong>Public</strong> so others can join from this screen, or keep it <strong>Private</strong> (code or
+              invite link only).
             </p>
             <div class="mp-grid">
               <div class="arch">
@@ -288,7 +289,22 @@
                 </div>
                 <p class="mp-hint" id="mpActionHint">You run the world; friends play as extra party members.</p>
                 <p id="mpStatus" class="mp-status-pill" role="status" aria-live="polite"></p>
+                <div id="mpPublicWrap" class="mp-public-wrap">
+                  <p class="mp-section-label">Open public games</p>
+                  <p class="mp-hint mp-field-hint" id="mpPublicHint">
+                    Games hosts marked Public. Private rooms stay off this list.
+                  </p>
+                  <div id="mpPublicList" class="mp-public-scroller"></div>
+                </div>
                 <div id="mpHostPanel" class="mp-panel">
+                  <p class="mp-section-label" id="mpVisibilityLabel">Lobby visibility</p>
+                  <div class="mp-toggle" id="mpVisibility" role="group" aria-labelledby="mpVisibilityLabel">
+                    <button type="button" data-mp-vis="public" class="on" aria-pressed="true">Public</button>
+                    <button type="button" data-mp-vis="private" aria-pressed="false">Private</button>
+                  </div>
+                  <p class="mp-hint mp-field-hint" id="mpVisibilityHint">
+                    Public games show up in Open public games. Private games still work with your code or invite link.
+                  </p>
                   <label for="mpModePick">Game mode</label>
                   <select id="mpModePick">
                     <option value="waves">Zombie Waves</option>
