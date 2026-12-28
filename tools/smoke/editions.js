@@ -72,6 +72,13 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
   await ready();
   check(await page.locator('#menu').isVisible(), 'the word opens it');
   await page.screenshot({ path: path.join(shots, 'editions-home.png') });
+  // the dialogue page, as the editor's button opens it: it has no boot.js, so it opens the lock itself
+  await page.goto(base + 'next/editor.html');
+  await page.click('a[href="dialogue.html"]');
+  await page.waitForSelector('#scene textarea', { timeout: 15000 }).catch(() => {});
+  check(await page.locator('#scene textarea').first().isVisible(), 'the dialogue page shows its lines at home');
+  await page.goto(base + 'next/');
+  await ready();
   const kept = await page.evaluate(async () => ({ best: bestWave, sounds: Object.keys(await WT_SND_DB.all()), modes: modeButtons.length })); // prettier-ignore
   await page.click('#diffButton');
   const diff = await page.evaluate(() => ({

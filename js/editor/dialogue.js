@@ -342,6 +342,7 @@
       return r.text();
     });
   async function load() {
+    await WT_ready(); // js/edition.js: until then the page may be kept hidden
     story = JSON.parse(await get('data/story.json'));
     names = people();
     storyScenes();
