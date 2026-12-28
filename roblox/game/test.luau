@@ -80,6 +80,20 @@ do
 	assert(m.level == 1, "once a round for each player")
 end
 
+---------- runners arrive spaced out ----------
+do
+	for _, surge in { false, true } do
+		Waves.reset()
+		local last, gap = -1000, 1000
+		for i = 1, 3000 do
+			if Waves.kind(9, "bomber", surge) == "runner" then
+				gap, last = math.min(gap, i - last), i
+			end
+		end
+		assert(gap >= 3 and last > 0, "runners bunch up: " .. gap)
+	end
+end
+
 ---------- the combo ----------
 do
 	local s = Swing.new()

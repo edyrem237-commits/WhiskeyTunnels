@@ -1130,6 +1130,7 @@ function Game.restart(self: Game)
 		fresh(m)
 	end
 	table.clear(self.paid)
+	Waves.reset()
 	table.clear(self.pickups)
 	self.pickupId = 0
 	self.wave, self.phase, self.timer, self.toCome = 0, "rest", W.intermission, 0

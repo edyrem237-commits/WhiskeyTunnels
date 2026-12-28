@@ -169,19 +169,46 @@ function Waves.chestPrice(wave: number): number
 	return Numbers.waves.gamble.price[Waves.waveTier(wave)]
 end
 
+-- Runners still owed: each arrival adds the runner share, and one comes when a whole one is due, so they arrive evenly
+-- spaced (the web game's runnerTurn).
+local runnerDue = 0.5
+local function runnerTurn(share: number): boolean
+	runnerDue += share
+	if runnerDue < 1 then
+		return false
+	end
+	runnerDue -= 1
+	return true
+end
+function Waves.reset()
+	runnerDue = 0.5
+end
+
 function Waves.kind(wave: number, feature: string?, surge: boolean): string
 	if Waves.warmup(wave) and not surge then
-		return if wave >= Prelim.runnerFrom and math.random() < rampWarmup(wave, Prelim.runnerShare) then "runner" else "zombie"
+		return if wave >= Prelim.runnerFrom and runnerTurn(rampWarmup(wave, Prelim.runnerShare)) then "runner" else "zombie"
 	end
-	local r = math.random()
+	local function share(k: { any }): number
+		local lean = if surge
+			then W.surge.specialBias
+			elseif not feature then 1
+			elseif feature == k[1] then W.featuredShare
+			else W.otherShare
+		return Waves.ramp(wave, k[2].share) * lean
+	end
+	local runners = 0
+	if Waves.scale(wave) >= W.runner.from then
+		-- a surge brings more bombers and armor, but no more runners
+		runners = if surge then Waves.ramp(wave, W.runner.share) else share({ "runner", W.runner })
+	end
+	if runners > 0 and runnerTurn(runners) then
+		return "runner"
+	end
+	-- the others roll among the arrivals the runners leave; a surge rolls the whole range, as in the web game
+	local r = math.random() * (if surge then 1 else 1 - runners)
 	for _, k in KINDS do
-		if Waves.scale(wave) >= k[2].from then
-			local lean = if surge
-				then W.surge.specialBias
-				elseif not feature then 1
-				elseif feature == k[1] then W.featuredShare
-				else W.otherShare
-			r -= Waves.ramp(wave, k[2].share) * lean
+		if k[1] ~= "runner" and Waves.scale(wave) >= k[2].from then
+			r -= share(k)
 			if r < 0 then
 				return k[1]
 			end
