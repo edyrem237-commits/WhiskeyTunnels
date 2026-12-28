@@ -95,6 +95,14 @@ function Looks.bodyPrefix(className: string?, feminine: boolean): string
 	return p
 end
 
+-- Body films already include that gender's default hair (tools/roblox-game.js poseBody).
+-- Overlaying the same style draws a second hair sprite, and on crouch/slide it floats
+-- because hair cells were filmed at idle originY.
+function Looks.hairOnFilm(look: Look): boolean
+	local def = Looks.hairDefault[look.gender] or "m_spiky"
+	return look.hair == def or look.hair == ""
+end
+
 function Looks.idlePic(art: string, dir: number): string
 	local d = dir // 1 % 8
 	local names = {

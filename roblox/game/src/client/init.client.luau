@@ -53,6 +53,8 @@ local Falls = require(Shared.Falls)
 local Death = require(Shared.Death)
 local Ships = require(Shared.Ships)
 local Looks = require(Shared.Looks)
+local News = require(Shared.News)
+local Atlas = require(Shared.data.Atlas)
 local Keys = require(Shared.Keys)
 local Inv = require(Shared.Inv)
 local Clothes = require(Shared.Clothes)
@@ -526,7 +528,8 @@ me:GetAttributeChangedSignal("Pilot"):Connect(function()
 end)
 me:GetAttributeChangedSignal("PilotClass"):Connect(function()
 	local cls = me:GetAttribute("PilotClass")
-	if cls ~= "mage" and cls ~= "cleric" then
+	-- All spells keeps the chosen id after ~ so the F4 list / wheel still casts.
+	if cls ~= "mage" and cls ~= "cleric" and not Hud.devCasting() then
 		spellHand = false
 		spellReady = nil
 	end
@@ -901,21 +904,16 @@ local function hold(what: string, on: boolean)
 			local cls = me:GetAttribute("PilotClass")
 			local facts = bodyFacts()
 			local slots = wheelSlots(facts)
-			local hasBook = false
-			for _, id in slots do
-				if type(id) == "string" and id ~= "" then
-					hasBook = true
-					break
-				end
-			end
-			if cls == "mage" or cls == "cleric" or hasBook or Hud.devCasting() then
+			-- Wheel is Mage/Cleric, or F4 All spells. A book on another class must not steal E
+			-- (ranger mark, engineer turret, bard tune, barbarian charge) when the kit is off.
+			if cls == "mage" or cls == "cleric" or Hud.devCasting() then
 				SpellRadial.open(slots, spellKnown(), function(id, index)
 					spellReady = id
 					spellHand = true
 					spellPick = index
 					act:FireServer("spell", id, index)
 					Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.1)
-				end)
+				end, Hud.devCasting())
 			elseif cls == "ranger" or cls == "engineer" or cls == "bard" or cls == "barbarian" then
 				local toward = aim(feetNow)
 				act:FireServer("ability", nil, toward)
@@ -1428,7 +1426,8 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		end
 	end,
 	shot = function(id, spell, x, y, goX, goY, by)
-		Effects.shot(id, spell, x, y, goX, goY, levelOf(by))
+		local ox, oy = News.shotFeet(x, y, by, pilotId(), feetNow.X / TILE, feetNow.Z / TILE)
+		Effects.shot(id, spell, ox, oy, goX, goY, levelOf(by))
 		play(
 			if spell == "smite"
 				then "clerical"
@@ -1615,6 +1614,10 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			local name = nameOf(id)
 			Hud.say("You: " .. name, nil, 1.5)
 			snapToPilot(id)
+			-- All spells is on the body you hold. After ~, unlock the new body too.
+			if Hud.devCasting() then
+				act:FireServer("dev", "allSpells", true)
+			end
 		end
 	end,
 	say = function(memberId, _kind, _word)
@@ -1702,10 +1705,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 }
 news.OnClientEvent:Connect(function(list: { { any } })
 	for _, n in list do
-		local what = HAPPENED[n[1]]
-		if what then
-			what(n[2], n[3], n[4], n[5], n[6], n[7])
-		end
+		News.call(HAPPENED :: any, n)
 	end
 end)
 
@@ -2158,7 +2158,8 @@ local function drawParty(dt: number, people: { Vector3 })
 		showLayer(f, "armor", armorPic, at, roll, flash)
 		local idle = Looks.idlePic(f.art, dir)
 		local headAt = at + Vector3.new(0, Looks.poseLiftStuds(name, idle, TILE), 0)
-		showLayer(f, "hair", Looks.pic("hair", look.hair, dir), headAt, roll, flash)
+		local hairPic = if Looks.hairOnFilm(look) then nil else Looks.pic("hair", look.hair, dir)
+		showLayer(f, "hair", hairPic, headAt, roll, flash)
 		showLayer(f, "beard", Looks.pic("beard", look.beard or "none", dir), headAt, roll, flash)
 		showLayer(f, "eyes", Looks.pic("eyes", look.eyes or "", dir), headAt, roll, flash)
 		showLayer(f, "mouth", Looks.pic("mouth", look.mouth or "", dir), headAt, roll, flash)
@@ -2311,23 +2312,59 @@ local function drawZombies(dt: number, people: { Vector3 })
 end
 
 local shipPanels: { Panels.Panel } = {}
+local shipPartPanels: { { Panels.Panel } } = {}
 local function drawShips()
 	local list = Ships.list
 	while #shipPanels > #list do
 		Panels.give(table.remove(shipPanels) :: Panels.Panel)
+		local extra = table.remove(shipPartPanels)
+		if extra then
+			for _, p in extra do
+				Panels.give(p)
+			end
+		end
 	end
+	local clock = os.clock()
 	for i, s in list do
 		if not shipPanels[i] then
 			shipPanels[i] = Panels.take()
+			shipPartPanels[i] = {}
 		end
+		local dir = Ships.heading(s.face)
 		local name = Ships.pic(s.kind, s.face)
 		if not Pose.has(name) then
 			local alt = `ship_{s.kind}_4`
 			name = if Pose.has(alt) then alt else `ship_{s.kind}_0`
+			dir = if Pose.has(alt) then 4 else 0
 		end
+		local feet = Vector3.new(s.x * TILE, Field.height(s.x, s.y) * STEP + (s.z or 0) * STEP, s.y * TILE)
 		if Pose.has(name) then
-			local feet = Vector3.new(s.x * TILE, Field.height(s.x, s.y) * STEP + (s.z or 0) * STEP, s.y * TILE)
 			Panels.show(shipPanels[i], name, feet, 0)
+		end
+		local packed = Atlas.pics[name]
+		local parts = Ships.parts(s.kind, dir)
+		local bucket = shipPartPanels[i]
+		while #bucket > #parts do
+			Panels.give(table.remove(bucket) :: Panels.Panel)
+		end
+		for k, part in parts do
+			if not bucket[k] then
+				bucket[k] = Panels.take()
+			end
+			local frame = Ships.partFrame(part, clock)
+			local uv = Panels.shipPart(s.kind, dir, part, frame)
+			if uv and packed then
+				Panels.showUv(
+					bucket[k],
+					`{name}_p{k}_{frame}`,
+					packed[1],
+					uv.offset,
+					uv.scale,
+					uv.size,
+					uv.shift,
+					feet
+				)
+			end
 		end
 	end
 end

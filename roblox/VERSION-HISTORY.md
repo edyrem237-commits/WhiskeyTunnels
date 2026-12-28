@@ -2,6 +2,28 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-28 (ah) — Firebolt path, Islands prefabs, airship crop, hair, E kit
+
+- **Firebolt after ~:** The live client dropped `shot` news `n[8]` (the caster id) and always spawned the bolt at the server row's `x,y`. After switching to the Wandering Mage that row can still look like the parked Knight if you compare to predicted feet. Unpack now passes `by`; the body you hold uses predicted feet (same as the flame stream). A normal Waves party (clustered spawn, walk, `fire_bolt`) is covered. WalkSteer order from (ag) is unchanged; movement from (af) is unchanged.
+- **Islands:** Ground is `js/67-islandlook.js` islandGround per pixel (web hash2D, foam, six water depths, paths, plank boards, wind ripples) mapped as an albedo Texture on each Ground part, not 5×5 flat bands. Dock scenery is the original `prefabs.json` boxes (huts, crane, lamps, benches, flags) on Wood/Metal, not one timber block each. Collisions unchanged.
+- **Airship:** Hull UV is `art * p[8]` packed pixels (large_0 is 538 of 996, not the whole cell). Propeller/gear parts from `AIRSHIP_ART.dirs.parts` animate at 8 fps. Size is still 1 web pixel = `STUDS_PER_PIXEL` vs the character film.
+- **Hair:** Default `m_spiky` / `f_twintails` is already on the body film. Overlaying it drew a second hair, which floated on crouch because hair cells use idle originY. Default styles skip the overlay; a chosen style still uses originY lift. The earlier “after” picture composited idle+hair twice — that was the illustration, not a second in-game sprite once default overlay is off.
+- **F4 / E:** All spells fills the wheel with every web id (not the first eight alphabetically) and the F4 list still picks each one. After `~` the new body is unlocked if All spells is on, and E opens the wheel on any class while the kit is on (the old SpellRadial.open returned false for anyone but Mage/Cleric). Ranger/Engineer/Bard/Barbarian E stay mark/turret/tune/charge when the kit is off.
+- **Not this stage:** Studio play-test. Campaign excluded. Spell/combat balance unchanged. SFX still not uploaded. Atlas not regenerated.
+- **Tests:** `luau --codegen test.luau -a quick` (clustered-spawn fire_bolt + news `by`, hairOnFilm, hull `p[8]` crop + parts every heading, IslandPaint vs ocean, prefab box counts, ranger E with a book). `node tools/roblox-parity.js`. `node tools/check-roblox-data.js` compiles every `src` script. Proof images are atlas/simulations plus a web gameplay-camera shot, not Studio.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Waves firebolt, Islands port, airships and hair',
+  'Zombie Waves on Roblox fires from the party member you hold, draws Islands docks from the web prefabs, crops airships with spinning props, and sits hair on each head.',
+  ['Zombie Waves', 'Roblox firebolt origin, Islands prefabs, airships and hair.'],
+]
+```
+
 ## 2026-12-28 (ag) — Switch-cast origin, F4 kit, Islands look, hair, airship scale
 
 - **Firebolt after ~:** Switching onto the Wandering Mage still fired from the parked Knight. The stream ran before the held body's walk, and flame news had no pose. WalkSteer now runs first; flame/hose/water news carry `x,y`; the client uses predicted feet for the body you hold. Instant `fire_bolt` already left `m.x,m.y` of the pilot. Four-player bolts stay on each player's own body. Movement from (af) is unchanged.

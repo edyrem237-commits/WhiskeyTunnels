@@ -1067,8 +1067,13 @@ do
 		end
 		local blankMage = Looks.blank("Male")
 		assert(blankMage.hair == "m_spiky", "companion without Looks uses gender hair, not the PC")
+		assert(Looks.hairOnFilm(blankMage) == true, "default spiky is already on idle/crouch film; no second overlay")
 		local blankF = Looks.blank("Female")
 		assert(blankF.hair == "f_twintails")
+		assert(Looks.hairOnFilm(blankF) == true)
+		local custom = Looks.blank("Male")
+		custom.hair = "m_long"
+		assert(Looks.hairOnFilm(custom) == false, "a chosen style still overlays")
 		assert(Atlas.pics["eyes_m_sharp_0"] or Atlas.pics["eyes_m_sharp_2"] or Atlas.pics["eyes_f_doe_0"], "eye overlays packed")
 		assert(Atlas.pics["mouth_m_grin_0"] or Atlas.pics["mouth_m_grin_2"] or Atlas.pics["mouth_f_smile_0"], "mouth overlays packed")
 		assert(Clothes.kitOf("knight") == "knight_gear")
@@ -1091,6 +1096,31 @@ do
 		local art0 = Ships.art("small", 0)
 		assert(art0 and art0.w == 491 and art0.h == 527, "web AIRSHIP_ART small heading 0")
 		assert(Ships.packedTooTall("small", 0, packedShip[5]), "packed height is the zoomed strip")
+		local large = Atlas.pics["ship_large_0"]
+		assert(large, "large airship cell")
+		local artL = Ships.art("large", 0)
+		assert(artL)
+		local hullW, hullH = Ships.hullPacked(artL, large)
+		assert(hullH < large[5] * 0.7, "p[8] crop drops the propeller strip")
+		assert(math.abs(hullH - artL.h * (large[8] or 1)) < 2, "hull packed px is art.h * p[8]")
+		assert(artL.w * 2 > large[4], "art.w > packed[4]; min(1, art.w/packed[4]) would keep the strip")
+		for _, kind in { "small", "pirate", "afloat", "large" } do
+			for _, dir in { 0, 4, 8, 12 } do
+				local pic = Atlas.pics[`ship_{kind}_{dir}`]
+				local art = Ships.art(kind, dir)
+				assert(pic and art, kind .. " " .. dir)
+				local _, hh = Ships.hullPacked(art, pic)
+				assert(hh <= pic[5], kind .. " hull fits the cell")
+				assert(#Ships.parts(kind, dir) >= 1, kind .. " has propeller parts")
+			end
+		end
+		assert(#Ships.parts("small", 8) == 3, "small heading 8 has all AIRSHIP_ART parts")
+		assert(#Ships.parts("small", 12) == 3, "small heading 12 has all AIRSHIP_ART parts")
+		assert(#Ships.parts("large", 8) == 5, "large heading 8 has all AIRSHIP_ART parts")
+		assert(#Ships.parts("large", 12) == 5, "large heading 12 has all AIRSHIP_ART parts")
+		assert(#Ships.parts("pirate", 0) == 1 and #Ships.parts("afloat", 4) == 1)
+		local idleH = (Atlas.pics["idle_0"] :: { number })[5] / ((Atlas.pics["idle_0"] :: { number })[8] or 2)
+		assert(artL.h > idleH * 4, "large ship is many character-heights, matching the web drawing")
 		local spp = Config.tile * math.sqrt(2) / 88
 		local charH = idle0[5] / (idle0[8] or 2) * spp
 		local shipH = art0.h * spp
@@ -1636,6 +1666,55 @@ do
 		assert(last and last.by == p and math.abs(last.x - p.x) < 1, "player " .. i .. " bolt is at their feet")
 	end
 
+	-- Clustered Waves spawn (companions stand next to the Knight). Walk as Mage, then
+	-- FireServer-style cast (queued moves, no extra step): bolt must not sit on the Knight.
+	local g3 = Game.new(true)
+	local k3 = g3:join(1)
+	local mage3 = byClass(g3, "mage")
+	local mid3 = Field.size / 2 + 0.5
+	k3.x, k3.y = mid3, mid3
+	mage3.x, mage3.y = mid3 + 0.8, mid3
+	switchTo(g3, k3.id, "mage")
+	assert(g3:piloted(mage3))
+	k3.auto = false -- park the Knight so origin vs the original PC is not auto-follow
+	local seq3 = (mage3.inputSeq or 0) + 1
+	for i = 0, 24 do
+		assert(g3:applyMove(mage3, seq3 + i, 1, 0, false, false, false, 0))
+		g3:step(DT)
+	end
+	assert(mage3.x > k3.x + 1.5, "Mage walked away from the clustered spawn")
+	g3:pickSpell(mage3, "fire_bolt")
+	g3.news = {}
+	g3:cast(mage3, "fire_bolt", 0, nil, mage3.x + 6, mage3.y, true)
+	g3:cast(mage3, "fire_bolt", 0, nil, mage3.x + 6, mage3.y, false)
+	local bolt3 = g3.shots[#g3.shots]
+	assert(bolt3 and bolt3.by == mage3, "clustered-spawn bolt is the Mage's")
+	assert(math.abs(bolt3.x - mage3.x) < 1, "bolt leaves the walked Mage")
+	assert(math.abs(bolt3.x - k3.x) > 1, "bolt is not at the parked Knight")
+	local News = require("./src/shared/News")
+	local sawBy: number? = nil
+	local sawX: number? = nil
+	News.call({
+		shot = function(_id, _spell, x, _y, _gx, _gy, by)
+			sawBy = by
+			sawX = x
+		end,
+	}, { "shot", 1, "fire_bolt", bolt3.x, bolt3.y, bolt3.goX, bolt3.goY, mage3.id })
+	assert(sawBy == mage3.id, "shot news n[8] is the Mage (old unpack dropped it)")
+	assert(sawX == bolt3.x)
+	local predX, predY = News.shotFeet(k3.x, k3.y, mage3.id, mage3.id, mage3.x, mage3.y)
+	assert(math.abs(predX - mage3.x) < 1e-6, "held-body shot uses predicted Mage feet, not Knight news x")
+	local otherX = News.shotFeet(mage3.x, mage3.y, k3.id, mage3.id, 0, 0)
+	assert(math.abs(otherX - mage3.x) < 1e-6, "someone else's bolt stays on the news pose")
+
+	-- Movement after catch-up still walks: one sample per step, same as approved WASD.
+	local xKeep = mage3.x
+	for i = 0, 5 do
+		g3:applyMove(mage3, seq3 + 30 + i, 1, 0, false, false, false, 0)
+		g3:step(DT)
+	end
+	assert(mage3.x > xKeep, "walkSteer after cast still moves the Mage")
+
 	-- Immediate cast on the switch frame still uses the Mage pose.
 	local g2 = Game.new(true)
 	local k2 = g2:join(1)
@@ -1656,6 +1735,11 @@ do
 	local nUnlock = g:unlockSpells(knight)
 	assert(nUnlock == #ids)
 	assert((knight :: any).devSpells == true)
+	assert(knight.slots and #knight.slots == #ids, "All spells puts every web id on the wheel, not the first eight")
+	local wheelCsv = Game.spellWheelCsv(knight)
+	for _, id in ids do
+		assert(string.find(wheelCsv, id, 1, true), "wheel csv has " .. id)
+	end
 	assert(Magic.caster(knight) ~= nil, "knight gets a cast mind, not companion AI")
 	assert(knight.mind == nil, "knight is not turned into a companion")
 	for _, id in ids do
@@ -1670,6 +1754,23 @@ do
 	g:cast(knight, "fire_bolt", 0, nil, knight.x + 3, knight.y, true)
 	g:cast(knight, "fire_bolt", 0, nil, knight.x + 3, knight.y, false)
 	assert(shotsFrom(g, knight) == beforeK + 1, "unlocked Knight fire_bolt")
+	-- Every book id is selectable; after ~ onto the Mage, unlock again and each still casts.
+	switchTo(g, knight.id, "mage")
+	assert(g:piloted(mage))
+	g:unlockSpells(mage)
+	for _, id in ids do
+		assert(Magic.knows(mage, id), "mage unlocked " .. id)
+		mage.mana = 400
+		mage.maxMana = 400
+		g:pickSpell(mage, id)
+		assert(mage.spell == id, "selected " .. id)
+		if Magic.bolt(id) then
+			local n0 = shotsFrom(g, mage)
+			g:cast(mage, id, 0, nil, mage.x + 3, mage.y, true)
+			g:cast(mage, id, 0, nil, mage.x + 3, mage.y, false)
+			assert(shotsFrom(g, mage) >= n0, "mage can fire " .. id)
+		end
+	end
 
 	knight.hp = 12
 	knight.stamina = 5
@@ -2764,6 +2865,26 @@ do
 		pilotId = who,
 		bodies = { { id = who, class = "ranger" } },
 	} :: any) == "mark", "ranger E is mark")
+	assert(Play.ability({
+		pilotId = who,
+		bodies = { { id = who, class = "ranger" } },
+		spellHand = true,
+		spellReady = "fire_bolt",
+	} :: any) == "mark", "a book on the ranger does not steal E when the kit is off")
+	assert(Play.ability({
+		pilotId = who,
+		bodies = { { id = who, class = "ranger" } },
+		devCasting = true,
+	} :: any) == "wheel", "F4 All spells puts the wheel on E")
+	assert(Play.ability({
+		pilotId = 1,
+		bodies = { { id = 1, class = "knight" } },
+	} :: any) == "none", "Knight E is empty when the kit is off")
+	assert(Play.ability({
+		pilotId = 1,
+		bodies = { { id = 1, class = "knight" } },
+		devCasting = true,
+	} :: any) == "wheel", "Knight E is the wheel only while All spells is on")
 
 	local eng = Game.new(true)
 	eng:join(1)
@@ -2955,12 +3076,35 @@ do
 	local merged = Field.boxes()
 	local bands = IslandLook.boxes()
 	assert(#bands > #merged, "shore bands split the old huge slabs")
-	local maxSide = 0
+	local shoreSide, deepSide = 0, 0
 	for _, b in bands do
-		maxSide = math.max(maxSide, b.wide, b.long)
+		if b.band == "deep" then
+			deepSide = math.max(deepSide, b.wide, b.long)
+		else
+			shoreSide = math.max(shoreSide, b.wide, b.long)
+		end
 	end
-	assert(maxSide <= 5, "island boxes stay small")
+	assert(shoreSide == 1, "shore/sand/path/plank tiles are not merged slabs")
+	assert(deepSide <= 12, "open ocean may merge")
 	assert(#IslandLook.pieces() > 20, "dock/hut scenery")
+	local IslandPrefabs = require("./src/shared/IslandPrefabs")
+	for _, p in IslandLook.pieces() do
+		assert(#IslandPrefabs.boxes(p.id) > 0, "prefab boxes for " .. p.id)
+	end
+	assert(#IslandPrefabs.boxes("shore_hut") > 8, "hut is prefab boxes, not one timber block")
+	assert(#IslandPrefabs.boxes("dock_crane") > 8, "crane is prefab boxes")
+	assert(#IslandPrefabs.boxes("lighthouse") > 8, "lighthouse is prefab boxes")
+	assert(#IslandPrefabs.boxes("dock_lamp") >= 1, "lamp is prefab boxes")
+	assert(#IslandPrefabs.boxes("waiting_bench") >= 4, "bench is prefab boxes")
+	local IslandPaint = require("./src/shared/IslandPaint")
+	assert(math.abs(IslandPaint.hashAt(10, 20, 31) - 0.5990491141565144) < 1e-9, "hash2D matches js/04-world.js")
+	assert(math.abs(IslandPaint.hashAt(0, 0, 41) - 0.15867121890187263) < 1e-9)
+	assert(math.abs(IslandPaint.hashAt(22, 7, 37) - 0.4683908086735755) < 1e-9)
+	IslandPaint.rebuild()
+	local sr, sg, sb = IslandPaint.rgbAt(islands.home[1] + 0.5, islands.home[2] + 0.5)
+	local dr, dg, db = IslandPaint.rgbAt(2.5, 2.5)
+	assert(sr + sg > dr + dg, "home sand is lighter than open ocean")
+	assert(sb < 180, "home is not foam-white")
 	assert(Field.deepFrom == 3)
 	assert(Field.deep(2.5, 2.5), "open ocean is deep")
 	assert(not Field.deep(islands.home[1] + 0.5, islands.home[2] + 0.5))

@@ -698,6 +698,14 @@ local function ensureSlots(m: Member)
 	if not m.mind and not (book and next(book)) then
 		return
 	end
+	-- F4 All spells: every web id is on the wheel, not only the first eight alphabetically.
+	if (m :: any).devSpells == true then
+		m.slots = Magic.ids()
+		if not m.spell or m.spell == "" then
+			m.spell = m.slots[1]
+		end
+		return
+	end
 	local n = (Numbers :: any).spellSlots or 8
 	if m.slots and #m.slots >= n then
 		return
