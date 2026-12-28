@@ -279,6 +279,57 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   });
   for (let i = 0; i < loopback.length; i += 2) check(loopback[i + 1], 'loopback: ' + loopback[i]);
 
+  const guestCtrl = await page.evaluate(() => {
+    const out = [];
+    const start = {
+      wavesMapId: 'mountain-ravine',
+      mode: 'waves',
+      seed: 11,
+      partySize: 3,
+      slot: 2,
+      slots: partySlots.slice(0, 3),
+    };
+    MP.role = 'guest';
+    MP.guestSlot = 2;
+    startMpGuestRun(start);
+    out.push('ctrlSlot', ctrl === party[2]);
+    takeControl(party[0]);
+    out.push('noHostSteal', ctrl === party[2]);
+    switchControl(party[1]);
+    out.push('stillSlot', ctrl === party[2]);
+    party[2].x = 5;
+    party[2].y = 6;
+    const snap = buildHostSnap();
+    snap.party[2][0] = 9;
+    snap.party[2][1] = 10;
+    MP.guestInterp.clear();
+    applyGuestSnap(snap);
+    out.push('interpSet', MP.guestInterp.has(2));
+    guestInterpTick(0.05);
+    const moved = party[2].x > 5.01 && party[2].x < 9;
+    out.push('interpMoves', moved);
+    mpBindGuestCtrl();
+    out.push('cam', Math.abs(camX - party[2].x) < 0.001);
+    return out;
+  });
+  for (let i = 0; i < guestCtrl.length; i += 2) check(guestCtrl[i + 1], 'guest ctrl: ' + guestCtrl[i]);
+
+  const guestPick = await page.evaluate(async () => {
+    mpLeaveLobby();
+    const hub = 'pick-' + Date.now();
+    MP.role = 'host';
+    MP.mode = 'waves';
+    partySize = 4;
+    await mpConnectTransport('loopback', { hubId: hub });
+    onTransportMessage('g1', { t: 'hello', slot: 1, look: { gender: 'm' } });
+    let slot1 = MP.slotOfPeer.get('g1');
+    onTransportMessage('g1', { t: 'pick', slot: 3, look: { gender: 'f' } });
+    const slot3 = MP.slotOfPeer.get('g1');
+    mpLeaveLobby();
+    return slot1 === 1 && slot3 === 3;
+  });
+  check(guestPick, 'guest lobby pick reassigns slot');
+
   const chatSmoke = await page.evaluate(async () => {
     mpLeaveLobby();
     const hub = 'chat-smoke-' + Date.now();
