@@ -15,6 +15,7 @@ local Damage = require(script.Parent.Damage)
 local Letters = require(script.Parent.Letters)
 local Panels = require(script.Parent.Panels)
 local Looks = require(Shared.Looks)
+local Dev = require(Shared.Dev)
 local Keys = require(Shared.Keys)
 local Themes = require(Shared.Themes)
 local Pose = require(Shared.Pose)
@@ -1154,6 +1155,116 @@ function Hud.perfSample(dt: number, mode: string, err: number)
 		)
 	perfAccum, perfFrames, perfHitch = 0, 0, 0
 	perfKeep, perfLerp, perfHard = 0, 0, 0
+end
+
+---------- F4 DEV kit (web js/52-devlab.js). Visible god toggle + All spells. Does not write saves. ----------
+local devOn = false
+local godOn = false
+local allSpellsOn = false
+local devLayer: Frame? = nil
+local godBtn: TextButton? = nil
+local allBtn: TextButton? = nil
+local devAct: ((string, any) -> ())? = nil
+
+local function paintDev()
+	if godBtn then
+		godBtn.Text = if godOn then "God mode  ON" else "God mode  OFF"
+		godBtn.BackgroundColor3 = if godOn then SAGE else DARK
+	end
+	if allBtn then
+		allBtn.Text = if allSpellsOn then "All spells  ON" else "All spells"
+		allBtn.BackgroundColor3 = if allSpellsOn then SAGE else DARK
+	end
+end
+
+local function fillSpellList(list: ScrollingFrame)
+	for _, child in list:GetChildren() do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+	for _, id in Dev.spellIds() do
+		local b = button(list, id:gsub("_", " "), UDim2.new(), UDim2.new(1, -8, 0, 24), Vector2.zero)
+		b.Size = UDim2.new(1, -8, 0, 24)
+		b.TextXAlignment = Enum.TextXAlignment.Left
+		b.TextSize = 15
+		b.Activated:Connect(function()
+			if devAct then
+				devAct("spell", id)
+			end
+		end)
+	end
+end
+
+local function ensureDev(): Frame
+	if devLayer then
+		return devLayer
+	end
+	local panel = box(gui, UDim2.new(0, 16, 0.5, 0), UDim2.fromOffset(280, 420), Vector2.new(0, 0.5))
+	panel.Name = "DevKit"
+	panel.Visible = false
+	panel.ZIndex = 40
+	local title = text(panel, UDim2.fromOffset(12, 8), UDim2.new(1, -24, 0, 22), 18)
+	title.Font = Enum.Font.SourceSansSemibold
+	title.Text = "DEV  F4"
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	local note = text(panel, UDim2.fromOffset(12, 30), UDim2.new(1, -24, 0, 40), 13)
+	note.Text = Dev.note()
+	note.TextWrapped = true
+	note.TextXAlignment = Enum.TextXAlignment.Left
+	note.TextYAlignment = Enum.TextYAlignment.Top
+	godBtn = button(panel, "God mode  OFF", UDim2.fromOffset(12, 78), UDim2.new(1, -24, 0, 32), Vector2.zero)
+	godBtn.Activated:Connect(function()
+		if devAct then
+			devAct("god", not godOn)
+		end
+	end)
+	allBtn = button(panel, "All spells", UDim2.fromOffset(12, 116), UDim2.new(1, -24, 0, 32), Vector2.zero)
+	allBtn.Activated:Connect(function()
+		if devAct then
+			devAct("allSpells", true)
+		end
+	end)
+	local list = Instance.new("ScrollingFrame")
+	list.Name = "Spells"
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.Position = UDim2.fromOffset(8, 156)
+	list.Size = UDim2.new(1, -16, 1, -164)
+	list.ScrollBarThickness = 6
+	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	list.CanvasSize = UDim2.new()
+	list.Parent = panel
+	local lay = Instance.new("UIListLayout")
+	lay.Padding = UDim.new(0, 2)
+	lay.Parent = list
+	fillSpellList(list)
+	devLayer = panel
+	paintDev()
+	return panel
+end
+
+function Hud.devCasting(on: boolean?): boolean
+	if on ~= nil then
+		allSpellsOn = on == true
+		paintDev()
+	end
+	return allSpellsOn
+end
+
+function Hud.devGod(on: boolean?): boolean
+	if on ~= nil then
+		godOn = on == true
+		paintDev()
+	end
+	return godOn
+end
+
+function Hud.devToggle(onAct: ((string, any) -> ())?)
+	devAct = onAct or devAct
+	devOn = not devOn
+	ensureDev().Visible = devOn
+	paintDev()
 end
 
 ---------- musket / glyph strip (keys match js/01-config.js) ----------

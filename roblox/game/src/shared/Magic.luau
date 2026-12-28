@@ -42,7 +42,33 @@ function Magic.spec(id: string): any
 	return spec(id)
 end
 
+function Magic.ids(): { string }
+	local out: { string } = {}
+	local had: { [string]: boolean } = {}
+	for id, s in Spells :: { [string]: any } do
+		if type(s) == "table" and not had[id] then
+			had[id] = true
+			table.insert(out, id)
+		end
+	end
+	for id, s in BOOK do
+		if type(s) == "table" and not had[id] then
+			had[id] = true
+			table.insert(out, id)
+		end
+	end
+	table.sort(out)
+	return out
+end
+
+function Magic.caster(m: Member): any
+	return m.mind or (m :: any).castMind
+end
+
 function Magic.knows(m: Member, id: string): boolean
+	if (m :: any).devSpells == true and spec(id) ~= nil then
+		return true
+	end
 	if m.stats.spells[id] == true then
 		return true
 	end
@@ -58,7 +84,7 @@ function Magic.bolt(id: string): boolean
 end
 -- Whether m knows a spell, has it ready, and can pay for it with this much left over.
 function Magic.ready(m: Member, id: string, reserve: number): boolean
-	local mind = m.mind
+	local mind = Magic.caster(m)
 	local s = spec(id)
 	if not s then
 		return false
@@ -129,7 +155,7 @@ function Magic.cast(run: Run, m: Member, id: string, at: { x: number, y: number,
 	if not s or not Magic.pay(m, s.mana or 0) then
 		return
 	end
-	local mind = m.mind
+	local mind = Magic.caster(m)
 	if mind and s.cooldown then
 		mind.cooldowns[id] = s.cooldown
 	end
@@ -375,7 +401,7 @@ end
 
 -- A held stream of fire (or water) goes on for its second and follows its target.
 function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
-	local mind = m.mind
+	local mind = Magic.caster(m)
 	local stream = mind and mind.stream
 	if not mind or not stream then
 		return
@@ -397,7 +423,7 @@ function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 	end
 	stream.tick = 0.2
 	if hose or water then
-		table.insert(run.news, { if water then "water" else "hose", m.id, m.face })
+		table.insert(run.news, { if water then "water" else "hose", m.id, m.face, m.x, m.y })
 		local far = math.min(s.range or 12, Common.apart(m, stream.at))
 		local x, y = m.x + math.cos(m.face) * far, m.y + math.sin(m.face) * far
 		Magic.wet(run, x, y, s.wetDuration or 14)
@@ -408,7 +434,7 @@ function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 		end
 		return
 	end
-	table.insert(run.news, { "flame", m.id, m.face })
+	table.insert(run.news, { "flame", m.id, m.face, m.x, m.y })
 	-- now and then the ground under the stream catches
 	if math.random() < 0.5 then
 		local far = s.range * (0.4 + math.random() * 0.6)

@@ -10,6 +10,7 @@ local Config = require(Shared.Config)
 local Data = Shared:WaitForChild("data")
 local Atlas = require(Data.Atlas)
 local Pixels = require(Shared.Pixels)
+local Ships = require(Shared.Ships)
 
 local Panels = {}
 
@@ -189,14 +190,23 @@ end
 
 -- Lays the painted ground over the boxes the server built.
 function Panels.paintGround(ground: Instance)
+	local Field = require(Shared.Field)
 	local function paint(part: Instance)
 		local n = (Atlas.grounds :: { [string]: number })[part.Name]
+		if part.Name == "sand" then
+			n = (Atlas.grounds :: { [string]: number }).road or n
+		end
 		if n and part:IsA("BasePart") then
 			local texture = Instance.new("Texture")
 			texture.Face = Enum.NormalId.Top
 			texture.TextureContent = Panels.ensure(n)
-			texture.StudsPerTileU = 8 * Config.tile
-			texture.StudsPerTileV = 8 * Config.tile
+			-- Islands: smaller repeats so a beach is not one smeared slab (web ISLE is per-pixel).
+			local tile = if Field.id == "islands" then 2 * Config.tile else 8 * Config.tile
+			if part.Name == "water" or part.Name == "foam" or part.Name == "shallows" then
+				tile = if Field.id == "islands" then 1.5 * Config.tile else tile
+			end
+			texture.StudsPerTileU = tile
+			texture.StudsPerTileV = tile
 			texture.Parent = part
 		end
 	end
@@ -261,6 +271,25 @@ function Panels.aim(camera: CFrame)
 			wide = w * scale,
 			tall = h * scale,
 		}
+	end
+	-- Airships were packed with the animation strip still under the hull. Crop to the web drawing
+	-- (js/66-airshipart.js) and size at 1 web pixel = STUDS_PER_PIXEL, matching the canvas.
+	for name, pic in pictures do
+		local kind, dirs = string.match(name, "^ship_(%w+)_(%d+)$")
+		if kind and dirs then
+			local art = Ships.art(kind, tonumber(dirs) :: number)
+			local packed = Atlas.pics[name]
+			if art and packed then
+				local spp = STUDS_PER_PIXEL
+				pic.size = Vector3.new(art.w * spp, art.h * spp, 0.05)
+				pic.shift = Vector3.new(-(art.w / 2 - art.ox) * spp, (art.oy - art.h / 2) * spp, -NUDGE)
+				pic.wide = art.w * spp
+				pic.tall = art.h * spp
+				local sheet: Pixels.Sheet = (require :: any)(Data:WaitForChild(`Sheet{packed[1]}`))
+				pic.offset = Vector2.new(packed[2] / sheet.width, packed[3] / sheet.height)
+				pic.scale = Vector2.new(math.min(1, art.w / packed[4]) * (packed[4] / sheet.width), math.min(1, art.h / packed[5]) * (packed[5] / sheet.height))
+			end
+		end
 	end
 end
 

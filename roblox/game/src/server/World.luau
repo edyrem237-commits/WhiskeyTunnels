@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Field = require(Shared.Field)
+local IslandLook = require(Shared.IslandLook)
 local Numbers = require(Shared.data.Numbers)
 
 local TILE, STEP = Config.tile, Config.step
@@ -37,6 +38,10 @@ local STONE = {
 }
 local NAMES = { ["."] = "grass", ["*"] = "snow", ["="] = "road", ["#"] = "grass", ["~"] = "bed", ["w"] = "bridge" }
 
+local function rgb(c: IslandLook.Rgb): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
 local function block(parent: Instance, name: string, from: Vector3, to: Vector3, color: Color3): Part
 	local part = Instance.new("Part")
 	part.Name = name
@@ -59,7 +64,7 @@ local function wall(parent: Instance, from: Vector3, to: Vector3)
 end
 
 local function wipe()
-	for _, name in { "Ground", "Walls" } do
+	for _, name in { "Ground", "Walls", "IslandProps" } do
 		local old = workspace:FindFirstChild(name)
 		if old then
 			old:Destroy()
@@ -74,28 +79,48 @@ end
 return function()
 	wipe()
 	local SIZE = Field.size
-	local palette = if Field.id == "islands" then ISLANDS elseif Field.id == "delve" then STONE else EARTH
+	local islands = Field.id == "islands"
+	local palette = if islands then ISLANDS elseif Field.id == "delve" then STONE else EARTH
 	-- a jump rises and falls as in the web game, where a whole step of height is two of our half steps
 	workspace.Gravity = Numbers.jump.gravity * STEP * 2
 	local ground = Instance.new("Folder")
 	ground.Name = "Ground"
 	local walls = Instance.new("Folder")
 	walls.Name = "Walls"
-	for _, b in Field.boxes() do
+	local boxes = if islands then IslandLook.boxes() else Field.boxes()
+	for _, b in boxes do
 		local x0, y0, x1, y1 = b.x * TILE, b.y * TILE, (b.x + b.wide) * TILE, (b.y + b.long) * TILE
 		local top = b.height * STEP
-		if b.ground == "w" then
-			block(ground, "bridge", Vector3.new(x0, top - 0.6, y0), Vector3.new(x1, top, y1), palette["w"])
+		local band = if islands then (b :: any).band :: string else b.ground
+		local color = if islands then rgb(IslandLook.colorOf(band)) else (palette[b.ground] or palette["."])
+		local tex = if islands then IslandLook.textureName(band) else (NAMES[b.ground] or "grass")
+		if b.ground == "w" or band == "plank" then
+			block(ground, "bridge", Vector3.new(x0, top - 0.6, y0), Vector3.new(x1, top, y1), if islands then rgb(IslandLook.colorOf("plank")) else palette["w"])
 			top -= STEP
 		end
-		local wet = b.ground == "~" or b.ground == "w"
+		local wet = b.ground == "~" or b.ground == "w" or (islands and (band == "foam" or band == "shallows" or band == "water1" or band == "water2" or band == "water3" or band == "deep"))
 		if wet then
-			local water =
-				block(ground, "water", Vector3.new(x0, top - 0.7, y0), Vector3.new(x1, top - 0.3, y1), palette["~"])
+			local water = block(ground, tex, Vector3.new(x0, top - 0.7, y0), Vector3.new(x1, top - 0.3, y1), color)
 			water.CanCollide = false
 			top -= 0.9
 		end
-		block(ground, if wet then "bed" else NAMES[b.ground], Vector3.new(x0, -DEEP, y0), Vector3.new(x1, top, y1), palette[b.ground] or palette["."])
+		block(ground, if wet then "bed" else tex, Vector3.new(x0, -DEEP, y0), Vector3.new(x1, top, y1), if wet then (palette["~"] or color) else color)
+	end
+	if islands then
+		local props = Instance.new("Folder")
+		props.Name = "IslandProps"
+		local timber = rgb(IslandLook.colorOf("plank"))
+		local dark = Color3.fromRGB(59, 42, 28)
+		for _, p in IslandLook.pieces() do
+			local sz = IslandLook.propSize(p.id)
+			local high = Field.height(p.x, p.y) * STEP
+			local from = Vector3.new(p.x * TILE, high, p.y * TILE)
+			local to = from + Vector3.new(sz[1] * TILE, sz[3] * STEP * 2, sz[2] * TILE)
+			local part = block(props, p.id, from, to, if p.state == "burnt" then dark else timber)
+			part.CanCollide = false
+			part.CanQuery = false
+		end
+		props.Parent = workspace
 	end
 	for y = 0, SIZE - 1 do
 		for x = 0, SIZE - 1 do

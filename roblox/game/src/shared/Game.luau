@@ -39,6 +39,7 @@ local Bayonet = require("./Bayonet")
 local Inv = require("./Inv")
 local Ships = require("./Ships")
 local Looks = require("./Looks")
+local Dev = require("./Dev")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 
@@ -138,6 +139,7 @@ function Game.new(friends: boolean?)
 		delvePool = 0,
 		glyphPick = "light",
 		delve = nil :: any,
+		devGod = false,
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -769,10 +771,22 @@ end
 
 function Game.cancelSpell(self: Game, m: Member)
 	m.healOn, m.fatigueAt, m.prayerHold = nil, nil, nil
-	local mind = m.mind
+	local mind = Magic.caster(m)
 	if mind then
 		mind.stream, mind.prayer = nil, 0
 	end
+end
+
+function Game.setGod(self: Game, on: boolean)
+	self.devGod = on == true
+	table.insert(self.news, Dev.godNews(self.devGod))
+end
+
+function Game.unlockSpells(self: Game, m: Member): number
+	local n = Dev.unlockAll(m)
+	ensureSlots(m)
+	table.insert(self.news, { "devSpells", m.id, n })
+	return n
 end
 
 -- Web: hold left click to aim (or channel), let go to cast instant bolts. No zombie under the cursor is required.
@@ -827,8 +841,9 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 	if id == "healing_prayer" then
 		if not down then
 			m.prayerHold = nil
-			if m.mind then
-				m.mind.prayer = 0
+			local mind = Magic.caster(m)
+			if mind then
+				mind.prayer = 0
 			end
 			return
 		end
@@ -838,7 +853,7 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 		return
 	end
 	if id == "firebolt" then
-		local mind = m.mind
+		local mind = Magic.caster(m)
 		if not down then
 			if mind then
 				mind.stream = nil
@@ -878,7 +893,7 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 		if not Magic.ready(m, id, 0) or not Magic.pay(m, s.mana) then
 			return
 		end
-		local mind = m.mind
+		local mind = Magic.caster(m)
 		if mind then
 			mind.cooldowns.big_heal = s.cooldown
 		end
@@ -887,7 +902,7 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 		return
 	end
 	if id == "stream" or id == "water" then
-		local mind = m.mind
+		local mind = Magic.caster(m)
 		if not down then
 			if mind then
 				mind.stream = nil
@@ -1838,6 +1853,9 @@ end
 
 -- `power` is the attacker's level gap and bite; `from` is where it came from, and nothing for an illness.
 local function hurtMember(self: Game, m: Member, damage: number, from: { x: number, y: number }?, push: number)
+	if (self :: any).devGod == true then
+		return
+	end
 	Inv.ensure(m)
 	local armor = Inv.armor(m)
 	armor = math.min(0.9, armor + Bard.amount(m.tunes, "guard"))
@@ -2212,15 +2230,22 @@ local function stepMember(self: Game, m: Member, dt: number)
 		m.xb = nil
 	end
 	stepHeldMagic(self, m, dt)
-	if m.mind then
-		Companion.tick(self :: any, RULES, m, dt, self:piloted(m))
-	elseif m.auto then
-		-- the body this knight's player is holding, as web AI follows `ctrl`
-		KnightAuto.act(self :: any, RULES, m, self:pilotOf(m.id) or m, dt)
-	end
+	-- Move the held body before the stream/shot so firebolt leaves the current pose, not last tick's.
 	if playerDriven(self, m) then
 		walkSteer(self, m, dt, grounded)
+	end
+	if m.mind then
+		Companion.tick(self :: any, RULES, m, dt, self:piloted(m))
 	else
+		if Magic.caster(m) then
+			Magic.stream(self :: any, RULES, m, dt)
+		end
+		if m.auto then
+			-- the body this knight's player is holding, as web AI follows `ctrl`
+			KnightAuto.act(self :: any, RULES, m, self:pilotOf(m.id) or m, dt)
+		end
+	end
+	if not playerDriven(self, m) then
 		SimMove.fall(m, dt)
 	end
 	if not SimMove.onGround(m) then
@@ -3400,6 +3425,9 @@ function Game.step(self: Game, dt: number)
 			table.remove(self.fuses, i)
 			blast(self, f)
 		end
+	end
+	if self.devGod then
+		Dev.tick(self.members)
 	end
 	for _, m in self.members do
 		stepMember(self, m, dt)

@@ -752,11 +752,12 @@ end
 local function castSpell(on: boolean): boolean
 	local facts = bodyFacts()
 	local class = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
-	if class ~= "mage" and class ~= "cleric" then
+	local spell = currentSpell()
+	-- F4 All spells lets the Knight (or any class) hold a book. Empty spell still blocks.
+	if spell == "" then
 		return false
 	end
-	local spell = currentSpell()
-	if spell == "" then
+	if class ~= "mage" and class ~= "cleric" and not Hud.devCasting() then
 		return false
 	end
 	local _, slot = aim(feetNow)
@@ -898,9 +899,17 @@ local function hold(what: string, on: boolean)
 				return
 			end
 			local cls = me:GetAttribute("PilotClass")
-			if cls == "mage" or cls == "cleric" then
-				local facts = bodyFacts()
-				SpellRadial.open(wheelSlots(facts), spellKnown(), function(id, index)
+			local facts = bodyFacts()
+			local slots = wheelSlots(facts)
+			local hasBook = false
+			for _, id in slots do
+				if type(id) == "string" and id ~= "" then
+					hasBook = true
+					break
+				end
+			end
+			if cls == "mage" or cls == "cleric" or hasBook or Hud.devCasting() then
+				SpellRadial.open(slots, spellKnown(), function(id, index)
 					spellReady = id
 					spellHand = true
 					spellPick = index
@@ -1150,6 +1159,16 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		act:FireServer("heal")
 	elseif input.KeyCode == Enum.KeyCode.F3 then
 		Hud.perfToggle()
+	elseif input.KeyCode == Enum.KeyCode.F4 then
+		Hud.devToggle(function(kind, id)
+			act:FireServer("dev", kind, id)
+			if kind == "allSpells" then
+				Hud.devCasting(true)
+			elseif kind == "spell" and type(id) == "string" then
+				spellReady = id
+				spellHand = true
+			end
+		end)
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
@@ -1423,11 +1442,25 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			play("fireball_boom", floorAt(x, y))
 		end
 	end,
-	flame = function(id, toward)
+	flame = function(id, toward, x, y)
 		local f = figures[id]
-		if f and f.feet then
-			local new = Effects.flame(id, f.feet, toward, levelOf(id))
-			play(if new then "flame_ignite" else "flame_roar", f.feet)
+		local at = if f then f.feet else nil
+		-- Held body: predicted feet. Others: the server pose the stream actually left from.
+		if not (id == pilotId() and at) and type(x) == "number" and type(y) == "number" then
+			at = Vector3.new(x * TILE, groundAt(x, y), y * TILE)
+		end
+		if at then
+			local new = Effects.flame(id, at, toward, levelOf(id))
+			play(if new then "flame_ignite" else "flame_roar", at)
+		end
+	end,
+	god = function(on)
+		Hud.devGod(on == 1 or on == true)
+	end,
+	devSpells = function(id, n)
+		if id == me.UserId or id == pilotId() then
+			Hud.say("All spells", `{n} unlocked`, 2)
+			Hud.devCasting(true)
 		end
 	end,
 	fire = function(x, y, seconds, light)
@@ -2058,7 +2091,15 @@ local function drawParty(dt: number, people: { Vector3 })
 			end
 		end
 		local coded = facts:GetAttribute("Looks")
-		local look = Looks.decode(if type(coded) == "string" and coded ~= "" then coded else Hud.looksEncode())
+		local look: Looks.Look
+		if type(coded) == "string" and coded ~= "" then
+			look = Looks.decode(coded)
+		elseif player == me then
+			look = Looks.decode(Hud.looksEncode())
+		else
+			local g = facts:GetAttribute("Gender")
+			look = Looks.blank(if type(g) == "string" then g else "Male")
+		end
 		f.art = Looks.bodyPrefix(f.class, Looks.feminine(look))
 		local poseIn = {
 			art = f.art,
@@ -2115,10 +2156,12 @@ local function drawParty(dt: number, people: { Vector3 })
 		local bodyId = (facts:GetAttribute("EqBody") or me:GetAttribute("EqBody") or "") :: string
 		local armorPic = if Clothes.showsArmorOverlay(f.class, bodyId) then Looks.pic("armor", bodyId, dir) else nil
 		showLayer(f, "armor", armorPic, at, roll, flash)
-		showLayer(f, "hair", Looks.pic("hair", look.hair, dir), at, roll, flash)
-		showLayer(f, "beard", Looks.pic("beard", look.beard or "none", dir), at, roll, flash)
-		showLayer(f, "eyes", Looks.pic("eyes", look.eyes or "", dir), at, roll, flash)
-		showLayer(f, "mouth", Looks.pic("mouth", look.mouth or "", dir), at, roll, flash)
+		local idle = Looks.idlePic(f.art, dir)
+		local headAt = at + Vector3.new(0, Looks.poseLiftStuds(name, idle, TILE), 0)
+		showLayer(f, "hair", Looks.pic("hair", look.hair, dir), headAt, roll, flash)
+		showLayer(f, "beard", Looks.pic("beard", look.beard or "none", dir), headAt, roll, flash)
+		showLayer(f, "eyes", Looks.pic("eyes", look.eyes or "", dir), headAt, roll, flash)
+		showLayer(f, "mouth", Looks.pic("mouth", look.mouth or "", dir), headAt, roll, flash)
 		if slidingNow then
 			local sp = goingTiles / math.max(dt, 1e-4)
 			f.trailT -= dt
