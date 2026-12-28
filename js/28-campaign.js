@@ -727,6 +727,7 @@ const STORY_SAVED = [
 // Everything about a member that outlives a floor. Positions, timers and references to other bodies stay out.
 const MEMBER_SAVED = [
   'cid',
+  'lamp',
   'subclass',
   'gender',
   'hair',

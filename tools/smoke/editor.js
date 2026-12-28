@@ -163,7 +163,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     (await god.inputValue('#levelNote')) === 'Level two' && (await god.inputValue('#floorNote')) === 'First floor',
     'level and floor notes survive navigation'
   );
-  await god.keyboard.press('l');
+  await god.keyboard.press('u');
   check(
     await god.evaluate(() => {
       const hp = ctrl.hp;
@@ -178,7 +178,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
         ctrl.hp === hp
       );
     }),
-    'L opens skills on an invulnerable Ranger at the selected level and floor'
+    'U opens skills on an invulnerable Ranger at the selected level and floor'
   );
   const [file] = await Promise.all([ed.waitForEvent('download'), ed.click('#draftExport')]);
   const draft = JSON.parse(fs.readFileSync(await file.path(), 'utf8')).classes.ranger;
@@ -281,7 +281,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   );
 
   // Level up Knight to level 4 (3 skill points) and check level gates on Node 2 (LV 2) and Node 14 (LV 3)
-  await godKnight.keyboard.press('l');
+  await godKnight.keyboard.press('u');
   const levelGate = await godKnight.evaluate(() => {
     const tree = classSkillTree('knight');
     const n1 = tree.nodes.find(n => n.id === 1);
@@ -369,7 +369,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     'Galvanian Knight skill tree enforces unlock order and level gates, applies stats (Guard +0.05s parry window, Node 11 +5% damage), and unlocks Sword Flurry + Dual Wield ' +
       JSON.stringify(knightTreeResult)
   );
-  await godKnight.keyboard.press('l');
+  await godKnight.keyboard.press('u');
 
   // Trigger Sword Flurry on V with sword equipped, verify 15 thrusts within 1s, 35% damage, 17s cooldown, and sword-only rule
   const flurryResult = await godKnight.evaluate(() => {

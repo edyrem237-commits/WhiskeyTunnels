@@ -173,6 +173,8 @@ function makeMember(
       else autoPlace(m, id);
     }
   }
+  // everyone who has no ball of light carries a torch for L
+  if (!orbUser(m) && m.eq.offhand !== 'torch' && !m.inv.some(e => e.id === 'torch') && IT.torch) autoPlace(m, 'torch');
   // spells: casters start with their one starter spell and learn the rest later
   // (the skill tree, js/50-skilltree.js, or campaign scrolls); unknown spells stay greyed out in the spell list
   if (m.eq.weapon && IT[m.eq.weapon] && IT[m.eq.weapon].shape === 'book' && !m.eq.secondary && IT.dagger)
@@ -333,11 +335,46 @@ function dualOffId(m) {
   const other = m.hand === 'secondary' ? 'weapon' : 'secondary';
   return m.eq[other] || null;
 }
+// Light is switched with L (toggleLight). Mages call a ball of light that follows them; everyone else burns a torch.
+const orbUser = m => m.team === 'party' && (m.cid === 'mage' || m.subclass === 'mage_musketeer');
+/** Fire is the element this member has more spells of than any other. */
+function fireFocused(m) {
+  const n = {};
+  for (const id of [...(m.slots || []), ...(m.mem || [])])
+    if (id && SP[id]) n[SP[id].element] = (n[SP[id].element] || 0) + 1;
+  return !!n.fire && Object.entries(n).every(([el, c]) => el === 'fire' || c < n.fire);
+}
+/** 'fire' or 'white' while a ball of light follows m, else null. */
+const orbOf = m => (m.lamp && orbUser(m) ? (fireFocused(m) ? 'fire' : 'white') : null);
+const ORB_LIGHT = 3; // as far as a torch
 // The torch stays in its slot but is stowed while both hands are busy.
-const light = m =>
-  m.eq.offhand && m.hand !== 'instrument' && !weapon(m).twoHanded && !(dualWielding(m) && dualOffId(m))
-    ? IT[m.eq.offhand].light || 0
-    : 0;
+const torchLit = m =>
+  !!m.lamp &&
+  !orbUser(m) &&
+  !!m.eq.offhand &&
+  m.hand !== 'instrument' &&
+  !weapon(m).twoHanded &&
+  !(dualWielding(m) && dualOffId(m));
+const light = m => (orbOf(m) ? ORB_LIGHT : torchLit(m) ? IT[m.eq.offhand].light || 0 : 0);
+/** Light or put out m's light, readying a torch from the pack if need be. */
+function setLamp(m, on) {
+  if (on && !orbUser(m) && !m.eq.offhand) {
+    const torch = m.inv.find(e => IT[e.id].type === 'light');
+    if (torch) equipFromGrid(m, torch);
+  }
+  m.lamp = !!on && (orbUser(m) || !!m.eq.offhand);
+}
+/** L: your light and your companions' lights go on or off together. Other players keep their own. */
+function toggleLight() {
+  if (!ctrl) return;
+  const mine = party.filter(m => m === ctrl || (m.ai && !m.netRemote)),
+    on = !mine.some(m => m.lamp); // off again even when you hold none yourself
+  for (const m of mine) setLamp(m, on);
+  sfx('ui_click');
+  if (on && !ctrl.lamp) say(ctrl, 'No torch', '#b8b0a0');
+  else if (on && light(ctrl) <= 0) say(ctrl, 'Hands full: the torch is stowed', '#b8b0a0');
+  computeVis();
+}
 function useItem(m, entry) {
   const it = IT[entry.id];
   if (it.type === 'consumable') {
@@ -381,6 +418,7 @@ function readyHand(m, slot) {
     keys.mouse2 = false;
   }
   m.hand = slot;
+  if (slot === 'offhand') m.lamp = true; // a torch held up is a lit one
   healDown = null;
   healRad = null;
 }

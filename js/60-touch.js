@@ -400,6 +400,7 @@ const touchBuild = button => {
 /** @type {[string, () => string | false, () => void][]} */
 const TOUCH_MENU = [
   ['skills', () => 'Levels' + (ctrl.points || ctrl.treePts ? '  +' + (ctrl.points || ctrl.treePts) : ''), () => touchPress(KB.skills)],
+  ['light', () => (ctrl.lamp ? 'Light off' : 'Light on'), () => touchPress(KB.light)],
   ['quests', () => !!story && 'Quests', () => touchPress(KB.quests)],
   ['worldMap', () => !!story && 'World map', () => touchPress(KB.worldMap)],
   ['manage', () => localMapHere() && (depth === 0 ? 'Village' : 'Local map'), () => touchPress(KB.manage)],

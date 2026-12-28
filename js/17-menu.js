@@ -1339,6 +1339,11 @@ const versionNotes = [
     'Zombie Waves: half as many zombies stand on the map at once (250, and 160 in the warmup rounds) with the same number in each round, runners arrive evenly spaced, and clearing each of the three warmup rounds tops anyone who took part up to level 3, 4 and then 5.',
     ['Zombie mode', 'Rounds are paced differently and early progress is faster.'],
   ],
+  [
+    'Torches and mage light',
+    'Press L to light up, you and your companions together. Mages call a ball of light that follows them: fire if fire is their main element, white otherwise. Everyone else carries a torch, and two-handed weapons stow it. The skill tree moved to U.',
+    ['Lighting', 'A new way to see in the dark, and one key has moved.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -2425,6 +2430,11 @@ window.__game = {
   JUMP_STAM_COST,
   BHOP_JUMP_STAM_COST,
   startBurst,
+  setLamp,
+  toggleLight,
+  light,
+  orbOf,
+  makeMember,
   setDepth(d) {
     depth = d;
     enterFloor();

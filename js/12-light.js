@@ -39,7 +39,9 @@ const lightDark = () => (isDungeonUnderground() ? LIGHT_DUNGEON : LIGHT_NIGHT * 
 function eachLight(f) {
   const near = (x, y) => Math.abs(x - camX) < 34 && Math.abs(y - camY) < 34;
   f(ctrl.x, ctrl.y, 5, LIGHT_SELF, 0);
-  for (const m of party) if (m.hp > 0 && light(m) > 0 && near(m.x, m.y)) f(m.x, m.y, visionRange(m).near + 3.5, 1, 0.8);
+  for (const m of party)
+    if (m.hp > 0 && light(m) > 0 && near(m.x, m.y))
+      f(m.x, m.y, visionRange(m).near + 3.5, 1, orbOf(m) === 'white' ? 0 : 0.8); // white light casts no warm tint
   for (const l of fireLights()) f(l.x, l.y, l.r + 2.5, 1, 1);
   for (const t of fireTiles.values()) if (near(t.x, t.y)) f(t.x + 0.5, t.y + 0.5, 4, 0.9, 0.9);
   for (const v of villageFires) if (near(v.x, v.y)) f(v.x, v.y, 5.5, 0.9, 1);

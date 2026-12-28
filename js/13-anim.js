@@ -377,7 +377,7 @@ function drawWeapon(o, h, pass) {
       }
     }
     if (o.hand === 'instrument') return drawInstrument(o, h, pass);
-    if (!light(o) && !dualOffId(o) && !look?.twoHanded) {
+    if (!torchLit(o) && !dualOffId(o) && !look?.twoHanded) {
       const punching = look?.shape === 'fist' && o.atk?.fig?.offHand;
       for (const side of look ? [punching ? 1 : -1] : [1, -1]) {
         const ang = o.face + side * 1.35,
@@ -454,7 +454,7 @@ function drawWeapon(o, h, pass) {
     if ((pass === 'back') === behind(o, o.face + opose.a, 1))
       drawBlade(o, olook, opose, o.face, ow.shape === 'musket' ? MUSKET_Z : handZ, 1, -side);
   }
-  if (o.team === 'party' && light(o) && (pass === 'back') === behind(o, o.face - 0.9, 1)) {
+  if (o.team === 'party' && torchLit(o) && (pass === 'back') === behind(o, o.face - 0.9, 1)) {
     // torch in the off hand
     const tx = o.x + Math.cos(o.face - 0.9) * o.r * 0.8,
       ty = o.y + Math.sin(o.face - 0.9) * o.r * 0.8,
@@ -503,6 +503,65 @@ function drawWeapon(o, h, pass) {
     ctx.restore();
     Dolls.hand(o, { x: t.x, y: t.y - handZ }, -1);
   }
+}
+const orbAt = new WeakMap(); // member -> where their ball of light has drifted to
+/** The ball of light that follows a mage (js/03-party.js orbOf): it trails behind, bobs and never fights. */
+function drawOrb(o, h) {
+  const kind = orbOf(o);
+  if (!kind) return orbAt.delete(o);
+  const tx = o.x - Math.cos(o.face) * 0.35 - 0.45,
+    ty = o.y - Math.sin(o.face) * 0.35 + 0.45; // behind, and off to the left of the screen
+  let p = orbAt.get(o);
+  if (!p || Math.hypot(p.x - tx, p.y - ty) > 4) orbAt.set(o, (p = { x: tx, y: ty, t: time }));
+  const k = 1 - Math.exp(-clamp(time - p.t, 0, 0.1) / 0.18);
+  p.x += (tx - p.x) * k;
+  p.y += (ty - p.y) * k;
+  p.t = time;
+  const s = toScreenZ(p.x, p.y, o.z || 0),
+    x = s.x,
+    y = s.y - h * 1.25 + Math.sin(time * 2.6 + o.x) * 3 * ZS,
+    fire = kind === 'fire',
+    R = (6 + Math.sin(time * (fire ? 13 : 3)) * (fire ? 0.6 : 0.3)) * ZS;
+  ctx.save();
+  const g = ctx.createRadialGradient(x, y, 0, x, y, R * 3.2);
+  g.addColorStop(0, fire ? 'rgba(255,150,50,.6)' : 'rgba(230,240,255,.65)');
+  g.addColorStop(1, fire ? 'rgba(255,90,20,0)' : 'rgba(190,215,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x - R * 3.2, y - R * 3.2, R * 6.4, R * 6.4);
+  if (fire)
+    // tongues of flame licking up off the ball
+    for (const [dx, tall, speed, col] of /** @type {[number, number, number, string][]} */ ([
+      [-0.55, 1.7, 11, '#e14b4b'],
+      [0.5, 1.5, 14, '#e14b4b'],
+      [0, 2.3, 9, '#ff8a3d'],
+    ])) {
+      const sway = Math.sin(time * speed + dx * 5) * R * 0.35;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x + dx * R - R * 0.55, y);
+      ctx.quadraticCurveTo(x + dx * R - R * 0.4, y - R, x + dx * R + sway, y - R * tall);
+      ctx.quadraticCurveTo(x + dx * R + R * 0.6, y - R * 0.8, x + dx * R + R * 0.55, y);
+      ctx.fill();
+    }
+  for (const [r, col] of /** @type {[number, string][]} */ (
+    fire
+      ? [
+          [1, '#ff8a3d'],
+          [0.68, '#ffc15a'],
+          [0.36, '#fff6c0'],
+        ]
+      : [
+          [1, '#cfe0ff'],
+          [0.7, '#eef5ff'],
+          [0.4, '#ffffff'],
+        ]
+  )) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(x, y, R * r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 function drawProj(p) {
   // True 3D elevation: every projectile and its tracer are projected through toScreenZ at their own z.

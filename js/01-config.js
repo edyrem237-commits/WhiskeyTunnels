@@ -178,7 +178,8 @@ const KB_DEFAULT = {
   sprint: 'shift',
   slide: 'c',
   jump: ' ',
-  skills: 'l',
+  skills: 'u',
+  light: 'l',
   quests: 'j',
   scores: 'o',
   mainWeapon: '1',
@@ -225,6 +226,7 @@ const KB_LABEL = {
   mainWeapon: 'Hotbar: primary weapon',
   secondaryWeapon: 'Hotbar: secondary weapon',
   torch: 'Hotbar: torch',
+  light: 'Light: torch or ball of light, for you and your companions',
   healing: 'Hotbar: healing (hold for heal radial)',
   bandage: 'Use bandage',
   ability: 'Class ability (magic users: spell wheel)',
@@ -300,6 +302,13 @@ function addScoresKey(map, saved) {
   if ('scores' in saved) return;
   const used = new Set(Object.keys(map).flatMap(a => (a !== 'scores' && kbCtx(a) === 'field' ? [map[a]] : [])));
   map.scores = ['o', 'u', 'i', 'y', ';', "'", ','].find(k => !used.has(k)) || 'o';
+}
+// L lights torches now. Keys saved earlier with the skill tree on L move it to U, or the next free key.
+function addLightKey(map, saved) {
+  if ('light' in saved) return;
+  const used = () => new Set(Object.keys(map).flatMap(a => (a !== 'light' && kbCtx(a) === 'field' ? [map[a]] : [])));
+  if (map.skills === 'l') map.skills = ['u', 'i', 'o', 'y', 'h', ';', "'", ','].find(k => !used().has(k)) || 'u';
+  map.light = ['l', 'i', 'h', 'y', ';', "'", ','].find(k => !used().has(k)) || 'l';
 }
 let SET = {
   captions: false, // show what sound is playing (js/40-captions.js)
@@ -403,6 +412,7 @@ try {
     }
     if (o.keys) addQuestKey(SET.keys, o.keys);
     if (o.keys) addScoresKey(SET.keys, o.keys);
+    if (o.keys) addLightKey(SET.keys, o.keys);
     // The designer set the hotbar order: 1 primary, 2 secondary, 3 torch, 4 healing. Applied once over saved keys.
     if (!o.hotbarOrderMigrated)
       ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'].forEach((a, i) => bindKey(SET.keys, a, String(i + 1)));

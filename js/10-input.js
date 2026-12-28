@@ -292,6 +292,10 @@ addEventListener('keydown', e => {
     healDown = time;
     return;
   } // tap: ready healing; hold: heal radial (see update)
+  if (k === KB.light) {
+    if (!e.repeat) toggleLight();
+    return;
+  }
   if (k === KB.quests && !buildOn) {
     openQuests();
     return;

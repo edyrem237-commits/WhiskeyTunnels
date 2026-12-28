@@ -1619,6 +1619,7 @@ function setTorch(on) {
   if (!ctrl) return false;
   if (on) ctrl.eq.offhand = 'torch';
   else if (ctrl.eq.offhand === 'torch') ctrl.eq.offhand = null;
+  setLamp(ctrl, on);
   computeVis();
   return light(ctrl) > 0;
 }
