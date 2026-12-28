@@ -1334,6 +1334,11 @@ const versionNotes = [
     'In Zombie Waves every kill now gives twice the XP, with every weapon and spell, in the warmup rounds too. Clearing a round is worth about two levels for each party member instead of one.',
     ['Zombie Waves', 'Kills give more experience.'],
   ],
+  [
+    'Zombie rounds breathe',
+    'Zombie Waves: half as many zombies stand on the map at once (250, and 160 in the warmup rounds) with the same number in each round, runners arrive evenly spaced, and clearing each of the three warmup rounds tops anyone who took part up to level 3, 4 and then 5.',
+    ['Zombie mode', 'Rounds are paced differently and early progress is faster.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

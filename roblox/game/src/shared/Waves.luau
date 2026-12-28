@@ -106,11 +106,12 @@ end
 -- What clearing the wave is worth to one player.
 function Waves.xp(wave: number): number
 	if Waves.warmup(wave) then
-		return Waves.xpNeed(1) * Prelim.xpScale
+		return Waves.xpNeed(1) * Prelim.xpScale * T.levelsPerRound
 	end
 	local s = Waves.scale(wave)
 	local past = s - L.max
-	return if past < 0 then Waves.xpNeed(s) else Waves.xpNeed(L.max) * Endless.xp * Endless.xpGrowth ^ past
+	local one = if past < 0 then Waves.xpNeed(s) else Waves.xpNeed(L.max) * Endless.xp * Endless.xpGrowth ^ past
+	return one * T.levelsPerRound
 end
 
 -- A number that grows from the first round to the twentieth.

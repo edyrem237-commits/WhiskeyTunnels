@@ -23791,6 +23791,24 @@
           ],
           "additionalProperties": false
         },
+        "xpFloor": {
+          "type": "object",
+          "properties": {
+            "levels": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "present": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["levels", "present"],
+          "additionalProperties": false
+        },
         "mapSize": {
           "type": "number",
           "minimum": 0
@@ -24408,6 +24426,7 @@
       },
       "required": [
         "prelim",
+        "xpFloor",
         "mapSize",
         "treeDensity",
         "clearRadius",

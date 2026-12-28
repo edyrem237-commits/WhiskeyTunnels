@@ -44,6 +44,8 @@ function Game.new(friends: boolean?)
 	return setmetatable({
 		friends = friends == true,
 		members = {} :: { Member },
+		fought = 0, -- seconds this round has been fought
+		paid = {} :: { [number]: number }, -- the last round each id got its catch-up
 		zombies = {} :: { Zombie },
 		free = {} :: { number }, -- slots nobody uses, longest unused first
 		slots = 0,
@@ -164,7 +166,7 @@ local function add(self: Game, id: number, class: string?): Member
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
 		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, down = 0, help = 0, dead = false,
-		kills = 0, damage = 0, knocks = 0, revives = 0,
+		kills = 0, damage = 0, knocks = 0, revives = 0, acted = false, seen = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
 		kit = kit, stats = PLAIN, burn = 0, burnTick = 0, mana = 0, maxMana = 0,
 		mind = if class then Companion.mind(class) else nil,
@@ -347,8 +349,8 @@ function Game.potion(self: Game, m: Member)
 	table.insert(self.news, { "potion", m.id, shown(heal, fightLevel(self, m)) })
 end
 
-local function addXp(self: Game, m: Member, amount: number)
-	if m.dead or m.level >= W.tiers.endless.maxLevel then
+local function addXp(self: Game, m: Member, amount: number, evenDead: boolean?)
+	if (m.dead and not evenDead) or m.level >= W.tiers.endless.maxLevel then
 		return
 	end
 	m.xp += amount
@@ -378,11 +380,13 @@ end
 local function heal(self: Game, by: Member, to: Member, amount: number): number
 	local given = math.min(amount, to.maxHp - to.hp)
 	if given > 0 then
+		by.acted = true
 		to.hp += given
 		to.infection = math.max(0, to.infection - given / to.maxHp * Infection.healPush * (1 + ward(self, to)))
 		addXp(self, by, given * C.magic.xpPerHeal)
 		table.insert(self.news, { "heal", to.id, shown(given, fightLevel(self, to)) })
 	elseif to.infection > 0 then
+		by.acted = true
 		to.infection = math.max(0, to.infection - Infection.healPush * (1 + ward(self, to)) / to.maxHp)
 		addXp(self, by, C.magic.xpPerHeal)
 	end
@@ -456,6 +460,7 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 		return
 	end
 	m.damage += shown(math.min(damage, z.hp), z.level)
+	m.acted = true
 	z.hp -= damage
 	z.lastBy = m
 	if z.name == "armored" then
@@ -698,6 +703,7 @@ local function stepDowned(self: Game, m: Member, dt: number)
 			m.down, m.help, m.hp = 0, 0, math.max(1, math.round(m.maxHp * Down.hp))
 			m.infection = math.min(m.infection, Infection.afterRevive)
 			helper.revives += 1
+			helper.acted = true
 			table.insert(self.news, { "up", m.id })
 			return
 		end
@@ -1060,6 +1066,10 @@ local function beginWave(self: Game)
 	self.total = Waves.size(self.wave, math.max(1, countStanding(self)))
 	self.toCome, self.owed, self.phase = self.total, 0, "fight"
 	self.feature = Waves.feature(self.wave)
+	self.fought = 0
+	for _, m in self.members do
+		m.acted, m.seen = false, 0
+	end
 	self.rush, self.surges = nil, {}
 	local scaled = Waves.scale(self.wave)
 	if scaled >= W.surge.fromWave then
@@ -1071,7 +1081,33 @@ local function beginWave(self: Game)
 	table.insert(self.news, { "wave", self.wave, Waves.tougher(self.wave) })
 end
 
+-- Brings whoever took part in the cleared round up to its level floor, once (the web game's payWaveFloor). The server
+-- runs the rules, so no client has a say.
+local function payFloor(self: Game)
+	local F = W.xpFloor
+	local floor = F.levels[self.wave]
+	if not floor then
+		return
+	end
+	for _, m in self.members do
+		if self.paid[m.id] ~= self.wave and m.acted and m.seen >= self.fought * F.present then
+			self.paid[m.id] = self.wave
+			if m.level < floor then
+				local xp = -m.xp
+				for level = m.level, floor - 1 do
+					xp += Waves.xpNeed(level)
+				end
+				addXp(self, m, xp, true)
+			end
+		end
+	end
+end
+
 local function clearWave(self: Game, share: number, skipped: boolean)
+	-- a skip counts from 90% killed, as in the web game
+	if share >= 0.9 then
+		payFloor(self)
+	end
 	for _, m in self.members do
 		if standing(m) then
 			m.hp = math.min(m.maxHp, m.hp + m.maxHp * W.healBetweenWaves * share)
@@ -1093,6 +1129,7 @@ function Game.restart(self: Game)
 	for _, m in self.members do
 		fresh(m)
 	end
+	table.clear(self.paid)
 	table.clear(self.pickups)
 	self.pickupId = 0
 	self.wave, self.phase, self.timer, self.toCome = 0, "rest", W.intermission, 0
@@ -1178,6 +1215,10 @@ function Game.step(self: Game, dt: number)
 			beginWave(self)
 		end
 	else
+		self.fought += dt
+		for _, m in self.members do
+			m.seen += dt
+		end
 		stepStrays(self, dt)
 		stepArrivals(self, dt)
 	end

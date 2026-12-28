@@ -38,6 +38,7 @@ const buffVal = (m, k) => (m && m.buffs && m.buffs[k] && m.buffs[k].t > 0 ? m.bu
 const hasteMul = m => buffVal(m, 'haste') || 1;
 function addBuff(m, k, v, t, by = null) {
   m.buffs = m.buffs || {};
+  waveActed(by);
   const b = m.buffs[k];
   if (!b || b.t <= 0 || Math.abs(v - 1) >= Math.abs(b.v - 1)) m.buffs[k] = { v, t, by };
   else b.t = Math.max(b.t, t);

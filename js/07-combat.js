@@ -701,6 +701,7 @@ function damage(t, dmg, src, o = {}) {
   const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
   if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, t.hp), t)); // no overkill
+  if (t.team === 'enemy' && !t.dummy && dmg > 0) waveActed(att);
   t.hp -= dmg;
   if (t.team === 'party' && t.graceT > 0 && t.hp <= 0) t.hp = 1;
   if (
@@ -811,6 +812,7 @@ function gainXp(n, killer) {
 /** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). */
 function healXp(m, hp, patient) {
   if (patient) pushInfection(patient, m, hp);
+  if (hp > 0) waveActed(m);
   if (m && m.cid === 'cleric' && m.hp > 0 && hp > 0) addXp(m, hp * LV.xpPerHeal);
 }
 function addXp(m, n) {

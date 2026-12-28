@@ -115,6 +115,9 @@ export type Member = {
 	damage: number,
 	knocks: number,
 	revives: number,
+	-- catch-up XP: did damage, healed or revived this round, and seconds of it here
+	acted: boolean,
+	seen: number,
 	size: number,
 	heading: number, -- the way they last walked
 	lastX: number,

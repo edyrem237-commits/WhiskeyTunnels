@@ -8,6 +8,8 @@ const WAVE_KINDS = /** @type {const} */ ([
 ]);
 /** @type {string | null} the special this wave brings more of */
 let waveFeature = null;
+/** Runners still owed: each arrival adds the runner share, and a runner comes when a whole one is due. */
+let runnerDue = 0.5;
 /** @type {{ x: number, y: number, z: number, t: number, by: any, e: any }[]} dead bombers about to go up */
 let waveFuses = [];
 /** @type {any} the supply post that is open */
@@ -30,6 +32,7 @@ function resetWaveKit() {
   waveBestBefore = bestWave;
   waveReviveCount = 0;
   waveDead = [];
+  runnerDue = 0.5;
   resetIntensity();
 }
 const waveRevivePrice = () => 300 * (1 << waveReviveCount);
@@ -68,18 +71,30 @@ function pickWaveMix() {
   const open = mode === 'waves' ? WAVE_KINDS.filter(([, k]) => waveScale(wave) >= WV[k].from) : [];
   waveFeature = open.length > 1 ? open[ri(0, open.length - 1)][0] : null;
 }
+/** Whether this arrival is a runner, at `share` of all arrivals: evenly spaced, never rolled, so they don't bunch up. */
+function runnerTurn(share) {
+  runnerDue += share;
+  if (runnerDue < 1) return false;
+  runnerDue -= 1;
+  return true;
+}
 /** What the next arrival is for display wave `w` and that wave's featured special (or null). */
 function waveKindFor(w, feature) {
   if (mode !== 'waves') return 'zombie'; // the dev-test stage keeps its script
   if (isPrelimWave(w)) {
     const P = WV.prelim;
-    if (w >= P.runnerFrom && rnd() < waveRampPrelim(w, P.runnerShare)) return 'zombie_runner';
+    if (w >= P.runnerFrom && runnerTurn(waveRampPrelim(w, P.runnerShare))) return 'zombie_runner';
     return 'zombie';
   }
-  let r = rnd();
+  const share = (type, k) =>
+    waveRamp(w, WV[k].share) * (!feature ? 1 : feature === type ? WV.featuredShare : WV.otherShare);
+  const runners = waveScale(w) >= WV.runner.from ? share('zombie_runner', 'runner') : 0;
+  if (runners && runnerTurn(runners)) return 'zombie_runner';
+  // the others roll among the arrivals the runners leave
+  let r = rnd() * (1 - runners);
   for (const [type, k] of WAVE_KINDS) {
-    if (waveScale(w) < WV[k].from) continue;
-    r -= waveRamp(w, WV[k].share) * (!feature ? 1 : feature === type ? WV.featuredShare : WV.otherShare);
+    if (type === 'zombie_runner' || waveScale(w) < WV[k].from) continue;
+    r -= share(type, k);
     if (r < 0) return type;
   }
   return 'zombie';
@@ -420,6 +435,7 @@ function reviveDead() {
   party.push(m);
   m.ai = true;
   addTally(ctrl, 'revives');
+  waveActed(ctrl);
   say(m, 'Back up', '#7ee07e', 1.2);
   sfx('level_up');
 }
