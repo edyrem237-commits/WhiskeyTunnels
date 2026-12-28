@@ -51,6 +51,8 @@ function packMember(m) {
     m.cid,
     m.dir || 'right',
     (m.eq && m.eq.body) || '',
+    m.lamp ? 1 : 0,
+    (m.eq && m.eq.offhand) || '',
   ];
 }
 
@@ -68,6 +70,9 @@ function unpackMember(m, row) {
   const atkOn = !!row[10];
   if (!atkOn) m.atk = null;
   if (row[13] !== undefined && m.eq) m.eq.body = row[13] || null;
+  // your own light is yours to switch
+  if (row[14] !== undefined && m !== ctrl) m.lamp = !!row[14];
+  if (row[15] !== undefined && m !== ctrl && m.eq) m.eq.offhand = row[15] || null;
   m.vx = m.vy = 0;
 }
 
@@ -416,6 +421,7 @@ function collectLocalInput() {
   if (keys[KB.sprint]) flags |= 1;
   if (keys[KB.block]) flags |= 2;
   if (crouchHeld()) flags |= 4;
+  if (ctrl && ctrl.lamp) flags |= 8;
   let edge = MP.edgeLatch || 0;
   MP.edgeLatch = 0;
   return {
@@ -435,6 +441,7 @@ function applyNetInToMember(m, dt) {
   m._netMx = in0.mx;
   m._netMy = in0.my;
   m._netFlags = in0.flags;
+  if (m.netIn) setLamp(m, !!(in0.flags & 8));
   const dir = aimDirFromWorld(m, in0.ax, in0.ay) || m.dir;
   m.blockDir = dir;
   m.dir = dir;

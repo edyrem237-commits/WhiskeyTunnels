@@ -486,6 +486,7 @@ function drawEnt(o) {
   }
   // weapon, animated through wind-up, strike and recovery
   if (!spr && o.type !== 'bear') drawWeapon(o, h, 'front');
+  if (o.team === 'party' && o.hp > 0) drawOrb(o, h);
   o.face = face;
   o.crouchPose = crouch;
   if (bob) ctx.translate(0, bob);

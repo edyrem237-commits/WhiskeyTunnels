@@ -552,7 +552,7 @@ function hud() {
       const rem = Math.ceil(nightNow ? CYCLE_SECONDS - cyc : DAY_SECONDS - cyc);
       const mm = Math.floor(rem / 60);
       const ss = String(rem % 60).padStart(2, '0');
-      const torchWarn = nightNow && ctrl && light(ctrl) <= 0 ? '  [NO TORCH!]' : '';
+      const torchWarn = nightNow && ctrl && light(ctrl) <= 0 ? '  [NO LIGHT!]' : '';
       labelTxt = waveMapNow()?.endlessDay
         ? 'DAY  ·  ' + wt
         : (nightNow ? 'NIGHT ' : 'DAY ') + mm + ':' + ss + '  ·  ' + wt + torchWarn;
@@ -896,7 +896,7 @@ function devBarLayout() {
   const items = [];
   for (const b of devBays()) items.push({ kind: 'bay', id: b.id, text: b.label });
   items.push({ kind: 'time', id: 'time', text: isNight() ? 'NIGHT' : 'DAY' });
-  items.push({ kind: 'torch', id: 'torch', text: ctrl && light(ctrl) > 0 ? 'TORCH ON' : 'TORCH OFF' });
+  items.push({ kind: 'torch', id: 'torch', text: ctrl && light(ctrl) > 0 ? 'LIGHT ON' : 'LIGHT OFF' });
   const lv = ctrl ? ctrl.level : 1;
   const levels = [
     { kind: 'level', id: 'down', text: '−', to: lv - 1 },
@@ -956,7 +956,7 @@ function devBarClick(sx, sy) {
     else if (r.kind === 'time') {
       dayTime = isNight() ? 60 : DAY_SECONDS + 120;
       computeVis();
-    } else if (r.kind === 'torch') setTorch(!(ctrl && light(ctrl) > 0));
+    } else if (r.kind === 'torch') toggleLight();
     return true;
   }
   return false;

@@ -299,7 +299,7 @@ function lightFloor(col, x, y, sx, sy) {
 /** Is the floor tile inside the light circle of someone holding a torch? */
 function inTorchLight(x, y) {
   for (const m of party) {
-    if (m.hp <= 0 || light(m) <= 0) continue;
+    if (m.hp <= 0 || light(m) <= 0 || orbOf(m) === 'white') continue;
     const r = visionRange(m).near,
       dx = x - Math.floor(m.x),
       dy = y - Math.floor(m.y);

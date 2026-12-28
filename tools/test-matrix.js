@@ -1321,6 +1321,26 @@ async function suiteNight() {
     lit && torch.chest && torch.enemy && torch.vis > dark.vis,
     torch
   );
+  // L: a torch for most, a ball of light for mages
+  {
+    const m = g.ctrl;
+    m.eq.offhand = 'torch';
+    g.setLamp(m, false);
+    const was = g.light(m);
+    g.toggleLight();
+    const on = g.light(m);
+    g.toggleLight();
+    ok('L lights the torch and puts it out again', was === 0 && on > 0 && g.light(m) === 0, { was, on });
+    m.eq.offhand = null;
+    const mage = g.makeMember({ cid: 'mage', gender: 'Unspecified' }, true);
+    g.setLamp(mage, true);
+    mage.slots = ['firebolt'];
+    mage.mem = [];
+    const hot = g.orbOf(mage);
+    mage.slots = ['firebolt', 'stream'];
+    const mixed = g.orbOf(mage);
+    ok('a fire mage calls a fire ball, any other a white one', hot === 'fire' && mixed === 'white', { hot, mixed });
+  }
   // the view is a long cone ahead with a small circle around you, and turning it takes time
   {
     const m = g.ctrl;
