@@ -237,6 +237,88 @@ console.log(
   `ok web-vs-roblox movement (${n} frames, sprint×${web.sprint}, final x web ${web.rows[n - 1].x.toFixed(3)} rbx ${rbx[n - 1].x.toFixed(3)})`
 );
 
+{
+  const { traces } = require('./roblox-move-export');
+  const webTraces = traces();
+  const bin = (() => {
+    const candidates = [
+      'luau',
+      path.join(process.env.HOME || '', '.rokit/bin/luau'),
+      '/home/ubuntu/.rokit/bin/luau',
+    ];
+    for (const c of candidates) {
+      try {
+        execFileSync(c, ['--version'], { stdio: 'ignore' });
+        return c;
+      } catch {
+        /* next */
+      }
+    }
+    return execFileSync('bash', ['-lc', 'command -v luau || ls ~/.rokit/tool-storage/luau-lang/luau/*/luau 2>/dev/null | tail -1'], {
+      encoding: 'utf8',
+    })
+      .trim()
+      .split('\n')
+      .pop();
+  })();
+  const simOut = execFileSync(bin, ['--codegen', 'parity-sim.luau'], {
+    cwd: path.join(root, 'roblox/game'),
+    encoding: 'utf8',
+    maxBuffer: 4e6,
+  });
+  const byTag = {};
+  for (const line of simOut.split('\n')) {
+    const m = line.match(/^(sim|game)-([a-zA-Z]+),(\d+),([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+),(\d+),([-\d.]+)/);
+    if (!m) continue;
+    const tag = `${m[1]}-${m[2]}`;
+    byTag[tag] = byTag[tag] || [];
+    byTag[tag].push({ i: +m[3], x: +m[5], y: +m[6], z: +m[7], vz: +m[8], sliding: +m[9], speed: +m[10] });
+  }
+  const kinds = ['walk', 'sprint', 'stop', 'crouch', 'slide', 'jump', 'slideJump'];
+  const extraFails = [];
+  for (const kind of kinds) {
+    const wrows = webTraces[kind].rows;
+    for (const side of ['sim', 'game']) {
+      const rrows = byTag[`${side}-${kind}`];
+      if (!rrows || rrows.length < 8) {
+        extraFails.push(`${side}-${kind} dump missing`);
+        continue;
+      }
+      const w0 = wrows[0].x,
+        r0 = rrows[0].x;
+      const n2 = Math.min(wrows.length, rrows.length);
+      for (let i = 0; i < n2; i++) {
+        const dx = Math.abs(wrows[i].x - w0 - (rrows[i].x - r0));
+        const ds = Math.abs(wrows[i].speed - rrows[i].speed);
+        if (dx > 0.45) extraFails.push(`${side}-${kind} frame ${i} dx web ${(wrows[i].x - w0).toFixed(3)} rbx ${(rrows[i].x - r0).toFixed(3)}`);
+        if (ds > 0.55) extraFails.push(`${side}-${kind} frame ${i} speed web ${wrows[i].speed.toFixed(3)} rbx ${rrows[i].speed.toFixed(3)}`);
+        if (kind === 'jump' || kind === 'slideJump') {
+          const dz = Math.abs((wrows[i].z || 0) - (rrows[i].z || 0));
+          if (dz > 0.35) extraFails.push(`${side}-${kind} frame ${i} z web ${wrows[i].z} rbx ${rrows[i].z}`);
+        }
+      }
+    }
+  }
+  if (extraFails.length) {
+    console.error(extraFails.slice(0, 16).join('\n'));
+    throw new Error(`sim/game vs web traces failed (${extraFails.length})`);
+  }
+  const delay0 = simOut.match(/delay 0 ms[^\n]+flushErr ([0-9.]+)/);
+  const delay100 = simOut.match(/delay 100 ms[^\n]+flushErr ([0-9.]+)/);
+  const delay200 = simOut.match(/delay 200 ms[^\n]+flushErr ([0-9.]+)/);
+  if (!delay0 || !delay100 || !delay200) throw new Error('delay dumps missing');
+  near(+delay0[1], 0, 0.02, 'delay 0 flush');
+  near(+delay100[1], 0, 0.02, 'delay 100 flush');
+  near(+delay200[1], 0, 0.02, 'delay 200 flush');
+  const dt60 = simOut.match(/dt60 vs 30 after reconcile err ([0-9.]+)/);
+  if (!dt60) throw new Error('dt60 dump missing');
+  near(+dt60[1], 0, 0.05, '60 Hz client vs 30 Hz server after replay');
+  const apex = simOut.match(/apex ([0-9.]+)/);
+  if (!apex) throw new Error('apex dump missing');
+  near(+apex[1], web.MOVE.jumpV ** 2 / (2 * web.MOVE.gravity), 1e-6, 'jump apex v^2/2g');
+  console.log('ok web-vs-sim-vs-game traces (walk/sprint/stop/crouch/slide/jump/slideJump) + delay 0/100/200 + dt60');
+}
+
 function extractFn(src, name) {
   const a = src.indexOf('function ' + name);
   if (a < 0) throw new Error(`missing function ${name}`);

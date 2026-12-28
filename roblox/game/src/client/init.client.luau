@@ -31,6 +31,8 @@ local PlayStart = require(Shared.PlayStart)
 local HudView = require(Shared.HudView)
 local Pose = require(Shared.Pose)
 local Stance = require(Shared.Stance)
+local SimMove = require(Shared.SimMove)
+local Snap = require(Shared.Snap)
 local Controls = require(Shared.Controls)
 local Forts = require(script.Forts)
 local Weather = require(script.Weather)
@@ -258,9 +260,18 @@ local spellHand = false
 local glyphHand = false
 local glyphId = "light"
 local lastSpellAim = 0
-local stance = Stance.new()
+local pred = SimMove.fresh(Field.size / 2 + 0.5, Field.size / 2 + 0.5)
+local stance = pred
 local lastPace = 0
 local slideDir: Move.Dir? = nil
+local pending: { SimMove.Sample } = {}
+local inputSeq = 0
+local lastAck = 0
+local moveAcc = 0
+local jumpQueued = false
+local hardDraw = true
+local drawX, drawY = pred.x, pred.y
+local snapMode, snapErr = "keep", 0
 local buildOn = false
 local buildKind = "wall"
 local buildMat = "wood"
@@ -449,7 +460,8 @@ local function pilotMember(): Someone?
 end
 local function feetFromFacts(facts: Instance): Vector3
 	local x, y = fact(facts, "X", 0), fact(facts, "Y", 0)
-	local gy = groundAt(x, y)
+	local z = facts:GetAttribute("Z")
+	local gy = if type(z) == "number" then SimMove.studsY(z, STEP) else groundAt(x, y)
 	return Vector3.new(x * TILE, gy, y * TILE)
 end
 local function plantRoot(root: BasePart, at: Vector3)
@@ -473,6 +485,13 @@ local function plantRoot(root: BasePart, at: Vector3)
 	Stance.resetMotion(stance)
 	slideDir = nil
 	lastPace = 0
+	pred.x, pred.y = at.X / TILE, at.Z / TILE
+	pred.z, pred.vz = SimMove.groundZ(pred.x, pred.y), 0
+	pred.vx, pred.vy = 0, 0
+	pred.steerX, pred.steerY = 0, 0
+	table.clear(pending)
+	hardDraw = true
+	drawX, drawY = pred.x, pred.y
 	for _, f in figures do
 		f.last = nil
 		f.walked = 0
@@ -960,7 +979,8 @@ local function sendJump()
 		return
 	end
 	jumpSent = now
-	act:FireServer("jump")
+	jumpQueued = true
+	pred.jumpBufT = Stance.MOVE.jumpBuf
 end
 
 UserInputService.InputBegan:Connect(function(input, taken)
@@ -1745,67 +1765,10 @@ local function control(dt: number)
 	tell("sprint", Controls.sprintRemote(canSprint, stance.sliding))
 	tell("help", held.help and up)
 	tell("crouch", Controls.crouchRemote(held.crouch, up))
-	local sx, sy = 0, 0
-	if walkDir then
-		sx, sy = walkDir.x, walkDir.y
-	end
-	if math.abs(sx - sent.steerX) > 0.04 or math.abs(sy - sent.steerY) > 0.04 or os.clock() - sent.steerAt > 0.1 then
-		sent.steerX, sent.steerY, sent.steerAt = sx, sy, os.clock()
-		act:FireServer("steer", sx, sy)
-	end
-	local turned = math.abs(sent.face - face) > 0.1 and os.clock() - sent.at > 0.15
-	if sent.block and (side ~= sent.side or turned) then
-		sent.at, sent.face, sent.side = os.clock(), face, side
-		act:FireServer("block", true, face, side)
-	end
-	Hud.guard(side, blocking, if Hud.touch or not up then nil else UserInputService:GetMouseLocation())
-
-	local x, y = feet.X / TILE, feet.Z / TILE
-	local wet = Field.water(x, y) and feet.Y < groundAt(x, y) + 0.3
-	local baseTiles = pilotSpeed()
-	local floor = human.FloorMaterial
-	local grounded = floor ~= Enum.Material.Air and human:GetState() ~= Enum.HumanoidStateType.Freefall and human:GetState() ~= Enum.HumanoidStateType.Jumping
-	local aheadX = x + (if walkDir then walkDir.x else math.cos(face)) * 0.65
-	local aheadY = y + (if walkDir then walkDir.y else math.sin(face)) * 0.65
-	local downhill = Field.height(aheadX, aheadY) < Field.height(x, y) - 0.1
-	local sta = fact(who, "Stamina", 100)
-	local stanceOut = Stance.tick(stance, {
-		dt = dt,
-		walkSp = baseTiles,
-		wantCrouch = held.crouch and up and not stunned,
-		canSprint = canSprint,
-		speed = if lastPace > 0 then lastPace else (if moving then baseTiles else 0),
-		grounded = grounded,
-		inWater = wet,
-		blocking = blocking,
-		stamina = sta,
-		downhill = downhill,
-	})
-	local paceTiles = stanceOut.pace
-	if me:GetAttribute("Slow") == true then
-		paceTiles *= 0.5
-	end
-	if me:GetAttribute("Fury") == true then
-		paceTiles *= Numbers.intensity.burstSpeed
-	end
-	if wet then
-		paceTiles *= Numbers.water
-	end
-	if not up or stunned or swing:rooted() then
-		paceTiles = 0
-	elseif swing.n > 0 or blocking then
-		if not stance.sliding then
-			paceTiles = math.min(paceTiles, baseTiles * 0.5)
-		end
-	end
-	if not grounded and stance.hopSp > 0 then
-		paceTiles = Stance.airLimit(stance, lastPace, paceTiles, dt, walkDir ~= nil)
-	end
-	lastPace = paceTiles
 	human.AutoRotate = false
-	-- One mover: the sim (and this matching predictor). Humanoid WalkSpeed fighting SNAP
-	-- was the hitch — both the client figure and the server were walking, then SNAP tugged.
 	human.WalkSpeed = 0
+	human.JumpHeight = 0
+	human:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	if not Hud.touch then
 		human:Move(Vector3.zero, true)
 	end
@@ -1817,104 +1780,138 @@ local function control(dt: number)
 			moving = true
 		end
 	end
-	if stance.sliding then
-		if walkDir then
-			slideDir = walkDir
+	local sx, sy = 0, 0
+	if walkDir then
+		sx, sy = walkDir.x, walkDir.y
+	end
+	local turned = math.abs(sent.face - face) > 0.1 and os.clock() - sent.at > 0.15
+	if sent.block and (side ~= sent.side or turned) then
+		sent.at, sent.face, sent.side = os.clock(), face, side
+		act:FireServer("block", true, face, side)
+	end
+	Hud.guard(side, blocking, if Hud.touch or not up then nil else UserInputService:GetMouseLocation())
+
+	local baseTiles = pilotSpeed()
+	local sta = fact(who, "Stamina", 100)
+	pred.stamina = sta
+	pred.blocking = blocking
+	pred.swing = swing
+	pred.stun = if stunned then 1 else 0
+	pred.slow = if me:GetAttribute("Slow") == true then 1 else 0
+	pred.burst = if me:GetAttribute("Fury") == true then 1 else 0
+	pred.face = face
+	if not up then
+		sx, sy = 0, 0
+	end
+	local ack = me:GetAttribute("MoveSeq")
+	if type(ack) == "number" and ack ~= lastAck then
+		local snap = SimMove.fresh(fact(me, "MoveX", pred.x), fact(me, "MoveY", pred.y))
+		snap.z = fact(me, "MoveZ", pred.z or 0)
+		snap.vz = fact(me, "MoveVz", pred.vz or 0)
+		snap.vx = fact(me, "MoveVx", pred.vx or 0)
+		snap.vy = fact(me, "MoveVy", pred.vy or 0)
+		snap.hopSp = fact(me, "MoveHop", 0)
+		snap.lastSp = fact(me, "MoveLastSp", 0)
+		snap.pushX = fact(me, "MovePushX", 0)
+		snap.pushY = fact(me, "MovePushY", 0)
+		snap.stamina = sta
+		snap.blocking = blocking
+		snap.sliding = me:GetAttribute("Sliding") == true
+		snap.crouch = me:GetAttribute("Crouch") == true
+		snap.heading, snap.face = pred.heading, face
+		snap.coyoteT = if SimMove.onGround(snap) then Stance.MOVE.coyote else 0
+		snap.jumpBufT = 0
+		snap.swing = swing
+		pending = SimMove.drop(pending, ack)
+		SimMove.replay(pred, snap, pending, ack, baseTiles, Field.passableParty)
+		lastAck = ack
+		push = Vector3.zero
+	end
+	local STEP_DT = 1 / Config.simRate
+	moveAcc += dt
+	if moveAcc > STEP_DT * 3 then
+		moveAcc = STEP_DT * 3
+	end
+	while moveAcc >= STEP_DT do
+		moveAcc -= STEP_DT
+		inputSeq += 1
+		local sample: SimMove.Sample = {
+			seq = inputSeq,
+			dt = STEP_DT,
+			steerX = sx,
+			steerY = sy,
+			face = face,
+			wantCrouch = held.crouch and up and not stunned,
+			sprintHeld = Controls.sprintRemote(canSprint, stance.sliding),
+			jump = jumpQueued,
+			blocking = blocking,
+		}
+		jumpQueued = false
+		table.insert(pending, sample)
+		if #pending > 48 then
+			table.remove(pending, 1)
 		end
-		walkDir = slideDir or walkDir
+		act:FireServer("move", sample.seq, sample.steerX, sample.steerY, face, sample.wantCrouch, sample.sprintHeld, sample.jump)
+		SimMove.applySample(pred, sample)
+		SimMove.step(pred, STEP_DT, baseTiles, Field.passableParty)
+		lastPace = pred.lastSp or lastPace
+		if sample.jump then
+			play("jump")
+		end
+		-- Knockback the predictor does apply; crowd separation stays server-only.
+		local goX, goY = push.X * STEP_DT / TILE, push.Z * STEP_DT / TILE
+		push *= 0.02 ^ STEP_DT
+		if swing.n > 0 then
+			local part = swing:glide() - covered
+			covered += part
+			local c, sn = math.cos(swing.face), math.sin(swing.face)
+			local ahead = forward * part
+			for _, entry in nearZombies do
+				local z = entry.z
+				local along = (z.x - pred.x) * c + (z.y - pred.y) * sn
+				local across = math.abs((z.y - pred.y) * c - (z.x - pred.x) * sn)
+				local room = radius(z) + Numbers.knight.size + 0.08
+				if along > 0 and across < room then
+					ahead = math.min(ahead, math.max(0, along - room))
+				end
+			end
+			goX += c * ahead - sn * sideways * part
+			goY += sn * ahead + c * sideways * part
+		end
+		if math.abs(goX) > 1e-5 or math.abs(goY) > 1e-5 then
+			local nx, ny = pred.x + goX, pred.y + goY
+			if Field.passableParty(pred.x, pred.y, nx, pred.y) then
+				pred.x = nx
+			end
+			if Field.passableParty(pred.x, pred.y, pred.x, ny) then
+				pred.y = ny
+			end
+		end
+	end
+	drawX, drawY, snapMode, snapErr = Snap.draw(drawX, drawY, pred.x, pred.y, dt, hardDraw)
+	hardDraw = false
+	if stance.sliding and walkDir then
+		slideDir = walkDir
 	elseif walkDir then
 		slideDir = walkDir
 	end
-	-- too tired to jump; a slide jump costs a little less (BHOP_JUMP_STAM_COST)
-	local jumpCost = if stance.sliding or stance.slideGrace > 0 then Stance.bhopCost() else Numbers.jump.cost
-	human:SetStateEnabled(Enum.HumanoidStateType.Jumping, up and not stunned and sta >= jumpCost)
-
-	local predX, predY = x, y
-	local go = if stance.sliding then (slideDir or walkDir) else walkDir
-	if go and paceTiles > 0.01 then
-		predX, predY = Move.advance(x, y, go, paceTiles * dt, Field.passableParty)
-	end
-	-- Knockback from hurt news matches the server pushX/pushY; crowd separation is server-only
-	-- so it is not applied twice (client CFrame + server step + SNAP).
-	local goX, goY = push.X * dt / TILE, push.Z * dt / TILE
-	push *= 0.02 ^ dt
-	if swing.n > 0 then
-		local part = swing:glide() - covered
-		covered += part
-		local c, sn = math.cos(swing.face), math.sin(swing.face)
-		local ahead = forward * part
-		for _, entry in nearZombies do
-			local z = entry.z
-			local along = (z.x - predX) * c + (z.y - predY) * sn
-			local across = math.abs((z.y - predY) * c - (z.x - predX) * sn)
-			local room = radius(z) + Numbers.knight.size + 0.08
-			if along > 0 and across < room then
-				ahead = math.min(ahead, math.max(0, along - room))
-			end
-		end
-		goX += c * ahead - sn * sideways * part
-		goY += sn * ahead + c * sideways * part
-	end
-	if math.abs(goX) > 1e-5 or math.abs(goY) > 1e-5 then
-		local nx, ny = predX + goX, predY + goY
-		if Field.passableParty(predX, predY, nx, predY) then
-			predX = nx
-		end
-		if Field.passableParty(predX, predY, predX, ny) then
-			predY = ny
-		end
-	end
-	local gy = groundAt(predX, predY)
 	local lift = rootLift(human, root)
-	local st = human:GetState()
-	local air = st == Enum.HumanoidStateType.Jumping or st == Enum.HumanoidStateType.Freefall
-	local newY = if air then root.Position.Y else gy + lift
-	if not air then
-		local aheadX = predX + (if go then go.x else math.cos(face)) * 0.4
-		local aheadY = predY + (if go then go.y else math.sin(face)) * 0.4
-		local rise = groundAt(aheadX, aheadY) - gy
-		if rise > 0.3 and rise < STEP + 0.3 and not Field.solid(aheadX, aheadY) then
-			newY += rise + 0.05
-		end
-	end
-	root.CFrame = CFrame.new(predX * TILE, newY, predY * TILE)
-	local v = root.AssemblyLinearVelocity
-	root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+	local newY = SimMove.studsY(pred.z or 0, STEP) + lift
+	root.CFrame = CFrame.new(drawX * TILE, newY, drawY * TILE)
+	root.AssemblyLinearVelocity = Vector3.zero
 end
 
--- jumping costs stamina
+-- Web jump is vz + gravity in SimMove; the Humanoid must not add its own hop.
 local function onCharacter(character: Model)
 	local human = character:WaitForChild("Humanoid") :: Humanoid
 	human.UseJumpPower = false
-	human.JumpHeight = Numbers.jump.up * STEP * 2
+	human.JumpHeight = 0
 	human.WalkSpeed = 0
 	human.AutoRotate = false
+	human:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	human:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
 	human:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 	human:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
-	human.StateChanged:Connect(function(_, new)
-		if new == Enum.HumanoidStateType.Jumping then
-			local walkSp = pilotSpeed()
-			local sta = fact(bodyFacts(), "Stamina", 100)
-			local out = Stance.jump(stance, {
-				grounded = true,
-				speed = lastPace,
-				walkSp = walkSp,
-				stamina = sta,
-			})
-			if out.ok and out.fromSlide then
-				lastPace = out.launch
-				human.WalkSpeed = 0
-				local root = character:FindFirstChild("HumanoidRootPart")
-				if slideDir and root and root:IsA("BasePart") then
-					root.AssemblyLinearVelocity = Vector3.new(slideDir.x, 0, slideDir.y) * (out.launch * TILE)
-						+ Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
-				end
-			end
-			sendJump()
-			play("jump")
-		end
-	end)
 end
 me.CharacterAdded:Connect(onCharacter)
 if me.Character then
@@ -1944,19 +1941,43 @@ local function drawParty(dt: number, people: { Vector3 })
 				feet = feetFromFacts(facts)
 			end
 			f.x, f.y, f.high = feet.X / TILE, feet.Z / TILE, feet.Y
-		elseif player and root and not (player == me and pilotId() ~= me.UserId) then
-			feet = feetOf(player, root)
+		elseif player == me and root and pilotId() == me.UserId then
+			-- Local predicted figure. Camera follows this pose directly.
+			feet = feetOf(me, root)
 			f.x, f.y, f.high = feet.X / TILE, feet.Z / TILE, feet.Y
-		elseif player == me and pilotId() ~= me.UserId then
-			local kx = me:GetAttribute("KnightX")
-			local ky = me:GetAttribute("KnightY")
-			if type(kx) == "number" and type(ky) == "number" then
-				feet = Vector3.new(kx * TILE, groundAt(kx, ky), ky * TILE)
-				f.x, f.y, f.high = kx, ky, feet.Y
+		elseif player == me then
+			local x = fact(player, "KnightX", f.x)
+			local y = fact(player, "KnightY", f.y)
+			local now = os.clock()
+			local delay = 1 / Config.sendRate
+			if math.abs(x - f.x) + math.abs(y - f.y) > 5 then
+				f.fromX, f.fromY, f.fromT = x, y, now - delay
+				f.toX, f.toY, f.toT = x, y, now
+				f.high = groundAt(x, y)
 			else
-				f.feet = nil
-				continue
+				Interp.push(f, x, y, now, delay, 0.005)
 			end
+			f.x = Interp.at(f.fromX, f.toX, f.fromT, f.toT, now, delay)
+			f.y = Interp.at(f.fromY, f.toY, f.fromT, f.toT, now, delay)
+			f.high += (groundAt(f.x, f.y) - f.high) * math.min(1, 14 * dt)
+			feet = Vector3.new(f.x * TILE, f.high, f.y * TILE)
+		elseif player then
+			-- Other players: interpolate server snapshots. Their Humanoid is not moved.
+			local x = fact(player, "MoveX", fact(player, "KnightX", f.x))
+			local y = fact(player, "MoveY", fact(player, "KnightY", f.y))
+			local now = os.clock()
+			local delay = 1 / Config.sendRate
+			if math.abs(x - f.x) + math.abs(y - f.y) > 5 then
+				f.fromX, f.fromY, f.fromT = x, y, now - delay
+				f.toX, f.toY, f.toT = x, y, now
+				f.high = groundAt(x, y)
+			else
+				Interp.push(f, x, y, now, delay, 0.005)
+			end
+			f.x = Interp.at(f.fromX, f.toX, f.fromT, f.toT, now, delay)
+			f.y = Interp.at(f.fromY, f.toY, f.fromT, f.toT, now, delay)
+			f.high += (groundAt(f.x, f.y) - f.high) * math.min(1, 14 * dt)
+			feet = Vector3.new(f.x * TILE, f.high, f.y * TILE)
 		else
 			local x, y = fact(facts, "X", 0), fact(facts, "Y", 0)
 			local now = os.clock()
@@ -2353,13 +2374,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	Effects.frame(dt, spot)
 	Panels.flush()
 	Hud.frame(dt)
-	local snapMode = me:GetAttribute("SnapMode")
-	local snapErr = me:GetAttribute("SnapErr")
-	Hud.perfSample(
-		dt,
-		if type(snapMode) == "string" then snapMode else "keep",
-		if type(snapErr) == "number" then snapErr else 0
-	)
+	Hud.perfSample(dt, snapMode, snapErr)
 	sinceHud += dt
 	if sinceHud > 0.1 then
 		sinceHud = 0

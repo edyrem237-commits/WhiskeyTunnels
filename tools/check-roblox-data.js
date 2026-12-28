@@ -66,26 +66,42 @@ if (!/\bCLIENT_SAFE\b/.test(playStart)) {
   errors += 1;
 }
 
-function compileLuau(rel) {
-  const r = spawnSync('luau', ['--codegen', rel], { encoding: 'utf8', cwd: GAME });
+function compileLuau(rel, expectRoblox) {
+  const r = spawnSync('luau', ['--codegen', rel], { encoding: 'utf8', cwd: GAME, maxBuffer: 8e6 });
   const out = `${r.stdout || ''}${r.stderr || ''}`;
   if (
     /Expected '\)'/.test(out) ||
     /Malformed/.test(out) ||
     /Out of (local )?registers/i.test(out) ||
-    /too many local/i.test(out)
+    /too many local/i.test(out) ||
+    /SyntaxError/i.test(out)
   ) {
     console.error('ERROR ' + rel + ' failed to compile:\n' + out.slice(0, 600));
     errors += 1;
     return;
   }
-  if (!/GetService|attempt to index nil/.test(out)) {
+  if (expectRoblox && !/GetService|attempt to index nil/.test(out)) {
     console.error('ERROR ' + rel + ' unexpected luau result:\n' + out.slice(0, 600));
     errors += 1;
   }
 }
-compileLuau('src/client/init.client.luau');
-compileLuau('src/server/init.server.luau');
+function compileTree(relDir, skip) {
+  const abs = path.join(GAME, relDir);
+  for (const name of fs.readdirSync(abs)) {
+    const rel = relDir + '/' + name;
+    const full = path.join(abs, name);
+    if (fs.statSync(full).isDirectory()) {
+      compileTree(rel, skip);
+    } else if (name.endsWith('.luau') && !skip.has(rel) && !rel.includes('/data/')) {
+      compileLuau(rel, rel === 'src/client/init.client.luau' || rel === 'src/server/init.server.luau');
+    }
+  }
+}
+compileTree('src/client', new Set());
+compileTree('src/server', new Set());
+compileTree('src/shared', new Set());
+compileLuau('src/client/init.client.luau', true);
+compileLuau('src/server/init.server.luau', true);
 
 if (errors) process.exit(1);
 console.log('roblox data: ok');

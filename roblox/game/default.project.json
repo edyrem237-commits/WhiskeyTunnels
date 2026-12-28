@@ -10,7 +10,7 @@
     },
     "ServerScriptService": { "Server": { "$path": "src/server" } },
     "StarterPlayer": {
-      "$properties": { "CharacterJumpHeight": 4, "CharacterUseJumpPower": false, "CharacterWalkSpeed": 0 },
+      "$properties": { "CharacterJumpHeight": 0, "CharacterUseJumpPower": false, "CharacterWalkSpeed": 0 },
       "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
     },
     "Workspace": { "$properties": { "StreamingEnabled": false } }

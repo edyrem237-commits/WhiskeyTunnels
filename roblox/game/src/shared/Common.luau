@@ -105,6 +105,10 @@ export type Member = {
 	jumpBufT: number?,
 	vx: number?,
 	vy: number?,
+	z: number?, -- web blocks (js/11-update.js m.z); Field.height is half-steps
+	vz: number?,
+	inputSeq: number?, -- last numbered client input this body processed
+	moveInbox: number?, -- samples accepted this sim step (rate limit)
 	aimTime: number?,
 	helping: boolean,
 	stun: number,
