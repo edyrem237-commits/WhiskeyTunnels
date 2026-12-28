@@ -283,6 +283,15 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 				end
 			end
 		end
+	elseif what == "dev" then
+		-- F4 kit. Server-authoritative. Does not write saves.
+		if a == "god" then
+			run:setGod(b == true)
+		elseif a == "allSpells" then
+			run:unlockSpells(m)
+		elseif a == "spell" and type(b) == "string" then
+			run:pickSpell(m, b)
+		end
 	end
 end)
 
@@ -506,6 +515,7 @@ local function publish()
 	workspace:SetAttribute("FogStart", sky.fogStart)
 	workspace:SetAttribute("FogEnd", sky.fogEnd)
 	workspace:SetAttribute("Clock", run.clock)
+	workspace:SetAttribute("DevGod", run.devGod == true)
 	local g = run.kit.gamble
 	workspace:SetAttribute("GambleX", if g then g.x else -1)
 	workspace:SetAttribute("GambleY", if g then g.y else -1)

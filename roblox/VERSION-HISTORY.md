@@ -2,6 +2,28 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-28 (ag) — Switch-cast origin, F4 kit, Islands look, hair, airship scale
+
+- **Firebolt after ~:** Switching onto the Wandering Mage still fired from the parked Knight. The stream ran before the held body's walk, and flame news had no pose. WalkSteer now runs first; flame/hose/water news carry `x,y`; the client uses predicted feet for the body you hold. Instant `fire_bolt` already left `m.x,m.y` of the pilot. Four-player bolts stay on each player's own body. Movement from (af) is unchanged.
+- **F4 DEV kit:** **F4** opens a visible panel (web `js/52-devlab.js` subset). **God mode** toggles `devGod` (refills hp/sta/mana each step, skips party damage). **All spells** unlocks every web book spell on the body you hold, including the Knight, without writing saves. Off = normal play. Class E abilities (charge, mark, turret, tunes) stay on E, not the spell book.
+- **Islands:** Shore is ISLE bands (foam / shallows / water1–3 / deep / sand / path / plank) with 5×5 merges instead of one brown/blue slab. Dock huts and props are timber boxes. Collisions and layout unchanged.
+- **Hair:** Crouch/slide use the body pose's originY vs idle so hair sits on that head. Companions without Looks use their gender default, not the PC's hair.
+- **Airship:** Packed cells included the propeller strip (~991 px vs hull 527). Display crops to `js/66-airshipart.js` and sizes at 1 web pixel = `STUDS_PER_PIXEL`. Camera (iso FOV 20) was not the zoom. Packer crop added for the next atlas regen; current Atlas is unchanged.
+- **Not this stage:** Studio play-test. Campaign excluded. Spell/combat balance unchanged. SFX still not uploaded.
+- **Tests:** `luau --codegen test.luau -a quick` (switch+walk+fire_bolt/firebolt origin, four-player bolts, All spells + Knight cast, god on/off, hair originY, packed-too-tall ship vs AIRSHIP_ART, IslandLook bands). `node tools/roblox-parity.js`. `node tools/check-roblox-data.js` compiles every `src` script. Proof images are atlas/simulations, not Studio.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Waves switch-cast, F4 kit, Islands and airship scale',
+  'Zombie Waves on Roblox fires from the party member you hold, has an F4 god/spells kit, sharper Islands shores, and airships at web size.',
+  ['Zombie Waves', 'Roblox switch-cast, F4 kit, Islands and airships.'],
+]
+```
+
 ## 2026-12-28 (af) — Switch seq, every-frame draw, bursted inputs
 
 - **Found (on `02c58d3`):** (1) The client has one rising `inputSeq`, but `Game.applyMove` compared it to the *body*. `switch`, control orders and `fresh()` on restart left a companion at 0, so after ~48 inputs the server rejected every move (`seq > last + 48`). (2) `control()` only stepped `pred` at 30 Hz, and `Snap.draw` keep snapped to that pose, so 60/144 Hz frames were still and a key waited for the next tick; small replay errors also snapped. (3) `applyMove` acked seq immediately. A burst of more than two samples dropped later jumps while still advancing seq; 45 remotes/s dropped hitch catch-up.

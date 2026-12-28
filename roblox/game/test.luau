@@ -1051,6 +1051,24 @@ do
 		assert(Atlas.pics["hair_m_spiky_0"] or Atlas.pics["hair_m_spiky_2"], "hair overlay packed")
 		assert(Atlas.pics["armor_0"] or Atlas.pics["armor_2"], "armor overlay packed")
 		assert(Atlas.pics["ship_small_4"] or Atlas.pics["ship_large_0"], "Islands airships packed")
+		-- Packed ship cells include the propeller strip; display must crop to AIRSHIP_ART (not megazoom).
+		local packedShip = Atlas.pics["ship_small_0"] or Atlas.pics["ship_small_4"]
+		assert(packedShip, "small airship cell")
+		assert(packedShip[5] > 700, "packed cell is the full webp including frames")
+		local idle0 = Atlas.pics["idle_0"]
+		assert(idle0)
+		assert(Looks.poseLiftPx("crouch_0", "idle_0") < -10, "crouch drops the head vs idle hair film")
+		assert(math.abs(Looks.poseLiftPx("idle_0", "idle_0")) < 1e-6, "idle hair sits on idle")
+		local mageIdle = Looks.idlePic("mage_", 0)
+		assert(Atlas.pics[mageIdle], "mage idle for hair offset")
+		local mageCrouch = Pose.pick({ "mage_crouch_0", "mage_crouch0_0", "crouch_0" })
+		if Atlas.pics[mageCrouch] and Atlas.pics[mageIdle] then
+			assert(Looks.poseLiftPx(mageCrouch, mageIdle) ~= 0 or mageCrouch == mageIdle)
+		end
+		local blankMage = Looks.blank("Male")
+		assert(blankMage.hair == "m_spiky", "companion without Looks uses gender hair, not the PC")
+		local blankF = Looks.blank("Female")
+		assert(blankF.hair == "f_twintails")
 		assert(Atlas.pics["eyes_m_sharp_0"] or Atlas.pics["eyes_m_sharp_2"] or Atlas.pics["eyes_f_doe_0"], "eye overlays packed")
 		assert(Atlas.pics["mouth_m_grin_0"] or Atlas.pics["mouth_m_grin_2"] or Atlas.pics["mouth_f_smile_0"], "mouth overlays packed")
 		assert(Clothes.kitOf("knight") == "knight_gear")
@@ -1070,6 +1088,15 @@ do
 		local Maps = require("./src/shared/Maps")
 		Ships.reset(Maps.ships("islands"))
 		assert(#Ships.list == 4, "Islands four airships")
+		local art0 = Ships.art("small", 0)
+		assert(art0 and art0.w == 491 and art0.h == 527, "web AIRSHIP_ART small heading 0")
+		assert(Ships.packedTooTall("small", 0, packedShip[5]), "packed height is the zoomed strip")
+		local spp = Config.tile * math.sqrt(2) / 88
+		local charH = idle0[5] / (idle0[8] or 2) * spp
+		local shipH = art0.h * spp
+		local zoomedH = packedShip[5] / (packedShip[8] or 1) * spp
+		assert(shipH > charH * 2 and shipH < charH * 10, "airship is larger than a person, not screen-filling")
+		assert(zoomedH > shipH * 1.35, "uncropped pack would be megazoomed vs the web drawing")
 		local boarded: any = { x = 93, y = 121, r = 0.45 }
 		assert(Ships.board(boarded, 93, 121, { { 93, 121 }, { 94, 121 } }))
 		assert(boarded.drop and boarded.drop.t == 0)
@@ -1493,6 +1520,179 @@ do
 	assert(qId == "simple_heal" and qAt == 1)
 	g:pickSpell(cleric, qId :: string, qAt)
 	assert(cleric.spell == "simple_heal")
+end
+
+do
+	-- After ~ onto the Mage, walk away, then fire_bolt / firebolt / melee must leave the Mage, not the parked Knight.
+	local Magic = require("./src/shared/Magic")
+	local Dev = require("./src/shared/Dev")
+	local function byClass(g: Game.Game, className: string): Game.Member
+		for _, one in g.members do
+			if one.mind and one.mind.class == className then
+				return one
+			end
+		end
+		error("missing " .. className)
+	end
+	local function switchTo(g: Game.Game, userId: number, className: string): Game.Member
+		for _ = 1, 8 do
+			local p = g:pilotOf(userId)
+			if p and p.mind and p.mind.class == className then
+				return p
+			end
+			g:switch(userId)
+		end
+		error("cannot ~ onto " .. className)
+	end
+	local function shotsFrom(g: Game.Game, who: Game.Member): number
+		local n = 0
+		for _, s in g.shots do
+			if s.by == who then
+				n += 1
+			end
+		end
+		return n
+	end
+	local g = Game.new(true)
+	local knight = g:join(1)
+	local mage = byClass(g, "mage")
+	local barb = byClass(g, "barbarian")
+	local mid = Field.size / 2 + 0.5
+	knight.x, knight.y = mid, mid
+	mage.x, mage.y = mid + 4, mid
+	barb.x, barb.y = mid + 1.2, mid
+	switchTo(g, knight.id, "mage")
+	assert(g:piloted(mage))
+	local seq = (mage.inputSeq or 0) + 1
+	local xWalk = mage.x
+	for i = 0, 8 do
+		assert(g:applyMove(mage, seq + i, 1, 0, false, false, false, 0))
+		g:step(DT)
+	end
+	assert(mage.x > xWalk, "mage still walks after switch")
+	assert(mage.x > knight.x + 3, "mage is away from the parked Knight")
+	g:pickSpell(mage, "fire_bolt", 1)
+	g.news = {}
+	g:cast(mage, "fire_bolt", 0, nil, mage.x + 4, mage.y, true)
+	g:cast(mage, "fire_bolt", 0, nil, mage.x + 4, mage.y, false)
+	assert(shotsFrom(g, mage) == 1, "bolt is the Mage's")
+	assert(shotsFrom(g, knight) == 0, "parked Knight does not fire")
+	local bolt = g.shots[#g.shots]
+	assert(bolt and math.abs(bolt.x - mage.x) < 1, "bolt leaves the Mage")
+	assert(math.abs(bolt.x - knight.x) > 1, "bolt is not at the Knight")
+	local shotNews = false
+	for _, n in g.news do
+		if n[1] == "shot" and n[8] == mage.id then
+			shotNews = true
+		end
+	end
+	assert(shotNews, "shot news names the Mage")
+
+	mage.mana = mage.maxMana
+	mage.stats.spells.firebolt = true
+	g:pickSpell(mage, "firebolt")
+	g.news = {}
+	g:cast(mage, "firebolt", 0, nil, mage.x + 3, mage.y, true)
+	g:step(DT)
+	local flameAt: { any }? = nil
+	for _, n in g.news do
+		if n[1] == "flame" then
+			flameAt = n
+		end
+	end
+	assert(flameAt, "held firebolt streams")
+	assert(flameAt[2] == mage.id, "flame news is the Mage")
+	assert(type(flameAt[4]) == "number" and math.abs(flameAt[4] - mage.x) < 0.2, "flame origin is Mage x")
+	assert(type(flameAt[5]) == "number" and math.abs(flameAt[5] - mage.y) < 0.2, "flame origin is Mage y")
+	g:cast(mage, "firebolt", 0, nil, mage.x + 3, mage.y, false)
+
+	-- Switch back: melee is the Knight.
+	local guard = 0
+	while g:pilotId(1) ~= 1 and guard < 8 do
+		g:switch(1)
+		guard += 1
+	end
+	assert(g:pilotId(1) == 1)
+	g.news = {}
+	g:attack(knight, 0, 0)
+	local swung = false
+	for _, n in g.news do
+		if n[1] == "swing" and n[2] == knight.id then
+			swung = true
+		end
+	end
+	assert(swung, "Knight melee after switch-back")
+
+	-- Four players: each bolt leaves that player's own body (no shared companion Mage).
+	local g4 = Game.new()
+	for i = 1, 4 do
+		local p = g4:join(i)
+		p.x, p.y = 16 + i * 8, 40
+		g4:unlockSpells(p)
+		g4:pickSpell(p, "fire_bolt")
+		g4:cast(p, "fire_bolt", 0, nil, p.x + 3, p.y, true)
+		g4:cast(p, "fire_bolt", 0, nil, p.x + 3, p.y, false)
+		local last = g4.shots[#g4.shots]
+		assert(last and last.by == p and math.abs(last.x - p.x) < 1, "player " .. i .. " bolt is at their feet")
+	end
+
+	-- Immediate cast on the switch frame still uses the Mage pose.
+	local g2 = Game.new(true)
+	local k2 = g2:join(1)
+	local mage2 = byClass(g2, "mage")
+	k2.x, k2.y = 50, 50
+	mage2.x, mage2.y = 60, 50
+	switchTo(g2, k2.id, "mage")
+	g2:pickSpell(mage2, "fire_bolt")
+	g2:cast(mage2, "fire_bolt", 0, nil, 64, 50, true)
+	g2:cast(mage2, "fire_bolt", 0, nil, 64, 50, false)
+	local im = g2.shots[#g2.shots]
+	assert(im and math.abs(im.x - mage2.x) < 1, "same-frame switch+cast still leaves the Mage")
+
+	-- F4: All spells on the Knight, every web id known, fire_bolt casts. God on/off.
+	local ids = Magic.ids()
+	assert(#ids >= 8, "web spell list")
+	assert(table.find(ids, "fire_bolt") and table.find(ids, "stream") and table.find(ids, "smite"))
+	local nUnlock = g:unlockSpells(knight)
+	assert(nUnlock == #ids)
+	assert((knight :: any).devSpells == true)
+	assert(Magic.caster(knight) ~= nil, "knight gets a cast mind, not companion AI")
+	assert(knight.mind == nil, "knight is not turned into a companion")
+	for _, id in ids do
+		assert(Magic.knows(knight, id), "unlocked " .. id)
+		knight.mana = 400
+		knight.maxMana = 400
+		assert(Magic.ready(knight, id, 0) or Magic.channeled(id) or Magic.spec(id) ~= nil)
+	end
+	knight.mana = knight.maxMana
+	g:pickSpell(knight, "fire_bolt")
+	local beforeK = shotsFrom(g, knight)
+	g:cast(knight, "fire_bolt", 0, nil, knight.x + 3, knight.y, true)
+	g:cast(knight, "fire_bolt", 0, nil, knight.x + 3, knight.y, false)
+	assert(shotsFrom(g, knight) == beforeK + 1, "unlocked Knight fire_bolt")
+
+	knight.hp = 12
+	knight.stamina = 5
+	knight.mana = 3
+	g:setGod(true)
+	assert(g.devGod == true)
+	local sawGod = false
+	for _, n in g.news do
+		if n[1] == "god" and n[2] == 1 then
+			sawGod = true
+		end
+	end
+	assert(sawGod)
+	g:step(DT)
+	assert(knight.hp == knight.maxHp, "god refills")
+	assert(knight.stamina == knight.maxStamina)
+	assert(knight.mana == knight.maxMana)
+	g:setGod(false)
+	assert(g.devGod == false)
+	knight.hp = 12
+	g:step(DT)
+	assert(knight.hp < knight.maxHp, "god off does not refill")
+	assert(Dev.note() ~= "")
 end
 
 do
@@ -2723,6 +2923,44 @@ do
 	assert(Field.size == 168 and Field.id == "islands")
 	assert(Field.water(0.5, 0.5), "Islands ocean is water")
 	assert(not Field.water(islands.home[1] + 0.5, islands.home[2] + 0.5), "home is dry")
+	local IslandLook = require("./src/shared/IslandLook")
+	assert(IslandLook.active())
+	assert(IslandLook.band(0, 0) == "deep" or IslandLook.band(0, 0) == "water3")
+	assert(IslandLook.band(islands.home[1], islands.home[2]) == "sand" or IslandLook.band(islands.home[1], islands.home[2]) == "path" or IslandLook.band(islands.home[1], islands.home[2]) == "damp")
+	local foam = false
+	for x = 0, 40 do
+		if IslandLook.band(x, 20) == "foam" or IslandLook.band(20, x) == "foam" then
+			foam = true
+			break
+		end
+	end
+	-- Shore scan: at least one foam/shallows band exists on the map.
+	if not foam then
+		for y = 0, islands.size - 1, 4 do
+			for x = 0, islands.size - 1, 4 do
+				local b = IslandLook.band(x, y)
+				if b == "foam" or b == "shallows" then
+					foam = true
+					break
+				end
+			end
+			if foam then
+				break
+			end
+		end
+	end
+	assert(foam, "Islands has a foam/shallows shore, not one water slab")
+	assert(IslandLook.colorOf("sand") ~= IslandLook.colorOf("deep"))
+	assert(IslandLook.colorOf("foam") ~= IslandLook.colorOf("sand"))
+	local merged = Field.boxes()
+	local bands = IslandLook.boxes()
+	assert(#bands > #merged, "shore bands split the old huge slabs")
+	local maxSide = 0
+	for _, b in bands do
+		maxSide = math.max(maxSide, b.wide, b.long)
+	end
+	assert(maxSide <= 5, "island boxes stay small")
+	assert(#IslandLook.pieces() > 20, "dock/hut scenery")
 	assert(Field.deepFrom == 3)
 	assert(Field.deep(2.5, 2.5), "open ocean is deep")
 	assert(not Field.deep(islands.home[1] + 0.5, islands.home[2] + 0.5))

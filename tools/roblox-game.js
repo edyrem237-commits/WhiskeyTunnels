@@ -2105,6 +2105,13 @@ if (process.argv[2] === 'looks') {
         return btoa(t);
       };
       const kinds = ['small', 'large', 'afloat', 'pirate'];
+      // js/66-airshipart.js `at` w,h — crop the filmed hull, not the propeller strip under it.
+      const ART = {
+        small: { 0: [491, 527], 4: [491, 527], 8: [491, 538], 12: [491, 538] },
+        pirate: { 0: [967, 788], 4: [967, 788], 8: [967, 746], 12: [967, 746] },
+        afloat: { 0: [967, 788], 4: [967, 788], 8: [967, 746], 12: [967, 746] },
+        large: { 0: [1303, 1107], 4: [1303, 1107], 8: [1303, 991], 12: [1303, 991] },
+      };
       for (const kind of kinds) {
         for (const d of [0, 4, 8, 12]) {
           const img = new Image();
@@ -2115,14 +2122,17 @@ if (process.argv[2] === 'looks') {
             continue;
           }
           const cap = 1000;
-          const s = Math.min(FIGURE, cap / img.naturalWidth, cap / img.naturalHeight);
+          const art = (ART[kind] && ART[kind][d]) || [img.naturalWidth, img.naturalHeight];
+          const srcW = Math.min(img.naturalWidth, art[0]);
+          const srcH = Math.min(img.naturalHeight, art[1]);
+          const s = Math.min(FIGURE, cap / srcW, cap / srcH);
           const c = document.createElement('canvas');
-          c.width = Math.max(1, Math.ceil(img.naturalWidth * s));
-          c.height = Math.max(1, Math.ceil(img.naturalHeight * s));
+          c.width = Math.max(1, Math.ceil(srcW * s));
+          c.height = Math.max(1, Math.ceil(srcH * s));
           const g = c.getContext('2d');
           g.imageSmoothingEnabled = true;
           g.imageSmoothingQuality = 'high';
-          g.drawImage(img, 0, 0, c.width, c.height);
+          g.drawImage(img, 0, 0, srcW, srcH, 0, 0, c.width, c.height);
           const px = g.getImageData(0, 0, c.width, c.height).data;
           let x0 = c.width,
             y0 = c.height,

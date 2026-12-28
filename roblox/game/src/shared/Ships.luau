@@ -225,6 +225,55 @@ function Ships.pic(kind: string, face: number): string
 	return names[1]
 end
 
+-- Web js/66-airshipart.js `at` for the four filmed headings: ox, oy, w, h of the ship drawing,
+-- not the animation strip packed under it. Panels uses this so the sprite is not megazoomed.
+export type Art = { ox: number, oy: number, w: number, h: number }
+local ART: { [string]: { [number]: Art } } = {
+	small = {
+		[0] = { ox = 272, oy = 490, w = 491, h = 527 },
+		[4] = { ox = 219, oy = 490, w = 491, h = 527 },
+		[8] = { ox = 219, oy = 424, w = 491, h = 538 },
+		[12] = { ox = 272, oy = 424, w = 491, h = 538 },
+	},
+	pirate = {
+		[0] = { ox = 510, oy = 718, w = 967, h = 788 },
+		[4] = { ox = 457, oy = 718, w = 967, h = 788 },
+		[8] = { ox = 457, oy = 593, w = 967, h = 746 },
+		[12] = { ox = 510, oy = 593, w = 967, h = 746 },
+	},
+	afloat = {
+		[0] = { ox = 510, oy = 718, w = 967, h = 788 },
+		[4] = { ox = 457, oy = 718, w = 967, h = 788 },
+		[8] = { ox = 457, oy = 593, w = 967, h = 746 },
+		[12] = { ox = 510, oy = 593, w = 967, h = 746 },
+	},
+	large = {
+		[0] = { ox = 736, oy = 1011, w = 1303, h = 1107 },
+		[4] = { ox = 567, oy = 1011, w = 1303, h = 1107 },
+		[8] = { ox = 567, oy = 827, w = 1303, h = 991 },
+		[12] = { ox = 736, oy = 827, w = 1303, h = 991 },
+	},
+}
+
+function Ships.heading(face: number): number
+	return (math.round((face / (math.pi * 2)) * 16) % 16 + 16) % 16
+end
+
+function Ships.art(kind: string, dir: number): Art?
+	local set = ART[kind]
+	if not set then
+		return nil
+	end
+	local d = (dir // 1) % 16
+	return set[d] or set[d - d % 4] or set[0] or set[4]
+end
+
+-- Packed atlas cells include the propeller strip under the ship, so they are ~2× too tall.
+function Ships.packedTooTall(kind: string, dir: number, packedH: number): boolean
+	local a = Ships.art(kind, dir)
+	return a ~= nil and packedH > a.h * 1.15
+end
+
 function Ships.dropPose(d: Drop): (string, number, number, number)
 	local p = Ships.place(d)
 	local extra, squash = Falls.pose(d.fall, if p.act == "fall" then p.k else 1, d.t)

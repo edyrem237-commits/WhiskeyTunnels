@@ -95,6 +95,41 @@ function Looks.bodyPrefix(className: string?, feminine: boolean): string
 	return p
 end
 
+function Looks.idlePic(art: string, dir: number): string
+	local d = dir // 1 % 8
+	local names = {
+		`{art}idle_{d}`,
+		`{art}idle_{d - d % 2}`,
+		`{art}idle_0`,
+		"idle_0",
+	}
+	for _, name in names do
+		if Atlas.pics[name] then
+			return name
+		end
+	end
+	return "idle_0"
+end
+
+-- Pixels the current body pose lifts or drops the head vs idle. Hair overlays were filmed on idle.
+function Looks.poseLiftPx(poseName: string, idleName: string): number
+	local pose = Atlas.pics[poseName]
+	local idle = Atlas.pics[idleName]
+	if not pose or not idle then
+		return 0
+	end
+	return (pose[7] - idle[7]) :: number
+end
+
+-- World Y the hair/face layers move when the body pose is not idle (crouch, slide, land).
+function Looks.poseLiftStuds(poseName: string, idleName: string, tile: number): number
+	local pose = Atlas.pics[poseName]
+	local px = Looks.poseLiftPx(poseName, idleName)
+	local spp = tile * math.sqrt(2) / 88
+	local k = if pose then (pose[8] :: number) else 2
+	return px * spp / k
+end
+
 function Looks.pic(kind: string, id: string, dir: number): string?
 	if id == "" or id == "none" then
 		return nil
