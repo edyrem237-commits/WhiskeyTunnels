@@ -24,6 +24,10 @@ All modes use the same adapter in `js/61-mp-transport.js`: `host`, `join`, `send
 
 Supported lobby modes: **Zombie Waves** (`waves`) and **Dungeons** (`dungeon`). The host’s **waves map** (`wavesMapId`) and authoritative **party slot** class/subclass are sent on start and lobby sync; guest hello does not override them. Manual SDP guests send hello after the data channel opens.
 
+## Session chat
+
+`js/61-mp-chat.js` adds plain-text chat for everyone connected on the same P2P session. It works in the multiplayer lobby after a room link is up and during co-op play. Guests send `{ t: 'chat' }` to the host; the host rate-limits per peer, stamps the sender’s party name, and broadcasts to the room. Enter or the **Chat** button opens compose (touch-friendly); Enter sends, Escape closes and clears stuck keys. Typing does not reach movement or combat (`mpChatCapturing` gates `inputDir` and guest input packets). No global chat, voice, or new backend.
+
 ## Testing locally
 
 1. `npm ci` and Playwright Chromium as in [testing.md](testing.md).

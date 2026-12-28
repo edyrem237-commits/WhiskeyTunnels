@@ -151,6 +151,13 @@ declare function mpClassLabel(cid: string, subclass?: string): string;
 declare function mpRefreshPlayers(): void;
 declare function menuScreenMp(screen: string): void;
 declare function drawMpConnHud(): void;
+declare function drawMpChatHud(): void;
+declare function mpChatCapturing(): boolean;
+declare function mpChatKeydown(e: KeyboardEvent, k: string): boolean;
+declare function mpChatOnWire(peerId: string, msg: { t?: string; text?: string; from?: string }): void;
+declare function mpChatClose(flush?: boolean): void;
+declare function mpChatSyncChrome(): void;
+declare const mpChat: { open: boolean; lines: unknown[] };
 
 declare const mapPage: HTMLDialogElement;
 declare const mapBar: () => void;

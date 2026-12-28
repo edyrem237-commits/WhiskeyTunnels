@@ -2193,3 +2193,67 @@ input[type='range'] {
     gap: 18px;
   }
 }
+
+#mpChat {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 56px));
+  z-index: 12;
+  max-width: min(360px, 92vw);
+  pointer-events: none;
+}
+#mpChat[data-open='1'] {
+  pointer-events: auto;
+}
+#mpChatLog {
+  margin: 0;
+  padding: 0;
+  max-height: 5.2em;
+  overflow: hidden;
+  font:
+    12px system-ui,
+    sans-serif;
+  color: #d8d2c4;
+  text-shadow: 0 1px 2px #000;
+}
+#mpChatLog .mp-chat-line {
+  margin: 0 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mpChatLog strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+#mpChatCompose {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  align-items: stretch;
+}
+#mpChatCompose input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--face);
+  border: 1px solid var(--edge);
+  color: var(--paper);
+  padding: 8px 10px;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+#mpChatCompose button {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 12px;
+}
+button.mp-chat-toggle {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 13;
+  min-height: 44px;
+  min-width: 64px;
+  font-size: 14px;
+}

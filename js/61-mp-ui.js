@@ -225,6 +225,7 @@ function mpRefreshPlayers() {
     ul.append(li);
   }
   mpPlayerList.append(ul);
+  if (typeof mpChatSyncChrome === 'function') mpChatSyncChrome();
 }
 
 function mpUpdateHints() {
@@ -360,6 +361,7 @@ async function mpRunConnect(kind, role) {
   mpUi.linked = true;
   mpShowPanels();
   mpRefreshPlayers();
+  if (typeof mpChatSyncChrome === 'function') mpChatSyncChrome();
   if (MP.role === 'host' && kind === 'room') mpSetStatus('Waiting for friends…', 'wait');
   else if (MP.role === 'guest') mpSetStatus('Joined — waiting for the host to start.', 'ok');
 }
