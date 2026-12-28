@@ -1369,6 +1369,11 @@ const versionNotes = [
     'The Multiplayer screen lists currently open Public games (host name, mode, player count) so you can join with one click. Hosts toggle Public or Private: private rooms still work with a code or invite link, they just stay off the list. A listing drops when the host closes, starts the run, fills the party, or switches to Private.',
     ['Multiplayer', 'Open public games show up in the friends list; you can keep a room off that list.'],
   ],
+  [
+    'Editing tools on phones',
+    'The main menu on a phone or tablet now shows Open editor and Character creator, and the dialogue page fits above the browser bars without zooming in on its search box.',
+    ['Tools', 'The design tools can be reached from a phone.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
