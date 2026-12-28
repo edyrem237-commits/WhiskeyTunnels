@@ -63,13 +63,18 @@ module.exports = async ({ browser, base, check, watch }) => {
       for (const p of party) Object.assign(p, { level: 1, xp: 0, paidWave: 0, actedWave: 0, seenWave: 0 });
       tickWaveShare(10);
       set();
-      payWaveFloor();
+      payWaveClear();
       return party.map(p => p.level);
     };
     const all = () => party.forEach(p => waveActed(p));
     const floor = {
       levels: [1, 2, 3].map(w => clear(w, all)[0]),
-      after: clear(4, all)[0],
+      after: clear(4, () => {
+        m.level = 9;
+        all();
+      })[0],
+      sum: [m.xp, waveClearXp(4), xpNeed(1)],
+      idleLater: (clear(4, () => {}), m.xp),
       above: clear(1, () => {
         m.level = 9;
         m.xp = 7;
@@ -92,7 +97,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     party.push(gone);
     gone.hp = gone.maxhp;
     Object.assign(m, { level: 1, xp: 0 });
-    payWaveFloor(); // again, same round
+    payWaveClear(); // again, same round
     floor.twice = m.level;
     MP.role = 'guest';
     floor.guest = clear(3, all)[0];
@@ -141,7 +146,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   const f = s.floor,
     said = JSON.stringify(f);
   check(f.levels.join() === '3,4,5', 'clearing the warmup tops you up to 3, 4 and 5 ' + said);
-  check(f.after === 1, 'no floor after wave 3 ' + said);
+  check(f.after === 9 && f.sum[0] === f.sum[1] && f.sum[1] === f.sum[2] / 4 && f.idleLater === 0, 'later waves pay a quarter level to whoever took part ' + said); // prettier-ignore
   check(f.above === 9 && f.aboveXp === 7, 'nothing for anyone at or above the floor ' + said);
   check(f.idle === 1, 'idle members get nothing ' + said);
   check(f.late === 1, 'there for under half the round gets nothing ' + said);

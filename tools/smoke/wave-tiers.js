@@ -41,6 +41,7 @@ module.exports = async ({ browser, base, check, watch }) => {
       m.hp = m.maxhp;
       const each = enemyXp(z);
       for (let i = 0; i < waveTotal; i++) addXp(m, each);
+      addXp(m, waveClearXp(w));
       tier = Math.max(tier, chestTier(0));
     }
     return out;
@@ -53,7 +54,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   check([4, 11, 25].every(w => r(w + 6).bites > r(w).bites) && r(39).bites < r(25).bites, 'bites get weaker within a stretch and stronger over them ' + show(25, 31, 39)); // prettier-ignore
   check(r(32).cuts < r(39).cuts && r(39).cuts * 1.4 < r(46).cuts, 'zombies outgrow the party in the end ' + show(32, 39, 46)); // prettier-ignore
   // two levels a wave: the party runs a little ahead of the zombies' tiers
-  check(r(11).level === 10 && r(18).level === 18 && r(11).foe === 8, 'levels run ahead of the waves ' + show(11, 18));
+  check(r(11).level === 11 && r(18).level === 18 && r(11).foe === 8, 'levels run ahead of the waves ' + show(11, 18));
   check(
     [4, 11, 18, 46].map(w => r(w).look + '' + r(w).fire).join() === '11,22,33,33',
     'attacks and spells look their tier'

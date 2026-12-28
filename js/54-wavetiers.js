@@ -79,25 +79,33 @@ function tickWaveShare(dt) {
     m.seen += dt;
   }
 }
+/** The sum clearing wave `w` pays after the floors are done: `tiers.clearLevels` of one level of that round. */
+const waveClearXp = w =>
+  w > WV.xpFloor.levels.length ? Math.round((waveXpFor(w) / WTI.levelsPerRound) * WTI.clearLevels) : 0;
 /**
- * Brings whoever took part in the cleared round up to its level floor, once. Only the machine running the game does
- * this: a multiplayer guest never does.
+ * Pays whoever took part in the cleared round, once: the first rounds bring them up to a level floor, later ones give
+ * everyone the same sum. Returns that sum. Only the machine running the game does this: a multiplayer guest never does.
  */
-function payWaveFloor() {
+function payWaveClear() {
   const F = WV.xpFloor,
-    floor = F.levels[wave - 1];
-  if (mode !== 'waves' || !floor || MP.role === 'guest') return;
+    floor = F.levels[wave - 1],
+    sum = waveClearXp(wave);
+  if (mode !== 'waves' || MP.role === 'guest') return 0;
   for (const m of waveRoster()) {
     if (m.paidWave === wave || m.actedWave !== wave) continue;
     if (m.seenWave !== wave || m.seen < waveClock * F.present) continue;
     m.paidWave = wave;
-    if (m.level >= floor) continue;
-    let xp = -m.xp;
-    for (let l = m.level; l < floor; l++) xp += xpNeed(l);
+    let xp = sum;
+    if (floor) {
+      if (m.level >= floor) continue;
+      xp = -m.xp;
+      for (let l = m.level; l < floor; l++) xp += xpNeed(l);
+    }
     const hp = m.hp;
     addXp(m, xp);
     if (hp <= 0) m.hp = hp; // a level does not get anyone back on their feet
   }
+  return sum;
 }
 
 // ---------- buildings ----------
