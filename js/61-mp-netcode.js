@@ -392,6 +392,8 @@ function onTransportMessage(peerId, msg) {
     MP.guestSlot = msg.slot;
     MP.lobby = msg.roster || MP.lobby;
     syncGuestPartySlotsFromRoster(MP.lobby);
+  } else if (msg.t === 'chat') {
+    if (typeof mpChatOnWire === 'function') mpChatOnWire(peerId, msg);
   } else if (msg.t === 'host_left') {
     MP.hostDropped = true;
     mpDisconnectCleanup(true);
@@ -410,6 +412,18 @@ function processNetEdges(m) {
 }
 
 function collectLocalInput() {
+  if (typeof mpChatCapturing === 'function' && mpChatCapturing()) {
+    return {
+      t: 'in',
+      mx: 0,
+      my: 0,
+      ax: mouse.wx,
+      ay: mouse.wy,
+      az: mouse.wz,
+      flags: 0,
+      edge: 0,
+    };
+  }
   const d = inputDir();
   let mx = 0,
     my = 0;
@@ -558,6 +572,13 @@ function mpDisconnectCleanup(hostLeft) {
     MP._guestHelloTimer = null;
   }
   MP._guestHello = null;
+  if (typeof mpChatClose === 'function') mpChatClose(true);
+  if (typeof mpChat !== 'undefined') {
+    mpChat.lines.length = 0;
+    mpChat.hostPeerLast.clear();
+    if (typeof mpChatRenderLog === 'function') mpChatRenderLog();
+    if (typeof mpChatSyncChrome === 'function') mpChatSyncChrome();
+  }
 }
 
 function startMpHostGame() {

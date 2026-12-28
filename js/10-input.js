@@ -88,6 +88,10 @@ function uiCloseLayer() {
     perf.on = perf.sync = false;
     return true;
   }
+  if (typeof mpChat !== 'undefined' && mpChat.open && typeof mpChatClose === 'function') {
+    mpChatClose(true);
+    return true;
+  }
   return false;
 }
 /** You are holding block and could guard. */
@@ -177,6 +181,8 @@ function switchControl(next) {
 }
 addEventListener('keydown', e => {
   const k = normKey(e);
+  if (typeof mpChatKeydown === 'function' && mpChatKeydown(e, k)) return;
+  if (typeof mpChatCapturing === 'function' && mpChatCapturing()) return;
   if (editOn) return editKey(e, k);
   // Protect Firefox & Chrome against browser Ctrl/Cmd shortcuts during active gameplay without breaking movement
   const CTRL_BLOCKED = new Set(['s', 'd', 'f', 'p', 'a', 'g', 'r', 'w', 'u', 'l', 'k', ' ']);
@@ -423,6 +429,7 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => {
+  if (typeof mpChatCapturing === 'function' && mpChatCapturing()) return;
   let k = normKey(e);
   const was = e.code && downAs[e.code];
   if (was) {

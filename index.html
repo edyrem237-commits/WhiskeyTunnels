@@ -133,6 +133,22 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <div id="mpChat" hidden>
+      <div id="mpChatLog" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <div id="mpChatCompose" hidden>
+        <input
+          id="mpChatInput"
+          type="text"
+          maxlength="120"
+          autocomplete="off"
+          spellcheck="true"
+          aria-label="Chat message"
+          placeholder="Message everyone…"
+        />
+        <button type="button" id="mpChatSend" class="on">Send</button>
+      </div>
+    </div>
+    <button type="button" id="mpChatToggle" class="mp-chat-toggle" hidden>Chat</button>
     <details id="godPanel" open hidden>
       <summary>Godmode · <span id="godClass"></span></summary>
       <p>Invulnerable · XP paused · <span id="godSkills"></span> for skills. Lowering level refunds all ranks.</p>
@@ -624,6 +640,7 @@
         'js/11-update.js',
         'js/61-mp-transport.js',
         'js/61-mp-netcode.js',
+        'js/61-mp-chat.js',
         'js/61-mp-ui.js',
         'js/41-foes.js',
         'js/43-downed.js',

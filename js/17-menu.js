@@ -1344,6 +1344,11 @@ const versionNotes = [
     'Press L to light up, you and your companions together. Mages call a ball of light that follows them: fire if fire is their main element, white otherwise. Everyone else carries a torch, and two-handed weapons stow it. The skill tree moved to U.',
     ['Lighting', 'A new way to see in the dark, and one key has moved.'],
   ],
+  [
+    'Multiplayer session chat',
+    'While you are connected for co-op (friends lobby or in a Zombie Waves / Dungeons run), press Enter or tap Chat to send short plain-text messages to everyone in the session. Each line shows who sent it. Messages are length-limited and rate-limited; Escape closes chat without leaving keys stuck, and typing does not move or attack.',
+    ['Multiplayer', 'Text chat with friends in the same online session.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

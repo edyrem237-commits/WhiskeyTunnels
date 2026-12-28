@@ -1,6 +1,7 @@
 // Per-frame simulation: party, enemies, zombies, waves, projectiles.
 // ---------- update ----------
 function inputDir() {
+  if (typeof mpChatCapturing === 'function' && mpChatCapturing()) return null;
   const ux = (keys[KB.right] ? 1 : 0) - (keys[KB.left] ? 1 : 0) + moveStick.x,
     uy = (keys[KB.down] ? 1 : 0) - (keys[KB.up] ? 1 : 0) + moveStick.y;
   if (!ux && !uy) return null;

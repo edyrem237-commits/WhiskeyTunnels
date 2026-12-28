@@ -437,6 +437,7 @@ function bannerBox() {
 function hud() {
   if (!party) return;
   if (typeof drawMpConnHud === 'function') drawMpConnHud();
+  if (typeof drawMpChatHud === 'function') drawMpChatHud();
   drawAggressionMeter();
   if (!invOpen) drawRoster(); // the satchel panel takes the left side
   const right = VW - touchSafe.r; // everything top right hangs off this edge

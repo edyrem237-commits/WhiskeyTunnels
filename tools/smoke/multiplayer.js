@@ -279,6 +279,55 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   });
   for (let i = 0; i < loopback.length; i += 2) check(loopback[i + 1], 'loopback: ' + loopback[i]);
 
+  const chatSmoke = await page.evaluate(async () => {
+    mpLeaveLobby();
+    const hub = 'chat-smoke-' + Date.now();
+    MP.role = 'host';
+    MP.mode = 'waves';
+    MP.running = true;
+    state = 'play';
+    partySize = 2;
+    party = [
+      makeMember({ cid: 'knight', subclass: 'knight', gender: 'm' }, false),
+      makeMember({ cid: 'ranger', subclass: 'ranger', gender: 'm' }, true),
+    ];
+    mpChat.lines.length = 0;
+    await mpConnectTransport('loopback', { hubId: hub });
+    MP.slotOfPeer.set('guest-1', 1);
+    const guest = WT_MP_TRANSPORT.createLoopback(hub);
+    await guest.join();
+    let guestSeen = '';
+    guest.onMessage = (id, msg) => {
+      if (msg.t === 'chat') guestSeen = msg.text;
+    };
+    if (typeof mpChatOnWire !== 'function') return { missing: true };
+    MP.transport.onMessage = (peerId, msg) => onTransportMessage(peerId, msg);
+    mpChatOnWire('guest-1', { t: 'chat', text: 'hi team', from: 'Ranger' });
+    const guestRelay = guestSeen === 'hi team';
+    await new Promise(r => setTimeout(r, 950));
+    guest.send('host', { t: 'chat', text: 'guest line', from: 'Ranger' });
+    mpChatOpen(true);
+    keys.w = true;
+    const still = inputDir();
+    mpChatClose(true);
+    keys.w = true;
+    const dirAfter = inputDir();
+    const out = {
+      hostLine: mpChat.lines.some(l => l.text === 'hi team'),
+      guestRelay,
+      guestToHost: mpChat.lines.some(l => l.text === 'guest line'),
+      noMoveInChat: !still,
+      moveAfterClose: !!dirAfter,
+    };
+    mpLeaveLobby();
+    return out;
+  });
+  check(chatSmoke.hostLine, 'chat: host receives guest line');
+  check(chatSmoke.guestRelay, 'chat: host rebroadcasts to guest');
+  check(chatSmoke.guestToHost, 'chat: guest message reaches host log');
+  check(chatSmoke.noMoveInChat, 'chat: movement blocked while compose open');
+  check(chatSmoke.moveAfterClose, 'chat: movement restores after close');
+
   const webrtc = await page.evaluate(async () => {
     let synced = false;
     const host = WT_MP_TRANSPORT.createSdp([]);
