@@ -137,9 +137,8 @@ function Stance.tick(b: Body, o: TickIn): TickOut
 
 	if sliding and slide then
 		b.sliding = true
-		if not startingSlide then
-			b.slideT += dt
-		end
+		-- js/11-update.js sets slideT = 0 on start then always does slideT += dt, including that first frame.
+		b.slideT += dt
 		if crouch then
 			b.slideCd = crouch.slideCooldown
 		end

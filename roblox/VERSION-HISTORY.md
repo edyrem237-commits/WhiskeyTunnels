@@ -2,6 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-28 (ae) — Predicted web movement (no SNAP tug)
+
+- **Cause (proven on `0e3953d`, with 200 ms added ping):** One key never reached the screen on the next frame. The client ran `Stance.tick` + constant-speed `Move.advance` and sent unnumbered `steer`. The server ran `Stance.drive` accel/friction, then `Snap.place()` tugged the Humanoid CFrame toward that delayed pose. Jumps used `Humanoid.JumpHeight = jump.up * STEP * 2`, not web `vz`/`gravity`. At 200 ms the SNAP error sat past `keep` (0.62 tiles) every walk, so the figure rubber-banded. Turning and wall-slides fought the same tug because client speed ≠ server speed.
+- **Fix:** Shared `SimMove` is the web locomote (`Stance.drive` + jumpV 7.8 + gravity 24) on both sides. The client sends only numbered inputs (seq, steer, face, crouch/sprint/jump), never a position. It predicts every sim tick and draws every frame. On a `MoveSeq` update it restores the server pose and replays unacked samples; `Snap.draw` eases small errors and hard-snaps teleports/switch. Other players, companions and zombies stay on `Interp`. The server unit-clamps steer, rejects stale/far-ahead seq, allows two samples per step, and caps 45 move remotes/s. `CharacterJumpHeight` is 0. Slide `slideT` now increments on the start frame, matching `js/11-update.js`.
+- **Not this stage:** Studio play-test. Campaign excluded. Combat/content/balance unchanged.
+- **Tests:** `luau --codegen test.luau -a quick` (prediction vs `Game.step`, 200 ms replay flush, cheat steer, stale/ahead seq, per-step inbox, jump apex, walls, four players, `Snap.draw`). `node tools/roblox-parity.js` (web exporter vs sim/game traces, delay 0/100/200, dt60). `node tools/check-roblox-data.js` compiles every `src` script. GIF is a SimMove simulation, not Studio.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Waves walking matches the web game',
+  'Zombie Waves on Roblox now predicts your steps with the same movement as the browser, so walking stays smooth even with ping.',
+  ['Zombie Waves', 'Roblox walking is smooth and matches the web game.'],
+]
+```
+
 ## 2026-12-27 (ad) — LocalScript actually compiles
 
 - **Cause (proven):** `UserInputService.InputEnded:Connect(function(input)` was closed with `end` instead of `end)`. Luau refuses to compile the LocalScript, so none of it runs: default camera, World() terrain, no HUD, no loading text, no BootFail. The 9s Studio video matches that. `luau --codegen init.client.luau` failed with `Expected ')'` before the fix and reaches `GetService` after it. The same missing `)` is in git `3452920`; that commit could not have run this LocalScript either if built from this source.

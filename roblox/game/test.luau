@@ -16,6 +16,9 @@ local Move = require("./src/shared/Move")
 local Pose = require("./src/shared/Pose")
 local Play = require("./src/shared/Play")
 local Stance = require("./src/shared/Stance")
+local SimMove = require("./src/shared/SimMove")
+local Snap = require("./src/shared/Snap")
+local PlayStart = require("./src/shared/PlayStart")
 local Controls = require("./src/shared/Controls")
 local Crossbow = require("./src/shared/Crossbow")
 local Musket = require("./src/shared/Musket")
@@ -64,6 +67,139 @@ do
 	assert((m.lastSp or 0) >= sprintSp * ((Numbers :: any).slide.minMult - 0.05), "slide carries sprint momentum")
 	local sta = m.stamina
 	assert(sta < m.maxStamina, "a slide costs stamina")
+end
+
+do
+	-- Shared SimMove on client and Game.step on server. Inputs only; walls and speed from the web rules.
+	assert(math.abs(SimMove.jumpV() - 7.8) < 1e-9)
+	assert(math.abs(SimMove.gravity() - 24) < 1e-9)
+	assert(math.abs(SimMove.apexBlocks() - Numbers.jump.up) < 1e-6)
+	local pass = Field.passableParty
+	local client = SimMove.fresh(72, 72)
+	client.stamina = 1000
+	local g = Game.new()
+	local m = g:join(1)
+	m.x, m.y = 80, 72
+	m.lastX, m.lastY = m.x, m.y
+	m.z = SimMove.groundZ(m.x, m.y)
+	m.stamina = m.maxStamina
+	local c0, s0 = client.x, m.x
+	for i = 1, 15 do
+		local s: SimMove.Sample = { seq = i, dt = DT, steerX = 1, steerY = 0, wantCrouch = false, sprintHeld = true, jump = false }
+		SimMove.applySample(client, s)
+		SimMove.step(client, DT, Numbers.knight.speed, pass)
+		assert(g:applyMove(m, s.seq, s.steerX, s.steerY, false, true, false, 0))
+		g:step(DT)
+	end
+	local cd, sd = client.x - c0, m.x - s0
+	assert(math.abs(cd - sd) < 0.25, `client SimMove {cd} vs Game.step {sd}`)
+	assert(cd > 1.5, "sprint covers ground")
+	-- Cheat speed: a huge steer is clamped to a unit vector.
+	local honest = m.x
+	g:applyMove(m, 16, 1, 0, false, true, false, 0)
+	g:step(DT)
+	local unitGone = m.x - honest
+	g:applyMove(m, 17, 40, 0, false, true, false, 0)
+	g:step(DT)
+	local cheatGone = m.x - honest - unitGone
+	assert(math.abs(cheatGone - unitGone) < 0.05, "huge steer cannot outrun the web cap")
+	assert(not g:applyMove(m, 17, 1, 0, false, true, false, 0), "stale seq is ignored")
+	assert(not g:applyMove(m, 17 + 80, 1, 0, false, true, false, 0), "seq too far ahead is ignored")
+	-- 200 ms delay: replay unacked inputs onto the server pose, then flush-equal.
+	local pred = SimMove.fresh(72, 72)
+	local auth = SimMove.fresh(72, 72)
+	pred.stamina, auth.stamina = 1000, 1000
+	local pending: { SimMove.Sample } = {}
+	local lag = 6
+	local queue: { { at: number, s: SimMove.Sample } } = {}
+	for i = 1, 20 + lag do
+		if i <= 20 then
+			local s: SimMove.Sample = { seq = i, dt = DT, steerX = 1, steerY = 0, wantCrouch = false, sprintHeld = true, jump = false }
+			table.insert(pending, s)
+			table.insert(queue, { at = i + lag, s = s })
+			SimMove.applySample(pred, s)
+			SimMove.step(pred, DT, Numbers.knight.speed, pass)
+		end
+		local qi = 1
+		while qi <= #queue do
+			if queue[qi].at <= i then
+				SimMove.applySample(auth, queue[qi].s)
+				table.remove(queue, qi)
+			else
+				qi += 1
+			end
+		end
+		SimMove.step(auth, DT, Numbers.knight.speed, pass)
+		local ack = auth.inputSeq or 0
+		pending = SimMove.drop(pending, ack)
+		SimMove.replay(pred, auth, pending, ack, Numbers.knight.speed, pass)
+	end
+	assert(math.abs(pred.x - auth.x) < 0.02 and math.abs(pred.y - auth.y) < 0.02, "200 ms delay flush")
+	-- Jump uses MOVE.jumpV / gravity, not a Humanoid hop.
+	local hop = SimMove.fresh(72, 72)
+	hop.stamina = 1000
+	SimMove.applySample(hop, { seq = 1, dt = DT, steerX = 0, steerY = 0, wantCrouch = false, sprintHeld = false, jump = true })
+	SimMove.step(hop, DT, Numbers.knight.speed, pass)
+	assert((hop.vz or 0) > 6.5, "jump uses MOVE.jumpV minus one frame of gravity")
+	assert((hop.z or 0) > SimMove.groundZ(hop.x, hop.y), "jump leaves the ground")
+	local peak = hop.z or 0
+	for _ = 1, 40 do
+		SimMove.step(hop, DT, Numbers.knight.speed, pass)
+		peak = math.max(peak, hop.z or 0)
+	end
+	assert(SimMove.onGround(hop), "jump lands")
+	assert(math.abs(peak - Numbers.jump.up) < 0.15, `apex {peak} vs jump.up {Numbers.jump.up}`)
+	-- Walls: Move.advance cannot walk off the solid map rim.
+	local wall = SimMove.fresh(2.5, 2.5)
+	wall.stamina = 1000
+	for i = 1, 12 do
+		SimMove.applySample(wall, { seq = i, dt = DT, steerX = -1, steerY = 0, wantCrouch = false, sprintHeld = true, jump = false })
+		SimMove.step(wall, DT, Numbers.knight.speed, pass)
+	end
+	assert(wall.x >= 1, "cannot pass through the map edge")
+	-- Draw: keep follows the predictor; teleport is hard.
+	local dx, dy, mode = Snap.draw(10, 10, 10.1, 10, DT, false)
+	assert(mode == "keep" and math.abs(dx - 10.1) < 1e-9)
+	local hx, hy, hm = Snap.draw(10, 10, 14, 10, DT, true)
+	assert(hm == "hard" and hx == 14 and hy == 10)
+	-- Per-step inbox: more than two samples in one tick still steer, but extra jumps are dropped.
+	local gIn = Game.new()
+	local box = gIn:join(1)
+	box.x, box.y = 50, 50
+	box.lastX, box.lastY = box.x, box.y
+	box.z = SimMove.groundZ(box.x, box.y)
+	box.stamina = box.maxStamina
+	assert(gIn:applyMove(box, 1, 1, 0, false, false, false, 0))
+	assert(gIn:applyMove(box, 2, 1, 0, false, false, false, 0))
+	assert(not gIn:applyMove(box, 3, 1, 0, false, false, true, 0), "third sample in one tick is rate-limited")
+	gIn:step(DT)
+	assert((box.vz or 0) == 0, "rate-limited jump does not leave the ground")
+	assert((box.moveInbox or 0) == 0, "inbox clears each sim step")
+	assert(box.x > 50, "rate-limited extra samples still apply steer")
+	-- Four players each step from numbered inputs; none of them copies a position from the client.
+	local g4 = Game.new()
+	local xs: { number } = {}
+	for i = 1, 4 do
+		local p = g4:join(i)
+		p.x, p.y = 40 + i * 2, 40
+		p.lastX, p.lastY = p.x, p.y
+		p.z = SimMove.groundZ(p.x, p.y)
+		p.stamina = p.maxStamina
+		xs[i] = p.x
+		assert(g4:applyMove(p, 1, 1, 0, false, true, false, 0))
+	end
+	g4:step(DT)
+	for i, p in g4.members do
+		if not p.mind then
+			assert(p.x > xs[i], "player moved from an input, not a sent position")
+			assert(p.inputSeq == 1)
+		end
+	end
+	-- Per-step rate: a third sample in the same tick is dropped (steer still updates).
+	local r = g4.members[1]
+	assert(g4:applyMove(r, 2, 1, 0, false, true, false, 0))
+	assert(g4:applyMove(r, 3, 1, 0, false, true, false, 0))
+	assert(not g4:applyMove(r, 4, 1, 0, false, true, false, 0))
 end
 
 do

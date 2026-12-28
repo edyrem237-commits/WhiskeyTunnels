@@ -23,6 +23,7 @@ local Skills = require("./Skills")
 local Fort = require("./Fort")
 local Move = require("./Move")
 local Stance = require("./Stance")
+local SimMove = require("./SimMove")
 local Crossbow = require("./Crossbow")
 local Bow = require("./Bow")
 local Engineer = require("./Engineer")
@@ -214,6 +215,8 @@ local function fresh(m: Member)
 	m.sliding, m.slideT, m.slideSp, m.slideGrace, m.hopSp = false, 0, 0, 0, 0
 	m.sprintHeld, m.airT, m.lastSp = false, 0, 0
 	m.coyoteT, m.jumpBufT, m.vx, m.vy = Stance.MOVE.coyote, 0, 0, 0
+	m.z, m.vz = SimMove.groundZ(m.x, m.y), 0
+	m.inputSeq = 0
 	m.aimTime = nil
 	m.anchorX, m.anchorY = nil, nil
 	m.healOn = nil
@@ -281,7 +284,7 @@ local function add(self: Game, id: number, class: string?): Member
 		swing = if kit then Swing.new(kit.combo, kit.combo.reset * 2) else Swing.new(),
 		hit = {}, struck = 0, refunded = 0, aimed = 0,
 		pressing = false, nextFace = 0, nextAimed = 0,
-		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, sprintHeld = false, airT = 0, lastSp = 0, coyoteT = 0, jumpBufT = 0, vx = 0, vy = 0, helping = false,
+		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, sprintHeld = false, airT = 0, lastSp = 0, coyoteT = 0, jumpBufT = 0, vx = 0, vy = 0, z = 0, vz = 0, inputSeq = 0, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
 		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, inv = {}, eq = { weapon = nil, secondary = nil, offhand = nil, body = nil }, gw = 7, gh = 7, held = nil, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0,
@@ -422,7 +425,7 @@ function Game.hostIdOf(self: Game): number?
 	return self.hostId
 end
 
-function Game.steer(self: Game, m: Member, dx: number, dy: number)
+function Game.steer(self: Game, m: Member, dx: number, dy: number, seq: number?)
 	if dx ~= dx then
 		dx = 0
 	end
@@ -434,6 +437,47 @@ function Game.steer(self: Game, m: Member, dx: number, dy: number)
 		dx, dy = dx / len, dy / len
 	end
 	m.steerX, m.steerY = dx, dy
+	if seq then
+		m.inputSeq = seq
+	end
+end
+
+-- Numbered locomotion sample. Clients send only inputs (never a position). Jump latches the web buffer.
+-- Returns false when the sample is stale, too far ahead, non-finite, or over the per-step rate.
+function Game.applyMove(self: Game, m: Member, seq: number, dx: number, dy: number, crouch: boolean, sprint: boolean, jump: boolean, face: number?): boolean
+	if type(seq) ~= "number" or seq ~= seq or seq < 1 then
+		return false
+	end
+	local last = m.inputSeq or 0
+	if seq <= last then
+		return false
+	end
+	if seq > last + 48 then
+		return false
+	end
+	if type(dx) ~= "number" or dx ~= dx then
+		dx = 0
+	end
+	if type(dy) ~= "number" or dy ~= dy then
+		dy = 0
+	end
+	m.moveInbox = (m.moveInbox or 0) + 1
+	self:steer(m, dx, dy, seq)
+	if type(face) == "number" and face == face and math.abs(face) < 20 then
+		m.face = face
+	end
+	self:crouch(m, crouch, sprint)
+	m.sprintHeld = sprint
+	if sprint then
+		m.sprinting = true
+	end
+	if m.moveInbox > 2 then
+		return false
+	end
+	if jump then
+		self:jump(m)
+	end
+	return true
 end
 
 function Game.pilotId(self: Game, userId: number): number
@@ -1287,7 +1331,7 @@ function Game.stepCrouch(self: Game, m: Member, dt: number)
 		wantCrouch = m.wantCrouch,
 		canSprint = canSprint,
 		speed = speed,
-		grounded = (m.airT or 0) <= 0,
+		grounded = SimMove.onGround(m),
 		inWater = Field.water(m.x, m.y),
 		blocking = m.blocking,
 		stamina = m.stamina,
@@ -1920,107 +1964,16 @@ local function playerDriven(self: Game, m: Member): boolean
 	return not m.auto
 end
 
-local function takeJump(self: Game, m: Member, grounded: boolean)
-	if (m.jumpBufT or 0) <= 0 then
-		return
-	end
-	local coyote = not grounded and (m.coyoteT or 0) > 0
-	if not grounded and not coyote then
-		return
-	end
-	local walkSp = walkOf(m)
-	local speed = math.sqrt((m.vx or 0) ^ 2 + (m.vy or 0) ^ 2)
-	if speed < 0.05 then
-		speed = m.lastSp or 0
-	end
-	local out = Stance.jump(m, {
-		grounded = grounded,
-		coyote = coyote,
-		speed = if speed > 0.05 then speed else (if m.sliding then m.slideSp else walkSp),
-		walkSp = walkSp,
-		stamina = m.stamina,
-	})
-	if out.ok then
-		pay(m, costOf(m, out.cost), Numbers.jump.delay)
-		m.airT = Stance.hangTime()
-		m.coyoteT, m.jumpBufT = 0, 0
-		if out.fromSlide then
-			local vx, vy = m.vx or 0, m.vy or 0
-			local cur = math.sqrt(vx * vx + vy * vy)
-			local jx, jy: number, number
-			if cur > 0.15 then
-				jx, jy = vx / cur, vy / cur
-			elseif (m.steerX or 0) ~= 0 or (m.steerY or 0) ~= 0 then
-				local sl = math.sqrt((m.steerX or 0) ^ 2 + (m.steerY or 0) ^ 2)
-				jx, jy = (m.steerX or 0) / sl, (m.steerY or 0) / sl
-			else
-				jx, jy = math.cos(m.face), math.sin(m.face)
-			end
-			m.vx, m.vy = jx * out.launch, jy * out.launch
-			m.lastSp = out.launch
-		end
-	else
-		m.jumpBufT = 0
-	end
-end
-
-local function walkSteer(self: Game, m: Member, dt: number, grounded: boolean)
+local function walkSteer(self: Game, m: Member, dt: number, _grounded: boolean)
 	if not standing(m) or m.stun > 0 then
+		SimMove.fall(m, dt)
 		return
 	end
-	local sx, sy = m.steerX or 0, m.steerY or 0
-	local dir: Move.Dir? = if sx ~= 0 or sy ~= 0 then { x = sx, y = sy } else nil
-	if (m.sliding or not grounded) and not dir then
-		dir = { x = math.cos(m.heading), y = math.sin(m.heading) }
-	end
 	local walkSp = walkOf(m)
-	local pace = Move.tilesPerSecond({
-		speed = walkSp,
-		up = true,
-		stunned = false,
-		rooted = m.swing:rooted(),
-		swinging = m.swing.n > 0,
-		blocking = m.blocking,
-		sprinting = m.sprinting,
-		crouching = m.crouch == true,
-		sliding = m.sliding == true,
-		slow = m.slow > 0,
-		fury = m.burst > 0,
-		water = Field.water(m.x, m.y),
-	})
-	if m.sliding then
-		pace = m.lastSp or m.slideSp
-	end
-	if m.aiming == true then
-		pace *= 0.5
-	end
-	if grounded and m.hopSp > 0 then
-		m.hopSp = 0
-	end
-	local vx, vy = Stance.drive({
-		dt = dt,
-		dir = dir,
-		pace = pace,
-		walkSp = walkSp,
-		grounded = grounded,
-		sliding = m.sliding == true,
-		hopSp = m.hopSp,
-		vx = m.vx or 0,
-		vy = m.vy or 0,
-		heading = m.heading,
-	})
-	m.vx, m.vy = vx, vy
-	takeJump(self, m, grounded)
-	vx, vy = m.vx or 0, m.vy or 0
-	local spd = math.sqrt(vx * vx + vy * vy)
-	m.lastSp = spd
-	if spd > 0.01 then
-		local stepDir: Move.Dir = { x = vx / spd, y = vy / spd }
-		local pass = if m.mind then Field.passableParty else Field.passablePlayer
-		m.x, m.y = Move.advance(m.x, m.y, stepDir, spd * dt, pass)
-		if sx ~= 0 or sy ~= 0 then
-			m.face = math.atan2(sy, sx)
-		end
+	local pass = if m.mind then Field.passableParty else Field.passablePlayer
+	local jumped, cost = SimMove.locomote(m, dt, walkSp, pass)
+	if jumped then
+		pay(m, costOf(m, cost), Numbers.jump.delay)
 	end
 	if m.swing.n > 0 then
 		local covered = m.glideCovered or 0
@@ -2060,7 +2013,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 	m.hurt = math.max(0, m.hurt - dt)
 	m.slow = math.max(0, m.slow - dt)
 	m.stun = math.max(0, m.stun - dt)
-	local grounded = (m.airT or 0) <= 0
+	local grounded = SimMove.onGround(m)
 	m.coyoteT = if grounded then Stance.MOVE.coyote else math.max(0, (m.coyoteT or 0) - dt)
 	m.jumpBufT = math.max(0, (m.jumpBufT or 0) - dt)
 	if m.aiming == true then
@@ -2181,8 +2134,12 @@ local function stepMember(self: Game, m: Member, dt: number)
 	end
 	if playerDriven(self, m) then
 		walkSteer(self, m, dt, grounded)
+	else
+		SimMove.fall(m, dt)
 	end
-	m.airT = math.max(0, (m.airT or 0) - dt)
+	if not SimMove.onGround(m) then
+		m.airT = math.max(0, (m.airT or 0) - dt)
+	end
 	if (m.x - m.lastX) ^ 2 + (m.y - m.lastY) ^ 2 > 0.03 ^ 2 then
 		m.heading = math.atan2(m.y - m.lastY, m.x - m.lastX)
 	end
@@ -3278,6 +3235,9 @@ end
 function Game.step(self: Game, dt: number)
 	if #self.members == 0 then
 		return
+	end
+	for _, mem in self.members do
+		mem.moveInbox = 0
 	end
 	if not self.begun then
 		self.clock += dt

@@ -13,8 +13,8 @@ local Game = require(Shared.Game)
 local Packet = require(Shared.Packet)
 local Waves = require(Shared.Waves)
 local Delve = require(Shared.Delve)
-local Snap = require(Shared.Snap)
 local PlayStart = require(Shared.PlayStart)
+local SimMove = require(Shared.SimMove)
 local Look = require(Shared.Look)
 local BuildKinds = require(Shared.BuildKinds)
 local Gear = require(Shared.Gear)
@@ -57,6 +57,13 @@ local function onCharacter(character: Model)
 	for _, thing in character:GetDescendants() do
 		hide(thing)
 	end
+	local human = character:FindFirstChildOfClass("Humanoid")
+	if human then
+		human.WalkSpeed = 0
+		human.JumpHeight = 0
+		human.UseJumpPower = false
+		human:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	end
 end
 local function onPlayer(player: Player)
 	if members[player] then
@@ -68,12 +75,14 @@ local function onPlayer(player: Player)
 		onCharacter(player.Character)
 	end
 end
+local moveHits: { [Player]: { t: number, n: number } } = {}
 Players.PlayerAdded:Connect(onPlayer)
 for _, player in Players:GetPlayers() do
 	onPlayer(player)
 end
 Players.PlayerRemoving:Connect(function(player)
 	members[player] = nil
+	moveHits[player] = nil
 	run:leave(player.UserId)
 end)
 
@@ -85,7 +94,19 @@ local function bodyOf(player: Player): Game.Member?
 	return run:pilotOf(player.UserId) or m
 end
 
-act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown, c: unknown, d: unknown, e: unknown, f: unknown)
+local function moveRateOk(player: Player): boolean
+	local now = os.clock()
+	local hit = moveHits[player]
+	if not hit or now - hit.t >= 1 then
+		moveHits[player] = { t = now, n = 1 }
+		return true
+	end
+	hit.n += 1
+	-- 30 Hz sim plus slack; a modified client cannot flood extra physics steps.
+	return hit.n <= 45
+end
+
+act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown, c: unknown, d: unknown, e: unknown, f: unknown, g: unknown)
 	local m = bodyOf(player)
 	local knight = members[player]
 	if not m or not knight then
@@ -102,6 +123,18 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		run:block(m, a == true, if type(c) == "number" and c >= 0 and c <= 3 then c // 1 else m.side)
 	elseif what == "jump" then
 		run:jump(m)
+		if type(a) == "number" then
+			m.inputSeq = a
+		end
+	elseif what == "move" then
+		if type(a) ~= "number" or type(b) ~= "number" or type(c) ~= "number" then
+			return
+		end
+		if not moveRateOk(player) then
+			return
+		end
+		-- Inputs only: seq, direction, facing, crouch/sprint/jump. Never a position.
+		run:applyMove(m, a, b, c, e == true, f == true, g == true, if type(d) == "number" then d else nil)
 	elseif what == "bandage" then
 		run:bandage(m)
 	elseif what == "heal" then
@@ -115,7 +148,7 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		m.helping = a == true
 	elseif what == "steer" then
 		if type(a) == "number" and type(b) == "number" then
-			run:steer(m, a, b)
+			run:steer(m, a, b, if type(c) == "number" then c else nil)
 		end
 	elseif what == "skip" then
 		run:skip(knight)
@@ -252,39 +285,22 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 	end
 end)
 
-local function place()
-	-- The sim owns XZ. Soft-correct the Roblox figure so walking stays responsive; never copy client XZ into the rules.
-	-- After step(), so the tug is toward this tick's pose, not last tick's (that lag made every walk exceed keep).
-	local STEP = Config.step
-	local dt = 1 / Config.simRate
+-- Publish the last processed input and pose. The server does not pull the Humanoid; the client
+-- reapplies newer numbered inputs onto this snapshot and eases only the drawn figure.
+local function publishPose()
 	for player, knight in members do
 		local pilot = run:pilotOf(player.UserId) or knight
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local human = character and character:FindFirstChildOfClass("Humanoid")
-		if root and root:IsA("BasePart") then
-			local atX, atZ = pilot.x * TILE, pilot.y * TILE
-			local ground = Field.height(pilot.x, pilot.y) * STEP
-			local y = root.Position.Y
-			local dx, dz = root.Position.X - atX, root.Position.Z - atZ
-			local err = math.sqrt(dx * dx + dz * dz) / TILE
-			local k, mode = Snap.k(err, dt)
-			if err > Snap.keep then
-				y = ground + (root.Size.Y / 2)
-				if human then
-					y = ground + human.HipHeight + root.Size.Y / 2
-				end
-			end
-			if mode == "hard" then
-				root.CFrame = CFrame.new(atX, y, atZ)
-				local v = root.AssemblyLinearVelocity
-				root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
-			elseif k > 0 then
-				root.CFrame = CFrame.new(root.Position.X + (atX - root.Position.X) * k, y, root.Position.Z + (atZ - root.Position.Z) * k)
-			end
-			player:SetAttribute("SnapMode", mode)
-			player:SetAttribute("SnapErr", math.floor(err * 100 + 0.5) / 100)
-		end
+		player:SetAttribute("MoveSeq", pilot.inputSeq or 0)
+		player:SetAttribute("MoveX", math.floor(pilot.x * 1000 + 0.5) / 1000)
+		player:SetAttribute("MoveY", math.floor(pilot.y * 1000 + 0.5) / 1000)
+		player:SetAttribute("MoveZ", math.floor((pilot.z or SimMove.groundZ(pilot.x, pilot.y)) * 1000 + 0.5) / 1000)
+		player:SetAttribute("MoveVx", math.floor((pilot.vx or 0) * 1000 + 0.5) / 1000)
+		player:SetAttribute("MoveVy", math.floor((pilot.vy or 0) * 1000 + 0.5) / 1000)
+		player:SetAttribute("MoveVz", math.floor((pilot.vz or 0) * 1000 + 0.5) / 1000)
+		player:SetAttribute("MoveHop", math.floor((pilot.hopSp or 0) * 100 + 0.5) / 100)
+		player:SetAttribute("MoveLastSp", math.floor((pilot.lastSp or 0) * 100 + 0.5) / 100)
+		player:SetAttribute("MovePushX", math.floor((pilot.pushX or 0) * 100 + 0.5) / 100)
+		player:SetAttribute("MovePushY", math.floor((pilot.pushY or 0) * 100 + 0.5) / 100)
 	end
 end
 
@@ -336,6 +352,7 @@ local function moveCompanions()
 	eachCompanion(function(m, facts)
 		facts:SetAttribute("X", m.x * 100 // 1 / 100)
 		facts:SetAttribute("Y", m.y * 100 // 1 / 100)
+		facts:SetAttribute("Z", (m.z or SimMove.groundZ(m.x, m.y)) * 100 // 1 / 100)
 		facts:SetAttribute("Face", m.face * 20 // 1 / 20)
 		facts:SetAttribute("Block", m.blocking)
 		facts:SetAttribute("Crouch", m.crouch == true)
@@ -660,7 +677,7 @@ RunService.Heartbeat:Connect(function(dt)
 	if toStep >= 1 / Config.simRate then
 		toStep -= 1 / Config.simRate
 		run:step(1 / Config.simRate)
-		place()
+		publishPose()
 	end
 	if #run.news > 0 then
 		news:FireAllClients(run.news)
