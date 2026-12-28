@@ -4,7 +4,16 @@ const path = require('path');
 const vm = require('vm');
 const { execFileSync } = require('child_process');
 
-const STAMPED = ['index.html', 'editor.html', 'creator.html', 'export.html', 'js/boot.js', 'js/edition.js', 'sw.js'];
+const STAMPED = [
+  'index.html',
+  'editor.html',
+  'creator.html',
+  'export.html',
+  'dialogue.html',
+  'js/boot.js',
+  'js/edition.js',
+  'sw.js',
+];
 
 /** The titles of a copy's version notes (js/17-menu.js). */
 function noteTitles(from) {

@@ -1359,6 +1359,11 @@ const versionNotes = [
     'Joining players’ movement, camera and combat input now stay on the party slot the host assigned (or you picked in the lobby before start). Guests no longer inherit the host’s character when snapshots arrive or when using single-player character switch; changing party member in the friends lobby sends a pick request to the host.',
     ['Multiplayer', 'Joining a friend’s game controls the right character.'],
   ],
+  [
+    'Dialogue writing page',
+    "Home only: a new page, reached from the editor, lists every line in the game to read, search and rewrite, with each scene's past versions. Rewrites are saved in the browser and downloaded as one file.",
+    ['Tools', 'Added a new tool for working on the words.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
