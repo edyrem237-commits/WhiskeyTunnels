@@ -118,7 +118,13 @@ local function stepSim()
 	end
 	local dx, dz = oldX - auth.x, oldY - auth.y
 	local err = math.sqrt(dx * dx + dz * dz)
-	local k = select(1, Snap.k(err, DT))
+	-- 0e3953d Snap.k: keep (err <= 0.62) left the Humanoid alone, then lerp tugged.
+	local k = 0
+	if err > 2.2 then
+		k = 1
+	elseif err > 0.62 then
+		k = 1 - math.exp(-DT / 0.28)
+	end
 	if k > 0 then
 		oldX += (auth.x - oldX) * k
 		oldY += (auth.y - oldY) * k
@@ -137,7 +143,18 @@ while t < 3.6 do
 		acc -= DT
 		stepSim()
 	end
-	drawX, drawY = Snap.draw(drawX, drawY, pred.x, pred.y, DRAW_DT, false)
+	local sx, sy, jump = steerAt(t)
+	local vis = SimMove.fresh(pred.x, pred.y)
+	SimMove.preview(vis, pred, acc, {
+		seq = seq + 1,
+		dt = acc,
+		steerX = sx,
+		steerY = sy,
+		wantCrouch = false,
+		sprintHeld = false,
+		jump = jump,
+	}, WALK, pass)
+	drawX, drawY = Snap.draw(drawX, drawY, vis.x, vis.y, DRAW_DT, false, vis.lastSp or WALK)
 	local rx = Interp.at(remote.fromX, remote.toX, remote.fromT, remote.toT, t, sendEvery)
 	local ry = Interp.at(remote.fromY, remote.toY, remote.fromT, remote.toT, t, sendEvery)
 	print(
@@ -148,7 +165,7 @@ while t < 3.6 do
 			oldY,
 			drawX,
 			drawY,
-			pred.z or 0,
+			vis.z or 0,
 			auth.x,
 			auth.y,
 			rx,

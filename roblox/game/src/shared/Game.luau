@@ -200,6 +200,9 @@ local function setLevel(m: Member, level: number)
 	end
 end
 local function fresh(m: Member)
+	-- Keep the player's numbered input stream across restart / class change.
+	-- Zeroing it here made the next client seq look "too far ahead" and froze walking.
+	local keepSeq = m.inputSeq or 0
 	m.xp = 0
 	setLevel(m, 1)
 	m.stun, m.hurt, m.slow, m.rest, m.down, m.help, m.dead = 0, 0, 0, 0, 0, 0, false
@@ -216,7 +219,8 @@ local function fresh(m: Member)
 	m.sprintHeld, m.airT, m.lastSp = false, 0, 0
 	m.coyoteT, m.jumpBufT, m.vx, m.vy = Stance.MOVE.coyote, 0, 0, 0
 	m.z, m.vz = SimMove.groundZ(m.x, m.y), 0
-	m.inputSeq = 0
+	m.inputSeq = keepSeq
+	m.moveQueue = {}
 	m.aimTime = nil
 	m.anchorX, m.anchorY = nil, nil
 	m.healOn = nil
@@ -442,8 +446,36 @@ function Game.steer(self: Game, m: Member, dx: number, dy: number, seq: number?)
 	end
 end
 
--- Numbered locomotion sample. Clients send only inputs (never a position). Jump latches the web buffer.
--- Returns false when the sample is stale, too far ahead, non-finite, or over the per-step rate.
+local QUEUE_CAP = 48
+type QueuedMove = { seq: number, dx: number, dy: number, crouch: boolean, sprint: boolean, jump: boolean, face: number? }
+
+local function clampSteer(dx: number, dy: number): (number, number)
+	if type(dx) ~= "number" or dx ~= dx then
+		dx = 0
+	end
+	if type(dy) ~= "number" or dy ~= dy then
+		dy = 0
+	end
+	local len = math.sqrt(dx * dx + dy * dy)
+	if len > 1 then
+		dx, dy = dx / len, dy / len
+	end
+	return dx, dy
+end
+
+-- Copy the player's last processed seq onto the body they are about to walk.
+local function adoptMoveSeq(from: Member?, to: Member)
+	if not from or from == to then
+		return
+	end
+	to.inputSeq = math.max(to.inputSeq or 0, from.inputSeq or 0)
+	from.moveQueue = {}
+	to.moveQueue = {}
+end
+
+-- Numbered locomotion sample. Clients send only inputs (never a position).
+-- Queues until Game.step so a burst cannot skip a jump or a stop, and seq is
+-- acknowledged only after the sample is processed (at most one per sim tick).
 function Game.applyMove(self: Game, m: Member, seq: number, dx: number, dy: number, crouch: boolean, sprint: boolean, jump: boolean, face: number?): boolean
 	if type(seq) ~= "number" or seq ~= seq or seq < 1 then
 		return false
@@ -452,32 +484,80 @@ function Game.applyMove(self: Game, m: Member, seq: number, dx: number, dy: numb
 	if seq <= last then
 		return false
 	end
-	if seq > last + 48 then
+	if seq > last + QUEUE_CAP then
 		return false
 	end
-	if type(dx) ~= "number" or dx ~= dx then
-		dx = 0
+	dx, dy = clampSteer(dx, dy)
+	local q = m.moveQueue :: { QueuedMove }?
+	if q == nil then
+		q = {}
+		m.moveQueue = q
 	end
-	if type(dy) ~= "number" or dy ~= dy then
-		dy = 0
+	for _, s in q do
+		if s.seq == seq then
+			return false
+		end
 	end
-	m.moveInbox = (m.moveInbox or 0) + 1
-	self:steer(m, dx, dy, seq)
+	local faceOk: number? = nil
 	if type(face) == "number" and face == face and math.abs(face) < 20 then
-		m.face = face
+		faceOk = face
 	end
-	self:crouch(m, crouch, sprint)
-	m.sprintHeld = sprint
-	if sprint then
+	if #q >= QUEUE_CAP then
+		-- Keep the rate limit, but do not throw away a jump or a full stop.
+		local tail = q[#q]
+		if jump then
+			tail.jump = true
+		end
+		if dx == 0 and dy == 0 then
+			tail.dx, tail.dy = 0, 0
+		end
+		return false
+	end
+	local at = #q + 1
+	for i, s in q do
+		if seq < s.seq then
+			at = i
+			break
+		end
+	end
+	table.insert(q, at, {
+		seq = seq,
+		dx = dx,
+		dy = dy,
+		crouch = crouch == true,
+		sprint = sprint == true,
+		jump = jump == true,
+		face = faceOk,
+	})
+	return true
+end
+
+-- Spend at most one queued sample. Seq advances only here, so a burst cannot
+-- ack a jump the sim has not taken.
+local function takeQueuedMove(self: Game, m: Member)
+	local q: { QueuedMove }? = m.moveQueue :: { QueuedMove }?
+	local last = m.inputSeq or 0
+	while q and #q > 0 and q[1].seq <= last do
+		table.remove(q, 1)
+	end
+	if not q or #q == 0 then
+		m.moveInbox = 0
+		return
+	end
+	local s: QueuedMove = table.remove(q, 1) :: QueuedMove
+	self:steer(m, s.dx, s.dy, s.seq)
+	if s.face ~= nil then
+		m.face = s.face
+	end
+	self:crouch(m, s.crouch, s.sprint)
+	m.sprintHeld = s.sprint
+	if s.sprint then
 		m.sprinting = true
 	end
-	if m.moveInbox > 2 then
-		return false
-	end
-	if jump then
+	if s.jump then
 		self:jump(m)
 	end
-	return true
+	m.moveInbox = 1
 end
 
 function Game.pilotId(self: Game, userId: number): number
@@ -554,6 +634,8 @@ function Game.switch(self: Game, userId: number)
 	end
 	local next = order[at % #order + 1]
 	local knight = self:memberFor(userId)
+	local prev = self:pilotOf(userId)
+	adoptMoveSeq(prev, next)
 	if knight then
 		knight.auto = next.id ~= knight.id
 		if next.id == knight.id then
@@ -583,6 +665,7 @@ function Game.order(self: Game, userId: number, targetId: number, orderId: strin
 		if not target.mind or pilotTaken(self, target.id, userId) then
 			return false
 		end
+		adoptMoveSeq(self:pilotOf(userId), target)
 		self.pilots[userId] = target.id
 		local knight = self:memberFor(userId)
 		if knight then
@@ -2010,6 +2093,9 @@ local function stepMember(self: Game, m: Member, dt: number)
 		stepDowned(self, m, dt)
 		return
 	end
+	if playerDriven(self, m) then
+		takeQueuedMove(self, m)
+	end
 	m.hurt = math.max(0, m.hurt - dt)
 	m.slow = math.max(0, m.slow - dt)
 	m.stun = math.max(0, m.stun - dt)
@@ -3064,6 +3150,22 @@ function Game.restart(self: Game)
 	table.clear(self.fuses)
 	table.clear(self.shots)
 	Fire.clear(self :: any)
+	-- One input stream per player: keep the highest seq and sit them back on the Knight.
+	for userId, _id in self.pilots do
+		local knight = self:memberFor(userId)
+		local pilot = self:pilotOf(userId)
+		local seq = 0
+		if knight then
+			seq = math.max(seq, knight.inputSeq or 0)
+		end
+		if pilot then
+			seq = math.max(seq, pilot.inputSeq or 0)
+		end
+		if knight then
+			knight.inputSeq = seq
+		end
+		self.pilots[userId] = userId
+	end
 	for _, m in self.members do
 		fresh(m)
 	end
@@ -3239,6 +3341,7 @@ function Game.step(self: Game, dt: number)
 	for _, mem in self.members do
 		mem.moveInbox = 0
 	end
+	-- Queued samples stay; takeQueuedMove spends one per player-driven body after this.
 	if not self.begun then
 		self.clock += dt
 		return

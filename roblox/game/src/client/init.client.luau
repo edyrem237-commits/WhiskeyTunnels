@@ -261,6 +261,7 @@ local glyphHand = false
 local glyphId = "light"
 local lastSpellAim = 0
 local pred = SimMove.fresh(Field.size / 2 + 0.5, Field.size / 2 + 0.5)
+local vis = SimMove.fresh(Field.size / 2 + 0.5, Field.size / 2 + 0.5)
 local stance = pred
 local lastPace = 0
 local slideDir: Move.Dir? = nil
@@ -492,6 +493,9 @@ local function plantRoot(root: BasePart, at: Vector3)
 	table.clear(pending)
 	hardDraw = true
 	drawX, drawY = pred.x, pred.y
+	local ackNow = me:GetAttribute("MoveSeq")
+	lastAck = if type(ackNow) == "number" then ackNow else lastAck
+	SimMove.copyPose(pred, vis)
 	for _, f in figures do
 		f.last = nil
 		f.walked = 0
@@ -1888,7 +1892,20 @@ local function control(dt: number)
 			end
 		end
 	end
-	drawX, drawY, snapMode, snapErr = Snap.draw(drawX, drawY, pred.x, pred.y, dt, hardDraw)
+	-- Leftover time until the next 30 Hz sample: same locomote, so 60/144 Hz
+	-- drawing moves every frame and a new key starts on this frame.
+	SimMove.preview(vis, pred, moveAcc, {
+		seq = inputSeq + 1,
+		dt = moveAcc,
+		steerX = sx,
+		steerY = sy,
+		face = face,
+		wantCrouch = held.crouch and up and not stunned,
+		sprintHeld = Controls.sprintRemote(canSprint, stance.sliding),
+		jump = jumpQueued,
+		blocking = blocking,
+	}, baseTiles, Field.passableParty)
+	drawX, drawY, snapMode, snapErr = Snap.draw(drawX, drawY, vis.x, vis.y, dt, hardDraw, vis.lastSp or lastPace)
 	hardDraw = false
 	if stance.sliding and walkDir then
 		slideDir = walkDir
@@ -1896,7 +1913,7 @@ local function control(dt: number)
 		slideDir = walkDir
 	end
 	local lift = rootLift(human, root)
-	local newY = SimMove.studsY(pred.z or 0, STEP) + lift
+	local newY = SimMove.studsY(vis.z or pred.z or 0, STEP) + lift
 	root.CFrame = CFrame.new(drawX * TILE, newY, drawY * TILE)
 	root.AssemblyLinearVelocity = Vector3.zero
 end

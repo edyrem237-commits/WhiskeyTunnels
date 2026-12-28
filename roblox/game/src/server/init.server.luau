@@ -102,8 +102,9 @@ local function moveRateOk(player: Player): boolean
 		return true
 	end
 	hit.n += 1
-	-- 30 Hz sim plus slack; a modified client cannot flood extra physics steps.
-	return hit.n <= 45
+	-- 30 Hz plus jitter/burst slack. The sim still processes one sample per step;
+	-- this only admits packets into the queue so a hitch does not drop a jump.
+	return hit.n <= 90
 end
 
 act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown, c: unknown, d: unknown, e: unknown, f: unknown, g: unknown)

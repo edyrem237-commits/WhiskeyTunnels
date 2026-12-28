@@ -157,12 +157,27 @@ do
 		SimMove.step(wall, DT, Numbers.knight.speed, pass)
 	end
 	assert(wall.x >= 1, "cannot pass through the map edge")
-	-- Draw: keep follows the predictor; teleport is hard.
-	local dx, dy, mode = Snap.draw(10, 10, 10.1, 10, DT, false)
-	assert(mode == "keep" and math.abs(dx - 10.1) < 1e-9)
+	-- Draw: one frame of motion is followed; a reconciliation gap eases; teleport is hard.
+	local dx, dy, mode = Snap.draw(10, 10, 10.05, 10, 1 / 60, false, 3.2)
+	assert(mode == "keep" and math.abs(dx - 10.05) < 1e-9, "one frame of walk is followed")
+	local rx, _ry, rm = Snap.draw(10, 10, 10.4, 10, 1 / 60, false, 3.2)
+	assert(rm == "keep", "0.4 tiles is a small correction")
+	assert(rx > 10 and rx < 10.4, "small reconciliation eases, does not snap")
 	local hx, hy, hm = Snap.draw(10, 10, 14, 10, DT, true)
 	assert(hm == "hard" and hx == 14 and hy == 10)
-	-- Per-step inbox: more than two samples in one tick still steer, but extra jumps are dropped.
+	-- Preview leftover dt: 60 Hz and 144 Hz both move this frame, before the next 30 Hz sample.
+	local vis = SimMove.fresh(72, 72)
+	vis.stamina = 1000
+	local still = SimMove.fresh(72, 72)
+	still.stamina = 1000
+	local key: SimMove.Sample = { seq = 1, dt = 1 / 144, steerX = 1, steerY = 0, wantCrouch = false, sprintHeld = false, jump = false }
+	SimMove.preview(vis, still, 1 / 144, key, Numbers.knight.speed, pass)
+	assert(vis.x > still.x, "next-frame leftover dt walks")
+	local vis60 = SimMove.fresh(72, 72)
+	vis60.stamina = 1000
+	SimMove.preview(vis60, still, 1 / 60, key, Numbers.knight.speed, pass)
+	assert(vis60.x > vis.x, "a 60 Hz leftover covers more than 144 Hz")
+	-- Burst: queue extra samples; process one per step so a later jump and a stop still happen.
 	local gIn = Game.new()
 	local box = gIn:join(1)
 	box.x, box.y = 50, 50
@@ -171,11 +186,19 @@ do
 	box.stamina = box.maxStamina
 	assert(gIn:applyMove(box, 1, 1, 0, false, false, false, 0))
 	assert(gIn:applyMove(box, 2, 1, 0, false, false, false, 0))
-	assert(not gIn:applyMove(box, 3, 1, 0, false, false, true, 0), "third sample in one tick is rate-limited")
+	assert(gIn:applyMove(box, 3, 1, 0, false, false, true, 0), "burst jump is queued, not dropped")
+	assert(gIn:applyMove(box, 4, 0, 0, false, false, false, 0), "burst stop is queued")
 	gIn:step(DT)
-	assert((box.vz or 0) == 0, "rate-limited jump does not leave the ground")
-	assert((box.moveInbox or 0) == 0, "inbox clears each sim step")
-	assert(box.x > 50, "rate-limited extra samples still apply steer")
+	assert((box.inputSeq or 0) == 1, "one sample per sim step")
+	assert((box.vz or 0) == 0, "jump waits for its sample")
+	assert(box.x > 50)
+	gIn:step(DT)
+	gIn:step(DT)
+	assert((box.inputSeq or 0) == 3)
+	assert((box.vz or 0) > 6.5, "queued jump still leaves the ground")
+	gIn:step(DT)
+	assert((box.inputSeq or 0) == 4)
+	assert((box.steerX or 0) == 0 and (box.steerY or 0) == 0, "queued stop is applied")
 	-- Four players each step from numbered inputs; none of them copies a position from the client.
 	local g4 = Game.new()
 	local xs: { number } = {}
@@ -195,11 +218,80 @@ do
 			assert(p.inputSeq == 1)
 		end
 	end
-	-- Per-step rate: a third sample in the same tick is dropped (steer still updates).
+	-- Per-step rate: extras wait in the queue, they are not processed this tick.
 	local r = g4.members[1]
 	assert(g4:applyMove(r, 2, 1, 0, false, true, false, 0))
 	assert(g4:applyMove(r, 3, 1, 0, false, true, false, 0))
-	assert(not g4:applyMove(r, 4, 1, 0, false, true, false, 0))
+	assert(g4:applyMove(r, 4, 1, 0, false, true, false, 0))
+	g4:step(DT)
+	assert((r.inputSeq or 0) == 2, "burst does not process three steps in one tick")
+end
+
+do
+	-- Actual server path: applyMove then Game.step, like init.server.
+	-- Switching after several seconds, switching back, control orders, restart.
+	local g = Game.new(true)
+	local knight = g:join(1)
+	knight.stamina = knight.maxStamina
+	local n = 90 -- 3 s at 30 Hz, well past the +48 seq window
+	for i = 1, n do
+		assert(g:applyMove(knight, i, 1, 0, false, true, false, 0), "walk seq " .. i)
+		g:step(DT)
+	end
+	assert((knight.inputSeq or 0) == n)
+	local ally: Game.Member? = nil
+	for _, m in g.members do
+		if m.mind then
+			ally = m
+			break
+		end
+	end
+	assert(ally, "companion present")
+	assert((ally.inputSeq or 0) == 0, "companion starts at seq 0")
+	g:switch(1)
+	local pilot = g:pilotOf(1)
+	assert(pilot and pilot.mind, "switched onto a companion")
+	assert((pilot.inputSeq or 0) >= n, "switch transfers the player's seq")
+	local x0 = pilot.x
+	assert(g:applyMove(pilot, n + 1, 1, 0, false, true, false, 0), "move after switch is not too far ahead")
+	g:step(DT)
+	assert((pilot.inputSeq or 0) == n + 1)
+	assert(pilot.x > x0, "companion walks after switch")
+	-- Switch back to the Knight.
+	local guard = 0
+	while g:pilotId(1) ~= 1 and guard < 8 do
+		g:switch(1)
+		guard += 1
+	end
+	assert(g:pilotId(1) == 1, "switched back to the Knight")
+	knight = g:memberFor(1) :: Game.Member
+	assert((knight.inputSeq or 0) >= n + 1, "switch-back transfers seq")
+	assert(g:applyMove(knight, n + 2, 1, 0, false, true, false, 0), "move after switch-back")
+	g:step(DT)
+	assert((knight.inputSeq or 0) == n + 2)
+	-- Control order onto a companion.
+	ally = nil
+	for _, m in g.members do
+		if m.mind then
+			ally = m
+			break
+		end
+	end
+	assert(ally)
+	assert(g:order(1, ally.id, "control", nil))
+	pilot = g:pilotOf(1)
+	assert(pilot and pilot.id == ally.id)
+	assert((pilot.inputSeq or 0) >= n + 2, "control order transfers seq")
+	assert(g:applyMove(pilot, n + 3, 1, 0, false, true, false, 0), "move after control order")
+	g:step(DT)
+	assert((pilot.inputSeq or 0) == n + 3)
+	-- Restart must not zero the stream, or the next seq is rejected as too far ahead.
+	g:restart()
+	knight = g:memberFor(1) :: Game.Member
+	assert((knight.inputSeq or 0) >= n + 3, "restart keeps seq")
+	assert(g:applyMove(knight, n + 4, 1, 0, false, true, false, 0), "move after restart")
+	g:step(DT)
+	assert((knight.inputSeq or 0) == n + 4)
 end
 
 do
@@ -1473,7 +1565,7 @@ do
 	assert(Snap.mode(0.9) == "lerp", "medium error eases toward the sim")
 	assert(Snap.mode(2.5) == "hard", "large error snaps")
 	local kKeep, mKeep = Snap.k(0.2, 1 / 30)
-	assert(kKeep == 0 and mKeep == "keep", "keep does not tug")
+	assert(mKeep == "keep" and kKeep > 0 and kKeep < 1, "keep eases a small correction")
 	local kLerp, mLerp = Snap.k(0.9, 1 / 30)
 	assert(mLerp == "lerp" and kLerp > 0.08 and kLerp < 0.16, "lerp uses a time constant, not a 0.42 cut")
 	local kHard, mHard = Snap.k(3, 1 / 30)
