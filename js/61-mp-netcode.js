@@ -384,6 +384,7 @@ function assignSlot(peerId, slot, meta) {
   }
   MP.transport.send(peerId, { t: 'assign', slot, roster: lobbyRoster() });
   sendLobby();
+  if (typeof mpSyncAdvertise === 'function') mpSyncAdvertise();
 }
 
 function onTransportMessage(peerId, msg) {
@@ -584,6 +585,7 @@ function guestInterpTick(dt) {
 }
 
 function mpDisconnectCleanup(hostLeft) {
+  if (typeof mpStopAdvertising === 'function') mpStopAdvertising();
   if (MP.role === 'host') {
     for (const [, slot] of MP.slotOfPeer) {
       const m = party && party[slot];
@@ -648,6 +650,7 @@ function startMpHostGame() {
     MP.transport.send(peerId, { ...startMsg, slot });
   }
   MP.running = true;
+  if (typeof mpSyncAdvertise === 'function') mpSyncAdvertise();
 }
 
 function startMpGuestRun(msg) {
@@ -697,6 +700,7 @@ function mpConnectTransport(kind, opts) {
     t.onPeerJoin = (peerId, meta) => {
       MP.peers.set(peerId, meta || {});
       MP.onPeersChanged && MP.onPeersChanged();
+      if (typeof mpSyncAdvertise === 'function') mpSyncAdvertise();
     };
     t.onPeerLeave = peerId => {
       if (MP.role === 'host') {
@@ -711,6 +715,7 @@ function mpConnectTransport(kind, opts) {
       }
       MP.peers.delete(peerId);
       MP.onPeersChanged && MP.onPeersChanged();
+      if (typeof mpSyncAdvertise === 'function') mpSyncAdvertise();
     };
     t.onMessage = (peerId, msg) => onTransportMessage(peerId, msg);
     MP.transport = t;
