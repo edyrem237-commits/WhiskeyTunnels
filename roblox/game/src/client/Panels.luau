@@ -191,7 +191,8 @@ end
 -- Lays the painted ground over the boxes the server built.
 function Panels.paintGround(ground: Instance)
 	local Field = require(Shared.Field)
-	local function paint(part: Instance)
+	local IslandFloor = require(script.Parent:WaitForChild("IslandFloor"))
+	local function atlasPaint(part: Instance)
 		local n = (Atlas.grounds :: { [string]: number })[part.Name]
 		if part.Name == "sand" then
 			n = (Atlas.grounds :: { [string]: number }).road or n
@@ -200,23 +201,31 @@ function Panels.paintGround(ground: Instance)
 			local texture = Instance.new("Texture")
 			texture.Face = Enum.NormalId.Top
 			texture.TextureContent = Panels.ensure(n)
-			-- Islands: smaller repeats so a beach is not one smeared slab (web ISLE is per-pixel).
-			local tile = if Field.id == "islands" then 2 * Config.tile else 8 * Config.tile
-			if part.Name == "water" or part.Name == "foam" or part.Name == "shallows" then
-				tile = if Field.id == "islands" then 1.5 * Config.tile else tile
-			end
+			local tile = 8 * Config.tile
 			texture.StudsPerTileU = tile
 			texture.StudsPerTileV = tile
 			texture.Parent = part
 		end
 	end
-	ground.ChildAdded:Connect(paint)
-	for i, part in ground:GetChildren() do
-		paint(part)
-		if i % 100 == 0 then
-			task.wait()
+	local function hook(folder: Instance)
+		if Field.id == "islands" then
+			IslandFloor.paint(folder)
+			return
+		end
+		folder.ChildAdded:Connect(atlasPaint)
+		for i, part in folder:GetChildren() do
+			atlasPaint(part)
+			if i % 100 == 0 then
+				task.wait()
+			end
 		end
 	end
+	hook(ground)
+	workspace.ChildAdded:Connect(function(ch)
+		if ch.Name == "Ground" then
+			hook(ch)
+		end
+	end)
 end
 
 -- What asked for its picture before the sheets were ready.
@@ -272,8 +281,9 @@ function Panels.aim(camera: CFrame)
 			tall = h * scale,
 		}
 	end
-	-- Airships were packed with the animation strip still under the hull. Crop to the web drawing
-	-- (js/66-airshipart.js) and size at 1 web pixel = STUDS_PER_PIXEL, matching the canvas.
+	-- Airships were packed with the animation strip still under the hull. Crop with p[8]
+	-- (packer scale): hull packed px = art * p[8], not art vs packed[4] (that keeps the strip
+	-- when the cell is already smaller than the source drawing). Size is 1 web pixel = SPP.
 	for name, pic in pictures do
 		local kind, dirs = string.match(name, "^ship_(%w+)_(%d+)$")
 		if kind and dirs then
@@ -286,11 +296,37 @@ function Panels.aim(camera: CFrame)
 				pic.wide = art.w * spp
 				pic.tall = art.h * spp
 				local sheet: Pixels.Sheet = (require :: any)(Data:WaitForChild(`Sheet{packed[1]}`))
+				local hullW, hullH = Ships.hullPacked(art, packed)
 				pic.offset = Vector2.new(packed[2] / sheet.width, packed[3] / sheet.height)
-				pic.scale = Vector2.new(math.min(1, art.w / packed[4]) * (packed[4] / sheet.width), math.min(1, art.h / packed[5]) * (packed[5] / sheet.height))
+				pic.scale = Vector2.new(hullW / sheet.width, hullH / sheet.height)
 			end
 		end
 	end
+end
+
+-- UV of one propeller/wheel frame inside the packed ship cell (source px * p[8]).
+function Panels.shipPart(kind: string, dir: number, part: Ships.Part, frame: number): { offset: Vector2, scale: Vector2, size: Vector3, shift: Vector3 }?
+	local name = `ship_{kind}_{dir}`
+	local packed = Atlas.pics[name]
+	local art = Ships.art(kind, dir)
+	if not packed or not art then
+		return nil
+	end
+	local sheet: Pixels.Sheet = (require :: any)(Data:WaitForChild(`Sheet{packed[1]}`))
+	local k = packed[8] or 1
+	local fi = math.clamp(frame, 1, 4)
+	local fx, fy = part.fx[fi] * k, part.fy[fi] * k
+	local fw, fh = part.w * k, part.h * k
+	local spp = STUDS_PER_PIXEL
+	-- Dest x,y in airshipart is from the ship's middle; panel feet sit at the ship tile.
+	local dx = (part.x + part.w / 2) * spp
+	local dy = (-part.y - part.h / 2) * spp
+	return {
+		offset = Vector2.new((packed[2] + fx) / sheet.width, (packed[3] + fy) / sheet.height),
+		scale = Vector2.new(fw / sheet.width, fh / sheet.height),
+		size = Vector3.new(part.w * spp, part.h * spp, 0.05),
+		shift = Vector3.new(dx, dy, -NUDGE - 0.04),
+	}
 end
 
 export type Panel = {
@@ -391,6 +427,48 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 	end
 	local stand = if roll and roll ~= 0 then turn * CFrame.Angles(0, 0, roll) else turn
 	local frame = (stand + feet) * CFrame.new(p.shift)
+	if frame ~= panel.frame then
+		panel.frame = frame
+		table.insert(moved, panel.part)
+		table.insert(frames, frame)
+	end
+end
+
+-- One propeller/gear frame. `key` changes every frame so UV updates.
+function Panels.showUv(
+	panel: Panel,
+	key: string,
+	sheetN: number,
+	offset: Vector2,
+	scale: Vector2,
+	size: Vector3,
+	shift: Vector3,
+	feet: Vector3
+)
+	if panel.name ~= key then
+		panel.name = key
+		panel.part.Size = size
+		if panel.sheet ~= sheetN then
+			local old = panel.decals[panel.sheet]
+			if old then
+				old.Transparency = 1
+			end
+			panel.sheet, panel.clear = sheetN, -1
+		end
+		local decal = panel.decals[sheetN]
+		if not decal then
+			decal = Instance.new("Decal")
+			decal.Face = Enum.NormalId.Front
+			decal.TextureContent = Panels.ensure(sheetN)
+			decal.Parent = panel.part
+			panel.decals[sheetN] = decal
+		end
+		decal.UVOffset = offset
+		decal.UVScale = scale
+		decal.Transparency = 0
+		panel.clear = 0
+	end
+	local frame = (turn + feet) * CFrame.new(shift)
 	if frame ~= panel.frame then
 		panel.frame = frame
 		table.insert(moved, panel.part)

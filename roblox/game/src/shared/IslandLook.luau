@@ -219,10 +219,12 @@ end
 
 export type Box = { x: number, y: number, wide: number, long: number, ground: string, height: number, band: string }
 
--- Merge same shore-band tiles, but keep patches small so a coast is not one brown slab.
+-- Deep ocean may merge; the shore is one tile so IslandPaint can colour each cell.
 function IslandLook.boxes(): { Box }
 	local SIZE = Field.size
-	local MAX = 5
+	local function maxFor(band: string): number
+		return if band == "deep" then 12 else 1
+	end
 	local done = table.create(SIZE * SIZE, false)
 	local function same(x: number, y: number, band: string, high: number): boolean
 		return x < SIZE
@@ -237,6 +239,7 @@ function IslandLook.boxes(): { Box }
 			if not done[y * SIZE + x + 1] then
 				local band, high = IslandLook.band(x, y), Field.height(x, y)
 				local g = Field.ground(x, y)
+				local MAX = maxFor(band)
 				local wide, long = 1, 1
 				while wide < MAX and same(x + wide, y, band, high) do
 					wide += 1

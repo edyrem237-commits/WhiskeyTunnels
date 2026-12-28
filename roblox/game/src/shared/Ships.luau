@@ -268,10 +268,60 @@ function Ships.art(kind: string, dir: number): Art?
 	return set[d] or set[d - d % 4] or set[0] or set[4]
 end
 
+-- Packed pixels of the hull (not the propeller strip). p[8] is how the packer scaled the webp.
+function Ships.hullPacked(art: Art, packed: { number }): (number, number)
+	local k = packed[8] or 1
+	local w = math.min(packed[4], art.w * k)
+	local h = math.min(packed[5], art.h * k)
+	return w, h
+end
+
 -- Packed atlas cells include the propeller strip under the ship, so they are ~2× too tall.
 function Ships.packedTooTall(kind: string, dir: number, packedH: number): boolean
 	local a = Ships.art(kind, dir)
 	return a ~= nil and packedH > a.h * 1.15
+end
+
+-- js/66-airshipart.js D.parts for the four filmed headings: dest x,y,w,h then four frame x,y in the source webp.
+export type Part = { x: number, y: number, w: number, h: number, fx: { number }, fy: { number } }
+local PARTS: { [string]: { [number]: { Part } } } = {
+	small = {
+		[0] = { { x = -212, y = -182, w = 228, h = 178, fx = { 0, 228, 0, 228 }, fy = { 527, 527, 705, 705 } }, { x = 101, y = -127, w = 38, h = 43, fx = { 0, 38, 76, 114 }, fy = { 883, 883, 883, 883 } } },
+		[4] = { { x = -19, y = -183, w = 231, h = 178, fx = { 0, 231, 0, 231 }, fy = { 527, 527, 705, 705 } }, { x = -139, y = -125, w = 38, h = 41, fx = { 0, 38, 76, 114 }, fy = { 883, 883, 883, 883 } } },
+		[8] = { { x = -27, y = -93, w = 239, h = 190, fx = { 0, 239, 0, 239 }, fy = { 538, 538, 728, 728 } }, { x = -139, y = -95, w = 39, h = 50, fx = { 0, 39, 78, 117 }, fy = { 918, 918, 918, 918 } }, { x = 20, y = -149, w = 35, h = 25, fx = { 156, 191, 226, 261 }, fy = { 918, 918, 918, 918 } } },
+		[12] = { { x = -212, y = -88, w = 238, h = 185, fx = { 0, 238, 0, 238 }, fy = { 538, 538, 723, 723 } }, { x = -56, y = -149, w = 36, h = 25, fx = { 0, 36, 72, 108 }, fy = { 908, 908, 908, 908 } }, { x = 100, y = -95, w = 39, h = 50, fx = { 144, 183, 222, 261 }, fy = { 908, 908, 908, 908 } } },
+	},
+	pirate = {
+		[0] = { { x = -375, y = -244, w = 322, h = 285, fx = { 0, 322, 644, 0 }, fy = { 788, 788, 788, 1073 } } },
+		[4] = { { x = 53, y = -244, w = 322, h = 285, fx = { 0, 322, 644, 0 }, fy = { 788, 788, 788, 1073 } } },
+		[8] = { { x = -162, y = -156, w = 537, h = 300, fx = { 0, 0, 0, 0 }, fy = { 746, 1046, 1346, 1646 } } },
+		[12] = { { x = -375, y = -156, w = 537, h = 300, fx = { 0, 0, 0, 0 }, fy = { 746, 1046, 1346, 1646 } } },
+	},
+	afloat = {
+		[0] = { { x = -375, y = -244, w = 322, h = 274, fx = { 0, 322, 644, 0 }, fy = { 788, 788, 788, 1062 } } },
+		[4] = { { x = 53, y = -244, w = 322, h = 274, fx = { 0, 322, 644, 0 }, fy = { 788, 788, 788, 1062 } } },
+		[8] = { { x = -162, y = -156, w = 537, h = 296, fx = { 0, 0, 0, 0 }, fy = { 746, 1042, 1338, 1634 } } },
+		[12] = { { x = -375, y = -156, w = 537, h = 295, fx = { 0, 0, 0, 0 }, fy = { 746, 1041, 1336, 1631 } } },
+	},
+	large = {
+		[0] = { { x = -483, y = -468, w = 410, h = 475, fx = { 0, 410, 820, 0 }, fy = { 1107, 1107, 1107, 1582 } } },
+		[4] = { { x = 73, y = -468, w = 410, h = 475, fx = { 0, 410, 820, 0 }, fy = { 1107, 1107, 1107, 1582 } } },
+		[8] = { { x = -34, y = -55, w = 113, h = 148, fx = { 0, 113, 226, 339 }, fy = { 1001, 1001, 1001, 1001 } }, { x = -311, y = -194, w = 113, h = 148, fx = { 452, 565, 678, 791 }, fy = { 1001, 1001, 1001, 1001 } }, { x = -234, y = -491, w = 158, h = 189, fx = { 904, 1062, 0, 158 }, fy = { 1001, 1001, 1190, 1190 } }, { x = 374, y = -182, w = 104, h = 56, fx = { 316, 420, 524, 628 }, fy = { 1190, 1190, 1190, 1190 } }, { x = 302, y = -4, w = 130, h = 170, fx = { 732, 862, 992, 1122 }, fy = { 1190, 1190, 1190, 1190 } } },
+		[12] = { { x = -472, y = -177, w = 99, h = 52, fx = { 0, 99, 198, 297 }, fy = { 991, 991, 991, 991 } }, { x = -79, y = -55, w = 113, h = 148, fx = { 396, 509, 622, 735 }, fy = { 991, 991, 991, 991 } }, { x = 198, y = -194, w = 114, h = 148, fx = { 848, 962, 1076, 0 }, fy = { 991, 991, 991, 1139 } }, { x = 76, y = -491, w = 158, h = 189, fx = { 114, 272, 430, 588 }, fy = { 1139, 1139, 1139, 1139 } }, { x = -432, y = -4, w = 130, h = 168, fx = { 746, 876, 1006, 1136 }, fy = { 1139, 1139, 1139, 1139 } } },
+	},
+}
+
+function Ships.parts(kind: string, dir: number): { Part }
+	local set = PARTS[kind]
+	if not set then
+		return {}
+	end
+	local d = (dir // 1) % 16
+	return set[d] or set[d - d % 4] or {}
+end
+
+function Ships.partFrame(p: Part, clock: number): number
+	return (clock * 8) // 1 % 4 + 1
 end
 
 function Ships.dropPose(d: Drop): (string, number, number, number)

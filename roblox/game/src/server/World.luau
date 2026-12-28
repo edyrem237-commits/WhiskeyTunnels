@@ -5,6 +5,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Field = require(Shared.Field)
 local IslandLook = require(Shared.IslandLook)
+local IslandPrefabs = require(Shared.IslandPrefabs)
+local IslandPaint = require(Shared.IslandPaint)
 local Numbers = require(Shared.data.Numbers)
 
 local TILE, STEP = Config.tile, Config.step
@@ -42,7 +44,7 @@ local function rgb(c: IslandLook.Rgb): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 
-local function block(parent: Instance, name: string, from: Vector3, to: Vector3, color: Color3): Part
+local function block(parent: Instance, name: string, from: Vector3, to: Vector3, color: Color3, tile: { number }?): Part
 	local part = Instance.new("Part")
 	part.Name = name
 	part.Anchored = true
@@ -53,6 +55,12 @@ local function block(parent: Instance, name: string, from: Vector3, to: Vector3,
 	part.Color = color
 	part.Size = to - from
 	part.Position = (from + to) * 0.5
+	if tile then
+		part:SetAttribute("TileX", tile[1])
+		part:SetAttribute("TileY", tile[2])
+		part:SetAttribute("TileW", tile[3])
+		part:SetAttribute("TileL", tile[4])
+	end
 	part.Parent = parent
 	return part
 end
@@ -81,6 +89,9 @@ return function()
 	local SIZE = Field.size
 	local islands = Field.id == "islands"
 	local palette = if islands then ISLANDS elseif Field.id == "delve" then STONE else EARTH
+	if islands then
+		IslandPaint.rebuild()
+	end
 	-- a jump rises and falls as in the web game, where a whole step of height is two of our half steps
 	workspace.Gravity = Numbers.jump.gravity * STEP * 2
 	local ground = Instance.new("Folder")
@@ -92,33 +103,63 @@ return function()
 		local x0, y0, x1, y1 = b.x * TILE, b.y * TILE, (b.x + b.wide) * TILE, (b.y + b.long) * TILE
 		local top = b.height * STEP
 		local band = if islands then (b :: any).band :: string else b.ground
-		local color = if islands then rgb(IslandLook.colorOf(band)) else (palette[b.ground] or palette["."])
+		local color = palette[b.ground] or palette["."]
+		if islands then
+			local r, g, bl = IslandPaint.rgbAt(b.x + b.wide * 0.5, b.y + b.long * 0.5)
+			color = Color3.fromRGB(r, g, bl)
+		end
 		local tex = if islands then IslandLook.textureName(band) else (NAMES[b.ground] or "grass")
+		local tile = { b.x, b.y, b.wide, b.long }
 		if b.ground == "w" or band == "plank" then
-			block(ground, "bridge", Vector3.new(x0, top - 0.6, y0), Vector3.new(x1, top, y1), if islands then rgb(IslandLook.colorOf("plank")) else palette["w"])
+			block(ground, "bridge", Vector3.new(x0, top - 0.6, y0), Vector3.new(x1, top, y1), if islands then rgb(IslandLook.colorOf("plank")) else palette["w"], tile)
 			top -= STEP
 		end
 		local wet = b.ground == "~" or b.ground == "w" or (islands and (band == "foam" or band == "shallows" or band == "water1" or band == "water2" or band == "water3" or band == "deep"))
 		if wet then
-			local water = block(ground, tex, Vector3.new(x0, top - 0.7, y0), Vector3.new(x1, top - 0.3, y1), color)
+			local water = block(ground, tex, Vector3.new(x0, top - 0.7, y0), Vector3.new(x1, top - 0.3, y1), color, tile)
 			water.CanCollide = false
 			top -= 0.9
 		end
-		block(ground, if wet then "bed" else tex, Vector3.new(x0, -DEEP, y0), Vector3.new(x1, top, y1), if wet then (palette["~"] or color) else color)
+		block(ground, if wet then "bed" else tex, Vector3.new(x0, -DEEP, y0), Vector3.new(x1, top, y1), if wet then (palette["~"] or color) else color, tile)
 	end
 	if islands then
 		local props = Instance.new("Folder")
 		props.Name = "IslandProps"
-		local timber = rgb(IslandLook.colorOf("plank"))
 		local dark = Color3.fromRGB(59, 42, 28)
 		for _, p in IslandLook.pieces() do
-			local sz = IslandLook.propSize(p.id)
+			local boxes = IslandPrefabs.boxes(p.id)
 			local high = Field.height(p.x, p.y) * STEP
-			local from = Vector3.new(p.x * TILE, high, p.y * TILE)
-			local to = from + Vector3.new(sz[1] * TILE, sz[3] * STEP * 2, sz[2] * TILE)
-			local part = block(props, p.id, from, to, if p.state == "burnt" then dark else timber)
-			part.CanCollide = false
-			part.CanQuery = false
+			local rot = p.rot or 0
+			if #boxes == 0 then
+				local sz = IslandLook.propSize(p.id)
+				local from = Vector3.new(p.x * TILE, high, p.y * TILE)
+				local to = from + Vector3.new(sz[1] * TILE, sz[3] * STEP * 2, sz[2] * TILE)
+				local part = block(props, p.id, from, to, rgb(IslandLook.colorOf("plank")))
+				part.CanCollide = false
+				part.CanQuery = false
+				continue
+			end
+			for _, b in boxes do
+				local x, y, w, d = b.x, b.y, b.w, b.d
+				if rot % 2 == 1 then
+					x, y, w, d = b.y, b.x, b.d, b.w
+				end
+				local col = if p.state == "burnt" then dark else Color3.fromRGB(b.r, b.g, b.b)
+				local from = Vector3.new((p.x + x) * TILE, high + b.z * STEP * 2, (p.y + y) * TILE)
+				local to = from + Vector3.new(math.max(0.08, w) * TILE, math.max(0.08, b.h) * STEP * 2, math.max(0.08, d) * TILE)
+				local part = block(props, p.id, from, to, col)
+				part.CanCollide = false
+				part.CanQuery = false
+				-- web js/31-materials.js: wood grain / metal / cloth. Roblox has no filmed isometric
+				-- prefab sheet, so the original box colours sit on Wood / Metal faces.
+				if math.abs(b.r - b.g) < 14 and math.abs(b.g - b.b) < 14 then
+					part.Material = Enum.Material.Metal
+				elseif b.r > 160 and b.g > 150 and b.b > 130 then
+					part.Material = Enum.Material.Fabric
+				else
+					part.Material = Enum.Material.Wood
+				end
+			end
 		end
 		props.Parent = workspace
 	end

@@ -67,6 +67,7 @@ export type State = {
 	spellPick: number,
 	helpVisible: boolean,
 	nearInteract: boolean,
+	devCasting: boolean?,
 	stride: number,
 	clock: number,
 	lastTile: { x: number, y: number }?,
@@ -252,6 +253,10 @@ end
 
 function Play.ability(st: State): string
 	local cls = Play.pilotClass(st)
+	-- F4 All spells: E is the wheel. Off: class E (mark/turret/tune/charge) stays, even with a book.
+	if st.devCasting then
+		return "wheel"
+	end
 	if cls == "mage" or cls == "cleric" then
 		return "wheel"
 	elseif cls == "ranger" then

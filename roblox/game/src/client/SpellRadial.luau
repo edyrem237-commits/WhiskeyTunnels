@@ -80,7 +80,13 @@ hint.Parent = gui
 
 type Tile = { btn: TextButton, accent: Frame, title: any, sub: TextLabel, icon: ImageLabel }
 local tiles: { Tile } = {}
-for i = 1, N do
+local tileCount = 0
+local SpellRadial = {} :: any
+local open = false
+local hover = -1
+local moved = false
+
+local function makeTile(i: number): Tile
 	local btn = Instance.new("TextButton")
 	btn.Name = "Slot" .. i
 	btn.BackgroundColor3 = Color3.fromRGB(48, 48, 51)
@@ -114,15 +120,31 @@ for i = 1, N do
 	sub.Font = Enum.Font.SourceSans
 	sub.TextXAlignment = Enum.TextXAlignment.Center
 	sub.Parent = btn
-	tiles[i] = { btn = btn, accent = accent, title = title, sub = sub, icon = icon }
+	local t = { btn = btn, accent = accent, title = title, sub = sub, icon = icon }
+	btn.MouseButton1Click:Connect(function()
+		if not open then
+			return
+		end
+		hover = i - 1
+		moved = true
+		SpellRadial.close(true)
+	end)
+	return t
 end
 
-local SpellRadial = {} :: any
+local function ensureTiles(n: number)
+	while #tiles < n do
+		table.insert(tiles, makeTile(#tiles + 1))
+	end
+	tileCount = n
+	for i, t in tiles do
+		t.btn.Visible = i <= n
+	end
+end
 
-local open = false
+ensureTiles(N)
+
 local cx, cy = 0, 0
-local hover = -1
-local moved = false
 local startX, startY = 0, 0
 local known: { [string]: boolean } = {}
 local onPick: ((id: string, index: number) -> ())? = nil
@@ -155,10 +177,10 @@ local function spellSub(id: string): string
 end
 
 local function refreshTiles(slots: { string? })
-	for i = 1, N do
+	for i = 1, tileCount do
 		local id = slots[i]
 		local t = tiles[i]
-		if id and (Spells :: any)[id] then
+		if id and id ~= "" then
 			t.btn.Visible = true
 			local col = ACCENT[id] or IVORY
 			t.accent.BackgroundColor3 = col
@@ -173,19 +195,22 @@ local function refreshTiles(slots: { string? })
 			t.sub.TextColor3 = DIM
 			t.accent.BackgroundColor3 = LINE
 			t.icon.Image = ""
-			t.btn.Visible = true
+			t.btn.Visible = i <= SpellWheel.slotCount()
 		end
 	end
 end
 
 local function layoutTiles()
-	local spots = SpellWheel.layout(cx, cy, N)
-	for i = 1, N do
+	local spots = SpellWheel.layout(cx, cy, tileCount)
+	for i = 1, tileCount do
 		local p = spots[i]
 		tiles[i].btn.Position = UDim2.fromOffset(p.x, p.y)
 	end
 	hub.Position = UDim2.fromOffset(cx, cy)
 	local _, ry = SpellWheel.radius()
+	if tileCount > 8 then
+		ry = ry * (tileCount / 8)
+	end
 	hint.Position = UDim2.fromOffset(cx, cy + ry + 32)
 end
 
@@ -194,8 +219,8 @@ local function updateHover()
 	if math.sqrt((mouse.X - startX) ^ 2 + (mouse.Y - startY) ^ 2) > 14 then
 		moved = true
 	end
-	hover = SpellWheel.hover(mouse.X, mouse.Y, cx, cy, N)
-	for i = 1, N do
+	hover = SpellWheel.hover(mouse.X, mouse.Y, cx, cy, tileCount)
+	for i = 1, tileCount do
 		local on = i - 1 == hover
 		local t = tiles[i]
 		t.btn.BackgroundColor3 = if on then IVORY else Color3.fromRGB(48, 48, 51)
@@ -218,15 +243,18 @@ end
 function SpellRadial.open(
 	slots: { string? },
 	spellKnown: { [string]: boolean },
-	pick: (id: string, index: number) -> ()
+	pick: (id: string, index: number) -> (),
+	allowAny: boolean?
 )
 	local cls = Players.LocalPlayer:GetAttribute("PilotClass")
-	if cls ~= "mage" and cls ~= "cleric" then
+	-- Mage/Cleric always. F4 All spells lets any class open the wheel (Knight included).
+	if cls ~= "mage" and cls ~= "cleric" and not allowAny then
 		return false
 	end
 	onPick = pick
 	known = spellKnown
 	SpellRadial._slots = slots
+	ensureTiles(math.max(SpellWheel.slotCount(), #slots))
 	refreshTiles(slots)
 	local mouse = UserInputService:GetMouseLocation()
 	local view = workspace.CurrentCamera :: Camera
@@ -293,16 +321,5 @@ end
 hub.MouseButton1Click:Connect(function()
 	SpellRadial.close(false)
 end)
-
-for i, t in tiles do
-	t.btn.MouseButton1Click:Connect(function()
-		if not open then
-			return
-		end
-		hover = i - 1
-		moved = true
-		SpellRadial.close(true)
-	end)
-end
 
 return SpellRadial
