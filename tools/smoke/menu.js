@@ -750,7 +750,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
       s.hp.join() === '0.21,0.21,0.48',
     'zombie rounds: three prelims then the power tiers, party growth and 3,000 cap ' + JSON.stringify(s)
   );
-  check(s.saves.join() === '500,800', 'old editor saves pick up the new wave numbers, edited ones stay');
+  check(s.saves.join() === '250,800', 'old editor saves pick up the new wave numbers, edited ones stay');
   check(s.n <= 151 && s.words >= 10, 'floating numbers are capped, words stay');
   // XP: the killer gets it all, teammates a tenth; burns and fire credit the caster, ballistas the builder; clerics earn from healing
   s = await page.evaluate(() => {

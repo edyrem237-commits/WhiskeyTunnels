@@ -57,6 +57,49 @@ function chestTier(bonus) {
 }
 const chestPrice = () => WV.gamble.price[waveTier() - 1];
 
+// ---------- catch-up XP (data `waves.xpFloor`) ----------
+let waveClock = 0; // seconds this round has been fought
+/** A new round: nobody has been here for any of it yet. */
+function resetWaveShare() {
+  waveClock = 0;
+}
+/** Everyone still in the run: standing, down, or dead and waiting to be bought back. */
+const waveRoster = () => [...party, ...downed.map(d => d.m), ...waveDead];
+/** m did damage, healed, buffed or revived during this round. */
+function waveActed(m) {
+  if (wavesMode() && wphase === 'fight' && m) m.actedWave = wave;
+}
+function tickWaveShare(dt) {
+  waveClock += dt;
+  for (const m of waveRoster()) {
+    if (m.seenWave !== wave) {
+      m.seenWave = wave;
+      m.seen = 0;
+    }
+    m.seen += dt;
+  }
+}
+/**
+ * Brings whoever took part in the cleared round up to its level floor, once. Only the machine running the game does
+ * this: a multiplayer guest never does.
+ */
+function payWaveFloor() {
+  const F = WV.xpFloor,
+    floor = F.levels[wave - 1];
+  if (mode !== 'waves' || !floor || MP.role === 'guest') return;
+  for (const m of waveRoster()) {
+    if (m.paidWave === wave || m.actedWave !== wave) continue;
+    if (m.seenWave !== wave || m.seen < waveClock * F.present) continue;
+    m.paidWave = wave;
+    if (m.level >= floor) continue;
+    let xp = -m.xp;
+    for (let l = m.level; l < floor; l++) xp += xpNeed(l);
+    const hp = m.hp;
+    addXp(m, xp);
+    if (hp <= 0) m.hp = hp; // a level does not get anyone back on their feet
+  }
+}
+
 // ---------- buildings ----------
 /** What the party's experience multiplies a building's damage by; the level gap adds what lies past the usual levels. */
 const fortSkill = () => (wavesMode() ? 1 + WTI.fortPerLevel * (Math.min(LV.maxLevel, leadLevel()) - 1) : 1);

@@ -962,6 +962,7 @@ function beginWave() {
   waveTotal = toSpawn = script ? script[Math.min(wave, script.length) - 1] : waveSize(wave, party.length); // the fallen have left the party, so they don't count
   wphase = 'fight';
   spawnAcc = 0;
+  resetWaveShare();
   pickWaveMix();
   intensityOnBeginWave();
   flushCarrySpawns();
@@ -979,6 +980,7 @@ function wavePayout(share, skipped) {
   res.wood += w;
   res.iron += ir;
   growSaplings(s => s.wave <= wave);
+  if (counts) payWaveFloor();
   for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves * share);
   for (const m of party) m.infection = Math.max(0, (m.infection || 0) - WV.infection.breakPush * share);
   if (counts && mode === 'waves' && wave > bestWave && !sandbox) {
@@ -1100,6 +1102,7 @@ function updateWaves(dt) {
     if (wT <= 0) beginWave();
     return;
   }
+  tickWaveShare(dt);
   tickStrays(dt);
   tickHordeSurge(dt);
   while (waveCarryQueued() > 0 && ents.length < waveMaxAlive()) {

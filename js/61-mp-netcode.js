@@ -331,6 +331,8 @@ function assignSlot(peerId, slot, meta) {
     }
   }
   MP.slotOfPeer.set(peerId, slot);
+  // whoever takes a seat mid-round must be there for most of it to get its catch-up
+  if (party && party[slot]) party[slot].seen = 0;
   MP.peerOfSlot.set(slot, peerId);
   if (meta && meta.look) {
     const sl = partySlots[slot];

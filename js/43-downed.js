@@ -91,6 +91,7 @@ function updateDowned(dt) {
     } else d.p = Math.max(0, d.p - dt * 0.5);
     if (d.p >= DOWN.hold) {
       addTally(by, 'revives');
+      waveActed(by);
       getUp(d, DOWN.hp);
       sfx('level_up');
       continue;
