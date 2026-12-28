@@ -19,6 +19,21 @@ function mpGuestSlotPick() {
   return el ? el.value | 0 : 1;
 }
 
+function mpGuestSlotUiSync(slot) {
+  const el = document.getElementById('mpGuestSlot');
+  if (!el || slot == null || slot < 1) return;
+  el.value = String(slot);
+}
+
+function mpGuestRequestSlot(slot) {
+  if (MP.role !== 'guest' || !MP.transport || slot < 1) return;
+  const look = mpUiGuestLook();
+  try {
+    MP.transport.send('host', { t: 'pick', slot, look });
+  } catch {}
+  mpQueueGuestHello();
+}
+
 function mpUiReset() {
   mpUi.screen = 'home';
   mpUi.linked = false;
@@ -311,6 +326,11 @@ function mpOpenFromMenu(prefillJoin) {
 document.getElementById('openMultiplayer')?.addEventListener('click', () => {
   const join = new URLSearchParams(location.search).get('join');
   mpOpenFromMenu(join || '');
+});
+
+document.getElementById('mpGuestSlot')?.addEventListener('change', () => {
+  if (MP.role !== 'guest' || !MP.transport || MP.running) return;
+  mpGuestRequestSlot(mpGuestSlotPick());
 });
 
 for (const b of document.querySelectorAll('#mpAction button')) {

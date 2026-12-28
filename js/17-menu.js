@@ -1354,6 +1354,11 @@ const versionNotes = [
     'Zombie Waves: from wave 4, clearing a wave gives everyone who took part a sum of XP, a quarter of a level, on top of kills.',
     ['Zombie mode', 'Finishing a round now rewards a little experience.'],
   ],
+  [
+    'Guest co-op control',
+    'Joining players’ movement, camera and combat input now stay on the party slot the host assigned (or you picked in the lobby before start). Guests no longer inherit the host’s character when snapshots arrive or when using single-player character switch; changing party member in the friends lobby sends a pick request to the host.',
+    ['Multiplayer', 'Joining a friend’s game controls the right character.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

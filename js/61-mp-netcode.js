@@ -94,20 +94,52 @@ function packEnemy(e) {
   ];
 }
 
+/** Party member this guest steers (camera, input); not host AI companions. */
+function mpGuestControlledMember() {
+  if (MP.role !== 'guest' || !party || !party.length || MP.guestSlot < 0) return null;
+  return party[MP.guestSlot] || null;
+}
+
+/** Keep ctrl, ai flags and camera on the guest's assigned slot. */
+function mpBindGuestCtrl() {
+  const m = mpGuestControlledMember();
+  if (!m) return false;
+  if (ctrl && ctrl !== m) ctrl.ai = true;
+  ctrl = m;
+  ctrl.ai = false;
+  ctrl.netRemote = false;
+  for (let i = 0; i < party.length; i++) {
+    if (i !== MP.guestSlot) {
+      party[i].ai = i > 0;
+      party[i].netRemote = false;
+    }
+  }
+  faceTarget = ctrl.face;
+  if (state === 'play') {
+    camX = ctrl.x;
+    camY = ctrl.y;
+    camSX = (ctrl.x - ctrl.y) * HW;
+    camSY = (ctrl.x + ctrl.y) * HH - (ctrl.z || 0) * Z_PX;
+  }
+  return true;
+}
+
 function applyGuestSnap(snap) {
   if (!party || !snap) return;
   if (delving() && Number.isInteger(snap.depth) && snap.depth !== depth) {
     depth = snap.depth; // the host took the stairs: same run seed, same floor
     enterFloor();
   }
+  const guestSlot = MP.guestSlot;
   for (let i = 0; i < snap.party.length && i < party.length; i++) {
     const row = snap.party[i];
     const m = party[i];
-    if (m === ctrl) {
+    if (i === guestSlot) {
       MP.guestInterp.set(i, { ox: m.x, oy: m.y, oz: m.z || 0, tx: row[0], ty: row[1], tz: row[2], t: 0 });
     }
     unpackMember(m, row);
   }
+  mpBindGuestCtrl();
   if (snap.ents) {
     while (ents.length < snap.ents.length) spawnEnemy('zombie', 0, 0);
     while (ents.length > snap.ents.length) ents.pop();
@@ -344,6 +376,12 @@ function assignSlot(peerId, slot, meta) {
     const look = meta.look;
     if (look.gender != null) sl.gender = look.gender;
   }
+  if (party && party[slot] && MP.running) {
+    const m = party[slot];
+    m.ai = false;
+    m.netRemote = true;
+    m.netIn = m.netIn || { mx: 0, my: 0, ax: m.x, ay: m.y, az: 0, flags: 0, edge: 0 };
+  }
   MP.transport.send(peerId, { t: 'assign', slot, roster: lobbyRoster() });
   sendLobby();
 }
@@ -392,6 +430,8 @@ function onTransportMessage(peerId, msg) {
     MP.guestSlot = msg.slot;
     MP.lobby = msg.roster || MP.lobby;
     syncGuestPartySlotsFromRoster(MP.lobby);
+    if (typeof mpGuestSlotUiSync === 'function') mpGuestSlotUiSync(msg.slot);
+    if (state === 'play') mpBindGuestCtrl();
   } else if (msg.t === 'chat') {
     if (typeof mpChatOnWire === 'function') mpChatOnWire(peerId, msg);
   } else if (msg.t === 'host_left') {
@@ -532,15 +572,15 @@ function guestNetSendInput(dt) {
 }
 
 function guestInterpTick(dt) {
-  for (const [, g] of MP.guestInterp) {
-    g.t += dt * 14;
-    const a = Math.min(1, g.t);
-    if (party && ctrl) {
-      ctrl.x = g.ox + (g.tx - g.ox) * a;
-      ctrl.y = g.oy + (g.ty - g.oy) * a;
-      ctrl.z = g.oz + (g.tz - g.oz) * a;
-    }
-  }
+  const slot = MP.guestSlot;
+  const g = slot >= 0 ? MP.guestInterp.get(slot) : null;
+  const m = mpGuestControlledMember();
+  if (!g || !m) return;
+  g.t += dt * 14;
+  const a = Math.min(1, g.t);
+  m.x = g.ox + (g.tx - g.ox) * a;
+  m.y = g.oy + (g.ty - g.oy) * a;
+  m.z = g.oz + (g.tz - g.oz) * a;
 }
 
 function mpDisconnectCleanup(hostLeft) {
@@ -618,7 +658,6 @@ function startMpGuestRun(msg) {
   if (msg.wavesMapId !== undefined && typeof applyWavesMapChoice === 'function')
     applyWavesMapChoice(msg.wavesMapId || '');
   else if (msg.wavesMapId !== undefined) wavesMapId = msg.wavesMapId || null;
-  if (msg.slot !== undefined) MP.guestSlot = msg.slot;
   rnd = seededDice(msg.seed || 1);
   waveSeed = mode === 'waves' ? msg.seed || 0 : null; // the host's field
   story = null;
@@ -629,15 +668,12 @@ function startMpGuestRun(msg) {
   party = [];
   for (let i = 0; i < partySize; i++) party.push(makeMember(partySlots[i], i > 0));
   if (mode === 'waves') party.forEach((m, i) => equipWaveWeapon(m, partySlots[i]));
-  const slot = MP.guestSlot >= 0 ? MP.guestSlot : 1;
-  ctrl = party[slot] || party[0];
-  ctrl.ai = false;
-  ctrl.netRemote = false;
-  for (let i = 0; i < party.length; i++) {
-    if (i !== slot) {
-      party[i].ai = i > 0;
-      party[i].netRemote = false;
-    }
+  MP.guestSlot = msg.slot !== undefined ? msg.slot : MP.guestSlot >= 0 ? MP.guestSlot : 1;
+  if (!mpBindGuestCtrl()) {
+    const slot = MP.guestSlot >= 0 ? MP.guestSlot : 1;
+    ctrl = party[slot] || party[0];
+    ctrl.ai = false;
+    ctrl.netRemote = false;
   }
   elem = 0;
   depth = 0;
@@ -707,6 +743,8 @@ window.WT_MP = {
   syncGuestPartySlotsFromRoster,
   syncGuestForts,
   packFort,
+  mpGuestControlledMember,
+  mpBindGuestCtrl,
   MP_SNAP_ZOMBIE_CAP,
   WT_MP_TRANSPORT,
 };

@@ -1364,6 +1364,7 @@ function update(dt) {
   if (treeOpen()) return; // so does the skill tree
   time += dt;
   if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
+    if (typeof mpBindGuestCtrl === 'function') mpBindGuestCtrl();
     const w = screenToWorld(mouse.sx, mouse.sy);
     mouse.x = w.x;
     mouse.y = w.y;
