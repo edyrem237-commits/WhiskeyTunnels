@@ -117,7 +117,7 @@
   }
   let names = {};
   const nameOf = id => names[id] || words(id);
-  const words = k => k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+  const words = k => (k === 'rainLines' ? 'in rain' : k).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
   const groupOf = s =>
     ({
       events: 'Story scenes',
