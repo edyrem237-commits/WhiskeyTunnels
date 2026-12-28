@@ -1361,7 +1361,7 @@ const versionNotes = [
   ],
   [
     'Dialogue writing page',
-    "Home only: a new page, reached from the editor, lists every line in the game to read, search and rewrite, with each scene's past versions. Rewrites are saved in the browser and downloaded as one file.",
+    "A new page, reached from the editor, lists every line in the game to read, search and rewrite, with each scene's past versions. Rewrites are saved in the browser and downloaded as one file.",
     ['Tools', 'Added a new tool for working on the words.'],
   ],
   [
