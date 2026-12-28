@@ -49,6 +49,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   // the page
   check(await is(() => touchOn && VH === 540 && VW > 1100 && innerWidth === 844), 'the page is laid out for a phone held sideways'); // prettier-ignore
   await shot('menu');
+  check(await is(() => [...document.querySelectorAll('a.menu-editor')].filter(a => a.offsetWidth > 0).length === 2), 'the editor and character creator buttons show on a phone'); // prettier-ignore
 
   // walking, sprinting, and doing two things at once
   await load('arena', { cls: 'knight' });

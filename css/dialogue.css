@@ -16,6 +16,7 @@
 body {
   margin: 0;
   height: 100vh;
+  height: 100dvh; /* a phone's bars don't cover the last lines */
   display: flex;
   flex-direction: column;
   background: var(--back);
@@ -175,6 +176,13 @@ textarea {
 details {
   margin-bottom: 8px;
   color: var(--dim);
+}
+/* smaller type makes an iPhone zoom in on the field */
+@media (pointer: coarse) {
+  input,
+  select {
+    font-size: 16px;
+  }
 }
 @media (max-width: 700px) {
   main {
