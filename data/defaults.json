@@ -6091,6 +6091,7 @@
     "tiers": {
       "rounds": 7,
       "levelsPerRound": 2,
+      "clearLevels": 0.25,
       "counts": [
         [150, 900],
         [500, 2000],

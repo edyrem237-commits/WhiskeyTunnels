@@ -1349,6 +1349,11 @@ const versionNotes = [
     'While you are connected for co-op (friends lobby or in a Zombie Waves / Dungeons run), press Enter or tap Chat to send short plain-text messages to everyone in the session. Each line shows who sent it. Messages are length-limited and rate-limited; Escape closes chat without leaving keys stuck, and typing does not move or attack.',
     ['Multiplayer', 'Text chat with friends in the same online session.'],
   ],
+  [
+    'Waves pay XP',
+    'Zombie Waves: from wave 4, clearing a wave gives everyone who took part a sum of XP, a quarter of a level, on top of kills.',
+    ['Zombie mode', 'Finishing a round now rewards a little experience.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
