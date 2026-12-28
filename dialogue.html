@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>WhiskeyTunnels dialogue</title>
+    <link rel="stylesheet" href="css/dialogue.css?v=__BUILD__" />
+    <script src="js/edition.js?v=__BUILD__"></script>
+  </head>
+  <body>
+    <header>
+      <h1>WhiskeyTunnels <em>dialogue</em></h1>
+      <span id="status" role="status">Loading…</span>
+      <div class="tools">
+        <label><input type="checkbox" id="onlyChanged" /> Only my rewrites</label>
+        <button id="save" title="One file with every rewrite, for npm run import">Download rewrites</button>
+        <button id="copy" title="The same, to paste into a message">Copy rewrites</button>
+        <a href="index.html">Play</a>
+      </div>
+    </header>
+    <main>
+      <aside>
+        <input id="search" type="search" placeholder="Search words, names, scenes" aria-label="Search" />
+        <nav id="list" aria-label="Scenes"></nav>
+      </aside>
+      <section id="scene" aria-live="polite"></section>
+    </main>
+    <script src="js/data.js?v=__BUILD__"></script>
+    <script src="js/editor/dialogue.js?v=__BUILD__"></script>
+  </body>
+</html>

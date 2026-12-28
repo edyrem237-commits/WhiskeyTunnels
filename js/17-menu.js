@@ -1354,6 +1354,11 @@ const versionNotes = [
     'Zombie Waves: from wave 4, clearing a wave gives everyone who took part a sum of XP, a quarter of a level, on top of kills.',
     ['Zombie mode', 'Finishing a round now rewards a little experience.'],
   ],
+  [
+    'Dialogue writing page',
+    "Home only: a new page, reached from the editor, lists every line in the game to read, search and rewrite, with each scene's past versions. Rewrites are saved in the browser and downloaded as one file.",
+    ['Tools', 'Added a new tool for working on the words.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
