@@ -171,7 +171,7 @@ rows = len(classes) * len(poses)
 grid = Image.new("RGB", (cell_w * cols + 24, cell_h * rows + 72), (20, 22, 28))
 gd = ImageDraw.Draw(grid)
 gd.text((16, 10), "Clothing visual tiers — SIMULATION (T1 + difference | web drawEnt)  2×", fill=(207, 214, 196), font=font)
-gd.text((16, 30), "Dir 2. Matching T1 hair both sides. Pal128 full-res clothing diffs. Not Studio.", fill=(139, 144, 152), font=font)
+gd.text((16, 30), "Dir 2. Same FILM_TIME pose both sides. Pal256 clothing diffs. Not Studio.", fill=(139, 144, 152), font=font)
 for ci, cls in enumerate(classes):
     for pi, pose in enumerate(poses):
         row = ci * len(poses) + pi
@@ -200,9 +200,73 @@ save(grid, "clothing-tiers-t1-t9.png")
 if "film-mage-t1-idle" in man["images"]:
     save(label(load(man["images"]["film-mage-t1-idle"]["file"]), "Mage T1 idle — SIMULATION", "mage_idle_2 T1 film. Not Studio."), "mage-t1-idle.png")
 if "film-mage-t5-idle" in man["images"]:
-    save(label(load(man["images"]["film-mage-t5-idle"]["file"]), "Mage T5 idle — SIMULATION", "T1 + pal128 clothing diff of mage_idle_2. Hair stays T1. Not Studio."), "mage-t5-idle-dye.png")
+    save(label(load(man["images"]["film-mage-t5-idle"]["file"]), "Mage T5 idle — SIMULATION", "T1 + pal256 clothing diff of mage_idle_2. Hair stays T1. Not Studio."), "mage-t5-idle-dye.png")
 if "film-knight-t5-idle" in man["images"]:
-    save(label(load(man["images"]["film-knight-t5-idle"]["file"]), "Knight T5 idle — SIMULATION", "T1 + pal128 clothing diff of idle_2. Hair stays T1. Not Studio."), "knight-t5-idle-dye.png")
+    save(label(load(man["images"]["film-knight-t5-idle"]["file"]), "Knight T5 idle — SIMULATION", "T1 + pal256 clothing diff of idle_2. Hair stays T1. Not Studio."), "knight-t5-idle-dye.png")
+
+def head_crop(im):
+    im = crop_content(im)
+    w, h = im.size
+    top = 0
+    bot = max(int(h * 0.62), 48)
+    return im.crop((0, top, w, min(h, bot)))
+
+def zoom4(im):
+    im = crop_content(im)
+    return im.resize((im.width * 4, im.height * 4), Image.NEAREST)
+
+# 4× close-ups: idle/walk/run/atk × T1–T5 × knight/mage/cleric/ranger beside the web. SIMULATION.
+for cls in classes:
+    sheet_w, sheet_h = 520, 560
+    sheet = Image.new("RGB", (sheet_w * 10 + 24, sheet_h * 4 + 72), (20, 22, 28))
+    sd = ImageDraw.Draw(sheet)
+    sd.text((16, 10), f"{cls} 4× close-up — SIMULATION (Roblox T1+diff | web drawEnt)", fill=(207, 214, 196), font=font)
+    sd.text((16, 30), "Idle / walk / run / attack. Same pose, time, tilt. Not Studio.", fill=(139, 144, 152), font=font)
+    for pi, pose in enumerate(poses):
+        for t in range(1, 6):
+            col = (t - 1) * 2
+            x = 12 + col * sheet_w
+            y = 64 + pi * sheet_h
+            key = f"film-{cls}-t{t}-{pose}"
+            if key in man["images"]:
+                pic = zoom4(load(man["images"][key]["file"]))
+                head = pic.crop((0, 0, pic.width, min(pic.height, int(pic.height * 0.7))))
+                head.thumbnail((sheet_w - 16, sheet_h - 28), Image.NEAREST)
+                sheet.paste(head, (x + 4, y))
+            sd.text((x, y + sheet_h - 16), f"{cls} T{t} {pose} roblox 4x", fill=(216, 212, 200), font=font)
+            web = os.path.join(out, f"web-{cls}-t{t}-{pose}.png")
+            if not os.path.exists(web):
+                web = f"/opt/cursor/artifacts/web-{cls}-t{t}-{pose}.png"
+            x2 = 12 + (col + 1) * sheet_w
+            if os.path.exists(web):
+                wpic = zoom4(load(web))
+                whead = wpic.crop((0, 0, wpic.width, min(wpic.height, int(wpic.height * 0.7))))
+                whead.thumbnail((sheet_w - 16, sheet_h - 28), Image.NEAREST)
+                sheet.paste(whead, (x2 + 4, y))
+            sd.text((x2, y + sheet_h - 16), f"{cls} T{t} {pose} web 4x", fill=(180, 196, 216), font=font)
+    save(sheet, f"zoom-{cls}-all-tiers-4x.png")
+
+for cls in classes:
+    for pose in poses:
+        for t in range(1, 6):
+            key = f"film-{cls}-t{t}-{pose}"
+            web = os.path.join(out, f"web-{cls}-t{t}-{pose}.png")
+            if not os.path.exists(web):
+                web = f"/opt/cursor/artifacts/web-{cls}-t{t}-{pose}.png"
+            if key not in man["images"] or not os.path.exists(web):
+                continue
+            a = zoom4(load(man["images"][key]["file"]))
+            b = zoom4(load(web))
+            a = a.crop((0, 0, a.width, min(a.height, int(a.height * 0.7))))
+            b = b.crop((0, 0, b.width, min(b.height, int(b.height * 0.7))))
+            h = max(a.height, b.height)
+            c = Image.new("RGB", (a.width + b.width + 36, h + 56), (26, 28, 34))
+            d = ImageDraw.Draw(c)
+            d.text((16, 8), f"{cls} T{t} {pose} 4× — SIMULATION  roblox | web", fill=(232, 230, 220), font=font)
+            d.text((16, 28), "Same FILM_TIME pose. T1 hair/face. Not Studio.", fill=(154, 160, 168), font=font)
+            c.paste(a, (12, 52))
+            c.paste(b, (a.width + 24, 52))
+            save(c, f"zoom-{cls}-t{t}-{pose}-pair.png")
 
 def collect(prefix):
     keys = sorted(k for k in man["images"] if k.startswith(prefix))

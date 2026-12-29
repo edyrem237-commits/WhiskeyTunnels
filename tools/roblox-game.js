@@ -1737,8 +1737,16 @@ function cutCell(sheet, x, y, w, h) {
   return px;
 }
 
-/** Drop unused sheet files and recompress. Lossless; no sprite is resized or dropped. */
-function squeezeAtlas() {
+function overlayKey(name, f) {
+  const crypto = require('crypto');
+  const h = crypto.createHash('sha1').update(f.px).digest('hex').slice(0, 16);
+  return `F:${f.w}x${f.h}:${Math.round(f.x)}:${Math.round(f.y)}:${h}`;
+}
+
+/** Drop unused sheet files and recompress. Lossless; no sprite is resized or dropped.
+ *  overlay: optional { [name]: { w, h, x, y, px } } replacing those atlas cells before packing. */
+function squeezeAtlas(overlay) {
+  overlay = overlay || {};
   const atlasPath = path.join(OUT, 'Atlas.luau');
   let atlas = fs.readFileSync(atlasPath, 'utf8');
   const core = +(atlas.match(/coreSheets = (\d+)/) || [, 0])[1];
@@ -1762,13 +1770,26 @@ function squeezeAtlas() {
   };
   const boot = [],
     rest = [];
+  let replacedN = 0;
   for (const [name, at] of Object.entries(pics)) {
-    const key = at.slice(0, 5).join(',');
-    const row = { name, at, key };
+    const f = overlay[name];
+    const row = { name, at };
+    if (f && f.px && f.w && f.h) {
+      row.px = Buffer.isBuffer(f.px) ? f.px : Buffer.from(f.px);
+      const k = at[7] == null ? 1 : at[7];
+      row.at = [at[0], 0, 0, f.w, f.h, f.x, f.y, k];
+      row.key = overlayKey(name, { ...f, px: row.px });
+      row.replaced = true;
+      replacedN++;
+    } else {
+      row.key = at.slice(0, 5).join(',');
+    }
     if (at[0] <= core) boot.push(row);
     else rest.push(row);
   }
-  for (const row of boot.concat(rest)) sheetOf(row.at[0]);
+  for (const row of boot.concat(rest)) {
+    if (!row.replaced) sheetOf(row.at[0]);
+  }
   for (const n of Object.values(grounds)) sheetOf(n);
   const uniqueOf = rows => {
     const out = [];
@@ -1779,8 +1800,10 @@ function squeezeAtlas() {
         continue;
       }
       had.set(row.key, row);
-      const s = sheetOf(row.at[0]);
-      row.px = cutCell(s, row.at[1], row.at[2], row.at[3], row.at[4]);
+      if (!row.px) {
+        const s = sheetOf(row.at[0]);
+        row.px = cutCell(s, row.at[1], row.at[2], row.at[3], row.at[4]);
+      }
       out.push({
         name: row.name,
         w: row.at[3],
@@ -1840,9 +1863,16 @@ function squeezeAtlas() {
   );
   fs.writeFileSync(atlasPath, atlas);
   console.log(
-    `squeeze: ${Object.keys(pics).length} pics, dropped unused among ${oldSheets} sheets → ${total} (core ${core} → ${newCore}), bzip2`
+    `squeeze: ${Object.keys(pics).length} pics, replaced ${replacedN}, dropped unused among ${oldSheets} sheets → ${total} (core ${core} → ${newCore}), bzip2`
   );
 }
+
+function replaceAtlasPics(filmed) {
+  squeezeAtlas(filmed);
+}
+
+module.exports.replaceAtlasPics = replaceAtlasPics;
+module.exports.squeezeAtlas = squeezeAtlas;
 
 function dropAtlasPrefixes(prefixes) {
   const atlasPath = path.join(OUT, 'Atlas.luau');

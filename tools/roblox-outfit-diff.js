@@ -11,8 +11,11 @@
  *
  * Clothing-only diffs: hair, face, eyes and weapons stay the T1 film at full
  * resolution. Palettes are per outfit (median-cut, seeded with trim/metal).
+ * Every tier is filmed at FILM_TIME (eyes open; time=0 blinks). If the packed T1
+ * atlas cannot be reproduced at that pose, T1 is refilmed in the same pass so
+ * every cell shares one source, scale and origin.
  * Encodings, best first: lossless, pal256, pal128, pal64, outline+half fill, half pal256.
- * Zip target ~70 MB; .rbxl must stay under 95 MiB (Roblox place cap 100 MiB).
+ * .rbxl must stay under 95 MiB (Roblox place cap 100 MiB).
  * Do not pack a partial class set.
  */
 const fs = require('fs');
@@ -27,10 +30,26 @@ const ART = '/opt/cursor/artifacts';
 const NOTE = "--!strict\n-- Written by tools/roblox-game.js from the web game. Don't edit by hand.\n";
 const PART = 160000;
 const FIGURE = 2;
+const FILM_TIME = 1.6; // eyes open; time=0 is the blink window (face() t % 3.9 < 0.12)
+const CLOTH_TOL = 12; // per-channel interior clothing vs the web drawing of that tier
+const EDGE_TOL = 48; // clothing-mask edge / AA; reported separately
+const EDGE_SHARE_MAX = 0.22;
 const ZIP_CAP = 70 * 1000 * 1000;
 const RBXL_CAP = 95 * 1024 * 1024;
 const CURRENT_ZIP = 44.2 * 1000 * 1000; // masks (~1 MB) drop out
 const CURRENT_RBXL = 57.43 * 1024 * 1024;
+const PROOF_NAMES = [
+  'idle_2',
+  'walk2_2',
+  'run2_2',
+  'cut00_2',
+  'mage_idle_2',
+  'mage_walk2_2',
+  'mage_run2_2',
+  'mage_cast0_2',
+  'cleric_idle_2',
+  'ranger_idle_2',
+];
 
 const BODY_PREFIXES = [
   'carpenter_',
@@ -217,14 +236,15 @@ function crc32(buf) {
 }
 
 function isSkin(r, g, b, a) {
-  return a > 40 && r > 170 && g > 120 && b > 90 && r >= g - 8 && g >= b - 35 && r - b > 22;
+  // Peachy face only — gold trim, tan leather and white cloth must stay clothing.
+  return a > 80 && r > 190 && g > 130 && g < 200 && b > 100 && b < 185 && r >= g && g >= b - 8 && r - b > 28 && r - g < 75;
 }
 
 function isEye(r, g, b, a) {
   if (a < 40) return false;
   const mx = Math.max(r, g, b),
     mn = Math.min(r, g, b);
-  if (mx > 200 && mn > 175) return true;
+  // Pupils / dark liner only. Bright-white cloth and gold trim are not eyes.
   if (mx < 72 && mx - mn < 28) return true;
   return false;
 }
@@ -237,7 +257,7 @@ function bitAt(bits, w, x, y) {
   return (byte >> (p & 7)) & 1;
 }
 
-function originDiff(t1px, t1w, t1h, t1ox, t1oy, livePx, liveW, liveH, liveOx, liveOy, hairBits) {
+function originDiff(t1px, t1w, t1h, t1ox, t1oy, livePx, liveW, liveH, liveOx, liveOy, hairBits, t1HairBits) {
   const x0 = Math.min(-t1ox, -liveOx);
   const y0 = Math.min(-t1oy, -liveOy);
   const x1 = Math.max(t1w - t1ox, liveW - liveOx);
@@ -284,7 +304,8 @@ function originDiff(t1px, t1w, t1h, t1ox, t1oy, livePx, liveW, liveH, liveOx, li
         la = livePx[k + 3];
       }
       if (tr === lr && tg === lg && tb === lb && ta === la) continue;
-      const hair = bitAt(hairBits, liveW, li, lj);
+      const hair =
+        bitAt(hairBits, liveW, li, lj) || (t1i >= 0 && t1j >= 0 && t1i < t1w && t1j < t1h && bitAt(t1HairBits, t1w, t1i, t1j));
       if (hair) {
         dropped++;
         continue;
@@ -456,6 +477,215 @@ function uncoveredMatch(t1px, t1w, t1h, cell, dest) {
   return true;
 }
 
+function t1WhoJobs() {
+  const seen = new Set();
+  const out = [];
+  for (const j of uniqueJobs()) {
+    if (seen.has(j.who)) continue;
+    seen.add(j.who);
+    out.push({ ...j, tier: 1 });
+  }
+  return out;
+}
+
+function sampleRgba(px, w, h, x, y) {
+  if (x < 0 || y < 0 || x >= w || y >= h) return [0, 0, 0, 0];
+  const k = (y * w + x) * 4;
+  return [px[k], px[k + 1], px[k + 2], px[k + 3]];
+}
+
+function chanErr(a, b) {
+  return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]), Math.abs(a[3] - b[3]));
+}
+
+/** Align two films by origin and report per-channel mismatch. */
+function compareAligned(a, aw, ah, aox, aoy, b) {
+  const bw = b.w,
+    bh = b.h,
+    box = b.ox,
+    boy = b.oy,
+    bpx = b.px;
+  const x0 = Math.min(-aox, -box);
+  const y0 = Math.min(-aoy, -boy);
+  const x1 = Math.max(aw - aox, bw - box);
+  const y1 = Math.max(ah - aoy, bh - boy);
+  let miss = 0,
+    max = 0,
+    checked = 0;
+  const dw = x1 - x0,
+    dh = y1 - y0;
+  const diff = Buffer.alloc(dw * dh * 4);
+  for (let j = 0; j < dh; j++) {
+    for (let i = 0; i < dw; i++) {
+      const dx = i + x0,
+        dy = j + y0;
+      const pa = sampleRgba(a, aw, ah, dx + aox, dy + aoy);
+      const pb = sampleRgba(bpx, bw, bh, dx + box, dy + boy);
+      if (pa[3] < 8 && pb[3] < 8) continue;
+      checked++;
+      const e = chanErr(pa, pb);
+      if (e > 0) {
+        miss++;
+        max = Math.max(max, e);
+        const di = (j * dw + i) * 4;
+        diff[di] = Math.min(255, e * 3);
+        diff[di + 1] = 0;
+        diff[di + 2] = 40;
+        diff[di + 3] = 255;
+      }
+    }
+  }
+  return { miss, max, checked, w: dw, h: dh, px: diff, ox: -x0, oy: -y0 };
+}
+
+function scoreCompose(dest, cell, t1px, t1w, t1h, t1ox, t1oy, live) {
+  const { w, h, ox, oy, idx } = cell;
+  const s = cell.scale || 1;
+  const sw = cell.sw || Math.ceil(w / s);
+  const coveredAt = (i, j) => {
+    if (cell.outline && cell.outline[j * w + i]) return true;
+    const mi = ((Math.floor(j / s) * sw + Math.floor(i / s)) | 0);
+    return !!(idx[mi] || 0);
+  };
+  let worstCloth = 0,
+    worstEdge = 0,
+    clothN = 0,
+    edgeN = 0;
+  let uncoveredVsT1 = 0,
+    faceErr = 0,
+    hairPainted = 0,
+    liveClothMiss = 0;
+  const livePx = live.px,
+    liveW = live.w,
+    liveH = live.h,
+    liveOx = live.ox,
+    liveOy = live.oy;
+  const liveHair = live.hair;
+  const t1Hair = live.t1Hair;
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const dx = i - ox,
+        dy = j - oy;
+      const li = dx + liveOx,
+        lj = dy + liveOy;
+      const t1i = dx + t1ox,
+        t1j = dy + t1oy;
+      const destC = sampleRgba(dest, w, h, i, j);
+      const liveC = sampleRgba(livePx, liveW, liveH, li, lj);
+      const t1C = sampleRgba(t1px, t1w, t1h, t1i, t1j);
+      const liveHairBit = bitAt(liveHair, liveW, li, lj);
+      const t1HairBit = bitAt(t1Hair, t1w, t1i, t1j);
+      const liveSkin = isSkin(liveC[0], liveC[1], liveC[2], liveC[3]);
+      const t1Skin = isSkin(t1C[0], t1C[1], t1C[2], t1C[3]);
+      const cov = coveredAt(i, j);
+      const vsLive = chanErr(destC, liveC);
+      const vsT1 = chanErr(destC, t1C);
+      if (cov && t1HairBit) hairPainted++;
+      if (cov) {
+        const mi = ((Math.floor(j / s) * sw + Math.floor(i / s)) | 0);
+        const edge = isEdgeIdx(idx, w, h, Number.isFinite(s) && s <= 1 ? j * w + i : mi);
+        if (edge) {
+          edgeN++;
+          worstEdge = Math.max(worstEdge, vsLive);
+        } else {
+          clothN++;
+          worstCloth = Math.max(worstCloth, vsLive);
+        }
+      } else {
+        if (t1C[3] > 40) uncoveredVsT1 = Math.max(uncoveredVsT1, vsT1);
+        // Only pixels that are hair/skin on BOTH films: clothing-edge AA in one hair mask is not a face.
+        if ((liveHairBit && t1HairBit) || (liveSkin && t1Skin)) faceErr = Math.max(faceErr, vsLive, vsT1);
+        else if (!liveHairBit && !t1HairBit && (liveC[3] > 40 || destC[3] > 40) && !liveSkin && !t1Skin)
+          liveClothMiss = Math.max(liveClothMiss, vsLive);
+      }
+    }
+  }
+  const clothingN = clothN + edgeN;
+  return {
+    worstCloth,
+    worstEdge,
+    clothN,
+    edgeN,
+    edgeShare: clothingN ? edgeN / clothingN : 0,
+    uncoveredVsT1,
+    faceErr,
+    hairPainted,
+    liveClothMiss,
+  };
+}
+
+function replaceAtlas(filmed) {
+  const id = require.resolve('./roblox-game.js');
+  const cached = require.cache[id];
+  if (!cached || !cached.exports || typeof cached.exports.replaceAtlasPics !== 'function') {
+    throw new Error('replaceAtlasPics: run via node tools/roblox-game.js clothes-diff');
+  }
+  const overlay = {};
+  for (const [name, row] of Object.entries(filmed)) {
+    overlay[name] = { w: row.w, h: row.h, x: row.ox, y: row.oy, px: row.px };
+  }
+  cached.exports.replaceAtlasPics(overlay);
+}
+
+async function filmNames(lab, look, spec, bodyId, names) {
+  const BATCH = 20;
+  const liveBy = {};
+  for (let i = 0; i < names.length; i += BATCH) {
+    const chunk = names.slice(i, i + BATCH).map(name => {
+      const p = parseName(name);
+      return { name, rest: p.rest };
+    });
+    const filmed = await lab.page.evaluate(filmBatch, { FIGURE, look, spec, bodyId, rows: chunk, filmTime: FILM_TIME });
+    for (const row of filmed) {
+      if (row.empty || !row.px) continue;
+      liveBy[row.name] = {
+        w: row.w,
+        h: row.h,
+        ox: row.ox,
+        oy: row.oy,
+        px: Buffer.from(row.px, 'base64'),
+        hair: row.hair ? Buffer.from(row.hair, 'base64') : null,
+      };
+    }
+  }
+  return liveBy;
+}
+
+function t1Source(name, pics, sheets, t1By) {
+  const live = t1By && t1By[name];
+  if (live) return { px: live.px, w: live.w, h: live.h, ox: live.ox, oy: live.oy, hair: live.hair };
+  const p = pics[name];
+  if (!p) return null;
+  const sheet = sheets[p[0]];
+  return { px: cutCell(sheet, p[1], p[2], p[3], p[4]), w: p[3], h: p[4], ox: p[5], oy: p[6], hair: null };
+}
+
+function proveT1(pics, sheets, t1By, names, tag, writePics) {
+  fs.mkdirSync(ART, { recursive: true });
+  const report = { tag, max: 0, miss: 0, worst: '', cells: 0 };
+  const want = names && names.length ? names : Object.keys(t1By);
+  for (const name of want) {
+    const live = t1By[name];
+    const p = pics[name];
+    if (!live || !p) continue;
+    const sheet = sheets[p[0]];
+    const atlas = cutCell(sheet, p[1], p[2], p[3], p[4]);
+    const r = compareAligned(atlas, p[3], p[4], p[5], p[6], live);
+    report.cells++;
+    report.miss += r.miss;
+    if (r.max > report.max) {
+      report.max = r.max;
+      report.worst = name;
+    }
+    if (writePics) {
+      writePreviewPpm(path.join(ART, `t1-proof-${tag}-${name}-atlas.ppm`), p[3], p[4], atlas);
+      writePreviewPpm(path.join(ART, `t1-proof-${tag}-${name}-refilm.ppm`), live.w, live.h, live.px);
+      writePreviewPpm(path.join(ART, `t1-proof-${tag}-${name}-diff.ppm`), r.w, r.h, r.px);
+    }
+  }
+  return report;
+}
+
 /** In-page: film a batch of packed pose names at one worn body, T1 hair. */
 function filmBatch(opts) {
   const FIGURE = opts.FIGURE;
@@ -463,6 +693,8 @@ function filmBatch(opts) {
   const spec = opts.spec;
   const bodyId = opts.bodyId;
   const rows = opts.rows;
+  const filmTime = Number.isFinite(opts.filmTime) ? opts.filmTime : 1.6;
+  if (window.__game) window.__game.paused = true;
   const applyRest = (me0, rest, face) => {
     me0.atk = null;
     me0.blocking = false;
@@ -483,7 +715,7 @@ function filmBatch(opts) {
     if ((m = rest.match(/^idle(\d+)_(\d+)$/))) {
       time = (+m[1] * Math.PI) / 6;
     } else if ((m = rest.match(/^idle_(\d+)$/))) {
-      /* rest idle */
+      time = filmTime;
     } else if ((m = rest.match(/^walk(\d+)_(\d+)$/))) {
       const f = +m[1];
       me0.bobWalk = true;
@@ -580,13 +812,25 @@ function filmBatch(opts) {
     true
   );
   me0.ai = true;
+  me0.bob = 0;
+  me0.firedAt = -99;
+  me0.talkUntil = 0;
+  me0.windedUntil = 0;
+  me0.hp = me0.maxhp;
+  me0.sta = me0.c.stamina;
   me0.eq = me0.eq || {};
   me0.eq.body = bodyId || me0.eq.body;
   me0.eq.head = null;
+  me0.eq.offhand = null;
   party.length = 0;
   party.push(me0);
-  ctrl = { ...me0 };
+  ctrl = { ...me0, eq: { ...(me0.eq || {}), offhand: null, head: null } };
   weather.wind = 0;
+  if (typeof mouse !== 'undefined') {
+    mouse.sx = VW / 2;
+    mouse.sy = VH / 2;
+  }
+  time = filmTime;
   ents.length = 0;
   setTorch(false);
   const snapUntrimmed = draw => {
@@ -618,13 +862,14 @@ function filmBatch(opts) {
     return btoa(t);
   };
   const out = [];
-  const savedTime = time;
   for (const row of rows) {
     const d = +(row.rest.match(/_(\d+)$/) || [, 0])[1];
     const face = (d * Math.PI) / 4;
     applyRest(me0, row.rest, face);
     me0.x = me0.y = me0.z = 0;
     me0.face = face;
+    me0.bob = 0;
+    if (!/^idle\d+_/.test(row.rest) && !/^crouchidle\d+_/.test(row.rest)) time = filmTime;
     BAKED.delete('roblox');
     const drawOnce = () => {
       if (me0.sliding) {
@@ -642,7 +887,7 @@ function filmBatch(opts) {
     } catch (e) {
       if (!String(e.message || e).includes('nothing drawn')) throw e;
       out.push({ name: row.name, empty: true });
-      time = savedTime;
+      time = filmTime;
       continue;
     }
     const savedHair = drawHairParts;
@@ -678,7 +923,7 @@ function filmBatch(opts) {
     }
     if (x1 < x0) {
       out.push({ name: row.name, empty: true });
-      time = savedTime;
+      time = filmTime;
       continue;
     }
     const cw = x1 - x0 + 1,
@@ -718,7 +963,7 @@ function filmBatch(opts) {
       px: text64(cut),
       hair: text64(hairBits),
     });
-    time = savedTime;
+    time = filmTime;
   }
   return out;
 }
@@ -727,7 +972,10 @@ function webSnaps(opts) {
   const FIGURE = opts.FIGURE;
   const looks = opts.looks;
   const ladder = opts.ladder;
+  const filmTime = Number.isFinite(opts.filmTime) ? opts.filmTime : 1.6;
+  if (window.__game) window.__game.paused = true;
   BAKED.clear();
+  time = filmTime;
   const out = [];
   const snap = (label, me0, face, setup) => {
     setup();
@@ -767,6 +1015,12 @@ function webSnaps(opts) {
       true
     );
     me0.ai = true;
+    me0.bob = 0;
+    me0.eq = me0.eq || {};
+    me0.eq.head = null;
+    me0.eq.offhand = null;
+    party.length = 0;
+    party.push(me0);
     const items = ladder[row.cid] || {};
     const attack = row.cid === 'mage' || row.cid === 'ranger' ? 'cast' : 'cut';
     for (const v of [1, 2, 3, 4, 5]) {
@@ -1228,62 +1482,71 @@ function picsForWho(pics, who) {
   return out;
 }
 
-async function filmJob(lab, pics, sheets, j, names) {
+async function filmJob(lab, pics, sheets, j, names, t1By) {
   const look = lookOf(j.who);
   const spec = specOf(j.who);
   const bodyId = j.bodyId;
-  const BATCH = 20;
-  const liveBy = {};
-  for (let i = 0; i < names.length; i += BATCH) {
-    const chunk = names.slice(i, i + BATCH).map(name => {
-      const p = parseName(name);
-      return { name, rest: p.rest };
-    });
-    const filmed = await lab.page.evaluate(filmBatch, { FIGURE, look, spec, bodyId, rows: chunk });
-    for (const row of filmed) {
-      if (row.empty || !row.px) continue;
-      liveBy[row.name] = {
-        w: row.w,
-        h: row.h,
-        ox: row.ox,
-        oy: row.oy,
-        px: Buffer.from(row.px, 'base64'),
-        hair: row.hair ? Buffer.from(row.hair, 'base64') : null,
-      };
-    }
-  }
+  const liveBy = await filmNames(lab, look, spec, bodyId, names);
   const cells = [];
   const cellsAll = [];
   let worst = 0;
   let worstName = '';
   let uncoveredFail = 0;
+  const acc = {
+    worstCloth: 0,
+    worstEdge: 0,
+    faceErr: 0,
+    uncoveredVsT1: 0,
+    hairPainted: 0,
+    liveClothMiss: 0,
+    edgeN: 0,
+    clothN: 0,
+    worstClothName: '',
+    worstFaceName: '',
+  };
   for (const name of names) {
-    const p = pics[name];
     const live = liveBy[name];
-    if (!p || !live) continue;
-    const sheet = sheets[p[0]];
-    const t1 = cutCell(sheet, p[1], p[2], p[3], p[4]);
-    const dAll = originDiff(t1, p[3], p[4], p[5], p[6], live.px, live.w, live.h, live.ox, live.oy, null);
+    const t1s = t1Source(name, pics, sheets, t1By);
+    if (!t1s || !live) continue;
+    live.t1Hair = t1s.hair;
+    const t1 = t1s.px;
+    const dAll = originDiff(t1, t1s.w, t1s.h, t1s.ox, t1s.oy, live.px, live.w, live.h, live.ox, live.oy, null, t1s.hair);
     dAll.name = name;
-    const d = originDiff(t1, p[3], p[4], p[5], p[6], live.px, live.w, live.h, live.ox, live.oy, live.hair);
+    const d = originDiff(t1, t1s.w, t1s.h, t1s.ox, t1s.oy, live.px, live.w, live.h, live.ox, live.oy, live.hair, t1s.hair);
     d.name = name;
-    const dest = compose(t1, p[3], p[4], p[5], p[6], d);
+    const dest = compose(t1, t1s.w, t1s.h, t1s.ox, t1s.oy, d);
     const err = maxErrVsLive(dest, d, live.px, live.w, live.h, live.ox, live.oy, true);
+    const score = scoreCompose(dest, d, t1, t1s.w, t1s.h, t1s.ox, t1s.oy, live);
     if (err > worst) {
       worst = err;
       worstName = name;
     }
+    if (score.worstCloth > acc.worstCloth) {
+      acc.worstCloth = score.worstCloth;
+      acc.worstClothName = name;
+    }
+    if (score.worstEdge > acc.worstEdge) acc.worstEdge = score.worstEdge;
+    if (score.faceErr > acc.faceErr) {
+      acc.faceErr = score.faceErr;
+      acc.worstFaceName = name;
+    }
+    acc.uncoveredVsT1 = Math.max(acc.uncoveredVsT1, score.uncoveredVsT1);
+    acc.hairPainted += score.hairPainted;
+    acc.liveClothMiss = Math.max(acc.liveClothMiss, score.liveClothMiss);
+    acc.edgeN += score.edgeN;
+    acc.clothN += score.clothN;
     d.maxErr = err;
+    d.score = score;
     d.crc = crc32(dest);
-    d.uncoveredOk = uncoveredMatch(t1, p[3], p[4], d, dest);
-    dAll.uncoveredOk = uncoveredMatch(t1, p[3], p[4], dAll, compose(t1, p[3], p[4], p[5], p[6], dAll));
+    d.uncoveredOk = uncoveredMatch(t1, t1s.w, t1s.h, d, dest) && score.uncoveredVsT1 === 0;
+    dAll.uncoveredOk = uncoveredMatch(t1, t1s.w, t1s.h, dAll, compose(t1, t1s.w, t1s.h, t1s.ox, t1s.oy, dAll));
     if (!d.uncoveredOk) uncoveredFail++;
     cells.push(d);
     cellsAll.push(dAll);
     if ((name === 'mage_idle_2' || name === 'idle_2') && j.tier >= 4) {
       fs.mkdirSync(ART, { recursive: true });
       const tag = `${j.wears}-t${j.tier}-${name}`;
-      const destAll = compose(t1, p[3], p[4], p[5], p[6], dAll);
+      const destAll = compose(t1, t1s.w, t1s.h, t1s.ox, t1s.oy, dAll);
       writePreviewPpm(path.join(ART, `diff-${tag}-lossless.ppm`), dAll.w, dAll.h, destAll);
       const pal64 = buildPopPal([d], 64, seedFromOutfit(j.seed || []));
       const rem64 = remapCells(
@@ -1296,7 +1559,7 @@ async function filmJob(lab, pics, sheets, j, names) {
         ],
         pal64
       );
-      writePreviewPpm(path.join(ART, `diff-${tag}-pal64.ppm`), rem64.cells[0].w, rem64.cells[0].h, compose(t1, p[3], p[4], p[5], p[6], rem64.cells[0]));
+      writePreviewPpm(path.join(ART, `diff-${tag}-pal64.ppm`), rem64.cells[0].w, rem64.cells[0].h, compose(t1, t1s.w, t1s.h, t1s.ox, t1s.oy, rem64.cells[0]));
       const pal128 = buildPopPal([d], 128, seedFromOutfit(j.seed || []));
       const rem128 = remapCells(
         [
@@ -1308,7 +1571,7 @@ async function filmJob(lab, pics, sheets, j, names) {
         ],
         pal128
       );
-      writePreviewPpm(path.join(ART, `diff-${tag}-pal128.ppm`), rem128.cells[0].w, rem128.cells[0].h, compose(t1, p[3], p[4], p[5], p[6], rem128.cells[0]));
+      writePreviewPpm(path.join(ART, `diff-${tag}-pal128.ppm`), rem128.cells[0].w, rem128.cells[0].h, compose(t1, t1s.w, t1s.h, t1s.ox, t1s.oy, rem128.cells[0]));
       const down = spatialDown(
         [
           {
@@ -1321,12 +1584,14 @@ async function filmJob(lab, pics, sheets, j, names) {
       );
       const pal256 = buildPopPal(down, 256);
       const rem = remapCells(down, pal256);
-      const destQ = compose(t1, p[3], p[4], p[5], p[6], rem.cells[0]);
+      const destQ = compose(t1, t1s.w, t1s.h, t1s.ox, t1s.oy, rem.cells[0]);
       writePreviewPpm(path.join(ART, `diff-${tag}-pal256s2.ppm`), rem.cells[0].w, rem.cells[0].h, destQ);
       writePreviewPpm(path.join(ART, `diff-${tag}-live.ppm`), live.w, live.h, live.px);
     }
   }
-  return { cells, cellsAll, worst, worstName, uncoveredFail, filmed: Object.keys(liveBy).length, liveBy };
+  const clothingN = acc.clothN + acc.edgeN;
+  acc.edgeShare = clothingN ? acc.edgeN / clothingN : 0;
+  return { cells, cellsAll, worst, worstName, uncoveredFail, filmed: Object.keys(liveBy).length, liveBy, acc };
 }
 
 function dropDyeFiles() {
@@ -1339,16 +1604,21 @@ async function run() {
   const measureOnly = argv[0] === '--measure';
   const measureWho = measureOnly ? argv[1] || 'mage' : null;
 
-  const pics = parseAtlas();
-  const bodyNames = Object.keys(pics).filter(isBodyPic);
-  const used = new Set(bodyNames.map(n => pics[n][0]));
+  let pics = parseAtlas();
+  let bodyNames = Object.keys(pics).filter(isBodyPic);
+  let used = new Set(bodyNames.map(n => pics[n][0]));
   console.log(`body pics ${bodyNames.length} on ${used.size} sheets`);
 
-  const sheets = {};
-  for (const n of used) {
-    sheets[n] = loadSheetPixels(n);
-    console.log(`  sheet ${n} ${sheets[n].w}x${sheets[n].h}`);
-  }
+  let sheets = {};
+  const loadUsedSheets = () => {
+    sheets = {};
+    used = new Set(Object.keys(pics).filter(isBodyPic).map(n => pics[n][0]));
+    for (const n of used) {
+      sheets[n] = loadSheetPixels(n);
+      console.log(`  sheet ${n} ${sheets[n].w}x${sheets[n].h}`);
+    }
+  };
+  loadUsedSheets();
 
   const { open } = require('./devlab-browser.js');
   const lab = await open({ width: 1280, height: 800 });
@@ -1357,6 +1627,9 @@ async function run() {
     wavesMapId = null;
     devStartRun('waves', 7, { party: 'knight,mage,cleric,barbarian' });
     menu.style.display = 'none';
+    if (window.__game) window.__game.paused = true;
+    time = 1.6;
+    weather.wind = 0;
   });
 
   const ladder = await lab.page.evaluate(() => {
@@ -1364,7 +1637,8 @@ async function run() {
     for (const [id, it] of Object.entries(IT)) {
       if (it && it.type === 'armor' && it.armorClass && it.tier) {
         const v = Math.max(1, Math.min(5, Math.ceil(it.tier / 2)));
-        (by[it.armorClass] ||= {})[v] = id;
+        const cur = (by[it.armorClass] ||= {})[v];
+        if (!cur || (IT[cur] && IT[cur].tier > it.tier)) by[it.armorClass][v] = id;
       }
     }
     return by;
@@ -1377,7 +1651,7 @@ async function run() {
     { cid: 'cleric', ...lookOf('cleric_') },
     { cid: 'ranger', ...lookOf('ranger_') },
   ];
-  const nWeb = await lab.page.evaluate(webSnaps, { FIGURE, looks: webLooks, ladder });
+  const nWeb = await lab.page.evaluate(webSnaps, { FIGURE, looks: webLooks, ladder, filmTime: FILM_TIME });
   const web = await lab.page.evaluate(() => window.__CLOTHES_WEB || []);
   for (const s of web) {
     fs.writeFileSync(path.join(ART, s.name + '.png'), Buffer.from(s.url.split(',')[1], 'base64'));
@@ -1402,12 +1676,80 @@ async function run() {
   const stats = [];
   let worstAll = 0;
   let worstAllName = '';
-  const check = { tol: 2, pal: 128, scale: 1, encoding: 'pal128', cells: {} };
+  const check = {
+    pal: 256,
+    clothTol: CLOTH_TOL,
+    edgeTol: EDGE_TOL,
+    edgeShareMax: EDGE_SHARE_MAX,
+    scale: 1,
+    encoding: 'pal256',
+    filmTime: FILM_TIME,
+    cellCount: 0,
+    jobs: 0,
+    worstCloth: 0,
+    worstEdge: 0,
+    worstFace: 0,
+    uncoveredVsT1: 0,
+    hairPainted: 0,
+    liveClothMiss: 0,
+    edgeShare: 0,
+    t1Match: false,
+    t1ProofBefore: 0,
+    t1ProofAfter: -1,
+  };
   const packIndex = {};
   let packLuau = 0;
   if (!measureOnly) dropOldMasks();
 
   const t0 = Date.now();
+  const t1By = {};
+  const t1Jobs = t1WhoJobs().filter(j => picsForWho(pics, j.who).length > 0);
+  for (const j of t1Jobs) {
+    j.bodyId = (ladder[j.wears] || {})[j.tier];
+    const names = picsForWho(pics, j.who);
+    if (!j.bodyId || names.length === 0) continue;
+    console.log(`film T1 ${j.who || 'knight'} ${names.length} poses body=${j.bodyId}`);
+    const liveBy = await filmNames(lab, lookOf(j.who), specOf(j.who), j.bodyId, names);
+    Object.assign(t1By, liveBy);
+  }
+  const proofBefore = proveT1(pics, sheets, t1By, PROOF_NAMES, 'before', true);
+  const allBefore = proveT1(pics, sheets, t1By, Object.keys(t1By), 'before-all', false);
+  check.t1ProofBefore = allBefore.max;
+  console.log(
+    `T1 refilm vs packed atlas: proof max ${proofBefore.max} at ${proofBefore.worst || '-'} (${proofBefore.miss} px); all cells max ${allBefore.max} miss ${allBefore.miss} / ${allBefore.cells}`
+  );
+  if (allBefore.max > 0) {
+    console.log('packed T1 is not reproducible at FILM_TIME; refilming T1 into the atlas so every tier shares one source');
+    replaceAtlas(t1By);
+    pics = parseAtlas();
+    bodyNames = Object.keys(pics).filter(isBodyPic);
+    loadUsedSheets();
+    const proofAfter = proveT1(pics, sheets, t1By, PROOF_NAMES, 'packed', true);
+    check.t1ProofAfter = proofAfter.max;
+    check.t1Match = proofAfter.max === 0 && proofAfter.miss === 0;
+    console.log(`T1 filmed vs new atlas: max ${proofAfter.max} miss ${proofAfter.miss} match=${check.t1Match}`);
+    const refilmNames = PROOF_NAMES.filter(n => t1By[n]);
+    if (refilmNames.length) {
+      const again = {};
+      for (const n of refilmNames) {
+        const p = parseName(n);
+        const body = (ladder[specOf(p.who).cid] || {})[1];
+        Object.assign(again, await filmNames(lab, lookOf(p.who), specOf(p.who), body, [n]));
+      }
+      const det = proveT1(pics, sheets, again, refilmNames, 'refilm', true);
+      check.t1Match = check.t1Match && det.max === 0 && det.miss === 0;
+      check.t1ProofAfter = Math.max(check.t1ProofAfter, det.max);
+      console.log(`T1 second film vs new atlas: max ${det.max} miss ${det.miss} match=${check.t1Match}`);
+    }
+  } else {
+    check.t1Match = true;
+    check.t1ProofAfter = 0;
+    console.log('packed T1 reproduced pixel-for-pixel at FILM_TIME; keeping atlas');
+  }
+
+  let palN = 256;
+  let clothNAll = 0,
+    edgeNAll = 0;
   for (const j of jobs) {
     const names = picsForWho(pics, j.who);
     if (!j.bodyId || names.length === 0) continue;
@@ -1430,41 +1772,50 @@ async function run() {
       return out;
     }, { wears: j.wears, tier: j.tier });
     const seedPal = seedFromOutfit(j.seed);
-    const r = await filmJob(lab, pics, sheets, j, names);
+    const r = await filmJob(lab, pics, sheets, j, names, t1By);
     const full = r.cellsAll && r.cellsAll.length ? r.cellsAll : r.cells;
     const cloth = r.cells;
     const mem = process.memoryUsage();
     console.log(`  rss ${(mem.rss / 1e6).toFixed(0)} MB filmed ${r.filmed}`);
+    if (r.acc) {
+      check.worstCloth = Math.max(check.worstCloth, r.acc.worstCloth);
+      check.worstEdge = Math.max(check.worstEdge, r.acc.worstEdge);
+      check.worstFace = Math.max(check.worstFace, r.acc.faceErr);
+      check.uncoveredVsT1 = Math.max(check.uncoveredVsT1, r.acc.uncoveredVsT1);
+      check.liveClothMiss = Math.max(check.liveClothMiss, r.acc.liveClothMiss);
+      clothNAll += r.acc.clothN;
+      edgeNAll += r.acc.edgeN;
+    }
     if (!measureOnly) {
-      const packed = packJob(cloneCells(cloth), 128, seedPal);
       const p64 = packJob(cloneCells(cloth), 64, seedPal);
-      const p256 = packJob(cloneCells(cloth), 256, seedPal);
+      const p128 = packJob(cloneCells(cloth), 128, seedPal);
+      const packed = packJob(cloneCells(cloth), palN, seedPal);
       const bytes = writeJob(j, packed);
       packIndex[jobKey(j)] = modName(j);
       packLuau += bytes;
       let q = packed.quantErr || 0;
       for (const c of packed.outCells || []) {
-        const p = pics[c.name];
         const live = r.liveBy && r.liveBy[c.name];
-        if (!p || !live) continue;
-        const sheet = sheets[p[0]];
-        const t1 = cutCell(sheet, p[1], p[2], p[3], p[4]);
-        const dest = compose(t1, p[3], p[4], p[5], p[6], c);
+        const t1s = t1Source(c.name, pics, sheets, t1By);
+        if (!t1s || !live) continue;
+        live.t1Hair = t1s.hair;
+        const dest = compose(t1s.px, t1s.w, t1s.h, t1s.ox, t1s.oy, c);
         const err = maxErrVsLive(dest, c, live.px, live.w, live.h, live.ox, live.oy, true);
+        const score = scoreCompose(dest, c, t1s.px, t1s.w, t1s.h, t1s.ox, t1s.oy, live);
         q = Math.max(q, err);
-        check.cells[`${jobKey(j)}|${c.name}`] = {
-          crc: crc32(dest),
-          maxErr: err,
-          w: c.w,
-          h: c.h,
-          diffs: (cloth.find(x => x.name === c.name) || {}).diffs || 0,
-          uncoveredOk: !!(cloth.find(x => x.name === c.name) || {}).uncoveredOk,
-        };
+        check.worstCloth = Math.max(check.worstCloth, score.worstCloth);
+        check.worstEdge = Math.max(check.worstEdge, score.worstEdge);
+        check.worstFace = Math.max(check.worstFace, score.faceErr);
+        check.uncoveredVsT1 = Math.max(check.uncoveredVsT1, score.uncoveredVsT1);
+        check.hairPainted += score.hairPainted;
+        check.liveClothMiss = Math.max(check.liveClothMiss, score.liveClothMiss);
+        check.cellCount++;
       }
       if (q > worstAll) {
         worstAll = q;
         worstAllName = jobKey(j);
       }
+      check.jobs++;
       stats.push({
         key: jobKey(j),
         cells: r.cells.length,
@@ -1474,16 +1825,18 @@ async function run() {
         raw: packed.rawBytes,
         z: packed.zBytes,
         q64: p64.quantErr,
-        q128: packed.quantErr,
+        q128: p128.quantErr,
         worst: q,
         bytes,
         z64: p64.zBytes,
-        z128: packed.zBytes,
-        z256: p256.zBytes,
+        z128: p128.zBytes,
+        z256: packed.zBytes,
         ms: Date.now() - t0,
+        worstCloth: r.acc && r.acc.worstCloth,
+        worstFace: r.acc && r.acc.faceErr,
       });
       console.log(
-        `  packed pal128 ${Math.round(bytes / 1024)} KB pal ${packed.palN} q${packed.quantErr} clothingErr ${q} (pal64 z ${Math.round(p64.zBytes / 1024)} KB pal256 z ${Math.round(p256.zBytes / 1024)} KB)`
+        `  packed pal${palN} ${Math.round(bytes / 1024)} KB pal ${packed.palN} q${packed.quantErr} clothingErr ${q} cloth ${r.acc ? r.acc.worstCloth : '-'} face ${r.acc ? r.acc.faceErr : '-'} hairPainted ${r.acc ? r.acc.hairPainted : '-'} (pal64 z ${Math.round(p64.zBytes / 1024)} KB pal128 z ${Math.round(p128.zBytes / 1024)} KB)`
       );
       continue;
     }
@@ -1541,42 +1894,22 @@ async function run() {
       worstAll = r.worst;
       worstAllName = `${jobKey(j)} ${r.worstName}`;
     }
-    const losslessBy = {};
-    for (const c of r.cells) losslessBy[c.name] = c;
-    const chosenCells = encodings['256s2'].outCells || [];
-    for (const c of chosenCells) {
-      const p = pics[c.name];
-      const live = r.liveBy && r.liveBy[c.name];
-      if (!p || !live) continue;
-      const sheet = sheets[p[0]];
-      const t1 = cutCell(sheet, p[1], p[2], p[3], p[4]);
-      const dest = compose(t1, p[3], p[4], p[5], p[6], c);
-      const err = maxErrVsLive(dest, c, live.px, live.w, live.h, live.ox, live.oy, true);
-      check.cells[`${jobKey(j)}|${c.name}`] = {
-        crc: crc32(dest),
-        maxErr: err,
-        w: c.w,
-        h: c.h,
-        diffs: (losslessBy[c.name] && losslessBy[c.name].diffs) || 0,
-        uncoveredOk: !!(losslessBy[c.name] && losslessBy[c.name].uncoveredOk),
-      };
-    }
     console.log(
       `  cells ${r.cells.length} pal ${packed.palN} rle ${packed.zBytes} pal256 ${encodings[256].zBytes} q${encodings[256].quantErr} pal64 ${encodings[64].zBytes} q${encodings[64].quantErr} s2 ${encodings['0s2'].zBytes} pal256s2 ${encodings['256s2'].zBytes} q${encodings['256s2'].quantErr} ol ${encodings.ol0.zBytes} ol256 ${encodings.ol256.zBytes} q${encodings.ol256.quantErr} dropped ${r.cells.reduce((a, c) => a + (c.dropped || 0), 0)} worst ${r.worst}`
     );
   }
-  let packedWorst = 0;
-  for (const row of Object.values(check.cells)) {
-    packedWorst = Math.max(packedWorst, row.maxErr || 0);
-  }
-  check.tol = Math.max(2, packedWorst);
+  const clothingN = clothNAll + edgeNAll;
+  check.edgeShare = clothingN ? Math.round((edgeNAll / clothingN) * 1e4) / 1e4 : 0;
+  check.worst = worstAll;
+  check.worstName = worstAllName;
   const filmMs = Date.now() - t0;
 
   if (lab.errors.length) console.log(lab.errors.slice(0, 8));
   await lab.close();
 
   if (!measureOnly) {
-    check.tol = Math.max(2, packedWorst, worstAll);
+    check.encoding = `pal${palN}`;
+    check.pal = palN;
     save('OutfitDiffs', `return ${luau(packIndex)}`);
     fs.writeFileSync(path.join(GAME, 'OutfitDiffCheck.luau'), NOTE + `return ${luau(check)}\n`);
     packLuau += fs.statSync(path.join(OUT, 'OutfitDiffs.luau')).size;
@@ -1584,20 +1917,29 @@ async function run() {
     const z128 = stats.reduce((a, s) => a + (s.z128 || 0), 0);
     const z256 = stats.reduce((a, s) => a + (s.z256 || 0), 0);
     const summary = {
-      encoding: 'pal128',
-      next: `pal256 clothing-only z ${Math.round(z256 / 1024)} KB vs pal128 z ${Math.round(z128 / 1024)} KB (pal64 z ${Math.round(z64 / 1024)} KB; pal256 estimated over 95 MiB rbxl)`,
+      encoding: check.encoding,
+      next: palN === 256 ? `pal128 clothing-only z ${Math.round(z128 / 1024)} KB` : `pal256 clothing-only z ${Math.round(z256 / 1024)} KB`,
       jobs: Object.keys(packIndex).length,
       luauBytes: packLuau,
       filmMs,
       worstAll,
       worstAllName,
-      tol: check.tol,
-      cells: Object.keys(check.cells).length,
+      clothTol: check.clothTol,
+      worstCloth: check.worstCloth,
+      worstEdge: check.worstEdge,
+      worstFace: check.worstFace,
+      hairPainted: check.hairPainted,
+      liveClothMiss: check.liveClothMiss,
+      edgeShare: check.edgeShare,
+      t1Match: check.t1Match,
+      t1ProofBefore: check.t1ProofBefore,
+      t1ProofAfter: check.t1ProofAfter,
+      cells: check.cellCount,
       stats,
     };
     fs.writeFileSync(path.join(ART, 'outfit-diff-measure.json'), JSON.stringify(summary, null, 2));
     console.log(
-      `packed pal128 ${Object.keys(packIndex).length} outfits, ${Math.round(packLuau / 1024)} KB luau, ${Object.keys(check.cells).length} cells, worst clothing ${worstAll} at ${worstAllName}, film ${filmMs} ms`
+      `packed pal${palN} ${Object.keys(packIndex).length} outfits, ${Math.round(packLuau / 1024)} KB luau, ${check.cellCount} cells, worst clothing ${check.worstCloth} face ${check.worstFace} hairPainted ${check.hairPainted} liveMiss ${check.liveClothMiss} t1Match ${check.t1Match} (before ${check.t1ProofBefore} after ${check.t1ProofAfter}), film ${filmMs} ms`
     );
     try {
       const { execFileSync } = require('child_process');
@@ -1607,7 +1949,7 @@ async function run() {
           '-c',
           `from PIL import Image; import glob, os
 art=${JSON.stringify(ART)}
-for p in glob.glob(os.path.join(art,'diff-*.ppm')):
+for p in glob.glob(os.path.join(art,'diff-*.ppm')) + glob.glob(os.path.join(art,'t1-proof-*.ppm')):
     Image.open(p).save(p.replace('.ppm','.png'))
     print('png', os.path.basename(p).replace('.ppm','.png'))
 `,
@@ -1755,7 +2097,7 @@ for p in glob.glob(os.path.join(art,'diff-*.ppm')):
         '-c',
         `from PIL import Image; import glob, os
 art=${JSON.stringify(ART)}
-for p in glob.glob(os.path.join(art,'diff-*.ppm')):
+for p in glob.glob(os.path.join(art,'diff-*.ppm')) + glob.glob(os.path.join(art,'t1-proof-*.ppm')):
     Image.open(p).save(p.replace('.ppm','.png'))
     print('png', os.path.basename(p).replace('.ppm','.png'))
 `,

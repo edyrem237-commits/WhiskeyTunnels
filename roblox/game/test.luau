@@ -1323,8 +1323,22 @@ do
 		local diffsIdx = (require :: any)("./src/shared/data/OutfitDiffs")
 		assert(type(diffsIdx) == "table")
 		local checkFile = (require :: any)("./OutfitDiffCheck")
-		assert(type(checkFile) == "table" and type(checkFile.cells) == "table")
-		local tol = checkFile.tol or 48
+		assert(type(checkFile) == "table", "OutfitDiffCheck missing")
+		-- ffbc1d0 shipped tol=255 and a 133k-line cells table, so the colour check could not fail.
+		assert(checkFile.tol == nil, "OutfitDiffCheck must not use an unfailable tol (ffbc1d0 used 255)")
+		assert(type(checkFile.cells) ~= "table", "OutfitDiffCheck must be compact, not one row per packed cell")
+		assert(type(checkFile.clothTol) == "number" and checkFile.clothTol <= 16, "clothing channel tolerance must be small")
+		assert(type(checkFile.edgeTol) == "number")
+		assert(type(checkFile.cellCount) == "number" and checkFile.cellCount > 10000, "every packed cell must be scored")
+		assert(checkFile.t1Match == true, "T1 refilm must match the packed atlas pixel for pixel")
+		assert((checkFile.hairPainted or 0) == 0, "difference layer must not paint T1 hair/face pixels")
+		assert((checkFile.liveClothMiss or 0) <= checkFile.clothTol, "live clothing must not keep a T1 glove or cut-off piece")
+		assert((checkFile.worstFace or 0) <= checkFile.clothTol, "uncovered face/hair/weapon must match T1 and the web drawing of that tier")
+		assert((checkFile.uncoveredVsT1 or 0) == 0, "uncovered pixels must match T1")
+		assert((checkFile.worstCloth or 0) <= checkFile.clothTol, `clothing interior mismatch {checkFile.worstCloth} over clothTol {checkFile.clothTol}`)
+		assert((checkFile.worstEdge or 0) <= checkFile.edgeTol, `clothing edge mismatch {checkFile.worstEdge} over edgeTol {checkFile.edgeTol}`)
+		assert((checkFile.edgeShare or 0) <= (checkFile.edgeShareMax or 1), `edge share {checkFile.edgeShare} over max {checkFile.edgeShareMax}`)
+		local tol = checkFile.clothTol
 		local created, destroyed = {}, {}
 		OutfitDiff.bind({
 			requireData = function(name: string): any
@@ -1418,23 +1432,37 @@ do
 			end
 			OutfitDiff.applyRuns(mark, coverPal, fill, composed.w, composed.h, cell[9] or 1, job.wide)
 			local miss = 0
+			local faceMiss = 0
+			local function isSkin(r: number, g: number, b: number, a: number): boolean
+				return a > 80 and r > 190 and g > 130 and g < 200 and b > 100 and b < 185 and r >= g and g >= b - 8 and r - b > 28 and r - g < 75
+			end
+			local function isEye(r: number, g: number, b: number, a: number): boolean
+				if a < 40 then
+					return false
+				end
+				local mx = math.max(r, g, b)
+				local mn = math.min(r, g, b)
+				return (mx > 200 and mn > 175) or (mx < 72 and mx - mn < 28)
+			end
 			for row = 0, p[5] - 1 do
 				for col = 0, p[4] - 1 do
 					local di = ((cell[2] + row) * composed.w + (cell[1] + col)) * 4
-					if buffer.readu8(mark, di) == 0 then
-						local si = ((p[3] + row) * sheet.width + (p[2] + col)) * 4
-						if
-							buffer.readu8(dest, di) ~= buffer.readu8(rgba, si)
-							or buffer.readu8(dest, di + 1) ~= buffer.readu8(rgba, si + 1)
-							or buffer.readu8(dest, di + 2) ~= buffer.readu8(rgba, si + 2)
-							or buffer.readu8(dest, di + 3) ~= buffer.readu8(rgba, si + 3)
-						then
-							miss += 1
-						end
+					local si = ((p[3] + row) * sheet.width + (p[2] + col)) * 4
+					local tr, tg, tb, ta = buffer.readu8(rgba, si), buffer.readu8(rgba, si + 1), buffer.readu8(rgba, si + 2), buffer.readu8(rgba, si + 3)
+					local same = buffer.readu8(dest, di) == tr
+						and buffer.readu8(dest, di + 1) == tg
+						and buffer.readu8(dest, di + 2) == tb
+						and buffer.readu8(dest, di + 3) == ta
+					if buffer.readu8(mark, di) == 0 and not same then
+						miss += 1
+					end
+					if (isSkin(tr, tg, tb, ta) or isEye(tr, tg, tb, ta)) and not same then
+						faceMiss += 1
 					end
 				end
 			end
 			assert(miss == 0, `non-clothing pixels must match T1 ({miss} differed)`)
+			assert(faceMiss == 0, `T1 face/eye pixels must stay T1 ({faceMiss} differed)`)
 			local _ = dest
 		end
 		local heldN = #job.held
@@ -1445,21 +1473,31 @@ do
 		for _, img in destroyed do
 			assert(img.alive == false)
 		end
-		-- Clothing pixels vs the web drawing: stated pal128 max-channel tolerance in OutfitDiffCheck.
-		local sampled = 0
-		local worst = 0
-		local uncoveredBad = 0
-		for _, row in checkFile.cells do
-			worst = math.max(worst, row.maxErr or 0)
-			if row.uncoveredOk == false then
-				uncoveredBad += 1
+		-- Every packed cell is scored by clothes-diff into the compact check (not a sample, not a 133k-line table).
+		local packedCells = 0
+		for _, mod in diffsIdx do
+			local meta = (require :: any)("./src/shared/data/" .. mod)
+			assert(type(meta) == "table" and type(meta.cells) == "table")
+			for _name in meta.cells do
+				packedCells += 1
 			end
-			sampled += 1
 		end
-		assert(uncoveredBad == 0, `non-clothing T1 identity failed on {uncoveredBad} packed cells`)
-		assert(worst <= tol, `clothing pixel mismatch {worst} over stated tol {tol}`)
-		assert(sampled > 0)
-		print(string.format("outfit-diff pal128 tol %d worst %d check cells %d", tol, worst, sampled))
+		assert(packedCells == checkFile.cellCount, `scored {checkFile.cellCount} cells but index has {packedCells}`)
+		assert((checkFile.worstCloth or 0) <= tol, `clothing pixel mismatch {checkFile.worstCloth} over clothTol {tol}`)
+		print(
+			string.format(
+				"outfit-diff pal%d clothTol %d worstCloth %d worstEdge %d edgeShare %.3f face %d hairPainted %d cells %d t1Match %s",
+				checkFile.pal or 0,
+				tol,
+				checkFile.worstCloth or 0,
+				checkFile.worstEdge or 0,
+				checkFile.edgeShare or 0,
+				checkFile.worstFace or 0,
+				checkFile.hairPainted or 0,
+				packedCells,
+				tostring(checkFile.t1Match)
+			)
+		)
 
 		assert(not table.find(PlayStart.artModes("waves"), "clothes"), "clothes pack is not on the waves boot path")
 		assert(not table.find(PlayStart.artModes("islands"), "clothes"), "clothes pack is not on the islands boot path")
