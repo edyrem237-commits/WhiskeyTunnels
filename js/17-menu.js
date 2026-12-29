@@ -1447,6 +1447,11 @@ const versionNotes = [
     'On a phone in a session, a new message shows the sender and the start of the line, with an ellipsis if it is long — never the tail or a half-cut line. With chat open the typing box is wide enough for about twenty characters (Send moves to its own row if needed) and the log shows whole lines only.',
     ['Multiplayer', 'Friends chat on a phone now shows who spoke and leaves room to type.'],
   ],
+  [
+    'Knight Warden skills',
+    'The Galvanian Knight skill tree is now three paths — Duelist, Warden and Vanguard — with fewer percentage nodes. The Warden path adds Cover (allies behind your block take less damage), Arrow Parry (timed blocks return enemy shots) and Last Stand (one automatic survive per wave, dungeon floor or three minutes). Older saves refund spent Knight skill points once when they load. Vanguard and Duelist nodes are visible but locked until their updates land.',
+    ['Classes', 'The Knight skill tree has new defensive paths and refunds old saves.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
