@@ -1497,6 +1497,11 @@ const versionNotes = [
     'The main menu now plays its own track, “Main Menu!!”, composed by CrosSHaru in BandLab. It starts with your first click or key press, fades in the first time, loops, and follows the Music volume slider. Credits names it.',
     ['Sound', 'The main menu has music.'],
   ],
+  [
+    'Levels screen layout',
+    'Pressing U opens a clearer Levels screen with three tabs — Class perks, General perks, and Skill tree — each with a short description and how many points you can spend there. Every perk and path node shows its name, effect, rank, and whether it is locked, available, or maxed; buying asks you to confirm before spending a point. Knight paths are labelled Warden, Vanguard, and Duelist in three columns; spell trees use the same chrome in Dungeons and Zombie Waves. Arrow keys and Tab move around; Esc closes.',
+    ['Interface', 'The levels screen is easier to read and navigate.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
