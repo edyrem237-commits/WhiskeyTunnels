@@ -219,9 +219,7 @@ function Play.switchable(st: State): { Body }
 			table.insert(list, b)
 		end
 	end
-	table.sort(list, function(a, c)
-		return a.id < c.id
-	end)
+	-- Same as web ~ and Game.switchable: party order, not id sort.
 	return list
 end
 

@@ -628,13 +628,56 @@ local function switchable(self: Game, userId: number): { Member }
 			table.insert(list, m)
 		end
 	end
-	table.sort(list, function(a, b)
-		return a.id < b.id
-	end)
+	-- Web ~ walks party array order (knight, then companions as joined: mage, cleric, barbarian).
+	-- Do not sort by id: companion ids are negative, so id-order jumped knight → barbarian.
 	return list
 end
 
--- ~ or the orders menu: take the next party member you may control (your Knight and free companions).
+-- Portrait, ~, and "Let me take over": health / swing / guard stay on each body.
+local function takeOver(self: Game, userId: number, next: Member): boolean
+	if not standing(next) or next.dead then
+		return false
+	end
+	local knight = self:memberFor(userId)
+	if not knight then
+		return false
+	end
+	if next.mind then
+		if pilotTaken(self, next.id, userId) then
+			return false
+		end
+	elseif next ~= knight then
+		return false
+	end
+	local prev = self:pilotOf(userId)
+	if prev == next then
+		return true
+	end
+	adoptMoveSeq(prev, next)
+	if prev and prev ~= next then
+		prev.guard = false
+	end
+	knight.auto = next.id ~= knight.id
+	if next.id == knight.id then
+		local parked = knight :: any
+		parked._autoMind = nil
+		table.insert(self.news, { "snap", userId, knight.x, knight.y })
+	end
+	self.pilots[userId] = next.id
+	table.insert(self.news, { "pilot", userId, next.id })
+	return true
+end
+
+function Game.takeOver(self: Game, userId: number, targetId: number): boolean
+	for _, m in self.members do
+		if m.id == targetId then
+			return takeOver(self, userId, m)
+		end
+	end
+	return false
+end
+
+-- ~ : the next party member you may control (your Knight and free companions), party order.
 function Game.switch(self: Game, userId: number)
 	local order = switchable(self, userId)
 	if #order < 2 then
@@ -648,18 +691,7 @@ function Game.switch(self: Game, userId: number)
 			break
 		end
 	end
-	local next = order[at % #order + 1]
-	local knight = self:memberFor(userId)
-	local prev = self:pilotOf(userId)
-	adoptMoveSeq(prev, next)
-	if knight then
-		knight.auto = next.id ~= knight.id
-		if next.id == knight.id then
-			table.insert(self.news, { "snap", userId, knight.x, knight.y })
-		end
-	end
-	self.pilots[userId] = next.id
-	table.insert(self.news, { "pilot", userId, next.id })
+	takeOver(self, userId, order[at % #order + 1])
 end
 
 function Game.order(self: Game, userId: number, targetId: number, orderId: string, extra: any, everyone: boolean?): boolean
@@ -674,11 +706,17 @@ function Game.order(self: Game, userId: number, targetId: number, orderId: strin
 			break
 		end
 	end
-	if not target or not target.mind then
+	if not target then
+		return false
+	end
+	if orderId == "control" then
+		return takeOver(self, userId, target)
+	end
+	if not target.mind then
 		return false
 	end
 	local crew: { Member } = { target }
-	if everyone == true and orderId ~= "control" then
+	if everyone == true then
 		crew = {}
 		for _, m in self.members do
 			if m.mind and standing(m) then
@@ -687,19 +725,6 @@ function Game.order(self: Game, userId: number, targetId: number, orderId: strin
 		end
 	end
 	local function one(who: Member): boolean
-		if orderId == "control" then
-			if not who.mind or pilotTaken(self, who.id, userId) then
-				return false
-			end
-			adoptMoveSeq(self:pilotOf(userId), who)
-			self.pilots[userId] = who.id
-			local knight = self:memberFor(userId)
-			if knight then
-				knight.auto = knight.id ~= who.id
-			end
-			table.insert(self.news, { "pilot", userId, who.id })
-			return true
-		end
 		if orderId == "attack" and type(extra) == "number" then
 			return Orders.attackFoe(self :: any, who, extra)
 		end
@@ -1314,9 +1339,23 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 	if face then
 		m.face = face
 	end
+	local sub = if m.subclass and m.subclass ~= "" then m.subclass else nil
 	local cls = if m.mind then m.mind.class else "knight"
 	local cd = if m.mind then m.mind.cooldowns else nil
-	if cls == "ranger" then
+	if sub == "carpenter" then
+		local aimX = m.x + math.cos(m.face) * 6
+		local aimY = m.y + math.sin(m.face) * 6
+		if cd and (cd.throwingAxe or 0) > 0 then
+			return false
+		end
+		if not Companion.throwAxe(self :: any, m, aimX, aimY) then
+			return false
+		end
+		if cd then
+			cd.throwingAxe = 8
+		end
+		return true
+	elseif cls == "ranger" then
 		if cd and (cd.markTarget or 0) > 0 then
 			return false
 		end
@@ -2439,8 +2478,14 @@ local function stepMember(self: Game, m: Member, dt: number)
 	end
 	if m.mind then
 		if not self:piloted(m) then
-			Companion.act(self :: any, RULES, m, dt, Companion.leader(self :: any, m))
+			local host = self.hostId
+			local held = if host then self:pilotOf(host) else nil
+			Companion.act(self :: any, RULES, m, dt, held or Companion.leader(self :: any, m))
 		end
+		return
+	end
+	if m.auto then
+		-- KnightAuto / Companion.guard already set blocking. Player guard lives on the held body.
 		return
 	end
 	m.blocking = m.guard and m.swing.n == 0 and m.stamina > 0

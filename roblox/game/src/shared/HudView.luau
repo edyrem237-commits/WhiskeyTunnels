@@ -15,6 +15,27 @@ function HudView.hurtNumberOther(hurtId: number, _userId: number, pilotId: numbe
 	return hurtId ~= pilotId
 end
 
+-- Floating numbers on a zombie: "self" style only when the body you hold dealt the blow.
+function HudView.dealtNumberOther(byId: number, pilotId: number): boolean
+	return byId ~= pilotId
+end
+
+-- Parry / level-up / downed copy, riposte window, hurt sound-as-you: the body you hold, not UserId.
+function HudView.mineFeel(id: number, pilotId: number): boolean
+	return id == pilotId
+end
+
+-- 8a4ce51 init.client: `Hud.number(..., id ~= me.UserId)`. After ~ onto a companion this
+-- paints every parked-Knight hit as yours. Tests assert the current rule disagrees.
+function HudView.hurtNumberOther_8a4ce51(hurtId: number, userId: number, _pilotId: number): boolean
+	return hurtId ~= userId
+end
+
+-- 8a4ce51 zombie numbers: `by ~= me.UserId`. After ~ the mage you hold looks like someone else.
+function HudView.dealtNumberOther_8a4ce51(byId: number, userId: number, _pilotId: number): boolean
+	return byId ~= userId
+end
+
 export type MemberSnap = {
 	id: number,
 	name: string,

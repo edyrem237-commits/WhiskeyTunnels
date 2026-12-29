@@ -641,7 +641,15 @@ local function openCompanionOrders(targetId: number)
 	end)
 end
 Hud.partyCycle(function(memberId)
-	act:FireServer("class", memberId)
+	-- Fight: left-click a portrait takes that body (web setCtrl / takeControl). Rest: cycle companion class.
+	local phase = workspace:GetAttribute("Phase")
+	if phase == "fight" or memberId == me.UserId then
+		act:FireServer("order", memberId, "control")
+		return
+	end
+	if memberId < 0 then
+		act:FireServer("class", memberId)
+	end
 end)
 Hud.onInv(function(op, a, b)
 	act:FireServer("inv", op, a, b)
@@ -1416,7 +1424,7 @@ local function levelOf(id: number): number
 end
 local WEAPONS: { [string]: string } = { [""] = "swing_sword", barbarian_ = "swing_axe", cleric_ = "swing_mace" }
 local function struck(slot: number, damage: number, by: number, plated: boolean?, how: string, dead: boolean)
-	if (by == me.UserId or by == pilotId()) and how == "swing" then
+	if HudView.mineFeel(by, pilotId()) and how == "swing" then
 		landed = true
 		swing:hit()
 	end
@@ -1438,7 +1446,7 @@ local function struck(slot: number, damage: number, by: number, plated: boolean?
 		z.state = 3
 	end
 	local kind = if burning then "fire" elseif plated then "plate" else "hit"
-	Hud.number(damage, feet + Vector3.new(0, 5.5, 0), kind, by ~= me.UserId)
+	Hud.number(damage, feet + Vector3.new(0, 5.5, 0), kind, HudView.dealtNumberOther(by, pilotId()))
 end
 local function guarded(id: number, how: string)
 	local f = figures[id]
@@ -1495,35 +1503,35 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 	end,
 	block = function(id)
 		guarded(id, "block")
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			quickFor, quickBy = Numbers.intensity.riposteWindow, Numbers.intensity.riposteWindup
 		end
 	end,
 	parry = function(id)
 		guarded(id, "parry")
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say("", "Parry!", 0.8)
 			quickFor, quickBy = Numbers.intensity.riposteWindow, Numbers.intensity.riposteWindup
 		end
 	end,
 	broken = function(id)
 		guarded(id, "broken")
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say("", "Guard broken", 1.2)
 		end
 	end,
 	wrong = function(id)
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say("", "Wrong guard", 0.8)
 		end
 	end,
 	infected = function(id)
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say("", "Infected", 1.5)
 		end
 	end,
 	fury = function(id)
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say("", "Aggression", 0.8)
 		end
 	end,
@@ -1568,7 +1576,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Hud.devGod(on == 1 or on == true)
 	end,
 	devSpells = function(id, n)
-		if id == me.UserId or id == pilotId() then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say("All spells", `{n} unlocked`, 2)
 			Hud.devCasting(true)
 		end
@@ -1611,7 +1619,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		end
 	end,
 	light = function(id, on, tag)
-		if id ~= me.UserId then
+		if not HudView.mineFeel(id, pilotId()) then
 			return
 		end
 		if tag == "noTorch" then
@@ -1624,12 +1632,12 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 	end,
 	fall = function(id)
 		play("member_fall")
-		if id ~= me.UserId then
+		if not HudView.mineFeel(id, pilotId()) then
 			Hud.say("", `{nameOf(id)} is down`, 2.5)
 		end
 	end,
 	level = function(id, level)
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say("", `Level {level}`, 2)
 			play("level_up")
 		end
@@ -1765,7 +1773,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		play("container_open")
 	end,
 	equip = function(id, _wid, name)
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say(name, nil, 2)
 		end
 	end,
@@ -1773,7 +1781,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Hud.say("", `{nameOf(id)} takes the {name}`, 1.6)
 	end,
 	potion = function(id, amount)
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			play("heal_item")
 			if feetNow then
 				Hud.word(`+{amount}`, feetNow + Vector3.new(0, 5, 0), Color3.fromRGB(126, 224, 126))
@@ -1781,7 +1789,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		end
 	end,
 	pack = function(id, _wid, name)
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say(name, "In your satchel", 2)
 		end
 	end,
@@ -1791,12 +1799,12 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		end
 	end,
 	full = function(id)
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say("", "No room in your satchel", 1.2)
 		end
 	end,
 	denied = function(id)
-		if id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say("", `Not enough {Numbers.waves.points.name:lower()}`, 1)
 		end
 	end,
@@ -1806,7 +1814,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		play("level_up")
 	end,
 	xbSay = function(id, words)
-		if id == me.UserId and type(words) == "string" then
+		if HudView.mineFeel(id, pilotId()) and type(words) == "string" then
 			Hud.say("", words, 1.05)
 			if words == "Loaded" then
 				play("musket_cock")
@@ -1821,7 +1829,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		end
 	end,
 	tune = function(id, _instId, instName)
-		if id == me:GetAttribute("Pilot") or id == me.UserId then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say(if type(instName) == "string" then instName else "Instrument", "Hold left click to play", 1.3)
 		end
 	end,
@@ -1832,7 +1840,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		play("build_place", floorAt(x, y))
 	end,
 	mark = function(id)
-		if id == me.UserId or id == me:GetAttribute("Pilot") then
+		if HudView.mineFeel(id, pilotId()) then
 			Hud.say("Marked", "15% more damage for 8s", 1.1)
 		end
 	end,

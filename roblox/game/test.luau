@@ -309,13 +309,15 @@ do
 	local ally: Game.Member? = nil
 	for _, one in g.members do
 		if one.mind then
-			ally = one
+			if not ally then
+				ally = one
+			end
 			one.x, one.y = 9, 9
 		end
 	end
 	assert(ally, "companion for switch")
 	g:switch(m.id)
-	assert(g:pilotId(m.id) == ally.id, "switch pilots companion")
+	assert(g:pilotId(m.id) == ally.id, "switch pilots first companion (mage, party order)")
 	ally.x, ally.y = 11, 12
 	assert(ally.x == 11 and ally.y == 12, "piloted companion keeps sim position")
 	ally.x, ally.y = 11, 12
@@ -516,6 +518,15 @@ do
 	assert(st.pilotId == 1, "starts on the Knight")
 	assert(Play.pilotClass(st) == "knight", "starting class is knight")
 	assert(#Play.switchable(st) == 4, "knight plus three companions")
+	do
+		local seq = { Play.pilotClass(st) }
+		local look = Play.startup(1)
+		for _ = 1, 4 do
+			Play.switch(look)
+			table.insert(seq, Play.pilotClass(look))
+		end
+		assert(seq[1] == "knight" and seq[2] == "mage" and seq[3] == "cleric" and seq[4] == "barbarian" and seq[5] == "knight", "~ is party order, not id sort")
+	end
 	st.buildOn = true
 	assert(Play.pressAttack(st) == "build", "click builds")
 	assert(st.lastTile ~= nil and st.lastTile.x == st.x and st.lastTile.y == st.y, "pressAttack calls tileHere")
@@ -2108,6 +2119,10 @@ do
 
 	switchTo(g, knight.id, "cleric")
 	assert(g:piloted(cleric), "switched onto the Cleric")
+	-- Parked Knight now fights like web AI and will have walked at the zombie; put them back in heal range.
+	knight.x, knight.y, knight.lastX, knight.lastY = mid, mid, mid, mid
+	cleric.x, cleric.y, cleric.lastX, cleric.lastY = mid + 0.8, mid, mid + 0.8, mid
+	knight.stun = 9
 	g:pickSpell(cleric, "simple_heal", 1)
 	assert(cleric.spell == "simple_heal")
 	knight.hp = math.max(10, knight.maxHp - 30)
@@ -4551,6 +4566,310 @@ do
 		assert(HudView.hurtNumberOther(mage.id, knight.id, mage.id) == false, "mage you hold uses self numbers")
 	end
 
+	-- 8a4ce51 client: `Hud.number(..., id ~= me.UserId)` / `by ~= me.UserId`. These fail that formula.
+	do
+		local userId, mageId, barbId = 1, -101, -102
+		assert(HudView.hurtNumberOther_8a4ce51(userId, userId, mageId) == false, "8a4ce51: parked knight hit looks like self")
+		assert(HudView.hurtNumberOther(userId, userId, mageId) == true, "current: parked knight hit is other")
+		assert(HudView.hurtNumberOther_8a4ce51(mageId, userId, mageId) == true, "8a4ce51: held mage hit looks like other")
+		assert(HudView.hurtNumberOther(mageId, userId, mageId) == false, "current: held mage hit is self")
+		assert(HudView.dealtNumberOther_8a4ce51(mageId, userId, mageId) == true, "8a4ce51: held mage's blows look like someone else")
+		assert(HudView.dealtNumberOther(mageId, mageId) == false, "current: held mage's blows are self")
+		assert(HudView.dealtNumberOther_8a4ce51(userId, userId, mageId) == false, "8a4ce51: parked knight's blows look like yours")
+		assert(HudView.dealtNumberOther(userId, mageId) == true, "current: parked knight's blows are other")
+		assert(HudView.mineFeel(userId, mageId) == false)
+		assert(HudView.mineFeel(mageId, mageId) == true)
+		assert(not HudView.screenFlash(userId, mageId))
+		assert(HudView.screenFlash(mageId, mageId))
+		assert(HudView.hurtNumberOther_8a4ce51(userId, userId, mageId) ~= HudView.hurtNumberOther(userId, userId, mageId), "8a4ce51 UserId rule disagrees with pilotId")
+		assert(HudView.dealtNumberOther_8a4ce51(mageId, userId, mageId) ~= HudView.dealtNumberOther(mageId, mageId), "8a4ce51 UserId dealt rule disagrees with pilotId")
+		assert(barbId ~= mageId)
+	end
+
+	-- ~, portrait takeOver, Let me take over; back to the knight; bodies keep their own facts.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage")
+		local cleric = memberOf(g, "cleric")
+		local barb = memberOf(g, "barbarian")
+		assert(mage and cleric and barb)
+		g.phase = "fight"
+		assert(g:pilotId(1) == knight.id)
+		g:switch(1)
+		assert(g:pilotId(1) == mage.id and knight.auto, "~ knight → mage (party order)")
+		assert(g:takeOver(1, cleric.id), "portrait / takeOver onto cleric")
+		assert(g:pilotId(1) == cleric.id)
+		assert(g:order(1, barb.id, "control"), "Let me take over barbarian")
+		assert(g:pilotId(1) == barb.id)
+		assert(g:order(1, knight.id, "control"), "Let me take over the knight")
+		assert(g:pilotId(1) == knight.id and not knight.auto)
+		g:switch(1)
+		g:switch(1)
+		assert(g:pilotId(1) == cleric.id, "second ~ is cleric")
+		g:switch(1)
+		g:switch(1)
+		assert(g:pilotId(1) == knight.id, "~ wraps back to knight")
+	end
+
+	-- Health, burn, knockback, combo stay on the body that had them. Zombie target does not jump.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage") :: Game.Member
+		g.phase = "fight"
+		pin(knight, 10, 10)
+		pin(mage, 12, 10)
+		knight.hp, mage.hp = 80, 60
+		knight.infection, mage.infection = 0.4, 0.1
+		knight.burn, mage.burn = 0, 2.5
+		mage.pushX, mage.pushY = 1.2, -0.4
+		g:attack(knight, 0, 0)
+		assert(knight.swing.n > 0, "knight mid-swing")
+		local z = zed(g, 10.5, 10, 80)
+		z.target = knight
+		g.zombies = { z }
+		local swingN, kHp, mHp, mBurn, mPush = knight.swing.n, knight.hp, mage.hp, mage.burn, mage.pushX
+		assert(g:takeOver(1, mage.id))
+		assert(knight.swing.n == swingN, "combo stays on the knight after switch")
+		assert(mage.swing.n == 0, "held mage does not inherit the knight's swing")
+		assert(knight.hp == kHp and mage.hp == mHp)
+		assert(knight.infection == 0.4 and mage.infection == 0.1)
+		assert(mage.burn == mBurn and mage.pushX == mPush)
+		assert(z.target == knight, "zombie keeps the same body")
+		assert(not HudView.screenFlash(knight.id, mage.id), "parked knight hit would not flash or knock the screen")
+		assert(not HudView.mineFeel(knight.id, mage.id), "parked parry/level/downed copy is not yours")
+	end
+
+	-- Parked knight after ~ blocks a telegraphed bite (web AI knight), and does not steal the mage's HP.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage") :: Game.Member
+		g.phase = "fight"
+		assert(g:takeOver(1, mage.id))
+		pin(knight, 10, 10)
+		pin(mage, 16, 10)
+		knight.stamina = 80
+		local z = zed(g, 10.4, 10, 80)
+		z.state, z.t, z.target = "wind", 0.15, knight
+		g.zombies = { z }
+		g:step(DT)
+		assert(knight.blocking, "parked knight raises guard at a bite aimed at him")
+		assert(z.target == knight)
+	end
+
+	-- Two players: one switch does not steal the other's pilot, HP, or flash.
+	do
+		local g = Game.new(true)
+		local a = g:join(1)
+		local b = g:join(2)
+		local mage = memberOf(g, "mage")
+		assert(mage)
+		g.phase = "fight"
+		assert(g:takeOver(1, mage.id))
+		assert(g:pilotId(1) == mage.id)
+		assert(g:pilotId(2) == b.id, "player 2 still holds their knight")
+		assert(not g:takeOver(1, b.id), "cannot take the other player's knight")
+		local aHp, bHp = a.hp, b.hp
+		local z = zed(g, a.x + 0.4, a.y, 80)
+		z.state, z.t, z.target = "wind", 0.001, a
+		g.zombies = { z }
+		a.stun, b.stun, mage.stun = 9, 9, 9
+		g:step(DT)
+		assert(b.hp == bHp, "player 2 is not sapped")
+		assert(HudView.screenFlash(a.id, g:pilotId(1)) == false, "P1 parked knight does not flash P1's screen")
+		assert(HudView.screenFlash(a.id, g:pilotId(2)) == false, "P1 knight is not P2's held body")
+		assert(a.hp <= aHp)
+	end
+
+	-- After ~mage: 10 bites on the parked knight, 10 on the mage. 8a4ce51 vs current paint.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage") :: Game.Member
+		g.phase = "fight"
+		assert(g:takeOver(1, mage.id))
+		local function countBites(who: Game.Member, n: number)
+			local oldSelf, newSelf, flash, taken = 0, 0, 0, 0
+			for i = 1, n do
+				pin(knight, 10, 10)
+				pin(mage, 16, 10)
+				for _, m in g.members do
+					m.stun = 9
+					m.hp = m.maxHp
+				end
+				local z = zed(g, who.x + 0.4, who.y, 80)
+				z.slot = i
+				z.state, z.t, z.target = "wind", 0.001, who
+				g.zombies = { z }
+				local hp0 = who.hp
+				table.clear(g.news)
+				g:step(DT)
+				taken += hp0 - who.hp
+				local held = g:pilotId(1)
+				for _, row in g.news do
+					if row[1] == "hurt" then
+						local id = row[2]
+						if HudView.hurtNumberOther_8a4ce51(id, 1, held) == false then
+							oldSelf += 1
+						end
+						if HudView.hurtNumberOther(id, 1, held) == false then
+							newSelf += 1
+						end
+						if HudView.screenFlash(id, held) then
+							flash += 1
+						end
+					end
+				end
+			end
+			return oldSelf, newSelf, flash, taken
+		end
+		local kOld, kNew, kFlash, kTaken = countBites(knight, 10)
+		local mOld, mNew, mFlash, mTaken = countBites(mage, 10)
+		print(
+			string.format(
+				"switch-sap bites after ~mage: parked knight 8a4ce51-self=%d current-self=%d flash=%d taken=%.1f | held mage 8a4ce51-self=%d current-self=%d flash=%d taken=%.1f",
+				kOld,
+				kNew,
+				kFlash,
+				kTaken,
+				mOld,
+				mNew,
+				mFlash,
+				mTaken
+			)
+		)
+		assert(kOld == 10, "8a4ce51 painted all 10 parked-knight bites as self")
+		assert(kNew == 0, "current does not paint parked-knight bites as self")
+		assert(kFlash == 0, "parked knight does not flash or knock the screen")
+		assert(mOld == 0, "8a4ce51 painted held-mage bites as other")
+		assert(mNew == 10, "current paints held-mage bites as self")
+		assert(mFlash == 10, "held mage flashes the screen")
+		assert(kTaken > 0 and mTaken > 0, "both bodies actually lost health")
+		assert(HudView.dealtNumberOther_8a4ce51(knight.id, 1, mage.id) == false, "8a4ce51: parked knight's blows look like yours")
+		assert(HudView.dealtNumberOther(knight.id, mage.id) == true, "current: parked knight's blows are other")
+		assert(HudView.dealtNumberOther_8a4ce51(mage.id, 1, mage.id) == true, "8a4ce51: held mage's blows look like someone else")
+		assert(HudView.dealtNumberOther(mage.id, mage.id) == false, "current: held mage's blows are self")
+	end
+
+	-- 10s real wave before and after ~, same drive as web front.
+	do
+		math.randomseed(7)
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.begun = true
+		g:skip()
+		g:step(DT)
+		local mage = memberOf(g, "mage") :: Game.Member
+		local function drive(body: Game.Member)
+			local near, nx, ny = 40.0, body.x, body.y
+			for _, z in g.zombies do
+				if z.hp > 0 then
+					local d = math.sqrt((z.x - body.x) ^ 2 + (z.y - body.y) ^ 2)
+					if d < near then
+						near, nx, ny = d, z.x, z.y
+					end
+				end
+			end
+			local a = math.atan2(ny - body.y, nx - body.x)
+			if near < 40 then
+				g:steer(body, if near < 1.7 then 0 else math.cos(a), if near < 1.7 then 0 else math.sin(a))
+				if near < 2.1 then
+					if body.swing.n == 0 then
+						g:attack(body, a, 0)
+					else
+						g:strike(body, a, 0)
+					end
+				end
+			end
+		end
+		local function window(seconds: number)
+			local start: { [number]: { hp: number, damage: number, kills: number, xp: number } } = {}
+			for _, m in g.members do
+				start[m.id] = { hp = m.hp, damage = m.damage, kills = m.kills, xp = m.xp }
+			end
+			local hits: { [number]: number } = {}
+			local oldSelf, newSelf, flash = 0, 0, 0
+			for _ = 1, math.floor(seconds / DT) do
+				local held = g:pilotOf(1) or knight
+				drive(held)
+				g:step(DT)
+				for _, n in g.news do
+					if n[1] == "hurt" then
+						local id = n[2]
+						hits[id] = (hits[id] or 0) + 1
+						if HudView.hurtNumberOther_8a4ce51(id, 1, held.id) == false then
+							oldSelf += 1
+						end
+						if HudView.hurtNumberOther(id, 1, held.id) == false then
+							newSelf += 1
+						end
+						if HudView.screenFlash(id, held.id) then
+							flash += 1
+						end
+					end
+				end
+				table.clear(g.news)
+			end
+			local rows = {}
+			for _, m in g.members do
+				local s = start[m.id]
+				local tgt = 0
+				for _, z in g.zombies do
+					if z.hp > 0 and z.target == m then
+						tgt += 1
+					end
+				end
+				table.insert(rows, {
+					class = if m.mind then m.mind.class else "knight",
+					id = m.id,
+					held = m.id == g:pilotId(1),
+					taken = s.hp - m.hp,
+					hits = hits[m.id] or 0,
+					dealt = m.damage - s.damage,
+					kills = m.kills - s.kills,
+					xp = m.xp - s.xp,
+					hp = m.hp,
+					targets = tgt,
+				})
+			end
+			return { oldSelf = oldSelf, newSelf = newSelf, flash = flash, rows = rows }
+		end
+		local before = window(10)
+		assert(g:takeOver(1, mage.id))
+		local after = window(10)
+		print(
+			string.format(
+				"switch-sap 10s wave: before oldSelf=%d newSelf=%d flash=%d | after ~mage oldSelf=%d newSelf=%d flash=%d",
+				before.oldSelf,
+				before.newSelf,
+				before.flash,
+				after.oldSelf,
+				after.newSelf,
+				after.flash
+			)
+		)
+		for _, r in after.rows do
+			print(
+				string.format(
+					"  after %s id=%d held=%s taken=%.1f hits=%d dealt=%.1f kills=%d xp=%.1f hp=%.1f zTargets=%d",
+					r.class,
+					r.id,
+					tostring(r.held),
+					r.taken,
+					r.hits,
+					r.dealt,
+					r.kills,
+					r.xp,
+					r.hp,
+					r.targets
+				)
+			)
+		end
+		assert(knight.auto)
+	end
+
 	-- A outgoing: spikes credit the builder, not members[1].
 	do
 		Field.setFortBlock(Fort.blocks)
@@ -4723,6 +5042,86 @@ do
 			table.clear(g.news)
 		end
 		assert(shots >= 1, "musketeer companion fires")
+	end
+
+	-- ~ from the knight is the mage (web party order), not the barbarian (negative id sort).
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g:switch(knight.id)
+		local held = g:pilotOf(knight.id)
+		assert(held and held.mind and held.mind.class == "mage", "Game.switch from knight is mage")
+		g:switch(knight.id)
+		held = g:pilotOf(knight.id)
+		assert(held and held.mind and held.mind.class == "cleric", "then cleric")
+		g:switch(knight.id)
+		held = g:pilotOf(knight.id)
+		assert(held and held.mind and held.mind.class == "barbarian", "then barbarian")
+	end
+
+	-- Carpenter throwing axe flies out and hits.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local who: Game.Member? = nil
+		for _, m in g.members do
+			if m.mind then
+				who = m
+				break
+			end
+		end
+		assert(who)
+		local n = 0
+		while who.subclass ~= "carpenter" and n < 16 do
+			g:cycleClass(who.id)
+			n += 1
+		end
+		assert(who.subclass == "carpenter")
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		who.x, who.y = hx, hy
+		who.weapon = "one_handed_axe"
+		local z = zed(g, hx + 5, hy, 80)
+		;(z.kind :: any).ranged = true
+		g.zombies = { z }
+		assert(Companion.throwAxe(g :: any, who, z.x, z.y), "throw starts")
+		local hit = 0
+		for _ = 1, math.floor(2 / DT) do
+			g:step(DT)
+			if z.hp < 80 then
+				hit += 1
+			end
+			table.clear(g.news)
+		end
+		assert(hit >= 1, "thrown axe hits")
+	end
+
+	-- Attack a target is greyed when nothing is near (web "none in sight").
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage: Game.Member? = nil
+		for _, m in g.members do
+			if m.mind and m.mind.class == "mage" then
+				mage = m
+			end
+		end
+		assert(mage)
+		local rows = Orders.rows(mage, knight, g :: any)
+		local attack: any = nil
+		for _, r in rows do
+			if r.id == "attack" then
+				attack = r
+			end
+		end
+		assert(attack and attack.off == "none in sight", "Attack a target greyed with no near foe")
+		local own = 0
+		for _, r in rows do
+			if r.group == "own" then
+				own += 1
+			end
+		end
+		assert(own >= 1, "On their own rows exist for Hud checkboxes")
 	end
 
 	-- Companion card still shows its own health bar and a hit stroke.

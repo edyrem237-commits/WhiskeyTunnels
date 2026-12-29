@@ -2,6 +2,26 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (as) — After you switch, hits stay on that body
+
+Designer: “current character saps all damage from party members” / “its when i switched teammates.” On the build he played (`8a4ce51`) a hit on the Knight you just left still used `UserId`, so the hurt number, riposte window, “is down”, and zombie-kill numbers read as yours, and the parked Knight only walked at the nearest zombie in 9 tiles. Hurt numbers now follow the body you hold (`pilotId`); a parked Knight runs the same AI as web (block, fall back, items, keepFoe, close melee). Portrait click and “Let me take over” can take the Knight back. Health, burn, knockback and combo stay on their own body.
+
+- **Not this stage:** Outfit layers. Studio play-test / `.rbxl`. Perched 3D platforms.
+- **Tests:** `luau --codegen test.luau -a quick` (8a4ce51 `id ~= UserId` fails the current hurt/dealt rule; ~ / portrait / Let me take over; combo and zombie target stay; parked Knight blocks; two players; 10s log). `node tools/roblox-switch-log.js` (same switches on web).
+- **Still vs web:** 30 Hz vs 60 Hz. RNGs differ.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-29 (ar) — Party AI vs web: same held class, throwing axe, order list boxes
+
+`~` now walks party order (knight → mage → cleric → barbarian), matching the web, instead of sorting by id (which jumped the knight to the barbarian). The carpenter throws the axe (flies out and homes, hitting both ways). Engineers no longer camp an auto turret; musketeers shoot when loaded and close (web `startSwing` on an unfixed musket is a shot, not a bayonet); bow shots use web radius and `maxTargets-1` pierce. Order list: “On their own” rows have a framed checkbox, “Attack a target” greys with “none in sight”, selected rows keep the cyan marker. Damage-share and credit traces pick the held body **by class** on both sides and print means with standard errors.
+
+- **Not this stage:** Outfit layers. Studio play-test / `.rbxl`. Perched 3D platforms (companions will walk off raised forts instead of holding them). Campaign `supporting()`.
+- **Tests:** `luau --codegen test.luau -a quick` (~ order mage not barbarian, thrown axe hits, Attack greyed, musketeer shot). `node tools/roblox-parity.js` shells `roblox-party-parity.js --quick`. Full: `node tools/roblox-party-parity.js`.
+- **Still vs web:** 30 Hz vs 60 Hz; RNGs differ so traces are averages ± SE across seeds. No height, so shooters will not hold a platform.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-29 (aq) — Party AI and damage share measured against the live web game
 
 The previous party traces never ran web AI (self-compared formOffset, scripted rails, pinned knight). `node tools/roblox-party-parity.js` now runs the real web `update()` in Chromium (Zombie Waves, default party, AI on, nobody pinned) and the same seeds through Roblox `Game.step`. Companions notice zombies around the party without line of sight, prefer a marked target, turn at 12 rad/s, inscribe runes (crowd ≥3 at the foe), shoot the musket when not charging, walk unfinished forts, pick bard instruments, auto-use class abilities (charge lane, mark toughest, swivel/glyph turret at 3+ or a heavy, carpenter barricade, glyph fold), and kite as a cleric only when piled or a nun / not ordered close. The parked Knight after `~` fights in the close band. Health bars and hit flash on companion cards follow the body that was hit.

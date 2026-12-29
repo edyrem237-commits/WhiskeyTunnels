@@ -139,7 +139,7 @@ function Orders.classAbilities(m: Member): { string }
 	elseif cls == "glyph_engineer" then
 		return { "glyphTurret" }
 	elseif cls == "carpenter" then
-		return { "quickBarricade" }
+		return { "quickBarricade", "throwingAxe" }
 	end
 	return {}
 end
@@ -154,7 +154,7 @@ local function bardOf(m: Member): boolean
 end
 
 function Orders.ensure(m: Member)
-	if not m.mind then
+	if not m.mind and not m.auto then
 		return
 	end
 	if not m.rts then
@@ -697,7 +697,19 @@ function Orders.rows(m: Member, ctrl: Member, run: Run?): { Row }
 			add("now", "stamina", "Restore my stamina", { off = if full then "full" else nil })
 		end
 	end
-	add("now", "attack", "Attack a target…", { pick = "foe" })
+	local seenFoe = false
+	if run then
+		for _, z in run.zombies do
+			if z.hp > 0 then
+				local d = math.sqrt((z.x - ctrl.x) ^ 2 + (z.y - ctrl.y) ^ 2)
+				if d < 14 then
+					seenFoe = true
+					break
+				end
+			end
+		end
+	end
+	add("now", "attack", "Attack a target…", { pick = "foe", off = if seenFoe then nil else "none in sight" })
 	for _, ab in Orders.classAbilities(m) do
 		add("now", ab, ABILITY_ORDER[ab] or ab)
 	end
