@@ -120,6 +120,10 @@ end
 function Panels.modeNeed(mode: string): { number }
 	if mode == "boot" then
 		local list = Panels.sheetsMatching(function(name)
+			-- T3–T9 clothes films (mage_t2_idle_2) load on demand, not at boot.
+			if string.find(name, "t[2-5]_") then
+				return false
+			end
 			return string.find(name, "^idle") ~= nil
 				or string.find(name, "_idle_") ~= nil
 				or string.find(name, "^slot_") ~= nil
@@ -167,6 +171,11 @@ function Panels.modeNeed(mode: string): { number }
 		return Panels.sheetsMatching(function(name)
 			return string.find(name, "^carpenter_") ~= nil
 		end)
+	elseif mode == "clothes" then
+		-- T3–T9 films (mage_t2_idle_2, t3_walk1_2, fmage_t5_…). Not loaded at boot.
+		return Panels.sheetsMatching(function(name)
+			return string.find(name, "t[2-5]_") ~= nil
+		end)
 	end
 	return {}
 end
@@ -181,6 +190,23 @@ function Panels.loadMode(mode: string, progress: ((number) -> ())?)
 			end
 		end
 	end
+end
+
+-- Only the worn class's T2–T5 sheets (mage_t2_…), not every outfit ladder at once.
+function Panels.loadClothes(art: string, progress: ((number) -> ())?)
+	local base = string.gsub(art, "t[2-5]_$", "")
+	loadList(
+		Panels.sheetsMatching(function(name)
+			if string.find(name, "t[2-5]_") == nil then
+				return false
+			end
+			if base == "" then
+				return string.find(name, "^t[2-5]_") ~= nil
+			end
+			return string.find(name, "^" .. base .. "t[2-5]_") ~= nil
+		end),
+		progress
+	)
 end
 
 -- Menu only: portraits and HUD. Other packs load on Play / map change.

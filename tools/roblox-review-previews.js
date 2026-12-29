@@ -76,6 +76,24 @@ font = ImageFont.load_default()
 def load(p):
     return Image.open(p).convert("RGB")
 
+def crop_content(im, tol=28):
+    im = im.convert("RGB")
+    w, h = im.size
+    px = im.load()
+    x0, y0, x1, y1 = w, h, 0, 0
+    for y in range(h):
+        for x in range(w):
+            r, g, b = px[x, y]
+            if r + g + b > tol:
+                x0 = min(x0, x)
+                y0 = min(y0, y)
+                x1 = max(x1, x)
+                y1 = max(y1, y)
+    if x1 < x0:
+        return im
+    pad = 4
+    return im.crop((max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + 1 + pad), min(h, y1 + 1 + pad)))
+
 def label(im, title, note):
     pad = 52
     c = Image.new("RGB", (im.width, im.height + pad), (26, 28, 34))
@@ -139,26 +157,47 @@ if "burst-on-ground" in man["images"]:
 if "crossbow-widget" in man["images"]:
     save(label(load(man["images"]["crossbow-widget"]["file"]), "Crossbow reload widget — SIMULATION", "Hud.crossbow 220x200 layout (stock, rail, limbs, string nut, pull bar). Not Studio."), "crossbow-widget.png")
 
-clothes = []
+films = []
 for k, im in man["images"].items():
-    if k.startswith("clothes-"):
-        clothes.append((k, im))
-clothes.sort(key=lambda p: p[0])
-if clothes:
-    cell_w = max(im["w"] for _, im in clothes) + 24
-    cell_h = max(im["h"] for _, im in clothes) + 28
-    cols = min(5, len(clothes))
-    rows = (len(clothes) + cols - 1) // cols
-    c = Image.new("RGB", (cell_w * cols + 24, cell_h * rows + 64), (20, 22, 28))
-    d = ImageDraw.Draw(c)
-    d.text((16, 10), "Clothing T1–T9 — SIMULATION (idle_2 + armor_2 metal tint)", fill=(207, 214, 196), font=font)
-    d.text((16, 30), "Overlay layers, not new films. Zip stays under 60 MB. Not Studio.", fill=(139, 144, 152), font=font)
-    for i, (k, im) in enumerate(clothes):
-        col, row = i % cols, i // cols
-        x, y = 12 + col * cell_w, 60 + row * cell_h
-        c.paste(load(im["file"]), (x, y))
-        d.text((x, y + cell_h - 16), k.replace("clothes-", ""), fill=(216, 212, 200), font=font)
-    save(c, "clothing-tiers-t1-t9.png")
+    if k.startswith("film-"):
+        films.append((k, im))
+films.sort(key=lambda p: p[0])
+# Grid: class × visual tier × pose, film next to the web drawEnt PNG. SIMULATION.
+classes = ["knight", "mage", "cleric", "ranger"]
+poses = ["idle", "walk", "atk"]
+cell_w, cell_h = 220, 200
+cols = 10  # 5 tiers × (film|web)
+rows = len(classes) * len(poses)
+grid = Image.new("RGB", (cell_w * cols + 24, cell_h * rows + 72), (20, 22, 28))
+gd = ImageDraw.Draw(grid)
+gd.text((16, 10), "Clothing visual tiers — SIMULATION (atlas film | web drawEnt)", fill=(207, 214, 196), font=font)
+gd.text((16, 30), "Same facing (dir 2). Walk = walk2, attack = cut00 or cast0. Not Studio.", fill=(139, 144, 152), font=font)
+for ci, cls in enumerate(classes):
+    for pi, pose in enumerate(poses):
+        row = ci * len(poses) + pi
+        for t in range(1, 6):
+            col = (t - 1) * 2
+            x = 12 + col * cell_w
+            y = 64 + row * cell_h
+            key = f"film-{cls}-t{t}-{pose}"
+            if key in man["images"]:
+                pic = crop_content(load(man["images"][key]["file"]))
+                pic.thumbnail((cell_w - 16, cell_h - 28))
+                grid.paste(pic, (x + 4, y))
+            gd.text((x, y + cell_h - 16), f"{cls} T{t} {pose} film", fill=(216, 212, 200), font=font)
+            web = os.path.join(out, f"web-{cls}-t{t}-{pose}.png")
+            if not os.path.exists(web):
+                web = f"/opt/cursor/artifacts/web-{cls}-t{t}-{pose}.png"
+            x2 = 12 + (col + 1) * cell_w
+            if os.path.exists(web):
+                wpic = crop_content(load(web))
+                wpic.thumbnail((cell_w - 16, cell_h - 28))
+                grid.paste(wpic, (x2 + 4, y))
+            gd.text((x2, y + cell_h - 16), f"{cls} T{t} {pose} web", fill=(180, 196, 216), font=font)
+save(grid, "clothing-tiers-t1-t9.png")
+if "film-mage-t2-idle" in man["images"] and "film-mage-t1-idle" in man["images"]:
+    save(label(load(man["images"]["film-mage-t1-idle"]["file"]), "Mage T1 idle — SIMULATION", "mage_idle_2. No plate overlay. Not Studio."), "mage-t1-idle.png")
+    save(label(load(man["images"]["film-mage-t2-idle"]["file"]), "Mage T2 idle — SIMULATION", "mage_t2_idle_2 (scholar coat). Not Studio."), "mage-t2-idle.png")
 
 def sheet(list, title, note, file, cols=4):
     if not list:

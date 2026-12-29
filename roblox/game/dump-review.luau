@@ -11,7 +11,6 @@ local IslandPrefabs = require("./src/shared/IslandPrefabs")
 local Ships = require("./src/shared/Ships")
 local Config = require("./src/shared/Config")
 local Orb = require("./src/shared/Orb")
-local Clothes = require("./src/shared/Clothes")
 local Crossbow = require("./src/shared/Crossbow")
 local FireFx = require("./src/shared/FireFx")
 
@@ -390,71 +389,40 @@ do
 	end
 end
 
--- Clothing T1 film + T3–T9 armor overlay tinted with OUTFIT_TIERS metal. Simulation.
+-- Clothing films vs T1 fallback. Real atlas cells. Simulation, not Studio.
 do
-	local body = picRgba("idle_2")
-	local plate = picRgba("armor_2")
-	local bp, ap = Atlas.pics["idle_2"], Atlas.pics["armor_2"]
-	if body and plate and bp and ap then
-		local w, h, base = body.w, body.h, body.rgb
-		local ow, oh, over, oa = plate.w, plate.h, plate.rgb, plate.a
-		local ox = (bp[6] or 0) - (ap[6] or 0)
-		local oy = (bp[7] or 0) - (ap[7] or 0)
-		local kits = { "knight_gear", "knight_chain_mail", "knight_half_plate", "knight_field_plate", "knight_mythril_plate" }
-		for _, id in kits do
-			local pal = Clothes.palette("knight", id)
-			local tint = Clothes.overlayRgb("knight", id) or (if pal then pal.metal else { 255, 255, 255 })
-			local pad = 18
-			local outW, outH = w, h + pad
-			local out = buffer.create(outW * outH * 3)
-			for i = 0, outW * outH * 3 - 1, 3 do
-				buffer.writeu8(out, i, 20)
-				buffer.writeu8(out, i + 1, 22)
-				buffer.writeu8(out, i + 2, 28)
+	local rows = {
+		{ "knight", "", "cut00_2", { "knight_gear", "knight_chain_mail", "knight_half_plate", "knight_field_plate", "knight_mythril_plate" } },
+		{ "mage", "mage_", "cast0_2", { "mage_robes", "mage_travel_coat", "mage_silver_robes", "mage_ward_mantle", "mage_mythril_vestments" } },
+		{ "cleric", "cleric_", "cut00_2", { "cleric_robes", "cleric_linen_vestments", "cleric_mail_vestments", "cleric_gilded_cassock", "cleric_mythril_vestments" } },
+		{ "ranger", "ranger_", "cast0_2", { "ranger_travel_tunic", "ranger_leather_coat", "ranger_studded_coat", "ranger_scale_cloak", "ranger_mythril_coat" } },
+	}
+	for _, row in rows do
+		local cls, prefix, atk = row[1], row[2], row[3]
+		for t, id in row[4] do
+			local tag = if t == 1 then "" else `t{t}_`
+			local idle = `{prefix}{tag}idle_2`
+			local walk = `{prefix}{tag}walk2_2`
+			local hit = `{prefix}{tag}{atk}`
+			if not Atlas.pics[idle] then
+				idle = `{prefix}idle_2`
 			end
-			for y = 0, h - 1 do
-				for x = 0, w - 1 do
-					local si = (y * w + x) * 3
-					local di = (y * outW + x) * 3
-					buffer.writeu8(out, di, buffer.readu8(base, si))
-					buffer.writeu8(out, di + 1, buffer.readu8(base, si + 1))
-					buffer.writeu8(out, di + 2, buffer.readu8(base, si + 2))
+			if not Atlas.pics[walk] then
+				walk = `{prefix}walk2_2`
+			end
+			if not Atlas.pics[hit] then
+				hit = `{prefix}{atk}`
+			end
+			local function emitFilm(pose, name)
+				local pic = picRgba(name)
+				if pic then
+					emitRgb(`film-{cls}-t{t}-{pose}`, pic.w, pic.h, pic.rgb)
 				end
 			end
-			for y = 0, oh - 1 do
-				for x = 0, ow - 1 do
-					local ai = y * ow + x
-					if buffer.readu8(oa, ai) > 50 then
-						local dx, dy = ox + x, oy + y
-						if dx >= 0 and dy >= 0 and dx < w and dy < h then
-							local di = (dy * outW + dx) * 3
-							local si = ai * 3
-							local r = buffer.readu8(over, si) * tint[1] / 255
-							local g = buffer.readu8(over, si + 1) * tint[2] / 255
-							local b = buffer.readu8(over, si + 2) * tint[3] / 255
-							buffer.writeu8(out, di, math.clamp(r, 0, 255) // 1)
-							buffer.writeu8(out, di + 1, math.clamp(g, 0, 255) // 1)
-							buffer.writeu8(out, di + 2, math.clamp(b, 0, 255) // 1)
-						end
-					end
-				end
-			end
-			if pal then
-				for _, sw in { { pal.cloth, 4 }, { pal.metal, 22 }, { pal.trim, 40 } } do
-					local rgb, sx = sw[1], sw[2]
-					for y = 0, 12 do
-						for x = 0, 12 do
-							plot(out, outW, outH, sx + x, h + 3 + y, rgb[1], rgb[2], rgb[3])
-						end
-					end
-				end
-			end
-			emitRgb("clothes-" .. id, outW, outH, out)
+			emitFilm("idle", idle)
+			emitFilm("walk", walk)
+			emitFilm("atk", hit)
 		end
-	end
-	local mageBody = picRgba("mage_idle_2")
-	if mageBody then
-		emitRgb("clothes-mage-t1", mageBody.w, mageBody.h, mageBody.rgb)
 	end
 end
 

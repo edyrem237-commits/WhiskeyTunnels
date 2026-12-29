@@ -1,6 +1,7 @@
 --!strict
 -- Appearance: gender, hair, face, beard as layered atlas pics (js/49-looks.js, js/19-*.js, js/24-clothes.js feminine()).
 local Atlas = require("./data/Atlas")
+local Clothes = require("./Clothes")
 local Pose = require("./Pose")
 
 local Looks = {}
@@ -84,15 +85,32 @@ function Looks.mouths(): { string }
 	return ids
 end
 
-function Looks.bodyPrefix(className: string?, feminine: boolean): string
+function Looks.bodyPrefix(className: string?, feminine: boolean, body: string?): string
 	local p = Pose.prefix(className)
+	local tag = Clothes.tierTag(body)
+	local function withTier(base: string): string
+		if not tag then
+			return base
+		end
+		local t = base .. tag .. "_"
+		if Pose.has(t .. "idle_0") or Pose.has(t .. "idle_2") then
+			return t
+		end
+		return base
+	end
 	if feminine then
 		local f = "f" .. p
+		if tag then
+			local ft = f .. tag .. "_"
+			if Pose.has(ft .. "idle_0") or Pose.has(ft .. "idle_2") then
+				return ft
+			end
+		end
 		if Pose.has(f .. "idle_0") or Pose.has(f .. "idle_2") then
-			return f
+			return withTier(f)
 		end
 	end
-	return p
+	return withTier(p)
 end
 
 -- Body films already include that gender's default hair (tools/roblox-game.js poseBody).

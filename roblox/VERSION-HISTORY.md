@@ -2,6 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (ak) — Clothing T3–T9 real classClothes films
+
+Designer hold-back of `8a4ce51`: plate overlay on robes was wrong. `showsTierOverlay` is off; `usesPlateLayer` is only the web generic chestplate (`!armorClass` and not the class kit). Mage/cleric/nun/bard/ranger coats never get `armor_<dir>`. Visual tiers 2–5 are filmed from web `drawEnt` (`mage_t2_idle_2`, `t3_cut00_2`, …) for compact poses (idle 0–7, walk2 cardinals, crouch/slide/attack dir 2). Mage trial: 60 cells, 2 sheets, +0.53 MB. All unique drawings (knight, mage, cleric, barbarian, ranger, engineer, bard, carpenter): 480 cells, 10 sheets (112–121), +5.0 MB data. Clothes sheets load when someone wears T3+, per class prefix, not at boot. Subclass ladders (nun, musketeer, bowman, glyph_engineer) share the parent film, matching web `outfitOf`. Feminine T2–T5 unfilmed (T1 feminine film).
+
+- **Not this stage:** Studio play-test. Feminine T2–T5. Run/hurt/full 8-dir cut sets. Campaign Venor/Beatrice excluded.
+- **Tests:** `luau --codegen test.luau -a quick` (no plate on any `armorClass` item; cloth classes; `mage_t2_` packed off the boot pack). `node tools/roblox-parity.js` (added-lag 0.000). Compile of every `src` script. `.rbxl` 61.26 MiB / zip 46.0 MiB (48.23 MB, under ~60). Proof grid is atlas film vs web `drawEnt` (simulation, not Studio).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox clothing tiers match the web outfits',
+  'Zombie Waves on Roblox films each class’s T3–T9 clothes from the web drawing and no longer stamps knight plate on robes.',
+  ['Zombie Waves', 'Roblox clothing tiers from the web outfits.'],
+]
+```
+
 ## 2026-12-29 (aj) — Mage orb leak, Islands packs/art, clothing overlays
 
 Held `5f21e2a`: a mage light created a neon ball every frame (looked up on the sprite, parented to workspace). One orb per party id now; hide on off; destroy on switch/death/leave/map/restart. Fire vs white matches web `orbOf` (including mage_musketeer) with trail + bob; white heat is 0. `binds` only stores a valid encoding of known actions/keys, max 400 chars. Islands map-change loads **waves then ships** (not ships instead of waves). Dock planks have board gaps; `signal_tower` at 103,111 is the upper wooden platform; tall_grass uses `plant1` films. Clothing T3–T9 reuses the armor overlay tinted with `OUTFIT_TIERS` metal (0 extra atlas sheets).

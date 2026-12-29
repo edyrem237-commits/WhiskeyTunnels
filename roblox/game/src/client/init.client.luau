@@ -60,6 +60,7 @@ local Inv = require(Shared.Inv)
 local Clothes = require(Shared.Clothes)
 local MageOrbs = require(script.MageOrbs)
 local Plants = require(script.Plants)
+local clothesAsked: { [string]: boolean } = {}
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -2140,7 +2141,8 @@ local function drawParty(dt: number, people: { Vector3 })
 			local g = facts:GetAttribute("Gender")
 			look = Looks.blank(if type(g) == "string" then g else "Male")
 		end
-		f.art = Looks.bodyPrefix(f.class, Looks.feminine(look))
+		local bodyId = (facts:GetAttribute("EqBody") or me:GetAttribute("EqBody") or "") :: string
+		f.art = Looks.bodyPrefix(f.class, Looks.feminine(look), bodyId)
 		local poseIn = {
 			art = f.art,
 			face = f.face,
@@ -2197,12 +2199,15 @@ local function drawParty(dt: number, people: { Vector3 })
 		local _, spriteH = Panels.size(name)
 		MageOrbs.draw(one.id, kind, f.face, f.x, f.y, at.Y, spriteH, f.clock, dt)
 		local dir = f.octant or Pose.facing(f.face)
-		local bodyId = (facts:GetAttribute("EqBody") or me:GetAttribute("EqBody") or "") :: string
-		local overlayOn = Clothes.showsArmorOverlay(f.class, bodyId) or Clothes.showsTierOverlay(f.class, bodyId)
+		local overlayOn = Clothes.usesPlateLayer(f.class, bodyId)
 		local armorPic = if overlayOn then Looks.pic("armor", bodyId, dir) else nil
-		local overlayRgb = Clothes.overlayRgb(f.class, bodyId)
-		local overlayTint = if overlayRgb then Color3.fromRGB(overlayRgb[1], overlayRgb[2], overlayRgb[3]) else nil
-		showLayer(f, "armor", armorPic, at, roll, flash, overlayTint)
+		showLayer(f, "armor", armorPic, at, roll, flash)
+		if Clothes.visualTier(bodyId) >= 2 and not clothesAsked[f.art] then
+			clothesAsked[f.art] = true
+			task.spawn(function()
+				pcall(Panels.loadClothes, f.art)
+			end)
+		end
 		local idle = Looks.idlePic(f.art, dir)
 		local headAt = at + Vector3.new(0, Looks.poseLiftStuds(name, idle, TILE), 0)
 		local hairPic = if Looks.hairOnFilm(look) then nil else Looks.pic("hair", look.hair, dir)

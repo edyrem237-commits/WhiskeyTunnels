@@ -1091,13 +1091,34 @@ do
 		assert(Clothes.showsArmorOverlay("knight", "knight_gear") == false, "class kit is already on the film")
 		assert(Clothes.showsArmorOverlay("knight", "plate") == true)
 		assert(Clothes.visualTier("knight_gear") == 1 and Clothes.showsTierOverlay("knight", "knight_gear") == false)
-		assert(Clothes.visualTier("knight_chain_mail") == 2 and Clothes.showsTierOverlay("knight", "knight_chain_mail") == true)
+		assert(Clothes.visualTier("knight_chain_mail") == 2 and Clothes.showsTierOverlay("knight", "knight_chain_mail") == false)
 		assert(Clothes.visualTier("knight_mythril_plate") == 5)
-		local mailMetal = Clothes.overlayRgb("knight", "knight_chain_mail")
-		local mythrilMetal = Clothes.overlayRgb("knight", "knight_mythril_plate")
-		assert(mailMetal and mythrilMetal and mailMetal[1] ~= mythrilMetal[1], "T3 and T9 use different metal tints")
+		assert(Clothes.usesPlateLayer("knight", "knight_chain_mail") == false, "classClothes is not the idle plate film")
+		assert(Clothes.usesPlateLayer("knight", "plate") == true)
 		assert(Clothes.overlayRgb("knight", "knight_gear") == nil, "T1 film has no extra overlay tint")
+		assert(Clothes.overlayRgb("mage", "mage_travel_coat") == nil, "robes never get a metal overlay tint")
 		assert(Clothes.palette("mage", "mage_travel_coat") ~= nil)
+		assert(Clothes.tierTag("mage_travel_coat") == "t2")
+		assert(Clothes.tierTag("mage_robes") == nil)
+		assert(Looks.bodyPrefix("mage", false, "mage_robes") == "mage_")
+		assert(
+			Looks.bodyPrefix("mage", false, "mage_travel_coat") == (if Pose.has("mage_t2_idle_2") then "mage_t2_" else "mage_")
+		)
+		-- No cloth class (or any armorClass outfit) gets the knight armor_<dir> plate layer.
+		for _, it in Clothes.armor() do
+			assert(Clothes.usesPlateLayer(it.class, it.id) == false, it.id .. " must not wear armor_<dir>")
+			assert(Clothes.showsTierOverlay(it.class, it.id) == false)
+			assert(Clothes.showsArmorOverlay(it.class, it.id) == false)
+		end
+		for _, cls in { "mage", "cleric", "nun", "bard", "ranger", "engineer" } do
+			assert(Clothes.clothOutfit(cls, Clothes.kitOf(cls)), cls .. " is a cloth outfit")
+			assert(Clothes.usesPlateLayer(cls, Clothes.kitOf(cls)) == false)
+		end
+		assert(Pose.baseArt("mage_t3_") == "mage_")
+		assert(Pose.baseArt("ft2_") == "f")
+		assert(Pose.baseArt("mage_") == "mage_")
+		assert(not table.find(PlayStart.artModes("waves"), "clothes"), "clothes pack is not on the waves boot path")
+		assert(not table.find(PlayStart.artModes("islands"), "clothes"), "clothes pack is not on the islands boot path")
 		assert(Looks.cycle({ "a", "b", "c" }, "a", 1) == "b")
 		assert(Looks.cycle({ "a", "b", "c" }, "a", -1) == "c")
 		local Keys = require("./src/shared/Keys")
@@ -3067,6 +3088,10 @@ do
 		assert(Loot.pickArmor("nun", 1, 0) == "nun_habit")
 		assert(Clothes.kitOf("musketeer") == "musketeer_coat")
 		assert(Clothes.showsArmorOverlay("knight", "knight_mythril_plate") == false, "tiered clothing is classClothes, not the plate overlay")
+		assert(Clothes.usesPlateLayer("knight", "knight_mythril_plate") == false)
+		for _, it in Clothes.armor() do
+			assert(Clothes.usesPlateLayer(it.class, it.id) == false, it.id .. " is classClothes, not a plate layer")
+		end
 	end
 
 	assert(Companion.nextClass("mage") == "cleric", "roster starts with the old three")
@@ -3204,6 +3229,10 @@ do
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
 	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
 	assert(Atlas.sheets >= 111, "looks, faces, and airships appended after carpenter")
+	if Atlas.pics["mage_t2_idle_2"] then
+		assert(Atlas.pics["mage_t2_idle_2"][1] > ((Atlas :: any).coreSheets :: number), "mage T3 films are not in the boot pack")
+		assert(Pose.has("mage_t2_walk2_2") and Pose.has("mage_t2_cast0_2"), "mage trial has walk and attack cells")
+	end
 	assert(Pose.has("carpenter_idle_0") or Pose.has("carpenter_idle_2"), "carpenter unique film packed")
 	assert((Atlas :: any).coreSheets == 50, "packer still cuts wave zombies before dungeon/looks packs")
 	assert(Atlas.pics["foe0_00_0"][1] <= ((Atlas :: any).coreSheets :: number), "wave zombies sit in the waves pack")
