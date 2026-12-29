@@ -128,10 +128,94 @@ function mpChatPushLine(from, text, local) {
   mpChatRenderLog();
 }
 
+function mpChatPlayPeek() {
+  return !!(touchOn && state === 'play' && !mpChat.open);
+}
+
+function mpChatTwentyChWidth() {
+  const cs = mpChatInput ? getComputedStyle(mpChatInput) : null;
+  const probe = document.createElement('span');
+  probe.style.cssText =
+    'position:absolute;left:-9999px;top:0;white-space:pre;visibility:hidden;pointer-events:none;font:' +
+    (cs && cs.font ? cs.font : '14px system-ui, sans-serif');
+  probe.textContent = '0'.repeat(20);
+  document.body.append(probe);
+  const w = probe.getBoundingClientRect().width / mpChatPageScale();
+  probe.remove();
+  return w;
+}
+
+function mpChatLineBoxes(root) {
+  const rects = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (!node.nodeValue || !String(node.nodeValue).trim()) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) {
+      if (r.height >= 4 && r.width >= 2) rects.push(r);
+    }
+  }
+  rects.sort((a, b) => a.top - b.top || a.left - b.left);
+  return rects;
+}
+
+function mpChatLogClipBox() {
+  const r = mpChatLog.getBoundingClientRect();
+  const cs = getComputedStyle(mpChatLog);
+  const scale = r.height && mpChatLog.offsetHeight ? r.height / mpChatLog.offsetHeight : mpChatPageScale();
+  const padT = (parseFloat(cs.paddingTop) || 0) * scale;
+  const padB = (parseFloat(cs.paddingBottom) || 0) * scale;
+  return { top: r.top + padT, bottom: r.bottom - padB, left: r.left, right: r.right, scale };
+}
+
+function mpChatSnapLogToWholeLines() {
+  if (!mpChatLog || !mpChat.open || !touchOn || state !== 'play') return;
+  const cs = getComputedStyle(mpChatLog);
+  if (cs.overflowY !== 'auto' && cs.overflowY !== 'scroll' && cs.overflowY !== 'hidden') return;
+  for (let pass = 0; pass < 8; pass++) {
+    const clip = mpChatLogClipBox();
+    if (clip.bottom - clip.top < 8) return;
+    const rects = mpChatLineBoxes(mpChatLog);
+    const topCut = rects.find(r => r.top < clip.top - 0.5 && r.bottom > clip.top + 1);
+    if (topCut) {
+      mpChatLog.scrollTop += Math.max(1, Math.ceil((clip.top - topCut.top) / clip.scale + 0.25));
+      continue;
+    }
+    const paras = [...mpChatLog.querySelectorAll('.mp-chat-line')];
+    const older = paras.slice(0, Math.max(0, paras.length - 1));
+    let skipped = false;
+    for (const p of older) {
+      const boxes = mpChatLineBoxes(p);
+      if (!boxes.length) continue;
+      const vis = boxes.filter(r => r.bottom > clip.top + 1 && r.top < clip.bottom - 1);
+      if (vis.length && boxes[0].top < clip.top - 0.5) {
+        const last = boxes[boxes.length - 1];
+        mpChatLog.scrollTop += Math.max(1, Math.ceil((last.bottom - clip.top) / clip.scale + 0.25));
+        skipped = true;
+        break;
+      }
+    }
+    if (skipped) continue;
+    const botCut = rects.find(r => r.bottom > clip.bottom + 0.5 && r.top < clip.bottom - 1);
+    if (botCut) {
+      const keep = botCut.top - clip.top;
+      if (keep >= 12) {
+        const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        mpChatLog.style.maxHeight = keep / clip.scale + pad + 'px';
+        continue;
+      }
+    }
+    return;
+  }
+}
+
 function mpChatRenderLog() {
   if (!mpChatLog) return;
   mpChatLog.replaceChildren();
-  const keep = state === 'menu' ? (mpChat.open ? 5 : 2) : mpChat.open ? (touchOn ? 2 : 5) : 1;
+  const peekOnly = mpChatPlayPeek();
+  const keep = state === 'menu' ? (mpChat.open ? 5 : 2) : peekOnly ? 1 : mpChat.open ? (touchOn ? 4 : 5) : 1;
   const recent = mpChat.lines.slice(-keep);
   for (const row of recent) {
     const p = document.createElement('p');
@@ -141,7 +225,7 @@ function mpChatRenderLog() {
     p.append(strong, document.createTextNode(row.text));
     mpChatLog.append(p);
   }
-  mpChatLog.scrollTop = mpChatLog.scrollHeight;
+  mpChatLog.scrollTop = peekOnly ? 0 : mpChatLog.scrollHeight;
   mpChatApplyLayout();
 }
 
@@ -300,9 +384,24 @@ function mpChatPanelWidth() {
   const view = mpChatViewRect();
   if (state === 'menu') return Math.min(280, Math.max(156, view.w * 0.28));
   if (touchOn) {
-    const roster = mpChatForbiddenRects().find(r => r.id === 'roster');
-    const col = roster ? Math.max(148, roster.w) : 178;
-    return Math.min(196, col);
+    const leftX = 10 + (typeof touchSafe === 'object' ? touchSafe.l : 0);
+    const forbidden = mpChatForbiddenRects();
+    const roster = forbidden.find(r => r.id === 'roster');
+    if (!mpChat.open) {
+      const col = roster ? Math.max(148, roster.w) : 178;
+      return Math.min(196, col);
+    }
+    const player = forbidden.find(r => r.id === 'player');
+    const banner = forbidden.find(r => r.id === 'banner');
+    let right = player ? player.x - 12 : view.x + view.w * 0.36;
+    const stripY = roster ? roster.y + roster.h + 10 : view.y + 8;
+    if (banner && banner.y + banner.h + 8 > stripY) right = Math.min(right, banner.x - 12);
+    const ch20 = mpChatTwentyChWidth();
+    const sendBox = mpChatSendBtn && mpChatCompose && !mpChatCompose.hidden ? mpChatDomRect(mpChatSendBtn) : null;
+    const sendW = sendBox ? sendBox.w : 72;
+    const cap = Math.max(ch20 + 16, right - leftX);
+    const row = ch20 + sendW + 18;
+    return Math.max(ch20 + 16, Math.min(row, cap, 420));
   }
   const minX = 12;
   const cap = Math.max(148, view.w - minX - touchSafe.r - 16);
@@ -446,7 +545,8 @@ function mpChatApplyLayout() {
   const logW = mpChatPanelWidth();
   const w = touchOn && !open && idle ? 88 : logW;
   const vv = window.visualViewport;
-  mpChatRoot.style.width = w * s + 'px';
+  const openTouchPlay = touchOn && state === 'play' && open;
+  mpChatRoot.style.width = (openTouchPlay ? w : w * s) + 'px';
   mpChatRoot.style.height = 'auto';
   mpChatRoot.style.maxHeight = 'none';
   mpChatRoot.style.overflow = 'visible';
@@ -468,16 +568,26 @@ function mpChatApplyLayout() {
     let bot = view.y + view.h - 8;
     if (belt) bot = Math.min(bot, belt.y - 12);
     if (stick) bot = Math.min(bot, stick.y - 12);
-    const composeH = open && mpChatCompose && !mpChatCompose.hidden ? 48 : 0;
-    const toggleH = !open && touchOn && mpChatToggle && !mpChatToggle.hidden ? 52 : 0;
-    let maxLog = Math.max(28, bot - top - composeH - toggleH - 16);
-    if (!open) maxLog = Math.min(maxLog, 52);
-    mpChatLog.style.maxHeight = maxLog * s + 'px';
-    mpChatLog.style.overflowY = 'auto';
+    const composeBox = open && mpChatCompose && !mpChatCompose.hidden ? mpChatDomRect(mpChatCompose) : null;
+    const composeH = composeBox ? composeBox.h : open ? 88 : 0;
+    const toggleH = !open && mpChatToggle && !mpChatToggle.hidden ? 52 : 0;
+    const logCs = getComputedStyle(mpChatLog);
+    const lineH = parseFloat(logCs.lineHeight) || 16;
+    const logPad = (parseFloat(logCs.paddingTop) || 0) + (parseFloat(logCs.paddingBottom) || 0);
+    if (!open) {
+      mpChatLog.style.maxHeight = lineH + logPad + 'px';
+      mpChatLog.style.overflowY = 'hidden';
+      mpChatLog.scrollTop = 0;
+    } else {
+      const maxLog = Math.max(lineH, bot - top - composeH - toggleH - 16);
+      const inner = Math.max(lineH, Math.floor((maxLog - logPad) / lineH) * lineH);
+      mpChatLog.style.maxHeight = inner + logPad + 'px';
+      mpChatLog.style.overflowY = 'auto';
+    }
   }
   const measured = mpChatDomRect(mpChatRoot);
   const h = measured ? measured.h : open ? 96 : 48;
-  const boxW = measured && measured.w > 8 ? measured.w : w;
+  const boxW = touchOn && state === 'play' && !open ? w : measured && measured.w > 8 ? measured.w : w;
   const key = [
     VW,
     VH,
@@ -494,14 +604,18 @@ function mpChatApplyLayout() {
     bannerT > 0 ? 1 : 0,
     party ? party.length : 0,
   ].join('|');
-  if (mpChat.layoutKey === key && mpChatRoot.style.left) return;
+  if (mpChat.layoutKey === key && mpChatRoot.style.left) {
+    if (touchOn && state === 'play' && open) mpChatSnapLogToWholeLines();
+    return;
+  }
   const box = mpChatPickOrigin({ w: boxW, h });
-  mpChatRoot.style.left = box.x * s + 'px';
-  mpChatRoot.style.top = box.y * s + 'px';
+  mpChatRoot.style.left = (openTouchPlay ? box.x : box.x * s) + 'px';
+  mpChatRoot.style.top = (openTouchPlay ? box.y : box.y * s) + 'px';
   mpChatRoot.style.right = 'auto';
   mpChatRoot.style.bottom = 'auto';
-  mpChatRoot.style.width = box.w * s + 'px';
+  mpChatRoot.style.width = (openTouchPlay ? box.w : box.w * s) + 'px';
   mpChat.layoutKey = key;
+  if (openTouchPlay) mpChatSnapLogToWholeLines();
 }
 
 function mpChatSyncChrome() {
@@ -689,6 +803,7 @@ window.WT_MP_CHAT = {
   mpChatForbiddenRects,
   mpChatRectsOverlap,
   mpChatLayoutAudit,
+  mpChatTwentyChWidth,
   mpChatOpen,
   mpChatPeeking,
   mpChatSyncPeek,

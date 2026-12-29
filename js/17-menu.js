@@ -1442,6 +1442,11 @@ const versionNotes = [
     'In a co-op lobby, chat sits in its own column beside the Host and Party cards (or under them on a narrow screen) so it never covers Play with friends, the header, or the card arches. In a session on a phone it hugs the left edge under the party list, clear of the character, the stick and the stage banner; a new message shows briefly then fades, and the Chat button stays when the log is gone.',
     ['Multiplayer', 'Friends chat no longer sits on top of the lobby or the party list.'],
   ],
+  [
+    'Phone chat you can read',
+    'On a phone in a session, a new message shows the sender and the start of the line, with an ellipsis if it is long — never the tail or a half-cut line. With chat open the typing box is wide enough for about twenty characters (Send moves to its own row if needed) and the log shows whole lines only.',
+    ['Multiplayer', 'Friends chat on a phone now shows who spoke and leaves room to type.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

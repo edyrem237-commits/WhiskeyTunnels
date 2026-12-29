@@ -2276,6 +2276,10 @@ body.mp-chat-lobby #mpChatDock:not([hidden]) {
 #mpChat[data-touch='1'][data-open='0'] {
   flex-direction: column;
   align-items: flex-start;
+  overflow: hidden;
+}
+#mpChat[data-touch='1'][data-open='1'] {
+  max-width: min(520px, 56vw);
 }
 /* Author display:flex / inline-flex otherwise wins over the hidden attribute. */
 #mpChat[hidden],
@@ -2322,6 +2326,24 @@ body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+body.mp-chat-touch:not(.mp-chat-lobby) #mpChat[data-open='0'][data-peek='1'] #mpChatLog {
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body.mp-chat-touch:not(.mp-chat-lobby) #mpChat[data-open='0'][data-peek='1'] #mpChatLog .mp-chat-line {
+  margin: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
 #mpChatLog .mp-chat-line:last-child {
   margin-bottom: 0;
 }
@@ -2348,6 +2370,16 @@ body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
   display: flex;
   gap: 6px;
   align-items: stretch;
+}
+#mpChat[data-touch='1'][data-open='1'] #mpChatCompose {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+#mpChat[data-touch='1'][data-open='1'] #mpChatCompose input {
+  flex: 1 1 auto;
+  min-width: 20ch;
+  width: 100%;
 }
 #mpChatCompose input {
   flex: 1 1 auto;

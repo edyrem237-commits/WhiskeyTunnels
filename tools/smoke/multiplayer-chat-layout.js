@@ -79,13 +79,48 @@ module.exports = async ({ browser, base, check }) => {
             return null;
           };
           const lineCut = (line, log) => {
-            const oy = getComputedStyle(log).overflowY;
-            if (oy === 'auto' || oy === 'scroll') return false;
             const lr = line.getBoundingClientRect();
             const gr = log.getBoundingClientRect();
-            const vis = Math.min(lr.bottom, gr.bottom) - Math.max(lr.top, gr.top);
-            if (vis <= 0) return false;
-            return vis < lr.height - 3 && lr.height > 8;
+            const cs = getComputedStyle(log);
+            const scale = log.offsetHeight ? gr.height / log.offsetHeight : 1;
+            const clip = {
+              top: gr.top + (parseFloat(cs.paddingTop) || 0) * scale,
+              bottom: gr.bottom - (parseFloat(cs.paddingBottom) || 0) * scale,
+            };
+            const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+            const rects = [];
+            let node;
+            while ((node = walker.nextNode())) {
+              if (!node.nodeValue || !String(node.nodeValue).trim()) continue;
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              for (const r of range.getClientRects()) {
+                if (r.height >= 4 && r.width >= 2) rects.push(r);
+              }
+            }
+            if (!rects.length) {
+              const vis = Math.min(lr.bottom, clip.bottom) - Math.max(lr.top, clip.top);
+              if (vis <= 0.5) return false;
+              return vis < lr.height - 2 && lr.height > 8;
+            }
+            return rects.some(r => {
+              const vis = Math.min(r.bottom, clip.bottom) - Math.max(r.top, clip.top);
+              if (vis <= 0.5) return false;
+              return vis < r.height - 1.5;
+            });
+          };
+          const inputShowsTwenty = input => {
+            if (!input) return false;
+            const cs = getComputedStyle(input);
+            const probe = document.createElement('span');
+            probe.style.cssText =
+              'position:absolute;left:-9999px;top:0;white-space:pre;visibility:hidden;font:' + cs.font;
+            probe.textContent = '0'.repeat(20);
+            document.body.append(probe);
+            const need = probe.offsetWidth;
+            probe.remove();
+            const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+            return input.clientWidth - pad >= need - 2;
           };
           const chrome = () => ({
             root: document.getElementById('mpChat'),
@@ -136,6 +171,8 @@ module.exports = async ({ browser, base, check }) => {
               const clipSend = clippedByAncestor(c.send);
               if (clipIn) fail.push(label + ': input clipped by ' + clipIn);
               if (clipSend) fail.push(label + ': send clipped by ' + clipSend);
+              if (touchOn && state === 'play' && !inputShowsTwenty(c.input))
+                fail.push(label + ': input narrower than 20 characters');
             }
             if (!touchOn) {
               if (toggleBox) fail.push(label + ': desktop paints Chat button');
@@ -247,11 +284,40 @@ module.exports = async ({ browser, base, check }) => {
           partsOk('closed idle');
           const long =
             'We need more iron at the eastern gate before the next horde arrives and the wall gives way completely';
+          const boxVisible = (r, box) =>
+            r.right > box.left + 1 && r.left < box.right - 1 && r.bottom > box.top + 1 && r.top < box.bottom - 1;
+          const textBox = (node, from, to) => {
+            const range = document.createRange();
+            range.setStart(node, from);
+            range.setEnd(node, to);
+            return range.getBoundingClientRect();
+          };
           mpChatPushLine('Knight', long, false);
+          mpChatSyncChrome();
+          partsOk('closed peek');
+          if (touchOn && state === 'play') {
+            const logEl = document.getElementById('mpChatLog');
+            const peekLine = logEl && logEl.querySelector('.mp-chat-line');
+            const who = peekLine && peekLine.querySelector('strong');
+            const body = peekLine && [...peekLine.childNodes].find(n => n.nodeType === 3);
+            const logBox = logEl && logEl.getBoundingClientRect();
+            if (!peekLine || !who || !body || !logBox) fail.push('closed peek: missing preview line');
+            else {
+              if (!boxVisible(who.getBoundingClientRect(), logBox)) fail.push('closed peek: sender not visible');
+              const n = body.textContent.length;
+              if (n >= 6 && !boxVisible(textBox(body, 0, 6), logBox))
+                fail.push('closed peek: start of message not visible');
+              if (n >= 12 && boxVisible(textBox(body, n - 8, n), logBox) && !boxVisible(textBox(body, 0, 6), logBox))
+                fail.push('closed peek: shows the tail of the message');
+              const cs = getComputedStyle(peekLine);
+              if (cs.whiteSpace !== 'nowrap') fail.push('closed peek: preview wraps instead of ellipsis');
+              if (peekLine.scrollWidth > peekLine.clientWidth + 2 && cs.textOverflow !== 'ellipsis')
+                fail.push('closed peek: long preview has no ellipsis');
+            }
+          }
           mpChatPushLine('Ranger', 'On my way — bringing wood and a spare turret', false);
           mpChatPushLine('Mage', 'Frost on the left lane, then we fall back to the palisade', false);
           mpChatSyncChrome();
-          partsOk('closed peek');
           mpChat.peekUntil = 0;
           mpChatSyncChrome();
           partsOk('closed faded');
