@@ -1502,6 +1502,11 @@ const versionNotes = [
     'Added two new female hairstyles: Teto drills (f_teto, layered corkscrew twin-drills with wispy parted bangs) and Miku twin-tails (f_miku, extra-long split-tip twin-tails with dark square cuffs and magenta trim, straight slotted bangs, and long side locks). Extended drawHairParts to support per-part fill/shade colors and a wider cel-shadow plane.',
     ['Character creator', 'Added two new hairstyles.'],
   ],
+  [
+    'Menu music no longer muffles',
+    'Musket shots in the silent fight on the main menu were muffling the menu music for a moment each time. They no longer do; musket shots in your own games still muffle as before.',
+    ['Sound', 'The main menu music stays clear.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

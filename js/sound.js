@@ -364,6 +364,8 @@ var WT_SND = {
     const f = this.globalLowpass,
       ctx = this.ctx;
     if (!f || !ctx || !f.frequency) return false;
+    // the main menu's fight is silent, so its musketeers must not muffle the menu music either
+    if (typeof attractBusy !== 'undefined' && attractBusy) return false;
     const p = Object.assign({}, WT_MUFFLE, o || {}),
       q = f.frequency;
     try {
