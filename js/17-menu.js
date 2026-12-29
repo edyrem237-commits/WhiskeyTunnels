@@ -1458,6 +1458,11 @@ const versionNotes = [
     ['Classes', 'The Knight can learn area-combat skills on a new Vanguard path.'],
   ],
   [
+    'Knight riposte',
+    'After a parry or block stagger, Knights see a brief RIPOSTE WINDOW tag, then a short two-handed hilt counter-thrust that deals 50% more damage and throws zombies back harder, with its own Riposte! callout and sound. Other classes keep the existing riposte timing; co-op syncs the cue and counter animation from the host.',
+    ['Combat', 'Knights get a clearer riposte counter after a successful block or parry.'],
+  ],
+  [
     'Skills screen on U again',
     'Pressing U opens class perks on the Class tab again. The Galvanian Knight path tree moved to the Paths tab; Dungeons and Zombie Waves spell dots stay on Tree (still pop up after a level-up). Close works with U, Escape, the Close button, or a click outside.',
     ['Interface', 'The skills menu opens and closes normally from U again.'],
