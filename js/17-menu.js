@@ -1468,6 +1468,11 @@ const versionNotes = [
     ['Combat', 'Knights can deliver a finisher on helpless foes.'],
   ],
   [
+    'Skills screen on U again',
+    'Pressing U opens class perks on the Class tab again. The Galvanian Knight path tree moved to the Paths tab; Dungeons and Zombie Waves spell dots stay on Tree (still pop up after a level-up). Close works with U, Escape, the Close button, or a click outside.',
+    ['Interface', 'The skills menu opens and closes normally from U again.'],
+  ],
+  [
     'Safer melee combos',
     'Combo steps now stop near the end of your weapon’s reach instead of up against the enemy. A melee hit on a light enemy during its wind-up makes it flinch and lose that attack, then it cannot flinch again for a couple of seconds. Heavies, trolls, brutes, elites and bosses never flinch, and a flinch opens no Riposte or Execution.',
     ['Combat', 'Close fighting is less risky.'],

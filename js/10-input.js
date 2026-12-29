@@ -308,9 +308,12 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.skills) {
+    const opening = !skillsOpen;
     skillsOpen = !skillsOpen;
-    // unspent tree points open straight on the tree
-    if (skillsOpen && usesTree() && ctrl && ctrl.treePts > 0) openTree();
+    if (opening) {
+      normalizeSkillTab();
+      if (skillTab === 'tree') skillTab = 'class';
+    }
     radial = null;
     orderMenu = null;
     memOpen = false;
