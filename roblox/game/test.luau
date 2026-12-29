@@ -2920,6 +2920,50 @@ do
 	assert(math.abs(Crossbow.spread(nil) - 17 * math.pi / 180) < 1e-6, "hip fire 17 degrees")
 	assert(Crossbow.spread(2) < Crossbow.spread(0), "aim time tightens the cone")
 
+	local FireFx = require("./src/shared/FireFx")
+	assert(FireFx.shards == 9 and FireFx.sparks == 14 and FireFx.smoke == 4, "fireboltBurst counts match js/26-fx.js")
+	assert(FireFx.scorchLife == 2 and FireFx.scorchR == 0.4)
+	do
+		local g = Game.new(true)
+		g:join(1)
+		local mage: Game.Member? = nil
+		for _, one in g.members do
+			if one.mind and one.mind.class == "mage" then
+				mage = one
+			end
+		end
+		assert(mage, "mage for fire_bolt")
+		local caster = mage :: Game.Member
+		for _ = 1, 8 do
+			if g:piloted(caster) then
+				break
+			end
+			g:switch(1)
+		end
+		assert(g:piloted(caster), "switched onto the Mage")
+		local mid = Field.size / 2 + 0.5
+		caster.x, caster.y = mid, mid
+		table.clear(g.zombies)
+		g:pickSpell(caster, "fire_bolt", 1)
+		table.clear(g.news)
+		g:cast(caster, "fire_bolt", 0, nil, caster.x + 8, caster.y, true)
+		g:cast(caster, "fire_bolt", 0, nil, caster.x + 8, caster.y, false)
+		local ended = false
+		for _ = 1, 90 do
+			g:step(DT)
+			for _, item in g.news do
+				if item[1] == "shotEnd" then
+					ended = true
+					break
+				end
+			end
+			if ended then
+				break
+			end
+		end
+		assert(ended, "fire_bolt shotEnd on a body, a wall or the ground")
+	end
+
 	local guns: { Engineer.Gun } = {}
 	local placer = { id = -101, x = Field.size / 2 + 0.5, y = Field.size / 2 + 0.5, face = 0 }
 	local g1 = Engineer.place(guns, placer, false)

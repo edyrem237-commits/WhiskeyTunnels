@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Field = require(Shared.Field)
+local FireFx = require(Shared.FireFx)
 local Numbers = require(Shared.data.Numbers)
 local Atlas = require(Shared.data.Atlas)
 local Panels = require(script.Parent.Panels)
@@ -108,55 +109,101 @@ end
 -- Web slide trail: ivory puff `#d8d0b8` every 0.09s while sliding faster than 1.2 (js/11-update.js).
 local TRAIL = Color3.fromRGB(216, 208, 184)
 local RING = Color3.fromRGB(160, 200, 210)
-local dust: { { part: Part, age: number, life: number } } = {}
+type Speck = { part: Part, age: number, life: number, kind: string, vx: number, vy: number, vz: number }
+local dust: { Speck } = {}
 local rings: { { part: Part, age: number, life: number } } = {}
 
--- Small splash of flame (js/26-fx.js fireboltBurst). Untextured parts; no extra atlas sheet.
-local FLAME = {
-	Color3.fromRGB(255, 253, 240),
-	Color3.fromRGB(255, 224, 122),
-	Color3.fromRGB(255, 138, 61),
-	Color3.fromRGB(225, 75, 75),
-}
-function Effects.burst(at: Vector3)
-	for i = 0, 8 do
-		if #dust >= 48 then
-			break
-		end
-		local a = (i / 9) * math.pi * 2
-		local p = Instance.new("Part")
-		p.Name = "Burst"
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		p.Material = Enum.Material.SmoothPlastic
-		p.Color = FLAME[(i % #FLAME) + 1]
-		p.Size = Vector3.new(0.28, 0.28, 0.28)
-		p.CFrame = CFrame.new(at + Vector3.new(math.cos(a) * 0.4, 0.2, math.sin(a) * 0.4))
-		p.Parent = workspace
-		table.insert(dust, { part = p, age = 0, life = 0.22 + i * 0.012 })
-	end
+-- Web js/26-fx.js fireboltBurst: shards, sparks, smoke, scorch. Untextured parts; no extra atlas sheet.
+local FLAME: { Color3 } = {}
+for _, rgb in FireFx.flame do
+	table.insert(FLAME, Color3.fromRGB(rgb[1], rgb[2], rgb[3]))
 end
-
-function Effects.puff(at: Vector3)
-	if #dust >= 48 then
+local SMOKE = Color3.fromRGB(FireFx.smokeRgb[1], FireFx.smokeRgb[2], FireFx.smokeRgb[3])
+local function speck(name: string, at: Vector3, size: Vector3, color: Color3, life: number, kind: string, vx: number, vy: number, vz: number)
+	if #dust >= 96 then
 		return
 	end
 	local p = Instance.new("Part")
-	p.Name = "Puff"
+	p.Name = name
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
 	p.CastShadow = false
-	p.Material = Enum.Material.SmoothPlastic
-	p.Color = TRAIL
-	p.Size = Vector3.new(0.55, 0.08, 0.18)
-	p.CFrame = CFrame.new(at + Vector3.new(0, 0.04, 0))
+	p.Material = if kind == "spark" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	p.Color = color
+	p.Size = size
+	p.CFrame = CFrame.new(at)
 	p.Parent = workspace
-	table.insert(dust, { part = p, age = 0, life = 0.22 })
+	table.insert(dust, { part = p, age = 0, life = life, kind = kind, vx = vx, vy = vy, vz = vz })
+end
+function Effects.burst(at: Vector3)
+	-- flame ring
+	local hoop = Instance.new("Part")
+	hoop.Name = "BurstRing"
+	hoop.Shape = Enum.PartType.Cylinder
+	hoop.Anchored = true
+	hoop.CanCollide = false
+	hoop.CanQuery = false
+	hoop.CanTouch = false
+	hoop.CastShadow = false
+	hoop.Material = Enum.Material.Neon
+	hoop.Color = Color3.fromRGB(255, 138, 61)
+	hoop.Transparency = 0.2
+	hoop.Size = Vector3.new(0.08, 0.9, 0.9)
+	hoop.CFrame = CFrame.new(at + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	hoop.Parent = workspace
+	table.insert(rings, { part = hoop, age = 0, life = FireFx.ringLife })
+	-- scorch mark on the ground (web r=0.4 tiles)
+	local scorchW = FireFx.scorchR * 2 * TILE
+	speck("Scorch", at + Vector3.new(0, 0.03, 0), Vector3.new(scorchW, 0.04, scorchW), Color3.fromRGB(36, 28, 24), FireFx.scorchLife, "scorch", 0, 0, 0)
+	for i = 0, FireFx.shards - 1 do
+		local a = (i / 9) * math.pi * 2
+		local d = 0.22 + (i % 3) * 0.07
+		speck(
+			"Burst",
+			at + Vector3.new(math.cos(a) * d * TILE * 0.12, 0.2, math.sin(a) * d * TILE * 0.12),
+			Vector3.new(0.28, 0.28, 0.28),
+			FLAME[(i % #FLAME) + 1],
+			0.22 + i * 0.012,
+			"shard",
+			math.cos(a) * 4,
+			8 + i,
+			math.sin(a) * 4
+		)
+	end
+	for i = 0, FireFx.sparks - 1 do
+		local a = (i / 14) * math.pi * 2 + 0.2
+		speck(
+			"Spark",
+			at + Vector3.new(0, 0.4, 0),
+			Vector3.new(0.12, 0.12, 0.12),
+			FLAME[(i % #FLAME) + 1],
+			0.3 + (i % 5) * 0.08,
+			"spark",
+			math.cos(a) * (6 + i % 4),
+			12 + i % 6,
+			math.sin(a) * (6 + i % 4)
+		)
+	end
+	for i = 0, FireFx.smoke - 1 do
+		local a = i * 1.6
+		speck(
+			"Smoke",
+			at + Vector3.new(math.cos(a) * 0.2, 0.3, math.sin(a) * 0.2),
+			Vector3.new(0.45, 0.45, 0.45),
+			SMOKE,
+			0.5 + i * 0.08,
+			"smoke",
+			math.cos(a) * 0.8,
+			2.2,
+			math.sin(a) * 0.8
+		)
+	end
+end
+
+function Effects.puff(at: Vector3)
+	speck("Puff", at + Vector3.new(0, 0.04, 0), Vector3.new(0.55, 0.08, 0.18), TRAIL, 0.22, "puff", 0, 0.4, 0)
 end
 
 -- Wade rings (js/12-actors.js). Expanding cyan hoop at the feet; no extra atlas sheet.
@@ -292,11 +339,27 @@ function Effects.frame(dt: number, middle: Vector3)
 			dust[#dust] = nil
 		else
 			local fade = 1 - d.age / d.life
-			d.part.Transparency = 1 - fade * 0.75
-			if d.part.Name == "Burst" then
+			local kind = d.kind
+			d.part.CFrame = d.part.CFrame + Vector3.new(d.vx, d.vy, d.vz) * dt
+			d.vy -= if kind == "scorch" then 0 else 28 * dt
+			d.vx *= 0.92
+			d.vz *= 0.92
+			if kind == "scorch" then
+				d.part.Transparency = 1 - fade * 0.7
+			elseif kind == "smoke" then
+				d.part.Transparency = 0.4 + (1 - fade) * 0.55
+				local s = 0.45 + d.age * 1.4
+				d.part.Size = Vector3.new(s, s, s)
+			elseif kind == "spark" then
+				d.part.Transparency = 1 - fade
+				local s = 0.12 * fade
+				d.part.Size = Vector3.new(s, s, s)
+			elseif d.part.Name == "Burst" or kind == "shard" then
+				d.part.Transparency = 1 - fade * 0.75
 				local s = 0.28 * fade
 				d.part.Size = Vector3.new(s, s, s)
 			else
+				d.part.Transparency = 1 - fade * 0.75
 				d.part.Size = Vector3.new(0.55 + d.age * 1.1, 0.08, 0.18 + d.age * 0.4)
 			end
 		end
