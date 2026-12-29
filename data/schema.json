@@ -22797,6 +22797,362 @@
         "generalSkills": {
           "type": "string"
         },
+        "perkSections": {
+          "type": "object",
+          "properties": {
+            "class": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "desc": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "desc"],
+              "additionalProperties": false
+            },
+            "general": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "desc": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "desc"],
+              "additionalProperties": false
+            },
+            "paths": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "desc": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "desc"],
+              "additionalProperties": false
+            },
+            "tree": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "desc": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "desc"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["class", "general", "paths", "tree"],
+          "additionalProperties": false
+        },
+        "classPerks": {
+          "type": "object",
+          "properties": {
+            "knight": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "desc": {
+                    "type": "string"
+                  },
+                  "mul": {
+                    "type": "string"
+                  },
+                  "amt": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "level": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "add": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "additionalProperties": false
+              }
+            },
+            "barbarian": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "desc": {
+                    "type": "string"
+                  },
+                  "add": {
+                    "type": "string"
+                  },
+                  "amt": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "level": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
+                "additionalProperties": false
+              }
+            },
+            "mage": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "desc": {
+                    "type": "string"
+                  },
+                  "add": {
+                    "type": "string"
+                  },
+                  "amt": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "level": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "mul": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "additionalProperties": false
+              }
+            },
+            "cleric": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "desc": {
+                    "type": "string"
+                  },
+                  "mul": {
+                    "type": "string"
+                  },
+                  "amt": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "level": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "add": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "additionalProperties": false
+              }
+            },
+            "darkpriest": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "desc": {
+                    "type": "string"
+                  },
+                  "add": {
+                    "type": "string"
+                  },
+                  "amt": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "level": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "mul": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "additionalProperties": false
+              }
+            },
+            "engineer": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "desc": {
+                    "type": "string"
+                  },
+                  "mul": {
+                    "type": "string"
+                  },
+                  "amt": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "level": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "add": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "additionalProperties": false
+              }
+            },
+            "ranger": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "desc": {
+                    "type": "string"
+                  },
+                  "add": {
+                    "type": "string"
+                  },
+                  "amt": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "level": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "mul": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "additionalProperties": false
+              }
+            },
+            "bard": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "desc": {
+                    "type": "string"
+                  },
+                  "add": {
+                    "type": "string"
+                  },
+                  "amt": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "level": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["knight", "barbarian", "mage", "cleric", "darkpriest", "engineer", "ranger", "bard"],
+          "additionalProperties": false
+        },
         "spike": {
           "type": "object",
           "properties": {
@@ -23101,6 +23457,8 @@
         "spikeLevel",
         "spellTierLevels",
         "generalSkills",
+        "perkSections",
+        "classPerks",
         "spike",
         "tree",
         "overchannelHpPerMana",
@@ -23759,12 +24117,30 @@
         "swordFlurry": {
           "type": "object",
           "properties": {
-            "hits": { "type": "number", "minimum": 1 },
-            "duration": { "type": "number", "minimum": 0 },
-            "damageMul": { "type": "number", "minimum": 0 },
-            "cooldown": { "type": "number", "minimum": 0 },
-            "parryExtendSeconds": { "type": "number", "minimum": 0 },
-            "parryBonusHits": { "type": "number", "minimum": 0 }
+            "hits": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damageMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "parryExtendSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "parryBonusHits": {
+              "type": "number",
+              "minimum": 0
+            }
           },
           "required": ["hits", "duration", "damageMul", "cooldown", "parryExtendSeconds", "parryBonusHits"],
           "additionalProperties": false
