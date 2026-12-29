@@ -332,8 +332,9 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   );
   await godKnight.keyboard.press('u');
 
-  // Trigger Sword Flurry on V with sword equipped, verify 15 thrusts within 1s, 35% damage, 17s cooldown, and sword-only rule
+  // Trigger Sword Flurry on V with sword equipped (tuning from knightSkills.swordFlurry in defaults.json)
   const flurryResult = await godKnight.evaluate(() => {
+    const F = knightFlurryCfg();
     ctrl.abilities.swordFlurry = true;
     ctrl.face = 0;
     ctrl.sta = maxSta(ctrl);
@@ -347,7 +348,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     const cdStart = ctrl.abilityCd.swordFlurry;
     let thrusts = triggered ? 1 : 0;
     let lastAtk = ctrl.atk;
-    for (let i = 0; i < 60; i++) {
+    const frames = Math.ceil(((F.duration || 2) + 0.35) * 60);
+    for (let i = 0; i < frames; i++) {
       updateMember(ctrl, 1 / 60);
       if (ctrl.atk && ctrl.atk !== lastAtk && ctrl.atk.flurry) {
         thrusts++;
@@ -361,18 +363,30 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     readyHand(ctrl, 'secondary');
     const musketFlurry = triggerAbility(ctrl);
     readyHand(ctrl, 'weapon');
-    return { triggered, firstDmg, normalDmg, firstDir, cdStart, thrusts, cdBlocked, musketFlurry };
+    return {
+      triggered,
+      firstDmg,
+      normalDmg,
+      firstDir,
+      cdStart,
+      thrusts,
+      cdBlocked,
+      musketFlurry,
+      expectHits: F.hits || 15,
+      damageMul: F.damageMul || 0.35,
+      cooldown: F.cooldown || 17,
+    };
   });
   check(
     flurryResult.triggered &&
       flurryResult.firstDir === 'thrust' &&
       flurryResult.firstDmg > 0 &&
-      Math.abs(flurryResult.firstDmg / flurryResult.normalDmg - 0.35) < 0.02 &&
-      flurryResult.cdStart === 17 &&
-      flurryResult.thrusts === 15 &&
+      Math.abs(flurryResult.firstDmg / flurryResult.normalDmg - flurryResult.damageMul) < 0.02 &&
+      flurryResult.cdStart === flurryResult.cooldown &&
+      flurryResult.thrusts === flurryResult.expectHits &&
       !flurryResult.cdBlocked &&
       !flurryResult.musketFlurry,
-    'Sword Flurry executes 15 sword-only thrusts at 35% damage in 1s with 17s cooldown ' + JSON.stringify(flurryResult)
+    'Sword Flurry matches knightSkills.swordFlurry tuning over the full burst ' + JSON.stringify(flurryResult)
   );
 
   // Dual Wield on V: switch the equipped V ability, toggle on/off, +35% attack speed, -25% damage, both hands
