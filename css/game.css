@@ -1952,6 +1952,10 @@ input[type='range'] {
   grid-template-columns: 1fr 1fr;
   align-items: start;
 }
+body.mp-chat-lobby #mpLobby .mp-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(168px, 280px);
+  column-gap: 36px;
+}
 #mpLobby .mp-hint {
   margin: 0 0 12px;
   font-size: 14px;
@@ -1967,6 +1971,20 @@ input[type='range'] {
   max-width: 1110px;
   margin: 0 auto 12px;
   text-align: center;
+}
+#mpChatDock[hidden] {
+  display: none;
+}
+body.mp-chat-lobby #mpChatDock:not([hidden]) {
+  display: flex;
+  justify-content: stretch;
+  align-items: flex-start;
+  grid-column: 3;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  min-height: 44px;
 }
 #mpLobby .mp-section-label {
   margin: 14px 0 6px;
@@ -2232,9 +2250,15 @@ input[type='range'] {
   display: none;
 }
 @container page (max-width: 720px) {
-  #mpLobby .mp-grid {
+  #mpLobby .mp-grid,
+  body.mp-chat-lobby #mpLobby .mp-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
+  }
+  body.mp-chat-lobby #mpChatDock:not([hidden]) {
+    grid-column: 1;
+    grid-row: auto;
+    order: 3;
   }
 }
 
@@ -2342,7 +2366,14 @@ button.mp-chat-toggle {
   pointer-events: auto;
   flex: 0 0 auto;
 }
-/* The menu is z-index 5; in the lobby chat has to sit above it, still under settings (6, later in the DOM). */
+/* Lobby chat lives in #mpChatDock (document flow), so it cannot cover headings or card arches. */
 body.mp-chat-lobby #mpChat {
-  z-index: 6;
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  width: 100%;
+  max-width: min(420px, 100%);
+}
+body.mp-chat-lobby #mpChat[data-touch='1'] {
+  max-width: 100%;
 }

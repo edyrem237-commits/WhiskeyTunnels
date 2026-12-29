@@ -169,6 +169,8 @@ module.exports = async ({ browser, base, check }) => {
               if (hit && !c.root.contains(hit) && hit !== c.toggle && !c.toggle?.contains(hit)) {
                 fail.push(label + ': chat covered by #' + (hit.id || hit.className || hit.tagName));
               }
+              const dock = document.getElementById('mpChatDock');
+              if (!dock || !dock.contains(c.root)) fail.push(label + ': lobby chat not in dock');
             }
             let box = painted(c.root);
             if (toggleBox) box = unionBox(box, toggleBox);
@@ -177,6 +179,14 @@ module.exports = async ({ browser, base, check }) => {
             const forbidden = typeof mpChatForbiddenRects === 'function' ? mpChatForbiddenRects() : [];
             for (const f of forbidden.filter(r => !r.soft)) {
               if (mpChatRectsOverlap(box, f, 2)) fail.push(label + ': chat over ' + (f.id || '?'));
+            }
+            if (state === 'play' && party && party.length) {
+              const want = party.length;
+              const rows = typeof rosterCards !== 'undefined' && rosterCards ? rosterCards.length : 0;
+              if (rows && rows !== want) fail.push(label + ': roster rows ' + rows + ' want ' + want);
+              const roster = forbidden.find(r => r.id === 'roster');
+              if (!roster) fail.push(label + ': missing roster keep-out');
+              else if (roster.h < want * 28) fail.push(label + ': roster keep-out too short for ' + want + ' rows');
             }
             const center = forbidden.find(r => r.id === 'center');
             if (center && !touchOn) {
@@ -212,18 +222,23 @@ module.exports = async ({ browser, base, check }) => {
           MP.role = 'host';
           MP.mode = 'waves';
           MP.running = true;
-          partySize = 2;
+          partySize = 4;
           party = [
             makeMember({ cid: 'knight', subclass: 'knight', gender: 'm' }, false),
             makeMember({ cid: 'ranger', subclass: 'ranger', gender: 'm' }, true),
+            makeMember({ cid: 'mage', subclass: 'mage', gender: 'm' }, true),
+            makeMember({ cid: 'barbarian', subclass: 'barbarian', gender: 'm' }, true),
           ];
           ctrl = party[0];
+          if (typeof drawRoster === 'function') drawRoster();
+          if (typeof banner === 'function') banner('DEV TEST STAGE', '#7fe3ff');
           await mpConnectTransport('loopback', { hubId: 'layout-' + Math.random() });
           mpChat.lines.length = 0;
           const long =
             'We need more iron at the eastern gate before the next horde arrives and the wall gives way completely';
           mpChatPushLine('Knight', long, false);
           mpChatPushLine('Ranger', 'On my way — bringing wood and a spare turret', false);
+          mpChatPushLine('Mage', 'Frost on the left lane, then we fall back to the palisade', false);
           mpChatSyncChrome();
           partsOk('closed');
           mpChatOpen(false);
@@ -239,6 +254,11 @@ module.exports = async ({ browser, base, check }) => {
           menu.style.display = '';
           if (typeof menuScreenMp === 'function') menuScreenMp('multiplayer');
           mpUi.linked = true;
+          mpChat.lines.length = 0;
+          mpChatPushLine('Knight', long, false);
+          mpChatPushLine('Ranger', long, false);
+          mpChatPushLine('Mage', 'This message is also long enough to wrap across two lines in the lobby log', false);
+          mpChatPushLine('Barbarian', 'Ready when you are — say the word and we start', false);
           mpChatSyncChrome();
           partsOk('lobby closed');
           mpChatOpen(false);
