@@ -693,26 +693,41 @@ function Hud.guard(side: number, blocking: boolean, mouse: Vector2?)
 end
 
 ---------- names of friends ----------
-local names: { [number]: TextLabel } = {}
-function Hud.name(id: number, at: Vector3?, name: string?, note: string?)
-	local label = names[id]
-	if not label then
+local names: { [number]: { label: TextLabel, bar: Frame, fill: Frame } } = {}
+function Hud.name(id: number, at: Vector3?, name: string?, note: string?, share: number?, held: boolean?)
+	local row = names[id]
+	if not row then
 		if not at then
 			return
 		end
-		label = text(over, UDim2.new(), UDim2.fromOffset(200, 34), 15)
+		local label = text(over, UDim2.new(), UDim2.fromOffset(220, 36), 15)
 		label.AnchorPoint = Vector2.new(0.5, 1)
 		label.TextStrokeTransparency = 0.5
-		names[id] = label
+		local bar = plate(over, UDim2.new(), UDim2.fromOffset(92, 9), Color3.new())
+		bar.AnchorPoint = Vector2.new(0.5, 0)
+		bar.Visible = false
+		local fill = plate(bar, UDim2.new(), UDim2.fromScale(0, 1), Color3.fromRGB(127, 227, 255))
+		row = { label = label, bar = bar, fill = fill }
+		names[id] = row
 	end
 	if not at then
-		label.Visible = false
+		row.label.Visible = false
+		row.bar.Visible = false
 		return
 	end
 	local spot, seen = (workspace.CurrentCamera :: Camera):WorldToViewportPoint(at)
-	label.Visible = seen
-	label.Position = UDim2.fromOffset(spot.X, spot.Y)
-	label.Text = (name or "") .. (if note then "\n" .. note else "")
+	row.label.Visible = seen
+	row.label.Position = UDim2.fromOffset(spot.X, spot.Y)
+	row.label.Text = (name or "") .. (if note then "\n" .. note else "")
+	row.label.TextColor3 = if held then Color3.fromRGB(127, 227, 255) elseif note then Color3.fromRGB(225, 75, 75) else IVORY
+	local showBar = seen and share ~= nil and share > 0
+	row.bar.Visible = showBar
+	if showBar then
+		local bw, bh = HudView.reviveBar(held == true)
+		row.bar.Size = UDim2.fromOffset(bw, bh)
+		row.bar.Position = UDim2.fromOffset(spot.X, spot.Y + 2)
+		row.fill.Size = UDim2.new(math.clamp(share or 0, 0, 1), 0, 1, 0)
+	end
 end
 
 ---------- the party ----------
@@ -782,6 +797,7 @@ function Hud.party(friends: { Friend })
 		local low = friend.health < 0.25 and not friend.dead
 		local hit = friend.hit == true and not friend.dead
 		local warn = low or hit
+		-- Hit flash on top of the low-HP edge, including the blow that put them down.
 		local tall = if own then 40 else 52
 		local card = cards[i]
 		if not card then
@@ -858,11 +874,11 @@ function Hud.party(friends: { Friend })
 		card.box:SetAttribute("MemberId", friend.id or 0)
 		card.box.Position = UDim2.fromOffset(12, y)
 		card.box.Size = UDim2.fromOffset(CARD, tall)
-		card.box.BackgroundColor3 = if low then WARN_FILL elseif hit then Color3.fromRGB(72, 28, 30) elseif own then RAISED else DARK
+		card.box.BackgroundColor3 = if hit then Color3.fromRGB(72, 28, 30) elseif low then WARN_FILL elseif own then RAISED else DARK
 		local stroke = card.box:FindFirstChildOfClass("UIStroke")
 		if stroke then
-			stroke.Color = if warn then WARN elseif own then BRIGHT else LINE
-			stroke.Thickness = if low then 2 elseif hit then 2 elseif own then 2 else 1
+			stroke.Color = if hit then WARN elseif low then WARN elseif own then BRIGHT else LINE
+			stroke.Thickness = if hit then 2 elseif low then 2 elseif own then 2 else 1
 		end
 		local fem = Looks.feminine(look)
 		if card.class ~= friend.class or card.fem ~= fem then

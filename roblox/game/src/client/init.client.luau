@@ -1971,6 +1971,7 @@ end
 local FLOORS: { [string]: string } = { ["*"] = "snow", ["="] = "stone", ["w"] = "wood", ["~"] = "water" }
 local function drawParty(dt: number, people: { Vector3 })
 	local friendDown = false
+	local liftShare = 0
 	for _, one in everyone() do
 		local f, facts, player = one.figure, one.facts, one.player
 		local root = player and rootOf(player)
@@ -2174,15 +2175,27 @@ local function drawParty(dt: number, people: { Vector3 })
 		table.insert(people, feet)
 		if player ~= me then
 			local note = nil
+			local helpShare = 0
+			local lifting = false
 			if down then
-				local help = fact(facts, "Help", 0)
-				note = if help > 0 then `Getting up {math.floor(help * 100)}%` else `Down, {fact(facts, "Down", 0)} s left`
-				friendDown = friendDown or (feet - spot).Magnitude < Numbers.down.reach * TILE
+				helpShare = fact(facts, "Help", 0)
+				local near = (feet - spot).Magnitude < Numbers.down.reach * TILE
+				lifting = near and held.help
+				note = HudView.reviveHint(lifting, helpShare, fact(facts, "Down", 0), near, Keys.keyOf("help"))
+				friendDown = friendDown or near
+				if near then
+					liftShare = helpShare
+				end
 			end
-			Hud.name(one.id, feet + Vector3.new(0, 7.6, 0), f.name, note)
+			Hud.name(one.id, feet + Vector3.new(0, 7.6, 0), f.name, note, if down and helpShare > 0 then helpShare else nil, lifting)
 		end
 	end
 	Hud.help.Visible = friendDown and standing(bodyFacts())
+	if Hud.help.Visible then
+		Hud.help.Text = if held.help
+			then HudView.reviveHint(true, liftShare, 0, true, Keys.keyOf("help"))
+			else (if Hud.touch then "Hold to help up" else "Hold F to help up")
+	end
 	if not Hud.help.Visible and Hud.touch then
 		held.help = false
 	end

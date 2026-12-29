@@ -2005,12 +2005,19 @@ end
 local function stepDowned(self: Game, m: Member, dt: number)
 	local helper: Member? = nil
 	for _, other in self.members do
-		if other ~= m and standing(other) and other.helping and (not other.mind or other.mind.lifting == m) and other.stun <= 0 and other.hurt <= 0 and apart(other, m) < Down.reach then
+		if other ~= m and standing(other) and other.helping and (not other.mind or other.mind.lifting == m) and apart(other, m) < Down.reach then
 			helper = other
 		end
 	end
 	if helper then
-		m.help += dt / Down.hold
+		-- Web js/43-downed.js: stun pauses the lift; a blow only slows it (DOWN.hitSlow).
+		local rate = 1
+		if helper.stun > 0 then
+			rate = 0
+		elseif helper.hurt > 0 then
+			rate = (Down :: any).hitSlow or 0.5
+		end
+		m.help += dt * rate / Down.hold
 		if m.help >= 1 then
 			m.down, m.help, m.hp = 0, 0, math.max(1, math.round(m.maxHp * Down.hp))
 			m.infection = math.min(m.infection, Infection.afterRevive)

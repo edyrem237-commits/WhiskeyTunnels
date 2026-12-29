@@ -129,11 +129,26 @@ function HudView.partyCards(members: { MemberSnap }, pilotId: number): { CardVie
 			infection = m.infection,
 			down = m.down,
 			dead = m.dead,
-			stroke = if low then "warn" elseif hit then "hit" elseif selected then "selected" else "idle",
+			-- Hit flash sits on top of the low-HP edge so the blow that puts them down still reads (web drawRowFlash).
+			stroke = if hit then "hit" elseif low then "warn" elseif selected then "selected" else "idle",
 			tall = if selected then 40 else 52,
 		})
 	end
 	return out
+end
+
+-- Web js/43-downed.js drawDowned: REVIVING n% while held, else HOLD F: REVIVE or DOWN plus the clock.
+function HudView.reviveHint(held: boolean, share: number, downLeft: number, near: boolean, key: string): string
+	if held then
+		return "REVIVING " .. math.floor(math.clamp(share, 0, 1) * 100) .. "%"
+	end
+	local who = if near then "HOLD " .. key .. ": REVIVE" else "DOWN"
+	return who .. " · " .. math.ceil(math.max(0, downLeft)) .. "s"
+end
+
+-- Held lift uses a bigger bar than the idle clock row (web 92×9, then "bigger" while REVIVING).
+function HudView.reviveBar(held: boolean): (number, number)
+	return if held then 120 else 92, if held then 12 else 9
 end
 
 function HudView.slotArt(class: string, index: number): string

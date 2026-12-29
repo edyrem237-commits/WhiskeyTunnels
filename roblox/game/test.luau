@@ -404,6 +404,16 @@ do
 	mage.hp = 0
 	local downed = HudView.partyCards({ knight, mage }, 1)
 	assert(downed[2].down == 8 and downed[2].class == "mage", "downed companion keeps class and down timer")
+	mage.hit = true
+	local downFlash = HudView.partyCards({ knight, mage }, 1)
+	assert(downFlash[2].stroke == "hit", "the blow that put them down still flashes the Down row")
+	mage.hit = false
+	assert(HudView.reviveHint(true, 0.42, 12, true, "F") == "REVIVING 42%", "held lift counts REVIVING")
+	assert(HudView.reviveHint(false, 0, 8, true, "F") == "HOLD F: REVIVE · 8s", "near idle shows HOLD F")
+	assert(HudView.reviveHint(false, 0, 8, false, "F") == "DOWN · 8s", "far idle shows DOWN")
+	local barW, barH = HudView.reviveBar(true)
+	local idleW, idleH = HudView.reviveBar(false)
+	assert(barW > idleW and barH > idleH, "REVIVING uses a bigger bar")
 	mage.down, mage.hp, mage.dead = nil, 80, false
 	knight.hp = 120
 	local revived = HudView.partyCards({ knight, mage }, 1)
@@ -2355,7 +2365,22 @@ do
 		return fallen.hp > 0
 	end), "help does not get them up")
 	assert(helper.revives == 1 and fallen.hp == 30)
-	helper.helping = false
+	-- a blow used to undo the work; now it only slows it (web DOWN.hitSlow)
+	fallen.hp, fallen.down, fallen.help, fallen.dead = 0, Numbers.down.time, 0, false
+	helper.helping, helper.hurt, helper.stun = true, 1, 0
+	helper.x, helper.y = fallen.x + 0.4, fallen.y
+	g:step(DT)
+	local slowGain = fallen.help
+	assert(slowGain > 0, "being hit still advances the lift")
+	helper.hurt = 0
+	g:step(DT)
+	local fullGain = fallen.help - slowGain
+	assert(math.abs(slowGain / fullGain - ((Numbers.down :: any).hitSlow or 0.5)) < 0.08, "a blow halves the lift")
+	local held = fallen.help
+	helper.stun = 1
+	g:step(DT)
+	assert(fallen.help == held, "stun pauses the lift")
+	helper.stun, helper.hurt, helper.helping = 0, 0, false
 	assert(until_(g, 200, function()
 		if g.phase == "offer" then
 			g:skip()
