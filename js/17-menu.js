@@ -1395,6 +1395,11 @@ const versionNotes = [
     ['Multiplayer', 'Friends chat stays out of the way of play.'],
   ],
   [
+    'Dialogue page play notes',
+    'The dialogue writing page marks the scenes new games never show and says when conditional scenes play.',
+    ['Tools', 'Improved a tool for working on the words.'],
+  ],
+  [
     'Venor’s lines tidied up',
     'Venor’s new scenes have clearer wording and fewer typos: the alarm now tells the player to grab a sword or not, then get to him.',
     ['Story', 'Some conversations have been tidied up.'],

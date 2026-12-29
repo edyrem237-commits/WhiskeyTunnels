@@ -21,6 +21,17 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     check(JSON.stringify(got) === JSON.stringify(want[key]), 'the lines written in code are all read: ' + key);
   }
 
+  await page.fill('#search', '');
+  const never = await page.$$eval('#list button.old', list => list.map(b => b.dataset.key.split('/')[1]));
+  const expected =
+    'arrive_bow,arrive_sword,arrive_tome,take_bow,take_later,take_sword,take_tome,venor_fleeing,venor_spotted';
+  check(never.sort().join() === expected, 'scenes new games never show are marked: ' + never);
+  await page.click('#list [data-key="events/venor_burned_village/lines"]');
+  check(
+    (await page.textContent('#scene .when')).includes('not seen'),
+    'and a scene with a condition says when it plays'
+  );
+
   await page.fill('#search', 'venor agrees');
   await page.click('#list [data-key="events/venor_agrees/lines"]');
   const first = page.locator('#scene textarea').first();
