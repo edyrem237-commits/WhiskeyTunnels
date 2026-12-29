@@ -141,6 +141,17 @@ aside {
   margin: 4px 0 18px;
   color: var(--dim);
 }
+#list button.old {
+  color: var(--dim);
+}
+.when {
+  margin: -8px 0 18px;
+  padding-left: 12px;
+  border-left: 3px solid var(--mark);
+}
+.when:empty {
+  display: none;
+}
 .line {
   margin: 0 0 14px;
   padding: 8px 12px 10px;

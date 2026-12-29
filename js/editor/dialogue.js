@@ -88,32 +88,28 @@
 
   // ---------- where the lines are ----------
   // the same walk as storyScenes in tools/dialogue.js, keeping each list as it is in the file
-  const LEGACY_GROUP = 'Older campaign (pre-opening saves only)';
-  const LEGACY_NOTE = 'Older pre-opening campaign only (not played in new games). ';
   function storyScenes() {
     const plain =
       /^(residents\/.*\/talk|ventureTalk\/people\/.*\/talk(After)?|town\/newcomerTalk|quips\/speakers\/.*)$/;
-    const walk = (o, path, note, legacy) => {
+    const walk = (o, path, note) => {
       const key = path.slice(1).join('/');
       if (typeof o === 'string') {
-        if (/^search\/.*\/hint$/.test(key)) add(key, path, [{ speaker: 'nun', text: o }], note, legacy);
+        if (/^search\/.*\/hint$/.test(key)) add(key, path, [{ speaker: 'nun', text: o }], note);
         return;
       }
       if (!o || typeof o !== 'object' || key === 'ventureTalk/about') return;
       note = (typeof o.note === 'string' && o.note) || note;
-      if (path[1] === 'events' && (o.opening === false || o.on === 'itemTaken')) legacy = true;
       if (Array.isArray(o) && o.length) {
-        if (o.every(l => typeof l?.text === 'string' && 'speaker' in l)) return add(key, path, o, note, legacy);
-        if (plain.test(key) && o.every(l => typeof l === 'string')) return add(key, path, o, note, legacy);
+        if (o.every(l => typeof l?.text === 'string' && 'speaker' in l)) return add(key, path, o, note);
+        if (plain.test(key) && o.every(l => typeof l === 'string')) return add(key, path, o, note);
       }
-      for (const [k, v] of Object.entries(o)) walk(v, path.concat(Array.isArray(o) && v?.id ? v.id : k), note, legacy);
+      for (const [k, v] of Object.entries(o)) walk(v, path.concat(Array.isArray(o) && v?.id ? v.id : k), note);
     };
     for (const part of ['events', 'residents', 'town', 'ventureTalk', 'quips', 'search'])
-      if (story[part]) walk(story[part], ['story', part], '', false);
+      if (story[part]) walk(story[part], ['story', part], '');
   }
-  function add(key, path, lines, note, legacy = false) {
-    if (legacy && !String(note || '').startsWith(LEGACY_NOTE)) note = LEGACY_NOTE + (note || '');
-    const s = { key, path, lines: copy(lines), note, spoken: typeof lines[0] !== 'string', story: false, legacy };
+  function add(key, path, lines, note) {
+    const s = { key, path, lines: copy(lines), note, spoken: typeof lines[0] !== 'string', story: false };
     s.story = !key.startsWith('search/') && WT_editOk({ path, old: s.lines, new: s.lines });
     scenes.push(s);
   }
@@ -151,16 +147,14 @@
   const nameOf = id => names[id] || words(id);
   const words = k => (k === 'rainLines' ? 'in rain' : k).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
   const groupOf = s =>
-    s.legacy
-      ? LEGACY_GROUP
-      : {
-          events: 'Story scenes',
-          residents: 'Villagers',
-          town: 'Newcomers',
-          quips: 'Remarks and banter',
-          search: 'The search',
-          code: 'Other lines (written in code)',
-        }[s.key.split('/')[0]] || 'Venture talk';
+    ({
+      events: 'Story scenes',
+      residents: 'Villagers',
+      town: 'Newcomers',
+      quips: 'Remarks and banter',
+      search: 'The search',
+      code: 'Other lines (written in code)',
+    })[s.key.split('/')[0]] || 'Venture talk';
   const titleOf = s =>
     s.key
       .split('/')
@@ -168,6 +162,29 @@
       .filter(k => !/^(lines|talk|byCast)$/.test(k))
       .map(words)
       .join(' · ');
+
+  // ---------- when a scene plays ----------
+  const eventOf = s => (s.key.startsWith('events/') ? story.events.find(e => e.id === s.path[2]) : null);
+  /** Only a campaign saved before today's first venture reaches these: its jobs are never `opening: false`, its one
+   *  weapon is taken off the rack without `itemTaken`, and it has its own way home instead of `fleeing`. */
+  const oldOnly = s => {
+    const e = eventOf(s);
+    return !!e && (e.opening === false || e.on === 'itemTaken' || e.on === 'fleeing');
+  };
+  /** What a new game has to do to see it, where the event's own conditions say. */
+  function whenPlays(s) {
+    if (oldOnly(s)) return 'New games never show this scene, only older saves. No need to rewrite it.';
+    const e = eventOf(s),
+      out = [];
+    if (!e) return '';
+    if (e.opening) out.push('you are seen on the first venture');
+    if (e.ran === true) out.push('you were seen on the first venture and got home without bad injuries');
+    if (e.ran === false) out.push('you were not seen on the first venture, or came home badly hurt');
+    if (e.found === 'all') out.push('everyone missing was found');
+    if (e.found === 'some') out.push('someone is still missing');
+    if (s.key.endsWith('/rainLines')) out.push('it is raining');
+    return out.length ? 'Plays only if ' + out.join(', and ') + '.' : '';
+  }
 
   // ---------- the list ----------
   function fillList() {
@@ -192,17 +209,20 @@
       }
       const group = groupOf(s);
       if (!groups.has(group)) groups.set(group, []);
-      const b = el('button', { type: 'button', textContent: titleOf(s) + (isOutdated(s) ? ' (outdated)' : '') });
+      const b = el('button', {
+        type: 'button',
+        textContent: titleOf(s) + (oldOnly(s) ? ' (never in new games)' : '') + (isOutdated(s) ? ' (outdated)' : ''),
+      });
       b.dataset.key = s.key;
       b.classList.toggle('changed', changed(s));
       b.classList.toggle('outdated', isOutdated(s));
       b.classList.toggle('on', s === open);
+      b.classList.toggle('old', oldOnly(s));
       b.onclick = () => show(s);
       groups.get(group).push(b);
     }
-    const ordered = [...groups].sort(([a], [b]) => (a === LEGACY_GROUP ? 1 : b === LEGACY_GROUP ? -1 : 0));
     $('list').replaceChildren(
-      ...ordered.flatMap(([g, list]) => [el('h3', {}, g), ...list]),
+      ...[...groups].flatMap(([g, list]) => [el('h3', {}, g), ...list]),
       el('p', { class: 'dim' }, left ? left + ' more: search to narrow them down.' : shown ? '' : ' Nothing found.')
     );
   }
@@ -322,6 +342,7 @@
       el('p', { class: 'dim' }, groupOf(s)),
       el('h2', {}, titleOf(s)),
       el('p', { class: 'note' }, s.note || (old[0] ? old[0].scenes[s.key].context || old[0].context : '')),
+      el('p', { class: 'when' }, whenPlays(s)),
       stale,
       ...cards,
       el(
