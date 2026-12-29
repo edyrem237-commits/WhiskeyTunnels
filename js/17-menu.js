@@ -1447,6 +1447,11 @@ const versionNotes = [
     'On a phone in a session, a new message shows the sender and the start of the line, with an ellipsis if it is long — never the tail or a half-cut line. With chat open the typing box is wide enough for about twenty characters (Send moves to its own row if needed) and the log shows whole lines only.',
     ['Multiplayer', 'Friends chat on a phone now shows who spoke and leaves room to type.'],
   ],
+  [
+    'Knight riposte',
+    'After a parry or block stagger, Knights see a brief RIPOSTE WINDOW tag, then a short two-handed hilt counter-thrust that deals 50% more damage and throws zombies back harder, with its own Riposte! callout and sound. Other classes keep the existing riposte timing; co-op syncs the cue and counter animation from the host.',
+    ['Combat', 'Knights get a clearer riposte counter after a successful block or parry.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

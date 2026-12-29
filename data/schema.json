@@ -23516,6 +23516,58 @@
           "type": "number",
           "minimum": 0
         },
+        "knightRiposte": {
+          "type": "object",
+          "properties": {
+            "damageMul": { "type": "number", "minimum": 0 },
+            "knockbackMul": { "type": "number", "minimum": 0 },
+            "hitCueSeconds": { "type": "number", "minimum": 0 },
+            "sound": { "type": "string" },
+            "smear": { "type": "number", "minimum": 0 },
+            "grip2": { "type": "number" },
+            "dir": { "type": "string" },
+            "forward": { "type": "number" },
+            "side": { "type": "number" },
+            "wind": { "type": "number", "minimum": 0 },
+            "strike": { "type": "number", "minimum": 0 },
+            "recover": { "type": "number", "minimum": 0 },
+            "damage": { "type": "number", "minimum": 0 },
+            "reach": { "type": "number", "minimum": 0 },
+            "arc": { "type": "number", "minimum": 0 },
+            "knockback": { "type": "number", "minimum": 0 },
+            "land": { "type": "number", "minimum": 0 },
+            "hitStop": { "type": "number", "minimum": 0 },
+            "pose": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": { "type": "number", "minimum": -720 }
+              }
+            },
+            "crouch": { "type": "number", "minimum": 0 }
+          },
+          "required": [
+            "damageMul",
+            "knockbackMul",
+            "hitCueSeconds",
+            "sound",
+            "dir",
+            "forward",
+            "side",
+            "wind",
+            "strike",
+            "recover",
+            "damage",
+            "reach",
+            "arc",
+            "knockback",
+            "land",
+            "hitStop",
+            "pose",
+            "crouch"
+          ],
+          "additionalProperties": false
+        },
         "backExposeSeconds": {
           "type": "number",
           "minimum": 0
