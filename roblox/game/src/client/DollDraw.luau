@@ -3,6 +3,7 @@
 -- Pooled panels for a paper doll. Nothing is created after the first plan for that figure.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Atlas = require(Shared.data.Atlas)
 local Clothes = require(Shared.Clothes)
 local Doll = require(Shared.Doll)
 local DollPose = require(Shared.DollPose)
@@ -58,8 +59,9 @@ function DollDraw.body(
 		subclass = subclass,
 		feminine = feminine,
 		tier = tier,
-		customHair = not Looks.hairOnFilm(look),
+		customHair = not Looks.hairOnFilm(look, f.class),
 		eyes = look.eyes,
+		eyeColor = Looks.eyeColorTag(look, f.class),
 		mouth = look.mouth,
 		beard = look.beard,
 		hair = look.hair,
@@ -112,6 +114,96 @@ function DollDraw.release(f: Figure)
 		end
 		f.dolls = nil
 	end
+end
+
+export type GuiArgs = {
+	className: string,
+	subclass: string?,
+	look: Looks.Look,
+	clock: number?,
+	partyIndex: number?,
+	stride: number?,
+	face: number?,
+	tier: number?,
+	feetX: number,
+	feetY: number,
+	scale: number,
+	prefix: string?,
+	weaponId: string?,
+	secondaryId: string?,
+}
+
+local function guiLayer(box: GuiObject, name: string): ImageLabel
+	local existing = box:FindFirstChild(name)
+	if existing and existing:IsA("ImageLabel") then
+		return existing
+	end
+	local n = Instance.new("ImageLabel")
+	n.Name = name
+	n.BackgroundTransparency = 1
+	n.BorderSizePixel = 0
+	n.ScaleType = Enum.ScaleType.Stretch
+	n.ZIndex = box.ZIndex + 1
+	n.Parent = box
+	return n
+end
+
+-- One shared 2D stamp for the menu and the game. Resting eyes (clock 0) and slot hair unless `look.hair` is a choice.
+-- Call: DollDraw.stampGui(box, { className, look, feetX, feetY, scale, partyIndex, clock = 0, stride = 0, prefix = "d", weaponId, secondaryId, tier, face })
+function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
+	local look = args.look
+	local partyIndex = args.partyIndex or 0
+	local clock = args.clock or 0
+	local stride = args.stride or 0
+	local prefix = args.prefix or "d"
+	local className = args.className
+	local plan = Doll.plan({
+		face = args.face or math.pi * 0.5,
+		stride = stride,
+		clock = clock,
+		partyIndex = partyIndex,
+		still = stride <= 0.02,
+		weaponId = args.weaponId,
+		secondaryId = args.secondaryId,
+	}, DollPose.newState(), {
+		className = className,
+		subclass = args.subclass,
+		feminine = Looks.feminine(look),
+		tier = args.tier or 1,
+		customHair = not Looks.hairOnFilm(look, className),
+		eyes = look.eyes,
+		eyeColor = Looks.eyeColorTag(look, className),
+		mouth = look.mouth,
+		beard = look.beard,
+		hair = look.hair,
+	})
+	local keep: { [string]: boolean } = {}
+	for i, L in plan.layers do
+		local name = prefix .. i
+		keep[name] = true
+		local im = guiLayer(box, name)
+		local pic = Atlas.pics[L.pic]
+		if not pic then
+			im.Visible = false
+			continue
+		end
+		im.Visible = true
+		im.ZIndex = box.ZIndex + i
+		Panels.picture(im, L.pic)
+		local k = math.max(1e-6, pic[8] or 1)
+		local ox = pic[6] or pic[4] / 2
+		local oy = pic[7] or pic[5]
+		im.AnchorPoint = Vector2.new(ox / math.max(1, pic[4]), oy / math.max(1, pic[5]))
+		im.Position = UDim2.fromOffset(args.feetX + (L.px - 64) * args.scale, args.feetY + (L.py - DollPose.artH) * args.scale)
+		im.Size = UDim2.fromOffset((pic[4] / k) * args.scale * math.abs(L.sx), (pic[5] / k) * args.scale * math.abs(L.sy))
+		im.Rotation = math.deg(L.angle)
+	end
+	for _, ch in box:GetChildren() do
+		if ch:IsA("ImageLabel") and not keep[ch.Name] then
+			ch.Visible = false
+		end
+	end
+	return plan
 end
 
 return DollDraw

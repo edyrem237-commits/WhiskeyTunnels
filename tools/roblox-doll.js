@@ -18,6 +18,9 @@ const ART = '/opt/cursor/artifacts';
 const NOTE = "--!strict\n-- Written by tools/roblox-doll.js from the web game. Don't edit by hand.\n";
 const PART = 160000;
 const FIGURE = 2;
+const FRAME_PAD = 80;
+const FRAME_W = 128 * FIGURE + 2 * FRAME_PAD;
+const FRAME_H = 192 * FIGURE + 2 * FRAME_PAD;
 const SPECS = [
   { who: 'knight', cid: 'knight' },
   { who: 'mage', cid: 'mage' },
@@ -48,6 +51,17 @@ const VIEWS = [1, 2, 3, 5, 6, 7]; // gameplay views (skip E/W)
 const QUICK = process.argv.includes('--quick');
 const PARTY = process.argv.includes('--party');
 const PARTY_WHO = { knight: true, mage: true, cleric: true, barbarian: true };
+
+function styleIds(file, re) {
+  const t = fs.readFileSync(path.join(ROOT, file), 'utf8');
+  return [...t.matchAll(re)].map(m => m[1]);
+}
+const LOOK_IDS = {
+  hair: styleIds('js/19-hair.js', /^\s+((?:m_|f_)[a-z0-9_]+):/gim),
+  eyes: styleIds('js/19-face.js', /^\s+((?:m_|f_|nekomimi)[a-z0-9_]*):/gim).filter((id, i, a) => a.indexOf(id) === i && (id.startsWith('m_') || id.startsWith('f_') || id === 'nekomimi')),
+  mouth: styleIds('js/19-face.js', /^\s+((?:m_|f_)[a-z0-9_]+):/gim).filter((id, i, a) => a.indexOf(id) === i),
+  beard: styleIds('js/19-beards.js', /^\s+([a-z][a-z0-9_]+):/gim).filter(id => id !== 'none' && id !== 'label' && id !== 'group'),
+};
 
 function luau(v, tab = '') {
   if (v === undefined) return 'nil';
@@ -174,7 +188,7 @@ function pack(pics) {
   return sheets;
 }
 
-function cropRgba(px, w, h) {
+function cropRgba(px, w, h, pad = 16) {
   let x0 = w,
     y0 = h,
     x1 = 0,
@@ -190,8 +204,7 @@ function cropRgba(px, w, h) {
     }
   }
   if (x1 < x0) return { px: Buffer.alloc(4), w: 1, h: 1, x: 0, y: 0, empty: true };
-  // Keep lashes / lid fills that sit a few pixels outside the iris bbox.
-  const pad = 16;
+  // Keep lashes / lid fills that sit a few pixels outside the iris bbox. Eyes use a tighter pad so atlas neighbours do not leak.
   x0 = Math.max(0, x0 - pad);
   y0 = Math.max(0, y0 - pad);
   x1 = Math.min(w - 1, x1 + pad);
@@ -326,6 +339,55 @@ function appendDollPics(pics) {
   return { nNew: packed.length, total, first: fromSheet, bytes: packed.reduce((n, s) => n + s.px.length, 0) };
 }
 
+function aliasWeaponPics() {
+  const atlasPath = path.join(OUT, 'Atlas.luau');
+  let atlas = fs.readFileSync(atlasPath, 'utf8');
+  const have = new Set();
+  const rows = [];
+  for (const m of atlas.matchAll(/\["([^"]+)"\] = \{ ([^}]+) \}/g)) {
+    have.add(m[1]);
+    rows.push([m[1], m[2]]);
+  }
+  const extra = [];
+  for (const [name, body] of rows) {
+    const hit = name.match(/^doll_weapon_(.+)_0$/);
+    if (!hit) continue;
+    const alias = 'doll_weapon_' + hit[1];
+    if (have.has(alias)) continue;
+    extra.push(`\t\t["${alias}"] = { ${body} },`);
+    have.add(alias);
+  }
+  if (!extra.length) return 0;
+  atlas = atlas.replace(/\n\t\} :: \{ \[string\]: \{ number \} \}/, `\n${extra.join('\n')}\n\t} :: { [string]: { number } }`);
+  fs.writeFileSync(atlasPath, atlas);
+  return extra.length;
+}
+
+function aliasHeadLooks() {
+  const atlasPath = path.join(OUT, 'Atlas.luau');
+  let atlas = fs.readFileSync(atlasPath, 'utf8');
+  const have = new Set();
+  const extra = [];
+  for (const m of atlas.matchAll(/\["([^"]+)"\] = \{ ([^}]+) \}/g)) {
+    have.add(m[1]);
+    const name = m[1];
+    const hit = name.match(/^(hair|eyes|mouth|beard)_(.+)_(\d+)$/);
+    if (!hit) continue;
+    const lookName = `doll_look_${hit[1]}_${hit[2]}_${hit[3]}`;
+    if (have.has(lookName)) continue;
+    const p = m[2].split(',').map(s => Number(s.trim()));
+    const k = p[7] || 2;
+    extra.push(
+      `\t\t["${lookName}"] = { ${p[0]}, ${Math.round(p[1])}, ${Math.round(p[2])}, ${Math.round(p[3])}, ${Math.round(p[4])}, ${Math.round(p[5])}, ${Math.round(p[6] - 108 * k)}, ${k} },`
+    );
+    have.add(lookName);
+  }
+  if (!extra.length) return 0;
+  atlas = atlas.replace(/\n\t\} :: \{ \[string\]: \{ number \} \}/, `\n${extra.join('\n')}\n\t} :: { [string]: { number } }`);
+  fs.writeFileSync(atlasPath, atlas);
+  return extra.length;
+}
+
 const HOOK = `if (window.__dollGot) window.__dollGot(String(id), c);
     if (window.__dollStamp) window.__dollStamp(String(id), ctx.getTransform());
     `;
@@ -433,7 +495,7 @@ async function run() {
   });
 
   const captured = await lab.page.evaluate(
-    async ({ SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO }) => {
+    async ({ SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS, LOOK_REPACK }) => {
       const parts = {};
       const lives = {};
       window.__dollGot = (id, c) => {
@@ -461,13 +523,16 @@ async function run() {
           return q.toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
         };
         let key;
-        if (kind === 'eyes' || kind === 'brows' || kind === 'mouth') {
+        if (window.__dollLook && (kind === 'hair' || kind === 'eyes' || kind === 'mouth' || kind === 'beard')) {
+          key = `look_${kind}_${window.__dollLook}_${window.__dollView}`;
+        } else if (kind === 'eyes' || kind === 'brows' || kind === 'mouth') {
           const bits = String(id).split('|');
           const gtag = window.__dollGender || 'm';
           if (kind === 'eyes') {
             const look = lookTag(Number(bits[bits.length - 1]) || 0);
             const view = bits[bits.length - 2];
-            key = `face_eyes_${gtag}_${view}_${look}`;
+            const color = window.__dollEyeColor || (window.__dollCid === 'knight' ? 'knight' : gtag === 'f' ? 'fem' : 'male');
+            key = `face_eyes_${gtag}_${view}_${look}_${color}`;
           } else if (kind === 'brows') {
             key = `face_brows_${gtag}_${window.__dollView}`;
           } else {
@@ -487,11 +552,11 @@ async function run() {
       };
 
       const byClass = {};
-      for (const it of Object.values(IT)) {
+      for (const [id, it] of Object.entries(IT)) {
         if (it && it.type === 'armor' && it.armorClass) {
           const v = Math.max(1, Math.min(5, Math.ceil((it.tier || 1) / 2)));
           byClass[it.armorClass] = byClass[it.armorClass] || {};
-          byClass[it.armorClass][v] = it.id;
+          byClass[it.armorClass][v] = id;
         }
       }
 
@@ -506,13 +571,33 @@ async function run() {
         bitmaps[String(id)] = copy;
       };
 
-      const snapLive = (name, me0) => {
+      const withoutModels = fn => {
+        const holdAn = {};
+        if (typeof AN !== 'undefined') {
+          for (const k of Object.keys(AN)) {
+            if (String(k).startsWith('weapon.')) {
+              holdAn[k] = AN[k];
+              AN[k] = null;
+            }
+          }
+        }
+        const holdDraw = typeof WT_MODELS !== 'undefined' ? WT_MODELS.draw : null;
+        if (holdDraw) WT_MODELS.draw = () => false;
+        try {
+          return fn();
+        } finally {
+          if (holdDraw) WT_MODELS.draw = holdDraw;
+          for (const k of Object.keys(holdAn)) AN[k] = holdAn[k];
+        }
+      };
+      const snapLive = (name, src) => {
+        const me0 = Object.assign({}, src, { eq: src.eq, ai: false, inspectAllViews: false });
         const c = document.createElement('canvas');
-        c.width = 256;
-        c.height = 384;
+        c.width = FRAME_W;
+        c.height = FRAME_H;
         const sc = ctx;
         ctx = c.getContext('2d');
-        ctx.clearRect(0, 0, 256, 384);
+        ctx.clearRect(0, 0, FRAME_W, FRAME_H);
         ctx.imageSmoothingEnabled = false;
         ctx.save();
         const sc0 = Dolls.scale;
@@ -521,7 +606,7 @@ async function run() {
         const S = FIGURE / sc0;
         const p0 = toScreen(0, 0);
         ctx.scale(S, S);
-        ctx.translate(64 * sc0 - p0.x, 192 * sc0 - p0.y);
+        ctx.translate((64 * FIGURE + FRAME_PAD) / S - p0.x, (192 * FIGURE + FRAME_PAD) / S - p0.y);
         const holdX = me0.x,
           holdY = me0.y;
         me0.x = me0.y = me0.z = 0;
@@ -536,7 +621,29 @@ async function run() {
           ctx.restore();
           ctx = sc;
         }
-        return { name, url: c.toDataURL('image/png'), w: 256, h: 384 };
+        const step = Math.PI / 4;
+        const target = me0.gaze != null ? me0.gaze : me0.face;
+        const delta = Math.atan2(Math.sin(target - me0.face), Math.cos(target - me0.face));
+        const headAng = me0.face + Math.max(-step, Math.min(step, delta));
+        return {
+          name,
+          url: c.toDataURL('image/png'),
+          w: FRAME_W,
+          h: FRAME_H,
+          web: {
+            bodyView: Dolls.spriteFacing(me0.face, null, false),
+            headView: Dolls.spriteFacing(headAng, null, false),
+            hair: me0.hair,
+            blink: (() => {
+              const t = time + 0 * 0.76;
+              return t > 0 && t % 3.9 < 0.12;
+            })(),
+            weapon: me0.eq && (me0.eq.weapon || me0.eq.hand),
+            secondary: me0.eq && me0.eq.secondary,
+            hand: me0.hand,
+            eyeColor: window.__dollEyeColor,
+          },
+        };
       };
 
       const snapBody = (name, me0) => {
@@ -565,8 +672,10 @@ async function run() {
         return { name, url: c.toDataURL('image/png'), w: 256, h: 384 };
       };
 
-      const snapIdentityWeapon = (shape, twoHanded, draw, col) => {
-        const key = 'weaponid_' + shape + (draw != null ? '_' + Math.round(draw * 16) : '');
+      const snapIdentityWeapon = (shape, twoHanded, draw, col, itemId) => {
+        const key = itemId
+          ? 'weaponid_' + itemId + (shape === 'bow' && draw != null ? '_' + Math.round(draw * 16) : '')
+          : 'weaponid_' + shape + (shape === 'bow' && draw != null ? '_' + Math.round(draw * 16) : '');
         if (parts[key]) return;
         const holdDraw = CanvasRenderingContext2D.prototype.drawImage;
         let pic = null;
@@ -580,8 +689,10 @@ async function run() {
         const sc = ctx;
         ctx = c.getContext('2d');
         ctx.scale(FIGURE, FIGURE);
-        // Picture-of capture: hypot(at.a, at.b) picks PIC_FINE. 2×FIGURE×~0.25sc needs ~4.8 extra to land on 2.4.
-        ctx.scale(4.8, 4.8);
+        // Picture-of capture: hypot(at.a, at.b) picks PIC_FINE. FIGURE×1.2 lands on 2.4 (half the 4.8 pack).
+        ctx.scale(1.2, 1.2);
+        const holdModelDraw = typeof WT_MODELS !== 'undefined' ? WT_MODELS.draw : null;
+        if (holdModelDraw) WT_MODELS.draw = () => false;
         const dummy = {
           team: 'party',
           bowDraw: draw || 0,
@@ -610,6 +721,7 @@ async function run() {
           Weapons2D.render(look, dummy, rig, 1);
         } catch (_) {}
         CanvasRenderingContext2D.prototype.drawImage = holdDraw;
+        if (holdModelDraw) WT_MODELS.draw = holdModelDraw;
         ctx = sc;
         if (!pic) return;
         const fine = pic.width / 300;
@@ -656,7 +768,10 @@ async function run() {
       const snapHeldWeapon = me => {
         const id = me.eq && me.eq.weapon;
         const w = id && IT[id];
-        if (w && w.shape) snapIdentityWeapon(w.shape, !!w.twoHanded, me.bowDraw || 0, w.color);
+        if (w && w.shape) snapIdentityWeapon(w.shape, !!w.twoHanded, me.bowDraw || 0, w.color, id);
+        const sid = me.eq && me.eq.secondary;
+        const sw = sid && IT[sid];
+        if (sw && sw.shape) snapIdentityWeapon(sw.shape, !!sw.twoHanded, 0, sw.color, sid);
       };
 
       const moments = [];
@@ -673,19 +788,32 @@ async function run() {
         for (const g of genders) {
           const hair = (CLASS_HAIR[spec.who] && CLASS_HAIR[spec.who][g.tag]) || g.hair;
           const me0 = makeMember({ cid, subclass: spec.subclass || cid, gender: g.gender, hair }, true);
-          me0.ai = true;
+          me0.ai = false;
           me0.inspectAllViews = true;
           snapHeldWeapon(me0);
           party.length = 0;
           party.push(me0);
-          ctrl = { ...me0, eq: me0.eq };
+          ctrl = { x: 80, y: 80, z: 0, eq: {}, team: 'foe', hp: 1 };
+          window.__dollCid = cid;
+          window.__dollEyeColor = cid === 'knight' ? 'knight' : g.tag === 'f' ? 'fem' : 'male';
+          const mouseAlongFace = face => {
+            const ms = toScreen(Math.cos(face) * 4, Math.sin(face) * 4);
+            mouse.sx = ms.x;
+            mouse.sy = ms.y;
+          };
           const ladder = byClass[who] || byClass[cid] || {};
+          if (!window.__dollLadderLogged) {
+            window.__dollLadderLogged = true;
+            console.log('doll armor ladder', JSON.stringify(byClass));
+          }
           for (let tier = 1; tier <= (QUICK || PARTY ? 1 : 5); tier++) {
             me0.eq = me0.eq || {};
             me0.eq.body = ladder[tier] || (outfits[who] && outfits[who].kit) || (outfits[cid] && outfits[cid].kit) || me0.eq.body;
             for (const view of VIEWS) {
               const face = (view - 1) * (Math.PI / 4);
               me0.face = face;
+              me0.gaze = face;
+              mouseAlongFace(face);
               me0.atk = null;
               me0.blocking = false;
               me0.bobWalk = false;
@@ -718,7 +846,9 @@ async function run() {
           me0.eq.body = ladder[1] || me0.eq.body;
           me0.face = face;
           me0.gaze = face;
+          me0.ai = false;
           me0.inspectAllViews = false;
+          mouseAlongFace(face);
           const shots = [];
           const pose = (label, setup, extra) => {
             me0.atk = null;
@@ -742,6 +872,8 @@ async function run() {
             me0.gaze = face;
             time = 1.6;
             setup(me0);
+            if (me0.gaze == null) me0.gaze = me0.face;
+            mouseAlongFace(me0.face);
             const shot = Object.assign(snapLive(label, me0), { cid: who, gender: g.tag, label, tier: extra && extra.tier || 1, view: extra && extra.view || 2 });
             const atk = me0.atk;
             const maxhp = me0.maxhp || 100;
@@ -764,8 +896,9 @@ async function run() {
               hurt: !!me0.hurtT,
               winded: !!me0.windedUntil || (me0.c && me0.sta < me0.c.stamina * 0.1),
               weaponId: me0.eq && (me0.eq.weapon || me0.eq.hand) || undefined,
+              secondaryId: me0.eq && me0.eq.secondary || undefined,
               radius: me0.r || 0.3,
-              gaze: me0.gaze != null && me0.gaze !== me0.face ? me0.gaze : undefined,
+              gaze: me0.gaze,
               bowDraw: me0.bowDraw || 0,
               bowDrawing: !!me0.bowDrawing,
             };
@@ -786,6 +919,10 @@ async function run() {
               feminine: g.tag === 'f',
               tier: shot.tier,
               customHair: false,
+              hair,
+              eyeColor: window.__dollEyeColor,
+              bodyView: shot.web && shot.web.bodyView,
+              headView: shot.web && shot.web.headView,
             };
             shots.push(shot);
             allShots.push(shot);
@@ -865,6 +1002,20 @@ async function run() {
             o.hurtT = 1;
             o.flash = 1;
           });
+          pose('gaze_left', o => {
+            o.still = true;
+            o.gaze = o.face - Math.PI / 4;
+            const ms = toScreen(Math.cos(o.gaze) * 4, Math.sin(o.gaze) * 4);
+            mouse.sx = ms.x;
+            mouse.sy = ms.y;
+          });
+          pose('gaze_right', o => {
+            o.still = true;
+            o.gaze = o.face + Math.PI / 4;
+            const ms = toScreen(Math.cos(o.gaze) * 4, Math.sin(o.gaze) * 4);
+            mouse.sx = ms.x;
+            mouse.sy = ms.y;
+          });
           if (!QUICK && !PARTY) {
             for (const view of VIEWS) {
               pose('stand_v' + view, o => {
@@ -878,7 +1029,7 @@ async function run() {
               }, { view });
             }
           }
-          if (!QUICK && !PARTY && (who === 'knight' || who === 'mage')) {
+          if (!QUICK && !PARTY) {
             for (let tier = 2; tier <= 5; tier++) {
               if (!ladder[tier]) continue;
               me0.eq.body = ladder[tier];
@@ -913,9 +1064,18 @@ async function run() {
               });
             }
           }
-          // walk cycle frames for GIF — knight and mage only (the required side-by-side).
           const gif = [];
-          if (who === 'knight' || who === 'mage') {
+          const gifWho = { knight: true, mage: true, cleric: true, barbarian: true };
+          const gifOpts = () => ({
+            className: cid,
+            subclass: spec.subclass || cid,
+            feminine: g.tag === 'f',
+            tier: 1,
+            customHair: false,
+            hair,
+            eyeColor: window.__dollEyeColor,
+          });
+          if (gifWho[who]) {
             me0.hp = me0.maxhp || 100;
             me0.sta = (me0.c && me0.c.stamina) || 1e6;
             me0.windedUntil = 0;
@@ -952,9 +1112,13 @@ async function run() {
                 cid,
                 still: false,
                 weaponId: me0.eq && me0.eq.weapon,
+                secondaryId: me0.eq && me0.eq.secondary,
                 radius: me0.r || 0.3,
               };
-              fr.opts = { className: cid, subclass: spec.subclass || cid, feminine: g.tag === 'f', tier: 1 };
+              fr.opts = Object.assign(gifOpts(), {
+                bodyView: fr.web && fr.web.bodyView,
+                headView: fr.web && fr.web.headView,
+              });
               gif.push(fr);
               allShots.push(fr);
             }
@@ -969,9 +1133,12 @@ async function run() {
               fr.input = {
                 face: me0.face, stride: me0.stride, clock: time, partyIndex: 0, hp: me0.maxhp ? me0.hp / me0.maxhp : 1, sprint: true, sliding: false,
                 crouch: 0, blocking: false, bobWalk: true, leftStep: !!me0.leftStep, cid, still: false,
-                weaponId: me0.eq && me0.eq.weapon, radius: me0.r || 0.3,
+                weaponId: me0.eq && me0.eq.weapon, secondaryId: me0.eq && me0.eq.secondary, radius: me0.r || 0.3,
               };
-              fr.opts = { className: cid, subclass: spec.subclass || cid, feminine: g.tag === 'f', tier: 1 };
+              fr.opts = Object.assign(gifOpts(), {
+                bodyView: fr.web && fr.web.bodyView,
+                headView: fr.web && fr.web.headView,
+              });
               gif.push(fr);
               allShots.push(fr);
             }
@@ -986,9 +1153,12 @@ async function run() {
               fr.input = {
                 face: me0.face, stride: 0, clock: time, partyIndex: 0, hp: me0.maxhp ? me0.hp / me0.maxhp : 1, sprint: false, sliding: false,
                 crouch: 0, blocking: false, bobWalk: false, leftStep: false, cid, still: true,
-                weaponId: me0.eq && me0.eq.weapon, radius: me0.r || 0.3,
+                weaponId: me0.eq && me0.eq.weapon, secondaryId: me0.eq && me0.eq.secondary, radius: me0.r || 0.3,
               };
-              fr.opts = { className: cid, subclass: spec.subclass || cid, feminine: g.tag === 'f', tier: 1 };
+              fr.opts = Object.assign(gifOpts(), {
+                bodyView: fr.web && fr.web.bodyView,
+                headView: fr.web && fr.web.headView,
+              });
               gif.push(fr);
               allShots.push(fr);
             }
@@ -1012,12 +1182,15 @@ async function run() {
               fr.input = {
                 face: me0.face, stride: 0, clock: time, partyIndex: 0, hp: me0.maxhp ? me0.hp / me0.maxhp : 1, sprint: false, sliding: false,
                 crouch: 0, blocking: false, bobWalk: false, leftStep: false, cid, still: false,
-                weaponId: me0.eq && me0.eq.weapon, radius: me0.r || 0.3,
+                weaponId: me0.eq && me0.eq.weapon, secondaryId: me0.eq && me0.eq.secondary, radius: me0.r || 0.3,
               };
               if (me0.atk) {
                 fr.input.atk = { t: me0.atk.t, wind: me0.atk.wind, strike: me0.atk.strike, rec: me0.atk.rec, fig: true, n: 1 };
               }
-              fr.opts = { className: cid, subclass: spec.subclass || cid, feminine: g.tag === 'f', tier: 1 };
+              fr.opts = Object.assign(gifOpts(), {
+                bodyView: fr.web && fr.web.bodyView,
+                headView: fr.web && fr.web.headView,
+              });
               gif.push(fr);
               allShots.push(fr);
             }
@@ -1042,9 +1215,55 @@ async function run() {
       snapIdentityWeapon('bow', true, 0.5);
       snapIdentityWeapon('bow', true, 0.75);
       snapIdentityWeapon('bow', true, 1);
+      for (const [id, it] of Object.entries(IT)) {
+        if (!it || it.type !== 'weapon' || !it.shape) continue;
+        if (it.shape === 'bow') {
+          for (const d of QUICK ? [0] : [0, 0.25, 0.5, 0.75, 1]) snapIdentityWeapon(it.shape, !!it.twoHanded, d, it.color, id);
+        } else {
+          snapIdentityWeapon(it.shape, !!it.twoHanded, 0, it.color, id);
+        }
+      }
+      if (!QUICK && !PARTY && LOOK_REPACK) {
+        const hairIds = LOOK_IDS.hair;
+        const mouthIds = LOOK_IDS.mouth;
+        const beardIds = LOOK_IDS.beard;
+        const eyeIds = LOOK_IDS.eyes;
+        const captureLooks = (kind, ids, gender, prefix) => {
+          const me = makeMember({ cid: 'knight', gender, hair: prefix + 'spiky' }, true);
+          me.ai = false;
+          me.inspectAllViews = false;
+          me.eq = me.eq || {};
+          for (const id of ids) {
+            if (prefix && !String(id).startsWith(prefix)) continue;
+            if (kind === 'hair') me.hair = id;
+            if (kind === 'eyes') me.eyes = id;
+            if (kind === 'mouth') me.mouth = id;
+            if (kind === 'beard') me.beard = id;
+            window.__dollLook = id;
+            window.__dollGender = prefix === 'f_' ? 'f' : 'm';
+            for (const view of VIEWS) {
+              const face = (view - 1) * (Math.PI / 4);
+              me.face = face;
+              me.gaze = face;
+              mouse.sx = toScreen(Math.cos(face) * 4, Math.sin(face) * 4).x;
+              mouse.sy = toScreen(Math.cos(face) * 4, Math.sin(face) * 4).y;
+              window.__dollView = view;
+              time = 1.6;
+              Dolls.prepare(me);
+              snapBody('look', me);
+            }
+          }
+          window.__dollLook = null;
+        };
+        captureLooks('hair', hairIds, 'Male', 'm_');
+        captureLooks('hair', hairIds, 'Female', 'f_');
+        captureLooks('mouth', mouthIds, 'Male', '');
+        captureLooks('beard', beardIds, 'Male', '');
+        captureLooks('eyes', eyeIds, 'Male', '');
+      }
       return { parts, moments, allShots };
     },
-    { SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO }
+    { SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS, LOOK_REPACK: process.env.DOLL_LOOK_REPACK === '1' }
   );
 
   writeWeaponAnims();
@@ -1056,8 +1275,9 @@ async function run() {
     if (!raw) continue;
     const ident = key.match(/^weaponid_(.+)$/);
     const face = key.match(/^face_(eyes|brows|mouth)_(.+)$/);
-    const kind = ident ? 'weapon-id' : face ? face[1] : key.split('_').pop();
-    const crop = cropRgba(raw, im.w, im.h);
+    const lookCell = key.match(/^look_(hair|eyes|mouth|beard)_(.+)_(\d+)$/);
+    const kind = ident ? 'weapon-id' : lookCell ? lookCell[1] : face ? face[1] : key.split('_').pop();
+    const crop = cropRgba(raw, im.w, im.h, kind === 'eyes' ? 6 : 16);
     if (crop.empty) continue;
     let ox, oy, k;
     if (ident && im.picX != null) {
@@ -1074,6 +1294,8 @@ async function run() {
     if (ident) {
       const sh = ident[1];
       name = sh.startsWith('bow_') ? 'doll_weapon_' + sh : 'doll_weapon_' + sh;
+    } else if (lookCell) {
+      name = `doll_look_${lookCell[1]}_${lookCell[2]}_${lookCell[3]}`;
     } else if (face) {
       name = 'doll_face_' + face[1] + '_' + face[2];
     }
@@ -1082,13 +1304,23 @@ async function run() {
   console.log(`captured ${Object.keys(captured.parts).length} unique parts, packing ${pics.length}`);
   const packed = pics.length ? appendDollPics(pics) : { nNew: 0, total: 0, first: 0, bytes: 0 };
   console.log(`doll sheets ${packed.nNew} first=${packed.first} total=${packed.total} rgba ${(packed.bytes / 1e6).toFixed(2)} MB`);
+  const aliased = aliasHeadLooks();
+  console.log(`head-space look aliases ${aliased}`);
+  const weaponAlias = aliasWeaponPics();
+  console.log(`weapon id aliases ${weaponAlias}`);
 
   const jobs = (captured.allShots || []).filter(s => s.input && s.opts);
   compare.writeJobs(
     jobs.map((s, i) => ({
       jobName: `${s.cid}_${s.gender}_${s.label}_${i}`,
       input: s.input,
-      opts: s.opts,
+      opts: Object.assign({}, s.opts, {
+        bodyView: s.web && s.web.bodyView,
+        headView: s.web && s.web.headView,
+      }),
+      state: s.web
+        ? { body: s.web.bodyView, head: s.web.headView, turn: 0, turnAt: 0 }
+        : s.state,
     }))
   );
   console.log(`luau compose ${jobs.length} jobs`);
@@ -1124,20 +1356,52 @@ async function run() {
       }
       for (const m of plan.missing) report.push({ cid: shot.cid, gender: shot.gender, label: shot.label, missing: m, max: 255, miss: 1, outline: 0, px: 0, tier: shot.tier, view: shot.view });
     }
-    const m = mismatch(live, dollPx);
     const png = compare.rgbaToPng(dollPx, shot.w, shot.h);
     shot.dollUrl = 'data:image/png;base64,' + png.toString('base64');
+    const web = shot.web || {};
+    const setupFail = [];
+    if (plan && web.bodyView != null && plan.bodyView !== web.bodyView) setupFail.push(`bodyView web ${web.bodyView} doll ${plan.bodyView}`);
+    if (plan && web.headView != null && plan.headView !== web.headView) setupFail.push(`headView web ${web.headView} doll ${plan.headView}`);
+    if (plan && web.blink != null && !!plan.blink !== !!web.blink) setupFail.push(`blink web ${web.blink} doll ${plan.blink}`);
+    if (web.hair && shot.opts && shot.opts.hair && web.hair !== shot.opts.hair) setupFail.push(`hair web ${web.hair} doll ${shot.opts.hair}`);
+    if (web.weapon && shot.input && shot.input.weaponId && web.weapon !== shot.input.weaponId) setupFail.push(`weapon web ${web.weapon} doll ${shot.input.weaponId}`);
+    if (setupFail.length) {
+      report.push({
+        cid: shot.cid,
+        gender: shot.gender,
+        label: shot.label,
+        tier: shot.tier || 1,
+        view: shot.view || 2,
+        max: 0,
+        miss: 0,
+        outline: 0,
+        px: 0,
+        setup: setupFail.join('; '),
+        skipped: true,
+      });
+      return;
+    }
+    const m = mismatch(live, dollPx);
     report.push({
       cid: shot.cid,
       gender: shot.gender,
       label: shot.label,
       tier: shot.tier || 1,
       view: shot.view || 2,
+      bodyView: plan && plan.bodyView,
+      headView: plan && plan.headView,
+      webBody: web.bodyView,
+      webHead: web.headView,
       ...m,
     });
   });
-  report.sort((a, b) => b.miss - a.miss || b.max - a.max);
+  report.sort((a, b) => (b.miss || 0) - (a.miss || 0) || (b.max || 0) - (a.max || 0));
   fs.writeFileSync(path.join(ART, 'doll-mismatch.json'), JSON.stringify(report, null, 2));
+  const skipped = report.filter(r => r.skipped);
+  if (skipped.length) {
+    console.log(`setup skipped ${skipped.length} (views/hair/blink/weapon disagreed):`);
+    for (const row of skipped.slice(0, 20)) console.log(`  ${row.cid} ${row.gender} ${row.label}: ${row.setup}`);
+  }
   console.log('mismatch worst-first (no averages):');
   for (const row of report.slice(0, 40)) {
     console.log(
@@ -1255,14 +1519,24 @@ for name, spec in manifest.items():
         frames[0].save(os.path.join(art, name), save_all=True, append_images=frames[1:], duration=33, loop=0)
         print("gif", name, len(frames), "frames")
 `;
+  const clips = {
+    walkGif: 'walk',
+    runGif: 'run',
+    turnGif: 'turn',
+    atkGif: 'attack',
+  };
   const manifest = {};
   for (const [key, set] of Object.entries(gifSets)) {
     if (!set.gif || !set.gif.length) continue;
-    manifest[`doll-${key}-walk.gif`] = {
-      frames: set.gif.map(fr => ({ live: fr.url, doll: fr.dollUrl || fr.url })),
-    };
-    // also a short clip of stand/walk/run/cut from shots
-    const want = set.shots.filter(s => ['stand', 'walk', 'run', 'cut0', 'cut2', 'cast', 'crouch'].includes(s.label));
+    const by = {};
+    for (const fr of set.gif) {
+      const clip = clips[fr.label] || 'walk';
+      (by[clip] = by[clip] || []).push({ live: fr.url, doll: fr.dollUrl || fr.url });
+    }
+    for (const [clip, frames] of Object.entries(by)) {
+      manifest[`doll-${key}-${clip}.gif`] = { frames };
+    }
+    const want = set.shots.filter(s => ['stand', 'walk', 'run', 'cut0', 'cast', 'crouch'].includes(s.label));
     if (want.length) {
       manifest[`doll-${key}-moments.gif`] = {
         frames: want.map(s => ({ live: s.url, doll: s.dollUrl || s.url })),
@@ -1284,24 +1558,34 @@ sets = json.load(open(os.path.join(art, "doll-grids.json")))
 def load(url):
     return Image.open(io.BytesIO(base64.b64decode(url.split(",",1)[1]))).convert("RGBA")
 for name, shots in sets.items():
-    cols = min(6, max(1, len(shots)))
+    if not shots: continue
+    w, h = shots[0]["w"], shots[0]["h"]
+    pair_w = w * 2 + 8
+    cols = min(4, max(1, len(shots)))
     rows = (len(shots) + cols - 1) // cols
-    w, h = 256, 384
-    im = Image.new("RGB", (cols * (w+8) + 8, rows * (h+28) + 28), (22, 18, 16))
+    im = Image.new("RGB", (cols * (pair_w+8) + 8, rows * (h+28) + 28), (22, 18, 16))
     d = ImageDraw.Draw(im)
-    d.text((8, 4), name + " — web live with weapon", fill=(240,230,210), font=font)
+    d.text((8, 4), name + " — web | Doll.plan, whole figure", fill=(240,230,210), font=font)
     for i, s in enumerate(shots):
         r, c = divmod(i, cols)
-        cell = load(s["url"]).resize((w, h), Image.NEAREST)
-        x, y = 8 + c*(w+8), 24 + r*(h+28)
-        im.paste(cell.convert("RGB"), (x, y), cell)
+        live = load(s["url"]).resize((w, h), Image.NEAREST)
+        doll = load(s.get("doll") or s["url"]).resize((w, h), Image.NEAREST)
+        x, y = 8 + c*(pair_w+8), 24 + r*(h+28)
+        im.paste(live.convert("RGB"), (x, y), live)
+        im.paste(doll.convert("RGB"), (x + w + 8, y), doll)
         d.text((x, y+h+2), s["label"], fill=(220,210,190), font=font)
     im.save(os.path.join(art, name + ".png"))
     print("grid", name)
 `;
   const grids = {};
   for (const set of moments) {
-    grids[`doll-${set.cid}-${set.gender}-moments`] = set.shots.map(s => ({ url: s.url, label: s.label }));
+    grids[`doll-${set.cid}-${set.gender}-moments`] = set.shots.map(s => ({
+      url: s.url,
+      doll: s.dollUrl || s.url,
+      label: s.label,
+      w: s.w || FRAME_W,
+      h: s.h || FRAME_H,
+    }));
   }
   fs.writeFileSync(path.join(ART, 'doll-grids.json'), JSON.stringify(grids));
   fs.writeFileSync('/tmp/doll-grids.py', py);
@@ -1314,38 +1598,49 @@ import json, os, io, base64
 from PIL import Image, ImageDraw, ImageFont
 art = ${JSON.stringify(ART)}
 font = ImageFont.load_default()
-rows = json.load(open(os.path.join(art, "doll-closeups.json")))
+data = json.load(open(os.path.join(art, "doll-closeups.json")))
 def load(url):
     return Image.open(io.BytesIO(base64.b64decode(url.split(",",1)[1]))).convert("RGBA")
-im = Image.new("RGB", (8 * 140, 6 * 200), (20, 16, 14))
-d = ImageDraw.Draw(im)
-d.text((8, 4), "4x web vs Doll.plan (worst miss first)", fill=(240,230,210), font=font)
-for i, s in enumerate(rows[:8]):
-    live = load(s["live"]).resize((s["w"]*2, s["h"]*2), Image.NEAREST)
-    doll = load(s["doll"]).resize((s["w"]*2, s["h"]*2), Image.NEAREST)
-    x = 8 + (i % 4) * 270
-    y = 22 + (i // 4) * 390
-    im.paste(live.convert("RGB"), (x, y), live)
-    im.paste(doll.convert("RGB"), (x + 130, y), doll)
-    d.text((x, y + live.height + 2), s["label"], fill=(220,210,190), font=font)
-im.save(os.path.join(art, "doll-4x-closeups.png"))
-print("closeups", len(rows))
+
+def sheet(rows, path, title, cols=2):
+    if not rows: return
+    live0 = load(rows[0]["live"])
+    w, h = live0.width * 2, live0.height * 2
+    pair_w = w * 2 + 12
+    rows_n = (len(rows) + cols - 1) // cols
+    im = Image.new("RGB", (cols * (pair_w + 8) + 8, rows_n * (h + 28) + 32), (20, 16, 14))
+    d = ImageDraw.Draw(im)
+    d.text((8, 4), title, fill=(240,230,210), font=font)
+    for i, s in enumerate(rows):
+        live = load(s["live"]).resize((w, h), Image.NEAREST)
+        doll = load(s["doll"]).resize((w, h), Image.NEAREST)
+        r, c = divmod(i, cols)
+        x, y = 8 + c * (pair_w + 8), 24 + r * (h + 28)
+        im.paste(live.convert("RGB"), (x, y), live)
+        im.paste(doll.convert("RGB"), (x + w + 8, y), doll)
+        d.text((x, y + h + 2), s["label"], fill=(220,210,190), font=font)
+    im.save(os.path.join(art, path))
+    print("sheet", path, len(rows))
+
+sheet(data.get("classes") or [], "doll-4x-classes.png", "4x web | Doll.plan — every class, whole figure", 2)
+sheet(data.get("worst") or [], "doll-4x-closeups.png", "4x web vs Doll.plan (worst miss first)", 2)
 `;
-  const worst = report.filter(r => !r.missing).slice(0, 8);
-  const byKey = new Map(jobs.map((s, i) => [`${s.cid}_${s.gender}_${s.label}_${i}`, s]));
-  const rows = [];
-  for (const r of worst) {
+  const classes = [];
+  const seen = new Set();
+  for (const s of jobs) {
+    if (s.label !== 'stand' || (s.tier && s.tier !== 1)) continue;
+    const k = s.cid + '_' + s.gender;
+    if (seen.has(k) || !s.dollUrl) continue;
+    seen.add(k);
+    classes.push({ live: s.url, doll: s.dollUrl, label: `${s.cid} ${s.gender} stand` });
+  }
+  const worst = [];
+  for (const r of report.filter(x => !x.missing && !x.skipped).slice(0, 8)) {
     const shot = jobs.find(s => s.cid === r.cid && s.gender === r.gender && s.label === r.label && s.dollUrl);
     if (!shot) continue;
-    rows.push({
-      live: shot.url,
-      doll: shot.dollUrl,
-      w: 128,
-      h: 192,
-      label: `${r.cid} ${r.gender} ${r.label} miss ${r.miss}`,
-    });
+    worst.push({ live: shot.url, doll: shot.dollUrl, label: `${r.cid} ${r.gender} ${r.label} miss ${r.miss}` });
   }
-  fs.writeFileSync(path.join(ART, 'doll-closeups.json'), JSON.stringify(rows));
+  fs.writeFileSync(path.join(ART, 'doll-closeups.json'), JSON.stringify({ classes, worst }));
   fs.writeFileSync('/tmp/doll-closeups.py', py);
   try {
     execFileSync('python3', ['/tmp/doll-closeups.py'], { stdio: 'inherit' });

@@ -51,6 +51,7 @@ function Gear.item(id: string): {
 	armor: number?,
 	heal: number?,
 	color: string?,
+	twoHanded: boolean?,
 }?
 	return (Items :: any)[id] or ExtraItems[id]
 end

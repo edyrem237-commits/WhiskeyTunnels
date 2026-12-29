@@ -8,6 +8,9 @@ const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'roblox/game/src/shared/data');
 const ART = '/opt/cursor/artifacts';
 const FIGURE = 2;
+const FRAME_PAD = 80;
+const FRAME_W = 128 * FIGURE + 2 * FRAME_PAD;
+const FRAME_H = 192 * FIGURE + 2 * FRAME_PAD;
 const NOTE = "--!strict\n-- Written by tools/roblox-doll.js from the web game. Don't edit by hand.\n";
 
 function luau(v, tab = '') {
@@ -90,8 +93,8 @@ function stampPlan(plan, pics, destW, destH) {
     for (const [cx, cy] of corners) {
       const lx = ((cx - ox) / k) * sx;
       const ly = ((cy - oy) / k) * sy;
-      const dx = (layer.px + lx * cos - ly * sin) * FIGURE;
-      const dy = (layer.py + lx * sin + ly * cos) * FIGURE;
+      const dx = (layer.px + lx * cos - ly * sin) * FIGURE + FRAME_PAD;
+      const dy = (layer.py + lx * sin + ly * cos) * FIGURE + FRAME_PAD;
       minX = Math.min(minX, dx);
       minY = Math.min(minY, dy);
       maxX = Math.max(maxX, dx);
@@ -103,8 +106,8 @@ function stampPlan(plan, pics, destW, destH) {
     maxY = Math.min(destH - 1, Math.ceil(maxY) + 1);
     for (let dy = minY; dy <= maxY; dy++) {
       for (let dx = minX; dx <= maxX; dx++) {
-        const rx = (dx + 0.5) / FIGURE - layer.px;
-        const ry = (dy + 0.5) / FIGURE - layer.py;
+        const rx = (dx + 0.5 - FRAME_PAD) / FIGURE - layer.px;
+        const ry = (dy + 0.5 - FRAME_PAD) / FIGURE - layer.py;
         const lx = rx * cos + ry * sin;
         const ly = -rx * sin + ry * cos;
         const cx = ox + (lx / sx) * k;
@@ -272,4 +275,7 @@ module.exports = {
   luau,
   ART,
   FIGURE,
+  FRAME_PAD,
+  FRAME_W,
+  FRAME_H,
 };

@@ -958,7 +958,14 @@ do
 	local Doll = require("./src/shared/Doll")
 	local Affine = require("./src/shared/Affine")
 	local WeaponPose = require("./src/shared/WeaponPose")
-	assert(Doll.instanceBudget(5) == 80, "5 party * (15 parts + 1 hidden film)")
+	assert(Doll.instanceBudget(5) == 90, "5 party * (17 parts + 1 hidden film)")
+	print(string.format(
+		"frame parts: 5 party * %d kinds = %d doll layers; + 60 zombie films = %d visible; budget %d + 60",
+		#Doll.kinds,
+		5 * #Doll.kinds,
+		5 * #Doll.kinds + 60,
+		Doll.instanceBudget(5)
+	))
 	-- Nested lean: mantle origin orbits (64,135), it does not stay at (64, 85+lift).
 	local lean = Affine.rotateFrom(64, 135, 0.2)
 	local mx, my = Affine.apply(lean, 64, 85)
@@ -979,6 +986,30 @@ do
 		face = math.pi / 4, stride = 0, clock = 1.6, still = true, cid = "knight", hp = 100, partyIndex = 0,
 	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
 	assert(type(missPlan.missing) == "table", "plan reports missing cells")
+	local restHands = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1,
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	local hands = 0
+	for _, L in restHands.layers do
+		if L.kind == "hand" or L.kind == "hand-2" then
+			hands += 1
+		end
+	end
+	assert(hands == 2, "web draws both gloves")
+	local mageRest = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "tome",
+	}, DollPose.newState(), { className = "mage", feminine = false, tier = 1 })
+	local mageW, mageStow = 0, 0
+	for _, L in mageRest.layers do
+		if L.kind == "weapon" or L.kind == "weapon-back" then
+			mageW += 1
+		end
+		if L.kind == "weapon-stow" then
+			mageStow += 1
+		end
+	end
+	assert(mageW >= 1, "mage rest holds the tome")
+	assert(mageStow >= 1, "web makeMember gives a mage a stowed dagger")
 	local restEyes = Doll.plan({
 		face = math.pi * 0.5, stride = 0, clock = 0, still = true, partyIndex = 0,
 	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
@@ -1621,6 +1652,11 @@ do
 		local custom = Looks.blank("Male")
 		custom.hair = "m_long"
 		assert(Looks.hairOnFilm(custom) == false, "a chosen style still overlays")
+	assert(Looks.hairOnFilm({ gender = "Male", hair = "m_swept" }, "mage") == true, "mage slot default is on the doll cell")
+	assert(Looks.hairOnFilm({ gender = "Male", hair = "m_long" }, "mage") == false, "a chosen mage style overlays")
+	assert(Looks.eyeColorTag({ gender = "Male", hair = "m_swept" }, "mage") == "male")
+	assert(Looks.eyeColorTag({ gender = "Male", hair = "m_spiky" }, "knight") == "knight")
+	assert(Looks.eyeColorTag({ gender = "Female", hair = "f_long" }, "mage") == "fem")
 		assert(Atlas.pics["eyes_m_sharp_0"] or Atlas.pics["eyes_m_sharp_2"] or Atlas.pics["eyes_f_doe_0"], "eye overlays packed")
 		assert(Atlas.pics["mouth_m_grin_0"] or Atlas.pics["mouth_m_grin_2"] or Atlas.pics["mouth_f_smile_0"], "mouth overlays packed")
 		assert(Clothes.kitOf("knight") == "knight_gear")

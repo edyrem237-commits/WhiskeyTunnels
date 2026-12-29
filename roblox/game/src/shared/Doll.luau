@@ -17,6 +17,7 @@ local Doll = {}
 -- Painter order (first = furthest). Matches drawWeapon back, drawBody, drawWeapon front.
 Doll.kinds = {
 	"weapon-back",
+	"weapon-stow",
 	"leg-1",
 	"leg1",
 	"tail",
@@ -31,6 +32,7 @@ Doll.kinds = {
 	"hair",
 	"weapon",
 	"hand",
+	"hand-2",
 }
 
 export type Layer = {
@@ -115,6 +117,7 @@ local PIVOT: { [string]: { number } } = {
 	tail = { 64, 32 },
 	["rear-tail"] = { 64, 32 },
 	hand = { 64, 96 },
+	["hand-2"] = { 64, 96 },
 	weapon = { 80, 76 }, -- Weapons2D PIC_X, PIC_Y
 	["weapon-back"] = { 80, 76 },
 }
@@ -151,9 +154,12 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	headScale: number?,
 	customHair: boolean?,
 	eyes: string?,
+	eyeColor: string?,
 	mouth: string?,
 	beard: string?,
 	hair: string?,
+	bodyView: number?,
+	headView: number?,
 }): Plan
 	local who = Doll.who(opts.className, opts.subclass)
 	local gender = Doll.genderTag(opts.feminine == true)
@@ -164,11 +170,18 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local headMul = opts.headScale or 1.15
 	local time = o.clock
 	local bodyView = DollPose.prepare(o.face, state, time, { ai = false, party = true, atk = o.atk ~= nil })
+	if opts.bodyView ~= nil then
+		bodyView = opts.bodyView
+		state.body = bodyView
+	end
 	local motion = DollPose.motion(o, state)
 	local target = o.gaze or o.face
 	local delta = math.atan2(math.sin(target - o.face), math.cos(target - o.face))
 	local headAng = o.face + DollPose.clamp(delta, -DollPose.step, DollPose.step)
 	local headView = DollPose.steadyView(headAng, state, "head", { time = time })
+	if opts.headView ~= nil then
+		headView = opts.headView
+	end
 	state.head = headView
 	local back = DollPose.backView(headView)
 	-- Web mood() uses hp/maxhp. init.client passes 0..1; compare jobs used to pass 0..100.
@@ -234,8 +247,23 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local pose = WeaponPose.current(o, shape, twoHanded)
 	local grip = WeaponPose.artGrip(o, pose, motion, lift, shape, reach, o.radius, WeaponPose.artH)
 	local weaponBack = WeaponPose.behind(o.face, pose.a)
-	local weaponPic = WeaponPose.weaponPic(shape, o.bowDraw)
+	local weaponPic = WeaponPose.resolvePic(shape, o.bowDraw, weaponId)
 	local showWeapon = hpFrac > 0 and item ~= nil
+	local secondaryId = o.secondaryId
+	if (type(secondaryId) ~= "string" or secondaryId == "") and shape == "book" then
+		-- Web makeMember: a book with no secondary is given a dagger.
+		secondaryId = "dagger"
+	end
+	if secondaryId == weaponId then
+		secondaryId = nil
+	end
+	local secItem = if type(secondaryId) == "string" then Gear.item(secondaryId) else nil
+	-- Web `dagger` is in defaults.json; the Roblox Numbers export may omit that sidearm.
+	if secItem == nil and secondaryId == "dagger" then
+		secItem = { shape = "dagger", reach = 0.9, twoHanded = false }
+	end
+	local showStow = hpFrac > 0 and secItem ~= nil and twoHanded ~= true
+	local bodyBack = math.cos(o.face) + math.sin(o.face) < 0
 	-- Picture space has the grip at (PIC_X, PIC_Y). Map that point onto the art grip.
 	local wScale = if grip.span > 1e-3 then grip.span / WeaponPose.canonLen(shape, twoHanded) else 1
 	local wFlip = grip.flip or 1
@@ -246,9 +274,17 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 			Affine.mul(Affine.s(wScale, wScale * wFlip), Affine.t(-WeaponPose.picX, -WeaponPose.picY))
 		)
 	)
+	local function addWeaponM(kind: string, pic: string, m: Affine.M)
+		if Atlas.pics[pic] then
+			addM(kind, bodyView, m, pic, 80, 76)
+		else
+			table.insert(missing, `{kind} {pic}`)
+		end
+	end
+
 	local function addWeapon(kind: string)
 		if Atlas.pics[weaponPic] then
-			addM(kind, bodyView, M_weapon, weaponPic, 80, 76)
+			addWeaponM(kind, weaponPic, M_weapon)
 		else
 			-- Rest-pose character-space still, if the identity weapon was not packed.
 			local rest = pickExact(who, gender, tier, bodyView, "weapon")
@@ -260,8 +296,32 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
+	local function addStow()
+		if not showStow or not secItem then
+			return
+		end
+		local secShape = secItem.shape
+		local secReach = secItem.reach
+		local stowed = WeaponPose.stowedPose(WeaponPose.artH)
+		local stowFace = WeaponPose.stowedFace(-1)
+		local sgrip = WeaponPose.artGrip(o, stowed, motion, lift, secShape, secReach, o.radius, WeaponPose.artH, -1, stowFace)
+		local sp = WeaponPose.resolvePic(secShape, 0, secondaryId)
+		local sScale = if sgrip.span > 1e-3 then sgrip.span / WeaponPose.canonLen(secShape, false) else 1
+		local M_stow = Affine.mul(
+			Affine.t(sgrip.x, sgrip.y),
+			Affine.mul(
+				Affine.r(sgrip.ang),
+				Affine.mul(Affine.s(sScale, sScale * (sgrip.flip or 1)), Affine.t(-WeaponPose.picX, -WeaponPose.picY))
+			)
+		)
+		addWeaponM("weapon-stow", sp, M_stow)
+	end
+
 	if showWeapon and weaponBack then
 		addWeapon("weapon-back")
+	end
+	if showStow and bodyBack then
+		addStow()
 	end
 
 	for _, sign in { -1, 1 } do
@@ -303,9 +363,34 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	-- Blink is web's squash at y=54 (closed lids), not missing eyes.
 	local gazeAmt = -math.sin(delta)
 	local lookTag = lookName(gazeAmt)
-	local eyesPic = Atlas.pics[`doll_face_eyes_{gender}_{headView}_{lookTag}`] and `doll_face_eyes_{gender}_{headView}_{lookTag}`
+	local colorTag = opts.eyeColor
+		or Looks.eyeColorTag({
+			gender = if gender == "f" then "Female" else "Male",
+			hair = opts.hair or "",
+			eyeColor = opts.eyeColor,
+		}, opts.className or who)
+	local function faceEyes(look: string, color: string): string?
+		local n = `doll_face_eyes_{gender}_{headView}_{look}_{color}`
+		if Atlas.pics[n] then
+			return n
+		end
+		n = `doll_face_eyes_{gender}_{headView}_{look}`
+		if Atlas.pics[n] then
+			return n
+		end
+		return nil
+	end
+	local eyesPic = faceEyes(lookTag, colorTag)
+		or faceEyes("0", colorTag)
+		or faceEyes(lookTag, "male")
 		or (Atlas.pics[`doll_face_eyes_{gender}_{headView}_0`] and `doll_face_eyes_{gender}_{headView}_0`)
 		or pickExact(who, gender, tier, headView, "eyes")
+	if opts.eyes and opts.eyes ~= "" and opts.eyes ~= "m_default" and opts.eyes ~= "f_default" then
+		local chosen = Looks.lookPic("eyes", opts.eyes, headView)
+		if chosen then
+			eyesPic = chosen
+		end
+	end
 	-- Web face(): closed 0.15 (blink/hurt/death), tired 0.54, aim 0.72 at y=54.
 	local hurtClosed = (o.hurt == true) or hpFrac <= 0
 	local eyeSquash = if blink or hurtClosed
@@ -328,6 +413,9 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 
 	local mouthPic = Atlas.pics[`doll_face_mouth_{gender}_{headView}`] and `doll_face_mouth_{gender}_{headView}`
 		or pickExact(who, gender, tier, headView, "mouth")
+	if opts.mouth and opts.mouth ~= "" and opts.mouth ~= "m_default" and opts.mouth ~= "f_default" then
+		mouthPic = Looks.lookPic("mouth", opts.mouth, headView) or mouthPic
+	end
 	if mouthPic and not back then
 		addM("mouth", headView, M_head, mouthPic)
 	elseif not back then
@@ -335,8 +423,8 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	end
 
 	if opts.beard and opts.beard ~= "" and opts.beard ~= "none" then
-		local beardPic = Atlas.pics[`doll_face_beard_{opts.beard}_{headView}`]
-			or Looks.pic("beard", opts.beard, headView)
+		local beardPic = Looks.lookPic("beard", opts.beard, headView)
+			or Atlas.pics[`doll_face_beard_{opts.beard}_{headView}`]
 		if beardPic then
 			addM("beard", headView, M_head, beardPic)
 		end
@@ -350,25 +438,42 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	-- Packed class hair is filmed with that class's web slot default (tools/roblox-doll.js CLASS_HAIR).
-	-- Looks.pic overlays sit on idle-film feet origins and do not belong on the head matrix.
+	-- Packed class hair is the party-slot default. Player-chosen styles use head-space overlays.
 	if opts.customHair ~= true then
 		addM("hair", headView, M_head)
 	else
-		local hairPic = Looks.pic("hair", opts.hair or "", headView)
+		local hairPic = Looks.lookPic("hair", opts.hair or "", headView)
 		if hairPic then
 			addM("hair", headView, M_head, hairPic)
+		else
+			table.insert(missing, `hair {opts.hair or "?"} v{headView}`)
 		end
 	end
 
-	-- Web drawBlade: render the weapon, then Dolls.hand on top of the grip (gauntlet covers the hilt).
+	-- Web drawBlade: weapon, then Dolls.hand on the grip, then the other glove (two-handed support or free hand).
+	if showStow and not bodyBack then
+		addStow()
+	end
 	if showWeapon and not weaponBack then
 		addWeapon("weapon")
 	end
-	-- Hands sit on the grip. Male 1.13 is already inside the packed cell (drawHand).
-	-- place(pivot 64,96) must land on the grip, so M maps art (64,96) → grip.
-	local M_hand = Affine.t(grip.x - 64, grip.y - 96)
-	addM("hand", bodyView, M_hand)
+	local handPic = pickExact(who, gender, tier, bodyView, "hand")
+	local function addHand(kind: string, hx: number, hy: number, side: number)
+		local M_hand = if side < 0
+			then Affine.mul(Affine.t(hx, hy), Affine.mul(Affine.s(-1, 1), Affine.t(-64, -96)))
+			else Affine.t(hx - 64, hy - 96)
+		addM(kind, bodyView, M_hand, handPic)
+	end
+	if hpFrac > 0 then
+		addHand("hand", grip.x, grip.y, 1)
+		if twoHanded then
+			local sx, sy = WeaponPose.supportHand(grip, shape)
+			addHand("hand-2", sx, sy, -1)
+		else
+			local fx, fy = WeaponPose.freeHand(o, motion, lift, WeaponPose.artH, -1)
+			addHand("hand-2", fx, fy, -1)
+		end
+	end
 
 	return {
 		layers = layers,

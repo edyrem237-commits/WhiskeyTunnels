@@ -2354,6 +2354,13 @@ local function drawParty(dt: number, people: { Vector3 })
 			if type(heldW) == "string" and heldW ~= "" then
 				dollIn.weaponId = heldW
 			end
+			local secW = facts:GetAttribute("EqSecondary")
+			if type(secW) ~= "string" or secW == "" then
+				secW = me:GetAttribute("EqSecondary")
+			end
+			if type(secW) == "string" and secW ~= "" then
+				dollIn.secondaryId = secW
+			end
 			local bowDraw = facts:GetAttribute("BowDraw")
 			if type(bowDraw) == "number" then
 				dollIn.bowDraw = bowDraw
