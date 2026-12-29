@@ -59,8 +59,6 @@ local Atlas = require(Shared.data.Atlas)
 local Keys = require(Shared.Keys)
 local Inv = require(Shared.Inv)
 local Clothes = require(Shared.Clothes)
-local Doll = require(Shared.Doll)
-local DollPose = require(Shared.DollPose)
 local MageOrbs = require(script.MageOrbs)
 local Plants = require(script.Plants)
 local DyeRun = require(script.DyeRun)
@@ -2296,14 +2294,14 @@ local function drawParty(dt: number, people: { Vector3 })
 		local at = feet + Vector3.new(0, bob - sink, 0)
 		local roll = if f.roll > 0.02 then f.roll else 0
 		local dyeKey = DyeRun.clothesKey(f.class, bodyId, Looks.feminine(look))
-		local useDoll = Doll.ready(f.class, Looks.feminine(look), bodyId, subclass)
-		local dollPlan: Doll.Plan? = nil
+		local useDoll = DollDraw.ready(f.class, Looks.feminine(look), bodyId, subclass)
+		local dollPlan = nil
 		if useDoll then
 			if type(f.dyeKey) == "string" then
 				DyeRun.release(f.dyeKey)
 				f.dyeKey = nil
 			end
-			local dollIn: DollPose.PoseIn = {
+			local dollIn = {
 				face = f.face,
 				stride = f.walked % Move.stepDistance,
 				clock = f.clock,

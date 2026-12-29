@@ -27,6 +27,10 @@ function DollDraw.created(): number
 	return created
 end
 
+function DollDraw.ready(className: string?, feminine: boolean, bodyId: string?, subclass: string?): boolean
+	return Doll.ready(className, feminine, bodyId, subclass)
+end
+
 function DollDraw.resetCount()
 	created = 0
 end
