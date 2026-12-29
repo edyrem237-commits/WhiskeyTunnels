@@ -120,7 +120,6 @@ end
 function Panels.modeNeed(mode: string): { number }
 	if mode == "boot" then
 		local list = Panels.sheetsMatching(function(name)
-			-- T3–T9 clothes films (mage_t2_idle_2) load on demand, not at boot.
 			if string.find(name, "t[2-5]_") then
 				return false
 			end
@@ -172,10 +171,8 @@ function Panels.modeNeed(mode: string): { number }
 			return string.find(name, "^carpenter_") ~= nil
 		end)
 	elseif mode == "clothes" then
-		-- T3–T9 films (mage_t2_idle_2, t3_walk1_2, fmage_t5_…). Not loaded at boot.
-		return Panels.sheetsMatching(function(name)
-			return string.find(name, "t[2-5]_") ~= nil
-		end)
+		-- Compact T2–T5 films are not packed; Dye recolors the T1 body sheets.
+		return {}
 	end
 	return {}
 end
@@ -192,21 +189,11 @@ function Panels.loadMode(mode: string, progress: ((number) -> ())?)
 	end
 end
 
--- Only the worn class's T2–T5 sheets (mage_t2_…), not every outfit ladder at once.
-function Panels.loadClothes(art: string, progress: ((number) -> ())?)
-	local base = string.gsub(art, "t[2-5]_$", "")
-	loadList(
-		Panels.sheetsMatching(function(name)
-			if string.find(name, "t[2-5]_") == nil then
-				return false
-			end
-			if base == "" then
-				return string.find(name, "^t[2-5]_") ~= nil
-			end
-			return string.find(name, "^" .. base .. "t[2-5]_") ~= nil
-		end),
-		progress
-	)
+-- Kept so PlayStart/tests still compile. T2–T5 films are not packed; DyeRun holds the recolor.
+function Panels.loadClothes(_art: string, progress: ((number) -> ())?)
+	if progress then
+		progress(1)
+	end
 end
 
 -- Menu only: portraits and HUD. Other packs load on Play / map change.
@@ -363,6 +350,8 @@ export type Panel = {
 	clear: number,
 	flash: number,
 	frame: CFrame,
+	dye: Content?,
+	dyeDecal: Decal?,
 }
 
 local folder = Instance.new("Folder")
@@ -387,7 +376,7 @@ function Panels.take(): Panel
 	part.Transparency = 1
 	part.CFrame = AWAY
 	part.Parent = folder
-	return { part = part, decals = {}, name = "", sheet = 0, clear = 0, flash = 0, frame = AWAY }
+	return { part = part, decals = {}, name = "", sheet = 0, clear = 0, flash = 0, frame = AWAY, dye = nil, dyeDecal = nil }
 end
 
 function Panels.give(panel: Panel)
@@ -405,7 +394,7 @@ end
 -- Stands the named picture with its feet at a spot. `clear` is 0 for solid to 1 for unseen; `roll` tips it over its feet.
 -- `flash` 0..1 is the web hurt overlay (a red tint, not a different body). `squash` scales height (ship-drop FALLS).
 -- `tint` is an optional death/armor colour on the decal.
-function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?, squash: number?, tint: Color3?)
+function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?, squash: number?, tint: Color3?, dye: Content?)
 	local p = pictures[name]
 	if not p then
 		p = pictures["idle_0"]
@@ -415,38 +404,65 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 		return
 	end
 	local tall = p.size * Vector3.new(1, squash or 1, 1)
-	if panel.name ~= name then
+	local useDye = dye ~= nil
+	if panel.name ~= name or panel.dye ~= dye then
 		panel.name = name
+		panel.dye = dye
 		panel.part.Size = tall
-		if panel.sheet ~= p.sheet then
+		if useDye then
 			local old = panel.decals[panel.sheet]
 			if old then
 				old.Transparency = 1
 			end
-			panel.sheet, panel.clear = p.sheet, -1
+			panel.sheet, panel.clear = -1, -1
+			local dyeDecal = panel.dyeDecal
+			if not dyeDecal then
+				dyeDecal = Instance.new("Decal")
+				dyeDecal.Face = Enum.NormalId.Front
+				dyeDecal.Parent = panel.part
+				panel.dyeDecal = dyeDecal
+			end
+			dyeDecal.TextureContent = dye :: Content
+			dyeDecal.UVOffset = Vector2.zero
+			dyeDecal.UVScale = Vector2.one
+			dyeDecal.Transparency = clear
+		else
+			if panel.dyeDecal then
+				panel.dyeDecal.Transparency = 1
+			end
+			if panel.sheet ~= p.sheet then
+				local old = panel.decals[panel.sheet]
+				if old then
+					old.Transparency = 1
+				end
+				panel.sheet, panel.clear = p.sheet, -1
+			end
+			local decal = panel.decals[p.sheet]
+			if not decal then
+				decal = Instance.new("Decal")
+				decal.Face = Enum.NormalId.Front
+				decal.TextureContent = Panels.ensure(p.sheet)
+				decal.Parent = panel.part
+				panel.decals[p.sheet] = decal
+			end
+			decal.UVOffset = p.offset
+			decal.UVScale = p.scale
 		end
-		local decal = panel.decals[p.sheet]
-		if not decal then
-			decal = Instance.new("Decal")
-			decal.Face = Enum.NormalId.Front
-			decal.TextureContent = Panels.ensure(p.sheet)
-			decal.Parent = panel.part
-			panel.decals[p.sheet] = decal
-		end
-		decal.UVOffset = p.offset
-		decal.UVScale = p.scale
 	end
-	if panel.clear ~= clear then
+	local face = if useDye then panel.dyeDecal else panel.decals[panel.sheet]
+	if face and panel.clear ~= clear then
 		panel.clear = clear
-		panel.decals[p.sheet].Transparency = clear
+		face.Transparency = clear
 	end
 	local hurt = flash or 0
-	if tint then
-		panel.flash = -1
-		panel.decals[p.sheet].Color3 = tint
-	elseif panel.flash ~= hurt then
-		panel.flash = hurt
-		panel.decals[p.sheet].Color3 = Color3.new(1, 1 - hurt * 0.45, 1 - hurt * 0.55)
+	if face then
+		if tint then
+			panel.flash = -1
+			face.Color3 = tint
+		elseif panel.flash ~= hurt then
+			panel.flash = hurt
+			face.Color3 = Color3.new(1, 1 - hurt * 0.45, 1 - hurt * 0.55)
+		end
 	end
 	if squash and squash ~= 1 then
 		panel.part.Size = tall

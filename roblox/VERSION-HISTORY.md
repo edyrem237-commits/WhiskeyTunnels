@@ -2,6 +2,29 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (al) — Recolor worn outfits on the full T1 film
+
+Designer hold-back of `39a2de6`: plates-off was right and the compact T2–T5 drawings looked faithful, but in play they almost never appeared and they flashed when they did. Pose.party fell back to the T1 film for every missing cell (`mage_walk1` → `mage_t3_walk2` → `mage_walk3`; mage hair flipped because T1 has baked hair and T2+ was filmed with m_spiky). Compact films (480 cells, sheets 112–121) are dropped.
+
+Worn T2–T5 outfits now recolor the existing T1 film: `OUTFIT_TIERS` cloth/metal/trim (and shades) map through `Dye`, with a 1-bit clothing mask from `node tools/roblox-game.js clothes-mask` so skin, hair, eyes and weapons stay. Same poses and the same hair as T1. Load on demand, one sheet per frame, shared by everyone in that outfit, freed when nobody wears it. Subclass ladders (nun, musketeer, bowman, glyph_engineer, mage_musketeer) dye the parent film the way web `outfitOf` does. Feminine bodies use the packed T1 feminine film.
+
+**Missing vs web (geometry, not a packed detail layer):** T2 hem trim / straps; T3 vest / pauldrons; T4 gilding, shoulder+3, hem+2; T5 cape, shoulder+5, hem+4; class-specific extra pieces. A clothing-only detail film covering every pose did not fit the ~60 MB zip cap, so this ship is recolor alone.
+
+- **Not this stage:** Studio play-test. Geometry extras listed above. Campaign Venor/Beatrice excluded.
+- **Tests:** `luau --codegen test.luau -a quick` (every class, both genders, tiers 1–5, dirs 0–7, stand/walk/run/crouch/slide/swing/cast/block/down/get-up: one prefix, one hair, distinct frames == T1; would fail on 39a2de6). Dye 0.52 ms / 55 KB for an 80×173 cell; mage outfit estimate 149 ms / 15.9 MB (288 cells); real `mage_idle_2` 0.41 ms / 61 KB. Masks: 53 sheets, 1012 KB luau, 2380/2380 T1 body cells. `node tools/roblox-parity.js` (added-lag 0.000). Compile of every `src` script. `.rbxl` 57.43 MiB / zip 43.08 MiB (45.17 MB, under ~60). Proof GIF + grid are Dye pipeline vs web `drawEnt` (simulation, not Studio).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox outfits keep their colour on every pose',
+  'Zombie Waves on Roblox recolors each class’s clothes on the full walk and attack film so the outfit and hair no longer flash between frames.',
+  ['Zombie Waves', 'Roblox outfits keep their colour on every pose.'],
+]
+```
+
 ## 2026-12-29 (ak) — Clothing T3–T9 real classClothes films
 
 Designer hold-back of `8a4ce51`: plate overlay on robes was wrong. `showsTierOverlay` is off; `usesPlateLayer` is only the web generic chestplate (`!armorClass` and not the class kit). Mage/cleric/nun/bard/ranger coats never get `armor_<dir>`. Visual tiers 2–5 are filmed from web `drawEnt` (`mage_t2_idle_2`, `t3_cut00_2`, …) for compact poses (idle 0–7, walk2 cardinals, crouch/slide/attack dir 2). Mage trial: 60 cells, 2 sheets, +0.53 MB. All unique drawings (knight, mage, cleric, barbarian, ranger, engineer, bard, carpenter): 480 cells, 10 sheets (112–121), +5.0 MB data. Clothes sheets load when someone wears T3+, per class prefix, not at boot. Subclass ladders (nun, musketeer, bowman, glyph_engineer) share the parent film, matching web `outfitOf`. Feminine T2–T5 unfilmed (T1 feminine film).
