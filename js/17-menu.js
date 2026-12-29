@@ -1518,6 +1518,11 @@ const versionNotes = [
     ['Companions', 'You can choose which enemy each companion goes for first.'],
   ],
   [
+    'Main menu window on load',
+    'The home screen no longer flashes the old still picture inside the gothic window before the live menu fight draws; you see a dark plate until the real Islands scene fades in, and the still window art for reduced-motion and “off” modes is regenerated from the current game (run npm run theme-art).',
+    ['Interface', 'The main menu window loads more cleanly.'],
+  ],
+  [
     'Load button before the menu',
     'The game opens on a screen with one Load button in the middle. Pressing it starts the sound, so the main menu appears with its music already playing and fading in. Links straight into a game skip it.',
     ['Main menu', 'A Load button comes before the main menu.'],
@@ -1706,6 +1711,7 @@ let storyPick = false; // the Campaign mode is selected (it runs as mode 'dungeo
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
   menu.dataset.screen = screen;
+  if (typeof attractSyncWindow === 'function') attractSyncWindow();
   menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
   menu.scrollTop = 0;
   playButton.hidden = versionButton.hidden = creditsButton.hidden = screen !== 'home';

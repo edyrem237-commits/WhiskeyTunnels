@@ -5,7 +5,8 @@
 // Colours come from css/themes.css. The views in the windows are the game itself, or its airship.
 const fs = require('fs');
 const path = require('path');
-const { open } = require('./devlab-browser.js');
+const { chromium } = require('playwright');
+const { open, serve } = require('./devlab-browser.js');
 
 const out = path.join(__dirname, '..', 'ui', 'themes');
 const VIEWS = {
@@ -640,6 +641,45 @@ async function draw({ theme, view, up }) {
   return { arch: url(arch()), back: url(back()), window: url(await windowArt()), frame: url(await windowArt(false)) };
 }
 
+/** Live Islands menu fight, scaled to the window glass (608 x 843). */
+async function captureAttractView(page) {
+  return page.evaluate(async () => {
+    const load = async () => {
+      SET.menuFight = 'window';
+      attractSyncWindow();
+      for (let i = 0; i < 120; i++) attractStep(1 / 30, 'window');
+    };
+    await load();
+    const c = document.createElement('canvas');
+    c.width = 608;
+    c.height = 843;
+    const g = c.getContext('2d');
+    g.drawImage(attractPane, 0, 0, c.width, c.height);
+    return c.toDataURL('image/png');
+  });
+}
+
+/** Glass view plus the carved frame (ui/window-frame.webp). */
+async function compositeClassicWindow(page, viewUrl) {
+  return page.evaluate(async viewUrl => {
+    const decode = async src => {
+      const i = new Image();
+      i.src = src;
+      await i.decode();
+      return i;
+    };
+    const view = await decode(viewUrl);
+    const frame = await decode('ui/window-frame.webp');
+    const c = document.createElement('canvas');
+    c.width = 608;
+    c.height = 843;
+    const g = c.getContext('2d');
+    g.drawImage(view, 0, 0, 608, 843);
+    g.drawImage(frame, 0, 0, 608, 843);
+    return c.toDataURL('image/webp', 0.86);
+  }, viewUrl);
+}
+
 /** Runs in the page: the usual window (ui/window.webp, not drawn here) with its glass cut out. */
 async function openWindow() {
   const i = new Image();
@@ -687,7 +727,24 @@ async function openWindow() {
     for (const [k, url] of Object.entries(art))
       fs.writeFileSync(path.join(out, theme + '-' + k + '.webp'), Buffer.from(url.split(',')[1], 'base64'));
   }
+  let live;
   if (!process.argv[2]) {
+    const { server, base } = await serve();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on('pageerror', e => lab.errors.push('classic window: ' + e.message));
+    await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 60000 });
+    const view = await captureAttractView(page);
+    const classic = await compositeClassicWindow(page, view);
+    fs.writeFileSync(path.join(out, '..', 'window.webp'), Buffer.from(classic.split(',')[1], 'base64'));
+    const frameUrl = await page.evaluate(openWindow);
+    fs.writeFileSync(path.join(out, '..', 'window-frame.webp'), Buffer.from(frameUrl.split(',')[1], 'base64'));
+    await browser.close();
+    server.close();
+    live = true;
+  }
+  if (!live) {
     const url = await lab.page.evaluate(openWindow);
     fs.writeFileSync(path.join(out, '..', 'window-frame.webp'), Buffer.from(url.split(',')[1], 'base64'));
   }
