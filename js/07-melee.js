@@ -92,6 +92,7 @@ function dressKnightRiposteAtk(m, a, K) {
 /** Knight-only riposte: both hands on the hilt, thrust counter from combatIntensity.knightRiposte. */
 function applyKnightRiposteSwing(m, a) {
   if (!a.riposte || !isKnightMember(m)) return false;
+  if (typeof knightHasRiposteUpgrade === 'function' && !knightHasRiposteUpgrade(m)) return false;
   const K = knightRiposteKit();
   const w = IT[a.wid || weaponId(m)] || UN;
   if (!K || (w.shape || 'fist') !== 'sword') return false;
@@ -167,6 +168,8 @@ function applyStep(a, style, n) {
   a.smear = style.smear;
   a.finisher = n === style.steps.length - 1;
 }
+/** How far out a swing connects, from the swinger's middle to the enemy's edge. */
+const swingReach = a => a.reach * (a.dir === 'thrust' ? 1.2 : 1);
 /** Point the step: at the enemy the aim assist takes, else toward your cursor. Also run when a held wind-up is let go. */
 function aimSwing(m, a) {
   const { A, S, foot } = a.comboStep,
@@ -179,11 +182,12 @@ function aimSwing(m, a) {
   m.face = a.face = face;
   m.turnV = 0;
   // How far the step carries you. With a target it goes straight at them, a little further if needed, and stops
-  // at striking distance.
+  // near the end of the weapon's reach (`spacing` of it, never closer than `gap` between the bodies).
   let fwd = S.forward,
     side = S.side;
   if (foe) {
-    fwd = clamp(dist(foe, m) - foe.r - m.r - A.gap, 0, S.forward + A.extra);
+    const keep = Math.max(m.r + A.gap, swingReach(a) * (A.spacing || 0));
+    fwd = clamp(dist(foe, m) - foe.r - keep, 0, S.forward + A.extra);
     side = 0;
   }
   // airborne and sliding bodies keep their own momentum

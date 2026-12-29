@@ -30,8 +30,7 @@ function make(v, prev) {
       }
       s = { type: 'array', items };
     } else s = { type: 'array', items: make(v[0], prev.items) };
-  }
-  else if (v && typeof v === 'object') {
+  } else if (v && typeof v === 'object') {
     s = { type: 'object', properties: {}, required: Object.keys(v), additionalProperties: false };
     for (const k of Object.keys(v)) s.properties[k] = make(v[k], prev.properties && prev.properties[k]);
   } else if (typeof v === 'number') {

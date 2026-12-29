@@ -557,7 +557,7 @@ function updateSwing(m, dt, foes) {
     const fin = typeof knightFinisherArc === 'function' ? knightFinisherArc(m, a) : null;
     const arc =
       (fin ? fin.arc : null) || (a.arc || (a.dir === 'thrust' ? 0.45 : 1.15)) * (a.cleave ? SPK().cleaveArc || 1.4 : 1);
-    let reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
+    let reach = swingReach(a);
     if (fin) {
       reach = fin.reach * (a.dir === 'thrust' ? 1.2 : 1);
       if (fin.dmg) a.dmg = fin.dmg;
@@ -609,6 +609,27 @@ function stagger(att, secs) {
     att.anim = null;
   }
 }
+/** Too big to be put off a swing by a plain hit (data: sword.flinch). */
+function flinchResists(e) {
+  const F = SW.flinch,
+    b = e.b || {};
+  return (
+    F.immuneFlags.some(k => e[k] || b[k]) || F.immuneAi.includes(b.ai) || F.immuneTypes.includes(e.type) || !!e.dummy
+  );
+}
+/**
+ * A light enemy hit in its wind-up loses that attack and stands a moment. Not a stun: `stunT` stays put, so it opens
+ * no Riposte or Execution. After one it can't be put off again for `immunity` seconds, so it gets its swing in.
+ */
+function flinch(e) {
+  const F = SW.flinch;
+  if (!F || e.hp <= 0 || e.st !== 'wind' || time < (e.flinchReady || 0) || flinchResists(e)) return;
+  e.flinchReady = time + F.immunity;
+  e.st = 'rec';
+  e.t = F.seconds;
+  e.anim = null;
+  foeInterrupt(e);
+}
 /** A plain block staggers lesser enemies: not the big ones, nor those well above the blocker's level. */
 const blockStuns = (att, def) =>
   att.team === 'enemy' && !att.b.sturdy && combatLevel(att) - combatLevel(def) < SW.blockStunLead;
@@ -656,6 +677,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
       guardCaught(def, dir, SW.guard.parryHold);
       if (def === ctrl) partyQuip('parry', def);
       if (typeof knightParryShock === 'function') knightParryShock(def);
+      if (typeof knightFlurryParryExtend === 'function') knightFlurryParryExtend(def);
       {
         const mx = (att.x + def.x) / 2,
           my = (att.y + def.y) / 2;
@@ -690,6 +712,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
   }
   if (burstRoom('spark')) fxHitSparks(def.x, def.y, 20, Math.atan2(def.y - att.y, def.x - att.x), 8, def.z || 0);
   damage(def, dmg, att, { kb });
+  if (att.team === 'party' && def.team === 'enemy') flinch(def);
 }
 function damage(t, dmg, src, o = {}) {
   if ((godmode || devGod) && t.team === 'party') return;
@@ -1022,24 +1045,35 @@ function migratePerkSplit(m) {
 function migratePerkSplitParty() {
   for (const m of party) migratePerkSplit(m);
 }
-// ---------- class abilities (Sword Flurry) ----------
-const SWORD_FLURRY_HITS = 15;
-const SWORD_FLURRY_INTERVAL = 1 / 15; // 15 thrusts at 0, 1/15 ... 14/15s (all start within 1.0s)
-const SWORD_FLURRY_DMG_MULT = 0.35;
-const SWORD_FLURRY_COOLDOWN = 17;
+// ---------- class abilities (Sword Flurry — Duelist capstone; numbers in defaults.json knightSkills.swordFlurry) ----------
+function knightFlurryCfg() {
+  const F = /** @type {any} */ ((D.knightSkills && D.knightSkills.swordFlurry) || {});
+  const hits = F.hits != null ? F.hits : 15;
+  const duration = F.duration != null ? F.duration : 2;
+  return {
+    hits,
+    duration,
+    interval: duration / Math.max(1, hits),
+    damageMul: F.damageMul != null ? F.damageMul : 0.35,
+    cooldown: F.cooldown != null ? F.cooldown : 17,
+    parryExtend: F.parryExtendSeconds != null ? F.parryExtendSeconds : 0.65,
+    parryHits: F.parryBonusHits != null ? F.parryBonusHits : 4,
+  };
+}
 
 function startFlurryThrust(m) {
   const v = velocity(m),
     w = weapon(m);
   if (w.shape !== 'sword') return;
   const swordBonus = m.mul ? m.mul.swordDamage || 0 : 0;
+  const { damageMul } = knightFlurryCfg();
   m.atk = {
     dir: 'thrust',
     t: 0,
     wind: 0.04,
     strike: 0.1,
     rec: 0.04,
-    dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * SWORD_FLURRY_DMG_MULT,
+    dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * damageMul,
     reach: w.reach * armReach(m),
     face: m.face,
     hit: new Set(),
@@ -1116,6 +1150,7 @@ function triggerAbility(m) {
   if (ability === 'wheelStrike' && typeof startWheelStrike === 'function') return startWheelStrike(m);
   if (ability === 'turnUndead') return castTurnUndeadAbility(m);
   if (ABIL[ability]) return useClassAbility(m, ability);
+  if (!m.abilities || !m.abilities.swordFlurry) return false;
   if (m.flurry) return false;
   const cd = m.abilityCd ? m.abilityCd.swordFlurry || 0 : 0;
   if (cd > 0) {
@@ -1135,9 +1170,10 @@ function triggerAbility(m) {
   m.blocking = false;
   m.parryT = 0;
   m.aimTime = null;
-  const hits = SWORD_FLURRY_HITS + ((m.add && m.add.flurryHits) || 0);
-  m.abilityCd.swordFlurry = Math.max(3, SWORD_FLURRY_COOLDOWN - ((m.add && m.add.flurryCd) || 0));
-  m.flurry = { left: hits - 1, timer: 1 / hits, interval: 1 / hits };
+  const F = knightFlurryCfg();
+  const hits = F.hits + ((m.add && m.add.flurryHits) || 0);
+  m.abilityCd.swordFlurry = Math.max(3, F.cooldown - ((m.add && m.add.flurryCd) || 0));
+  m.flurry = { left: hits - 1, timer: F.interval, interval: F.interval, timeLeft: F.duration };
   startFlurryThrust(m);
   if (m === ctrl) say(m, 'Sword Flurry!', '#f0ede4', 0.9);
   return true;
@@ -1151,6 +1187,13 @@ function updateFlurry(m, dt) {
   if (m.stunT > 0 || weapon(m).shape !== 'sword') {
     m.flurry = null;
     return;
+  }
+  if (m.flurry.timeLeft != null) {
+    m.flurry.timeLeft -= dt;
+    if (m.flurry.timeLeft <= 0) {
+      m.flurry = null;
+      return;
+    }
   }
   m.flurry.timer -= dt;
   if (m.flurry.timer <= 0) {

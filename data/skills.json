@@ -76,8 +76,8 @@
             "y": 40,
             "name": "Riposte",
             "level": 3,
-            "soon": true,
-            "entry": "Ability: Riposte — coming soon."
+            "key": "duelist.riposte",
+            "entry": "Passive: Riposte — After a block stagger, counter with a two-handed thrust at 1.5× damage."
           },
           {
             "id": 31,
@@ -85,8 +85,8 @@
             "y": 52,
             "name": "Execution",
             "level": 10,
-            "soon": true,
-            "entry": "Ability: Execution — coming soon."
+            "key": "duelist.execution",
+            "entry": "Ability: Execution — Finish stunned foes below 30% health. Restores stamina on kill."
           },
           {
             "id": 32,
@@ -94,8 +94,8 @@
             "y": 64,
             "name": "Sword Flurry",
             "level": 18,
-            "soon": true,
-            "entry": "Ability: Sword Flurry — coming soon."
+            "key": "duelist.swordFlurry",
+            "entry": "Ability [V]: Sword Flurry — A 2s burst of fast sword thrusts at reduced damage; parries extend the burst."
           },
           {
             "id": 33,
@@ -103,8 +103,8 @@
             "y": 86,
             "name": "Dual Wield",
             "level": 8,
-            "soon": true,
-            "entry": "Ability [V]: Dual Wield — coming soon."
+            "key": "duelist.dualWield",
+            "entry": "Ability [V]: Dual Wield — +35% attack speed while toggled; each hand swings for 75% damage."
           }
         ],
         "links": [

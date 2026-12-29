@@ -3677,6 +3677,13 @@
         [1, 4, 4, 0.95]
       ]
     },
+    "flinch": {
+      "seconds": 0.35,
+      "immunity": 2.5,
+      "immuneAi": ["heavy", "duelist", "voidcaster", "prince"],
+      "immuneTypes": ["troll", "brute", "zombie_armored"],
+      "immuneFlags": ["sturdy", "boss", "elite"]
+    },
     "recoil": {
       "share": 0.2,
       "push": 7,
@@ -3751,6 +3758,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -3880,6 +3888,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -3982,6 +3991,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4082,6 +4092,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4184,6 +4195,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4264,6 +4276,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4346,6 +4359,7 @@
           "range": 3,
           "extra": 1.4,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4465,6 +4479,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4588,6 +4603,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4666,6 +4682,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -6380,6 +6397,14 @@
       "damageMul": 0.55,
       "arc": 3.6,
       "reach": 2.25
+    },
+    "swordFlurry": {
+      "hits": 15,
+      "duration": 2,
+      "damageMul": 0.35,
+      "cooldown": 17,
+      "parryExtendSeconds": 0.65,
+      "parryBonusHits": 4
     }
   },
   "combatIntensity": {
