@@ -378,6 +378,12 @@ addEventListener('keydown', e => {
     if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(32);
     triggerAbility(ctrl);
   }
+  if (k === KB.execution && !buildOn && !invOpen && !radial && !orderMenu && !skillsOpen && !book && ctrl) {
+    if (typeof MP !== 'undefined' && MP.running && MP.role === 'guest') {
+      if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(128);
+    } else if (typeof triggerKnightExecution === 'function') triggerKnightExecution(ctrl);
+    return;
+  }
   // Q: glyph users hold to draw and let go to cast (js/51-glyphcast.js); others use their ultimate
   if (k === KB.ultimate && !buildOn && !invOpen) {
     if (ctrl.c.glyphs) openBook();

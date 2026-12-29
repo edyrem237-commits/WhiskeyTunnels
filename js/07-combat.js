@@ -490,7 +490,7 @@ function startSwing(m, dir) {
     col: w.color || '#e9e4d4',
   };
   m.swingQueued = false;
-  choreograph(m, m.atk);
+  if (!applyKnightRiposteSwing(m, m.atk)) choreograph(m, m.atk);
   if (m.team === 'party') m.guardT = 0;
 }
 /** The share of a swing's damage left for the next enemy once it has gone through `n` others. */
@@ -522,6 +522,13 @@ function updateSwing(m, dt, foes) {
     a.held = true;
   }
   stepSwing(m, a);
+  if (a.execution) {
+    if (a.t > a.wind + a.strike + a.rec) {
+      m.atk = null;
+      if (typeof endKnightExecution === 'function') endKnightExecution(m);
+    }
+    return;
+  }
   if (!a.sw && a.t > a.wind) {
     a.sw = true;
     const swSnd = a.bayonet
@@ -569,7 +576,7 @@ function updateSwing(m, dt, foes) {
       const look = powerLook(m);
       meleeHit(m, e, dmg, a.dir, look >= 2 ? (a.kb ?? 3) * powerKnock(m) : a.kb);
       if (look >= 2) powerHit(m, e, look);
-      swingImpact(a);
+      swingImpact(a, m);
     }
     if (m.team === 'party' && !a.chop && !m.ai) {
       // cut the tree you are swinging at (a weapon with chopRadius also cuts every tree near it)

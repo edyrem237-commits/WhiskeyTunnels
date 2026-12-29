@@ -1458,6 +1458,16 @@ const versionNotes = [
     ['Classes', 'The Knight can learn area-combat skills on a new Vanguard path.'],
   ],
   [
+    'Knight riposte',
+    'After a parry or block stagger, Knights see a brief RIPOSTE WINDOW tag, then a short two-handed hilt counter-thrust that deals 50% more damage and throws zombies back harder, with its own Riposte! callout and sound. Other classes keep the existing riposte timing; co-op syncs the cue and counter animation from the host.',
+    ['Combat', 'Knights get a clearer riposte counter after a successful block or parry.'],
+  ],
+  [
+    'Knight Execution',
+    'The Galvanian Knight can finish stunned enemies below 30% health with a separate rebindable key (; by default) and an on-screen prompt over the target. A short two-handed sword finisher kills ordinary foes and restores 35% of max stamina; heavies, trolls, brutes, elites and bosses take a heavy hit instead. Works in co-op (the host decides) and ends cleanly if the target dies mid-animation. Tunable in data under sword.knightExecution; not the Executioner perk.',
+    ['Combat', 'Knights can deliver a finisher on helpless foes.'],
+  ],
+  [
     'Perks and skill tree',
     'The levels screen (U) is split into Class perks, General perks and Skill tree, each with a short description. Class perks are unique traits per class; General perks hold plain stat upgrades for everyone; the skill tree is only abilities and button behaviour. Every class has new trait lines in data (Knights get cheaper blocks, wider parries and longer Follow-through). Older saves refund spent class-stat and dot-tree stat ranks once.',
     ['Classes', 'Class, general and skill-tree sections are separate on the levels screen.'],
