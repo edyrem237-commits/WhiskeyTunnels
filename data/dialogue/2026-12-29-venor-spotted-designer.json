@@ -1,0 +1,19 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Spotted: the designer's rewrite of Venor's alarm",
+  "at": "2026-12-29T00:52Z",
+  "asked": "CrosSHaru rewrote the scene on the dialogue writing page.",
+  "why": "The designer's own wording. No reason was given.",
+  "context": "A weapon venture that is not the first venture, at the moment someone makes the player out. Venor is in the party and on his feet or down. The way out is the trail head.",
+  "scenes": {
+    "events/venor_spotted/lines": {
+      "was": [
+        "venor: Ah, hells. Damn it all. They've seen you.",
+        "player: What do we do?",
+        "venor: We leave. Back down the trail, the way we came. If it's in reach you take it on the way, and if it isn't, it waits.",
+        "venor: Don't stand and trade blows. Break their line of sight, and they'll go looking where we were."
+      ],
+      "now": "1yhhl70"
+    }
+  }
+}

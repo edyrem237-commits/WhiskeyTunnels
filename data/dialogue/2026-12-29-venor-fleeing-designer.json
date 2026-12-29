@@ -1,0 +1,19 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Running back: the designer's rewrite of Venor's scolding",
+  "at": "2026-12-29T01:01Z",
+  "asked": "CrosSHaru rewrote the scene on the dialogue writing page, then changed one word to Lords above.",
+  "why": "The designer's own wording. No reason was given.",
+  "context": "A weapon venture that is not the first venture, on the way back after being seen. Venor is in the party.",
+  "scenes": {
+    "events/venor_fleeing/lines": {
+      "was": [
+        "venor: 'I'll be quiet, Venor.' 'I'll stay behind you, Venor.' That was you, yes?",
+        "player: I know. I got careless.",
+        "venor: Careless is what people say when they live through it. I've buried some who never got to say it.",
+        "venor: ...Keep moving. You can feel sorry about it at home."
+      ],
+      "now": "19fcbv5"
+    }
+  }
+}

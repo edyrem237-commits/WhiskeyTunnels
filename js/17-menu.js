@@ -1379,6 +1379,11 @@ const versionNotes = [
     'The opening scene is rewritten in the designer’s words: Venor says no, the player bets 50 silver pieces on a change of mind, and Venor gives in to the scouting job at the mage tower.',
     ['Story', 'A conversation has been rewritten.'],
   ],
+  [
+    'Venor when you are seen',
+    'The alarm when the player is spotted going for a weapon, outside the first venture, and the scolding on the way back are rewritten in the designer’s words: Venor swears, calls the player back to him, and later offers to see to their skills.',
+    ['Story', 'Some conversations have been rewritten.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

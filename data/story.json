@@ -186,19 +186,19 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Ah, hells. Damn it all. They've seen you."
+          "text": "Bloody fokin’ shite, kid..!"
         },
         {
           "speaker": "player",
-          "text": "What do we do?"
+          "text": "Venor! What shall I do?"
         },
         {
           "speaker": "venor",
-          "text": "We leave. Back down the trail, the way we came. If it's in reach you take it on the way, and if it isn't, it waits."
+          "text": "Rendezvous on me - find any way out!"
         },
         {
           "speaker": "venor",
-          "text": "Don't stand and trade blows. Break their line of sight, and they'll go looking where we were."
+          "text": "Ignore their hostility - I’ll deal with the lot, just be with haste, child!"
         }
       ]
     },
@@ -230,15 +230,19 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "'I'll be quiet, Venor.' 'I'll stay behind you, Venor.' That was you, yes?"
+          "text": "'I'll be quiet, Venor.' 'I'll stay behind you, Venor.' Lords above, child."
         },
         {
           "speaker": "player",
-          "text": "I know. I got careless."
+          "text": "I know, I know… Apologies."
         },
         {
           "speaker": "venor",
-          "text": "Careless is what people say when they live through it. I've buried some who never got to say it."
+          "text": "You were careless - careless is what people are when living."
+        },
+        {
+          "speaker": "venor",
+          "text": "I- I’ll see to your skills later… So you can come along without those screwups later."
         },
         {
           "speaker": "venor",
