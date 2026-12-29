@@ -31,11 +31,11 @@ function aiStride(m, x0, y0, dt) {
 }
 
 /** The foe to go on with: the one m already faces, unless `best` (scoring bd) is clearly the more pressing one. */
-function keepFoe(m, best, bd, kept, maxD) {
+function keepFoe(m, best, bd, kept, maxD, better = AI_STEADY.better) {
   const cur = m.foeT;
   if (best === cur) return best;
   // a little past the limit is still in range for the one they are on
-  if (cur && kept < maxD * 1.1 && (bd > kept * AI_STEADY.better || time < (m.foeAt || 0) + AI_STEADY.hold)) return cur;
+  if (cur && kept < maxD * 1.1 && (bd > kept * better || time < (m.foeAt || 0) + AI_STEADY.hold)) return cur;
   m.foeAt = time;
   return (m.foeT = best);
 }
@@ -148,6 +148,41 @@ function foePriority(m, e) {
   const w = weapon(m);
   if (!w.range && e.type === 'zombie_armored' && plateStops(e, m)) score += 4.5;
   return score;
+}
+
+/**
+ * The target a companion was told to go for (`m.rts.target`, js/54-orders.js): `score`, lower first, and how much
+ * better another must score to take over. Null leaves it to foePriority.
+ */
+const TARGET_PICK = {
+  near: { score: (m, e) => dist(e, m), better: AI_STEADY.better },
+  strong: { score: (m, e) => 1 / e.hp, better: 0.9 },
+  weak: { score: (m, e) => e.hp, better: 0.9 },
+};
+/** Whom m goes for first. Until told otherwise Venor picks the toughest, everyone else the biggest threat. */
+const targetOf = m => (m.rts && m.rts.target) || (m.storyId === 'venor' ? 'strong' : 'threat');
+const targetPick = m => TARGET_PICK[targetOf(m)] || null;
+
+/** nearestFoe for a companion with a target order: the best by it among the foes within maxD that they may fight. */
+function pickedFoe(m, maxD, pick, fits) {
+  const clear = e => !weapon(m).range || los(m.x, m.y, e.x, e.y);
+  let best = null,
+    bd = Infinity,
+    open = false;
+  for (const e of ents) {
+    if (dist(e, m) >= maxD || !fits(e)) continue;
+    // a shooter goes for one they have a shot at before one behind a wall
+    const sees = clear(e),
+      score = pick.score(m, e);
+    if (sees === open ? score < bd : sees) {
+      best = e;
+      bd = score;
+      open = sees;
+    }
+  }
+  const cur = m.foeT,
+    stays = cur && ents.includes(cur) && fits(cur) && dist(cur, m) < maxD * 1.1 && (!open || clear(cur));
+  return keepFoe(m, best, bd, stays ? pick.score(m, cur) : Infinity, Infinity, pick.better);
 }
 
 /** True when a flank or rear shot avoids the armored front plate. */

@@ -1502,6 +1502,11 @@ const versionNotes = [
     'Added two new female hairstyles: Teto drills (f_teto, layered corkscrew twin-drills with wispy parted bangs) and Miku twin-tails (f_miku, extra-long split-tip twin-tails with dark square cuffs and magenta trim, straight slotted bangs, and long side locks). Extended drawHairParts to support per-part fill/shade colors and a wider cel-shadow plane.',
     ['Character creator', 'Added two new hairstyles.'],
   ],
+  [
+    'Companion target priority',
+    'The companion orders list has a new Target setting under Fighting: Biggest threat (how they always chose), Closest, Highest HP or Lowest HP. Shift + click sets everyone, and the choice is saved. Venor starts on Highest HP.',
+    ['Companions', 'You can choose which enemy each companion goes for first.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -175,4 +175,37 @@ module.exports = async ({ browser, base, check, watch }) => {
     return { swing, walked: m.x - at };
   });
   check(s.swing < 0.2 && s.walked > 1, 'a companion eases into a walk and does not jitter ' + JSON.stringify(s));
+
+  s = await page.evaluate(() => {
+    fresh();
+    const m = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Unspecified' }, true);
+    Object.assign(m, { x: ctrl.x, y: ctrl.y, z: 0, ai: true });
+    party.push(m);
+    const foes = [
+      [1.5, 60],
+      [3, 200],
+      [4.5, 10],
+    ].map(([d, hp]) => {
+      spawnEnemy('zombie', m.x + d, m.y, waveHp(1));
+      return Object.assign(ents[ents.length - 1], { hp, maxhp: hp, aggro: true });
+    });
+    sense.fill(1);
+    const got = {};
+    for (const t of ['near', 'strong', 'weak']) {
+      Object.assign(m, { foeT: null });
+      m.rts.target = t;
+      got[t] = foes.indexOf(nearestFoe(m, 9));
+    }
+    // a change of order takes hold without waiting for the old target to die
+    m.rts.target = 'strong';
+    time += 1;
+    got.turned = foes.indexOf(nearestFoe(m, 9));
+    got.row = orderRows(m).find(r => r.id === 'target').text;
+    got.venor = targetOf(makeCompanion('venor'));
+    return got;
+  });
+  check(
+    s.near === 0 && s.strong === 1 && s.weak === 2 && s.turned === 1 && s.row === 'Highest HP' && s.venor === 'strong',
+    'a companion goes for the target they were told to ' + JSON.stringify(s)
+  );
 };
