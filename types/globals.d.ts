@@ -161,6 +161,20 @@ declare function mpChatKeydown(e: KeyboardEvent, k: string): boolean;
 declare function mpChatOnWire(peerId: string, msg: { t?: string; text?: string; from?: string }): void;
 declare function mpChatClose(flush?: boolean): void;
 declare function mpChatSyncChrome(): void;
+declare function mpChatApplyLayout(): void;
+declare function mpChatForbiddenRects(): { x: number; y: number; w: number; h: number; id?: string; soft?: boolean }[];
+declare function mpChatRectsOverlap(
+  a: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number; w: number; h: number },
+  gap?: number
+): boolean;
+declare function mpChatLayoutAudit(): {
+  chat: { x: number; y: number; w: number; h: number } | null;
+  toggle: { x: number; y: number; w: number; h: number } | null;
+  forbidden: { x: number; y: number; w: number; h: number; id?: string; soft?: boolean }[];
+  open: boolean;
+  touchOn: boolean;
+};
 declare const mpChat: { open: boolean; lines: unknown[] };
 
 declare const mapPage: HTMLDialogElement;

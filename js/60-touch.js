@@ -874,6 +874,7 @@ function touchSetup() {
   const room = getComputedStyle(touchProbe);
   touchSafe.l = touchOn ? parseFloat(room.paddingLeft) || 0 : 0;
   touchSafe.r = touchOn ? parseFloat(room.paddingRight) || 0 : 0;
+  if (typeof mpChatApplyLayout === 'function') mpChatApplyLayout();
   if (!touchOn) {
     touchLetGo();
     touchStick(0, 0);

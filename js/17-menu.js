@@ -1389,6 +1389,11 @@ const versionNotes = [
     'The first sight of the burned village, when the player got through the first venture unseen, is rewritten in the designer’s words, ending with the church as the likely refuge.',
     ['Story', 'A conversation has been rewritten.'],
   ],
+  [
+    'Multiplayer chat layout',
+    'Session chat no longer covers the bottom-left controls hint on PC or touch sticks and action buttons on phones. The log wraps long lines, sits in a cleared corner chosen against the HUD, and only the compose field takes clicks; keyboard players still open chat with Enter, while touch keeps a top-corner Chat button.',
+    ['Multiplayer', 'Friends chat stays out of the way of play.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
