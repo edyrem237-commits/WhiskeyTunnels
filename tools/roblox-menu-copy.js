@@ -36,7 +36,7 @@ const maps = Function(
     '; return WAVE_MAP_OPTIONS;'
 )();
 
-const CLASS_IDS = ['knight', 'mage', 'cleric', 'barbarian', 'ranger', 'engineer', 'bard'];
+const CLASS_IDS = Object.keys(defaults.classes).filter(id => id !== 'darkpriest');
 const SUBS = {
   knight: { id: 'bowman', name: 'Bowman' },
   mage: { id: 'mage_musketeer', name: 'Mage Musketeer' },
@@ -118,7 +118,7 @@ lines.push('MenuCopy.touchOn = "On"');
 lines.push('MenuCopy.touchOff = "Off"');
 lines.push('');
 lines.push('MenuCopy.genders = { "Male", "Female", "Unspecified", "Nonbinary" }');
-lines.push('MenuCopy.openClasses = { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard" }');
+lines.push('MenuCopy.openClasses = { ' + CLASS_IDS.map(id => luauString(id)).join(', ') + ' }');
 lines.push('MenuCopy.defaultParty = { "knight", "mage", "cleric", "barbarian" }');
 lines.push('MenuCopy.lookTabs = { "Hair", "Eyes", "Brows", "Mouth", "Beard", "Mustache", "Marks", "Extras" }');
 lines.push('');

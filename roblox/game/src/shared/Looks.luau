@@ -2,6 +2,7 @@
 -- Appearance: gender, hair, face, beard as layered atlas pics (js/49-looks.js, js/19-*.js, js/24-clothes.js feminine()).
 local Atlas = require("./data/Atlas")
 local Pose = require("./Pose")
+local MenuStats = require("./MenuStats")
 
 local Looks = {}
 
@@ -33,6 +34,9 @@ export type Look = {
 	mouth: string?,
 	beard: string?,
 	mustache: string?,
+	brows: string?,
+	blemish: string?,
+	faceAcc: string?,
 }
 
 function Looks.defaultHair(gender: string?, index: number?): string
@@ -51,6 +55,9 @@ function Looks.blank(gender: string?, index: number?): Look
 		mouth = Looks.mouthDefault[g],
 		beard = "none",
 		mustache = "none",
+		brows = "default",
+		blemish = "none",
+		faceAcc = "none",
 	}
 end
 
@@ -106,6 +113,23 @@ function Looks.mouths(): { string }
 		end
 	end
 	return ids
+end
+
+-- Web LOOK_TABS. Packed look tiles exist for hair/eyes/mouth/beard; these lists still drive the menu.
+function Looks.brows(): { string }
+	return (MenuStats :: any).brows or { "default" }
+end
+
+function Looks.mustaches(): { string }
+	return (MenuStats :: any).mustache or { "none" }
+end
+
+function Looks.marks(): { string }
+	return (MenuStats :: any).marks or { "none" }
+end
+
+function Looks.extras(): { string }
+	return (MenuStats :: any).extras or { "none" }
 end
 
 function Looks.bodyPrefix(className: string?, feminine: boolean, _body: string?): string
@@ -185,7 +209,17 @@ function Looks.pic(kind: string, id: string, dir: number): string?
 end
 
 function Looks.encode(o: Look): string
-	return table.concat({ o.gender, o.hair or "", o.eyes or "", o.mouth or "", o.beard or "none", o.mustache or "none" }, ",")
+	return table.concat({
+		o.gender,
+		o.hair or "",
+		o.eyes or "",
+		o.mouth or "",
+		o.beard or "none",
+		o.mustache or "none",
+		o.brows or "default",
+		o.blemish or "none",
+		o.faceAcc or "none",
+	}, ",")
 end
 
 function Looks.decode(s: string?): Look
@@ -200,6 +234,9 @@ function Looks.decode(s: string?): Look
 	look.mouth = if p[4] and p[4] ~= "" then p[4] else look.mouth
 	look.beard = p[5] or "none"
 	look.mustache = p[6] or "none"
+	look.brows = p[7] or "default"
+	look.blemish = p[8] or "none"
+	look.faceAcc = p[9] or "none"
 	return look
 end
 

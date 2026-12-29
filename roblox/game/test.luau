@@ -466,8 +466,8 @@ do
 	for _, n in home do
 		ids[n.id] = true
 	end
-	assert(ids.play and ids.settings and ids.creator and ids.news and ids.credits and ids.window)
-	assert(not ids.campaign and not ids.editor and not ids.multiplayer)
+	assert(ids.play and ids.multiplayer and ids.settings and ids.creator and ids.news and ids.credits and ids.window)
+	assert(not ids.campaign and not ids.editor)
 	local phone = MenuView.layout(844, 390, MenuView.blank())
 	for _, n in phone do
 		assert(n.id ~= "window", "phone hides the arched window like the web menu")
@@ -551,19 +551,17 @@ do
 	end
 	assert(sawAttract, "home window has the attract fight")
 	local phoneParty = MenuView.layout(844, 390, party)
-	local phoneChar = false
-	for _, n in phoneParty do
-		if n.role == "character" then
-			phoneChar = true
-		end
-	end
-	assert(phoneChar, "phone party setup still shows a character")
+	-- Web at 390px scrolls the arch off; Roblox fits the 5-col class list instead of a 10px box.
 	local looksParty = MenuView.apply(party, "tab:looks")
 	local lookNodes = MenuView.layout(1920, 1080, looksParty)
+	local sawLooks = false
 	for _, n in lookNodes do
 		local t = n.text or ""
-		assert(t ~= "Brows" and t ~= "Mustache" and t ~= "Marks" and t ~= "Extras", "unpacked look tabs stay hidden: " .. t)
+		if t == "Brows" then
+			sawLooks = true
+		end
 	end
+	assert(sawLooks, "party appearance shows Brows / Mustache / Marks / Extras tabs like web")
 	local guest = MenuView.blank()
 	guest.guest = true
 	local guestHome = MenuView.layout(1920, 1080, guest)
@@ -589,7 +587,7 @@ do
 	local delve = MenuView.apply(nxt, "party:delve")
 	local _, dungeonAction = MenuView.apply(delve, "start")
 	assert(dungeonAction == "delve")
-	local fonts = { classic = "Fondamento", gothic = "Antique", brass = "Garamond", runes = "Antique", embers = "Fondamento", plain = "SourceSans" }
+	local fonts = { classic = "Garamond", gothic = "Garamond", brass = "Garamond", runes = "Garamond", embers = "Garamond", plain = "Gotham" }
 	for id, font in fonts do
 		assert(MenuView.displayFont(id) == font, "theme " .. id .. " uses " .. font)
 	end
@@ -597,6 +595,61 @@ do
 	assert(order[1] == "play")
 	assert(MenuView.nextFocus(home, "play", 1) ~= "play")
 	print("menu layout: " .. #MenuView.SIZES .. " sizes × " .. #MenuView.proofStates() .. " screens")
+	local MenuStats = require("./src/shared/MenuStats")
+	local MenuCopy = require("./src/shared/MenuCopy")
+	local Numbers = require("./src/shared/data/Numbers")
+	assert(MenuCopy.openClasses[5] == "engineer" and MenuCopy.openClasses[6] == "ranger", "web class order: Engineer before Ranger")
+	assert(MenuStats.open[5] == "engineer" and MenuStats.open[6] == "ranger")
+	local base = Numbers.scaling.base
+	assert(math.abs(base - MenuStats.base) < 1e-9, "MenuStats.base matches Numbers.scaling.base")
+	for _, id in MenuCopy.openClasses do
+		local c = MenuCopy.classes[id]
+		local shown = MenuStats.shown[id]
+		assert(shown, "MenuStats has " .. id)
+		assert(shown.health == math.round(c.hp * base), id .. " Health must be round(hp * SC.base), not raw hp")
+		assert(shown.stamina == math.round(c.stamina), id .. " Stamina is maxSta at the menu (raw stamina)")
+	end
+	assert(MenuStats.shown.knight.health == 30, "Knight Health on the menu is 30, not 120")
+	for _, id in MenuCopy.openClasses do
+		local kit = MenuStats.kits[id]
+		local c = MenuCopy.classes[id]
+		assert(kit and kit.name == c.name, id .. " class name comes from web data")
+		assert(kit.blurb == c.blurb, id .. " blurb comes from web data")
+		local want = {}
+		for _, name in kit.items do
+			table.insert(want, "•  " .. name)
+		end
+		assert(MenuView.kitLines(c.items, id) == table.concat(want, "\n"), id .. " kit lines must match MenuStats from web items")
+	end
+	local healthLab
+	for _, n in partyDesk do
+		if n.id == "statV_Health" then
+			healthLab = n.text
+		end
+	end
+	assert(healthLab == "30", "party card Health reads " .. tostring(healthLab) .. ", web is 30")
+	local homeIds = {}
+	for _, n in home do
+		homeIds[n.id] = true
+	end
+	assert(homeIds.multiplayer, "home list has Multiplayer where web does")
+	local phoneClass, phoneBard = 0, false
+	local classXs = {}
+	for _, n in phoneParty do
+		if string.sub(n.id, 1, 6) == "class_" then
+			phoneClass += 1
+			if n.id == "class_bard" then
+				phoneBard = true
+			end
+			classXs[n.x] = true
+		end
+	end
+	local cols = 0
+	for _ in classXs do
+		cols += 1
+	end
+	assert(phoneBard and phoneClass == 7, "phone class list shows all seven, including Bard")
+	assert(cols >= 5, "phone classes use five columns like web minmax(150px), got " .. cols)
 	local phoneHome = MenuView.layout(844, 390, MenuView.blank())
 	assert(not MenuView.namedOverlap(phoneHome, "title", "archCap"), "phone home: arch must not cover SPIRIT TUNNELS")
 	local nav = MenuView.find(phoneHome, "nav")
@@ -619,7 +672,7 @@ do
 			phonePartyPane = n
 		end
 	end
-	assert(phonePartyPane and phonePartyPane.h > 80, "phone party class list sits on a panel that fills the column")
+	assert(phonePartyPane and phonePartyPane.h > 50, "phone party class list sits on a panel")
 	local maps = MenuView.layout(1920, 1080, MenuView.apply(party, "overlay:maps"))
 	local sawMapPic, sawSeed
 	for _, n in maps do
@@ -687,7 +740,18 @@ do
 	local rast = MapPreview.raster("field", 48, 32)
 	local rastMs = (os.clock() - t0) * 1000
 	assert(#top > 100 and #iso > 100 and #rast > 100, "map preview draws the packed field")
-	print(string.format("map preview: top-down %.2f ms, iso-step2 %.2f ms (%d strips), raster %.2f ms", topMs, isoMs, #iso, rastMs))
+	local snow, water = 0, 0
+	for _, p in rast do
+		if p.r > 0.7 and p.g > 0.7 then
+			snow += 1
+		end
+		if p.b > 0.45 and p.r < 0.35 then
+			water += 1
+		end
+	end
+	assert(snow > 20, "procedural picture uses snow colours, not green grass for *")
+	assert(water > 5, "procedural picture shows the river")
+	print(string.format("map preview: top-down %.2f ms, iso-step2 %.2f ms (%d strips), raster %.2f ms snow %d water %d", topMs, isoMs, #iso, rastMs, snow, water))
 end
 
 ---------- party of 7 vs 4 doll plan cost (before the cap was 7) ----------

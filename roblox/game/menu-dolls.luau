@@ -82,6 +82,27 @@ for _, name in names do
 	end
 end
 
+-- South cells (faceDir 2) for the creator grid. Cap hair so the dump stays small.
+local function dumpLookKind(kind: string, ids: { string }, cap: number)
+	local n = 0
+	for _, id in ids do
+		local pic = Looks.pic(kind, id, 2)
+		if pic then
+			dumpCell(pic)
+			n += 1
+			if n >= cap then
+				break
+			end
+		end
+	end
+end
+dumpLookKind("hair", Looks.hairs(), 80)
+dumpLookKind("eyes", Looks.eyes(), 32)
+dumpLookKind("mouth", Looks.mouths(), 32)
+dumpLookKind("beard", Looks.beards(), 16)
+dumpCell("foe0_00_0")
+dumpCell("foe1_00_0")
+
 -- MenuDoll.drawOne: Doll.plan with running clock, party slot, packed px / k.
 local CLOCK = 1.6
 local jobs = {

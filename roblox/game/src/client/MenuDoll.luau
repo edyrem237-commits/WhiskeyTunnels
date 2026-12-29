@@ -108,8 +108,26 @@ function MenuDoll.portrait(
 	if w < 8 or h < 8 then
 		return
 	end
-	local scale = math.min(w / ART_W, h / ART_H) * 0.92
-	MenuDoll.drawOne(box, className, subclass, look, clock, partyIndex or 0, 0, w * 0.5, h * 0.92, scale, "d")
+	local scale = math.min(w / ART_W, h / ART_H) * 0.88
+	MenuDoll.drawOne(box, className, subclass, look, clock, partyIndex or 0, 0, w * 0.5, h * 0.96, scale, "d")
+end
+
+-- Web drawRosterTile zoom 1/34, feet 1.84: head and shoulders in the 48×48 tab.
+function MenuDoll.bust(
+	box: GuiObject,
+	className: string,
+	subclass: string?,
+	look: Looks.Look,
+	clock: number,
+	partyIndex: number?
+)
+	local w = box.AbsoluteSize.X
+	local h = box.AbsoluteSize.Y
+	if w < 8 or h < 8 then
+		return
+	end
+	local scale = math.min(w, h) / 34
+	MenuDoll.drawOne(box, className, subclass, look, clock, partyIndex or 0, 0, w * 0.5, h * 1.84, scale, "b")
 end
 
 local ATTRACT = {
@@ -119,6 +137,22 @@ local ATTRACT = {
 	{ class = "engineer", subclass = "glyph_engineer", gender = "Female" },
 }
 
+local ATTRACT_SPOTS = {
+	{ 0.42, 0.58 },
+	{ 0.55, 0.52 },
+	{ 0.36, 0.70 },
+	{ 0.64, 0.66 },
+}
+
+local ZOMBIE_SPOTS = {
+	{ 0.28, 0.48 },
+	{ 0.70, 0.44 },
+	{ 0.22, 0.66 },
+	{ 0.78, 0.62 },
+	{ 0.48, 0.40 },
+	{ 0.58, 0.78 },
+}
+
 function MenuDoll.attract(box: GuiObject, clock: number)
 	local w = box.AbsoluteSize.X
 	local h = box.AbsoluteSize.Y
@@ -126,14 +160,15 @@ function MenuDoll.attract(box: GuiObject, clock: number)
 		return
 	end
 	box.ClipsDescendants = true
-	local scale = math.min(w / 420, h / 300)
+	-- Web ATTRACT_ZOOM 16/22 on The Islands: small figures spread on the real map.
+	local scale = math.min(w, h) / 1100 * (16 / 22)
 	for i, who in ATTRACT do
 		local look = Looks.blank(who.gender, i - 1)
 		local phase = clock * 1.4 + i * 1.1
 		local stride = 0.55 + 0.35 * math.abs(math.sin(phase))
-		local clump = 0.38 + (i - 2.5) * 0.07
-		local fx = w * (clump + 0.04 * math.sin(clock * 0.9 + i))
-		local fy = h * (0.82 + 0.03 * math.sin(clock * 2.2 + i * 0.8) + (i % 2) * 0.04)
+		local spot = ATTRACT_SPOTS[i]
+		local fx = w * (spot[1] + 0.02 * math.sin(clock * 0.9 + i))
+		local fy = h * (spot[2] + 0.015 * math.sin(clock * 2.2 + i * 0.8))
 		local holder = box:FindFirstChild("a" .. i)
 		if not (holder and holder:IsA("Frame")) then
 			local f = Instance.new("Frame")
@@ -141,10 +176,32 @@ function MenuDoll.attract(box: GuiObject, clock: number)
 			f.BackgroundTransparency = 1
 			f.BorderSizePixel = 0
 			f.Size = UDim2.fromScale(1, 1)
+			f.ZIndex = box.ZIndex + 4
 			f.Parent = box
 			holder = f
 		end
 		MenuDoll.drawOne(holder, who.class, who.subclass, look, clock, i - 1, stride, fx, fy, scale, "d")
+	end
+	local zombiePic = if Atlas.pics["foe0_00_0"] then "foe0_00_0" elseif Atlas.pics["foe1_00_0"] then "foe1_00_0" else nil
+	for i, spot in ZOMBIE_SPOTS do
+		if not zombiePic then
+			break
+		end
+		local picName = zombiePic
+		local im = box:FindFirstChild("z" .. i)
+		if not (im and im:IsA("ImageLabel")) then
+			local z = Instance.new("ImageLabel")
+			z.Name = "z" .. i
+			z.BackgroundTransparency = 1
+			z.BorderSizePixel = 0
+			z.ZIndex = box.ZIndex + 3
+			z.Parent = box
+			im = z
+			pcall(Panels.picture, z, picName)
+		end
+		local zw = math.max(10, 48 * scale)
+		;(im :: ImageLabel).Size = UDim2.fromOffset(zw, zw * 1.4)
+		;(im :: ImageLabel).Position = UDim2.fromOffset(w * spot[1] - zw / 2, h * spot[2] - zw)
 	end
 end
 

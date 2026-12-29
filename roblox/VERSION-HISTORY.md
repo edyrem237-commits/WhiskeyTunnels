@@ -2,6 +2,27 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (av) — Main menu equal-to-web: numbers, maps, party, home, creator
+
+Class Health is `round(hp * SC.base)` (Knight 30, not 120); Engineer sits before Ranger, same as web `Object.keys(CL)`. `tools/roblox-game.js menu` writes `MenuStats.luau` from `defaults.json` and the look lists; the luau check fails if the card disagrees. Map pictures use web snow/forest/water colours, trees, the party mark and zombie spawns on the packed Field/Islands the run loads. Seed is typed or rolled. Party arch is 44% of width so the character stands in the tall frame; blurbs wrap; subclass and weapon sit in the arch; roster tabs are head-and-shoulders; the map button is bottom-left with its picture and seed. Phone classes are five columns including Bard; ally names ellipsis. Headings use **Garamond** (closest built-in to Cormorant/Georgia); body and buttons use **Gotham / GothamBold** (closest to system-ui 400/600). Home puts Multiplayer where web does (Roblox invite); the window shows The Islands at web zoom with the party spread and packed zombie pictures. Creator proof paints real look tiles and names, plus hair colours, search, turn, clothes, clothing colour, name and randomize. Claude save/comment and the level editor stay out.
+
+- **Not this stage:** Studio play-test. Live per-seed `waveLand` (other seeds still show packed seed-7 Field). Hair-colour tints, brows/mustache/marks/extras art, clothing-colour tints (lists and controls are there; the doll drawer does not paint them). Attract is an Islands iso picture + walking dolls, not a live Game fight. Web P2P lobby; level editor.
+- **Character agent:** look-picker tiles need a head-and-shoulders bust per style (web draws the face with that hair), not the raw `hair_*` overlay cell. Packed look tiles for `brows_*` / `mustache_*` / `blemish_*` / `acc_*` (atlas has composed `doll_face_brows_*` parts only). Hair-colour and clothing-colour tints on MenuDoll/Doll.plan. Attract window needs the live Islands Game draw at `ATTRACT_ZOOM 16/22`, not MapPreview.raster.
+- **Tests:** `luau --codegen test.luau -a quick` (Health 30, Engineer before Ranger, MenuStats vs web formula, five phone class columns + Bard, snow/water map pixels, look tabs, Multiplayer on home). `node tools/check-roblox-data.js`.
+- **Sizes:** place **69.81 MiB** (`rojo build`, not zipped). No new packed UI.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu class numbers and map pictures match the web',
+  'Spirit Tunnels on Roblox now shows web class Health, Engineer before Ranger, the packed map you fight on, and the web party/home/creator layout.',
+  ['Zombie Waves', 'The Roblox menu now uses the web class numbers and map pictures.'],
+]
+```
+
 ## 2026-12-29 (au) — Main menu match: party card, maps, creator grid, party of 7
 
 Phone home no longer covers TUNNELS with the arch; Version history and Credits stay inside the panel. Party setup puts the heading in the top bar, the character inside the arch, then name, subclass and a Usual/weapon choice below. Phone party classes sit on a panel that fills the column. Settings and map choice use the web dim; the Settings title sits in the panel, each key in its own box on the right, plus Facing and Controls guide. Map choice draws a picture of The Islands and the packed Procedural field (top-down 0.92 ms, iso-step-2 1.71 ms on the baked seed-7 export — live `waveLand` is not in the port). The creator is a tabbed grid of hair/eyes/mouth/beard from packed look art, with turn, clothes and gender; web Claude save/comment tools stay out. Party size follows web PARTY_MAX=7 for Waves and Dungeons, separate from the Roblox 4-player server cap. Doll.plan for 7 is ~1.75× the pooled instances of 4 (77 vs 44) and still well under a millisecond; fill uses the six companion classes. MenuDoll sizes parts by packed pixels ÷ atlas `k`, passes a running clock and the party slot, and uses slot hair from `Looks.defaultHair`.
