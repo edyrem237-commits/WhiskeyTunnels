@@ -36,6 +36,16 @@ async function WT_boot(scripts) {
     l.href = src + '?v=' + WT_V;
     document.head.append(l);
   }
+  const loadCutscenes = get('data/cutscenes/index.json')
+    .then(idx => {
+      const ids = idx && Array.isArray(idx.scenes) ? idx.scenes : [];
+      return Promise.all(ids.map(id => get('data/cutscenes/' + id + '.json').then(j => [id, j]))).then(parts => {
+        const scenes = {};
+        for (const [id, j] of parts) scenes[id] = j;
+        return scenes;
+      });
+    })
+    .catch(() => ({}));
   Promise.all([
     get('data/defaults.json'),
     get('data/schema.json'),
@@ -47,9 +57,11 @@ async function WT_boot(scripts) {
     get('data/story.json'),
     get('data/village.json'),
     get('data/origins.json'),
+    loadCutscenes,
   ])
-    .then(([defaults, schema, maps, anims, sounds, skills, prefabs, story, village, origins]) => {
+    .then(([defaults, schema, maps, anims, sounds, skills, prefabs, story, village, origins, cutscenes]) => {
       window.WT_ORIGINS_DEFAULT = origins;
+      window.WT_CUTSCENES_DEFAULT = cutscenes || {};
       window.WT_VILLAGE_DEFAULT = village || {};
       window.WT_STORY_DEFAULT = story || {};
       window.WT_SOUNDS_DEFAULT = sounds;

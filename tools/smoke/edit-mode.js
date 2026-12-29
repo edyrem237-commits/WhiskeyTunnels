@@ -5,7 +5,7 @@ const path = require('path');
 module.exports = async ({ browser, base, check, watch, shots, root }) => {
   const ePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(ePage, 'edit mode');
-  await ePage.goto(base + 'index.html');
+  await ePage.goto(base + 'index.html?noattract=1&nocutscene=1');
   await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof allPics === 'function');
   await ePage.click('#play');
   await ePage.click('#modes button[data-mode="story"]');

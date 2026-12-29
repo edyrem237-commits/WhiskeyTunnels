@@ -174,6 +174,7 @@ function applyGuestSnap(snap) {
   if (snap.waveKit) applyWaveKitSnap(snap.waveKit);
   if (snap.intensity && typeof applyIntensitySnap === 'function') applyIntensitySnap(snap.intensity);
   if (snap.forts) syncGuestForts(snap.forts);
+  if (typeof cutsceneMpApplySnap === 'function') cutsceneMpApplySnap(snap);
 }
 
 function packFort(f) {
@@ -261,6 +262,7 @@ function buildHostSnap() {
     waveKit: waveKitSnap(),
     intensity: typeof intensitySnapExtra === 'function' ? intensitySnapExtra() : null,
     forts: forts.length ? forts.map(packFort) : null,
+    cutscene: typeof cutsceneMpSnap === 'function' ? cutsceneMpSnap() : null,
   };
 }
 
@@ -438,7 +440,8 @@ function onTransportMessage(peerId, msg) {
   } else if (msg.t === 'host_left') {
     MP.hostDropped = true;
     mpDisconnectCleanup(true);
-  }
+  } else if (msg.t === 'cut_skip' && typeof cutsceneMpOnMessage === 'function') cutsceneMpOnMessage(peerId, msg);
+  else if (msg.t === 'cut_skip_n' && MP.role === 'guest') cutscene && (cutscene._skipRemote = msg.votes || 0);
 }
 
 function processNetEdges(m) {

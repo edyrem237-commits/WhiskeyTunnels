@@ -70,6 +70,10 @@ function nearestFoe(m, maxD) {
   return smart ? keepFoe(m, best, bd, kept, maxD) : best;
 }
 function updateMember(m, dt) {
+  if (m.cutsceneHold) {
+    tickStatus(m, dt);
+    return;
+  }
   const bx = m.x,
     by = m.y,
     strideBefore = m.stride;
@@ -1360,6 +1364,10 @@ function update(dt) {
   tickLastFalls(dt);
   if (state !== 'play' || settingsOpen() || editOn) return;
   syncDeckMask();
+  if (typeof cutsceneTick === 'function' && cutscene) {
+    cutsceneTrySkip(dt);
+    if (cutsceneTick(dt)) return;
+  }
   if (dialogue) return; // dialogue and story prompts freeze time
   if (treeOpen()) return; // so does the skill tree
   time += dt;

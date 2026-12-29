@@ -1469,5 +1469,7 @@ function render() {
   drawScores();
   drawSkills();
   drawDialogue();
+  if (typeof cutsceneLetterbox === 'function') cutsceneLetterbox(ctx);
+  if (typeof cutsceneDrawSkipHud === 'function') cutsceneDrawSkipHud();
   if (typeof drawOriginLine === 'function') drawOriginLine();
 }
