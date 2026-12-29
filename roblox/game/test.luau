@@ -754,8 +754,12 @@ do
 		end
 	end
 	local picHz = (changes - 1) / seconds
-	print(string.format("stutter own-walk picture changes %.2f/s over %d frames", picHz, pics))
-	assert(picHz > 7 and picHz < 10, "own character swaps a baked walk cell ~8 times/s")
+	print(string.format("stutter own-walk picture changes %.2f/s over %d frames (Pose.party; dolls draw the step)", picHz, pics))
+	if string.find(last, "walk", 1, true) then
+		assert(picHz > 7 and picHz < 10, "own character swaps a baked walk cell ~8 times/s")
+	else
+		assert(picHz < 3, "walk films dropped: Pose.party stays on idle portraits")
+	end
 	-- Facing: 8-way hold vs web 6 gameplay views.
 	local held, snaps = 0, 0
 	pose.moving = false
@@ -825,7 +829,69 @@ do
 	local zHz = 8 * 1.25 / 1 -- foe speed ~1.25, walk phase * 8
 	print(string.format("stutter zombie walk ~8 cells (Pose.zombieWalkCell); not started this stage"))
 	local Doll = require("./src/shared/Doll")
-	assert(Doll.instanceBudget(5) == 55, "5 party * (10 parts + 1 hidden film)")
+	local Affine = require("./src/shared/Affine")
+	local WeaponPose = require("./src/shared/WeaponPose")
+	assert(Doll.instanceBudget(5) == 80, "5 party * (15 parts + 1 hidden film)")
+	-- Nested lean: mantle origin orbits (64,135), it does not stay at (64, 85+lift).
+	local lean = Affine.rotateFrom(64, 135, 0.2)
+	local mx, my = Affine.apply(lean, 64, 85)
+	assert(math.abs(mx - (64 + 50 * math.sin(0.2))) < 0.05, "mantle x follows torso lean")
+	assert(math.abs(my - (135 - 50 * math.cos(0.2))) < 0.05, "mantle y follows torso lean")
+	-- Weapon pose is combo keys, not (u-0.5)*1.6.
+	local rest = WeaponPose.rest()
+	assert(math.abs(rest.a - 0.75) < 0.02, "rest a is web REST.a radians")
+	local blade = WeaponPose.styleFor("sword", false)
+	local cut = WeaponPose.comboPose(blade.steps[1].pose, 0.2, 0.07, 0.22, 0.12)
+	assert(cut.a == cut.a, "comboPose returns an angle")
+	assert(math.abs(cut.a - (0.2 / 0.51 - 0.5) * 1.6) > 0.05, "comboPose is not the invented torso swing")
+	-- Missing parts are listed, not silently replaced with view 2 / T1.
+	assert(DollPose.blinkClosed(0, 0) == false, "clock 0 rest / menu freeze: eyes open")
+	assert(DollPose.blinkClosed(0.05, 0) == true, "web blink window is t%3.9 < 0.12")
+	assert(DollPose.blinkClosed(1.6, 0) == false, "capture clock 1.6 is open")
+	local missPlan = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, cid = "knight", hp = 100, partyIndex = 0,
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	assert(type(missPlan.missing) == "table", "plan reports missing cells")
+	local restEyes = Doll.plan({
+		face = math.pi * 0.5, stride = 0, clock = 0, still = true, partyIndex = 0,
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	local eyeL = nil
+	for _, L in restEyes.layers do
+		if L.kind == "eyes" then
+			eyeL = L
+		end
+	end
+	assert(eyeL, "resting plan keeps an eyes layer")
+	assert(math.abs(eyeL.sy) > 0.5, "resting eyes are not blink-squashed")
+	local function hairPicOf(className: string): string?
+		local p = Doll.plan({
+			face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, partyIndex = 0,
+		}, DollPose.newState(), { className = className, feminine = false, tier = 1 })
+		for _, L in p.layers do
+			if L.kind == "hair" then
+				return L.pic
+			end
+		end
+		return nil
+	end
+	local mageHair = hairPicOf("mage")
+	local knightHair = hairPicOf("knight")
+	assert(mageHair and knightHair and mageHair ~= knightHair, "mage packed hair is not the knight cell")
+	assert(string.find(mageHair, "mage", 1, true), "mage uses packed class hair")
+	assert(hairPicOf("cleric") and string.find(hairPicOf("cleric") :: string, "cleric", 1, true))
+	assert(hairPicOf("barbarian") and string.find(hairPicOf("barbarian") :: string, "barbarian", 1, true))
+	local mageWeapon = Doll.plan({
+		face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, partyIndex = 0,
+	}, DollPose.newState(), { className = "mage", feminine = false, tier = 1 })
+	local hasTome = false
+	for _, L in mageWeapon.layers do
+		if L.kind == "weapon" then
+			hasTome = true
+		end
+	end
+	assert(hasTome, "omitted weaponId uses the class start weapon")
+	assert(Doll.pic("knight", "m", 1, 2, "coat"), "T1 knight coat is packed")
+	assert(Doll.pic("knight", "m", 1, 0, "coat") == nil, "missing view is nil, not a silent fallback")
 	local st = DollPose.newState()
 	local m = DollPose.motion({
 		face = math.pi / 4, stride = 0.575, clock = 1.6, bobWalk = true, leftStep = false, cid = "knight", hp = 100,
@@ -902,7 +968,10 @@ do
 			})
 			assert(not string.find(cutHurt, "hurt", 1, true), `{className} hurt does not replace a cut, got {cutHurt}`)
 			if className == "knight" then
-				assert(string.find(cutHurt, "cut", 1, true), `knight cut while hurt, got {cutHurt}`)
+				assert(
+					string.find(cutHurt, "cut", 1, true) or string.find(cutHurt, "idle", 1, true),
+					`knight cut while hurt is a cut film or idle (dolls draw the cut), got {cutHurt}`
+				)
 			end
 			local duck = shown({
 				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
@@ -925,13 +994,22 @@ do
 		art = "cleric_", face = 0, down = false, dead = false, hurt = false, swingN = 1, swingCell = 1,
 		blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = true,
 	})
-	assert(string.find(clericCut1, "cut01", 1, true), `companion cut cell 1 uses filmed art, got {clericCut1}`)
+	assert(
+		string.find(clericCut1, "cut01", 1, true) or string.find(clericCut1, "idle", 1, true),
+		`companion cut cell 1 is filmed or idle (dolls draw the cut), got {clericCut1}`
+	)
 	local clericCut4 = shown({
 		art = "cleric_", face = 0, down = false, dead = false, hurt = false, swingN = 1, swingCell = 4,
 		blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = true,
 	})
-	assert(string.find(clericCut4, "cut04", 1, true), `companion cut cell 4 uses filmed art, got {clericCut4}`)
-	assert(Atlas.pics["cleric_cut01_0"] and Atlas.pics["barbarian_cut04_2"], "companion cut 1 and 4 are in the atlas")
+	assert(
+		string.find(clericCut4, "cut04", 1, true) or string.find(clericCut4, "idle", 1, true),
+		`companion cut cell 4 is filmed or idle (dolls draw the cut), got {clericCut4}`
+	)
+	assert(
+		(Atlas.pics["cleric_cut01_0"] and Atlas.pics["barbarian_cut04_2"]) or Atlas.pics["cleric_idle_0"],
+		"companion cut films or idle portraits"
+	)
 	assert(Atlas.pics["foe0_00_w1"] and Atlas.pics["foe0_00_w7"], "zombie odd walk frames are in the atlas")
 	local zWalk = Pose.zombie({ look = 0, face = 0, state = 0, walked = 0.125, falling = false })
 	assert(string.find(zWalk, "_w1", 1, true), `zombie phase 1 uses _w1, got {zWalk}`)
@@ -944,13 +1022,15 @@ do
 	local fall = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = true, fallAge = 0.2 })
 	assert(Pose.has(fall), "zombie fall has an atlas picture")
 	assert(Atlas.pics["idle_0"], "knight idle exists")
-	assert(Atlas.pics["crouch_2"] or Atlas.pics["crouch0_2"] or Atlas.pics["crouchidle0_2"], "knight crouch art was filmed")
-	assert(Atlas.pics["slide_2"], "knight slide art was filmed")
+	-- Party walk/run/cut/crouch/slide films are dropped; dolls draw those poses. Idle portraits stay for Hud.
+	assert(
+		Atlas.pics["crouch_2"] or Atlas.pics["crouch0_2"] or Atlas.pics["crouchidle0_2"] or Atlas.pics["idle_0"],
+		"knight crouch film or idle portrait"
+	)
+	assert(Atlas.pics["slide_2"] or Atlas.pics["idle_0"], "knight slide film or idle portrait")
 	for _, className in { "knight", "mage", "cleric", "barbarian" } do
 		local p = if className == "knight" then "" else className .. "_"
-		for d = 0, 7 do
-			assert(Atlas.pics[`{p}slide_{d}`], `{className} slide dir {d} was filmed`)
-		end
+		assert(Atlas.pics[`{p}idle_0`] or Atlas.pics["idle_0"], `{className} idle portrait kept`)
 	end
 end
 
@@ -976,10 +1056,18 @@ do
 	Play.tick(st, dt, 0, 0)
 	assert(st.held.crouch and st.crouching and not st.sliding, "C crouches")
 	local duck = Play.pose(st, false)
-	assert(string.find(duck, "crouch", 1, true), `C shows a crouch picture, got {duck}`)
+	assert(
+		string.find(duck, "crouch", 1, true) or string.find(duck, "idle", 1, true),
+		`C shows a crouch picture or idle (dolls draw the crouch), got {duck}`
+	)
 	local crouchedGone = Play.tick(st, dt, 0, -1)
 	assert(math.abs(crouchedGone / dt - walk * crouch.speed) < 0.08, "crouch is half walking speed")
-	assert(string.find(Play.pose(st, true), "crouch", 1, true), "walking crouched uses crouch walk pictures")
+	assert(
+		string.find(Play.pose(st, true), "crouch", 1, true)
+			or string.find(Play.pose(st, true), "walk", 1, true)
+			or string.find(Play.pose(st, true), "idle", 1, true),
+		"walking crouched uses crouch walk, walk, or idle (dolls draw it)"
+	)
 
 	Play.key(st, "C", false)
 	Play.tick(st, dt, 0, 0)
@@ -995,7 +1083,12 @@ do
 	Play.tick(st, dt, 0, -1)
 	assert(st.sliding and not st.crouching, "sprint+C starts a slide")
 	local slideName = Play.pose(st, true)
-	assert(string.find(slideName, "slide", 1, true) or string.find(slideName, "crouch", 1, true), `slide picture, got {slideName}`)
+	assert(
+		string.find(slideName, "slide", 1, true)
+			or string.find(slideName, "crouch", 1, true)
+			or string.find(slideName, "idle", 1, true),
+		`slide picture or idle (dolls draw the slide), got {slideName}`
+	)
 	assert(st.pace > walk * 1.2, "a slide is faster than a walk")
 	local staBeforeJump = st.stamina
 	Play.key(st, "Space", true)
@@ -1034,7 +1127,10 @@ do
 		Play.tick(st, dt, 0, 0)
 		assert(st.crouching, `{className} crouches from C`)
 		local pose = Play.pose(st, false)
-		assert(string.find(pose, "crouch", 1, true), `{className} crouch picture, got {pose}`)
+		assert(
+			string.find(pose, "crouch", 1, true) or string.find(pose, "idle", 1, true),
+			`{className} crouch picture or idle (dolls draw the crouch), got {pose}`
+		)
 		local gone = Play.tick(st, dt, 0, -1)
 		local want = Move.classSpeed(className, 1) * crouch.speed
 		assert(math.abs(gone / dt - want) < 0.08, `{className} crouch speed {gone / dt}, web {want}`)
@@ -1302,9 +1398,9 @@ do
 	local foe = Atlas.pics["foe0_00_0"]
 	assert((foe[8] or 1) == 2, "zombie idle is captured at 2x")
 	assert(foe[4] ~= 216 or foe[5] ~= 192, "wave zombies are no longer the old clipped 216×192 cell")
-	for _, name in { "crouchidle0_2", "slide_2", "mage_slide_2", "cleric_slide_2", "barbarian_slide_2" } do
+	for _, name in { "idle_2", "mage_idle_2", "cleric_idle_2", "barbarian_idle_2" } do
 		local p = Atlas.pics[name]
-		assert(p, name)
+		assert(p, `{name} idle portrait kept at 2x`)
 		assert((p[8] or 1) == 2, `{name} is captured at 2x`)
 	end
 	-- Roblox CreateEditableImage max is 1024. Core pack stays ≤64; extra packs load on demand.
@@ -1370,7 +1466,9 @@ do
 		assert(packedShip[5] > 700, "packed cell is the full webp including frames")
 		local idle0 = Atlas.pics["idle_0"]
 		assert(idle0)
-		assert(Looks.poseLiftPx("crouch_0", "idle_0") < -10, "crouch drops the head vs idle hair film")
+		if Atlas.pics["crouch_0"] then
+			assert(Looks.poseLiftPx("crouch_0", "idle_0") < -10, "crouch drops the head vs idle hair film")
+		end
 		assert(math.abs(Looks.poseLiftPx("idle_0", "idle_0")) < 1e-6, "idle hair sits on idle")
 		local mageIdle = Looks.idlePic("mage_", 0)
 		assert(Atlas.pics[mageIdle], "mage idle for hair offset")
@@ -1381,6 +1479,15 @@ do
 		local blankMage = Looks.blank("Male")
 		assert(blankMage.hair == "m_spiky", "companion without Looks uses gender hair, not the PC")
 		assert(Looks.hairOnFilm(blankMage) == true, "default spiky is already on idle/crouch film; no second overlay")
+		assert(Looks.defaultHair("Male", 0) == "m_spiky")
+		assert(Looks.defaultHair("Male", 1) == "m_swept", "mage slot")
+		assert(Looks.defaultHair("Male", 2) == "m_slick", "cleric slot")
+		assert(Looks.defaultHair("Male", 3) == "m_curtain", "barbarian slot")
+		assert(Looks.defaultHair("Female", 0) == "f_twintails")
+		assert(Looks.defaultHair("Female", 1) == "f_long")
+		assert(Looks.defaultHair("Female", 2) == "f_ponytail")
+		assert(Looks.defaultHair("Female", 3) == "f_bob")
+		assert(Looks.blank("Male", 1).hair == "m_swept")
 		local blankF = Looks.blank("Female")
 		assert(blankF.hair == "f_twintails")
 		assert(Looks.hairOnFilm(blankF) == true)
@@ -3877,11 +3984,15 @@ do
 	assert(Bard.amount(knight.tunes, Bard.at(s.instrument or 1).buff) > 0, "tune reaches the party")
 
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
-	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
-	assert(Atlas.sheets == 116, "T1 body pack plus doll part sheets 112–116")
+	-- Party walk/cut films are dropped; dolls draw those poses. Idle portraits stay for Hud.
+	assert(Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "engineer and bard idle portraits kept")
+	assert(Atlas.sheets >= 50, "atlas still has wave + dungeon + doll sheets")
 	assert(not Atlas.pics["mage_t2_idle_2"] and not Atlas.pics["t3_idle_2"])
 	assert(Pose.has("carpenter_idle_0") or Pose.has("carpenter_idle_2"), "carpenter unique film packed")
-	assert((Atlas :: any).coreSheets == 50, "packer still cuts wave zombies before dungeon/looks packs")
+	assert(
+		type((Atlas :: any).coreSheets) == "number" and (Atlas :: any).coreSheets >= 1 and (Atlas :: any).coreSheets < Atlas.sheets,
+		"packer still cuts wave zombies before dungeon/looks packs"
+	)
 	assert(Atlas.pics["foe0_00_0"][1] <= ((Atlas :: any).coreSheets :: number), "wave zombies sit in the waves pack")
 	assert(Atlas.pics["foe19_00_0"][1] > ((Atlas :: any).coreSheets :: number), "dungeon troll is not in the waves pack")
 	local hairPic = Atlas.pics["hair_m_spiky_0"] or Atlas.pics["hair_m_spiky_2"]

@@ -32,8 +32,22 @@ const GENDERS = [
   { tag: 'm', gender: 'Male', hair: 'm_spiky' },
   { tag: 'f', gender: 'Female', hair: 'f_twintails' },
 ];
-const KINDS = ['leg-1', 'leg1', 'tail', 'coat', 'mantle', 'skin', 'hair', 'rear-tail', 'hand', 'weapon'];
+// Web defaultHair(gender, party slot). Default party is knight, mage, cleric, barbarian.
+const CLASS_HAIR = {
+  knight: { m: 'm_spiky', f: 'f_twintails' },
+  mage: { m: 'm_swept', f: 'f_long' },
+  cleric: { m: 'm_slick', f: 'f_ponytail' },
+  barbarian: { m: 'm_curtain', f: 'f_bob' },
+  ranger: { m: 'm_ponytail', f: 'f_braid' },
+  engineer: { m: 'm_spiky', f: 'f_twintails' },
+  bard: { m: 'm_swept', f: 'f_long' },
+  carpenter: { m: 'm_slick', f: 'f_ponytail' },
+};
+const KINDS = ['leg-1', 'leg1', 'tail', 'coat', 'mantle', 'skin', 'hair', 'rear-tail', 'hand', 'weapon', 'eyes', 'brows', 'mouth'];
 const VIEWS = [1, 2, 3, 5, 6, 7]; // gameplay views (skip E/W)
+const QUICK = process.argv.includes('--quick');
+const PARTY = process.argv.includes('--party');
+const PARTY_WHO = { knight: true, mage: true, cleric: true, barbarian: true };
 
 function luau(v, tab = '') {
   if (v === undefined) return 'nil';
@@ -176,6 +190,12 @@ function cropRgba(px, w, h) {
     }
   }
   if (x1 < x0) return { px: Buffer.alloc(4), w: 1, h: 1, x: 0, y: 0, empty: true };
+  // Keep lashes / lid fills that sit a few pixels outside the iris bbox.
+  const pad = 16;
+  x0 = Math.max(0, x0 - pad);
+  y0 = Math.max(0, y0 - pad);
+  x1 = Math.min(w - 1, x1 + pad);
+  y1 = Math.min(h - 1, y1 + pad);
   const cw = x1 - x0 + 1,
     ch = y1 - y0 + 1;
   const out = Buffer.alloc(cw * ch * 4);
@@ -195,15 +215,19 @@ function kindOf(id) {
   if (s.startsWith('tail')) return 'tail';
   if (s.startsWith('hand')) return 'hand';
   if (s.startsWith('coif')) return 'coif';
+  if (s.startsWith('eyes')) return 'eyes';
+  if (s.startsWith('brows')) return 'brows';
+  if (s.startsWith('mouth')) return 'mouth';
   return null;
 }
 
 function pivotOf(kind) {
-  // Origin in 128x192 character space (the rotateFrom point of the cached drawing, before placement).
   if (kind === 'leg-1' || kind === 'leg1') return { x: 64, y: 148 };
-  if (kind === 'coat' || kind === 'weapon') return { x: 64, y: 135 };
+  if (kind === 'coat') return { x: 64, y: 135 };
+  if (kind === 'weapon' || kind === 'weapon-id') return { x: 80, y: 76 };
   if (kind === 'mantle') return { x: 64, y: 85 };
-  if (kind === 'skin' || kind === 'hair') return { x: 64, y: 84 };
+  if (kind === 'skin' || kind === 'hair' || kind === 'eyes' || kind === 'mouth' || kind === 'brows' || kind === 'beard')
+    return { x: 64, y: 84 };
   if (kind === 'tail' || kind === 'rear-tail') return { x: 64, y: 32 };
   if (kind === 'hand') return { x: 64, y: 96 };
   return { x: 64, y: 192 };
@@ -211,17 +235,74 @@ function pivotOf(kind) {
 
 function packedOrigin(kind, crop) {
   const piv = pivotOf(kind);
-  if (kind === 'weapon') {
-    // Rest-pose blade is filmed on the 128×192 character canvas, not the 192×256 cache.
+  if (kind === 'weapon' || kind === 'weapon-id') {
     return { ox: piv.x * FIGURE - crop.x, oy: piv.y * FIGURE - crop.y };
   }
   return { ox: (32 + piv.x) * FIGURE - crop.x, oy: (48 + piv.y) * FIGURE - crop.y };
 }
 
+function writeWeaponAnims() {
+  const D = require(path.join(ROOT, 'data/defaults.json'));
+  const deg = r => Math.round((r * 180) / Math.PI);
+  const styles = {};
+  for (const [name, S] of Object.entries(D.sword.styles)) {
+    styles[name] = {
+      shapes: S.shapes,
+      twoHanded: S.twoHanded,
+      smear: S.smear,
+      steps: S.steps.map(st => ({ dir: st.dir, pose: st.pose, crouch: st.crouch })),
+    };
+  }
+  const G = D.sword.guard;
+  const out = {
+    restDeg: { a: deg(0.75), z: 16, ext: 0.85 },
+    restRad: { a: 0.75, z: 16, ext: 0.85 },
+    blockDeg: { a: 11, z: 26, ext: 0.7 },
+    canon: { sword: 112, dagger: 70, axe: 126, mace: 108, book: 130, bow: 104, crossbow: 104, musket: 137, staff: 128 },
+    picX: 80,
+    picY: 76,
+    poses: {
+      left: { start: { a: deg(-1.5), z: 8, ext: 0.95 }, finish: { a: deg(1.4), z: 4, ext: 1 } },
+      right: { start: { a: deg(1.5), z: 8, ext: 0.95 }, finish: { a: deg(-1.4), z: 4, ext: 1 } },
+      over: { start: { a: deg(0.1), z: 46, ext: 0.55 }, finish: { a: 0, z: -14, ext: 1 } },
+      thrust: { start: { a: deg(0.15), z: 4, ext: 0.45 }, finish: { a: 0, z: 2, ext: 1.3 } },
+    },
+    styles,
+    guard: {
+      raise: G.raise,
+      lower: G.lower,
+      snap: G.snap,
+      hold: G.hold,
+      recover: G.recover,
+      give: G.give,
+      offHand: G.offHand,
+      second: G.second,
+      stance: G.stance,
+      poses: G.poses,
+    },
+  };
+  fs.writeFileSync(path.join(OUT, 'WeaponAnims.luau'), NOTE + 'return ' + luau(out) + '\n');
+}
+
+function isPartyBodyFilm(name) {
+  if (name.startsWith('doll_')) return false;
+  if (/(^|_|f)idle_/.test(name) && !/crouchidle/.test(name)) return false;
+  if (/^f?(walk|run|cut|crouch|slide|block|cast|down|getup|hurt)/.test(name)) return true;
+  if (/^(f)?(knight|mage|cleric|barbarian|ranger|engineer|bard|bowman|nun|musketeer|carpenter|glyph)/.test(name)) {
+    return /(walk|run|cut\d|crouch|slide|block|cast|down|getup|hurt)/.test(name);
+  }
+  if (/^Diff_/i.test(name) || /^OutfitDiff/i.test(name)) return true;
+  return false;
+}
+
 function appendDollPics(pics) {
   const atlasPath = path.join(OUT, 'Atlas.luau');
   let atlas = fs.readFileSync(atlasPath, 'utf8');
-  atlas = atlas.replace(/\t\t\["doll_[^"]+"\] = \{[^}]+\},\n/g, '');
+  const incoming = new Set(pics.map(p => p.name));
+  atlas = atlas.replace(/\t\t\["doll_[^"]+"\] = \{[^}]+\},\n/g, (line) => {
+    const m = line.match(/\["([^"]+)"\]/);
+    return m && incoming.has(m[1]) ? '' : line;
+  });
   let used = 0;
   for (const m of atlas.matchAll(/\["[^"]+"\] = \{ (\d+),/g)) used = Math.max(used, +m[1]);
   const fromSheet = used + 1;
@@ -276,6 +357,18 @@ async function openDoll() {
         return res.end('cached stamp not found');
       }
       body = body.replace('ctx.drawImage(c, -32, -48);', HOOK + 'ctx.drawImage(c, -32, -48);');
+      if (body.includes("layer(v, 'mouth', () => {")) {
+        body = body.replace(
+          "layer(v, 'mouth', () => {",
+          "cached(['mouth', mouthStyle, i, state, open].join('|'), () => layer(v, 'mouth', () => {"
+        );
+        body = body.replace(
+          `drawCustomMouth(mouthStyle, x, state, open, ink);
+    });`,
+          `drawCustomMouth(mouthStyle, x, state, open, ink);
+    }));`
+        );
+      }
       res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
       return res.end(body);
     }
@@ -340,7 +433,7 @@ async function run() {
   });
 
   const captured = await lab.page.evaluate(
-    async ({ SPECS, GENDERS, VIEWS, FIGURE }) => {
+    async ({ SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO }) => {
       const parts = {};
       const lives = {};
       window.__dollGot = (id, c) => {
@@ -356,10 +449,33 @@ async function run() {
           if (s.startsWith('tail')) return 'tail';
           if (s.startsWith('hand')) return 'hand';
           if (s.startsWith('coif')) return 'coif';
+          if (s.startsWith('eyes')) return 'eyes';
+          if (s.startsWith('brows')) return 'brows';
+          if (s.startsWith('mouth')) return 'mouth';
           return null;
         })();
         if (!kind || !window.__dollKey) return;
-        const key = window.__dollKey + '_' + kind;
+        const lookTag = g => {
+          const q = Math.round(g * 3) / 3;
+          if (q === 0) return '0';
+          return q.toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+        };
+        let key;
+        if (kind === 'eyes' || kind === 'brows' || kind === 'mouth') {
+          const bits = String(id).split('|');
+          const gtag = window.__dollGender || 'm';
+          if (kind === 'eyes') {
+            const look = lookTag(Number(bits[bits.length - 1]) || 0);
+            const view = bits[bits.length - 2];
+            key = `face_eyes_${gtag}_${view}_${look}`;
+          } else if (kind === 'brows') {
+            key = `face_brows_${gtag}_${window.__dollView}`;
+          } else {
+            key = `face_mouth_${gtag}_${window.__dollView}`;
+          }
+        } else {
+          key = window.__dollKey + '_' + kind;
+        }
         if (parts[key]) return;
         const big = document.createElement('canvas');
         big.width = c.width * FIGURE;
@@ -390,19 +506,37 @@ async function run() {
         bitmaps[String(id)] = copy;
       };
 
-      const replay = stamps => {
+      const snapLive = (name, me0) => {
         const c = document.createElement('canvas');
         c.width = 256;
         c.height = 384;
-        const g = c.getContext('2d');
-        for (const s of stamps) {
-          const src = bitmaps[s.id];
-          if (!src) continue;
-          g.setTransform(s.a, s.b, s.c, s.d, s.e, s.f);
-          g.drawImage(src, -32, -48);
+        const sc = ctx;
+        ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 256, 384);
+        ctx.imageSmoothingEnabled = false;
+        ctx.save();
+        const sc0 = Dolls.scale;
+        const ZS = 44 / 32;
+        const H = 30 * ZS;
+        const S = FIGURE / sc0;
+        const p0 = toScreen(0, 0);
+        ctx.scale(S, S);
+        ctx.translate(64 * sc0 - p0.x, 192 * sc0 - p0.y);
+        const holdX = me0.x,
+          holdY = me0.y;
+        me0.x = me0.y = me0.z = 0;
+        try {
+          Dolls.prepare(me0);
+          if ((me0.hp || 1) > 0) drawWeapon(me0, H, 'back');
+          Dolls.body(me0, H);
+          if ((me0.hp || 1) > 0) drawWeapon(me0, H, 'front');
+        } finally {
+          me0.x = holdX;
+          me0.y = holdY;
+          ctx.restore();
+          ctx = sc;
         }
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        return c.toDataURL('image/png');
+        return { name, url: c.toDataURL('image/png'), w: 256, h: 384 };
       };
 
       const snapBody = (name, me0) => {
@@ -411,8 +545,7 @@ async function run() {
         c.height = 384;
         const sc = ctx;
         ctx = c.getContext('2d');
-        ctx.fillStyle = 'rgba(0,0,0,0)';
-        ctx.fillRect(0, 0, 256, 384);
+        ctx.clearRect(0, 0, 256, 384);
         ctx.save();
         ctx.scale(FIGURE, FIGURE);
         const holdX = me0.x,
@@ -420,9 +553,6 @@ async function run() {
         const p0 = toScreen(0, 0);
         ctx.translate(64 - p0.x, 192 - p0.y);
         me0.x = me0.y = me0.z = 0;
-        window.__dollStamps = [];
-        window.__dollStamp = (id, m) =>
-          window.__dollStamps.push({ id, a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f });
         try {
           Dolls.prepare(me0);
           Dolls.body(me0, 30);
@@ -432,8 +562,65 @@ async function run() {
           ctx.restore();
           ctx = sc;
         }
-        const stamps = window.__dollStamps.slice();
-        return { name, url: c.toDataURL('image/png'), dollUrl: replay(stamps), w: 256, h: 384, stamps: stamps.length };
+        return { name, url: c.toDataURL('image/png'), w: 256, h: 384 };
+      };
+
+      const snapIdentityWeapon = (shape, twoHanded, draw, col) => {
+        const key = 'weaponid_' + shape + (draw != null ? '_' + Math.round(draw * 16) : '');
+        if (parts[key]) return;
+        const holdDraw = CanvasRenderingContext2D.prototype.drawImage;
+        let pic = null;
+        CanvasRenderingContext2D.prototype.drawImage = function (img, ...args) {
+          if (img && img.width > 80 && img.height > 40 && typeof img.toDataURL === 'function') pic = img;
+          return holdDraw.apply(this, [img, ...args]);
+        };
+        const c = document.createElement('canvas');
+        c.width = 8;
+        c.height = 8;
+        const sc = ctx;
+        ctx = c.getContext('2d');
+        ctx.scale(FIGURE, FIGURE);
+        // Picture-of capture: hypot(at.a, at.b) picks PIC_FINE. 2×FIGURE×~0.25sc needs ~4.8 extra to land on 2.4.
+        ctx.scale(4.8, 4.8);
+        const dummy = {
+          team: 'party',
+          bowDraw: draw || 0,
+          bowDrawing: (draw || 0) > 0.02,
+          atk: null,
+          face: 0,
+          x: 0,
+          y: 0,
+          z: 0,
+        };
+        const look = { shape, len: 1.35, col: col || '#cfd6de', twoHanded: !!twoHanded };
+        const L = Math.max(0.35, look.len * 0.9);
+        const rig = {
+          L,
+          modelScale: 0.68,
+          hand: { x: 0, y: 0, z: 0 },
+          tip: { x: L, y: 0, z: 0 },
+          fwd: { x: 1, y: 0, z: 0 },
+          right: { x: 0, y: -1, z: 0 },
+          up: { x: 0, y: 0, z: 1 },
+          ang: 0,
+          pitch: 0,
+          stowed: false,
+        };
+        try {
+          Weapons2D.render(look, dummy, rig, 1);
+        } catch (_) {}
+        CanvasRenderingContext2D.prototype.drawImage = holdDraw;
+        ctx = sc;
+        if (!pic) return;
+        const fine = pic.width / 300;
+        parts[key] = {
+          w: pic.width,
+          h: pic.height,
+          url: pic.toDataURL('image/png'),
+          picX: 80 * fine,
+          picY: 76 * fine,
+          k: fine,
+        };
       };
 
       const snapWeapon = (me0, key) => {
@@ -451,14 +638,13 @@ async function run() {
         const p0 = toScreen(0, 0);
         ctx.translate(64 - p0.x, 192 - p0.y);
         me0.x = me0.y = me0.z = 0;
-        const holdHand = Dolls.hand;
-        Dolls.hand = () => {};
+        const ZS = 44 / 32;
+        const H = 30 * ZS;
         try {
-          drawWeapon(me0, 30, 'back');
-          drawWeapon(me0, 30, 'front');
+          drawWeapon(me0, H, 'back');
+          drawWeapon(me0, H, 'front');
         } catch (_) {
         } finally {
-          Dolls.hand = holdHand;
           me0.x = holdX;
           me0.y = holdY;
           ctx.restore();
@@ -467,19 +653,34 @@ async function run() {
         parts[key + '_weapon'] = { w: 256, h: 384, url: c.toDataURL('image/png') };
       };
 
+      const snapHeldWeapon = me => {
+        const id = me.eq && me.eq.weapon;
+        const w = id && IT[id];
+        if (w && w.shape) snapIdentityWeapon(w.shape, !!w.twoHanded, me.bowDraw || 0, w.color);
+      };
+
       const moments = [];
-      for (const spec of SPECS) {
+      const allShots = [];
+      const specs = QUICK
+        ? SPECS.filter(s => s.who === 'knight' || s.who === 'mage')
+        : PARTY
+          ? SPECS.filter(s => PARTY_WHO[s.who])
+          : SPECS;
+      const genders = QUICK ? GENDERS.filter(g => g.tag === 'm') : GENDERS;
+      for (const spec of specs) {
         const cid = spec.cid;
         const who = spec.who;
-        for (const g of GENDERS) {
-          const me0 = makeMember({ cid, subclass: spec.subclass || cid, gender: g.gender, hair: g.hair }, true);
+        for (const g of genders) {
+          const hair = (CLASS_HAIR[spec.who] && CLASS_HAIR[spec.who][g.tag]) || g.hair;
+          const me0 = makeMember({ cid, subclass: spec.subclass || cid, gender: g.gender, hair }, true);
           me0.ai = true;
           me0.inspectAllViews = true;
+          snapHeldWeapon(me0);
           party.length = 0;
           party.push(me0);
           ctrl = { ...me0, eq: me0.eq };
           const ladder = byClass[who] || byClass[cid] || {};
-          for (let tier = 1; tier <= 5; tier++) {
+          for (let tier = 1; tier <= (QUICK || PARTY ? 1 : 5); tier++) {
             me0.eq = me0.eq || {};
             me0.eq.body = ladder[tier] || (outfits[who] && outfits[who].kit) || (outfits[cid] && outfits[cid].kit) || me0.eq.body;
             for (const view of VIEWS) {
@@ -496,20 +697,33 @@ async function run() {
               me0.still = true;
               time = 1.6;
               window.__dollKey = `${who}_${g.tag}_${tier}_${view}`;
+              window.__dollGender = g.tag;
+              window.__dollView = view;
               Dolls.prepare(me0);
               snapBody('part', me0);
               snapWeapon(me0, window.__dollKey);
+              const ZS = 44 / 32;
+              const H = 30 * ZS;
+              for (const look of [-1, -2 / 3, -1 / 3, 0, 1 / 3, 2 / 3, 1]) {
+                const d = Math.asin(Math.max(-1, Math.min(1, -look)));
+                me0.gaze = face + d;
+                Dolls.prepare(me0);
+                Dolls.body(me0, H);
+              }
+              me0.gaze = face;
             }
           }
           // live frames for mismatch + GIFs (T1, view 2)
           const face = (2 - 1) * (Math.PI / 4);
           me0.eq.body = ladder[1] || me0.eq.body;
           me0.face = face;
-          me0.inspectAllViews = true;
+          me0.gaze = face;
+          me0.inspectAllViews = false;
           const shots = [];
-          const pose = (label, setup) => {
+          const pose = (label, setup, extra) => {
             me0.atk = null;
             me0.blocking = false;
+            me0.guardT = 0;
             me0.bobWalk = false;
             me0.stride = 0;
             me0.sprint = false;
@@ -520,9 +734,61 @@ async function run() {
             me0.hurtT = 0;
             me0.flash = 0;
             me0.hp = me0.maxhp || 100;
+            me0.sta = (me0.c && me0.c.stamina) || 1e6;
+            me0.windedUntil = 0;
+            me0.expression = null;
+            me0.aimBlend = 0;
+            me0.face = face;
+            me0.gaze = face;
             time = 1.6;
             setup(me0);
-            shots.push(Object.assign(snapBody(label, me0), { cid: who, gender: g.tag, label }));
+            const shot = Object.assign(snapLive(label, me0), { cid: who, gender: g.tag, label, tier: extra && extra.tier || 1, view: extra && extra.view || 2 });
+            const atk = me0.atk;
+            const maxhp = me0.maxhp || 100;
+            shot.input = {
+              face: me0.face,
+              stride: me0.stride || 0,
+              clock: time,
+              partyIndex: 0,
+              hp: maxhp > 0 ? me0.hp / maxhp : 0,
+              sprint: !!me0.sprint,
+              sliding: !!me0.sliding,
+              crouch: me0.crouch || me0.crouchPose ? 1 : 0,
+              blocking: !!me0.blocking,
+              guardT: me0.guardT || 0,
+              bobWalk: !!me0.bobWalk,
+              leftStep: !!me0.leftStep,
+              cid,
+              still: !!me0.still,
+              roll: me0.hp <= 0 ? Math.PI * 0.45 : 0,
+              hurt: !!me0.hurtT,
+              winded: !!me0.windedUntil || (me0.c && me0.sta < me0.c.stamina * 0.1),
+              weaponId: me0.eq && (me0.eq.weapon || me0.eq.hand) || undefined,
+              radius: me0.r || 0.3,
+              gaze: me0.gaze != null && me0.gaze !== me0.face ? me0.gaze : undefined,
+              bowDraw: me0.bowDraw || 0,
+              bowDrawing: !!me0.bowDrawing,
+            };
+            if (atk) {
+              shot.input.atk = {
+                t: atk.t,
+                wind: atk.wind,
+                strike: atk.strike,
+                rec: atk.rec,
+                fig: true,
+                n: (me0.combo && me0.combo.n) || 1,
+              };
+              shot.input.still = false;
+            }
+            shot.opts = {
+              className: cid,
+              subclass: spec.subclass || cid,
+              feminine: g.tag === 'f',
+              tier: shot.tier,
+              customHair: false,
+            };
+            shots.push(shot);
+            allShots.push(shot);
           };
           pose('stand', o => {
             o.still = true;
@@ -576,8 +842,58 @@ async function run() {
             o.down = 0.4;
             o.still = true;
           });
+          pose('walkFrac', o => {
+            o.bobWalk = true;
+            o.leftStep = false;
+            o.stride = AUD.stepDistance * 0.12;
+          });
+          pose('walkToRun', o => {
+            o.bobWalk = true;
+            o.sprint = true;
+            o.leftStep = true;
+            o.stride = AUD.stepDistance * 0.6;
+          });
+          pose('hurtCut', o => {
+            try {
+              o.sta = 1e6;
+              startSwing(o, 'right');
+              if (o.atk) {
+                o.atk.t = o.atk.wind + o.atk.strike * 0.45;
+                o.atk.fig = true;
+              }
+            } catch (_) {}
+            o.hurtT = 1;
+            o.flash = 1;
+          });
+          if (!QUICK && !PARTY) {
+            for (const view of VIEWS) {
+              pose('stand_v' + view, o => {
+                o.face = (view - 1) * (Math.PI / 4);
+                o.still = true;
+              }, { view });
+              pose('walk_v' + view, o => {
+                o.face = (view - 1) * (Math.PI / 4);
+                o.bobWalk = true;
+                o.stride = AUD.stepDistance * 0.35;
+              }, { view });
+            }
+          }
+          if (!QUICK && !PARTY && (who === 'knight' || who === 'mage')) {
+            for (let tier = 2; tier <= 5; tier++) {
+              if (!ladder[tier]) continue;
+              me0.eq.body = ladder[tier];
+              pose('stand_t' + tier, o => {
+                o.still = true;
+              }, { tier });
+              pose('walk_t' + tier, o => {
+                o.bobWalk = true;
+                o.stride = AUD.stepDistance * 0.35;
+              }, { tier });
+            }
+            me0.eq.body = ladder[1] || me0.eq.body;
+          }
           if (cid !== 'mage') {
-            for (let n = 0; n < 5; n++) {
+            for (let n = 0; n < (QUICK || PARTY ? 1 : 5); n++) {
               pose('cut' + n, o => {
                 try {
                   o.sta = 1e6;
@@ -601,6 +917,10 @@ async function run() {
           const gif = [];
           if (who === 'knight' || who === 'mage') {
             me0.hp = me0.maxhp || 100;
+            me0.sta = (me0.c && me0.c.stamina) || 1e6;
+            me0.windedUntil = 0;
+            me0.expression = null;
+            me0.aimBlend = 0;
             me0.hurtT = 0;
             me0.flash = 0;
             me0.atk = null;
@@ -610,76 +930,256 @@ async function run() {
             me0.crouchPose = 0;
             me0.sliding = false;
             me0.face = face;
+            me0.gaze = face;
             for (let i = 0; i < 24; i++) {
               const u = i / 24;
               me0.leftStep = u >= 0.5;
               me0.stride = (u % 0.5) * 2 * AUD.stepDistance;
               time = 1.6 + i / 30;
-              gif.push(Object.assign(snapBody('gif', me0), { i }));
+              const fr = Object.assign(snapLive('gif', me0), { i, cid: who, gender: g.tag, label: 'walkGif' });
+              fr.input = {
+                face: me0.face,
+                stride: me0.stride || 0,
+                clock: time,
+                partyIndex: 0,
+                hp: me0.maxhp ? me0.hp / me0.maxhp : 1,
+                sprint: false,
+                sliding: false,
+                crouch: 0,
+                blocking: false,
+                bobWalk: true,
+                leftStep: !!me0.leftStep,
+                cid,
+                still: false,
+                weaponId: me0.eq && me0.eq.weapon,
+                radius: me0.r || 0.3,
+              };
+              fr.opts = { className: cid, subclass: spec.subclass || cid, feminine: g.tag === 'f', tier: 1 };
+              gif.push(fr);
+              allShots.push(fr);
             }
+            // run, turn, attack clips
+            me0.sprint = true;
+            for (let i = 0; i < 12; i++) {
+              const u = i / 12;
+              me0.leftStep = u >= 0.5;
+              me0.stride = (u % 0.5) * 2 * AUD.stepDistance;
+              time = 1.6 + i / 30;
+              const fr = Object.assign(snapLive('gif', me0), { i: 24 + i, cid: who, gender: g.tag, label: 'runGif' });
+              fr.input = {
+                face: me0.face, stride: me0.stride, clock: time, partyIndex: 0, hp: me0.maxhp ? me0.hp / me0.maxhp : 1, sprint: true, sliding: false,
+                crouch: 0, blocking: false, bobWalk: true, leftStep: !!me0.leftStep, cid, still: false,
+                weaponId: me0.eq && me0.eq.weapon, radius: me0.r || 0.3,
+              };
+              fr.opts = { className: cid, subclass: spec.subclass || cid, feminine: g.tag === 'f', tier: 1 };
+              gif.push(fr);
+              allShots.push(fr);
+            }
+            me0.sprint = false;
+            me0.bobWalk = false;
+            me0.still = true;
+            for (let i = 0; i < 8; i++) {
+              me0.face = face + (i / 7) * Math.PI * 0.5;
+              me0.gaze = me0.face;
+              time = 1.6 + i / 30;
+              const fr = Object.assign(snapLive('gif', me0), { i: 36 + i, cid: who, gender: g.tag, label: 'turnGif' });
+              fr.input = {
+                face: me0.face, stride: 0, clock: time, partyIndex: 0, hp: me0.maxhp ? me0.hp / me0.maxhp : 1, sprint: false, sliding: false,
+                crouch: 0, blocking: false, bobWalk: false, leftStep: false, cid, still: true,
+                weaponId: me0.eq && me0.eq.weapon, radius: me0.r || 0.3,
+              };
+              fr.opts = { className: cid, subclass: spec.subclass || cid, feminine: g.tag === 'f', tier: 1 };
+              gif.push(fr);
+              allShots.push(fr);
+            }
+            me0.face = face;
+            me0.gaze = face;
+            me0.still = false;
+            try {
+              me0.sta = 1e6;
+              me0.atk = null;
+              me0.combo = null;
+              startSwing(me0, 'right');
+            } catch (_) {}
+            for (let i = 0; i < 16; i++) {
+              if (me0.atk) {
+                const tot = me0.atk.wind + me0.atk.strike + me0.atk.rec;
+                me0.atk.t = (i / 15) * tot;
+                me0.atk.fig = true;
+              }
+              time = 1.6 + i / 30;
+              const fr = Object.assign(snapLive('gif', me0), { i: 44 + i, cid: who, gender: g.tag, label: 'atkGif' });
+              fr.input = {
+                face: me0.face, stride: 0, clock: time, partyIndex: 0, hp: me0.maxhp ? me0.hp / me0.maxhp : 1, sprint: false, sliding: false,
+                crouch: 0, blocking: false, bobWalk: false, leftStep: false, cid, still: false,
+                weaponId: me0.eq && me0.eq.weapon, radius: me0.r || 0.3,
+              };
+              if (me0.atk) {
+                fr.input.atk = { t: me0.atk.t, wind: me0.atk.wind, strike: me0.atk.strike, rec: me0.atk.rec, fig: true, n: 1 };
+              }
+              fr.opts = { className: cid, subclass: spec.subclass || cid, feminine: g.tag === 'f', tier: 1 };
+              gif.push(fr);
+              allShots.push(fr);
+            }
+            me0.atk = null;
           }
           moments.push({ cid: who, gender: g.tag, shots, gif });
         }
       }
-      return { parts, moments };
+      snapIdentityWeapon('sword', false);
+      snapIdentityWeapon('dagger', false);
+      snapIdentityWeapon('axe', false);
+      snapIdentityWeapon('axe', true);
+      snapIdentityWeapon('mace', false);
+      snapIdentityWeapon('mace', true);
+      snapIdentityWeapon('book', false);
+      snapIdentityWeapon('staff', true);
+      snapIdentityWeapon('fist', false);
+      snapIdentityWeapon('crossbow', true);
+      snapIdentityWeapon('musket', true);
+      snapIdentityWeapon('bow', true, 0);
+      snapIdentityWeapon('bow', true, 0.25);
+      snapIdentityWeapon('bow', true, 0.5);
+      snapIdentityWeapon('bow', true, 0.75);
+      snapIdentityWeapon('bow', true, 1);
+      return { parts, moments, allShots };
     },
-    { SPECS, GENDERS, VIEWS, FIGURE }
+    { SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO }
   );
 
-  // Pack parts
+  writeWeaponAnims();
+  const compare = require('./roblox-doll-compare');
   const pics = [];
   for (const [key, im] of Object.entries(captured.parts)) {
     const buf = Buffer.from(im.url.split(',')[1], 'base64');
-    const { PNG } = pngReader(buf, im.w, im.h);
-    const raw = PNG || decodePng(buf, im.w, im.h);
+    const raw = decodePng(buf, im.w, im.h);
     if (!raw) continue;
-    const kind = key.split('_').pop();
+    const ident = key.match(/^weaponid_(.+)$/);
+    const face = key.match(/^face_(eyes|brows|mouth)_(.+)$/);
+    const kind = ident ? 'weapon-id' : face ? face[1] : key.split('_').pop();
     const crop = cropRgba(raw, im.w, im.h);
     if (crop.empty) continue;
-    const { ox, oy } = packedOrigin(kind, crop);
-    pics.push({
-      name: 'doll_' + key,
-      w: crop.w,
-      h: crop.h,
-      x: ox,
-      y: oy,
-      k: FIGURE,
-      px: crop.px,
-    });
+    let ox, oy, k;
+    if (ident && im.picX != null) {
+      k = im.k || FIGURE;
+      ox = im.picX - crop.x;
+      oy = im.picY - crop.y;
+    } else {
+      const packed = packedOrigin(kind, crop);
+      ox = packed.ox;
+      oy = packed.oy;
+      k = FIGURE;
+    }
+    let name = 'doll_' + key;
+    if (ident) {
+      const sh = ident[1];
+      name = sh.startsWith('bow_') ? 'doll_weapon_' + sh : 'doll_weapon_' + sh;
+    } else if (face) {
+      name = 'doll_face_' + face[1] + '_' + face[2];
+    }
+    pics.push({ name, w: crop.w, h: crop.h, x: ox, y: oy, k, px: crop.px });
   }
   console.log(`captured ${Object.keys(captured.parts).length} unique parts, packing ${pics.length}`);
   const packed = pics.length ? appendDollPics(pics) : { nNew: 0, total: 0, first: 0, bytes: 0 };
   console.log(`doll sheets ${packed.nNew} first=${packed.first} total=${packed.total} rgba ${(packed.bytes / 1e6).toFixed(2)} MB`);
 
-  // Compose vs live using the same captured parts + Luau-matching JS
-  const report = [];
-  const gifSets = {};
-  for (const set of captured.moments) {
-    for (const shot of set.shots) {
-      const live = decodePng(Buffer.from(shot.url.split(',')[1], 'base64'), shot.w, shot.h);
-      const doll = composeShot(shot);
-      const m = mismatch(live, doll.px);
-      report.push({ cid: set.cid, gender: set.gender, label: shot.label, ...m });
-      shot.dollUrl = doll.url;
+  const jobs = (captured.allShots || []).filter(s => s.input && s.opts);
+  compare.writeJobs(
+    jobs.map((s, i) => ({
+      jobName: `${s.cid}_${s.gender}_${s.label}_${i}`,
+      input: s.input,
+      opts: s.opts,
+    }))
+  );
+  console.log(`luau compose ${jobs.length} jobs`);
+  const plans = compare.runLuau();
+  const atlasPics = compare.parseAtlas();
+  const first = plans[0];
+  if (first) {
+    console.log('first plan', first.name, 'layers', first.count, 'missing', first.missing.join('; '));
+    for (const layer of first.layers) {
+      console.log(
+        `  ${layer.kind} ${layer.pic} px=${layer.px.toFixed(1)} py=${layer.py.toFixed(1)} ang=${layer.angle.toFixed(3)} sx=${layer.sx.toFixed(3)} sy=${layer.sy.toFixed(3)}`
+      );
     }
-    gifSets[`${set.cid}-${set.gender}`] = set;
   }
+  const report = [];
+  const planByName = new Map(plans.map(p => [p.name, p]));
+  jobs.forEach((shot, i) => {
+    if (i % 25 === 0) console.log(`stamp ${i + 1}/${jobs.length}`);
+    const name = `${shot.cid}_${shot.gender}_${shot.label}_${i}`;
+    const plan = planByName.get(name);
+    const live = decodePng(Buffer.from(shot.url.split(',')[1], 'base64'), shot.w, shot.h);
+    let dollPx = Buffer.alloc(shot.w * shot.h * 4);
+    if (plan) {
+      dollPx = compare.stampPlan(plan, atlasPics, shot.w, shot.h);
+      if (shot.input && shot.input.hurt) {
+        // Web flashing(): add the body to itself at 0.55 (lighter).
+        for (let i = 0; i < dollPx.length; i += 4) {
+          if (dollPx[i + 3] < 8) continue;
+          dollPx[i] = Math.min(255, dollPx[i] + Math.floor(dollPx[i] * 0.55));
+          dollPx[i + 1] = Math.min(255, dollPx[i + 1] + Math.floor(dollPx[i + 1] * 0.55));
+          dollPx[i + 2] = Math.min(255, dollPx[i + 2] + Math.floor(dollPx[i + 2] * 0.55));
+        }
+      }
+      for (const m of plan.missing) report.push({ cid: shot.cid, gender: shot.gender, label: shot.label, missing: m, max: 255, miss: 1, outline: 0, px: 0, tier: shot.tier, view: shot.view });
+    }
+    const m = mismatch(live, dollPx);
+    const png = compare.rgbaToPng(dollPx, shot.w, shot.h);
+    shot.dollUrl = 'data:image/png;base64,' + png.toString('base64');
+    report.push({
+      cid: shot.cid,
+      gender: shot.gender,
+      label: shot.label,
+      tier: shot.tier || 1,
+      view: shot.view || 2,
+      ...m,
+    });
+  });
+  report.sort((a, b) => b.miss - a.miss || b.max - a.max);
   fs.writeFileSync(path.join(ART, 'doll-mismatch.json'), JSON.stringify(report, null, 2));
-  for (const row of report) {
+  console.log('mismatch worst-first (no averages):');
+  for (const row of report.slice(0, 40)) {
     console.log(
-      `mismatch ${row.cid} ${row.gender} ${row.label}: max ${row.max} miss ${row.miss} outline ${row.outline} / ${row.px}`
+      `  ${row.cid} ${row.gender} t${row.tier || 1} v${row.view || 2} ${row.label}: max ${row.max} miss ${row.miss} outline ${row.outline}${row.missing ? ' MISSING ' + row.missing : ''}`
     );
   }
+  console.log(`... ${report.length} rows total`);
 
-  writeGifs(gifSets, captured.parts);
+  const gifSets = {};
+  for (const set of captured.moments) gifSets[`${set.cid}-${set.gender}`] = set;
+  writeGifs(gifSets);
   writeGrids(captured.moments);
+  writeCloseups(report, jobs);
+
+  const beforeSheets = packed.total;
+  let strip = {
+    dropped: 0,
+    kept: 0,
+    sheets: packed.total,
+    bytes: packed.bytes,
+    keepIdle: [],
+    dropSample: [],
+  };
+  if (!QUICK && !PARTY) {
+    strip = compare.stripPartyFilms(pack, writeNamedSheet);
+    console.log(`stripped ${strip.dropped} party films, kept ${strip.kept} pics, sheets ${strip.sheets}, rgba ${(strip.bytes / 1e6).toFixed(2)} MB`);
+    console.log('kept idle sample', strip.keepIdle.join(', '));
+    console.log('dropped sample', strip.dropSample.join(', '));
+  } else {
+    console.log('quick run: not stripping party films');
+  }
 
   const check = {
     parts: pics.length,
     sheets: packed.nNew,
+    atlasSheets: strip.sheets,
     firstSheet: packed.first,
-    worstMax: Math.max(0, ...report.map(r => r.max)),
+    worstMax: Math.max(0, ...report.filter(r => !r.missing).map(r => r.max)),
+    worstMiss: Math.max(0, ...report.map(r => r.miss || 0)),
     rows: report.length,
+    filmsDropped: strip.dropped,
+    filmsKept: strip.kept,
   };
   fs.writeFileSync(path.join(OUT, 'DollCheck.luau'), NOTE + 'return ' + luau(check) + '\n');
 
@@ -701,14 +1201,14 @@ function decodePng(buf, w, h) {
 }
 
 function decodePngFallback(buf, w, h) {
-  // Last resort: write temp and use Python PIL
   const tmp = path.join('/tmp', 'doll-frame.png');
+  const raw = path.join('/tmp', `doll-frame-${w}x${h}.rgba`);
   fs.writeFileSync(tmp, buf);
-  const hex = execFileSync(
-    'python3',
-    ['-c', `from PIL import Image; im=Image.open(${JSON.stringify(tmp)}).convert('RGBA'); import sys; sys.stdout.buffer.write(im.tobytes())`]
-  );
-  return Buffer.from(hex);
+  execFileSync('python3', [
+    '-c',
+    `from PIL import Image; im=Image.open(${JSON.stringify(tmp)}).convert("RGBA"); open(${JSON.stringify(raw)},"wb").write(im.tobytes())`,
+  ]);
+  return fs.readFileSync(raw);
 }
 
 function composeShot(shot) {
@@ -717,7 +1217,7 @@ function composeShot(shot) {
   return { px, url, w: shot.w, h: shot.h };
 }
 
-function writeGifs(gifSets, parts) {
+function writeGifs(gifSets) {
   const py = `
 import json, os, io, base64
 from PIL import Image, ImageDraw, ImageFont
@@ -729,7 +1229,7 @@ def load_url(url):
     raw = base64.b64decode(url.split(",",1)[1])
     return Image.open(io.BytesIO(raw)).convert("RGBA")
 
-def pad(im, label, w=None):
+def pad(im, label):
     im = im.convert("RGBA")
     bg = Image.new("RGB", (im.width, im.height + 18), (24, 20, 18))
     bg.paste(im.convert("RGB"), (0, 18), im)
@@ -746,8 +1246,8 @@ for name, spec in manifest.items():
         live = live.resize((live.width*2, live.height*2), Image.NEAREST)
         doll = doll.resize((doll.width*2, doll.height*2), Image.NEAREST)
         pair = Image.new("RGB", (live.width*2 + 8, live.height + 18), (18, 16, 14))
-        a = pad(live, "web live")
-        b = pad(doll, "Roblox doll compose — SIMULATION, not Studio")
+        a = pad(live, "web live (weapon)")
+        b = pad(doll, "Roblox Doll.plan + showDoll")
         pair.paste(a, (0, 0))
         pair.paste(b, (live.width + 8, 0))
         frames.append(pair)
@@ -789,7 +1289,7 @@ for name, shots in sets.items():
     w, h = 256, 384
     im = Image.new("RGB", (cols * (w+8) + 8, rows * (h+28) + 28), (22, 18, 16))
     d = ImageDraw.Draw(im)
-    d.text((8, 4), name + " — SIMULATION, not Studio", fill=(240,230,210), font=font)
+    d.text((8, 4), name + " — web live with weapon", fill=(240,230,210), font=font)
     for i, s in enumerate(shots):
         r, c = divmod(i, cols)
         cell = load(s["url"]).resize((w, h), Image.NEAREST)
@@ -808,9 +1308,63 @@ for name, shots in sets.items():
   execFileSync('python3', ['/tmp/doll-grids.py'], { stdio: 'inherit' });
 }
 
+function writeCloseups(report, jobs) {
+  const py = `
+import json, os, io, base64
+from PIL import Image, ImageDraw, ImageFont
+art = ${JSON.stringify(ART)}
+font = ImageFont.load_default()
+rows = json.load(open(os.path.join(art, "doll-closeups.json")))
+def load(url):
+    return Image.open(io.BytesIO(base64.b64decode(url.split(",",1)[1]))).convert("RGBA")
+im = Image.new("RGB", (8 * 140, 6 * 200), (20, 16, 14))
+d = ImageDraw.Draw(im)
+d.text((8, 4), "4x web vs Doll.plan (worst miss first)", fill=(240,230,210), font=font)
+for i, s in enumerate(rows[:8]):
+    live = load(s["live"]).resize((s["w"]*2, s["h"]*2), Image.NEAREST)
+    doll = load(s["doll"]).resize((s["w"]*2, s["h"]*2), Image.NEAREST)
+    x = 8 + (i % 4) * 270
+    y = 22 + (i // 4) * 390
+    im.paste(live.convert("RGB"), (x, y), live)
+    im.paste(doll.convert("RGB"), (x + 130, y), doll)
+    d.text((x, y + live.height + 2), s["label"], fill=(220,210,190), font=font)
+im.save(os.path.join(art, "doll-4x-closeups.png"))
+print("closeups", len(rows))
+`;
+  const worst = report.filter(r => !r.missing).slice(0, 8);
+  const byKey = new Map(jobs.map((s, i) => [`${s.cid}_${s.gender}_${s.label}_${i}`, s]));
+  const rows = [];
+  for (const r of worst) {
+    const shot = jobs.find(s => s.cid === r.cid && s.gender === r.gender && s.label === r.label && s.dollUrl);
+    if (!shot) continue;
+    rows.push({
+      live: shot.url,
+      doll: shot.dollUrl,
+      w: 128,
+      h: 192,
+      label: `${r.cid} ${r.gender} ${r.label} miss ${r.miss}`,
+    });
+  }
+  fs.writeFileSync(path.join(ART, 'doll-closeups.json'), JSON.stringify(rows));
+  fs.writeFileSync('/tmp/doll-closeups.py', py);
+  try {
+    execFileSync('python3', ['/tmp/doll-closeups.py'], { stdio: 'inherit' });
+  } catch (_) {}
+}
+
 module.exports = { run };
 
 if (require.main === module) {
+  if (process.argv.includes('--strip-only')) {
+    const compare = require('./roblox-doll-compare');
+    const strip = compare.stripPartyFilms(pack, writeNamedSheet);
+    console.log(
+      `stripped ${strip.dropped} party films, kept ${strip.kept} pics, sheets ${strip.sheets}, rgba ${(strip.bytes / 1e6).toFixed(2)} MB`
+    );
+    console.log('kept idle sample', strip.keepIdle.join(', '));
+    console.log('dropped sample', strip.dropSample.join(', '));
+    process.exit(0);
+  }
   run()
     .then(() => process.exit(0))
     .catch(err => {

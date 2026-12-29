@@ -6,6 +6,22 @@ local Pose = require("./Pose")
 local Looks = {}
 
 Looks.hairDefault = { Male = "m_spiky", Female = "f_twintails" }
+-- js/19-hair.js HAIR_DEFAULTS, indexed by party slot (not by class).
+Looks.hairBySlot = {
+	Male = { "m_spiky", "m_swept", "m_slick", "m_curtain", "m_ponytail" },
+	Female = { "f_twintails", "f_long", "f_ponytail", "f_bob", "f_braid" },
+}
+-- Default party is knight, mage, cleric, barbarian (MenuCopy.defaultParty). Extra classes cycle the same lists.
+Looks.classSlot = {
+	knight = 0,
+	mage = 1,
+	cleric = 2,
+	barbarian = 3,
+	ranger = 4,
+	engineer = 0,
+	bard = 1,
+	carpenter = 2,
+}
 Looks.mouthDefault = { Male = "m_default", Female = "f_default" }
 Looks.eyesDefault = { Male = "m_default", Female = "f_default" }
 
@@ -19,11 +35,18 @@ export type Look = {
 	mustache: string?,
 }
 
-function Looks.blank(gender: string?): Look
+function Looks.defaultHair(gender: string?, index: number?): string
+	local g = gender or "Male"
+	local list = Looks.hairBySlot[g] or Looks.hairBySlot.Male
+	local i = math.max(0, math.floor(index or 0))
+	return list[(i % #list) + 1]
+end
+
+function Looks.blank(gender: string?, index: number?): Look
 	local g = gender or "Male"
 	return {
 		gender = g,
-		hair = Looks.hairDefault[g] or "m_spiky",
+		hair = Looks.defaultHair(g, index),
 		eyes = Looks.eyesDefault[g],
 		mouth = Looks.mouthDefault[g],
 		beard = "none",

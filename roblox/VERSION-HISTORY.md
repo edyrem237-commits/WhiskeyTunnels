@@ -2,6 +2,32 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (at) — Party dolls compared with live web using real Doll.plan
+
+The earlier 0-pixel “match” was web stamped on web. This stage runs **Luau `Doll.plan`** (same inputs as `init.client`) and stamps packed cells with **`Panels.showDoll` placement** (origin, angle, sx/sy, draw order, eyes, mouth, brows, hair, beard, weapon). Proof GIFs are that stamp beside live `drawWeapon` + `Dolls.body`, weapon included.
+
+**Fixes from that comparison:** nested affines like web `drawBody` (roll around 64,170; bodyScale at the feet; lean at 64,135; head rotate 64,84 then scale 64,86). Weapon/hand use `WeaponPose` combo keys from `defaults.json`, not `(u-0.5)*1.6`. Missing parts are listed; no silent view-2 / T1 swap. Blink squashes eyes at y=54 (closed lids) instead of hiding them. Clock 0 (frozen menu) skips the web `t%3.9<0.12` window so rest eyes stay open. The character you hold looks at the mouse (`gaze`). Packed class hair follows web `defaultHair` slots (knight `m_spiky`/`f_twintails`, mage `m_swept`/`f_long`, cleric `m_slick`/`f_ponytail`, barbarian `m_curtain`/`f_bob`). Omitted `weaponId` uses the class start kit (sword, tome, morning star, greataxe). Party walk/run/cut/crouch/slide/block/cast/down/getup/hurt **films are gone**, including female `fwalk*`/`frun*` that the first strip missed; **idle portraits stay** for Hud. Zombie, dungeon foe, hair/eyes/mouth/beard/armor/slot/ship/dprop/fort pictures still draw from the atlas.
+
+**Menu previews (MenuDoll, not edited here):** heads look huge because ImageLabel `Size` uses packed px × sx and never divides by atlas `k` (usually 2). In-game `Panels.showDoll` does. `Doll.plan` head scale is web’s 1.15 around (64,86). Portraits pass `clock=0` and `partyIndex=0` for every slot — that used to close every eye (`blinkClosed`); rest is open now. Eyes missing was the 0.15 blink squash plus Size ignoring `k`.
+
+**Still vs web (looked at 4× and 30 fps GIFs):** worst-first miss **cleric f hurt 48386**, **mage f walkToRun 47936**, **mage f walkFrac 47308**, **cleric f stand 45578** (358 default-party jobs with slot hair). Full-set earlier: ranger f hurtCut 50630. Body coat/legs/mantle attach. Remaining: weapon is the 2D `Weapons2D` picture on `artGrip` (knight sword short vs live 3D; mage tome is the short book stub, CANON 130 vs live pages); stamp head is a little large vs live (1.15 is web-correct; menu 2× is MenuDoll). Male mage packed hair still reads closer to spiky than live swept. Hurt is Color3 flash vs web `flashing()`. No averages.
+
+- **Not this stage:** Studio play-test. Perfect weapon 3D projection. Smear trails. Zombie/foe dolls. Editing MenuDoll (Size / `k` / partyIndex).
+- **Tests:** `luau --codegen test.luau -a quick` (clock 0 eyes open; class hair cells differ; omitted weaponId is the class kit; idle fallback; missing view is nil; comboPose ≠ invented swing; instance budget 80). `node tools/roblox-doll.js` (Playwright, worst-first table). `node tools/check-roblox-data.js`.
+- **Sizes:** atlas **65 sheets**, unpacked sheet RGBA **230.20 MB** after dropping 48 female party films (`fwalk*`/`frun*`; male films were already gone). Place **70 MB** (`rojo build`, not zipped). Before doll work the place was **91 MB**; with menu art it was **96 / 100 MiB**.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox party dolls use the web’s live poses',
+  'Zombie Waves on Roblox now composes the party from the same nested body parts and weapon poses as the browser, instead of six walk pictures.',
+  ['Zombie Waves', 'Party characters on Roblox use the web’s live poses.'],
+]
+```
+
 ## 2026-12-29 (as) — After you switch, hits stay on that body
 
 Designer: “current character saps all damage from party members” / “its when i switched teammates.” On the build he played (`8a4ce51`) a hit on the Knight you just left still used `UserId`, so the hurt number, riposte window, “is down”, and zombie-kill numbers read as yours, and the parked Knight only walked at the nearest zombie in 9 tiles. Hurt numbers now follow the body you hold (`pilotId`); a parked Knight runs the same AI as web (block, fall back, items, keepFoe, close melee). Portrait click and “Let me take over” can take the Knight back. Health, burn, knockback and combo stay on their own body. `~` walks party order (knight → mage → cleric → barbarian). The carpenter throws the axe; engineers no longer camp an auto turret; musketeers shoot when loaded and close; bow shots use web radius.
