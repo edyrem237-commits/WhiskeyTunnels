@@ -36,12 +36,16 @@ const waveLevel = w =>
   isPrelimWave(w) ? 1 : clamp(waveScale(w), 1, Math.min(LV.maxLevel, tierEnd(powerTier(leadLevel()))));
 /** The highest level there is: Zombie Waves go on past the usual one. */
 const levelCap = () => (mode === 'waves' ? WTI.endless.maxLevel : LV.maxLevel);
-/** XP one member gets out of clearing the round: a level, until levels run past the usual highest and come slower and slower. */
+/** XP one member gets out of clearing the round: `levelsPerRound` levels, until levels run past the usual highest and come slower and slower. */
+function waveXpFor(w) {
+  if (isPrelimWave(w)) return xpNeed(1) * WV.prelim.xpScale * WTI.levelsPerRound;
+  const s = waveScale(w),
+    past = s - LV.maxLevel,
+    one = past < 0 ? xpNeed(s) : xpNeed(LV.maxLevel) * WTI.endless.xp * WTI.endless.xpGrowth ** past;
+  return one * WTI.levelsPerRound;
+}
 function waveXp() {
-  if (isPrelimWave(wave)) return xpNeed(1) * WV.prelim.xpScale;
-  const s = waveScale(wave),
-    past = s - LV.maxLevel;
-  return past < 0 ? xpNeed(s) : xpNeed(LV.maxLevel) * WTI.endless.xp * WTI.endless.xpGrowth ** past;
+  return waveXpFor(wave);
 }
 /** The power tier wave weapons and prices go by. */
 const waveTier = () => Math.min(WTI.counts.length, waveStretch(waveScale(wave)).k + 1);
@@ -52,6 +56,57 @@ function chestTier(bonus) {
   return Math.min(best(waveTier()), clampTier(1 + (s - 1) * PT.lootPerLevel + bonus));
 }
 const chestPrice = () => WV.gamble.price[waveTier() - 1];
+
+// ---------- catch-up XP (data `waves.xpFloor`) ----------
+let waveClock = 0; // seconds this round has been fought
+/** A new round: nobody has been here for any of it yet. */
+function resetWaveShare() {
+  waveClock = 0;
+}
+/** Everyone still in the run: standing, down, or dead and waiting to be bought back. */
+const waveRoster = () => [...party, ...downed.map(d => d.m), ...waveDead];
+/** m did damage, healed, buffed or revived during this round. */
+function waveActed(m) {
+  if (wavesMode() && wphase === 'fight' && m) m.actedWave = wave;
+}
+function tickWaveShare(dt) {
+  waveClock += dt;
+  for (const m of waveRoster()) {
+    if (m.seenWave !== wave) {
+      m.seenWave = wave;
+      m.seen = 0;
+    }
+    m.seen += dt;
+  }
+}
+/** The sum clearing wave `w` pays after the floors are done: `tiers.clearLevels` of one level of that round. */
+const waveClearXp = w =>
+  w > WV.xpFloor.levels.length ? Math.round((waveXpFor(w) / WTI.levelsPerRound) * WTI.clearLevels) : 0;
+/**
+ * Pays whoever took part in the cleared round, once: the first rounds bring them up to a level floor, later ones give
+ * everyone the same sum. Returns that sum. Only the machine running the game does this: a multiplayer guest never does.
+ */
+function payWaveClear() {
+  const F = WV.xpFloor,
+    floor = F.levels[wave - 1],
+    sum = waveClearXp(wave);
+  if (mode !== 'waves' || MP.role === 'guest') return 0;
+  for (const m of waveRoster()) {
+    if (m.paidWave === wave || m.actedWave !== wave) continue;
+    if (m.seenWave !== wave || m.seen < waveClock * F.present) continue;
+    m.paidWave = wave;
+    let xp = sum;
+    if (floor) {
+      if (m.level >= floor) continue;
+      xp = -m.xp;
+      for (let l = m.level; l < floor; l++) xp += xpNeed(l);
+    }
+    const hp = m.hp;
+    addXp(m, xp);
+    if (hp <= 0) m.hp = hp; // a level does not get anyone back on their feet
+  }
+  return sum;
+}
 
 // ---------- buildings ----------
 /** What the party's experience multiplies a building's damage by; the level gap adds what lies past the usual levels. */

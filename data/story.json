@@ -57,27 +57,39 @@
       "lines": [
         {
           "speaker": "player",
-          "text": "Venor. Take me out with you. Just once."
+          "text": "Venor… How about it now?"
         },
         {
           "speaker": "venor",
-          "text": "You’ve been asking since you could reach my belt."
+          "text": "(He sighs.) I’ve heard the spiel from you too many times, child."
+        },
+        {
+          "speaker": "venor",
+          "text": "You aren’t comin’ along."
         },
         {
           "speaker": "player",
-          "text": "Then say yes. I’ve got a kitchen-grade dagger and I want to learn."
+          "text": "50 silver pieces says you may change your mind…"
         },
         {
           "speaker": "venor",
-          "text": "All right. Yes. I’ve a scouting job at the old mage tower. A band of sellswords has camped under it, and I want a count."
+          "text": "Tch."
+        },
+        {
+          "speaker": "venor",
+          "text": "I’ve a scouting job at the old mage tower. A band of sellswords has camped under it, and I want a count."
         },
         {
           "speaker": "player",
-          "text": "And the dagger?"
+          "text": "I’ve only a dagger, though, Venor… Haha."
         },
         {
           "speaker": "venor",
-          "text": "Is why you’re going to steal something better from their armory. North gate. Move, before my better judgment catches up."
+          "text": "I’m due at this in… (He gestures to the sun) a little under 5 minutes."
+        },
+        {
+          "speaker": "venor",
+          "text": "Seems like you’re going to have ta’steal something better from their armory. Move, before my better judgment catches up."
         }
       ]
     },
@@ -174,19 +186,19 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Ah, hells. Damn it all. They've seen you."
+          "text": "Bloody fokin’ shite, kid…!"
         },
         {
           "speaker": "player",
-          "text": "What do we do?"
+          "text": "Venor! What shall I do?"
         },
         {
           "speaker": "venor",
-          "text": "We leave. Back down the trail, the way we came. If it's in reach you take it on the way, and if it isn't, it waits."
+          "text": "Grab a sword or don’t - then get to me!"
         },
         {
           "speaker": "venor",
-          "text": "Don't stand and trade blows. Break their line of sight, and they'll go looking where we were."
+          "text": "Ignore their hostility - I’ll deal with the lot, just be with haste, child!"
         }
       ]
     },
@@ -198,15 +210,19 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Ah, hells. They’ve seen you, kid. Keep your head."
+          "text": "Bloody fokin’ shite, kid…!"
         },
         {
           "speaker": "player",
-          "text": "What do I do?"
+          "text": "Venor! What shall I do?"
         },
         {
           "speaker": "venor",
-          "text": "Get what you came for or get out. Either way, I’ve got them in my sights."
+          "text": "Grab a sword or don’t - then get to me!"
+        },
+        {
+          "speaker": "venor",
+          "text": "Ignore their hostility - I’ll deal with the lot, just be with haste, child!"
         }
       ]
     },
@@ -218,15 +234,19 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "'I'll be quiet, Venor.' 'I'll stay behind you, Venor.' That was you, yes?"
+          "text": "'I'll be quiet, Venor.' 'I'll stay behind you, Venor.' Lords above, child."
         },
         {
           "speaker": "player",
-          "text": "I know. I got careless."
+          "text": "I know, I know… Apologies."
         },
         {
           "speaker": "venor",
-          "text": "Careless is what people say when they live through it. I've buried some who never got to say it."
+          "text": "You were careless - careless is something only the living get to be."
+        },
+        {
+          "speaker": "venor",
+          "text": "I- I’ll see to your skills later… So you can come along without those screwups."
         },
         {
           "speaker": "venor",
@@ -370,35 +390,35 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Not a roof left standing. Every timber down to the bone."
+          "text": "Damn. (Coughs) Whole place’s a mess."
         },
         {
           "speaker": "player",
-          "text": "It was fine this morning. Who could have done this so fast?"
+          "text": "This all occurred in our absence, Venor… Who… What could have done this?"
         },
         {
           "speaker": "venor",
-          "text": "Quiet, too. Too quiet."
+          "text": "Shhh. Too quiet, now. Let me hear."
         },
         {
           "speaker": "venor",
-          "text": "...I took you out that gate this morning and left it wide behind us."
+          "text": "...I could’ve stayed on watch today. Should’ve."
         },
         {
           "speaker": "player",
-          "text": "You didn't light the match, Venor. Don't put that on your own back."
+          "text": "Aye, Venor, but a man doesn’t stop a village burning. None of this is your responsibility."
         },
         {
           "speaker": "venor",
-          "text": "I know how fire works, kid. And I know what an unguarded road invites. Save the kindness for somebody who didn't spend twenty years learning better."
+          "text": "(Sighs) Not with those incompetent fools on the wall, I suppose. Still, something else may have happened here. Do spare me your sympathies, child."
         },
         {
           "speaker": "player",
-          "text": "Then help me check the wreckage. People here aren't helpless — someone had to get clear."
+          "text": "Right, right - let’s see to this wreckage, first, shall we?"
         },
         {
           "speaker": "venor",
-          "text": "...Church stone doesn’t burn like thatch. If anyone’s breathing, we start there. Walk behind me."
+          "text": "In a minute; church stone doesn’t burn like thatch, clericwork and all, y’know... Likely, if anyone’s still here, that’d be their refuge."
         }
       ],
       "ran": false,
@@ -445,10 +465,22 @@
       "on": "patrol",
       "note": "First sight of an orc patrol in the burned village after venture 1, wherever that is. Orcs burned it with three demons; some stayed to pick over it. Only plays with Venor on their feet. Nobody has mentioned the demons yet.",
       "lines": [
-        { "speaker": "venor", "text": "Down. Orcs, in our own street." },
-        { "speaker": "player", "text": "They’re still here?" },
-        { "speaker": "venor", "text": "Picking over what’s left. They think there’s nobody to mind." },
-        { "speaker": "venor", "text": "Stay on my shoulder, and don’t let them get round you." }
+        {
+          "speaker": "venor",
+          "text": "Down. Orcs, in our own street."
+        },
+        {
+          "speaker": "player",
+          "text": "They’re still here?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Picking over what’s left. They think there’s nobody to mind."
+        },
+        {
+          "speaker": "venor",
+          "text": "Stay on my shoulder, and don’t let them get round you."
+        }
       ]
     },
     {

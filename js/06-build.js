@@ -147,6 +147,7 @@ function addFort(f) {
   forts.push(f);
   refreshFortArms(f);
   queueFlowRebuild();
+  markVisDirty();
 }
 function removeFort(f) {
   const i = fortTile(f),
@@ -159,6 +160,7 @@ function removeFort(f) {
   forts = forts.filter(o => o !== f);
   refreshFortArms(f);
   queueFlowRebuild();
+  markVisDirty();
 }
 function fortAt(px, py, pred) {
   const f = fortOn(Math.floor(px), Math.floor(py));

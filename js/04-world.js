@@ -11,6 +11,7 @@ function newMap(w, h, fill) {
   worldPrefabs = [];
   prefabSolidCells = new Array(w * h);
   walkShy.clear();
+  clearDeepWater();
   structures = [];
   traps = [];
   seen = new Uint8Array(w * h);
@@ -1165,13 +1166,15 @@ function fbm2D(x, y, seed, octaves = 4) {
   return val / norm;
 }
 
-function buildWaves(customSeed) {
+/** The land of the procedural field: the same for the same seed. Touches nothing of a run, so the menu can draw it. */
+function waveLand(seed) {
   const S = ZOMBIE_MAP_SIZE; // 144x144 (4x area of 72x72 waves map)
-  const seed = customSeed !== undefined ? customSeed | 0 : (rnd() * 0x7fffffff) | 0;
-  zombieSeed = seed;
   const rng = mulberry32(seed ^ 0x5f3759df);
-  newMap(S, S, 0);
-  zSpawns = [];
+  const map = new Uint8Array(S * S),
+    biome = new Uint8Array(S * S),
+    elev = new Float32Array(S * S),
+    decks = new Map(),
+    waterfalls = [];
   const cx = S >> 1,
     cy = S >> 1;
 
@@ -1370,8 +1373,20 @@ function buildWaves(customSeed) {
     }
   }
 
-  // Pass 4: Center road clearing, starter props, party spawn, and verified zombie spawn ring
+  // Pass 4: Center road clearing
   for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) map[y * S + x] = 9;
+  return { map, biome, elev, decks, waterfalls };
+}
+function buildWaves(customSeed = waveSeed) {
+  const S = ZOMBIE_MAP_SIZE,
+    cx = S >> 1,
+    cy = S >> 1;
+  zombieSeed = customSeed == null ? (rnd() * 0x7fffffff) | 0 : customSeed | 0;
+  newMap(S, S, 0);
+  ({ map, biome, elev, decks, waterfalls } = waveLand(zombieSeed));
+
+  // Starter props, party spawn, and verified zombie spawn ring
+  zSpawns = [];
   addProp('chest', cx - 3, cy - 3);
   addProp('crate', cx + 3, cy - 3);
   placeParty(cx, cy);
@@ -1393,6 +1408,7 @@ function buildWaves(customSeed) {
   wT = WV.intermission;
   toSpawn = 0;
   waveTotal = 0;
+  waveCarryBatches = [];
   spawnAcc = 0;
   startWaveKit(cx, cy);
 }
@@ -1406,6 +1422,7 @@ function buildAuthoredWaves(m) {
   wT = WV.intermission;
   toSpawn = 0;
   waveTotal = 0;
+  waveCarryBatches = [];
   spawnAcc = 0;
   let sx = MW >> 1,
     sy = MH >> 1;
@@ -1431,6 +1448,7 @@ function buildDevtest() {
   wT = m.intermission === undefined ? WV.intermission : m.intermission;
   toSpawn = 0;
   waveTotal = 0;
+  waveCarryBatches = [];
   spawnAcc = 0;
 }
 function placeParty(tx, ty) {
@@ -1468,6 +1486,7 @@ function startRun() {
   downed = [];
   resetTally();
   simFrame = lodSeed = 0; // zombie simulation LOD phases (11-update.js), so a seeded run replays exactly
+  visDirty = 1;
   party = [];
   for (let i = 0; i < partySize; i++) party.push(makeMember(partySlots[i], i > 0));
   if (mode === 'waves') party.forEach((m, i) => equipWaveWeapon(m, partySlots[i]));
@@ -1600,6 +1619,7 @@ function setTorch(on) {
   if (!ctrl) return false;
   if (on) ctrl.eq.offhand = 'torch';
   else if (ctrl.eq.offhand === 'torch') ctrl.eq.offhand = null;
+  setLamp(ctrl, on);
   computeVis();
   return light(ctrl) > 0;
 }

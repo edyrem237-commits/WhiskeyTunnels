@@ -164,15 +164,19 @@ function tierGear(level) {
   return { health: PT.health[k], might: PT.damage[k] };
 }
 /**
- * XP for a kill. Waves: clearing round n is worth about one level n for each member, whatever the count.
+ * XP for a kill. Waves: clearing round n is worth about `waves.tiers.levelsPerRound` levels n for each member, whatever the count.
  * Elsewhere the enemy type's `xp`, raised by its level and lowered once you have left it behind.
  */
 function enemyXp(t) {
   const b = t.b || {};
   if (delving() && t.xpPart !== undefined) return delve.floor.pool * t.xpPart; // a share of the floor's (js/62-delve.js)
-  if (mode === 'waves' && t.zombie && waveTotal > 0) {
-    const n = Math.max(1, party.length);
-    return ((waveXp() / waveTotal) * n) / (1 + LV.teamXpShare * (n - 1));
+  if (mode === 'waves' && t.zombie) {
+    const w = t.waveCarry ? t.waveCarryWave : wave,
+      tot = t.waveCarry ? t.waveCarryTotal : waveTotal;
+    if (tot > 0) {
+      const n = Math.max(1, party.length);
+      return ((waveXpFor(w) / tot) * n) / (1 + LV.teamXpShare * (n - 1));
+    }
   }
   const base =
     typeof b.xp === 'number'

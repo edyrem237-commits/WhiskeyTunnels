@@ -723,10 +723,12 @@ const STORY_SAVED = [
   'town', // the village's own resources, jobs and projects (js/34-manage.js)
   'tracked', // the quest shown under the venture panel (js/56-quests.js)
   'ventureDialogueSeen',
+  'scenesWatched',
 ];
 // Everything about a member that outlives a floor. Positions, timers and references to other bodies stay out.
 const MEMBER_SAVED = [
   'cid',
+  'lamp',
   'subclass',
   'gender',
   'hair',
@@ -928,7 +930,7 @@ function returnToSaveSoon() {
   const run = story;
   setTimeout(() => {
     if (state === 'dead' && story === run) returnToSave();
-  }, 3500);
+  }, 5000); // the fall takes about half of it
 }
 /** Save on arrival, play the home events, then save again once they are over. */
 function arriveHome(triggers) {

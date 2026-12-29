@@ -133,6 +133,22 @@
   </head>
   <body>
     <canvas id="c"></canvas>
+    <div id="mpChat" hidden>
+      <div id="mpChatLog" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <div id="mpChatCompose" hidden>
+        <input
+          id="mpChatInput"
+          type="text"
+          maxlength="120"
+          autocomplete="off"
+          spellcheck="true"
+          aria-label="Chat message"
+          placeholder="Message everyone…"
+        />
+        <button type="button" id="mpChatSend" class="on">Send</button>
+      </div>
+    </div>
+    <button type="button" id="mpChatToggle" class="mp-chat-toggle" hidden>Chat</button>
     <details id="godPanel" open hidden>
       <summary>Godmode · <span id="godClass"></span></summary>
       <p>Invulnerable · XP paused · <span id="godSkills"></span> for skills. Lowering level refunds all ranks.</p>
@@ -170,6 +186,11 @@
         <select id="godWeapon"></select
         ><button id="weaponNext" aria-label="Next weapon">+</button>
       </div>
+      <div class="godStep">
+        <label for="godArmor">Clothing</label><button id="armorBack" aria-label="Previous clothing">−</button>
+        <select id="godArmor"></select
+        ><button id="armorNext" aria-label="Next clothing">+</button>
+      </div>
       <button class="on" id="godExport">Export all drafts</button>
       <p role="status" id="godStatus"></p>
     </details>
@@ -195,10 +216,19 @@
             <a class="menu-editor btn" href="creator.html">Character creator</a>
             <output id="ventureSceneCount" class="venture-scene-count"></output>
             <p id="offlineNote" role="status" hidden></p>
+            <button id="scenesButton" aria-haspopup="dialog" aria-controls="scenesReplay" hidden>Scenes</button>
             <button id="versionButton" aria-haspopup="dialog" aria-controls="versionHistory">Version history</button>
             <button id="creditsButton" aria-haspopup="dialog" aria-controls="credits">Credits</button>
             <button id="diffButton" aria-haspopup="dialog" aria-controls="editionDiff" hidden></button>
           </nav>
+          <dialog id="scenesReplay" aria-labelledby="scenesTitle">
+            <header>
+              <h2 id="scenesTitle">Scenes</h2>
+              <p class="note">Cutscenes you have already seen in your campaign save.</p>
+              <form method="dialog"><button autofocus>Close</button></form>
+            </header>
+            <ul id="scenesList" tabindex="0"></ul>
+          </dialog>
           <dialog id="versionHistory" aria-labelledby="versionTitle">
             <header>
               <span id="versionBuild"></span>
@@ -230,11 +260,33 @@
             </header>
             <ul tabindex="0" aria-labelledby="creditsTitle"></ul>
           </dialog>
+          <dialog id="mapPage" aria-labelledby="mapTitle">
+            <header>
+              <h2 id="mapTitle">Choose a map</h2>
+              <form method="dialog"><button autofocus>Done</button></form>
+            </header>
+            <div class="map-pick">
+              <div id="wavesMapList" role="group" aria-label="Maps"></div>
+              <div class="map-detail">
+                <canvas id="mapBig" width="1120" height="600" role="img"></canvas>
+                <div id="mapSeedRow">
+                  <label for="mapSeed">Seed</label>
+                  <input id="mapSeed" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false" />
+                  <button type="button" id="mapRoll">New random map</button>
+                </div>
+                <p id="mapBlurb" role="status"></p>
+                <p class="map-key">
+                  <i></i>Your party <span id="mapFrom"><i></i>Zombies arrive</span>
+                </p>
+              </div>
+            </div>
+          </dialog>
           <section class="menu-party mp-lobby" id="mpLobby" aria-labelledby="mpTitle" hidden>
             <h2 id="mpTitle">Play with friends</h2>
             <p class="mp-hint mp-intro">
-              Cooperate in <strong>Zombie Waves</strong> or <strong>Dungeons</strong>. One player hosts; everyone else
-              joins with a short room code or invite link.
+              Cooperate in <strong>Zombie Waves</strong> or <strong>Dungeons</strong>. Hosts can list a room as
+              <strong>Public</strong> so others can join from this screen, or keep it <strong>Private</strong> (code or
+              invite link only).
             </p>
             <div class="mp-grid">
               <div class="arch">
@@ -246,7 +298,22 @@
                 </div>
                 <p class="mp-hint" id="mpActionHint">You run the world; friends play as extra party members.</p>
                 <p id="mpStatus" class="mp-status-pill" role="status" aria-live="polite"></p>
+                <div id="mpPublicWrap" class="mp-public-wrap">
+                  <p class="mp-section-label">Open public games</p>
+                  <p class="mp-hint mp-field-hint" id="mpPublicHint">
+                    Games hosts marked Public. Private rooms stay off this list.
+                  </p>
+                  <div id="mpPublicList" class="mp-public-scroller"></div>
+                </div>
                 <div id="mpHostPanel" class="mp-panel">
+                  <p class="mp-section-label" id="mpVisibilityLabel">Lobby visibility</p>
+                  <div class="mp-toggle" id="mpVisibility" role="group" aria-labelledby="mpVisibilityLabel">
+                    <button type="button" data-mp-vis="public" class="on" aria-pressed="true">Public</button>
+                    <button type="button" data-mp-vis="private" aria-pressed="false">Private</button>
+                  </div>
+                  <p class="mp-hint mp-field-hint" id="mpVisibilityHint">
+                    Public games show up in Open public games. Private games still work with your code or invite link.
+                  </p>
                   <label for="mpModePick">Game mode</label>
                   <select id="mpModePick">
                     <option value="waves">Zombie Waves</option>
@@ -348,8 +415,9 @@
             </div>
             <div class="party-bar">
               <div id="wavesMapPick" hidden>
-                <label>Battlefield<select id="wavesMapList" aria-describedby="wavesMapBlurb"></select></label>
-                <p id="wavesMapBlurb" role="status"></p>
+                <button type="button" id="wavesMapOpen" aria-haspopup="dialog">
+                  <canvas width="192" height="102"></canvas><span></span><small></small>
+                </button>
               </div>
               <div id="saveFile" hidden>
                 <button id="saveExport">Export save</button><button id="saveImport">Import save</button>
@@ -586,6 +654,7 @@
         'js/24-loot.js',
         'js/24-flooritems.js',
         'js/21-story.js',
+        'js/62-cutscenes.js',
         'js/28-campaign.js',
         'js/28-rivers.js',
         'js/28-worldart.js',
@@ -597,9 +666,11 @@
         'js/11-update.js',
         'js/61-mp-transport.js',
         'js/61-mp-netcode.js',
+        'js/61-mp-chat.js',
         'js/61-mp-ui.js',
         'js/41-foes.js',
         'js/43-downed.js',
+        'js/59-falls.js',
         'js/60-tally.js',
         'js/44-abilities.js',
         'js/44-engineer.js',
@@ -618,6 +689,7 @@
         'js/50-skilltree.js',
         'js/51-report.js',
         'js/62-wave-maps.js',
+        'js/62-map-pick.js',
         'js/66-deepwater.js',
         'js/12-render.js',
         'js/12-depth.js',
@@ -651,6 +723,7 @@
         'js/25-weapons2d.js',
         'js/26-fx.js',
         'js/27-musket.js',
+        'js/27-crossbow.js',
         'js/27-runes.js',
         'js/49-looks.js',
         'js/51-glyphcast.js',

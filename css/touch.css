@@ -324,9 +324,8 @@ html.touch input[type='range'] {
 #menu[data-screen='party'] #offlineNote {
   display: none;
 }
-/* a phone has no keys to bind, no cursor to face and no editor */
-html.touch
-  :is([data-search^='keys'], [data-search^='facing'], [data-search^='edit mode'], .controls-guide, .menu-editor),
+/* a phone has no keys to bind, no cursor to face and no edit mode key */
+html.touch :is([data-search^='keys'], [data-search^='facing'], [data-search^='edit mode'], .controls-guide),
 html.touch #settings nav button:is(:nth-of-type(2), :nth-of-type(5), :nth-of-type(6), :nth-of-type(7)) {
   display: none;
 }

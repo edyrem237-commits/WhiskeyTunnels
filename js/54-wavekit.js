@@ -8,6 +8,8 @@ const WAVE_KINDS = /** @type {const} */ ([
 ]);
 /** @type {string | null} the special this wave brings more of */
 let waveFeature = null;
+/** Runners still owed: each arrival adds the runner share, and a runner comes when a whole one is due. */
+let runnerDue = 0.5;
 /** @type {{ x: number, y: number, z: number, t: number, by: any, e: any }[]} dead bombers about to go up */
 let waveFuses = [];
 /** @type {any} the supply post that is open */
@@ -18,14 +20,22 @@ let wavePointsEarned = 0;
 let waveBestBefore = 0; // your best when this run began
 /** @type {{ wave: number, best: number, cause: string, crowd: number, points: number, seconds: number } | null} */
 let waveEnd = null;
+/** How many members were bought back this run; cost doubles each time (300, 600, 1200, …). */
+let waveReviveCount = 0;
+/** The dead the post can bring back, first fallen first. @type {any[]} */
+let waveDead = [];
 
 function resetWaveKit() {
   waveFeature = waveShop = gamble = waveEnd = null;
   waveFuses = [];
   wavePointsEarned = 0;
   waveBestBefore = bestWave;
+  waveReviveCount = 0;
+  waveDead = [];
+  runnerDue = 0.5;
   resetIntensity();
 }
+const waveRevivePrice = () => 300 * (1 << waveReviveCount);
 /** The post by the start and the first gamble chest. Optional kit.supply is [tx, ty] on dry ground. */
 function startWaveKit(cx, cy, kit) {
   let px = kit && kit.supply ? kit.supply[0] : cx + 6;
@@ -61,21 +71,37 @@ function pickWaveMix() {
   const open = mode === 'waves' ? WAVE_KINDS.filter(([, k]) => waveScale(wave) >= WV[k].from) : [];
   waveFeature = open.length > 1 ? open[ri(0, open.length - 1)][0] : null;
 }
-/** What the next arrival is. Specials take the place of ordinary zombies, they are never extra. */
-function waveKind() {
+/** Whether this arrival is a runner, at `share` of all arrivals: evenly spaced, never rolled, so they don't bunch up. */
+function runnerTurn(share) {
+  runnerDue += share;
+  if (runnerDue < 1) return false;
+  runnerDue -= 1;
+  return true;
+}
+/** What the next arrival is for display wave `w` and that wave's featured special (or null). */
+function waveKindFor(w, feature) {
   if (mode !== 'waves') return 'zombie'; // the dev-test stage keeps its script
-  if (isPrelimWave(wave)) {
+  if (isPrelimWave(w)) {
     const P = WV.prelim;
-    if (wave >= P.runnerFrom && rnd() < waveRampPrelim(wave, P.runnerShare)) return 'zombie_runner';
+    if (w >= P.runnerFrom && runnerTurn(waveRampPrelim(w, P.runnerShare))) return 'zombie_runner';
     return 'zombie';
   }
-  let r = rnd();
+  const share = (type, k) =>
+    waveRamp(w, WV[k].share) * (!feature ? 1 : feature === type ? WV.featuredShare : WV.otherShare);
+  const runners = waveScale(w) >= WV.runner.from ? share('zombie_runner', 'runner') : 0;
+  if (runners && runnerTurn(runners)) return 'zombie_runner';
+  // the others roll among the arrivals the runners leave
+  let r = rnd() * (1 - runners);
   for (const [type, k] of WAVE_KINDS) {
-    if (waveScale(wave) < WV[k].from) continue;
-    r -= waveRamp(wave, WV[k].share) * (!waveFeature ? 1 : waveFeature === type ? WV.featuredShare : WV.otherShare);
+    if (type === 'zombie_runner' || waveScale(w) < WV[k].from) continue;
+    r -= share(type, k);
     if (r < 0) return type;
   }
   return 'zombie';
+}
+/** What the next arrival is. Specials take the place of ordinary zombies, they are never extra. */
+function waveKind() {
+  return waveKindFor(wave, waveFeature);
 }
 /** True when this damage should stagger a zombie (substantial party hit, not a light or DoT tick). */
 function zombieStrikeQualifies(t, dmg, src, o) {
@@ -130,6 +156,32 @@ function fortJoins(f) {
   }
   return false;
 }
+/** Candidate forts along a segment using fortCells (no per-zombie scan of every piece). */
+function fortsAlongSegment(x0, y0, x1, y1, fn) {
+  const pad = 1.25;
+  const xMin = Math.max(0, Math.floor(Math.min(x0, x1) - pad)),
+    xMax = Math.min(MW - 1, Math.ceil(Math.max(x0, x1) + pad)),
+    yMin = Math.max(0, Math.floor(Math.min(y0, y1) - pad)),
+    yMax = Math.min(MH - 1, Math.ceil(Math.max(y0, y1) + pad));
+  for (let yy = yMin; yy <= yMax; yy++)
+    for (let xx = xMin; xx <= xMax; xx++) {
+      const L = fortCells[yy * MW + xx];
+      if (!L) continue;
+      for (const f of L) {
+        if (!f.built || f.d.floor) continue;
+        if (!fortOnSegment(f, x0, y0, x1, y1)) continue;
+        if (fn(f) === false) return;
+      }
+    }
+}
+function segmentFortBlocked(x0, y0, x1, y1) {
+  let blocked = false;
+  fortsAlongSegment(x0, y0, x1, y1, () => {
+    blocked = true;
+    return false;
+  });
+  return blocked;
+}
 function fortOnSegment(f, x0, y0, x1, y1) {
   // a piece reaches less than a tile from its middle, and most are nowhere near the line. Every zombie asks about
   // every piece, so the cheapest question comes first
@@ -161,27 +213,37 @@ function bomberGoal(e) {
     amax = (B.flankAngleMax * Math.PI) / 180;
   let best = null,
     bs = -1e9;
-  for (const f of forts) {
-    if (!f.built || f.d.floor) continue;
-    const d = Math.hypot(f.x - e.x, f.y - e.y);
-    if (d > B.seekTiles) continue;
-    const onPath = pathForts.has(f),
-      onLine = fortOnSegment(f, e.x, e.y, tgt.x, tgt.y),
-      linked = fortJoins(f);
-    if (!onPath && !onLine && !linked) continue;
-    const off = Math.abs(Math.atan2(f.y - e.y, f.x - e.x) - aim);
-    const flank = off >= amin && off <= amax;
-    let sc = -d;
-    if (onLine) sc += 14;
-    if (onPath) sc += 11;
-    if (linked) sc += 4;
-    if (flank) sc += 7;
-    sc += Math.max(0, 26 - flowEnemyDist(f.x, f.y));
-    if (sc > bs) {
-      bs = sc;
-      best = f;
+  const seek = B.seekTiles,
+    xMin = Math.max(0, Math.floor(e.x - seek)),
+    xMax = Math.min(MW - 1, Math.ceil(e.x + seek)),
+    yMin = Math.max(0, Math.floor(e.y - seek)),
+    yMax = Math.min(MH - 1, Math.ceil(e.y + seek));
+  for (let yy = yMin; yy <= yMax; yy++)
+    for (let xx = xMin; xx <= xMax; xx++) {
+      const L = fortCells[yy * MW + xx];
+      if (!L) continue;
+      for (const f of L) {
+        if (!f.built || f.d.floor) continue;
+        const d = Math.hypot(f.x - e.x, f.y - e.y);
+        if (d > seek) continue;
+        const onPath = pathForts.has(f),
+          onLine = fortOnSegment(f, e.x, e.y, tgt.x, tgt.y),
+          linked = fortJoins(f);
+        if (!onPath && !onLine && !linked) continue;
+        const off = Math.abs(Math.atan2(f.y - e.y, f.x - e.x) - aim);
+        const flank = off >= amin && off <= amax;
+        let sc = -d;
+        if (onLine) sc += 14;
+        if (onPath) sc += 11;
+        if (linked) sc += 4;
+        if (flank) sc += 7;
+        sc += Math.max(0, 26 - flowEnemyDist(f.x, f.y));
+        if (sc > bs) {
+          bs = sc;
+          best = f;
+        }
+      }
     }
-  }
   return best;
 }
 /** A bomber's keg goes up. `by` gets the kills when somebody set it off. */
@@ -288,11 +350,13 @@ function waveKill(t) {
   if (t.type === 'zombie_bomber' && !t.kegBlown)
     waveFuses.push({ x: t.x, y: t.y, z: t.z || 0, t: WV.bomber.deathFuse, by: t.lastBy, e: t });
   if (!isMember(t.lastBy)) return;
+  const w = t.waveCarry ? t.waveCarryWave : wave,
+    tot = t.waveCarry ? t.waveCarryTotal : waveTotal;
   const kind = WAVE_KINDS.find(([type]) => type === t.type),
     extra = kind ? WV[kind[1]].points : 0,
     n =
-      (waveRamp(Math.max(1, wave), WV.points.perWave) / Math.max(100, waveTotal) + extra) *
-      (isPrelimWave(wave) ? WV.prelim.pointsScale : 1);
+      (waveRamp(Math.max(1, w), WV.points.perWave) / Math.max(100, tot) + extra) *
+      (isPrelimWave(w) ? WV.prelim.pointsScale : 1);
   coins += n;
   wavePointsEarned += n;
   if (extra) texts.push({ x: t.x, y: t.y, z: 1.8, s: '+' + extra + ' ' + currency(), c: '#e3c26a', t: 1 });
@@ -324,6 +388,8 @@ function waveShelf() {
     [IT.health_potion.name, 'x1', P.potionPrice],
     ['Wood', '+' + P.wood, P.woodPrice],
     ['Iron', '+' + P.iron, P.ironPrice],
+    // only while somebody is dead: a lost party is a lost run
+    ...(waveDead.length ? [['Revive', waveDead[0].c.name, waveRevivePrice()]] : []),
   ]);
 }
 function buyAtPost(i) {
@@ -344,6 +410,7 @@ function buyAtPost(i) {
     return;
   }
   if (!payPoints(row[2])) return;
+  if (i === 5) return reviveDead();
   if (i === 3) res.wood += P.wood;
   else if (i === 4) res.iron += P.iron;
   else {
@@ -351,6 +418,26 @@ function buyAtPost(i) {
     for (let k = 0; k < (i === 1 ? P.bandages : 1); k++) giveOrDrop(id, ctrl.x, ctrl.y);
   }
   say(ctrl, row[0] + ' ' + row[1], '#f0ede4');
+}
+/** The first of the dead stands up beside whoever paid, as hurt as after a normal revive. */
+function reviveDead() {
+  const m = waveDead.shift();
+  waveReviveCount++;
+  Object.assign(m, { x: ctrl.x, y: ctrl.y, z: ctrl.z || 0, kx: 0, ky: 0 });
+  m.hp = Math.max(1, Math.round(m.maxhp * DOWN.hp));
+  if (m.infection > 0) m.infection = Math.min(m.infection, WV.infection.afterRevive);
+  m.atk = m.flurry = null;
+  m.blocking = m.sliding = m.sprint = m.crouch = false;
+  m.stunT = m.burn = m.slowT = 0;
+  m.graceT = 2; // can't be knocked straight back down
+  clearOrders(m);
+  fx = fx.filter(f => f.kind !== 'memberfall' || f.m !== m);
+  party.push(m);
+  m.ai = true;
+  addTally(ctrl, 'revives');
+  waveActed(ctrl);
+  say(m, 'Back up', '#7ee07e', 1.2);
+  sfx('level_up');
 }
 /** Into your satchel, or at your feet when it is full. */
 function giveOrDrop(id, x, y) {
@@ -363,16 +450,19 @@ function useWaveProp(p) {
 /** Number keys buy while the post is open. */
 function waveShopKey(k) {
   if (!waveShop) return false;
-  const i = '12345'.indexOf(k);
+  const i = '123456'.indexOf(k);
   if (k.length !== 1 || i < 0) return false;
   buyAtPost(i);
   return true;
 }
 const SHOP_H = 58,
-  shopWidth = () => Math.min(168, Math.floor((VW - 24 - touchSafe.l - touchSafe.r) / 5) - 8),
-  shopTile = i => ({ x: VW / 2 - (shopWidth() * 5 + 32) / 2 + i * (shopWidth() + 8), y: VH - 206 });
+  shopWidth = () => Math.min(168, Math.floor((VW - 24 - touchSafe.l - touchSafe.r) / waveShelf().length) - 8),
+  shopTile = i => {
+    const n = waveShelf().length;
+    return { x: VW / 2 - (shopWidth() * n + 8 * (n - 1)) / 2 + i * (shopWidth() + 8), y: VH - 206 };
+  };
 const shopAt = (sx, sy) =>
-  [0, 1, 2, 3, 4].findIndex(i => {
+  waveShelf().findIndex((_, i) => {
     const t = shopTile(i);
     return sx >= t.x && sx < t.x + shopWidth() && sy >= t.y && sy < t.y + SHOP_H;
   });
@@ -401,7 +491,8 @@ function drawWaveShop() {
   drawUiHint(
     VW / 2,
     shopTile(0).y - 16,
-    'SUPPLY POST   ' + (touchOn ? 'TAP TO BUY' : '1-5: BUY   ' + keyName(KB.interact) + ': CLOSE')
+    'SUPPLY POST   ' +
+      (touchOn ? 'TAP TO BUY' : '1-' + waveShelf().length + ': BUY   ' + keyName(KB.interact) + ': CLOSE')
   );
 }
 
@@ -484,20 +575,32 @@ function gamblePays() {
   }
   const jackpot = r > 1 - G.jackpotChance,
     tier = chestTier(jackpot ? G.jackpotTiers : ri(-1, 1)),
-    mates = party.filter(m => m.ai && m.hp > 0 && weaponsByClass()[weaponKit(m)]),
+    wantArmor = rnd() < (G.armorChance ?? 0.25),
+    mates = party.filter(
+      m => m.ai && m.hp > 0 && (wantArmor ? armorsByClass()[armorKit(m)] : weaponsByClass()[weaponKit(m)])
+    ),
     mate = mates.length && rnd() < G.companionChance ? mates[ri(0, mates.length - 1)] : null,
-    id = pickWeapon(weaponKit(mate || ctrl), tier, mate || ctrl);
+    id = wantArmor ? pickArmor(armorKit(mate || ctrl), tier) : pickWeapon(weaponKit(mate || ctrl), tier, mate || ctrl);
   if (!id) return giveOrDrop('health_potion', ctrl.x, ctrl.y);
   const name = IT[id].name;
   say(at, (jackpot ? 'JACKPOT: ' : '') + name, jackpot ? '#e3c26a' : '#f0ede4', 2.2);
   if (jackpot) sfx('level_up');
-  const now = mate && IT[mate.eq.weapon];
-  if (mate && !mate.atk && (!now || (now.tier || 0) < IT[id].tier)) {
-    mate.eq.weapon = id; // a companion takes a better weapon up at once
-    say(mate, 'Takes the ' + name, '#f0ede4', 1.6);
-  } else giveOrDrop(id, ctrl.x, ctrl.y);
+  if (wantArmor) {
+    const now = mate && IT[mate.eq.body];
+    if (mate && !mate.atk && (!now || (now.tier || 0) < IT[id].tier)) {
+      mate.eq.body = id;
+      say(mate, 'Wears the ' + name, '#f0ede4', 1.6);
+    } else giveOrDrop(id, ctrl.x, ctrl.y);
+  } else {
+    const now = mate && IT[mate.eq.weapon];
+    if (mate && !mate.atk && (!now || (now.tier || 0) < IT[id].tier)) {
+      mate.eq.weapon = id; // a companion takes a better weapon up at once
+      say(mate, 'Takes the ' + name, '#f0ede4', 1.6);
+    } else giveOrDrop(id, ctrl.x, ctrl.y);
+  }
 }
 function tickWaveKit(dt) {
+  for (const m of party) if (m.graceT > 0) m.graceT -= dt;
   tickInfection(dt);
   if (waveFuses.length) {
     for (const f of waveFuses) f.t -= dt;
@@ -608,7 +711,8 @@ function drawWaveDeath() {
       mins +
       ' min ' +
       Math.floor(E.seconds % 60) +
-      ' s',
+      ' s' +
+      (wavesMapId ? '' : '   ·   map seed ' + zombieSeed),
     y + 154,
     uiText(14),
     UI.text

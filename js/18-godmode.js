@@ -152,6 +152,28 @@ function launchGodmode(cid) {
   document.getElementById('hairBack').onclick = () => stepHair(-1);
   document.getElementById('hairNext').onclick = () => stepHair(1);
   showHair();
+  const godArmor = /** @type {HTMLSelectElement} */ (document.getElementById('godArmor'));
+  const armorIds = Object.keys(IT).filter(id => IT[id].type === 'armor');
+  for (const c of [...CLASS_IDS, ...Object.keys(ARMOR_PARENT)]) {
+    const list = armorIds.filter(id => IT[id].armorClass === c);
+    if (!list.length) continue;
+    const og = document.createElement('optgroup');
+    og.label = armorClassLabel(c);
+    for (const id of list) og.append(new Option('T' + (IT[id].tier || 1) + ' ' + IT[id].name, id));
+    godArmor.append(og);
+  }
+  const showArmor = () => {
+    if (ctrl.eq.body) godArmor.value = ctrl.eq.body;
+  };
+  const stepArmor = dir => {
+    const i = Math.max(0, armorIds.indexOf(ctrl.eq.body));
+    ctrl.eq.body = armorIds[(i + dir + armorIds.length) % armorIds.length];
+    showArmor();
+  };
+  godArmor.onchange = () => (ctrl.eq.body = godArmor.value);
+  document.getElementById('armorBack').onclick = () => stepArmor(-1);
+  document.getElementById('armorNext').onclick = () => stepArmor(1);
+  showArmor();
   document.getElementById('godExport').onclick = () => skillDrafts.download(CL);
   // Do not send text-entry keystrokes to the game, and support Ctrl+Z / Ctrl+Y for Godmode notes.
   godPanel.onkeydown = e => {

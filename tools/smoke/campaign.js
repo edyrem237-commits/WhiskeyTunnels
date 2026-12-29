@@ -21,8 +21,16 @@ module.exports = async ({ browser, base, check, failures }) => {
   await sPage.click('#go');
   await sPage.waitForFunction(() => window.__game.state === 'play');
   const agreed = await sPage.evaluate(() => {
-    const first = dialogue && dialogue.lines[0].speaker;
-    while (dialogue) dialogueKey(' ');
+    let first = null;
+    const tick = () => {
+      if (cutscene) cutsceneTick(1 / 20);
+    };
+    for (let i = 0; i < 8000 && (cutscene || dialogue); i++) {
+      if (dialogue && dialogue.lines?.length && !first) first = dialogue.lines[0].speaker;
+      if (dialogue) dialogueKey(' ');
+      else tick();
+    }
+    tick();
     return first === 'player' && !!story.done.venor_agrees && hexNeighbors(HOME_HEX).every(h => h.t === 'f');
   });
   check(agreed, 'a new campaign opens with Venor agreeing to go, and every hex next to home is forest');
@@ -343,8 +351,11 @@ module.exports = async ({ browser, base, check, failures }) => {
     storyInteract();
     const training = !!story.done.take_bow && !!dialogue && dialogue.lines.some(l => /special training/.test(l.text));
     skip();
-    // the chastising on the way back
-    put(v.from.x + 4, v.from.y);
+    // the chastising on the way back (stay clear of exitBlock so skip() doesn't accept the exit choice)
+    const eb = story.exitBlock,
+      fx = v.from.x + 4,
+      fy = eb && Math.hypot(fx - eb.x, v.from.y - eb.y) < 2 ? v.from.y + (eb.y > v.from.y ? -3 : 3) : v.from.y;
+    put(fx, fy);
     g.update(1 / 60);
     const scolded = !!story.done.venor_fleeing;
     skip();
@@ -485,6 +496,7 @@ module.exports = async ({ browser, base, check, failures }) => {
     ctrl.x = story.exitBlock.x;
     ctrl.y = story.exitBlock.y;
     g.update(1 / 60);
+    g.render();
     const prompt = dialogue && dialogue.kind;
     dialogueKey(KB.interact); // Yes: finish exploring
     const talk = dialogue && dialogue.kind;

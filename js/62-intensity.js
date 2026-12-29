@@ -95,9 +95,11 @@ function bomberKegSpark(e) {
 
 function waveKindSurge() {
   const bias = WV_SURGE().specialBias || 2.6;
+  // a surge brings more bombers and armor, but runners keep their even spacing
+  if (waveScale(wave) >= WV.runner.from && runnerTurn(waveRamp(wave, WV.runner.share))) return 'zombie_runner';
   let r = rnd();
   for (const [type, k] of WAVE_KINDS) {
-    if (waveScale(wave) < WV[k].from) continue;
+    if (type === 'zombie_runner' || waveScale(wave) < WV[k].from) continue;
     r -= waveRamp(wave, WV[k].share) * bias;
     if (r < 0) return type;
   }

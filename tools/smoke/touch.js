@@ -49,6 +49,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   // the page
   check(await is(() => touchOn && VH === 540 && VW > 1100 && innerWidth === 844), 'the page is laid out for a phone held sideways'); // prettier-ignore
   await shot('menu');
+  check(await is(() => [...document.querySelectorAll('a.menu-editor')].filter(a => a.offsetWidth > 0).length === 2), 'the editor and character creator buttons show on a phone'); // prettier-ignore
 
   // walking, sprinting, and doing two things at once
   await load('arena', { cls: 'knight' });
@@ -200,7 +201,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(await until(() => !invOpen), 'Close shuts the satchel');
 
   // the hotbar: tap to ready, hold healing to choose
-  const slot = i => is(i => [beltLeft() + ((i + 0.5) * beltWidth()) / 4, beltTop() + 75], i);
+  const slot = i => is(i => [beltLeft() + ((i + 0.5) * beltWidth()) / 4, beltSlotRowY(beltTop()) + 30], i);
   await tapAt(...(await slot(1)));
   check(await until(() => ctrl.hand === 'secondary'), 'tapping a hotbar slot readies it');
   await finger(1, await slot(3));

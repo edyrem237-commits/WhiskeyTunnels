@@ -129,6 +129,23 @@ declare var WT_PREFABS_KEY: string;
 declare var WT_PREFABS_DEFAULT: Record<string, WTPrefab>;
 declare var WT_STORY_DEFAULT: any;
 declare var WT_VILLAGE_DEFAULT: any;
+declare var WT_CUTSCENES_DEFAULT: Record<string, any>;
+declare var cutscene: any;
+declare function cutsceneTick(dt: number): boolean;
+declare function cutsceneTrySkip(dt: number): void;
+declare function cutsceneKey(k: string): boolean;
+declare function cutsceneClick(): void;
+declare function cutsceneCamera(): void;
+declare function cutsceneLetterbox(ctx: CanvasRenderingContext2D): void;
+declare function cutsceneDrawSkipHud(): void;
+declare function cutsceneListWatched(): string[];
+declare function cutsceneShouldPlayEvent(ev: any): boolean;
+declare function playCutscene(id: string, onEnd: (() => void) | null, opts?: any): void;
+declare function cutsceneFitScene(raw: any): any;
+declare function cutsceneMpSnap(): any;
+declare function cutsceneMpApplySnap(snap: any): void;
+declare function cutsceneMpOnMessage(peerId: string, msg: any): void;
+declare function cutUI(): void;
 
 declare var MP: any;
 declare var WT_MP: any;
@@ -144,6 +161,10 @@ declare function guestNetSendInput(dt: number): void;
 declare function guestInterpTick(dt: number): void;
 declare function mpLeaveLobby(): void;
 declare function mpLatchInputEdge(bit: number): void;
+declare function mpGuestControlledMember(): any | null;
+declare function mpBindGuestCtrl(): boolean;
+declare function mpGuestSlotUiSync(slot: number): void;
+declare function mpGuestRequestSlot(slot: number): void;
 declare function mpOnDataChannelOpen(peerId: string): void;
 declare function mpBeginGuestHello(): void;
 declare function mpQueueGuestHello(): void;
@@ -151,7 +172,31 @@ declare function mpClassLabel(cid: string, subclass?: string): string;
 declare function mpRefreshPlayers(): void;
 declare function menuScreenMp(screen: string): void;
 declare function drawMpConnHud(): void;
+declare function drawMpChatHud(): void;
+declare function mpChatCapturing(): boolean;
+declare function mpChatKeydown(e: KeyboardEvent, k: string): boolean;
+declare function mpChatOnWire(peerId: string, msg: { t?: string; text?: string; from?: string }): void;
+declare function mpChatClose(flush?: boolean): void;
+declare function mpChatSyncChrome(): void;
+declare function mpChatApplyLayout(): void;
+declare function mpChatForbiddenRects(): { x: number; y: number; w: number; h: number; id?: string; soft?: boolean }[];
+declare function mpChatRectsOverlap(
+  a: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number; w: number; h: number },
+  gap?: number
+): boolean;
+declare function mpChatLayoutAudit(): {
+  chat: { x: number; y: number; w: number; h: number } | null;
+  toggle: { x: number; y: number; w: number; h: number } | null;
+  forbidden: { x: number; y: number; w: number; h: number; id?: string; soft?: boolean }[];
+  open: boolean;
+  touchOn: boolean;
+};
+declare const mpChat: { open: boolean; lines: unknown[] };
 
+declare const mapPage: HTMLDialogElement;
+declare const mapBar: () => void;
+declare const freshWaveSeed: () => void;
 declare const WAVE_MAP_OPTIONS: { id: string; label: string; blurb: string }[];
 declare function waveMapsAvailable(): { id: string; label: string; blurb: string }[];
 declare function loadWavesMapChoice(): string;
@@ -195,6 +240,7 @@ declare function foePriority(m: any, e: any): number;
 declare function keepFoe(m: any, best: any, bd: number, kept: number, maxD: number): any;
 declare function aiFaceBegin(m: any): number;
 declare function aiFaceEnd(m: any, from: number, dt: number): void;
+declare function aiStride(m: any, x0: number, y0: number, dt: number): void;
 declare function armoredFlankOpen(e: any, m: any): boolean;
 declare function smiteWorthy(e: any): boolean;
 declare function aiCleric(m: any, sp: number, dt: number, foe: any, allow: any, held: boolean): boolean;
@@ -213,6 +259,7 @@ declare function pickWaveLane(n: number): number;
 declare function attractCamera(): void;
 declare function attractFrame(dt: number): void;
 declare function buildDeepWater(m: any): void;
+declare function clearDeepWater(): void;
 declare function deepTile(i: number): boolean;
 declare let ropePosts: any[];
 declare function drawRopePost(post: any): void;
@@ -229,3 +276,13 @@ declare function fallFromShip(e: any, dt: number): boolean;
 declare function drawRopeRail(dk: any, near: boolean): void;
 declare function drawRopeDeck(dk: any): void;
 declare function standSolids(S: any, rects: any[], z: number): void;
+
+/** A picture that may be copied onto a shared sheet (js/12-actors.js), and where it is there. */
+interface HTMLCanvasElement {
+  keep?: boolean;
+  at?: { c: HTMLCanvasElement; x: number; y: number; gen: number } | null;
+}
+interface CanvasImageSource {
+  keep?: boolean;
+  at?: { c: HTMLCanvasElement; x: number; y: number; gen: number } | null;
+}

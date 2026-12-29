@@ -106,20 +106,6 @@ function drawBowReticle(m) {
   ctx.restore();
 }
 
-/** Over your head while a crossbow is being spanned. */
-function drawCrossbowReload(m) {
-  const w = weapon(m),
-    left = w.shape === 'crossbow' ? m.reloads[weaponId(m)] || 0 : 0;
-  if (!(left > 0)) return;
-  const s = toScreenZ(m.x, m.y, m.z || 0),
-    bw = 70,
-    bx = s.x - bw / 2,
-    by = s.y - 74 * ZS;
-  drawSlate(bx - 1, by - 1, bw + 2, 9, UI.paper);
-  ctx.fillStyle = m.crouch ? '#7ee07e' : UI.paper;
-  ctx.fillRect(bx, by, bw * clamp(1 - left / crossbowReload(m, w), 0, 1), 7);
-}
-
 function drawClericalOverlay() {
   if (!ctrl || state !== 'play' || !ctrl.c.clerical) return;
   // Simple Heal hover highlight & 2-tile range ring + active heal beam
@@ -277,6 +263,7 @@ function drawElevationAim(m) {
   const shape = weapon(m).shape;
   const bow = shape === 'bow' && m.bowDrawing && m.bowDraw !== null;
   const musket = shape === 'musket' && m.aimTime !== null;
+  const crossbow = shape === 'crossbow' && m.aimTime !== null;
   const sp0 = SP[curSpell()];
   const spell =
     aiming &&
@@ -284,15 +271,17 @@ function drawElevationAim(m) {
     sp0 &&
     !sp0.manaPerTile &&
     (!sp0.form || PROJECTILE_FORMS[sp0.form] || (sp0.form === 'orbit' && rockCount(m) > 0));
-  if (!bow && !musket && !spell) return;
+  if (!bow && !musket && !crossbow && !spell) return;
   const c = cursorWorld();
   const aim = aimProjectile3D(m, c.x, c.y, 1, { floorZ: c.z });
   const col = bow
     ? bowDrawMetrics(m.bowDraw).phase === 'sweet'
       ? '#7ee07e'
       : UI.paper
-    : musket
-      ? UI.paper
+    : musket || crossbow
+      ? m.crouch && crossbow
+        ? '#7ee07e'
+        : UI.paper
       : ELCOL[spellEl(curSpell())] || '#ff8a3d';
   const a = toScreenZ(m.x, m.y, aim.z0);
   const b = toScreenZ(c.x, c.y, aim.targetZ);

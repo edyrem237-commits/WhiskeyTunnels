@@ -7,6 +7,7 @@ const mpUi = {
   mpMode: 'waves',
   linked: false,
   manual: false,
+  publicLobby: true,
 };
 
 function mpUiGuestLook() {
@@ -19,14 +20,32 @@ function mpGuestSlotPick() {
   return el ? el.value | 0 : 1;
 }
 
+function mpGuestSlotUiSync(slot) {
+  const el = document.getElementById('mpGuestSlot');
+  if (!el || slot == null || slot < 1) return;
+  el.value = String(slot);
+}
+
+function mpGuestRequestSlot(slot) {
+  if (MP.role !== 'guest' || !MP.transport || slot < 1) return;
+  const look = mpUiGuestLook();
+  try {
+    MP.transport.send('host', { t: 'pick', slot, look });
+  } catch {}
+  mpQueueGuestHello();
+}
+
 function mpUiReset() {
   mpUi.screen = 'home';
   mpUi.linked = false;
   mpUi.manual = false;
   mpUi.transport = 'room';
+  mpUi.publicLobby = true;
   MP.role = null;
   MP.onStatus = null;
   MP.onPeersChanged = null;
+  mpCloseLobbyBoard();
+  mpSetVisibility(true);
   if (typeof menuScreenMp === 'function') menuScreenMp('home');
   else {
     if (mpSection) mpSection.hidden = true;
@@ -56,6 +75,13 @@ const mpRoomCodeHint = document.getElementById('mpRoomCodeHint');
 const mpRoomCodeLabel = document.getElementById('mpRoomCodeLabel');
 const mpGuestSlotRow = document.getElementById('mpGuestSlotRow');
 const mpStartBtn = document.getElementById('mpStart');
+const mpPublicWrap = document.getElementById('mpPublicWrap');
+const mpPublicList = document.getElementById('mpPublicList');
+const mpPublicHint = document.getElementById('mpPublicHint');
+
+/** @type {ReturnType<typeof WT_MP_TRANSPORT.createLobbyBoard>|null} */
+let mpLobbyBoard = null;
+let mpLobbyBoardError = '';
 
 /** Turn transport/engine status into short player language. */
 function mpFriendlyMessage(raw) {
@@ -164,6 +190,171 @@ function mpDisplayRoomCode(code) {
   return show;
 }
 
+function mpModeLabel(mode) {
+  return mode === 'dungeon' ? 'Dungeons' : 'Zombie Waves';
+}
+
+function mpHostDisplayName() {
+  const sl = partySlots && partySlots[0];
+  return (sl && mpClassLabel(sl.cid, sl.subclass)) || 'Host';
+}
+
+function mpHostListing() {
+  const raw = MP.transport && MP.transport.getRoomCode ? MP.transport.getRoomCode() : '';
+  const room = WT_MP_TRANSPORT.normalizeRoomCode(raw);
+  if (!room) return null;
+  const max = partySize || 4;
+  const players = Math.min(max, 1 + (MP.slotOfPeer ? MP.slotOfPeer.size : 0));
+  return {
+    room,
+    host: mpHostDisplayName(),
+    mode: mpUi.mpMode || MP.mode || 'waves',
+    players,
+    max,
+  };
+}
+
+function mpShouldAdvertise() {
+  if (!mpUi.publicLobby || mpUi.action !== 'host') return null;
+  if (MP.role !== 'host' || !mpUi.linked || MP.running) return null;
+  const listing = mpHostListing();
+  if (!listing || listing.players >= listing.max) return null;
+  return listing;
+}
+
+function mpStopAdvertising() {
+  if (mpLobbyBoard) mpLobbyBoard.unadvertise();
+}
+
+function mpSyncAdvertise() {
+  if (!mpLobbyBoard) return;
+  const listing = mpShouldAdvertise();
+  if (listing) mpLobbyBoard.advertise(listing);
+  else mpLobbyBoard.unadvertise();
+}
+
+function mpCloseLobbyBoard() {
+  if (!mpLobbyBoard) return;
+  try {
+    mpLobbyBoard.close();
+  } catch {}
+  mpLobbyBoard = null;
+  mpLobbyBoardError = '';
+}
+
+function mpRenderPublicList() {
+  if (!mpPublicList) return;
+  if (mpPublicWrap) mpPublicWrap.hidden = !!(mpUi.linked && MP.role);
+  const ads = mpLobbyBoard ? mpLobbyBoard.list() : [];
+  mpPublicList.replaceChildren();
+  if (mpLobbyBoardError) {
+    if (mpPublicHint) mpPublicHint.textContent = 'Could not load the public list. Join with a room code instead.';
+    const fail = document.createElement('p');
+    fail.className = 'mp-roster-empty';
+    fail.textContent = 'Public list unavailable.';
+    mpPublicList.append(fail);
+    return;
+  }
+  if (!ads.length) {
+    const looking = !mpLobbyBoard || !mpLobbyBoard._readyOk;
+    if (mpPublicHint)
+      mpPublicHint.textContent = looking
+        ? 'Looking for public games…'
+        : 'No public games right now. Host one, or join with a room code.';
+    const p = document.createElement('p');
+    p.className = 'mp-roster-empty';
+    p.textContent = looking ? 'Looking for public games…' : 'No open public games.';
+    mpPublicList.append(p);
+    return;
+  }
+  if (mpPublicHint)
+    mpPublicHint.textContent =
+      ads.length === 1 ? 'One public game is waiting.' : ads.length + ' public games are waiting.';
+  const ul = document.createElement('ul');
+  ul.className = 'mp-public-list';
+  for (const ad of ads) {
+    const li = document.createElement('li');
+    li.className = 'mp-public-row';
+    const info = document.createElement('div');
+    const name = document.createElement('div');
+    name.className = 'mp-public-host';
+    name.textContent = ad.host;
+    const meta = document.createElement('div');
+    meta.className = 'mp-public-meta';
+    meta.textContent = mpModeLabel(ad.mode) + ' · ' + ad.players + '/' + ad.max;
+    info.append(name, meta);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'on';
+    btn.dataset.mpJoinRoom = ad.room;
+    btn.textContent = 'Join';
+    li.append(info, btn);
+    ul.append(li);
+  }
+  mpPublicList.append(ul);
+}
+
+async function mpEnsureLobbyBoard() {
+  if (mpLobbyBoard) {
+    try {
+      await mpLobbyBoard.ready;
+      mpLobbyBoard._readyOk = true;
+      mpSyncAdvertise();
+    } catch {
+      mpLobbyBoardError = 'failed';
+    }
+    mpRenderPublicList();
+    return mpLobbyBoard;
+  }
+  mpLobbyBoardError = '';
+  mpLobbyBoard = WT_MP_TRANSPORT.createLobbyBoard();
+  mpLobbyBoard.onChange = () => mpRenderPublicList();
+  mpLobbyBoard.onStatus = () => {};
+  mpRenderPublicList();
+  try {
+    await mpLobbyBoard.ready;
+    mpLobbyBoard._readyOk = true;
+    mpSyncAdvertise();
+  } catch {
+    mpLobbyBoardError = 'failed';
+  }
+  mpRenderPublicList();
+  return mpLobbyBoard;
+}
+
+function mpSetVisibility(isPublic) {
+  mpUi.publicLobby = !!isPublic;
+  for (const b of document.querySelectorAll('#mpVisibility button')) {
+    const on = b.dataset.mpVis === (mpUi.publicLobby ? 'public' : 'private');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+  mpSyncAdvertise();
+}
+
+async function mpJoinPublicListing(room) {
+  const code = WT_MP_TRANSPORT.normalizeRoomCode(room);
+  if (!code) {
+    mpSetStatus('That public game is no longer available.', 'error');
+    return;
+  }
+  mpUi.action = 'guest';
+  const inp = document.getElementById('mpRoomCode');
+  if (inp) inp.value = WT_MP_TRANSPORT.formatRoomDisplay(code);
+  mpShowPanels();
+  const kind = WT_MP_TRANSPORT.lobbyBoardKind === 'loopback' ? 'loopback' : 'room';
+  if (kind === 'loopback') mpUi.transport = 'loopback';
+  else mpUi.transport = 'room';
+  try {
+    await mpRunConnect(kind, 'guest');
+  } catch (err) {
+    mpSetStatus(mpFriendlyMessage((err && err.message) || err).text || 'Could not connect.', 'error');
+    MP.role = null;
+    mpUi.linked = false;
+    mpShowPanels();
+  }
+}
+
 function mpClassDefs() {
   return window.WT_SKILLS_DEFAULT && WT_SKILLS_DEFAULT.classes;
 }
@@ -205,6 +396,7 @@ function mpRefreshPlayers() {
   }
   const pill = mpLobbyStatusText();
   if (pill && mpUi.linked) mpSetStatus(pill, MP.role === 'host' && connected <= 1 ? 'wait' : 'ok');
+  if (MP.role === 'host' && mpUi.linked) mpSyncAdvertise();
   if (!rows.length) {
     const p = document.createElement('p');
     p.className = 'mp-roster-empty';
@@ -225,6 +417,7 @@ function mpRefreshPlayers() {
     ul.append(li);
   }
   mpPlayerList.append(ul);
+  if (typeof mpChatSyncChrome === 'function') mpChatSyncChrome();
 }
 
 function mpUpdateHints() {
@@ -241,7 +434,8 @@ function mpTransportOpts() {
   const ice = document.getElementById('mpIce')?.value || '';
   if (mpUi.transport === 'loopback') {
     const room = document.getElementById('mpRoomCode')?.value?.trim();
-    return { hubId: room || 'test' };
+    const hub = WT_MP_TRANSPORT.normalizeRoomCode(room) || room || 'test';
+    return { hubId: hub };
   }
   if (mpUi.transport === 'sdp') return { iceServers: ice };
   if (MP.role === 'host') {
@@ -265,6 +459,7 @@ function mpShowPanels() {
   if (mpHostCreate) mpHostCreate.hidden = host && mpUi.linked && mpUi.transport === 'room';
   if (mpRoomLive) mpRoomLive.hidden = !(host && mpUi.linked && mpUi.transport === 'room');
   if (mpHostBefore) mpHostBefore.hidden = host && mpUi.linked && mpUi.transport === 'room';
+  if (mpPublicWrap) mpPublicWrap.hidden = !!(mpUi.linked && MP.role);
   if (mpSection) {
     mpSection.dataset.mpAction = mpUi.action;
     mpSection.dataset.mpTransport = mpUi.transport;
@@ -291,6 +486,7 @@ function menuScreenMp(screen) {
   if (screen === 'multiplayer') {
     mpShowPanels();
     mpRefreshPlayers();
+    mpEnsureLobbyBoard();
   }
 }
 
@@ -305,11 +501,17 @@ function mpOpenFromMenu(prefillJoin) {
   }
   mpShowPanels();
   mpRefreshPlayers();
+  mpEnsureLobbyBoard();
 }
 
 document.getElementById('openMultiplayer')?.addEventListener('click', () => {
   const join = new URLSearchParams(location.search).get('join');
   mpOpenFromMenu(join || '');
+});
+
+document.getElementById('mpGuestSlot')?.addEventListener('change', () => {
+  if (MP.role !== 'guest' || !MP.transport || MP.running) return;
+  mpGuestRequestSlot(mpGuestSlotPick());
 });
 
 for (const b of document.querySelectorAll('#mpAction button')) {
@@ -323,6 +525,21 @@ for (const b of document.querySelectorAll('#mpAction button')) {
 document.getElementById('mpModePick')?.addEventListener('change', e => {
   mpUi.mpMode = /** @type {HTMLSelectElement} */ (e.target).value;
   MP.mode = mpUi.mpMode;
+  mpSyncAdvertise();
+});
+
+for (const b of document.querySelectorAll('#mpVisibility button')) {
+  b.addEventListener('click', () => {
+    mpSetVisibility(b.dataset.mpVis !== 'private');
+  });
+}
+
+mpPublicList?.addEventListener('click', e => {
+  const t = e.target;
+  const el = t instanceof Element ? t : t && t.parentElement;
+  const btn = el && el.closest ? el.closest('[data-mp-join-room]') : null;
+  if (!btn || mpUi.linked) return;
+  mpJoinPublicListing(btn.dataset.mpJoinRoom);
 });
 
 document.getElementById('mpUseManual')?.addEventListener('click', () => {
@@ -344,6 +561,7 @@ async function mpRunConnect(kind, role) {
   MP.onPeersChanged = () => {
     mpUi.linked = true;
     mpRefreshPlayers();
+    mpSyncAdvertise();
   };
   mpSetStatus('Connecting…', 'wait');
   const opts = mpTransportOpts();
@@ -360,7 +578,9 @@ async function mpRunConnect(kind, role) {
   mpUi.linked = true;
   mpShowPanels();
   mpRefreshPlayers();
-  if (MP.role === 'host' && kind === 'room') mpSetStatus('Waiting for friends…', 'wait');
+  mpSyncAdvertise();
+  if (typeof mpChatSyncChrome === 'function') mpChatSyncChrome();
+  if (MP.role === 'host' && (kind === 'room' || kind === 'loopback')) mpSetStatus('Waiting for friends…', 'wait');
   else if (MP.role === 'guest') mpSetStatus('Joined — waiting for the host to start.', 'ok');
 }
 
@@ -496,4 +716,18 @@ function drawMpConnHud() {
   const lab = MP.hostDropped ? 'Disconnected from host' : mpHudLabel();
   ctx.fillText(lab, VW / 2, 20);
   ctx.textAlign = 'left';
+}
+
+if (window.WT_MP) {
+  Object.assign(window.WT_MP, {
+    mpEnsureLobbyBoard,
+    mpSyncAdvertise,
+    mpStopAdvertising,
+    mpJoinPublicListing,
+    mpRenderPublicList,
+    mpHostListing,
+    mpShouldAdvertise,
+    mpSetVisibility,
+    mpModeLabel,
+  });
 }

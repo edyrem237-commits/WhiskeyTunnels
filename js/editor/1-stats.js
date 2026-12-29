@@ -211,14 +211,20 @@ function fields(g, path) {
 let statsFilter = 'all',
   statsFind = '';
 const isWeapon = (key, sub) => key === 'items' && sub && DEF.items[sub].type === 'weapon';
+const isArmor = (key, sub) => key === 'items' && sub && DEF.items[sub].type === 'armor';
 function showEntry(key, sub) {
   if (statsFilter === 'changed') return true;
   if (statsFilter === 'all') return true;
   if (statsFilter === 'weapons') return isWeapon(key, sub);
+  if (statsFilter === 'armor') return isArmor(key, sub);
   if (statsFilter.startsWith('w:')) return isWeapon(key, sub) && DEF.items[sub].weaponClass === statsFilter.slice(2);
   if (statsFilter === 'spells') return ['spells', 'clerical', 'glyphs'].includes(key);
   if (['classes', 'enemies', 'waves', 'build'].includes(statsFilter)) return key === statsFilter;
-  return !['classes', 'spells', 'clerical', 'glyphs', 'enemies', 'waves', 'build'].includes(key) && !isWeapon(key, sub);
+  return (
+    !['classes', 'spells', 'clerical', 'glyphs', 'enemies', 'waves', 'build'].includes(key) &&
+    !isWeapon(key, sub) &&
+    !isArmor(key, sub)
+  );
 }
 function build() {
   const forms = $('forms');
@@ -227,6 +233,7 @@ function build() {
     ['changed', 'Changed'],
     ['classes', 'Classes'],
     ['weapons', 'All weapons'],
+    ['armor', 'All clothing'],
     ...Object.keys(DEF.classes).map(cid => ['w:' + cid, DEF.classes[cid].name + ' weapons']),
     ['spells', 'Spells'],
     ['enemies', 'Enemies'],
@@ -308,7 +315,7 @@ function findStat(text) {
   statsFilter = 'all';
   statsFind = $('statFind').value = text;
   build();
-  openTab('stats');
+  openTab(location.hash.slice(1) || 'stats');
 }
 registerSaver('stats', () => keep(WT_KEY, WT_savedData(data)));
 
@@ -372,6 +379,7 @@ const TAB_UI = {
   characters: () => characterUI(),
   gallery: () => galleryUI(),
   changes: () => changesUI(),
+  cutscenes: () => cutUI(),
 };
 function openTab(tab) {
   if (!$(tab) || !document.querySelector('nav button[data-tab="' + tab + '"]')) tab = 'stats';

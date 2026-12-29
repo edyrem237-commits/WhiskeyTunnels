@@ -114,12 +114,14 @@ let mode = 'dungeon',
   hashHead,
   hashNext,
   pushX = new Float32Array(0), // separation pushes summed per body (11-update.js)
-  pushY = new Float32Array(0);
+  pushY = new Float32Array(0),
+  visDirty = 1; // rebuild fog-of-war when the world or party view changes (05-physics.js)
 let wave = 0,
   wphase = 'build',
   wT = 0,
   toSpawn = 0,
   waveTotal = 0,
+  waveCarryBatches = [],
   spawnAcc = 0,
   bestWave = +(localStorage.getItem('wt-best-wave') || 0);
 let buildOn = false,
@@ -152,6 +154,8 @@ const weather = {
 const weatherAudioState = { active: false, type: 'sunny', muffled: false, lowpassHz: 18000, gain: 0 };
 let dayTime = 60;
 let zombieSeed = 0;
+/** The seed of the next procedural Zombie Waves field, as the party setup shows it. Null rolls one at the start. @type {number | null} */
+let waveSeed = null;
 const PARTY_MAX = 7;
 let partySize = 4;
 const partySlots = (
@@ -200,6 +204,7 @@ let attractBusy = false; // the main menu's fight is taking a step (js/64-attrac
 /** Centre the view on the member you control, plus the aiming push. */
 function syncCamera() {
   if (attractBusy) return attractCamera();
+  if (typeof cutsceneCamera === 'function' && cutscene) return cutsceneCamera();
   const x = dialogue ? 0 : aimPan.x,
     y = dialogue ? 0 : aimPan.y;
   const free = command || (devView && devView.cam);

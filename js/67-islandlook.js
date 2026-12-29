@@ -299,6 +299,7 @@ function islandTile(t, x, y) {
     c = islandGround(x, y);
     isleSpent += performance.now() - t0;
   }
+  if (c) c.keep = true;
   islandBaked.set(i, c);
   return c;
 }

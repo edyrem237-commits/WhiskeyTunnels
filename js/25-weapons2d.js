@@ -948,8 +948,7 @@ const Weapons2D = (() => {
 
   /** How far back a crossbow's string is: 1 when it is ready to shoot. */
   function crossbowDrawn(o) {
-    const id = Object.keys(o.reloads || {}).find(k => IT[k] && IT[k].shape === 'crossbow' && o.reloads[k] > 0);
-    return id ? clamp(1 - o.reloads[id] / crossbowReload(o, IT[id]), 0, 0.9) : 1;
+    return crossbowDrawAmount(o, weaponId(o));
   }
   function stateOf(o, look) {
     const party = o.team === 'party';
@@ -1036,6 +1035,7 @@ const Weapons2D = (() => {
     } finally {
       ctx = saved;
     }
+    c.keep = true;
     pictures.set(key, c);
     return c;
   }

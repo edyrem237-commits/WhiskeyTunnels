@@ -1,0 +1,222 @@
+/* The dialogue writing page (dialogue.html): mahogany and charcoal, ivory type, straight edges. */
+:root {
+  color-scheme: dark;
+  --back: #120c0a;
+  --wood: #2a1611;
+  --slate: #1d1b1a;
+  --line: #4a3a33;
+  --ivory: #ece3d0;
+  --dim: #a99d8b;
+  --mark: #b0563f;
+}
+* {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh; /* a phone's bars don't cover the last lines */
+  display: flex;
+  flex-direction: column;
+  background: var(--back);
+  color: var(--ivory);
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 10px 18px;
+  background: var(--wood);
+  border-bottom: 1px solid var(--line);
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-weight: 600;
+}
+h1 {
+  font-size: 19px;
+}
+h1 em {
+  color: var(--dim);
+}
+#status,
+.dim {
+  color: var(--dim);
+  font-size: 13px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-left: auto;
+}
+a {
+  color: var(--ivory);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--slate);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+}
+button {
+  cursor: pointer;
+}
+button:hover {
+  background: var(--ivory);
+  color: var(--back);
+}
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+#search {
+  margin: 10px;
+}
+#list {
+  overflow: auto;
+}
+#list h3 {
+  padding: 12px 14px 4px;
+  color: var(--dim);
+  font-size: 14px;
+}
+#list button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: none;
+}
+#list button:hover,
+#list button.on {
+  background: var(--slate);
+  color: var(--ivory);
+}
+#list button.changed {
+  border-left-color: var(--mark);
+}
+#list button.outdated {
+  color: #e6b87a;
+}
+.outdated-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: var(--slate);
+  border: 1px solid var(--mark);
+  border-left: 4px solid var(--mark);
+}
+#scene {
+  overflow: auto;
+  padding: 22px max(16px, calc((100% - 760px) / 2)) 40vh;
+}
+.note {
+  margin: 4px 0 18px;
+  color: var(--dim);
+}
+#list button.old {
+  color: var(--dim);
+}
+.when {
+  margin: -8px 0 18px;
+  padding-left: 12px;
+  border-left: 3px solid var(--mark);
+}
+.when:empty {
+  display: none;
+}
+.line {
+  margin: 0 0 14px;
+  padding: 8px 12px 10px;
+  background: var(--slate);
+  border-left: 3px solid var(--line);
+}
+.line.changed {
+  border-left-color: var(--mark);
+}
+.who {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+  font-family: Georgia, serif;
+}
+.who button,
+.who select {
+  padding: 2px 8px;
+  font-size: 13px;
+}
+.who .spacer {
+  flex: 1;
+}
+textarea {
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  background: var(--back);
+  font:
+    17px/1.5 Georgia,
+    serif;
+}
+.was {
+  margin-top: 6px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 24px;
+}
+#why {
+  flex: 1 1 100%;
+}
+details {
+  margin-bottom: 8px;
+  color: var(--dim);
+}
+/* smaller type makes an iPhone zoom in on the field */
+@media (pointer: coarse) {
+  input,
+  select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) {
+  main {
+    grid-template-columns: 1fr;
+    grid-template-rows: 38% 1fr;
+  }
+  aside {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

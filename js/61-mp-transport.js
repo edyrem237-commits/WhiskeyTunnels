@@ -96,6 +96,8 @@ WT_MP_TRANSPORT.createLoopback = hubId => {
     status('Loopback guest connected');
   };
   t.getLocalId = () => peerId;
+  t.getPeerId = () => peerId;
+  t.getRoomCode = () => formatRoomDisplay(hubId);
   t.send = (id, msg) => {
     const hub = WT_MP_TRANSPORT.loopbackHubs.get(hubId);
     if (!hub) return;
@@ -546,4 +548,226 @@ WT_MP_TRANSPORT.create = (kind, opts = {}) => {
   if (kind === 'room') return WT_MP_TRANSPORT.createRoom();
   if (kind === 'peer') return WT_MP_TRANSPORT.createPeer();
   throw new Error('unknown transport ' + kind);
+};
+
+// ---------- Public lobby directory ----------
+// PeerJS Cloud cannot list rooms (GET /peers is 401 unless a private key is enabled).
+// Open public games are advertised on a well-known Trystero/Nostr room — the same
+// public-relay stack this file already lazy-loads. Loopback is for tests only.
+WT_MP_TRANSPORT.LOBBY_APP_ID = 'edyrem237-commits.github.io/WhiskeyTunnels';
+WT_MP_TRANSPORT.LOBBY_ROOM = 'wt-public-lobbies-v1';
+WT_MP_TRANSPORT.LOBBY_TTL_MS = 12000;
+WT_MP_TRANSPORT.LOBBY_HEARTBEAT_MS = 4000;
+WT_MP_TRANSPORT.lobbyBoardKind = typeof navigator !== 'undefined' && navigator.webdriver ? 'loopback' : 'trystero';
+WT_MP_TRANSPORT.lobbyBoardHubId = 'public';
+WT_MP_TRANSPORT.loopbackLobbyBoards = new Map();
+
+/**
+ * @param {any} raw
+ * @returns {{ room: string, host: string, mode: string, players: number, max: number }|null}
+ */
+function sanitizeLobbyAd(raw) {
+  if (!raw || raw.gone) return null;
+  const room = normalizeRoomCode(raw.room);
+  if (!room) return null;
+  const host = String(raw.host || 'Host')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 40);
+  const mode = raw.mode === 'dungeon' ? 'dungeon' : 'waves';
+  const maxCap = typeof PARTY_MAX === 'number' ? PARTY_MAX : 7;
+  let max = raw.max | 0;
+  if (max < 2) max = 4;
+  if (max > maxCap) max = maxCap;
+  let players = raw.players | 0;
+  if (players < 1) players = 1;
+  if (players > max) players = max;
+  return { room, host: host || 'Host', mode, players, max };
+}
+
+WT_MP_TRANSPORT.sanitizeLobbyAd = sanitizeLobbyAd;
+
+/** @param {{ players: number, max: number }} ad */
+function lobbyAdOpen(ad) {
+  return !!(ad && ad.players < ad.max);
+}
+
+WT_MP_TRANSPORT.lobbyAdOpen = lobbyAdOpen;
+
+function pruneLobbyAds(map, now) {
+  const ttl = WT_MP_TRANSPORT.LOBBY_TTL_MS;
+  for (const [id, row] of map) {
+    if (!row || now - row.at > ttl) map.delete(id);
+  }
+}
+
+function makeLobbyBoardBase(kind) {
+  return {
+    kind,
+    onChange() {},
+    onStatus() {},
+    list() {
+      return [];
+    },
+    advertise() {},
+    unadvertise() {},
+    close() {},
+    ready: Promise.resolve(),
+  };
+}
+
+function createLoopbackLobbyBoard(hubId) {
+  const id = 'lb-' + Math.random().toString(36).slice(2, 10);
+  let hub = WT_MP_TRANSPORT.loopbackLobbyBoards.get(hubId);
+  if (!hub) {
+    hub = { ads: new Map(), listeners: new Set(), timer: 0 };
+    WT_MP_TRANSPORT.loopbackLobbyBoards.set(hubId, hub);
+  }
+  const board = makeLobbyBoardBase('loopback');
+  board.id = id;
+
+  function notify() {
+    pruneLobbyAds(hub.ads, Date.now());
+    for (const b of hub.listeners) {
+      try {
+        b.onChange(b.list());
+      } catch {}
+    }
+  }
+
+  if (!hub.timer) {
+    hub.timer = setInterval(() => {
+      const before = hub.ads.size;
+      pruneLobbyAds(hub.ads, Date.now());
+      if (hub.ads.size !== before) notify();
+    }, 400);
+  }
+
+  board.list = () => {
+    pruneLobbyAds(hub.ads, Date.now());
+    const out = [];
+    for (const [peer, row] of hub.ads) {
+      if (peer === id || !row || !row.ad) continue;
+      if (lobbyAdOpen(row.ad)) out.push({ ...row.ad });
+    }
+    return out;
+  };
+  board.advertise = raw => {
+    const ad = sanitizeLobbyAd(raw);
+    if (!ad) return;
+    hub.ads.set(id, { ad, at: Date.now() });
+    notify();
+  };
+  board.unadvertise = () => {
+    if (hub.ads.delete(id)) notify();
+  };
+  board.close = () => {
+    hub.ads.delete(id);
+    hub.listeners.delete(board);
+    if (!hub.listeners.size) {
+      if (hub.timer) clearInterval(hub.timer);
+      hub.timer = 0;
+      WT_MP_TRANSPORT.loopbackLobbyBoards.delete(hubId);
+    } else notify();
+  };
+  hub.listeners.add(board);
+  board.ready = Promise.resolve(board);
+  return board;
+}
+
+function createTrysteroLobbyBoard() {
+  const ads = new Map();
+  let room = null;
+  let sendAd = null;
+  let mine = null;
+  let beat = 0;
+  let closed = false;
+  const board = makeLobbyBoardBase('trystero');
+
+  function emit() {
+    pruneLobbyAds(ads, Date.now());
+    try {
+      board.onChange(board.list());
+    } catch {}
+  }
+
+  board.list = () => {
+    pruneLobbyAds(ads, Date.now());
+    const out = [];
+    for (const row of ads.values()) {
+      if (row && row.ad && lobbyAdOpen(row.ad)) out.push({ ...row.ad });
+    }
+    return out;
+  };
+  board.advertise = raw => {
+    mine = sanitizeLobbyAd(raw);
+    if (!mine || !sendAd) return;
+    sendAd(mine);
+    if (!beat)
+      beat = setInterval(() => {
+        if (mine && sendAd) sendAd(mine);
+      }, WT_MP_TRANSPORT.LOBBY_HEARTBEAT_MS);
+  };
+  board.unadvertise = () => {
+    mine = null;
+    if (beat) {
+      clearInterval(beat);
+      beat = 0;
+    }
+    if (sendAd) sendAd({ gone: true });
+  };
+  board.close = () => {
+    closed = true;
+    board.unadvertise();
+    try {
+      if (room && typeof room.leave === 'function') room.leave();
+    } catch {}
+    room = null;
+    sendAd = null;
+    ads.clear();
+  };
+
+  board.ready = loadTrystero()
+    .then(joinRoom => {
+      if (closed) return board;
+      room = joinRoom({ appId: WT_MP_TRANSPORT.LOBBY_APP_ID }, WT_MP_TRANSPORT.LOBBY_ROOM);
+      const pair = room.makeAction('ad');
+      sendAd = pair[0];
+      const getAd = pair[1];
+      getAd((data, peerId) => {
+        if (!data || data.gone) ads.delete(peerId);
+        else {
+          const ad = sanitizeLobbyAd(data);
+          if (ad) ads.set(peerId, { ad, at: Date.now() });
+          else ads.delete(peerId);
+        }
+        emit();
+      });
+      room.onPeerJoin(peerId => {
+        if (mine && sendAd) sendAd(mine, peerId);
+      });
+      room.onPeerLeave(peerId => {
+        ads.delete(peerId);
+        emit();
+      });
+      if (mine && sendAd) sendAd(mine);
+      board.onStatus('Public lobby list ready');
+      emit();
+      return board;
+    })
+    .catch(err => {
+      board.onStatus(String((err && err.message) || err || 'Public list failed'));
+      throw err;
+    });
+
+  return board;
+}
+
+/**
+ * @param {{ kind?: string, hubId?: string }} [opts]
+ */
+WT_MP_TRANSPORT.createLobbyBoard = (opts = {}) => {
+  const kind = opts.kind || WT_MP_TRANSPORT.lobbyBoardKind || 'trystero';
+  if (kind === 'loopback') return createLoopbackLobbyBoard(opts.hubId || WT_MP_TRANSPORT.lobbyBoardHubId || 'public');
+  return createTrysteroLobbyBoard();
 };

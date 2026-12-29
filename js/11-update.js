@@ -1,6 +1,7 @@
 // Per-frame simulation: party, enemies, zombies, waves, projectiles.
 // ---------- update ----------
 function inputDir() {
+  if (typeof mpChatCapturing === 'function' && mpChatCapturing()) return null;
   const ux = (keys[KB.right] ? 1 : 0) - (keys[KB.left] ? 1 : 0) + moveStick.x,
     uy = (keys[KB.down] ? 1 : 0) - (keys[KB.up] ? 1 : 0) + moveStick.y;
   if (!ux && !uy) return null;
@@ -69,6 +70,10 @@ function nearestFoe(m, maxD) {
   return smart ? keepFoe(m, best, bd, kept, maxD) : best;
 }
 function updateMember(m, dt) {
+  if (m.cutsceneHold) {
+    tickStatus(m, dt);
+    return;
+  }
   const bx = m.x,
     by = m.y,
     strideBefore = m.stride;
@@ -78,7 +83,10 @@ function updateMember(m, dt) {
   if (m.hp <= 0) return;
   if (!m.ai && !wasWet && m.inWater) sfx('splash_in', m);
   const faced = m.ai ? aiFaceBegin(m) : 0;
+  const x0 = m.x,
+    y0 = m.y;
   updateMemberMove(m, dt);
+  if (m.ai && !m.order && dt > 0) aiStride(m, x0, y0, dt);
   if (m.ai) aiFaceEnd(m, faced, dt);
   else m.faceWant = undefined;
   // the way you walk, for whoever takes point
@@ -93,7 +101,7 @@ function updateMember(m, dt) {
     m.bobWalk = false;
   } else updateWalkBob(m, dt, Math.hypot(m.x - bx, m.y - by), strideBefore);
   // eased crouch amount for the character art (js/24-characters.js)
-  m.crouchPose += ((m.crouch || m.sliding || seatOf(m) ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
+  m.crouchPose += ((m.crouch || m.sliding || m.lifting || seatOf(m) ? 1 : 0) - m.crouchPose) * (1 - Math.exp(-16 * dt));
 }
 function updateMemberMove(m, dt) {
   tickStatus(m, dt);
@@ -108,7 +116,7 @@ function updateMemberMove(m, dt) {
       ms,
       m.sta +
         staShare(m, SW.staminaRegen + (m.add ? m.add.staminaRegen || 0 : 0)) *
-          (1 + m.mul.staminaRegen) *
+          (1 + m.mul.staminaRegen + bodyBonus(m).staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
           (rule('staminaRegen') || 1) *
@@ -138,6 +146,7 @@ function updateMemberMove(m, dt) {
   if (!m.ai) m.blocking = (m.netRemote ? netGuardHeld(m) : guardHeld(m)) && !m.atk && !m.flurry; // a swing under way finishes first
   let sp =
     m.c.speed *
+    (1 + bodyBonus(m).speed) *
     hasteMul(m) *
     (1 + tuneOf(m, 'pace')) *
     (1 + rageOf(m) * RAGE.speed) *
@@ -656,7 +665,7 @@ function updateZombie(e, dt) {
   td = Math.sqrt(td);
   e.target = tgt;
   const sp = b.speed * zombieMoveSlow(e) * waterMul(e) * dt;
-  const lineBlocked = forts.some(f => f.built && !f.d.floor && fortOnSegment(f, e.x, e.y, tgt.x, tgt.y));
+  const lineBlocked = forts.length > 0 && segmentFortBlocked(e.x, e.y, tgt.x, tgt.y);
   const clear = !forts.length || (!lineBlocked && !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, fortStands));
   const fortCommit = WV.fortAttackCommitSeconds ?? 0.9;
   if (e.tfCommit > 0) e.tfCommit -= dt;
@@ -664,15 +673,13 @@ function updateZombie(e, dt) {
   if (lineBlocked && td > b.reach + 0.3 && e.type !== 'zombie_bomber') {
     let bf = null,
       bd = 1e9;
-    for (const f of forts) {
-      if (!f.built || f.d.floor) continue;
-      if (!fortOnSegment(f, e.x, e.y, tgt.x, tgt.y)) continue;
+    fortsAlongSegment(e.x, e.y, tgt.x, tgt.y, f => {
       const d = Math.hypot(f.x - e.x, f.y - e.y);
       if (d < bd) {
         bd = d;
         bf = f;
       }
-    }
+    });
     if (bf) {
       if (e.tfCommit > 0 && e.tf && e.tf.built && e.tf.hp > 0 && fortOnSegment(e.tf, e.x, e.y, tgt.x, tgt.y)) bf = e.tf;
       // behind trees, rock or a ledge it can't be walked up to: follow the path instead of pressing against them
@@ -846,10 +853,9 @@ function spawnInTile(type, x, y, mult) {
   const j = Math.max(0, 0.5 - EN[type].size - 0.02) * 2;
   spawnEnemy(type, x + 0.5 + (rnd() - 0.5) * j, y + 0.5 + (rnd() - 0.5) * j, mult);
 }
-function spawnZombieEdge(forcedSide = null, surge = false) {
-  const S = MW,
-    mult = waveHp(wave),
-    kind = surge ? waveKindSurge() : waveKind();
+/** Spawn one zombie of `kind` at `mult` on a map edge; returns the entity or null. */
+function placeZombieEdge(forcedSide, kind, mult) {
+  const S = MW;
   if (zSpawns.length) {
     const lanes = waveLanes(),
       lane = !lanes.length ? -1 : forcedSide != null ? forcedSide : pickWaveLane(lanes.length),
@@ -857,10 +863,10 @@ function spawnZombieEdge(forcedSide = null, surge = false) {
       [x, y] = spots[ri(0, spots.length - 1)];
     lastSpawnEdge = lane;
     spawnInTile(kind, x, y, mult);
-    ents[ents.length - 1].aggro = true;
-    ents[ents.length - 1].z = elevAt(x, y);
-    if (lane >= 0 && lanes[lane].drop) boardForDrop(ents[ents.length - 1], x, y, spots);
-    return true;
+    const z = ents[ents.length - 1];
+    z.z = elevAt(x, y);
+    if (lane >= 0 && lanes[lane].drop) boardForDrop(z, x, y, spots);
+    return z;
   }
   for (let t = 0; t < 12; t++) {
     const side = forcedSide != null ? forcedSide : ri(0, 3),
@@ -870,10 +876,36 @@ function spawnZombieEdge(forcedSide = null, surge = false) {
     if (solid(x, y) || fortCells[y * MW + x]) continue;
     lastSpawnEdge = side;
     spawnInTile(kind, x, y, mult);
-    ents[ents.length - 1].aggro = true;
-    return true;
+    return ents[ents.length - 1];
   }
-  return false;
+  return null;
+}
+function spawnZombieEdge(forcedSide = null, surge = false) {
+  const z = placeZombieEdge(forcedSide, surge ? waveKindSurge() : waveKind(), waveHp(wave));
+  if (!z) return false;
+  z.aggro = true;
+  return true;
+}
+function waveCarryQueued() {
+  return waveCarryBatches.reduce((n, b) => n + b.n, 0);
+}
+function spawnOneCarry() {
+  while (waveCarryBatches.length && waveCarryBatches[0].n <= 0) waveCarryBatches.shift();
+  if (!waveCarryBatches.length) return false;
+  const b = waveCarryBatches[0];
+  const z = placeZombieEdge(null, waveKindFor(b.w, b.feature), waveHp(b.w));
+  if (!z) return false;
+  z.aggro = true;
+  z.waveCarry = true;
+  z.waveCarryWave = b.w;
+  z.waveCarryTotal = b.total;
+  b.n--;
+  return true;
+}
+function flushCarrySpawns() {
+  while (waveCarryQueued() > 0 && ents.length < waveMaxAlive()) {
+    if (!spawnOneCarry()) break;
+  }
 }
 /** How many opening warmup rounds sit ahead of the main `waves.counts` curve. */
 function wavePrelimN() {
@@ -915,25 +947,45 @@ const waveRamp = (w, r) => waveRampIdx(waveScale(w), r);
 /** Hits a zombie of round w takes from an ordinary swing at its level. */
 const waveHits = w => (isPrelimWave(w) ? WV.prelim.hitsToKill : tierHits(waveScale(w)));
 const waveHp = w => (waveHits(Math.max(1, w)) * WV.hitDamage) / EN.zombie.hp;
+const SKIP_COUNTS = 0.9; // share of this wave's own zombies dead for a skip to count as clearing it
+/** Living zombies that count toward clearing this wave (not carried from earlier skips). */
+function waveOwnAlive() {
+  return ents.reduce((n, e) => n + (e.zombie && e.hp > 0 && !e.waveCarry ? 1 : 0), 0);
+}
+/** This wave's own zombies still unspawned or on the map. */
+function waveOwnRemaining() {
+  return toSpawn + waveOwnAlive();
+}
+/** Dead share (0–1) of this wave's own quota only. */
+function waveOwnKillShare() {
+  if (!waveTotal) return 0;
+  return clamp(1 - waveOwnRemaining() / waveTotal, 0, 1);
+}
 function beginWave() {
   wave++;
   const script = mode === 'devtest' && MAPS.devtest && MAPS.devtest.waves; // scripted counts, last one repeats
   waveTotal = toSpawn = script ? script[Math.min(wave, script.length) - 1] : waveSize(wave, party.length); // the fallen have left the party, so they don't count
   wphase = 'fight';
   spawnAcc = 0;
+  resetWaveShare();
   pickWaveMix();
   intensityOnBeginWave();
+  flushCarrySpawns();
   banner('WAVE ' + wave + (mode === 'waves' && tougherWave(wave) ? ' · TOUGHER ZOMBIES' : ''), '#e14b4b');
   sfx('wave_start');
+  // N held through a break must not skip the round that just started.
+  keys[KB.nextWave] = false;
+  for (const code in downAs) if (downAs[code] === KB.nextWave) delete downAs[code];
 }
-/** Ends the round. A skipped one pays for the `share` of its zombies that died, and is a best wave only from SKIP_COUNTS up. */
-function clearWave(share = 1, skipped = false) {
+/** Pays for the `share` of this wave's own zombies cleared or skipped. */
+function wavePayout(share, skipped) {
   const w = Math.floor((WV.rewardWood + WV.rewardWoodPerWave * wave) * share),
     ir = Math.floor((WV.rewardIron + WV.rewardIronPerWave * wave) * share),
     counts = share >= SKIP_COUNTS;
   res.wood += w;
   res.iron += ir;
   growSaplings(s => s.wave <= wave);
+  const xp = counts ? payWaveClear() : 0;
   for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves * share);
   for (const m of party) m.infection = Math.max(0, (m.infection || 0) - WV.infection.breakPush * share);
   if (counts && mode === 'waves' && wave > bestWave && !sandbox) {
@@ -942,9 +994,7 @@ function clearWave(share = 1, skipped = false) {
       localStorage.setItem('wt-best-wave', String(bestWave));
     } catch (e) {}
   }
-  wphase = 'build';
   sfx('wave_clear');
-  wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
   const pn = wavePrelimN();
   const opened =
     counts &&
@@ -960,20 +1010,35 @@ function clearWave(share = 1, skipped = false) {
       ' WOOD  +' +
       ir +
       ' IRON' +
+      (xp ? '  +' + xp + ' XP' : '') +
       (opened ? '  · NEW STARTING WEAPONS' : ''),
     '#f0ede4'
   );
 }
-/** The next-wave key: cuts the break short, or ends the round now. What is left of it falls apart, for no XP. */
+/** Ends the round after this wave's own zombies are gone. Carried zombies stay in play. */
+function clearWave(share = 1, skipped = false) {
+  wavePayout(share, skipped);
+  wphase = 'build';
+  wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
+}
+/** The next-wave key: cuts the break short, or skips the round into the next with leftovers carried forward. */
 function skipWave() {
   if (wphase === 'build') {
     wT = 0;
     return;
   }
-  const left = toSpawn + ents.reduce((n, e) => n + (e.zombie && e.hp > 0 ? 1 : 0), 0);
-  for (const e of ents) if (e.zombie && e.hp > 0) crumble(e);
+  const share = waveOwnKillShare();
+  if (toSpawn > 0) waveCarryBatches.push({ w: wave, total: waveTotal, n: toSpawn, feature: waveFeature });
   toSpawn = 0;
-  clearWave(waveTotal ? clamp(1 - left / waveTotal, 0, 1) : 0, true);
+  for (const e of ents) {
+    if (e.zombie && e.hp > 0 && !e.waveCarry) {
+      e.waveCarry = true;
+      e.waveCarryWave = wave;
+      e.waveCarryTotal = waveTotal;
+    }
+  }
+  wavePayout(share, true);
+  beginWave();
 }
 /** A zombie dies of nobody's doing: no XP, no kill credit. */
 function crumble(e) {
@@ -985,8 +1050,7 @@ function crumble(e) {
 // Strays: zombies that would hold up a round rot away over `decaySeconds`. One is stuck after `stuckSeconds` on the
 // same spot with no zombie attacking nearby (a crowd queueing at a wall or around the party is not stuck). Once the
 // whole round has arrived, one is also lost after `lonelySeconds` far from the party with hardly any others around.
-const SKIP_COUNTS = 0.9, // share of a round that must be dead for a skip to count as clearing it
-  STRAY_TICK = 0.5, // seconds between checks
+const STRAY_TICK = 0.5, // seconds between checks
   STRAY_MOVE = 1.5, // tiles from its spot that count as having moved
   STRAY_CELL = 8, // tiles; "nearby" is the cell it stands in and the eight around it
   STRAY_CROWD = 3, // this many others nearby is company
@@ -1028,6 +1092,7 @@ function tickStrays(dt) {
     } else e.stillT += step;
     const lonely =
       toSpawn === 0 &&
+      waveCarryQueued() === 0 &&
       others < STRAY_CROWD &&
       !party.some(p => p.hp > 0 && Math.hypot(p.x - e.x, p.y - e.y) < STRAY_PARTY);
     e.lonelyT = lonely ? (e.lonelyT || 0) + step : 0;
@@ -1043,8 +1108,12 @@ function updateWaves(dt) {
     if (wT <= 0) beginWave();
     return;
   }
+  tickWaveShare(dt);
   tickStrays(dt);
   tickHordeSurge(dt);
+  while (waveCarryQueued() > 0 && ents.length < waveMaxAlive()) {
+    if (!spawnOneCarry()) break;
+  }
   if (toSpawn > 0 && !waveSurge) {
     // zombies keep arriving for most of the round's target length
     const spawnPortion = isPrelimWave(wave) ? WV.prelim.spawnPortion : WV.spawnPortion;
@@ -1057,7 +1126,7 @@ function updateWaves(dt) {
       if (spawnZombieEdge()) toSpawn--;
       else break;
     }
-  } else if (!ents.some(e => e.zombie)) clearWave(); // the dev-test stage's placed enemies don't hold up the wave
+  } else if (waveOwnRemaining() <= 0) clearWave(); // carried zombies and dev-test extras don't hold up the wave
 }
 const TEXTS_MAX = 150; // floating texts kept at once
 const ZOMBIE_LOD_NEAR = 36, // tiles (largest axis distance) from the nearest party member: full rate inside
@@ -1073,6 +1142,25 @@ function zombieLodStep(e) {
     if (dd < d) d = dd;
   }
   return d < ZOMBIE_LOD_NEAR ? 1 : d < ZOMBIE_LOD_FAR ? 2 : 4;
+}
+/** Party members and nearby zombies get full crowd separation; farther zombies separate less often and in a smaller neighborhood. */
+function sepBodyActive(o) {
+  if (!o.zombie) return true;
+  const step = zombieLodStep(o);
+  if (step === 1) return true;
+  if (o.lodPh === undefined) o.lodPh = lodSeed++ & 3;
+  return (simFrame + o.lodPh) % step === 0;
+}
+function sepNeighborRad(o) {
+  if (!o.zombie) return 1;
+  return zombieLodStep(o) >= 4 ? 0 : 1;
+}
+function sepPairOk(A, B) {
+  if (!A.zombie || !B.zombie) return true;
+  const step = Math.max(zombieLodStep(A), zombieLodStep(B));
+  if (step === 1) return true;
+  const ph = ((A.lodPh ?? 0) + (B.lodPh ?? 0)) & 3;
+  return (simFrame + ph) % step === 0;
 }
 function updateEnemy(e, dt) {
   if (devFreeze || e.dummy) {
@@ -1273,12 +1361,18 @@ function updateWeatherAndTime(dt) {
 }
 function update(dt) {
   audioFrame(dt);
+  tickLastFalls(dt);
   if (state !== 'play' || settingsOpen() || editOn) return;
   syncDeckMask();
+  if (typeof cutsceneTick === 'function' && cutscene) {
+    cutsceneTrySkip(dt);
+    if (cutsceneTick(dt)) return;
+  }
   if (dialogue) return; // dialogue and story prompts freeze time
   if (treeOpen()) return; // so does the skill tree
   time += dt;
   if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
+    if (typeof mpBindGuestCtrl === 'function') mpBindGuestCtrl();
     const w = screenToWorld(mouse.sx, mouse.sy);
     mouse.x = w.x;
     mouse.y = w.y;
@@ -1319,7 +1413,13 @@ function update(dt) {
   updateTraps(dt);
   const W = wavesMode();
   updateFlow(dt);
-  computeVis();
+  if (W && !visDirty && !partyVisChanged()) {
+    // waves: fog only moves with the party or when forts/fires change
+  } else {
+    computeVis();
+    visDirty = 0;
+    if (W) snapshotPartyVis();
+  }
   if (attractBusy) {
     // the main menu's fight sends its own zombies
   } else if (W) {
@@ -1337,7 +1437,7 @@ function update(dt) {
   tickMarks(dt);
   // Simulation LOD: zombies far from every party member (off screen even at 1440p) think and move every 2nd frame,
   // and very far ones every 4th, with the skipped time added on, so they cover the same ground at the same pace.
-  // Each zombie keeps its own phase, so the work is spread evenly across frames. Separation still runs every frame.
+  // Each zombie keeps its own phase, so the work is spread evenly across frames.
   simFrame++;
   for (const e of ents) {
     if (e.zombie) {
@@ -1392,16 +1492,17 @@ function update(dt) {
   }
   for (let i = 0; i < N; i++) {
     const A = all[i];
-    if (A.hp <= 0) continue;
+    if (A.hp <= 0 || !sepBodyActive(A)) continue;
     const tx = Math.floor(A.x),
-      ty = Math.floor(A.y);
-    for (let yy = ty - 1; yy <= ty + 1; yy++)
-      for (let xx = tx - 1; xx <= tx + 1; xx++) {
+      ty = Math.floor(A.y),
+      rad = sepNeighborRad(A);
+    for (let yy = ty - rad; yy <= ty + rad; yy++)
+      for (let xx = tx - rad; xx <= tx + rad; xx++) {
         if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue;
         for (let j = hashHead[yy * MW + xx]; j >= 0; j = hashNext[j]) {
           if (j <= i) continue;
           const B = all[j];
-          if (B.hp <= 0) continue;
+          if (B.hp <= 0 || !sepPairOk(A, B)) continue;
           const dx = B.x - A.x,
             dy = B.y - A.y,
             m = A.r + B.r;
@@ -1446,6 +1547,7 @@ function update(dt) {
         if (f) {
           p.life = 0;
           if (p.team === 'enemy') fortHit(f, p.dmg * 0.5);
+          if (p.spell === 'fire_bolt') boltLands(p);
           continue projLoop;
         }
       }
@@ -1460,7 +1562,7 @@ function update(dt) {
           hitTy = Math.floor(p.y);
         p.life = 0;
         if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy, false, p.src);
-        if (p.look >= 2) powerImpact(p);
+        boltLands(p);
         if (p.aoe) {
           p.x -= p.vx * sdt;
           p.y -= p.vy * sdt;
@@ -1503,7 +1605,7 @@ function update(dt) {
           // data-driven spell bolt (js/20-spells.js)
           spellHit(t, p.s || SP[p.spell], p.kind, { x: p.x - p.vx, y: p.y - p.vy, src: p.src }, p.dmg);
           p.hits.add(t); // the others of a split cast pass this one by
-          if (p.look >= 2) powerImpact(p);
+          boltLands(p);
           if (p.kind === 'fire' && p.burn && !p.side) igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
           if (p.pierce > 0) {
             p.pierce--;

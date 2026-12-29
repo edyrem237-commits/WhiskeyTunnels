@@ -2082,6 +2082,69 @@ do
 		g:step(DT)
 	end
 	assert(math.abs(m.y - y0) + math.abs(m.x - x0) > 0.2, "server walks from steer, not from a client figure")
+	end
+
+---------- catch-up XP ----------
+do
+	-- clears `wave` with the first member as `set` leaves them
+	local function clear(wave: number, set: (any, any) -> ()): (any, any)
+		local g = Game.new(false)
+		local m = g:join(1)
+		g.wave = wave - 1
+		g.phase, g.timer = "rest", 0
+		g:step(DT)
+		for _ = 1, 10 do
+			g:step(DT)
+		end
+		for _, z in table.clone(g.zombies) do
+			table.remove(g.zombies, table.find(g.zombies, z))
+		end
+		g.toCome, g.rush = 0, nil
+		set(g, m)
+		g:step(DT)
+		return m, g
+	end
+	local function took(_: any, m: any)
+		m.acted = true
+	end
+	for wave, floor in Numbers.waves.xpFloor.levels do
+		assert(clear(wave, took).level == floor, "the floor of wave " .. wave)
+	end
+	assert(clear(4, took).level == 1, "no floor after wave 3")
+	assert(clear(1, function() end).level == 1, "idle members get nothing")
+	assert(clear(3, function(g, m)
+		m.acted, m.seen = true, g.fought * 0.2
+	end).level == 1, "there for under half the round gets nothing")
+	local high = clear(1, function(_, m)
+		m.acted, m.level, m.xp = true, 9, 7
+	end)
+	assert(high.level == 9 and high.xp == 7, "nothing at or above the floor")
+	local dead = clear(3, function(_, m)
+		m.acted, m.dead, m.hp = true, true, 0
+	end)
+	assert(dead.level == 5 and dead.hp == 0, "the dead who took part get it and stay dead")
+	local m, g = clear(1, took)
+	-- leaving and coming back in the same round pays nothing more
+	g.paid[m.id] = 3
+	g.wave, g.phase, m.level, m.xp, m.acted = 3, "fight", 1, 0, true
+	g.toCome, g.rush = 0, nil
+	table.clear(g.zombies)
+	g:step(DT)
+	assert(m.level == 1, "once a round for each player")
+end
+
+---------- runners arrive spaced out ----------
+do
+	for _, surge in { false, true } do
+		Waves.reset()
+		local last, gap = -1000, 1000
+		for i = 1, 3000 do
+			if Waves.kind(9, "bomber", surge) == "runner" then
+				gap, last = math.min(gap, i - last), i
+			end
+		end
+		assert(gap >= 3 and last > 0, "runners bunch up: " .. gap)
+	end
 end
 
 ---------- the combo ----------
@@ -2569,6 +2632,7 @@ do
 	g.wave = 19
 	g:skip()
 	local holdX, holdY = m.x, m.y
+	local hurt = false
 	until_(g, 90, function()
 		m.x, m.y = holdX, holdY
 		m.steerX, m.steerY, m.pushX, m.pushY = 0, 0, 0, 0
@@ -2578,7 +2642,11 @@ do
 				c.hp, c.down, c.dead = c.maxHp, 0, false
 			end
 		end
-		m.hp, m.down, m.dead = 30, 0, false
+		-- someone badly hurt for the Cleric to heal, however thin the crowd
+		if not hurt and m.level >= 20 then
+			hurt, m.hp = true, m.maxHp * 0.15
+		end
+		m.hp, m.down, m.dead = math.max(m.hp, 30), 0, false
 		return false
 	end)
 	local missing = {}

@@ -1,0 +1,18 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Spotted on the first venture: the designer's alarm",
+  "at": "2026-12-29T01:03Z",
+  "asked": "CrosSHaru chose to use their new spotted lines on the first venture too.",
+  "why": "New games only play the first venture's alarm, so the rewrite would not have been seen.",
+  "context": "First venture. The player is seen; Venor is watching from the hill and can shoot. The way out is to run.",
+  "scenes": {
+    "events/venor_spotted_first_venture/lines": {
+      "was": [
+        "venor: Ah, hells. They’ve seen you, kid. Keep your head.",
+        "player: What do I do?",
+        "venor: Get what you came for or get out. Either way, I’ve got them in my sights."
+      ],
+      "now": "1yhhl70"
+    }
+  }
+}

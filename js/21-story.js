@@ -178,6 +178,7 @@ function startStory() {
     exitArmed: true,
   };
   dialogue = null;
+  cutscene = null;
   enterFloor();
   state = 'play';
   arriveHome(['villageStart']);
@@ -220,7 +221,9 @@ function storyTrigger(on, then, group) {
     const lines = (ev[key] || []).map(l =>
       l.text.includes('{missing}') ? { ...l, text: l.text.replace('{missing}', lostNames()) } : l
     );
-    if (lines.length) openDialogue(lines, next, ['story', 'events', ev.id, key]);
+    if (lines.length && typeof cutsceneShouldPlayEvent === 'function' && cutsceneShouldPlayEvent(ev))
+      playCutscene(ev.id, next, { src: ['story', 'events', ev.id, key] });
+    else if (lines.length) openDialogue(lines, next, ['story', 'events', ev.id, key]);
     else next();
   };
   next();
@@ -314,6 +317,8 @@ function replyKey(k) {
   return true;
 }
 function dialogueClick() {
+  if (cutscene && dialogue?.cutscene) return advanceDialogue();
+  if (cutscene && typeof cutsceneClick === 'function') return cutsceneClick();
   if (!dialogue || dialogue.kind === 'practice' || historyClick()) return;
   if (dialogue.kind === 'talk') return advanceDialogue();
   if (dialogue.kind === 'replies') return pickReply(replyRows(replyBox()).findIndex(overRect));
@@ -343,11 +348,16 @@ function replyBox() {
   const estH = 62 + dialogue.options.length * 32 + 80,
     inset = dialoguePortraitLayout({ x, y: 0, w, h: estH }, dialogue.lines[0].speaker).inset,
     said = wrapText(dialogue.lines[0].text, w - 52 - inset),
-    h = 62 + said.length * 24 + dialogue.options.length * 32;
+    h = Math.max(inset ? 156 : 0, 62 + said.length * 24 + dialogue.options.length * 32);
   return { x, y: Math.round(VH - h - 22), w, h, said, inset };
 }
 const replyRows = B =>
-  dialogue.options.map((_, i) => ({ x: B.x + 18, y: B.y + 36 + B.said.length * 24 + i * 32, w: B.w - 36, h: 30 }));
+  dialogue.options.map((_, i) => ({
+    x: B.x + 18 + (B.inset || 0),
+    y: B.y + 36 + B.said.length * 24 + i * 32,
+    w: B.w - 36 - (B.inset || 0),
+    h: 30,
+  }));
 function drawReplies(B, textX = B.x + 26, textW = B.w - 52) {
   ctx.font = uiText(17);
   ctx.fillStyle = '#e9e4d4';
@@ -362,11 +372,7 @@ function drawReplies(B, textX = B.x + 26, textW = B.w - 52) {
   });
   ctx.font = uiText(12);
   ctx.fillStyle = UI.muted;
-  ctx.fillText(
-    touchWords('1-' + dialogue.options.length + ' / CLICK: ANSWER  ·  ESC: LEAVE'),
-    B.x + 26,
-    B.y + B.h - 12
-  );
+  ctx.fillText(touchWords('1-' + dialogue.options.length + ' / CLICK: ANSWER  ·  ESC: LEAVE'), textX, B.y + B.h - 12);
 }
 function speakerMember(id) {
   return party.find(m => m.storyId === id) || (story ? residentById(id) : null) || previewSpeaker(id);
@@ -567,7 +573,12 @@ function drawDialogue() {
     return drawHistoryButton();
   }
   const B = dialogue.kind === 'replies' ? replyBox() : dialogueBox();
-  const speaking = dialogue.kind === 'replies' ? dialogue.lines[0].speaker : (dialogue.lines[dialogue.i] || {}).speaker;
+  const speaking =
+    dialogue.kind === 'replies'
+      ? dialogue.lines[0].speaker
+      : dialogue.kind === 'talk'
+        ? (dialogue.lines[dialogue.i] || {}).speaker
+        : '';
   // a line with an `area` cuts to the village map (js/54-search.js)
   if (dialogue.kind === 'talk' && (dialogue.lines[dialogue.i] || {}).area) drawScreamMap();
   else {
@@ -907,7 +918,6 @@ function drawStoryWorld() {
   if (!command) drawGatePrompt();
   if (!command) {
     drawSearchPrompts();
-    drawChurchOpeningPrompt();
     drawResidentPrompts();
     drawRebuildPrompts();
     drawInteriorPrompts();
@@ -988,7 +998,7 @@ function nearPedestal(m) {
 function storyInteract() {
   if (openingInteract() || apprenticeshipInteract()) return true;
   if (storyUse()) return true;
-  return apprenticeshipInteract(true);
+  return openingInteract(true) || apprenticeshipInteract(true);
 }
 /** Everything else F does in the story. */
 function storyUse() {

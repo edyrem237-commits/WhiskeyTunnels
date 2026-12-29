@@ -5,7 +5,7 @@ const path = require('path');
 module.exports = async ({ browser, base, check, watch, shots, root }) => {
   const ePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(ePage, 'edit mode');
-  await ePage.goto(base + 'index.html');
+  await ePage.goto(base + 'index.html?noattract=1&nocutscene=1');
   await ePage.waitForFunction(() => window.__game && window.__game.state === 'menu' && typeof allPics === 'function');
   await ePage.click('#play');
   await ePage.click('#modes button[data-mode="story"]');
@@ -61,7 +61,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   const edMoved = await ePage.evaluate(() => STORY.events[0].lines.slice(0, 3).map(l => l.speaker + ':' + l.text));
   check(
     edMoved[0] === 'nun:Two words. 123 4 wasd' &&
-      edMoved[1].startsWith('player:Venor.') &&
+      edMoved[1].startsWith('player:Venor') &&
       !edMoved[2].includes('Added'),
     'lines can be moved, deleted and given to someone else'
   );

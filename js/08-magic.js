@@ -751,6 +751,7 @@ function igniteTile(tx, ty, force = false, by = null, boost = 0, light = false) 
     heat,
     intensity: fireIntensityFromHeat(heat),
   });
+  markVisDirty();
   return true;
 }
 function igniteArea(wx, wy, radius, by = null, boost = 0) {
@@ -782,6 +783,7 @@ function douseFire(wx, wy, radius, wetDuration = 14) {
       const i = y * MW + x;
       if (fireTiles.delete(i)) {
         putOut++;
+        markVisDirty();
         fx.push({ kind: 'puff', x: x + 0.5, y: y + 0.5, t: 0.35, c: '#cfe8f7' });
       }
       wetTiles.set(i, Math.max(wetTiles.get(i) || 0, wetDuration));
@@ -863,6 +865,7 @@ function updateFireTiles(dt) {
   }
   for (const [i, f] of burnedOut) {
     fireTiles.delete(i);
+    markVisDirty();
     const t = f.light ? -1 : map[i]; // a light fire leaves no mark
     if (t === 2 || t === 12) {
       map[i] = 13; // charred stump

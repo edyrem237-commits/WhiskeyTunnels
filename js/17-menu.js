@@ -1239,6 +1239,181 @@ const versionNotes = [
     'Every map takes less drawing work per frame, which helps most on laptops with built-in graphics. The floor in full light is copied in strips from ready-made pictures, and raised ground, bridges, weapons, legs, hands and faces are stamped from pictures instead of being outlined anew every frame. Zombies also decide faster whether a wall stands between them and you. It looks the same.',
     ['Performance', 'The game runs smoother on laptops with built-in graphics.'],
   ],
+  [
+    'Crowd physics at a distance',
+    'In Zombie Waves, zombies far from the party still march at the same pace as before, but they push each other apart less often and only check nearby fort tiles when deciding if a wall blocks the way. Fog of war waits until you move, build, or light a fire.',
+    ['Performance', 'Big hordes cost less when most zombies are still far away.'],
+  ],
+  [
+    'A simpler Mage Musketeer screen',
+    'Reloading, runes and the volley now share one small strip under the Mage Musketeer instead of rows of tiles. The reload is five marks with the next key, the runes are three circles that fill up, and a volley counts down in dots. A red edge means you are standing and will shoot wide. Messages only appear when there is something to do. On a phone the rune buttons go away once the barrel is full.',
+    ['Interface', 'The Mage Musketeer shows everything in one small strip.'],
+  ],
+  [
+    'See the map before the waves',
+    "The Zombie Waves setup shows a picture of the map you will play. Click it to choose between the procedural field and The Islands, each with a large picture. The procedural field has a seed: ask for a new random map until you like one, or type a seed to get the same map again. The end screen says which seed you played. In every setup a × on a companion's tile takes them out of the party. In multiplayer, guests now get the same procedural map as the host.",
+    ['Zombie Waves', 'See and choose your map before you start.'],
+  ],
+  [
+    'Enemy health bars',
+    'Once an enemy has taken damage, a short red health bar appears at its feet showing what is left; untouched foes show nothing, and the bar vanishes when they die. Zombies and every other enemy use the same bar, and fog of war still hides enemies you cannot see.',
+    ['Combat', 'Hurt enemies show how much health they have left.'],
+  ],
+  [
+    'Wave skip carries zombies forward',
+    "In Zombie Waves, N during a round jumps straight into the next wave without a break between them. Zombies still alive and any not yet spawned are carried forward into that wave with the same health and mix they would have had; they still pay kill points and experience as the wave they came from, but they do not count toward the new wave's size or progress. End-of-wave wood, iron and best-wave credit still use only the wave you skipped. N during the break still starts the next round early, and holding N through a break does not affect the wave that just began. Touch uses the same behavior.",
+    ['Zombie Waves', 'Skipping a wave pushes its leftovers into the next one.'],
+  ],
+  [
+    'The Mage Musketeer strip moved',
+    "The strip with the Mage Musketeer's reload, runes and volley now sits just above the health bar, instead of under the character.",
+    ['Interface', 'The Mage Musketeer strip sits above the health bar.'],
+  ],
+  [
+    'Buy the party back',
+    'In Zombie Waves, when everyone has fallen you can spend points to revive the whole party on the same wave, including members who bled out. The first buy costs 300 points and each one in a run costs twice as much as the last; the price resets on a new run. Say yes only if you have enough points, or end the run as before. Everyone comes back at the same health as a normal revive.',
+    ['Zombie Waves', 'Spend points to revive the whole party on the same wave.'],
+  ],
+  [
+    'Experience bar on the belt',
+    'Your experience now has a bright gold bar on the hotbar, in the gap under the health row (never on the row border or weapon trim), always thinner than the health bar in every theme, with an XP label beside the bar. Party cards use the same gold track.',
+    ['Interface', 'Experience is easier to see on the hotbar.'],
+  ],
+  [
+    'Five tiers of clothing for every class and subclass',
+    'Every class and subclass (8 base classes plus Bowman, Nun, Musketeer, Mage Musketeer, Carpenter and Glyph Engineer) now has five tiers of clothing at tiers 1, 3, 5, 7 and 9 — 70 outfits in all — with matching satchel icons, tooltips and stat bonuses (armor plus stamina, stamina regen, mana regen, mana cost reduction or move speed). Higher tiers add trim, straps, pauldrons, stoles, wimple bibs, bandoliers, double sashes, gilded borders, standing collars, boot greaves and split capes. All classes and subclasses start in their own Tier 1 outfit outside the campaign; chests, traders and the Zombie Waves gamble chest roll clothing for each class/subclass (upgrading companions automatically), and equipping another outfit changes your appearance to match.',
+    ['Gear', 'Five tiers of clothing per class and subclass with distinct looks and stats.'],
+  ],
+  [
+    'Crossbow aim and manual span',
+    'Crossbows aim like muskets: hold right-click to tighten the shot (left-click still hip-fires when loaded), and crouching steadies aim faster. After a shot, press R for a top-down crossbow and quiver: pull straight down on the string with weighted resistance until it latches (faster when crouched, with attack speed, or on the Knight level-5 spike), then pick a bolt from the quiver and push it into the rail. Interrupting before the latch snaps the string back; after it latches you only load the bolt next time. Companions still reload on their own; touch uses Span / Seat bolt and drag on Shoot.',
+    ['Combat', 'Crossbows aim with right-click and reload in two hands-on steps at a crossbow and quiver.'],
+  ],
+  [
+    'Lifting the fallen works in a fight',
+    'Holding F over a downed party member now gets them up even while zombies are hitting you: each blow used to undo the work, now it only slows it. The tag over them counts REVIVING up with a bigger bar, you kneel while you hold, and nobody is told to revive themselves. Party members now fall for real: knocked off their feet with the weapon flying from their hand, then breathing, coughing and trying to get up while the clock runs, propped up as you lift them, and a last breath if nobody comes. The last one standing goes to their knees and falls before the end screen shows.',
+    ['Combat', 'Reviving is reliable under attack, and downed characters are animated.'],
+  ],
+  [
+    'Companions on their feet',
+    'Companions ease into and out of a walk, wait at the edge of a blast instead of stepping back into it, and turn to their other side only when they clearly mean to.',
+    ['Party', 'Your companions move more smoothly.'],
+  ],
+  [
+    'Firebolt bursts on impact',
+    'Firebolt now bursts into flame where it lands, on an enemy, a wall or the ground, with sparks, a puff of smoke and a small scorch mark.',
+    ['Magic', 'An early spell now has an impact effect.'],
+  ],
+  [
+    'Party rows flash red',
+    "A party member's row at the top left flashes red when they lose health, on desktop and phone, and their Down row flashes for the blow that put them there.",
+    ['Interface', 'Easier to notice when your side is taking hits.'],
+  ],
+  [
+    'Buy back the fallen',
+    'In Zombie Waves, points now bring back a dead party member while the run is still going: walk to the supply post and buy Revive (tile 6, shown while somebody is dead). The first one costs 300 points and each later one in a run costs twice as much. They stand up beside you at a quarter health. Points no longer rescue a lost party: when everyone has fallen, the run ends.',
+    ['Zombie Waves', 'Spend points to bring back a fallen companion.'],
+  ],
+  [
+    'Smoother on built-in graphics, quicker to load',
+    'With a graphics chip, small pictures are gathered on shared sheets before they are drawn, which is less work for it. The game is also sent in a more compact form, so there is less to download. It looks the same.',
+    ['Performance', 'The game runs smoother and loads a little faster.'],
+  ],
+  [
+    'Crossbow drawstring reload',
+    'Crossbows still aim like muskets on right-click, with crouching for a faster settle. After a shot, press R for a centered top-down crossbow panel: pull straight down on the string with weighted resistance until it latches and you are loaded in one step (faster when crouched, with attack speed, or on the Knight level-5 spike). Interrupting before the latch snaps the string back to empty. Companions still reload on their own; touch uses Span and drag on Shoot while you span.',
+    ['Combat', 'Crossbows reload with one weighted drawstring pull after a shot.'],
+  ],
+  [
+    'No more phantom bridges',
+    'After a run on The Islands, the next map kept its rope bridge posts and ropes: they showed up in the middle of the field and blocked the way. A new map now starts clean.',
+    ['Fix', 'Bridge posts and ropes no longer follow you onto other maps.'],
+  ],
+  [
+    'Zombie Waves kills give double XP',
+    'In Zombie Waves every kill now gives twice the XP, with every weapon and spell, in the warmup rounds too. Clearing a round is worth about two levels for each party member instead of one.',
+    ['Zombie Waves', 'Kills give more experience.'],
+  ],
+  [
+    'Zombie rounds breathe',
+    'Zombie Waves: half as many zombies stand on the map at once (250, and 160 in the warmup rounds) with the same number in each round, runners arrive evenly spaced, and clearing each of the three warmup rounds tops anyone who took part up to level 3, 4 and then 5.',
+    ['Zombie mode', 'Rounds are paced differently and early progress is faster.'],
+  ],
+  [
+    'Torches and mage light',
+    'Press L to light up, you and your companions together. Mages call a ball of light that follows them: fire if fire is their main element, white otherwise. Everyone else carries a torch, and two-handed weapons stow it. The skill tree moved to U.',
+    ['Lighting', 'A new way to see in the dark, and one key has moved.'],
+  ],
+  [
+    'Multiplayer session chat',
+    'While you are connected for co-op (friends lobby or in a Zombie Waves / Dungeons run), press Enter or tap Chat to send short plain-text messages to everyone in the session. Each line shows who sent it. Messages are length-limited and rate-limited; Escape closes chat without leaving keys stuck, and typing does not move or attack.',
+    ['Multiplayer', 'Text chat with friends in the same online session.'],
+  ],
+  [
+    'Waves pay XP',
+    'Zombie Waves: from wave 4, clearing a wave gives everyone who took part a sum of XP, a quarter of a level, on top of kills.',
+    ['Zombie mode', 'Finishing a round now rewards a little experience.'],
+  ],
+  [
+    'Guest co-op control',
+    'Joining players’ movement, camera and combat input now stay on the party slot the host assigned (or you picked in the lobby before start). Guests no longer inherit the host’s character when snapshots arrive or when using single-player character switch; changing party member in the friends lobby sends a pick request to the host.',
+    ['Multiplayer', 'Joining a friend’s game controls the right character.'],
+  ],
+  [
+    'Dialogue writing page',
+    "A new page, reached from the editor, lists every line in the game to read, search and rewrite, with each scene's past versions. Rewrites are saved in the browser and downloaded as one file.",
+    ['Tools', 'Added a new tool for working on the words.'],
+  ],
+  [
+    'Open public lobbies',
+    'The Multiplayer screen lists currently open Public games (host name, mode, player count) so you can join with one click. Hosts toggle Public or Private: private rooms still work with a code or invite link, they just stay off the list. A listing drops when the host closes, starts the run, fills the party, or switches to Private.',
+    ['Multiplayer', 'Open public games show up in the friends list; you can keep a room off that list.'],
+  ],
+  [
+    'Editing tools on phones',
+    'The main menu on a phone or tablet now shows Open editor and Character creator, and the dialogue page fits above the browser bars without zooming in on its search box.',
+    ['Tools', 'The design tools can be reached from a phone.'],
+  ],
+  [
+    'A new opening with Venor',
+    'The opening scene is rewritten in the designer’s words: Venor says no, the player bets 50 silver pieces on a change of mind, and Venor gives in to the scouting job at the mage tower.',
+    ['Story', 'A conversation has been rewritten.'],
+  ],
+  [
+    'Venor when you are seen',
+    'The alarm when the player is spotted going for a weapon, including on the first venture, and the scolding on the way back are rewritten in the designer’s words: Venor swears, calls the player back to him, and later offers to see to their skills.',
+    ['Story', 'Some conversations have been rewritten.'],
+  ],
+  [
+    'Venor in the burned village',
+    'The first sight of the burned village, when the player got through the first venture unseen, is rewritten in the designer’s words, ending with the church as the likely refuge.',
+    ['Story', 'A conversation has been rewritten.'],
+  ],
+  [
+    'Multiplayer chat layout',
+    'Session chat no longer covers the bottom-left controls hint on PC or touch sticks and action buttons on phones. The log wraps long lines, sits in a cleared corner chosen against the HUD, and only the compose field takes clicks; keyboard players still open chat with Enter, while touch keeps a top-corner Chat button.',
+    ['Multiplayer', 'Friends chat stays out of the way of play.'],
+  ],
+  [
+    'Dialogue page play notes',
+    'The dialogue writing page marks the scenes new games never show and says when conditional scenes play.',
+    ['Tools', 'Improved a tool for working on the words.'],
+  ],
+  [
+    'Campaign prompts, Beatrice and the dialogue page',
+    'Choice prompts in campaign (such as leaving a map tile) now draw cleanly instead of staying invisible; Beatrice’s mana lesson is now a numbered choice (1. Talk, 2. Ask for mana teaching) when speaking to her rather than a church-wide prompt; and the dialogue writing page now reads code lines on the deployed site and clears or flags outdated browser drafts.',
+    ['Campaign', 'Fixed missing interaction prompts and refined a village conversation.'],
+  ],
+  [
+    'Cutscenes',
+    'Campaign story beats can play as in-engine cutscenes on the real map: letterbox, portrait dialogue, Esc to skip (everyone in co-op must skip). Venor agreeing at village start is the first scene. Watched scenes replay from the Scenes entry on the home menu. Agents draft placeholder JSON under data/cutscenes/ and preview with node tools/cutscene-preview.js; the editor Cutscenes tab polishes blocking.',
+    ['Story', 'Some story moments now play as short scenes on the map.'],
+  ],
+  [
+    'Venor’s lines tidied up',
+    'Venor’s new scenes have clearer wording and fewer typos: the alarm now tells the player to grab a sword or not, then get to him.',
+    ['Story', 'Some conversations have been tidied up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1374,6 +1549,10 @@ function menuEscapeKey() {
   }
   if (creditsPage.open) {
     creditsPage.close();
+    return true;
+  }
+  if (mapPage.open) {
+    mapPage.close();
     return true;
   }
   if (versionHistory.open) {
@@ -1898,11 +2077,12 @@ function fillKit(list, kit) {
     list.append(item);
   }
 }
-/** The row of members: click one to edit it, the last tile adds a companion. */
+/** The row of members: click one to edit it, × takes a companion out, the last tile adds one. */
 function buildRoster() {
   rosterEl.replaceChildren();
   for (let i = 0; i < partySize; i++) {
     const slot = partySlots[i],
+      tile = document.createElement('div'),
       b = document.createElement('button'),
       art = document.createElement('canvas'),
       who = document.createElement('span'),
@@ -1918,9 +2098,21 @@ function buildRoster() {
       partyEdit = i;
       buildRoster();
       buildCard();
-      /** @type {HTMLElement} */ (rosterEl.children[i]).focus();
+      focusMember(i);
     };
-    rosterEl.append(b);
+    tile.className = 'member';
+    tile.append(b);
+    if (i) {
+      const out = document.createElement('button');
+      out.type = 'button';
+      out.className = 'take-out';
+      out.textContent = '×';
+      out.title = 'Remove from party';
+      out.setAttribute('aria-label', 'Remove Ally ' + i + ', ' + slotClass(slot).name + ', from the party');
+      out.onclick = () => removeMember(i);
+      tile.append(out);
+    }
+    rosterEl.append(tile);
     drawRosterTile(i);
   }
   if (partySize < PARTY_MAX) {
@@ -1937,6 +2129,9 @@ function buildRoster() {
     rosterEl.append(add);
   }
 }
+function focusMember(i) {
+  /** @type {HTMLElement} */ (rosterEl.querySelector('[data-member="' + i + '"]')).focus();
+}
 function drawRosterTile(i) {
   const b = rosterEl.querySelector('[data-member="' + i + '"]');
   if (!b) return;
@@ -1950,9 +2145,12 @@ function removeMember(i) {
   if (!i || partySize < 2) return;
   const [gone] = partySlots.splice(i, 1);
   partySlots.splice(--partySize, 0, gone);
-  partyEdit = Math.min(i, partySize - 1);
+  // whoever was being edited still is, unless it was them
+  if (partyEdit > i) partyEdit--;
+  partyEdit = Math.min(partyEdit, partySize - 1);
   buildRoster();
   buildCard();
+  focusMember(partyEdit);
 }
 function buildMenu() {
   controlsTable();
@@ -1976,26 +2174,18 @@ function buildMenu() {
       .join(', ') +
     ' goes with you.';
   rosterEl.hidden = document.getElementById('classes').hidden = storyPick;
-  const showWaveMaps = mode === 'waves' && !storyPick,
-    maps = /** @type {HTMLSelectElement} */ (document.getElementById('wavesMapList'));
+  const showWaveMaps = mode === 'waves' && !storyPick;
   document.getElementById('wavesMapPick').hidden = !showWaveMaps;
-  if (showWaveMaps) {
-    maps.replaceChildren(...waveMapsAvailable().map(o => new Option(o.label, o.id)));
-    maps.value = wavesMapId || '';
-    const blurb = () =>
-      (document.getElementById('wavesMapBlurb').textContent = (
-        WAVE_MAP_OPTIONS.find(o => o.id === (wavesMapId || '')) || WAVE_MAP_OPTIONS[0]
-      ).blurb);
-    maps.onchange = () => {
-      applyWavesMapChoice(maps.value);
-      maps.value = wavesMapId || '';
-      blurb();
-    };
-    blurb();
-  }
+  if (showWaveMaps) mapBar();
   partyEdit = Math.min(partyEdit, partySize - 1);
   if (!storyPick) buildRoster();
   buildCard();
+  const scenesBtn = document.getElementById('scenesButton');
+  if (scenesBtn && typeof cutsceneListWatched === 'function') {
+    const list = storyPick && saved && typeof cutsceneListWatched === 'function' ? cutsceneListWatched() : [];
+    scenesBtn.hidden = !list.length;
+    scenesBtn.textContent = list.length ? 'Scenes · ' + list.length : 'Scenes';
+  }
 }
 /** Shows the member being edited. */
 function buildCard() {
@@ -2164,6 +2354,7 @@ function showMenu() {
     document.getElementById('godPanel').hidden = true;
   }
   state = 'menu';
+  freshWaveSeed();
   buildMenu();
   menuScreen('home');
   menu.style.display = 'flex';
@@ -2315,6 +2506,11 @@ window.__game = {
   JUMP_STAM_COST,
   BHOP_JUMP_STAM_COST,
   startBurst,
+  setLamp,
+  toggleLight,
+  light,
+  orbOf,
+  makeMember,
   setDepth(d) {
     depth = d;
     enterFloor();

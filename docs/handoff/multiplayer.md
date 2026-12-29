@@ -4,6 +4,12 @@ Part of [HANDOFF.md](../../HANDOFF.md), which has the rules and the list of topi
 
 WhiskeyTunnels supports optional **serverless peer-to-peer co-op** from the main menu (**Multiplayer**). Nothing loads third-party networking scripts until you connect from that screen. Single-player boot and tests stay offline-safe.
 
+## Public and private rooms
+
+Hosts toggle **Public** or **Private** on the Multiplayer screen. The only difference is advertising: a **Public** lobby appears in **Open public games** (host name, mode, player count, Join). A **Private** lobby is joinable only with the room code or invite link, as before.
+
+PeerJS Cloud cannot list rooms (`listAllPeers` / `GET /peers` returns 401 on the shared key). The public list is a bulletin board on a well-known Trystero/Nostr room (`edyrem237-commits.github.io/WhiskeyTunnels` / `wt-public-lobbies-v1`) — the same public-relay import already used in `js/61-mp-transport.js`. Hosts heartbeat their listing; peers drop it on `onPeerLeave`, when it goes stale (~12s without a heartbeat), when the host closes, starts the run, fills the party, or switches to Private. Guests still join the actual match over PeerJS room codes. If the public-relay list cannot load, the UI says so and codes still work. Tests use an in-memory loopback board (`WT_MP_TRANSPORT.createLobbyBoard({ kind: 'loopback' })`), not live relays. Playwright (`navigator.webdriver`) defaults the directory to loopback so opening Multiplayer stays offline-safe.
+
 ## Transports
 
 All modes use the same adapter in `js/61-mp-transport.js`: `host`, `join`, `send`, `broadcast`, `close`, with `onPeerJoin`, `onPeerLeave`, `onMessage`, `onStatus`.
@@ -19,15 +25,19 @@ All modes use the same adapter in `js/61-mp-transport.js`: `host`, `join`, `send
 `js/61-mp-netcode.js` implements **host-authoritative star P2P**:
 
 - **Host** runs the full simulation (`update`, waves, AI, combat). Connected guests are mapped to `party[]` slots (slot 0 is always the host). Remote slots use `netRemote` with input over the transport (~25 Hz).
-- **Guests** send compact input packets (`mx`, `my`, aim world coords, flags, latched action edges for attack/jump/interact/ability). They do not simulate the world; they apply host snapshots (~18 Hz), including fort/deployable state and up to 480 zombies per snap, and interpolate their own `ctrl` position.
+- **Guests** send compact input packets (`mx`, `my`, aim world coords, flags, latched action edges for attack/jump/interact/ability). They do not simulate the world; they apply host snapshots (~18 Hz), including fort/deployable state and up to 480 zombies per snap, and interpolate their assigned party slot (camera and controls always track that slot, not the host’s character). In the lobby, changing the party-member dropdown sends `{ t: 'pick' }` to claim another open slot; the usual in-game character-switch key is disabled during co-op.
 - **Disconnect**: a guest slot reverts to AI on the host; guests see a host-disconnect banner.
 
 Supported lobby modes: **Zombie Waves** (`waves`) and **Dungeons** (`dungeon`). The host’s **waves map** (`wavesMapId`) and authoritative **party slot** class/subclass are sent on start and lobby sync; guest hello does not override them. Manual SDP guests send hello after the data channel opens.
 
+## Session chat
+
+`js/61-mp-chat.js` adds plain-text chat for everyone connected on the same P2P session. It works in the multiplayer lobby after a room link is up and during co-op play. Guests send `{ t: 'chat' }` to the host; the host rate-limits per peer, stamps the sender’s party name, and broadcasts to the room. Enter opens compose on keyboard/mouse; touch shows a top-corner **Chat** button. Layout code (`mpChatApplyLayout`, `mpChatForbiddenRects`) keeps the log and compose box out of party rows, the desktop controls hint, the hotbar, wave/coins panel, lobby grid, and touch sticks/buttons (z-index below `#touch`). Long lines wrap in the HTML log; only compose controls take pointer events. Escape closes and clears stuck keys; typing does not reach movement or combat (`mpChatCapturing` gates `inputDir` and guest input packets). `tools/smoke/multiplayer-chat-layout.js` checks overlap at several desktop and phone sizes. No global chat, voice, or new backend.
+
 ## Testing locally
 
 1. `npm ci` and Playwright Chromium as in [testing.md](testing.md).
-2. **Automated**: `npm test -- multiplayer` runs loopback handshake, slot assignment, input, snapshot, disconnect, and a real browser SDP loopback WebRTC test.
+2. **Automated**: `npm test -- multiplayer` runs loopback handshake, slot assignment, input, snapshot, disconnect, a real browser SDP loopback WebRTC test, and public/private lobby advertising (toggle, list, join, unadvertise on close/start/full).
 3. **Manual**: serve the folder (`python3 -m http.server`), open two browsers or tabs, Multiplayer → Host game / Join game with the same room code, or use the manual copy-paste fallback if the broker is blocked.
 
 Test hooks: `window.WT_MP` exposes `MP`, transport factory, and helpers for in-page tests.

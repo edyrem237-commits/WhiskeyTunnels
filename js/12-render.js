@@ -299,7 +299,7 @@ function lightFloor(col, x, y, sx, sy) {
 /** Is the floor tile inside the light circle of someone holding a torch? */
 function inTorchLight(x, y) {
   for (const m of party) {
-    if (m.hp <= 0 || light(m) <= 0) continue;
+    if (m.hp <= 0 || light(m) <= 0 || orbOf(m) === 'white') continue;
     const r = visionRange(m).near,
       dx = x - Math.floor(m.x),
       dy = y - Math.floor(m.y);
@@ -344,7 +344,7 @@ function render() {
   ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
   ctx.fillStyle = '#0a0908';
   ctx.fillRect(0, 0, VW + 2, VH + 2);
-  if (!party || !party.length) {
+  if (!party || (!party.length && !lastFallHere())) {
     beginUi();
     hud();
     return;
@@ -1434,7 +1434,10 @@ function render() {
   drawClericalOverlay();
   drawDelveTags();
   drawAuxCursor();
-  if (ctrl.aimTime !== null && state === 'play') drawMusketCone(ctrl);
+  if (ctrl.aimTime !== null && state === 'play') {
+    if (weapon(ctrl).shape === 'crossbow') crossbowSpreadCone(ctrl);
+    else drawMusketCone(ctrl);
+  }
   if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
   if (state === 'play') drawCrossbowReload(ctrl);
   if (state === 'play') drawElevationAim(ctrl);
@@ -1466,5 +1469,7 @@ function render() {
   drawScores();
   drawSkills();
   drawDialogue();
+  if (typeof cutsceneLetterbox === 'function') cutsceneLetterbox(ctx);
+  if (typeof cutsceneDrawSkipHud === 'function') cutsceneDrawSkipHud();
   if (typeof drawOriginLine === 'function') drawOriginLine();
 }

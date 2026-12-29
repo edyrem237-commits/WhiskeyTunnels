@@ -481,7 +481,7 @@ input[type='range'] {
 #menu .menu-nav :is(#versionButton, #creditsButton, #diffButton):hover {
   background: var(--lift);
 }
-:is(#versionHistory, #credits, #editionDiff) {
+:is(#versionHistory, #credits, #editionDiff, #mapPage) {
   width: min(590px, 94 * var(--vw));
   padding: 0;
   color: var(--paper);
@@ -489,15 +489,15 @@ input[type='range'] {
   border: 6px double var(--edge);
   box-shadow: 0 12px 42px #0009;
 }
-:is(#versionHistory, #credits, #editionDiff)::backdrop {
+:is(#versionHistory, #credits, #editionDiff, #mapPage)::backdrop {
   background: #0b0808cf;
 }
-:is(#versionHistory, #credits, #editionDiff) header {
+:is(#versionHistory, #credits, #editionDiff, #mapPage) header {
   position: relative;
   padding: 20px 24px 12px;
   border-bottom: 1px solid var(--edge);
 }
-:is(#versionHistory, #credits, #editionDiff) h2 {
+:is(#versionHistory, #credits, #editionDiff, #mapPage) h2 {
   font: clamp(22px, 4 * var(--vw), 32px) var(--display);
   text-transform: none;
   margin: 6px 0 0;
@@ -505,7 +505,7 @@ input[type='range'] {
   color: inherit;
   border: none;
 }
-:is(#versionHistory, #credits, #editionDiff) form {
+:is(#versionHistory, #credits, #editionDiff, #mapPage) form {
   position: absolute;
   right: 18px;
   bottom: 14px;
@@ -576,13 +576,13 @@ input[type='range'] {
     display: block;
     margin-top: 4px;
   }
-  :is(#versionHistory, #credits, #editionDiff) header {
+  :is(#versionHistory, #credits, #editionDiff, #mapPage) header {
     padding-inline: 14px;
   }
-  :is(#versionHistory, #credits, #editionDiff) form {
+  :is(#versionHistory, #credits, #editionDiff, #mapPage) form {
     right: 9px;
   }
-  #menu :is(#versionHistory, #credits, #editionDiff) button {
+  #menu :is(#versionHistory, #credits, #editionDiff, #mapPage) button {
     font-size: 16px;
   }
 }
@@ -1441,10 +1441,14 @@ input[type='range'] {
 #menu .roster[hidden] {
   display: none;
 }
-#menu .roster button {
+#menu .roster :is(.member, #partyAdd) {
   flex: 1 1 0;
   min-width: 0;
   max-width: 220px;
+  position: relative;
+}
+#menu .roster button {
+  width: 100%;
   display: grid;
   grid-template: 'art who' 1fr 'art what' 1fr / 48px minmax(0, 1fr);
   gap: 0 8px;
@@ -1473,6 +1477,27 @@ input[type='range'] {
   grid-area: what;
   font: 12px system-ui;
   opacity: 0.8;
+}
+#menu .roster .member:has(.take-out) [data-member] {
+  padding-right: 34px;
+}
+#menu .roster .take-out {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 32px;
+  display: block;
+  padding: 0;
+  text-align: center;
+  font: 20px system-ui;
+  background: none;
+  border-color: transparent;
+}
+#menu .roster .take-out:is(:hover, :focus-visible) {
+  background: var(--hp);
+  color: #fff;
+}
+#menu .roster [aria-pressed='true']:not(:hover) + .take-out:not(:hover, :focus-visible) {
+  color: var(--ink);
 }
 #menu .roster #partyAdd {
   display: flex;
@@ -1712,17 +1737,119 @@ input[type='range'] {
 #wavesMapPick {
   flex: 1;
   display: flex;
-  align-items: flex-end;
-  gap: 14px;
 }
-#wavesMapPick label {
-  flex: 0 0 230px;
+#menu #wavesMapOpen {
+  display: grid;
+  grid-template: 'art name' 1fr 'art how' 1fr / 96px auto;
+  gap: 0 12px;
+  padding: 0 16px 0 0;
+  text-align: left;
+  font: bold 15px/1.2 system-ui;
 }
-#wavesMapBlurb {
-  flex: 1;
-  margin: 0;
-  font-size: 13px;
+#wavesMapOpen canvas {
+  grid-area: art;
+  width: 96px;
+  height: 51px;
+  cursor: inherit;
+  background: #101417;
+}
+#wavesMapOpen span {
+  align-self: end;
+}
+#wavesMapOpen small {
+  grid-area: how;
+  font: 13px system-ui;
+  opacity: 0.85;
+}
+#mapPage {
+  width: min(960px, 94 * var(--vw));
+}
+.map-pick {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px 24px;
+  max-height: calc(80 * var(--vh));
+  overflow: auto;
+}
+#wavesMapList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#menu #wavesMapList button {
+  display: block;
+  padding: 0 0 6px;
+  font: bold 14px system-ui;
+}
+#wavesMapList canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+  cursor: inherit;
+  background: #101417;
+}
+#mapBig {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: default;
+  background: #101417;
+}
+#mapSeedRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+#mapSeedRow[hidden] {
+  display: none;
+}
+#mapSeed {
+  width: 130px;
+  padding: 7px 9px;
+  font: 16px system-ui;
+}
+#menu #mapSeedRow button {
+  min-height: 36px;
+  font: 15px system-ui;
+}
+.map-detail p {
+  margin: 10px 0 0;
+  font-size: 14px;
   color: var(--text);
+}
+.map-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #f0ede4;
+}
+.map-key span {
+  margin-left: 16px;
+}
+.map-key span i {
+  background: #d8564f;
+}
+@container page (max-width: 700px) {
+  .map-pick {
+    display: block;
+    padding: 12px;
+  }
+  #wavesMapList {
+    flex-direction: row;
+    margin-bottom: 12px;
+  }
+  #wavesMapList button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  #mapSeedRow {
+    flex-wrap: wrap;
+  }
 }
 #saveFile {
   flex: 1;
@@ -1768,7 +1895,7 @@ input[type='range'] {
   #menu .roster {
     flex-wrap: wrap;
   }
-  #menu .roster button {
+  #menu .roster :is(.member, #partyAdd) {
     flex-basis: 150px;
   }
   .forge,
@@ -1958,6 +2085,50 @@ input[type='range'] {
   min-height: 36px;
   padding: 6px 8px;
 }
+#mpLobby .mp-public-wrap {
+  width: auto;
+  margin: 8px 0 14px;
+  padding: 10px 12px 8px;
+  background: var(--face);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+#mpLobby .mp-public-wrap[hidden] {
+  display: none;
+}
+#mpLobby .mp-public-scroller {
+  max-height: min(28vh, 220px);
+  overflow: auto;
+}
+#mpLobby .mp-public-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+#mpLobby .mp-public-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+#mpLobby .mp-public-row:last-child {
+  border-bottom: none;
+}
+#mpLobby .mp-public-host {
+  color: var(--paper);
+  font-size: 15px;
+}
+#mpLobby .mp-public-meta {
+  font-size: 13px;
+  color: #9a9588;
+}
+#mpLobby .mp-public-row button {
+  min-height: 36px;
+  min-width: 88px;
+  font-size: 15px;
+}
 #mpLobby .mp-field-row {
   margin-bottom: 4px;
 }
@@ -2065,4 +2236,96 @@ input[type='range'] {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
+}
+
+#mpChat {
+  position: fixed;
+  z-index: 2;
+  max-width: min(300px, 92vw);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+#mpChatLog,
+#mpChatCompose,
+#mpChatCompose :is(input, button) {
+  pointer-events: none;
+}
+#mpChat[data-open='1'] #mpChatCompose,
+#mpChat[data-open='1'] #mpChatCompose :is(input, button) {
+  pointer-events: auto;
+}
+#mpChatLog {
+  margin: 0;
+  padding: 6px 8px;
+  max-height: 7.5em;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--slate) 82%, transparent);
+  border: 1px solid var(--edge);
+  font:
+    12px/1.35 system-ui,
+    sans-serif;
+  color: #d8d2c4;
+}
+#mpChatLog[data-empty='1']::before {
+  content: '';
+}
+body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
+  content: 'Enter to chat with friends';
+  display: block;
+  color: #9a9588;
+  font-size: 11px;
+}
+#mpChatLog .mp-chat-line {
+  margin: 0 0 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+#mpChatLog strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+#mpChat[data-open='0'] #mpChatLog {
+  max-height: 4.2em;
+  opacity: 0.92;
+}
+#mpChat[data-open='1'] {
+  max-height: 7rem;
+  overflow: hidden;
+}
+#mpChat[data-touch='1'][data-open='0'] #mpChatLog {
+  max-height: 3em;
+}
+#mpChatCompose {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  align-items: stretch;
+}
+#mpChatCompose input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--face);
+  border: 1px solid var(--edge);
+  color: var(--paper);
+  padding: 8px 10px;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+#mpChatCompose button {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 12px;
+}
+button.mp-chat-toggle {
+  position: fixed;
+  z-index: 2;
+  min-height: 44px;
+  min-width: 72px;
+  font-size: 14px;
+  pointer-events: auto;
+}
+html.touch button.mp-chat-toggle {
+  bottom: auto;
 }

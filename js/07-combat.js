@@ -132,7 +132,7 @@ const musketSpread = m =>
  * The pull comes from where the cursor is on screen, so the view can't run away from it.
  */
 function updateAimView(dt) {
-  const reach = (ctrl && ctrl.aimTime !== null && weapon(ctrl).aimView) || 0;
+  const reach = ctrl && ctrl.aimTime !== null ? weapon(ctrl).aimView || (weapon(ctrl).shape === 'crossbow' ? 5 : 0) : 0;
   let x = reach ? mouse.sx - VW / 2 : 0,
     y = reach ? mouse.sy - VH / 2 : 0;
   const tiles = Math.hypot(x / HW, y / HH) / Math.SQRT2;
@@ -215,9 +215,11 @@ function bowDrawMetrics(t, steady = 1) {
 function updateWeapons(m, dt) {
   const shape = weapon(m).shape;
   const musket = shape === 'musket';
+  const crossbow = shape === 'crossbow';
   const bow = shape === 'bow';
   if (m.team === 'party') updateBayonet(m, dt, musket);
   if (m.team === 'party') updateMusketLoad(m, dt);
+  if (m.team === 'party') updateCrossbowLoad(m, dt);
   if (m.runes) {
     tickRunes(m, dt);
     tickVolley(m, dt);
@@ -229,8 +231,9 @@ function updateWeapons(m, dt) {
   for (const id in m.reloads) {
     if (IT[id] && IT[id].shape === 'musket' && !musket) continue;
     if (reloadPaused && IT[id] && IT[id].shape === 'musket') continue;
-    // a crossbow is spanned by hand: only while held (guarding is fine), and quicker crouched with a foot in the stirrup
+    // AI crossbows span on a timer while held; the player spans by hand (js/27-crossbow.js).
     const spanning = IT[id] && IT[id].shape === 'crossbow';
+    if (spanning && !m.ai) continue;
     if (spanning && (weaponId(m) !== id || m.stunT > 0 || m.sprint)) continue;
     m.reloads[id] -= spanning && m.crouch ? dt / D.crouch.musketReload : dt;
     if (m.reloads[id] < 1e-8) delete m.reloads[id];
@@ -249,12 +252,13 @@ function updateWeapons(m, dt) {
     aiming ||
     burst;
   if (m.aimTime !== null) {
-    if (!musket || blocked || m.bayonetFixed || m.bayonetAction) m.aimTime = null;
-    else m.aimTime += dt;
+    if (!(musket || crossbow) || blocked || (musket && (m.bayonetFixed || m.bayonetAction))) m.aimTime = null;
+    else if (crossbow && !crossbowReady(m)) m.aimTime = null;
+    else m.aimTime += dt / (crossbow && m.crouch ? D.crouch.spread : 1);
   }
   if (m.team === 'party') {
     // Pose blend: low ready (0) -> shouldered aim (1) while RMB is held
-    const want = musket && m.aimTime !== null ? 1 : 0;
+    const want = (musket || crossbow) && m.aimTime !== null ? 1 : 0;
     const k = 1 - Math.exp(-dt / (BAYONET.aimRaise * 0.5));
     m.aimBlend = (m.aimBlend || 0) + (want - (m.aimBlend || 0)) * k;
     if (Math.abs(want - m.aimBlend) < 0.005) m.aimBlend = want;
@@ -285,10 +289,6 @@ function swingWeaponId(m) {
     return m.eq[m.dualHand];
   return weaponId(m);
 }
-const CROSSBOW_SPREAD = (2.5 * Math.PI) / 180;
-/** Seconds to span a crossbow, with attack speed and the Knight's level 5 spike. */
-const crossbowReload = (m, w) =>
-  (w.reload / attackSpeedOf(m)) * (spikeIs(m, 'knight') ? SPK().crossbowReload || 0.7 : 1);
 function startSwing(m, dir) {
   if (m.playing || m.hand === 'instrument') return; // both hands are on the instrument (js/63-bard.js)
   if (m === ctrl && guardHeld(m)) return; // no attacking from behind the guard
@@ -319,7 +319,7 @@ function startSwing(m, dir) {
   if (w.shape === 'musket' && holdStandShot(m, wid)) return;
   // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at once, at full draw, with no draw or reload.
   const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
-  if (m.reloads[wid] > 0 && !quickNock) return;
+  if (!quickNock && (m.reloads[wid] > 0 || !crossbowReady(m, wid))) return;
   const swingCost = actionCost(m, w.staminaCost);
   if (!useSta(m, swingCost)) {
     if (m === ctrl) {
@@ -332,7 +332,8 @@ function startSwing(m, dir) {
     const crossbow = w.shape === 'crossbow';
     const musketSpike = w.shape === 'musket' && spikeIs(m, 'ranger');
     m.quickNockT = 0;
-    if (w.shape !== 'musket')
+    if (crossbow && !m.ai) m.loads[wid] = newCrossbowLoad();
+    else if (w.shape !== 'musket')
       m.reloads[wid] = quickNock ? 0 : crossbow ? crossbowReload(m, w) : w.reload / attackSpeedOf(m);
     else if (m.ai) m.reloads[wid] = musketAutoReload(m, w);
     else m.loads[wid] = newMusketLoad();
@@ -352,7 +353,7 @@ function startSwing(m, dir) {
     if (musket && !m.ai) {
       angle = worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * musketSpread(m));
     } else if (crossbow && !m.ai) {
-      angle = worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * CROSSBOW_SPREAD * steadiness(m));
+      angle = worldBearing(screenBearing(m.face) + (rnd() * 2 - 1) * crossbowSpread(m));
     } else if (bowMetrics) {
       angle = worldBearing(screenBearing(m.face) + bowMetrics.swayRad + (rnd() * 2 - 1) * bowMetrics.spreadRad);
       m.bowDrawing = false;
@@ -700,7 +701,9 @@ function damage(t, dmg, src, o = {}) {
   const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
   if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, t.hp), t)); // no overkill
+  if (t.team === 'enemy' && !t.dummy && dmg > 0) waveActed(att);
   t.hp -= dmg;
+  if (t.team === 'party' && t.graceT > 0 && t.hp <= 0) t.hp = 1;
   if (
     t.hp > 0 &&
     t.type === 'zombie_armored' &&
@@ -809,6 +812,7 @@ function gainXp(n, killer) {
 /** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). */
 function healXp(m, hp, patient) {
   if (patient) pushInfection(patient, m, hp);
+  if (hp > 0) waveActed(m);
   if (m && m.cid === 'cleric' && m.hp > 0 && hp > 0) addXp(m, hp * LV.xpPerHeal);
 }
 function addXp(m, n) {
@@ -1486,10 +1490,13 @@ function drawSkills() {
     L.y + L.h - 14
   );
 }
-function memberDied(m) {
+/** `down`: they were lying there and nobody came. */
+function memberDied(m, down = false) {
   if (attractBusy) return void (m.hp = m.maxhp);
   addTally(m, 'deaths');
+  if (!(mode === 'waves' && m.infection >= 1 && party.some(p => p.hp > 0))) memberFall(m, down); // else they turn
   say(m, m.c.name + ' falls', '#e14b4b', 1.6);
+  keepLooks();
   party = party.filter(p => p.hp > 0);
   if (story && !story.fallen?.includes(m)) (story.fallen = story.fallen || []).push(m); // revived back home (21-story.js)
   // a campaign ends with the created character, whoever else still stands
@@ -1503,6 +1510,7 @@ function memberDied(m) {
     return;
   }
   waveTurn(m);
+  if (mode === 'waves') waveDead.push(m); // bought back at the supply post
   if (delving() && delve) delve.fallen.push(m); // back on the next floor (js/62-delve.js)
   if (ctrl === m) takeControl(party.find(canControl));
 }

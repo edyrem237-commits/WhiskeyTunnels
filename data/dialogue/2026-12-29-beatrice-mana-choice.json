@@ -1,0 +1,14 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Beatrice mana teaching is an interaction choice",
+  "at": "2026-12-29T03:59Z",
+  "asked": "Designer asked for the Beatrice prompt not to show across the whole church, and to be an interaction choice with her (1. talk, 2. ask for mana teaching).",
+  "why": "Removed the church-wide prompt and the separate Practice/Apprentice choice in favor of a numbered interaction menu on Beatrice.",
+  "context": "When interacting with Beatrice after meeting the survivors, before she has taught an element.",
+  "scenes": {
+    "code/openingInteract": {
+      "was": ["Practice using mana with Beatrice?"],
+      "now": null
+    }
+  }
+}

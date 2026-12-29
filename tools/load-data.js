@@ -17,6 +17,10 @@ function loadData() {
   globalThis.WT_PREFABS_DEFAULT = (read('data/prefabs.json') || {}).prefabs || {};
   globalThis.WT_STORY_DEFAULT = read('data/story.json') || {};
   globalThis.WT_VILLAGE_DEFAULT = read('data/village.json') || {};
+  const cutIdx = read('data/cutscenes/index.json');
+  const cutscenes = {};
+  for (const id of cutIdx.scenes || []) cutscenes[id] = read('data/cutscenes/' + id + '.json');
+  globalThis.WT_CUTSCENES_DEFAULT = cutscenes;
   globalThis.localStorage = { getItem: () => null };
   require(path.join(root, 'js/data.js'));
   require(path.join(root, 'js/sound.js'));

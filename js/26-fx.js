@@ -268,6 +268,33 @@ function fxCast(m, el, a, plain = false) {
         dur: 0.55,
       });
 }
+/** Where a bolt ends on a body, a wall or the ground: at the higher power tiers js/64-power.js takes over. */
+function boltLands(p) {
+  if (p.look >= 2) powerImpact(p);
+  else if (p.spell === 'fire_bolt') fireboltBurst(p);
+}
+/** A tier 1 Firebolt bursting: a small splash of flame, kept well under the tier 2 blast. Only for show. */
+function fireboltBurst(p) {
+  // a touch back along its flight, so it shows on the near face of what it struck
+  const x = p.x - p.vx * 0.015,
+    y = p.y - p.vy * 0.015,
+    gz = surfaceZAt(x, y),
+    z = p.z != null ? Math.max(0, p.z - gz) : 18,
+    back = Math.atan2(-p.vy, -p.vx);
+  fireFlash(x, y, 4, 0.22);
+  fxGlint(x, y, z, 30, '#fffdf0', gz, 0.14);
+  fxRing(x, y, 0.15, 0.85, 3, '#ff8a3d', 0.3, gz);
+  fxAdd({ kind: 'scorch', x, y, r: 0.4, seed: Math.random() * 90, t: 2, dur: 2 });
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * 6.28,
+      d = fxRand(0.22, 0.42);
+    fxAdd({ kind: 'flame_shard', x, y, gz, z, vx: Math.cos(a) * fxRand(0.6, 2), vy: Math.sin(a) * fxRand(0.6, 2), vz: fxRand(20, 100), drag: 2, sz: fxRand(8, 13), c: ['#fffdf0', '#ffe07a', '#ff8a3d', '#e14b4b'][i % 4], t: d, dur: d }); // prettier-ignore
+  }
+  for (let i = 0; i < 14; i++)
+    fxSpark(x, y, z, back + fxRand(-1.6, 1.6), fxRand(1.5, 5), fxRand(30, 140), { gz, bounces: 1, dur: fxRand(0.3, 0.7) }); // prettier-ignore
+  for (let i = 0; i < 4; i++)
+    fxSmoke(x, y, z, i * 1.6, fxRand(0.3, 1), fxRand(25, 55), { gz, c: '#332c27', alpha: 0.5, sz: 7, dur: fxRand(0.5, 0.8) }); // prettier-ignore
+}
 // a spell in flight sheds a few particles of its element
 function fxTrail(p) {
   if (p.runes) runeTrail(p);

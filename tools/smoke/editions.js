@@ -60,7 +60,7 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
   const lock = path.join(home, 'js/edition.js'),
     code = fs.readFileSync(lock, 'utf8'),
     sesame = await page.evaluate(() => WT_fingerprint('sesame'));
-  fs.writeFileSync(lock, code.replace(/WT_WORD = '\w+'/, `WT_WORD = '${sesame}'`));
+  fs.writeFileSync(lock, code.replace(/WT_WORD ?= ?(["'])\w+\1/, `WT_WORD='${sesame}'`));
   await page.goto(base + 'next/');
   await page.waitForSelector('#wtGate input');
   await page.screenshot({ path: path.join(shots, 'editions-lock.png') });
@@ -72,6 +72,21 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
   await ready();
   check(await page.locator('#menu').isVisible(), 'the word opens it');
   await page.screenshot({ path: path.join(shots, 'editions-home.png') });
+  // the dialogue page, as the editor's button opens it: it has no boot.js, so it opens the lock itself
+  await page.goto(base + 'next/editor.html');
+  await page.click('a[href="dialogue.html"]');
+  await page.waitForSelector('#scene textarea', { timeout: 15000 }).catch(() => {});
+  check(await page.locator('#scene textarea').first().isVisible(), 'the dialogue page shows its lines at home');
+  await page.fill('#search', 'CHURCH LESSONS');
+  const hasLessons = (await page.locator('#list [data-key="code/CHURCH_LESSONS"]').count()) === 1;
+  if (hasLessons) await page.click('#list [data-key="code/CHURCH_LESSONS"]');
+  const lessonLines = hasLessons ? await page.$$eval('#scene textarea', list => list.map(t => t.value)) : [];
+  check(
+    hasLessons && lessonLines.length >= 4 && lessonLines.some(t => /Fire\./.test(t)),
+    'the minified home dialogue page keeps code scenes intact: ' + lessonLines.length
+  );
+  await page.goto(base + 'next/');
+  await ready();
   const kept = await page.evaluate(async () => ({ best: bestWave, sounds: Object.keys(await WT_SND_DB.all()), modes: modeButtons.length })); // prettier-ignore
   await page.click('#diffButton');
   const diff = await page.evaluate(() => ({

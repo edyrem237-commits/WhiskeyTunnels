@@ -437,6 +437,25 @@ function lightByFire(nf) {
   // tiles that are themselves on fire glow too (they are revealed below)
   for (const f of fireTiles.values()) if (seen[f.y * MW + f.x]) lit(f.x, f.y);
 }
+function markVisDirty() {
+  visDirty = 1;
+}
+function partyVisChanged() {
+  for (const m of party) {
+    if (m.hp <= 0) continue;
+    const lx = m.look ?? m.face;
+    if (Math.hypot(m.x - (m._visX ?? m.x - 1), m.y - (m._visY ?? m.y - 1)) > 0.05) return true;
+    if (Math.abs(lx - (m._visL ?? lx - 1)) > 0.025) return true;
+  }
+  return false;
+}
+function snapshotPartyVis() {
+  for (const m of party) {
+    m._visX = m.x;
+    m._visY = m.y;
+    m._visL = m.look ?? m.face;
+  }
+}
 function computeVis() {
   vis.fill(0);
   sense.fill(0);

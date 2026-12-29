@@ -4,7 +4,16 @@ const path = require('path');
 const vm = require('vm');
 const { execFileSync } = require('child_process');
 
-const STAMPED = ['index.html', 'editor.html', 'creator.html', 'export.html', 'js/boot.js', 'js/edition.js', 'sw.js'];
+const STAMPED = [
+  'index.html',
+  'editor.html',
+  'creator.html',
+  'export.html',
+  'dialogue.html',
+  'js/boot.js',
+  'js/edition.js',
+  'sw.js',
+];
 
 /** The titles of a copy's version notes (js/17-menu.js). */
 function noteTitles(from) {
@@ -42,6 +51,18 @@ function buildSite(edition, from, to, build, released) {
     if (!released) throw new Error('the released build is missing');
     fs.writeFileSync(path.join(to, 'public.json'), JSON.stringify(released));
     list.push('public.json');
+  }
+  if (
+    edition === 'home' &&
+    fs.existsSync(path.join(from, 'dialogue.html')) &&
+    fs.existsSync(path.join(from, 'tools/dialogue.js'))
+  ) {
+    const out = path.join(to, 'data/dialogue/code-scenes.json');
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, JSON.stringify(require('./dialogue.js').codeScenesIn(from)));
+  }
+  if (fs.existsSync(path.join(from, 'tools/minify.js'))) {
+    require('./minify.js').minifyScripts(path.join(to, 'js'));
   }
   fs.writeFileSync(path.join(to, 'offline.json'), JSON.stringify(list));
 }

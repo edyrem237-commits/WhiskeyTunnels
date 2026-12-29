@@ -88,6 +88,10 @@ function uiCloseLayer() {
     perf.on = perf.sync = false;
     return true;
   }
+  if (typeof mpChat !== 'undefined' && mpChat.open && typeof mpChatClose === 'function') {
+    mpChatClose(true);
+    return true;
+  }
   return false;
 }
 /** You are holding block and could guard. */
@@ -95,7 +99,7 @@ const guardHeld = m => !m.ai && !!keys[KB.block] && canBlock(m) && m.sta > 0;
 function canBlock(m) {
   return (
     (m.hand === 'weapon' || m.hand === 'secondary') &&
-    (!weapon(m).range || weapon(m).shape === 'crossbow') && // a crossbow is stout enough to guard with
+    !weapon(m).range &&
     !buildOn &&
     !invOpen &&
     !skillsOpen &&
@@ -168,6 +172,7 @@ function switchControl(next) {
   closeBook(false);
   aiming = false;
   ctrl.aimTime = null;
+  crossbowInterrupted(ctrl);
   keys.mouse2 = false;
   if (['heal', 'offhand', 'spell', 'instrument'].includes(ctrl.hand)) ctrl.hand = 'weapon';
   ctrl.blocking = false;
@@ -176,6 +181,8 @@ function switchControl(next) {
 }
 addEventListener('keydown', e => {
   const k = normKey(e);
+  if (typeof mpChatKeydown === 'function' && mpChatKeydown(e, k)) return;
+  if (typeof mpChatCapturing === 'function' && mpChatCapturing()) return;
   if (editOn) return editKey(e, k);
   // Protect Firefox & Chrome against browser Ctrl/Cmd shortcuts during active gameplay without breaking movement
   const CTRL_BLOCKED = new Set(['s', 'd', 'f', 'p', 'a', 'g', 'r', 'w', 'u', 'l', 'k', ' ']);
@@ -258,6 +265,7 @@ addEventListener('keydown', e => {
     openEdit();
     return;
   }
+  if (cutscene && typeof cutsceneKey === 'function' && cutsceneKey(k)) return;
   if (dialogue && dialogueKey(k)) return;
   if (command && commandKey(k)) return;
   if (k === KB.command && !buildOn && !invOpen && story && commandHere()) {
@@ -291,6 +299,10 @@ addEventListener('keydown', e => {
     healDown = time;
     return;
   } // tap: ready healing; hold: heal radial (see update)
+  if (k === KB.light) {
+    if (!e.repeat) toggleLight();
+    return;
+  }
   if (k === KB.quests && !buildOn) {
     openQuests();
     return;
@@ -320,6 +332,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (musketKey(k)) return;
+  if (crossbowKey(k)) return;
   if (k === KB.bayonet && !buildOn && !invOpen && !skillsOpen && !radial && !orderMenu && !book && ctrl) {
     if (holdingMusket(ctrl)) {
       if (!toggleBayonet(ctrl) && ctrl.bayonetAction)
@@ -375,6 +388,10 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.switchChar) {
+    if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
+      say(ctrl, 'Co-op: change party slot in the lobby before you start', '#8c8578', 1.4);
+      return;
+    }
     // the next member you may steer, in party order
     const at = party.indexOf(ctrl),
       next = party
@@ -417,6 +434,7 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => {
+  if (typeof mpChatCapturing === 'function' && mpChatCapturing()) return;
   let k = normKey(e);
   const was = e.code && downAs[e.code];
   if (was) {
@@ -491,6 +509,7 @@ cv.addEventListener('mousemove', e => {
   bookDrag(mouse.sx, mouse.sy);
   mouse.mdx = mouse.mdx * 0.8 + dx;
   mouse.mdy = mouse.mdy * 0.8 + dy;
+  crossbowPointer(dx, dy);
   if (Math.hypot(mouse.mdx, mouse.mdy) > 6)
     mouse.dir =
       Math.abs(mouse.mdx) > Math.abs(mouse.mdy)
@@ -607,6 +626,13 @@ cv.addEventListener('mousedown', e => {
       e.preventDefault();
       // No aiming with the bayonet fixed or while fixing / removing it
       ctrl.aimTime = ctrl.bayonetFixed || ctrl.bayonetAction ? null : 0;
+      return;
+    }
+  }
+  if (weapon(ctrl).shape === 'crossbow' && !burst && !aiming) {
+    if (e.button === 2) {
+      e.preventDefault();
+      if (crossbowReady(ctrl)) ctrl.aimTime = 0;
       return;
     }
   }

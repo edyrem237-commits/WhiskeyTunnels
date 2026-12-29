@@ -15,6 +15,8 @@ Part of [HANDOFF.md](../../HANDOFF.md), which has the rules and the list of topi
 
 Final checks use both views: fog off shows what is there, and the normal view shows fog and light mistakes.
 
+**Cutscene preview (`tools/cutscene-preview.js`).** `node tools/cutscene-preview.js venor_agrees --out /path` boots the campaign opening, plays one scene headlessly, and writes a contact-sheet PNG (and a Playwright webm when supported). Smoke: `npm test -- cutscenes`. Use `?nocutscene=1` on `index.html` only when a test must keep the old dialogue-only path.
+
 ## Scripts
 
 A script plays with real key and mouse events (`js/59-devplay.js`; its top lists every step and target): `walk quest`, `press interact`, `talk`, `choose 2`, `fight`, `until quest <words>`, `expect holds iron_sword`. It runs on its own clock, timers and dice, so it plays out the same every time. `cheat <js>` changes the game directly and is named in the report; don't use it for what a player should be able to do.

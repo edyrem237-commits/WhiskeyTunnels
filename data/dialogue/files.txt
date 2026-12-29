@@ -34,3 +34,10 @@
 2026-12-26-two-distinct-villages.json
 2026-12-26-village-jobs-and-teacher-hint.json
 2026-12-26-wandering-musician.json
+2026-12-29-beatrice-mana-choice.json
+2026-12-29-venor-burned-village-designer.json
+2026-12-29-venor-fleeing-designer.json
+2026-12-29-venor-line-fixes.json
+2026-12-29-venor-rewrite-designer.json
+2026-12-29-venor-spotted-designer.json
+2026-12-29-venor-spotted-first-venture-designer.json

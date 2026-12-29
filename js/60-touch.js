@@ -62,7 +62,7 @@ function touchMode() {
   if (!touchOn || editOn || devView || !ctrl) return '';
   if (state === 'dead') return 'dead';
   if (state !== 'play' || settingsOpen()) return '';
-  if (dialogue) return 'dialogue';
+  if (dialogue || cutscene) return 'dialogue';
   if (command) return 'command';
   if (spectating()) return 'watch';
   if (skillsOpen || memOpen || orderMenu || radial || waveShop) return 'panel';
@@ -166,13 +166,13 @@ function touchAttackDrop() {
   if (!A || !A.pressed || !ctrl) return;
   if (A.kind === 'spell') touchRmb(true);
   touchRmb(false);
-  if (A.kind !== 'bow' && A.kind !== 'musket') touchLmb(false);
+  if (A.kind !== 'bow' && A.kind !== 'musket' && A.kind !== 'crossbow') touchLmb(false);
 }
 function touchAttackStep(now) {
   const A = touchAttack;
   if (!A) return;
   if (A.kind !== touchWeapon()) return touchAttackDrop();
-  const drawn = A.kind === 'bow' || A.kind === 'musket';
+  const drawn = A.kind === 'bow' || A.kind === 'musket' || A.kind === 'crossbow';
   if (!A.pressed) {
     // one frame for the cursor to arrive, then a moment to turn: a swing keeps the direction it started in
     if (now - A.at < 20 || (A.kind !== 'spell' && A.kind !== 'play' && !touchFacing() && now - A.at < 260)) return;
@@ -186,7 +186,13 @@ function touchAttackStep(now) {
   // a quick tap still draws the bow fully and shoulders the musket
   if (A.kind === 'bow' && ctrl.bowDrawing && ctrl.bowDraw < BOW_DRAW.fullDraw + 0.05) return;
   if (A.kind === 'musket' && now - A.since < 350) return;
-  if (A.kind !== 'bow' && A.kind !== 'musket' && now - A.since < 40) return;
+  if (A.kind === 'crossbow' && A.up && now - A.since < 180 && crossbowReady(ctrl)) {
+    touchLmb(true);
+    touchLmb(false);
+    touchAttack = null;
+    return;
+  }
+  if (A.kind !== 'bow' && A.kind !== 'musket' && A.kind !== 'crossbow' && now - A.since < 40) return;
   const volley = isMageMusketeer(ctrl) && runesOf(ctrl) && runesOf(ctrl).list.includes('volley');
   if (A.kind === 'musket' && !A.held && (volley || (isMageMusketeer(ctrl) && !ctrl.crouch && musketReady(ctrl)))) {
     A.held = now; // on their feet, and for a volley, the trigger has to be held
@@ -258,8 +264,14 @@ touchButton('attack', touchPads, {
   },
   move: f => {
     const far = Math.hypot(f.dx, f.dy);
-    if (touchAttack && !touchAttack.up && (far > 0.22 || touchAttack.dx !== undefined))
+    if (touchAttack && !touchAttack.up && (far > 0.22 || touchAttack.dx !== undefined)) {
       Object.assign(touchAttack, { dx: f.dx, dy: f.dy });
+      const ld = crossbowLoad(ctrl);
+      if (ld?.active) {
+        const r = touchButtons.attack.node.offsetWidth / 2 || 48;
+        tickCrossbowGesture(ctrl, ld, f.dx * r * 0.9, f.dy * r * 0.9);
+      }
+    }
   },
   up: () => touchAttack && (touchAttack.up = true),
   drop: touchAttackDrop,
@@ -307,6 +319,7 @@ touchButton('sprint', touchPads, {
 });
 /** The reload key of the next step, so one button loads the musket. */
 function touchLoadKey() {
+  if (holdingCrossbow(ctrl) && !crossbowReady(ctrl)) return KB.reloadA;
   const ld = musketLoad(ctrl);
   if (!ld) return '';
   if (ld.foul || (ld.charge !== 'ok' && ld.step >= MUSKET_STEPS.length)) return KB.dumpCharge;
@@ -315,9 +328,35 @@ function touchLoadKey() {
 }
 let touchLoading = '';
 touchButton('load', touchPads, {
-  down: () => touchKey((touchLoading = touchLoadKey()), true),
-  up: () => touchKey(touchLoading, false),
-  drop: () => touchKey(touchLoading, false),
+  down: () => {
+    if (holdingCrossbow(ctrl) && !crossbowReady(ctrl)) {
+      touchLoading = 'crossbow';
+      crossbowKey(KB.reloadA);
+      return;
+    }
+    touchKey((touchLoading = touchLoadKey()), true);
+  },
+  up: () => {
+    if (touchLoading === 'crossbow') {
+      const ld = crossbowLoad(ctrl);
+      if (ld?.active) crossbowPointer(ld.lastDx || 0, ld.lastDy || 0);
+      touchLoading = '';
+      return;
+    }
+    touchKey(touchLoading, false);
+  },
+  drop: () => {
+    if (touchLoading === 'crossbow') return (touchLoading = '');
+    touchKey(touchLoading, false);
+  },
+  move: f => {
+    const ld = crossbowLoad(ctrl);
+    if (!ld?.active) return;
+    const r = touchButtons.attack.node.offsetWidth / 2 || 48;
+    tickCrossbowGesture(ctrl, ld, f.dx * r * 0.9, f.dy * r * 0.9);
+    ld.lastDx = f.dx * r * 0.9;
+    ld.lastDy = f.dy * r * 0.9;
+  },
 });
 for (const r of RUNE_LIST) {
   const node = touchButton('rune-' + r.id, touchPads, touchTapKey(r.key));
@@ -361,6 +400,7 @@ const touchBuild = button => {
 /** @type {[string, () => string | false, () => void][]} */
 const TOUCH_MENU = [
   ['skills', () => 'Levels' + (ctrl.points || ctrl.treePts ? '  +' + (ctrl.points || ctrl.treePts) : ''), () => touchPress(KB.skills)],
+  ['light', () => (ctrl.lamp ? 'Light off' : 'Light on'), () => touchPress(KB.light)],
   ['quests', () => !!story && 'Quests', () => touchPress(KB.quests)],
   ['worldMap', () => !!story && 'World map', () => touchPress(KB.worldMap)],
   ['manage', () => localMapHere() && (depth === 0 ? 'Village' : 'Local map'), () => touchPress(KB.manage)],
@@ -752,21 +792,37 @@ function touchDraw(now) {
   );
   show('ultimate', play && (magic || !!ctrl.c.glyphs), ctrl.c.glyphs ? 'Glyph' : 'Ability' + wait);
   touchButtons.ability.node.classList.toggle('wait', !!wait && !magic);
+  const xb = play && holdingCrossbow(ctrl) && !crossbowReady(ctrl),
+    xld = xb && crossbowLoad(ctrl);
   const ld = play && holdingMusket(ctrl) && musketLoad(ctrl),
     step = ld && MUSKET_STEPS[ld.step];
-  show('load', !!ld && !play === false, !ld ? '' : ld.foul ? 'Dump' : step ? step.label + (step.id === 'pan' ? ' (hold)' : '') : ld.charge === 'ok' ? 'Load' : 'Dump'); // prettier-ignore
+  show(
+    'load',
+    !!ld || !!xb,
+    xld
+      ? 'Span'
+      : !ld
+        ? ''
+        : ld.foul
+          ? 'Dump'
+          : step
+            ? step.label + (step.id === 'pan' ? ' (hold)' : '')
+            : ld.charge === 'ok'
+              ? 'Load'
+              : 'Dump'
+  ); // prettier-ignore
   const gun = play && holdingMusket(ctrl);
   show('bayonet', gun && touchButtons.ultimate.node.hidden, 'Bayonet');
   touchButtons.bayonet.node.classList.toggle('lit', !!gun && !!ctrl.bayonetFixed);
   // the runes, while the musket is loaded; Cancel takes their place while you aim
   const inscribe = gun && isMageMusketeer(ctrl) && musketReady(ctrl) && !ctrl.bayonetFixed && !ctrl.bayonetAction && !touchAttack, // prettier-ignore
-    runes = gun && runesOf(ctrl);
+    runes = gun && runesOf(ctrl),
+    room = !runes || runes.list.length < RUNES.max; // a full barrel needs no buttons
   for (const r of RUNE_LIST) {
-    const n = runes ? runeCount(runes.list, r.id) : 0,
-      busy = !!runes && runes.act === r.id,
+    const busy = !!runes && runes.act === r.id,
       node = touchButtons['rune-' + r.id].node;
-    show('rune-' + r.id, inscribe, r.name + (n ? ' ×' + n : ''));
-    node.classList.toggle('wait', !!runes && !busy && (!!runes.act || runes.list.length >= RUNES.max));
+    show('rune-' + r.id, inscribe && room, r.name);
+    node.classList.toggle('wait', !!runes && !busy && !!runes.act);
     node.style.setProperty('--p', busy ? Math.round(100 * clamp(1 - runes.t / runes.dur, 0, 1)) + '%' : '0%');
   }
   show(
@@ -818,6 +874,7 @@ function touchSetup() {
   const room = getComputedStyle(touchProbe);
   touchSafe.l = touchOn ? parseFloat(room.paddingLeft) || 0 : 0;
   touchSafe.r = touchOn ? parseFloat(room.paddingRight) || 0 : 0;
+  if (typeof mpChatApplyLayout === 'function') mpChatApplyLayout();
   if (!touchOn) {
     touchLetGo();
     touchStick(0, 0);

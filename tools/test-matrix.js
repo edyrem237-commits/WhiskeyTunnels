@@ -1321,6 +1321,26 @@ async function suiteNight() {
     lit && torch.chest && torch.enemy && torch.vis > dark.vis,
     torch
   );
+  // L: a torch for most, a ball of light for mages
+  {
+    const m = g.ctrl;
+    m.eq.offhand = 'torch';
+    g.setLamp(m, false);
+    const was = g.light(m);
+    g.toggleLight();
+    const on = g.light(m);
+    g.toggleLight();
+    ok('L lights the torch and puts it out again', was === 0 && on > 0 && g.light(m) === 0, { was, on });
+    m.eq.offhand = null;
+    const mage = g.makeMember({ cid: 'mage', gender: 'Unspecified' }, true);
+    g.setLamp(mage, true);
+    mage.slots = ['firebolt'];
+    mage.mem = [];
+    const hot = g.orbOf(mage);
+    mage.slots = ['firebolt', 'stream'];
+    const mixed = g.orbOf(mage);
+    ok('a fire mage calls a fire ball, any other a white one', hot === 'fire' && mixed === 'white', { hot, mixed });
+  }
   // the view is a long cone ahead with a small circle around you, and turning it takes time
   {
     const m = g.ctrl;
@@ -3800,10 +3820,50 @@ async function suiteOpening() {
   ok('carried home, you are still the one in control', depth === 0 && ctrl === me && !me.ai, { depth, ai: me.ai });
   ok('the first venture quest is closed', !questList().some(q => q.id === 'first'));
   story.done.survivors_meet = true;
+  {
+    const wasWeather = weather.type;
+    weather.type = 'sunny';
+    placeResidents();
+    enterInterior('church');
+    const cDef = INTERIORS.church;
+    [ctrl.x, ctrl.y] = [cDef.middle[0], cDef.middle[1]];
+    dialogue = null;
+    storyInteract();
+    ok('inside the church away from Beatrice, F does not open her mana lesson', !dialogue, dialogue?.kind);
+    leaveInterior();
+    placeResidents();
+    const nun = residents.find(o => o.id === 'nun' && !o.indoors);
+    ok('Beatrice stands outside when sunny', !!nun);
+    [ctrl.x, ctrl.y] = [nun.x + 0.6, nun.y];
+    dialogue = null;
+    storyInteract();
+    ok(
+      'talking to Beatrice offers 1. Talk and 2. Ask for mana teaching',
+      dialogue?.kind === 'replies' &&
+        dialogue.options
+          .slice(0, 2)
+          .map(o => o.text)
+          .join() === 'Talk,Ask for mana teaching',
+      dialogue?.options?.map(o => o.text)
+    );
+    dialogueKey('1');
+    ok('option 1 opens Beatrice normal talk', dialogue?.kind === 'talk' && dialogue.lines?.[0]?.speaker === 'nun');
+    drain();
+    storyInteract();
+    dialogueKey('2');
+    ok(
+      'option 2 opens Beatrice mana teaching',
+      dialogue?.kind === 'talk' && dialogue.lines?.some(l => /could you show me how to use mana\?/.test(l.text))
+    );
+    drain();
+    dialogue = null;
+    weather.type = wasWeather;
+  }
   ctrl.x = churchDoor().x;
   ctrl.y = churchDoor().y + 1;
   storyInteract();
   drain();
+  if (interior) leaveInterior();
   ok('the church has no sword to give', !story.opening.seen.includes('churchSword'));
   dialogue = null;
   story.search = { found: searchPeople(), over: true, priority: 'none' };

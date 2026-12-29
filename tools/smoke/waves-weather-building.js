@@ -269,6 +269,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     const nightVisNoTorch = countVis();
 
     c.eq.offhand = 'torch';
+    c.lamp = true;
     g.computeVis();
     const nightVisWithTorch = countVis();
     g.setWeather('thunder');
@@ -276,6 +277,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     const surfaceAudio = Object.assign({}, g.weatherAudioState);
     g.render();
     c.eq.offhand = origOff;
+    c.lamp = false;
     return {
       dayNight,
       nightFlag,

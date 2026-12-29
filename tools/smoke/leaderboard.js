@@ -67,10 +67,11 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
 
   const lost = await page.evaluate(() => {
     const [a, b, c] = party;
-    for (const m of [b, c, a]) {
-      m.hp = 0;
-      memberDown(m);
-    }
+    const living = () => party.filter(m => m.hp > 0);
+    while (living().length > 1) damage(living()[living().length - 1], 99999, living()[0], { kb: 0 });
+    const last = living()[0];
+    if (last) damage(last, 99999, last, { kb: 0 });
+    while (downed.length && state === 'play') updateDowned(downed[0].t + 1);
     window.__game.render();
     return { state, deaths: [a, b, c].map(m => m.tally.deaths), knocks: a.tally.knocks, rows: combatStats().length };
   });
