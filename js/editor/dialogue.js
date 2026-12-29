@@ -135,6 +135,29 @@
       .map(words)
       .join(' · ');
 
+  // ---------- when a scene plays ----------
+  const eventOf = s => (s.key.startsWith('events/') ? story.events.find(e => e.id === s.path[2]) : null);
+  /** Only a campaign saved before today's first venture reaches these: its jobs are never `opening: false`, its one
+   *  weapon is taken off the rack without `itemTaken`, and it has its own way home instead of `fleeing`. */
+  const oldOnly = s => {
+    const e = eventOf(s);
+    return !!e && (e.opening === false || e.on === 'itemTaken' || e.on === 'fleeing');
+  };
+  /** What a new game has to do to see it, where the event's own conditions say. */
+  function whenPlays(s) {
+    if (oldOnly(s)) return 'New games never show this scene, only older saves. No need to rewrite it.';
+    const e = eventOf(s),
+      out = [];
+    if (!e) return '';
+    if (e.opening) out.push('you are seen on the first venture');
+    if (e.ran === true) out.push('you were seen on the first venture and got home without bad injuries');
+    if (e.ran === false) out.push('you were not seen on the first venture, or came home badly hurt');
+    if (e.found === 'all') out.push('everyone missing was found');
+    if (e.found === 'some') out.push('someone is still missing');
+    if (s.key.endsWith('/rainLines')) out.push('it is raining');
+    return out.length ? 'Plays only if ' + out.join(', and ') + '.' : '';
+  }
+
   // ---------- the list ----------
   function fillList() {
     const need = $('search').value.toLowerCase().split(/\s+/).filter(Boolean),
@@ -158,10 +181,11 @@
       }
       const group = groupOf(s);
       if (!groups.has(group)) groups.set(group, []);
-      const b = el('button', { type: 'button', textContent: titleOf(s) });
+      const b = el('button', { type: 'button', textContent: titleOf(s) + (oldOnly(s) ? ' (never in new games)' : '') });
       b.dataset.key = s.key;
       b.classList.toggle('changed', changed(s));
       b.classList.toggle('on', s === open);
+      b.classList.toggle('old', oldOnly(s));
       b.onclick = () => show(s);
       groups.get(group).push(b);
     }
@@ -269,6 +293,7 @@
       el('p', { class: 'dim' }, groupOf(s)),
       el('h2', {}, titleOf(s)),
       el('p', { class: 'note' }, s.note || (old[0] ? old[0].scenes[s.key].context || old[0].context : '')),
+      el('p', { class: 'when' }, whenPlays(s)),
       ...cards,
       el(
         'div',

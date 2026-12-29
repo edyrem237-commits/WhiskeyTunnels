@@ -1394,6 +1394,11 @@ const versionNotes = [
     'Session chat no longer covers the bottom-left controls hint on PC or touch sticks and action buttons on phones. The log wraps long lines, sits in a cleared corner chosen against the HUD, and only the compose field takes clicks; keyboard players still open chat with Enter, while touch keeps a top-corner Chat button.',
     ['Multiplayer', 'Friends chat stays out of the way of play.'],
   ],
+  [
+    'Dialogue page play notes',
+    'The dialogue writing page marks the scenes new games never show and says when conditional scenes play.',
+    ['Tools', 'Improved a tool for working on the words.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
