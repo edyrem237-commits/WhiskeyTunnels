@@ -3,6 +3,11 @@
   "notes": "Who made what, shown by AI detection (js/39-origins.js). origin: 'yours' (the designer made it), 'design' (the designer's idea, AI built it), 'ai', or 'outside' (from somewhere else, or nobody knows). Anything not listed here counts as 'ai'. 'source' is a web link to where it was found, 'note' says why. Marks are keyed by kind:<id>, file:<path>, sound:<id>, person:<id>, weapon:<item id>, scene:<event id>, name:<id> or line:<hash of the words>. 'credits' is what the main menu's Credits page shows, one entry per outside source; every 'source' web link in the marks needs an entry whose 'source' is the same link.",
   "credits": [
     {
+      "title": "Main Menu!!",
+      "by": "CrosSHaru",
+      "text": "The main menu music, composed in BandLab."
+    },
+    {
       "title": "Sound effects",
       "by": "Kenney, and authors on OpenGameArt and Freesound",
       "text": "Recordings from the game-sound-effects pack by Chris Wu, cut and mixed for the game.",
@@ -89,6 +94,10 @@
     }
   ],
   "marks": {
+    "sound:music_menu": {
+      "origin": "yours",
+      "note": "Composed by CrosSHaru in BandLab."
+    },
     "kind:village": {
       "origin": "design",
       "note": "The layout follows the designer's sketch."

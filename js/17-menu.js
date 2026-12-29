@@ -1492,6 +1492,11 @@ const versionNotes = [
     'During play on a keyboard and mouse, the long controls cheat sheet and the companion orders reminder are gone from the bottom edge. Your weapon, class prompts and the facing readout stay; every binding is still listed under Settings > Controls.',
     ['Interface', 'The bottom of the screen no longer lists every control while you play.'],
   ],
+  [
+    'Main menu music',
+    'The main menu now plays its own track, “Main Menu!!”, composed by CrosSHaru in BandLab. It starts with your first click or key press, fades in the first time, loops, and follows the Music volume slider. Credits names it.',
+    ['Sound', 'The main menu has music.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1560,7 +1565,7 @@ function showCredits() {
       row.append(
         title,
         line((c.by ? 'By ' + c.by + '. ' : '') + (c.text || '')),
-        link('Source', c.source),
+        ...(c.source ? [link('Source', c.source)] : []),
         ...(c.license ? [link('License: ' + c.license, c.licenseUrl)] : []),
         ...(c.links || []).map(([text, href]) => link(text, href))
       );
