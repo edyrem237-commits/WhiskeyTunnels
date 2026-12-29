@@ -1158,7 +1158,7 @@ function buyTreeNode(m, tree, n) {
   return true;
 }
 let skillsOpen = false;
-let skillTab = 'class'; // 'class', 'general', 'paths' (authored class tree), or 'tree' (dot tree, js/50-skilltree.js)
+let skillTab = 'class'; // 'class', 'general', 'paths' (authored class tree, data/skills.json), or 'tree' (dot tree, js/50-skilltree.js)
 function normalizeSkillTab() {
   if (!ctrl) return;
   if (skillTab === 'tree' && !usesTree()) skillTab = 'class';
