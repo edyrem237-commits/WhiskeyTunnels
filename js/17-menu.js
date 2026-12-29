@@ -1468,6 +1468,11 @@ const versionNotes = [
     ['Combat', 'Knights can deliver a finisher on helpless foes.'],
   ],
   [
+    'Skills screen on U again',
+    'Pressing U opens class perks on the Class tab again. The Galvanian Knight path tree moved to the Paths tab; Dungeons and Zombie Waves spell dots stay on Tree (still pop up after a level-up). Close works with U, Escape, the Close button, or a click outside.',
+    ['Interface', 'The skills menu opens and closes normally from U again.'],
+  ],
+  [
     'Knight Duelist skills',
     'The Duelist path unlocks Riposte (upgraded counter after a block stagger), Execution (a finisher on low stunned foes), Dual Wield on V (+35% attack speed while toggled) and Sword Flurry as the capstone (a 2s burst of quick thrusts; parries extend the burst). Riposte and Execution require their tree nodes — they no longer apply to every Knight by default.',
     ['Classes', 'The Knight Duelist path adds Riposte, Execution, Dual Wield and Sword Flurry from the skill tree.'],
