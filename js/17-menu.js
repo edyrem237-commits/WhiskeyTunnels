@@ -1487,6 +1487,11 @@ const versionNotes = [
     'The levels screen (U) is split into Class perks, General perks and Skill tree, each with a short description. Class perks are unique traits per class; General perks hold plain stat upgrades for everyone; the skill tree is only abilities and button behaviour. Every class has new trait lines in data (Knights get cheaper blocks, wider parries and longer Follow-through). Older saves refund spent class-stat and dot-tree stat ranks once.',
     ['Classes', 'Class, general and skill-tree sections are separate on the levels screen.'],
   ],
+  [
+    'Main menu music',
+    'The main menu now plays its own track, “Main Menu!!”, composed by CrosSHaru in BandLab. It starts with your first click or key press, loops, and follows the Music volume slider. Credits names it.',
+    ['Sound', 'The main menu has music.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1555,7 +1560,7 @@ function showCredits() {
       row.append(
         title,
         line((c.by ? 'By ' + c.by + '. ' : '') + (c.text || '')),
-        link('Source', c.source),
+        ...(c.source ? [link('Source', c.source)] : []),
         ...(c.license ? [link('License: ' + c.license, c.licenseUrl)] : []),
         ...(c.links || []).map(([text, href]) => link(text, href))
       );
