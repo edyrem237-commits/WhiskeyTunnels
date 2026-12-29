@@ -1458,24 +1458,8 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 	elseif foe and mind.class == "mage" and mind.cast <= 0 then
 		castFire(run, m, mind, foe)
-	-- Web engineer AI places a turret then keeps fighting. Camping an auto gun is what
-	-- left them 6.6 tiles from the horde; only walk to a manual swivel that needs a gunner.
-	elseif mind.class == "engineer" and Orders.allowsBuild(m) then
-		local guns = (run :: any).guns
-		if type(guns) == "table" then
-			local g = Engineer.near(guns, m, m.id)
-			if g and g.auto ~= true then
-				m.helping = true
-				if foe then
-					m.face = math.atan2(foe.y - m.y, foe.x - m.x)
-				end
-				local d = apart({ x = g.x, y = g.y }, m)
-				if d > 1.2 then
-					walk(m, math.atan2(g.y - m.y, g.x - m.x), far)
-					return
-				end
-			end
-		end
+	-- Web places a swivel/glyph turret in aiClassAbility then keeps fighting (js/11-update.js
+	-- has no walk-to-gun). Camping the piece left them ~6.5 tiles from the horde.
 	elseif mind.class == "ranger" and Musket.held(m) then
 		local s = Bayonet.of(m)
 		if not foe then

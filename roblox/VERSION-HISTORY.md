@@ -4,7 +4,7 @@ Internal changelog for the Roblox build. The web game’s public `versionNotes` 
 
 ## 2026-12-29 (ba) — Party AI: retreat uses facing, bow/crossbow match startSwing
 
-Badly hurt companions fall back behind `ctrl.face` (web `aiRetreat`), not last-walk `heading`. From there they still shoot a ranged weapon. Bow and crossbow companions both use web’s `w.range` path: pay stamina, set reload from `w.reload / attackSpeedOf` (crossbow also the knight spike), no extra `mind.cast`. Bowman with a crossbow actually fires.
+Badly hurt companions fall back behind `ctrl.face` (web `aiRetreat`), not last-walk `heading`. From there they still shoot a ranged weapon. Bow and crossbow companions both use web’s `w.range` path: pay stamina, set reload from `w.reload / attackSpeedOf` (crossbow also the knight spike), no extra `mind.cast`. Bowman with a crossbow actually fires. Engineers place a turret then keep fighting like web — they do not camp the gun.
 
 - **Not this stage:** Studio play-test / `.rbxl`. `aimProjectile3D` (arrows stay 2D). Perched platforms.
 - **Tests:** `luau --codegen test.luau -a quick` (retreat behind face, bowman crossbow pays stamina and reloads, no invented cast). `node tools/roblox-party-parity.js` (20 seeds, mean ± SE).
