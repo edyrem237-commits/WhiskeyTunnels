@@ -1098,12 +1098,21 @@ do
 		assert(Clothes.overlayRgb("knight", "knight_gear") == nil, "T1 film has no extra overlay tint")
 		assert(Clothes.overlayRgb("mage", "mage_travel_coat") == nil, "robes never get a metal overlay tint")
 		assert(Clothes.palette("mage", "mage_travel_coat") ~= nil)
-		assert(Clothes.tierTag("mage_travel_coat") == "t2")
+		assert(Clothes.tierTag("mage_travel_coat") == nil, "no tier infix; T2+ is a Dye recolor of the T1 film")
 		assert(Clothes.tierTag("mage_robes") == nil)
 		assert(Looks.bodyPrefix("mage", false, "mage_robes") == "mage_")
-		assert(
-			Looks.bodyPrefix("mage", false, "mage_travel_coat") == (if Pose.has("mage_t2_idle_2") then "mage_t2_" else "mage_")
-		)
+		assert(Looks.bodyPrefix("mage", false, "mage_travel_coat") == "mage_", "T3 mage keeps the T1 prefix so walk/run never flash")
+		assert(Looks.bodyPrefix("mage", false, "mage_mythril_vestments") == "mage_")
+		assert(Looks.bodyPrefix("knight", false, "knight_mythril_plate") == "")
+		assert(not Atlas.pics["mage_t2_idle_2"], "compact T2–T5 films dropped")
+		assert(not Atlas.pics["t3_walk2_0"] and not Atlas.pics["mage_t3_walk2_0"], "no partial tier walk cells")
+		assert(Clothes.dyeKey("mage", "mage_robes") == nil, "T1 mage film already matches")
+		assert(Clothes.dyeKey("mage", "mage_mythril_vestments") == "mage|mage|5")
+		assert(Clothes.dyeKey("knight", "knight_chain_mail") == "knight|knight|2")
+		assert(Clothes.dyeKey("nun", Clothes.kitOf("nun")) == "cleric|nun|1", "nun dyes the cleric T1 film")
+		assert(Clothes.dyeKey("bowman", Clothes.kitOf("bowman")) == "knight|bowman|1")
+		assert(Clothes.dyeKey("musketeer", Clothes.kitOf("musketeer")) == "ranger|musketeer|1")
+		assert(Clothes.dyeKey("glyph_engineer", Clothes.kitOf("glyph_engineer")) == "engineer|glyph_engineer|1")
 		-- No cloth class (or any armorClass outfit) gets the knight armor_<dir> plate layer.
 		for _, it in Clothes.armor() do
 			assert(Clothes.usesPlateLayer(it.class, it.id) == false, it.id .. " must not wear armor_<dir>")
@@ -1117,6 +1126,237 @@ do
 		assert(Pose.baseArt("mage_t3_") == "mage_")
 		assert(Pose.baseArt("ft2_") == "f")
 		assert(Pose.baseArt("mage_") == "mage_")
+
+		-- Pose.party must keep one outfit and one hair for a person. Compact T2–T5 films
+		-- on 39a2de6 mixed mage_walk1 / mage_t3_walk2; this fails there and must pass here.
+		local Dye = require("./src/shared/Dye")
+		local function filmHead(name: string): string
+			if string.find(name, "t[2-5]_") then
+				return "TIERED"
+			end
+			return string.match(name, "^(.-)crouchidle")
+				or string.match(name, "^(.-)getup")
+				or string.match(name, "^(.-)idle")
+				or string.match(name, "^(.-)walk")
+				or string.match(name, "^(.-)run")
+				or string.match(name, "^(.-)crouch")
+				or string.match(name, "^(.-)slide")
+				or string.match(name, "^(.-)cut")
+				or string.match(name, "^(.-)cast")
+				or string.match(name, "^(.-)block")
+				or string.match(name, "^(.-)down")
+				or string.match(name, "^(.-)hurt")
+				or name
+		end
+		local function partyState(art: string, face: number): Pose.Party
+			return {
+				art = art,
+				face = face,
+				down = false,
+				dead = false,
+				hurt = false,
+				swingN = 0,
+				swingCell = 0,
+				blocking = false,
+				casting = false,
+				sprinting = false,
+				crouching = false,
+				sliding = false,
+				moving = false,
+				stride = 0,
+				clock = 0,
+				playerCut = true,
+				lastFacing = nil,
+			}
+		end
+		local function runCycle(art: string, face: number, tweak: (Pose.Party, number) -> (), frames: number): { string }
+			local s = partyState(art, face)
+			local out = {}
+			for i = 0, frames - 1 do
+				tweak(s, i)
+				table.insert(out, Pose.party(s))
+			end
+			return out
+		end
+		local function allCycles(art: string, face: number): { string }
+			local names = {}
+			local function take(list: { string })
+				for _, n in list do
+					table.insert(names, n)
+				end
+			end
+			take(runCycle(art, face, function(s, i)
+				s.moving = false
+				s.clock = i / 30
+			end, 60))
+			take(runCycle(art, face, function(s, i)
+				s.moving = true
+				s.sprinting = false
+				s.stride = i * 0.08
+			end, 60))
+			take(runCycle(art, face, function(s, i)
+				s.moving = true
+				s.sprinting = true
+				s.stride = i * 0.08
+			end, 60))
+			take(runCycle(art, face, function(s, i)
+				s.crouching = true
+				s.moving = i >= 30
+				s.stride = i * 0.08
+				s.clock = i / 30
+			end, 60))
+			take(runCycle(art, face, function(s, i)
+				s.sliding = true
+				s.crouching = true
+				s.moving = true
+				s.stride = i * 0.08
+			end, 60))
+			take(runCycle(art, face, function(s, i)
+				s.swingN = 1
+				s.swingCell = i % 5
+			end, 60))
+			take(runCycle(art, face, function(s, i)
+				s.casting = true
+				s.clock = i / 30
+			end, 60))
+			take(runCycle(art, face, function(s, i)
+				s.blocking = true
+				s.clock = i / 30
+			end, 60))
+			take(runCycle(art, face, function(s, i)
+				s.down = true
+				s.help = 0
+			end, 60))
+			take(runCycle(art, face, function(s, i)
+				s.down = true
+				s.help = if i < 30 then 0.3 else 0.8
+			end, 60))
+			return names
+		end
+		local function distinctCount(names: { string }): number
+			local had: { [string]: boolean } = {}
+			local n = 0
+			for _, name in names do
+				if not had[name] then
+					had[name] = true
+					n += 1
+				end
+			end
+			return n
+		end
+		local ladders: { [string]: { [number]: string } } = {}
+		for _, it in Clothes.armor() do
+			local t = Clothes.visualTier(it.id)
+			ladders[it.class] = ladders[it.class] or {}
+			ladders[it.class][t] = it.id
+		end
+		local classes = {
+			"knight",
+			"mage",
+			"cleric",
+			"barbarian",
+			"ranger",
+			"engineer",
+			"bard",
+			"carpenter",
+			"nun",
+			"musketeer",
+			"bowman",
+			"glyph_engineer",
+			"mage_musketeer",
+		}
+		for _, cls in classes do
+			local kit = Clothes.kitOf(cls)
+			assert(kit, cls .. " kit")
+			for _, fem in { false, true } do
+				local t1art = Looks.bodyPrefix(cls, fem, kit)
+				local t1n = distinctCount(allCycles(t1art, 0))
+				assert(t1n >= 1, cls .. " T1 has frames")
+				for t = 1, 5 do
+					local body = (ladders[cls] and ladders[cls][t]) or kit
+					local art = Looks.bodyPrefix(cls, fem, body)
+					assert(art == t1art, `{cls} T{t} {if fem then "F" else "M"} prefix {art} ~= T1 {t1art}`)
+					for d = 0, 7 do
+						local face = d * math.pi / 4
+						local names = allCycles(art, face)
+						local head = filmHead(names[1])
+						local mixed = false
+						for _, name in names do
+							assert(not string.find(name, "t[2-5]_"), `{cls} T{t} d{d} mixed compact film {name}`)
+							if filmHead(name) ~= head then
+								mixed = true
+							end
+						end
+						assert(not mixed, `{cls} T{t} d{d} hair/outfit prefix changed mid-cycle`)
+						assert(distinctCount(names) == distinctCount(allCycles(t1art, face)), `{cls} T{t} d{d} lost animation frames vs T1`)
+					end
+				end
+			end
+		end
+		-- User count: T3 mage walk facing 0 must not be 10/60. Every walk cell is the T1 prefix.
+		local mageWalk = runCycle("mage_", 0, function(s, i)
+			s.moving = true
+			s.stride = i * 0.08
+		end, 60)
+		local tagged = 0
+		for _, n in mageWalk do
+			if string.find(n, "t3_") then
+				tagged += 1
+			end
+			assert(string.sub(n, 1, 5) == "mage_", n .. " left the mage T1 film")
+		end
+		assert(tagged == 0, `mage T3 walk still flashes compact cells ({tagged}/60)`)
+
+		local src = Dye.of("mage", 1)
+		local dst = Dye.of("mage", 5)
+		assert(src and dst and not Dye.samePalette(src, dst))
+		assert(Dye.of("nun", 1) and Dye.of("bowman", 1) and Dye.of("musketeer", 1) and Dye.of("glyph_engineer", 1))
+		local w, h = 80, 173
+		local rgba = buffer.create(w * h * 4)
+		local mask = buffer.create(w * h)
+		local sr, sg, sb = Dye.shade(src.cloth, 1)
+		for i = 0, w * h - 1 do
+			buffer.writeu8(rgba, i * 4, sr)
+			buffer.writeu8(rgba, i * 4 + 1, sg)
+			buffer.writeu8(rgba, i * 4 + 2, sb)
+			buffer.writeu8(rgba, i * 4 + 3, 255)
+			buffer.writeu8(mask, i, if i < (w * h) // 2 then 1 else 0)
+		end
+		-- Unmasked half is skin that shares no sentinel; keep it off the lut by using a skin fill.
+		local skinR, skinG, skinB = 246, 211, 170
+		for i = (w * h) // 2, w * h - 1 do
+			buffer.writeu8(rgba, i * 4, skinR)
+			buffer.writeu8(rgba, i * 4 + 1, skinG)
+			buffer.writeu8(rgba, i * 4 + 2, skinB)
+		end
+		local lut = Dye.buildLut(src, dst)
+		local t0 = os.clock()
+		local dyed = Dye.recolor(rgba, mask, w, h, lut)
+		local dyeMs = (os.clock() - t0) * 1000
+		local dr, dg, db = Dye.shade(dst.cloth, 1)
+		assert(buffer.readu8(dyed, 0) == dr and buffer.readu8(dyed, 1) == dg and buffer.readu8(dyed, 2) == db, "masked cloth maps to the worn tier")
+		local tail = ((w * h) - 1) * 4
+		assert(buffer.readu8(dyed, tail) == skinR and buffer.readu8(dyed, tail + 1) == skinG, "unmasked skin stays")
+		print(string.format("dye cell %.2f ms / %d bytes (80x173)", dyeMs, w * h * 4))
+		local magePics = 0
+		for name in Atlas.pics do
+			if string.sub(name, 1, 5) == "mage_" then
+				magePics += 1
+			end
+		end
+		print(string.format("dye mage outfit estimate %.0f ms / %.1f MB (%d cells)", dyeMs * magePics, magePics * w * h * 4 / 1e6, magePics))
+		local maskIdx = (require :: any)("./src/shared/data/ClothesMask")
+		assert(type(maskIdx) == "table" and type(maskIdx.sheets) == "table" and #maskIdx.sheets > 0, "ClothesMask generated")
+		local mageIdle = Atlas.pics["mage_idle_2"]
+		assert(mageIdle)
+		local maskOn = false
+		for _, n in maskIdx.sheets do
+			if n == mageIdle[1] then
+				maskOn = true
+			end
+		end
+		assert(maskOn, "mage idle sheet has a clothing mask")
+
 		assert(not table.find(PlayStart.artModes("waves"), "clothes"), "clothes pack is not on the waves boot path")
 		assert(not table.find(PlayStart.artModes("islands"), "clothes"), "clothes pack is not on the islands boot path")
 		assert(Looks.cycle({ "a", "b", "c" }, "a", 1) == "b")
@@ -3228,11 +3468,8 @@ do
 
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
 	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
-	assert(Atlas.sheets >= 111, "looks, faces, and airships appended after carpenter")
-	if Atlas.pics["mage_t2_idle_2"] then
-		assert(Atlas.pics["mage_t2_idle_2"][1] > ((Atlas :: any).coreSheets :: number), "mage T3 films are not in the boot pack")
-		assert(Pose.has("mage_t2_walk2_2") and Pose.has("mage_t2_cast0_2"), "mage trial has walk and attack cells")
-	end
+	assert(Atlas.sheets == 111, "T2–T5 compact films dropped; atlas is the T1 body pack")
+	assert(not Atlas.pics["mage_t2_idle_2"] and not Atlas.pics["t3_idle_2"])
 	assert(Pose.has("carpenter_idle_0") or Pose.has("carpenter_idle_2"), "carpenter unique film packed")
 	assert((Atlas :: any).coreSheets == 50, "packer still cuts wave zombies before dungeon/looks packs")
 	assert(Atlas.pics["foe0_00_0"][1] <= ((Atlas :: any).coreSheets :: number), "wave zombies sit in the waves pack")

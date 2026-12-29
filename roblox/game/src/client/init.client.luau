@@ -60,7 +60,7 @@ local Inv = require(Shared.Inv)
 local Clothes = require(Shared.Clothes)
 local MageOrbs = require(script.MageOrbs)
 local Plants = require(script.Plants)
-local clothesAsked: { [string]: boolean } = {}
+local DyeRun = require(script.DyeRun)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -369,6 +369,7 @@ type Figure = {
 	fromX: number, fromY: number, fromT: number, toX: number, toY: number, toT: number,
 	hurtT: number, clock: number, octant: number?, trailT: number, ringT: number, wet: boolean, moving: boolean,
 	layers: { [string]: Panels.Panel },
+	dyeKey: string?,
 }
 local figures: { [number]: Figure } = {}
 local function figureOf(id: number, name: string, class: string?): Figure
@@ -382,7 +383,7 @@ local function figureOf(id: number, name: string, class: string?): Figure
 			npc = class ~= nil,
 			feet = nil, x = -99, y = -99, high = 0, fromX = -99, fromY = -99, fromT = 0, toX = -99, toY = -99, toT = 0,
 			hurtT = 0, clock = id % 7 * 0.11, trailT = 0, ringT = 0, wet = false, moving = false,
-			layers = {},
+			layers = {}, dyeKey = nil,
 		} :: Figure
 		figures[id] = f
 	elseif class and class ~= f.class then
@@ -2010,6 +2011,7 @@ end
 
 local FLOORS: { [string]: string } = { ["*"] = "snow", ["="] = "stone", ["w"] = "wood", ["~"] = "water" }
 local function drawParty(dt: number, people: { Vector3 })
+	DyeRun.step()
 	local friendDown = false
 	local liftShare = 0
 	for _, one in everyone() do
@@ -2193,7 +2195,17 @@ local function drawParty(dt: number, people: { Vector3 })
 		end
 		local at = feet + Vector3.new(0, bob - sink, 0)
 		local roll = if f.roll > 0.02 then f.roll else 0
-		Panels.show(f.panel, name, at, 0, roll, flash)
+		local dyeKey = DyeRun.clothesKey(f.class, bodyId, Looks.feminine(look))
+		if f.dyeKey ~= dyeKey then
+			if type(f.dyeKey) == "string" then
+				DyeRun.release(f.dyeKey)
+			end
+			f.dyeKey = dyeKey
+			if dyeKey then
+				DyeRun.hold(dyeKey)
+			end
+		end
+		Panels.show(f.panel, name, at, 0, roll, flash, nil, nil, DyeRun.pic(dyeKey, name))
 		local orbKind = facts:GetAttribute("OrbKind")
 		local kind = if type(orbKind) == "string" and orbKind ~= "" then orbKind elseif facts:GetAttribute("Orb") == true then "white" else nil
 		local _, spriteH = Panels.size(name)
@@ -2202,12 +2214,6 @@ local function drawParty(dt: number, people: { Vector3 })
 		local overlayOn = Clothes.usesPlateLayer(f.class, bodyId)
 		local armorPic = if overlayOn then Looks.pic("armor", bodyId, dir) else nil
 		showLayer(f, "armor", armorPic, at, roll, flash)
-		if Clothes.visualTier(bodyId) >= 2 and not clothesAsked[f.art] then
-			clothesAsked[f.art] = true
-			task.spawn(function()
-				pcall(Panels.loadClothes, f.art)
-			end)
-		end
 		local idle = Looks.idlePic(f.art, dir)
 		local headAt = at + Vector3.new(0, Looks.poseLiftStuds(name, idle, TILE), 0)
 		local hairPic = if Looks.hairOnFilm(look) then nil else Looks.pic("hair", look.hair, dir)

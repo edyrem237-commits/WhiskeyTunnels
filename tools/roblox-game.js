@@ -14,7 +14,8 @@
 //   node tools/roblox-game.js foes [DIR]     film wave zombies + dungeon foes unclipped at 2×, plus furniture art
 //   node tools/roblox-game.js looks [DIR]    feminine bodies, hair/beard overlays, armor, extra fall cells, airships
 //   node tools/roblox-game.js faces [DIR]    eyes/mouth overlays (pixel-diff vs the gender default)
-//   node tools/roblox-game.js clothes [class|all] [DIR]  film visual tiers 2–5 (compact poses); default mage trial
+//   node tools/roblox-game.js clothes-mask   1-bit clothing masks + OutfitTiers for Dye recolor (Playwright)
+//   node tools/roblox-game.js clothes        alias of clothes-mask (compact T2–T5 films are not packed)
 // Playwright is needed for a full run: npm i --no-save playwright
 // Atlas.sheets may exceed 64: Panels loads coreSheets at boot and the rest on demand.
 const fs = require('fs');
@@ -1269,6 +1270,7 @@ function patchNumbersFromWebDefaults() {
   fs.writeFileSync(file, text);
   writeDungeonFurniture();
   writeSounds();
+  require('./roblox-clothes-mask.js').generateOutfitTiers();
   console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory)');
 }
 
@@ -1687,20 +1689,24 @@ function readForts(FIGURE) {
   return out;
 }
 
-function writeOneSheet(n, s) {
+function writeNamedSheet(prefix, n, s) {
   const { text, codec } = deflate(s.px, s.w, s.h);
   const parts = text.match(new RegExp(`.{1,${PART}}`, 'g'));
   const extra = codec ? `, codec = "${codec}"` : '';
-  save('Sheet' + n, `return { width = ${s.w}, height = ${s.h}, parts = ${parts.length}${extra} }`);
+  save(prefix + n, `return { width = ${s.w}, height = ${s.h}, parts = ${parts.length}${extra} }`);
   parts.forEach((t, k) =>
     save(
-      `Sheet${n}Part${k + 1}`,
+      `${prefix}${n}Part${k + 1}`,
       `return table.concat({\n${t
         .match(/.{1,4000}/g)
         .map(l => `\t"${l}",`)
         .join('\n')}\n})`
     )
   );
+}
+
+function writeOneSheet(n, s) {
+  writeNamedSheet('Sheet', n, s);
 }
 
 function writePackedSheets(pics, firstSheet) {
@@ -2399,55 +2405,13 @@ function readClothesArt(opts) {
   return out.length;
 }
 
-if (process.argv[2] === 'clothes') {
-  (async () => {
-    const rest = process.argv.slice(3).filter(a => a && a !== 'clothes');
-    const dump = rest.find(a => a.startsWith('/') || a === '.') || '/tmp/roblox-clothes';
-    const classArg = rest.find(a => !a.startsWith('/') && a !== '.') || 'mage';
-    const classList = classArg === 'all' ? CLOTHES_DRAWING : classArg.split(',').map(s => s.trim()).filter(Boolean);
-    const { open } = require('./devlab-browser.js');
-    const lab = await open({ width: 1280, height: 800 });
-    await lab.page.setViewportSize({ width: 1280, height: 800 });
-    await lab.page.evaluate(addHelpers);
-    await lab.page.evaluate(() => {
-      wavesMapId = null;
-      devStartRun('waves', 7, { party: 'knight,mage,cleric,barbarian' });
-      menu.style.display = 'none';
+if (process.argv[2] === 'clothes' || process.argv[2] === 'clothes-mask') {
+  require('./roblox-clothes-mask.js')
+    .run()
+    .catch(err => {
+      console.error(err);
+      process.exit(1);
     });
-    const nPics = await lab.page.evaluate(readClothesArt, { FIGURE, classList });
-    const pics = [];
-    for (let i = 0; i < nPics; i += 20) {
-      const chunk = await lab.page.evaluate(
-        ({ a, b }) => window.__CLOTHES.slice(a, b),
-        { a: i, b: Math.min(nPics, i + 20) }
-      );
-      for (const p of chunk) {
-        p.px = Buffer.from(p.px, 'base64');
-        pics.push(p);
-      }
-    }
-    const webSnaps = await lab.page.evaluate(() => window.__CLOTHES_WEB || []);
-    fs.mkdirSync(dump, { recursive: true });
-    const artDir = '/opt/cursor/artifacts';
-    fs.mkdirSync(artDir, { recursive: true });
-    for (const s of webSnaps) {
-      const buf = Buffer.from(s.url.split(',')[1], 'base64');
-      fs.writeFileSync(path.join(dump, s.name + '.png'), buf);
-      fs.writeFileSync(path.join(artDir, s.name + '.png'), buf);
-    }
-    const want = n => /t[2-5]_(idle_2|walk2_2|cast0_2|cut00_2|crouch_2|slide_2)$/.test(n);
-    await dumpPreviewPngs(lab, pics, dump, want);
-    dropTierFilmLines();
-    const info = appendNamedPics(pics, CLOTHES_FROM_SHEET);
-    console.log(
-      `clothes: ${classList.join(',')} ${pics.length} pictures on ${info.nNew} sheet(s) from ${info.first}, Atlas.sheets=${info.total}`
-    );
-    if (lab.errors.length) console.log(lab.errors.slice(0, 8));
-    await lab.close();
-  })().catch(err => {
-    console.error(err);
-    process.exit(1);
-  });
   return;
 }
 

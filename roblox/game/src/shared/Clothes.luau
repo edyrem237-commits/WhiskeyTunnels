@@ -1,11 +1,13 @@
 --!strict
 -- Class outfits from js/24-clothes.js. Web rendering is not palette-only: classClothes()
 -- draws unique shapes per class using each outfit's cloth/mantle/trim/boots/glove.
--- Filmed party sprites are the Tier 1 drawing. Higher tiers change stats and satchel
--- colour; unique straps/pauldrons still need a film pass. Campaign Venor/Beatrice stay
--- excluded. The Waves supply post does not sell clothing.
+-- Filmed party sprites are the Tier 1 drawing. Higher visual tiers recolor that
+-- film with OUTFIT_TIERS (Dye + clothing mask). Shape extras (hem, pauldrons, cape)
+-- are not in the recolor. Campaign Venor/Beatrice stay excluded. The Waves supply
+-- post does not sell clothing.
 local Classes = require("./data/Classes")
 local Numbers = require("./data/Numbers")
+local Dye = require("./Dye")
 
 -- Palettes the generator may not have copied (nun shares cleric; musketeer shares ranger).
 local EXTRA: { [string]: any } = {
@@ -88,8 +90,7 @@ local PARENT: { [string]: string } = {
 
 local ZERO = { armor = 0, stamina = 0, staminaRegen = 0, manaRegen = 0, manaCost = 0, speed = 0 }
 
--- js/24-clothes.js OUTFIT_TIERS: cloth/metal/trim per visual tier 1..5.
--- T3–T9 use filmed classClothes cells (`mage_t2_idle_2`), not a tinted knight plate overlay.
+-- js/24-clothes.js OUTFIT_TIERS. T2–T5 recolor the T1 film (Dye); no partial pose films.
 local TIERS: { [string]: { { cloth: { number }, metal: { number }, trim: { number } } } } = {
 	knight = {
 		{ cloth = { 155, 64, 58 }, metal = { 161, 169, 175 }, trim = { 219, 187, 122 } },
@@ -332,8 +333,12 @@ function Clothes.usesPlateLayer(className: string?, body: string?): boolean
 	return Clothes.showsArmorOverlay(className, body)
 end
 
-function Clothes.palette(className: string?, body: string?): { cloth: { number }, metal: { number }, trim: { number } }?
+function Clothes.palette(className: string?, body: string?): Dye.Palette?
 	local wears = Clothes.outfitOf(className, body)
+	local pal = Dye.of(wears, Clothes.visualTier(body))
+	if pal then
+		return pal
+	end
 	local list = TIERS[wears]
 	if not list then
 		return nil
@@ -342,12 +347,31 @@ function Clothes.palette(className: string?, body: string?): { cloth: { number }
 	return list[t] or list[1]
 end
 
--- Visual-tier film tag: T1 has no tag (existing class film). T3/5/7/9 → t2..t5.
-function Clothes.tierTag(body: string?): string?
-	local v = Clothes.visualTier(body)
-	if v >= 2 and v <= 5 then
-		return "t" .. tostring(v)
+function Clothes.filmPalette(className: string?): Dye.Palette?
+	local film = Clothes.wear(className or "knight")
+	return Dye.of(film, 1) or Clothes.palette(film, Clothes.kitOf(film))
+end
+
+-- Nil when the T1 film already matches the worn palette (same outfit, visual tier 1).
+function Clothes.dyeKey(className: string?, body: string?): string?
+	local film = Clothes.wear(className or "knight")
+	local wears = Clothes.outfitOf(className, body)
+	local t = Clothes.visualTier(body)
+	local src = Dye.of(film, 1)
+	local dst = Dye.of(wears, t)
+	if src == nil or dst == nil or Dye.samePalette(src, dst) then
+		return nil
 	end
+	return `{film}|{wears}|{t}`
+end
+
+function Clothes.parseDyeKey(key: string): (string, string, number)
+	local film, wears, ts = string.match(key, "^([^|]+)|([^|]+)|(%d+)$")
+	return film or "knight", wears or "knight", tonumber(ts) or 1
+end
+
+-- Kept so old tests compile; films no longer use a tier infix.
+function Clothes.tierTag(_body: string?): string?
 	return nil
 end
 

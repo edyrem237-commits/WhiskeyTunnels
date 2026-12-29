@@ -3,6 +3,7 @@
 -- Not Studio. tools/roblox-review-previews.js turns stdout into labeled PNGs.
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
+local Dye = require("./src/shared/Dye")
 local Field = require("./src/shared/Field")
 local Maps = require("./src/shared/Maps")
 local IslandPaint = require("./src/shared/IslandPaint")
@@ -389,39 +390,128 @@ do
 	end
 end
 
--- Clothing films vs T1 fallback. Real atlas cells. Simulation, not Studio.
+-- Recolor T1 body cells with Dye + clothing mask. Real pipeline. Simulation, not Studio.
 do
-	local rows = {
-		{ "knight", "", "cut00_2", { "knight_gear", "knight_chain_mail", "knight_half_plate", "knight_field_plate", "knight_mythril_plate" } },
-		{ "mage", "mage_", "cast0_2", { "mage_robes", "mage_travel_coat", "mage_silver_robes", "mage_ward_mantle", "mage_mythril_vestments" } },
-		{ "cleric", "cleric_", "cut00_2", { "cleric_robes", "cleric_linen_vestments", "cleric_mail_vestments", "cleric_gilded_cassock", "cleric_mythril_vestments" } },
-		{ "ranger", "ranger_", "cast0_2", { "ranger_travel_tunic", "ranger_leather_coat", "ranger_studded_coat", "ranger_scale_cloak", "ranger_mythril_coat" } },
-	}
-	for _, row in rows do
-		local cls, prefix, atk = row[1], row[2], row[3]
-		for t, id in row[4] do
-			local tag = if t == 1 then "" else `t{t}_`
-			local idle = `{prefix}{tag}idle_2`
-			local walk = `{prefix}{tag}walk2_2`
-			local hit = `{prefix}{tag}{atk}`
-			if not Atlas.pics[idle] then
-				idle = `{prefix}idle_2`
-			end
-			if not Atlas.pics[walk] then
-				walk = `{prefix}walk2_2`
-			end
-			if not Atlas.pics[hit] then
-				hit = `{prefix}{atk}`
-			end
-			local function emitFilm(pose, name)
-				local pic = picRgba(name)
-				if pic then
-					emitRgb(`film-{cls}-t{t}-{pose}`, pic.w, pic.h, pic.rgb)
+	local maskSheets: { [number]: boolean } = {}
+	local maskPx: { [number]: buffer } = {}
+	local okMask, idx = pcall(function()
+		return (require :: any)("./src/shared/data/ClothesMask")
+	end)
+	if okMask and type(idx) == "table" and type(idx.sheets) == "table" then
+		for _, n in idx.sheets do
+			maskSheets[n] = true
+		end
+	end
+	local function maskBits(n: number): buffer?
+		if not maskSheets[n] then
+			return nil
+		end
+		if maskPx[n] then
+			return maskPx[n]
+		end
+		local ok, sheet = pcall(function()
+			return (require :: any)("./src/shared/data/Mask" .. n)
+		end)
+		if not ok or type(sheet) ~= "table" then
+			return nil
+		end
+		local rgba = Pixels.unpack(sheet, function(part: number)
+			return (require :: any)("./src/shared/data/Mask" .. n .. "Part" .. part)
+		end)
+		local bits = buffer.create(sheet.width * sheet.height)
+		for i = 0, sheet.width * sheet.height - 1 do
+			buffer.writeu8(bits, i, if buffer.readu8(rgba, i * 4) > 128 then 1 else 0)
+		end
+		maskPx[n] = bits
+		return bits
+	end
+	local function emitDyed(label: string, picName: string, film: string, wears: string, tier: number)
+		local p = Atlas.pics[picName]
+		if not p then
+			return
+		end
+		local sheet, px = sheetOf(p[1])
+		local w, h = p[4], p[5]
+		local dest = buffer.create(w * h * 4)
+		if tier <= 1 then
+			for row = 0, h - 1 do
+				for col = 0, w - 1 do
+					local si = ((p[3] + row) * sheet.width + (p[2] + col)) * 4
+					local di = (row * w + col) * 4
+					buffer.writeu8(dest, di, buffer.readu8(px, si))
+					buffer.writeu8(dest, di + 1, buffer.readu8(px, si + 1))
+					buffer.writeu8(dest, di + 2, buffer.readu8(px, si + 2))
+					buffer.writeu8(dest, di + 3, buffer.readu8(px, si + 3))
 				end
 			end
-			emitFilm("idle", idle)
-			emitFilm("walk", walk)
-			emitFilm("atk", hit)
+		else
+			local src = Dye.of(film, 1)
+			local dst = Dye.of(wears, tier)
+			local bits = maskBits(p[1])
+			if src and dst and bits then
+				Dye.recolorCell(px, bits, sheet.width, p[2], p[3], w, h, Dye.buildLut(src, dst), dest)
+			else
+				return
+			end
+		end
+		local rgb = buffer.create(w * h * 3)
+		for i = 0, w * h - 1 do
+			local a = buffer.readu8(dest, i * 4 + 3)
+			if a < 40 then
+				buffer.writeu8(rgb, i * 3, 28)
+				buffer.writeu8(rgb, i * 3 + 1, 30)
+				buffer.writeu8(rgb, i * 3 + 2, 36)
+			else
+				buffer.writeu8(rgb, i * 3, buffer.readu8(dest, i * 4))
+				buffer.writeu8(rgb, i * 3 + 1, buffer.readu8(dest, i * 4 + 1))
+				buffer.writeu8(rgb, i * 3 + 2, buffer.readu8(dest, i * 4 + 2))
+			end
+		end
+		emitRgb(label, w, h, rgb)
+	end
+	local rows = {
+		{ "knight", "", "cut00_2", "knight" },
+		{ "mage", "mage_", "cast0_2", "mage" },
+		{ "cleric", "cleric_", "cut00_2", "cleric" },
+		{ "ranger", "ranger_", "cast0_2", "ranger" },
+	}
+	for _, row in rows do
+		local cls, prefix, atk, film = row[1], row[2], row[3], row[4]
+		for t = 1, 5 do
+			emitDyed(`film-{cls}-t{t}-idle`, `{prefix}idle_2`, film, cls, t)
+			emitDyed(`film-{cls}-t{t}-walk`, `{prefix}walk2_2`, film, cls, t)
+			emitDyed(`film-{cls}-t{t}-run`, `{prefix}run2_2`, film, cls, t)
+			emitDyed(`film-{cls}-t{t}-atk`, `{prefix}{atk}`, film, cls, t)
+		end
+	end
+	-- GIF frames: T5 mage + knight stand/walk/run/attack, real Dye pipeline.
+	for i = 0, 3 do
+		emitDyed(`gif-mage-idle-{i}`, `mage_idle{i}_2`, "mage", "mage", 5)
+		emitDyed(`gif-knight-idle-{i}`, `idle{i}_2`, "knight", "knight", 5)
+	end
+	for i = 0, 5 do
+		emitDyed(`gif-mage-walk-{i}`, `mage_walk{i}_2`, "mage", "mage", 5)
+		emitDyed(`gif-knight-walk-{i}`, `walk{i}_2`, "knight", "knight", 5)
+		emitDyed(`gif-mage-run-{i}`, `mage_run{i}_2`, "mage", "mage", 5)
+		emitDyed(`gif-knight-run-{i}`, `run{i}_2`, "knight", "knight", 5)
+	end
+	emitDyed("gif-mage-atk-0", "mage_cast0_2", "mage", "mage", 5)
+	emitDyed("gif-mage-atk-1", "mage_cast1_2", "mage", "mage", 5)
+	for i = 0, 4 do
+		emitDyed(`gif-knight-atk-{i}`, `cut0{i}_2`, "knight", "knight", 5)
+	end
+	do
+		local p = Atlas.pics["mage_idle_2"]
+		if p then
+			local sheet, px = sheetOf(p[1])
+			local bits = maskBits(p[1])
+			local src, dst = Dye.of("mage", 1), Dye.of("mage", 5)
+			if bits and src and dst then
+				local dest = buffer.create(p[4] * p[5] * 4)
+				local t0 = os.clock()
+				Dye.recolorCell(px, bits, sheet.width, p[2], p[3], p[4], p[5], Dye.buildLut(src, dst), dest)
+				print(string.format("dye real mage_idle_2 %.2f ms / %d bytes", (os.clock() - t0) * 1000, p[4] * p[5] * 4))
+			end
 		end
 	end
 end
