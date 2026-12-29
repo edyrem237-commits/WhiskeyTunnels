@@ -92,13 +92,6 @@ for _, part in { Enum.CoreGuiType.Health, Enum.CoreGuiType.Backpack, Enum.CoreGu
 		StarterGui:SetCoreGuiEnabled(part, false)
 	end)
 end
--- Keep Roblox chat; pin it bottom-left so it sits under the belt and away from party rows (top).
-pcall(function()
-	local chat = game:GetService("TextChatService")
-	local win = chat:FindFirstChildOfClass("ChatWindowConfiguration") or chat.ChatWindowConfiguration
-	win.HorizontalAlignment = Enum.HorizontalAlignment.Left
-	win.VerticalAlignment = Enum.VerticalAlignment.Bottom
-end)
 
 local function box(parent: Instance, x: UDim2, size: UDim2, anchor: Vector2): Frame
 	local f = Instance.new("Frame")
@@ -463,21 +456,19 @@ local xbGroove = plate(xbRail, UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8), 
 local xbNut = plate(xbSlate, UDim2.fromOffset(96, 150), UDim2.fromOffset(28, 7), IVORY)
 local xbLimbL = plate(xbSlate, UDim2.fromOffset(22, 66), UDim2.fromOffset(8, 68), Color3.fromRGB(109, 90, 66))
 local xbLimbR = plate(xbSlate, UDim2.fromOffset(190, 66), UDim2.fromOffset(8, 68), Color3.fromRGB(109, 90, 66))
-local xbStringL = plate(xbSlate, UDim2.fromOffset(0, 0), UDim2.fromOffset(40, 2), Color3.fromRGB(216, 210, 198))
-xbStringL.AnchorPoint = Vector2.new(0, 0.5)
-local xbStringR = plate(xbSlate, UDim2.fromOffset(0, 0), UDim2.fromOffset(40, 2), Color3.fromRGB(216, 210, 198))
-xbStringR.AnchorPoint = Vector2.new(0, 0.5)
-local xbBolt = plate(xbSlate, UDim2.fromOffset(107, 94), UDim2.fromOffset(6, 18), Color3.fromRGB(207, 201, 188))
-xbBolt.Visible = false
+do
+	local sl = plate(xbSlate, UDim2.fromOffset(0, 0), UDim2.fromOffset(40, 2), Color3.fromRGB(216, 210, 198))
+	sl.Name = "StringL"
+	sl.AnchorPoint = Vector2.new(0, 0.5)
+	local sr = plate(xbSlate, UDim2.fromOffset(0, 0), UDim2.fromOffset(40, 2), Color3.fromRGB(216, 210, 198))
+	sr.Name = "StringR"
+	sr.AnchorPoint = Vector2.new(0, 0.5)
+	local bolt = plate(xbSlate, UDim2.fromOffset(107, 94), UDim2.fromOffset(6, 18), Color3.fromRGB(207, 201, 188))
+	bolt.Name = "Bolt"
+	bolt.Visible = false
+end
 local xbBar = plate(xbSlate, UDim2.fromOffset(16, 178), UDim2.fromOffset(188, 7), Color3.fromRGB(20, 19, 17))
 local xbBarFill = plate(xbBar, UDim2.fromOffset(0, 0), UDim2.fromScale(0, 1), IVORY)
-local function span(frame: Frame, x1: number, y1: number, x2: number, y2: number)
-	local dx, dy = x2 - x1, y2 - y1
-	local len = math.sqrt(dx * dx + dy * dy)
-	frame.Size = UDim2.fromOffset(math.max(1, len), 2)
-	frame.Position = UDim2.fromOffset(x1, y1)
-	frame.Rotation = math.deg(math.atan2(dy, dx))
-end
 
 function Hud.crossbow(ld: any, at: Vector3?, crouch: boolean?)
 	if not ld then
@@ -517,11 +508,21 @@ function Hud.crossbow(ld: any, at: Vector3?, crouch: boolean?)
 	local tipLx = cx - L.prodW * 0.48
 	local tipRx = cx + L.prodW * 0.48
 	local tipY = cy + 28 - bend * 6
-	span(xbStringL, tipLx, tipY, cx - 10, nutY + 2)
-	span(xbStringR, tipRx, tipY, cx + 10, nutY + 2)
-	xbStringL.BackgroundColor3 = if boost then Color3.fromRGB(184, 220, 184) else Color3.fromRGB(216, 210, 198)
-	xbStringR.BackgroundColor3 = xbStringL.BackgroundColor3
-	xbBolt.Visible = draw > 0.94
+	local stringCol = if boost then Color3.fromRGB(184, 220, 184) else Color3.fromRGB(216, 210, 198)
+	for _, pair in { { xbSlate:FindFirstChild("StringL"), tipLx, cx - 10 }, { xbSlate:FindFirstChild("StringR"), tipRx, cx + 10 } } do
+		local frame = pair[1]
+		if frame and frame:IsA("Frame") then
+			local dx, dy = (pair[3] :: number) - (pair[2] :: number), nutY + 2 - tipY
+			frame.Size = UDim2.fromOffset(math.max(1, math.sqrt(dx * dx + dy * dy)), 2)
+			frame.Position = UDim2.fromOffset(pair[2] :: number, tipY)
+			frame.Rotation = math.deg(math.atan2(dy, dx))
+			frame.BackgroundColor3 = stringCol
+		end
+	end
+	local bolt = xbSlate:FindFirstChild("Bolt")
+	if bolt and bolt:IsA("GuiObject") then
+		bolt.Visible = draw > 0.94
+	end
 	xbBar.Visible = ld.progress < 1
 	xbBarFill.Size = UDim2.new(math.clamp(ld.progress, 0, 1), 0, 1, 0)
 	xbBarFill.BackgroundColor3 = col
@@ -1993,6 +1994,12 @@ local function loadLooksPack()
 end
 refreshLook()
 paintTheme = function()
+	pcall(function()
+		local chat = game:GetService("TextChatService")
+		local win = chat.ChatWindowConfiguration
+		win.HorizontalAlignment = Enum.HorizontalAlignment.Left
+		win.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	end)
 	local p = Themes.of(Themes.id)
 	themeBtn.Text = `Theme: {p.name}`
 	menu.BackgroundColor3 = p.backdrop

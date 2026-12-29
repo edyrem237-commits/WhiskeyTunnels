@@ -2,6 +2,32 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (ai) — Catch-up to web `a1dd9b8` (waves, party, light, burst, crossbow, clothing)
+
+Merged `origin/main` `a1dd9b8` into `roblox` (no force-push). Numbers from `node tools/roblox-game.js patch-numbers` (loot clothing; no atlas film). Movement from (af) is unchanged.
+
+- **Waves (#300 / #303):** Half as many standing at once, evenly spaced runners, catch-up levels after the three warmup rounds, double kill XP (`levelsPerRound` 2), and wave-clear XP from wave 4 (`Waves.clearXp`). Roblox still pays wood/iron at 90% plus the web floor/clear XP.
+- **Party:** Lifting keeps going while the helper is hit (`down.hitSlow` 0.5); REVIVING count and a bigger bar; party rows flash red on a hit and on going down. Companion stride/blast wait were already matched. Paid full-party revival stays Roblox-only; paid single revive at the supply post stays.
+- **Light / keys (#301):** **L** toggles party torches and mage orbs (two-handed stow). Skill tree is **U**. Hints, keymap, and saved binds migrate `skills=L` → U.
+- **Firebolt burst:** Tier-1 `shotEnd` on a body, wall, or ground spawns 9 shards, 14 sparks, 4 smoke puffs, a ring, and a 2s scorch (`js/26-fx.js fireboltBurst`).
+- **Crossbow:** RMB aims; crouch shortens `aimRaise` by `crouch.spread` 0.7 and speeds the stirrup pull. Reload widget draws the string and seated bolt.
+- **Clothing:** All 70 armor items (14 ladders × tiers 1/3/5/7/9) in Numbers. Everyone starts in their Tier 1 kit; gamble can roll clothing and upgrade a companion. Stats from the item (armor, stamina, speed). Filmed sprites are still the Tier 1 drawing — unique T3–T9 straps/pauldrons need a looks film.
+- **Maps / chat:** Switching Field ↔ Islands ↔ Dungeons clears forts, Decor, and Island albedo. Roblox chat is pinned bottom-left, off the party rows; typing in it does not move, attack, or jump.
+- **Not this stage:** Studio play-test. Campaign, Venor, cutscenes, dialogue page, editor tools excluded. Web P2P lobbies/chat excluded (Roblox has its own). Archived wave maps still low priority. Atlas not regenerated (still 111 sheets).
+- **Tests:** `luau --codegen test.luau -a quick` (clear XP, lift-while-hit, L/U keys, FireFx counts + shotEnd, crouch aim/pull, 70 clothing items, map leftover forts, partyTop vs chat). `node tools/roblox-parity.js` (added-lag still 0.000). `node tools/check-roblox-data.js` compiles every `src` script. Proof images are simulations, not Studio.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Waves catch-up: light, burst, clothing and chat',
+  'Zombie Waves on Roblox matches today’s web rounds, party lift, L for light and U for skills, firebolt bursts, crossbow aim, and five clothing tiers.',
+  ['Zombie Waves', 'Roblox Waves catch-up with light, bursts and clothing.'],
+]
+```
+
 ## 2026-12-28 (ah) — Firebolt path, Islands prefabs, airship crop, hair, E kit
 
 - **Firebolt after ~:** The live client dropped `shot` news `n[8]` (the caster id) and always spawned the bolt at the server row's `x,y`. After switching to the Wandering Mage that row can still look like the parked Knight if you compare to predicted feet. Unpack now passes `by`; the body you hold uses predicted feet (same as the flame stream). A normal Waves party (clustered spawn, walk, `fire_bolt`) is covered. WalkSteer order from (ag) is unchanged; movement from (af) is unchanged.
