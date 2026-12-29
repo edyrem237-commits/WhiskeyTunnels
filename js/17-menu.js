@@ -1507,6 +1507,11 @@ const versionNotes = [
     'Musket shots in the silent fight on the main menu were muffling the menu music for a moment each time. They no longer do; musket shots in your own games still muffle as before.',
     ['Sound', 'The main menu music stays clear.'],
   ],
+  [
+    'Longer, slimmer knight swords',
+    'Every knight sword, iron sword to mythril zweihander, has 20% more reach and a longer, thinner blade.',
+    ['Combat', 'Some blades are longer, slimmer and reach farther.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

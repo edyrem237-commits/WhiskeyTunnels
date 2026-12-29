@@ -333,11 +333,11 @@ async function suiteWeapons() {
   // aim assist: the cursor on an enemy off to the side pulls the step to them and stops short of them
   park();
   m.combo = null;
-  const near = mx.dummy('grunt', 44.5, 12.9);
+  const near = mx.dummy('grunt', 44.7, 13.1);
   aim(near.x, near.y);
   const a = swing();
   const to = Math.atan2(near.y - 11.5, near.x - 43.5),
-    edge = Math.hypot(44.5 - m.x, 12.9 - m.y) - near.r; // where it stood, before the knockback
+    edge = Math.hypot(44.7 - m.x, 13.1 - m.y) - near.r; // where it stood, before the knockback
   ok('aim assist turns the step to the enemy under the cursor', Math.abs(a.face - to) < 0.05 && a.hit.has(near), {
     face: a.face,
     to,
