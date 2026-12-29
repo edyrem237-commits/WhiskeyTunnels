@@ -79,6 +79,7 @@ function attractStep(dt, place) {
   mode = 'waves';
   wavesMapId = ATTRACT_MAP;
   attractBusy = true;
+  WT_SND.noMuffle = true;
   try {
     if (!attractOn || attractAge > ATTRACT_FRESH) attractBoot();
     rnd = attractRnd;
@@ -104,6 +105,7 @@ function attractStep(dt, place) {
     }
   } finally {
     attractBusy = false;
+    WT_SND.noMuffle = false;
     ({ state, mode, wavesMapId, rnd, VW, VH, renderScale, worldOnly } = keep);
   }
 }

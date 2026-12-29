@@ -1503,6 +1503,11 @@ const versionNotes = [
     ['Character creator', 'Added two new hairstyles.'],
   ],
   [
+    'Menu music no longer muffles',
+    'Musket shots in the silent fight on the main menu were muffling the menu music for a moment each time. They no longer do; musket shots in your own games still muffle as before.',
+    ['Sound', 'The main menu music stays clear.'],
+  ],
+  [
     'Main menu window on load',
     'The home screen no longer flashes the old still picture inside the gothic window before the live menu fight draws; you see a dark plate until the real Islands scene fades in, and the still window art for reduced-motion and “off” modes is regenerated from the current game (run npm run theme-art).',
     ['Interface', 'The main menu window loads more cleanly.'],
