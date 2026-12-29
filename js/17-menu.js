@@ -1426,8 +1426,26 @@ const versionNotes = [
   ],
   [
     'Co-op control and chat',
-    'In online co-op, joining players animate correctly again on every screen, each person’s camera stays on their own character (including after cutscenes), two friends can’t claim the same party slot, and session chat is easy to reach: Enter or T plus a chat button on desktop, a thumb-side button with unread badge on phones, scrollable history that doesn’t steal gameplay input until you focus it, and panels tucked out of the playfield and touch controls.',
+    'In online co-op, joining players animate correctly again on every screen, each person’s camera stays on their own character (including after cutscenes), two friends can’t claim the same party slot, and session chat stays off the playfield: Enter or T opens it on a computer with no Chat button, and on a phone a Chat button with an unread badge sits under the party list.',
     ['Multiplayer', 'Online co-op handles characters and friends chat more reliably.'],
+  ],
+  [
+    'Chat stays put until a session',
+    'The Chat button and the typing box no longer show on the main menu or in solo play. In a co-op session the log, the box you type in, and Send stay fully on screen; long lines wrap without being cut in half. On a computer there is still no Chat button (Enter opens chat). On a phone the Chat button sits beside the messages instead of on top of them.',
+    [
+      'Multiplayer',
+      'Friends chat stays hidden until you play with others, and the box you type in is fully on screen.',
+    ],
+  ],
+  [
+    'Chat has its own lobby place',
+    'In a co-op lobby, chat sits in its own column beside the Host and Party cards (or under them on a narrow screen) so it never covers Play with friends, the header, or the card arches. In a session on a phone it hugs the left edge under the party list, clear of the character, the stick and the stage banner; a new message shows briefly then fades, and the Chat button stays when the log is gone.',
+    ['Multiplayer', 'Friends chat no longer sits on top of the lobby or the party list.'],
+  ],
+  [
+    'Phone chat you can read',
+    'On a phone in a session, a new message shows the sender and the start of the line, with an ellipsis if it is long — never the tail or a half-cut line. With chat open the typing box is wide enough for about twenty characters (Send moves to its own row if needed) and the log shows whole lines only.',
+    ['Multiplayer', 'Friends chat on a phone now shows who spoke and leaves room to type.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');

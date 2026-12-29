@@ -1952,6 +1952,10 @@ input[type='range'] {
   grid-template-columns: 1fr 1fr;
   align-items: start;
 }
+body.mp-chat-lobby #mpLobby .mp-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(168px, 280px);
+  column-gap: 36px;
+}
 #mpLobby .mp-hint {
   margin: 0 0 12px;
   font-size: 14px;
@@ -1967,6 +1971,20 @@ input[type='range'] {
   max-width: 1110px;
   margin: 0 auto 12px;
   text-align: center;
+}
+#mpChatDock[hidden] {
+  display: none;
+}
+body.mp-chat-lobby #mpChatDock:not([hidden]) {
+  display: flex;
+  justify-content: stretch;
+  align-items: flex-start;
+  grid-column: 3;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  min-height: 44px;
 }
 #mpLobby .mp-section-label {
   margin: 14px 0 6px;
@@ -2232,71 +2250,63 @@ input[type='range'] {
   display: none;
 }
 @container page (max-width: 720px) {
-  #mpLobby .mp-grid {
+  #mpLobby .mp-grid,
+  body.mp-chat-lobby #mpLobby .mp-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
+  }
+  body.mp-chat-lobby #mpChatDock:not([hidden]) {
+    grid-column: 1;
+    grid-row: auto;
+    order: 3;
   }
 }
 
 #mpChat {
   position: fixed;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   max-width: min(300px, 92vw);
   pointer-events: none;
   box-sizing: border-box;
-  display: flex;
+}
+#mpChat[data-touch='1'][data-open='0'] {
   flex-direction: column;
-  gap: 4px;
-  background: color-mix(in srgb, var(--slate) 88%, transparent);
-  border: 1px solid var(--edge);
-  padding: 6px 8px;
+  align-items: flex-start;
+  overflow: hidden;
 }
-#mpChatHead {
+#mpChat[data-touch='1'][data-open='1'] {
+  max-width: min(520px, 56vw);
+}
+/* Author display:flex / inline-flex otherwise wins over the hidden attribute. */
+#mpChat[hidden],
+#mpChatCompose[hidden],
+#mpChatToggle[hidden],
+#mpChatCloseBtn[hidden],
+#mpChatBadge[hidden],
+body:not(.mp-chat-on) #mpChat,
+body:not(.mp-chat-on) #mpChatToggle {
   display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  pointer-events: auto;
-}
-#mpChat[data-open='1'] #mpChatHead {
-  display: flex;
-}
-#mpChatTitle {
-  font:
-    12px/1.2 system-ui,
-    sans-serif;
-  color: var(--paper);
-  font-weight: 600;
-}
-button.mp-chat-close {
-  flex: 0 0 auto;
-  min-width: 36px;
-  min-height: 32px;
-  padding: 0;
-  font-size: 20px;
-  line-height: 1;
 }
 #mpChatLog,
 #mpChatCompose,
 #mpChatCompose :is(input, button) {
   pointer-events: none;
 }
-#mpChatLog {
-  pointer-events: auto;
-}
 #mpChat[data-open='1'] #mpChatCompose,
 #mpChat[data-open='1'] #mpChatCompose :is(input, button) {
   pointer-events: auto;
 }
 #mpChatLog {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   padding: 6px 8px;
-  max-height: min(22vh, 140px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  background: color-mix(in srgb, var(--face) 70%, transparent);
+  overflow: visible;
+  background: color-mix(in srgb, var(--slate) 82%, transparent);
   border: 1px solid var(--edge);
   font:
     12px/1.35 system-ui,
@@ -2307,7 +2317,7 @@ button.mp-chat-close {
   content: '';
 }
 body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
-  content: 'Enter or T to chat · scroll for history';
+  content: 'Enter to chat with friends';
   display: block;
   color: #9a9588;
   font-size: 11px;
@@ -2318,22 +2328,60 @@ body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+body.mp-chat-touch:not(.mp-chat-lobby) #mpChat[data-open='0'][data-peek='1'] #mpChatLog {
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body.mp-chat-touch:not(.mp-chat-lobby) #mpChat[data-open='0'][data-peek='1'] #mpChatLog .mp-chat-line {
+  margin: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+#mpChatLog .mp-chat-line:last-child {
+  margin-bottom: 0;
+}
 #mpChatLog strong {
   color: var(--paper);
   font-weight: 600;
 }
 #mpChat[data-open='0'] #mpChatLog {
-  max-height: min(18vh, 108px);
-  opacity: 0.94;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.7s ease;
 }
-#mpChat[data-collapsed='1'] {
+#mpChat[data-open='0'][data-peek='1'] #mpChatLog {
+  opacity: 0.92;
+}
+#mpChat[data-open='1'] #mpChatLog {
+  opacity: 1;
+}
+#mpChat[data-open='0'][data-idle='1'] #mpChatLog,
+#mpChat[data-touch='1'][data-open='0'] #mpChatLog[data-empty='1'] {
   display: none;
 }
 #mpChatCompose {
   display: flex;
   gap: 6px;
-  margin-top: 2px;
   align-items: stretch;
+}
+#mpChat[data-touch='1'][data-open='1'] #mpChatCompose {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+#mpChat[data-touch='1'][data-open='1'] #mpChatCompose input {
+  flex: 1 1 auto;
+  min-width: 20ch;
+  width: 100%;
 }
 #mpChatCompose input {
   flex: 1 1 auto;
@@ -2352,16 +2400,16 @@ body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
   padding: 0 12px;
 }
 button.mp-chat-toggle {
-  position: fixed;
-  z-index: 2;
-  min-height: 44px;
-  min-width: 76px;
-  font-size: 14px;
-  pointer-events: auto;
+  position: static;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 44px;
+  min-width: 72px;
+  font-size: 14px;
+  pointer-events: auto;
+  flex: 0 0 auto;
 }
 span.mp-chat-badge {
   display: inline-flex;
@@ -2378,9 +2426,27 @@ span.mp-chat-badge {
     sans-serif;
   font-weight: 700;
 }
-html.touch button.mp-chat-toggle {
-  bottom: auto;
+button.mp-chat-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+  min-width: 36px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  pointer-events: auto;
 }
-body.mp-chat-open #mpChat {
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+/* Lobby chat lives in #mpChatDock (document flow), so it cannot cover headings or card arches. */
+body.mp-chat-lobby #mpChat {
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  width: 100%;
+  max-width: min(420px, 100%);
+}
+body.mp-chat-lobby #mpChat[data-touch='1'] {
+  max-width: 100%;
 }
