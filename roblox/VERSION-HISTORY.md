@@ -2,14 +2,14 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-29 (ay) — Main menu equal-to-web: numbers, maps, party, home, creator
+## 2026-12-29 (az) — Main menu equal-to-web: numbers, maps, party, home, creator
 
-Class Health is `round(hp * SC.base)` (Knight 30, not 120); Engineer sits before Ranger, same as web `Object.keys(CL)`. `tools/roblox-game.js menu` writes `MenuStats.luau` from `defaults.json` and the look lists; the luau check fails if the card disagrees. Map pictures use web snow/forest/water colours, trees, the party mark and zombie spawns on the packed Field/Islands the run loads. Seed is typed or rolled. Party arch is 44% of width so the character stands in the tall frame; blurbs wrap; subclass and weapon sit in the arch; roster tabs are head-and-shoulders; the map button is bottom-left with its picture and seed. Phone classes are five columns including Bard; ally names ellipsis. Headings use **Garamond** (closest built-in to Cormorant/Georgia); body and buttons use **Gotham / GothamBold** (closest to system-ui 400/600). Home puts Multiplayer where web does (Roblox invite); the window shows The Islands at web zoom with the party spread and packed zombie pictures. Creator proof paints real look tiles and names, plus hair colours, search, turn, clothes, clothing colour, name and randomize. Claude save/comment and the level editor stay out. MenuDoll is a thin wrapper around `DollDraw.stampGui`.
+Class Health is `round(hp * SC.base)` (Knight 30, not 120); Engineer sits before Ranger, same as web `Object.keys(CL)`. `tools/roblox-game.js menu` writes `MenuStats.luau` from `defaults.json` and the look lists; the luau check fails if the card disagrees. Map pictures use web snow/forest/water colours, trees, the party mark and zombie spawns on the packed Field/Islands the run loads. Seed is typed or rolled. Party arch is 44% of width so the character stands in the tall frame; blurbs wrap; subclass and weapon sit in the arch; roster tabs are head-and-shoulders; the map button is bottom-left with its picture and seed. Phone classes are five columns including Bard; ally names ellipsis. Headings use **Garamond** (closest built-in to Cormorant/Georgia); body and buttons use **Gotham / GothamBold** (closest to system-ui 400/600). Home puts Multiplayer where web does (Roblox invite); the window shows The Islands at web zoom with party members via `DollDraw.stampGui` and foes via `FoePose.pic`. Creator look tiles use packed `doll_look_*` (head coordinates). Claude save/comment and the level editor stay out. MenuDoll is a thin wrapper around `DollDraw.stampGui` so the menu cannot drift from the game.
 
-- **Not this stage:** Studio play-test. Live per-seed `waveLand` (other seeds still show packed seed-7 Field). Hair-colour tints, brows/mustache/marks/extras art, clothing-colour tints (lists and controls are there; the doll drawer does not paint them). Attract is an Islands iso picture + walking dolls, not a live Game fight. Web P2P lobby; level editor.
-- **Character agent:** look-picker tiles need a head-and-shoulders bust per style (web draws the face with that hair), not the raw `hair_*` overlay cell. Packed look tiles for `brows_*` / `mustache_*` / `blemish_*` / `acc_*` (atlas has composed `doll_face_brows_*` parts only). Hair-colour and clothing-colour tints on DollDraw. Attract window needs the live Islands Game draw at `ATTRACT_ZOOM 16/22`, not MapPreview.raster.
-- **Tests:** `luau --codegen test.luau -a quick` (Health 30, Engineer before Ranger, MenuStats vs web formula, five phone class columns + Bard, snow/water map pixels, look tabs, Multiplayer on home). `node tools/check-roblox-data.js`.
-- **Sizes:** place **69.81 MiB** before merging the 111-sheet doll atlas; after that merge expect ~76 MB. No new packed UI.
+- **Not this stage:** Studio play-test. Live per-seed `waveLand` (other seeds still show packed seed-7 Field). Hair-colour tints, brows/mustache/marks/extras art, clothing-colour tints (lists and controls are there; the doll drawer does not paint them). Attract is Islands iso + stamped dolls/foes, not a live Game sim. Web P2P lobby; level editor.
+- **Character agent:** look-picker tiles still need a head-and-shoulders bust per style (web draws the face with that hair); tiles now use `doll_look_*` overlays, not film `hair_*`. Packed look tiles for `brows_*` / `mustache_*` / `blemish_*` / `acc_*`. Hair-colour and clothing-colour tints on DollDraw. Attract window is not the live Islands Game at `ATTRACT_ZOOM 16/22`.
+- **Tests:** `luau --codegen test.luau -a quick` (Health 30, Engineer before Ranger, MenuStats vs web formula, five phone class columns + Bard, snow/water map pixels, look tabs, Multiplayer on home, MenuDoll calls stampGui). `node tools/check-roblox-data.js`.
+- **Sizes:** place was **91 MB** after FoeArt (ay). This stage adds no sheets; report the rojo delta.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 
@@ -20,6 +20,30 @@ Class Health is `round(hp * SC.base)` (Knight 30, not 120); Engineer sits before
   'Roblox menu class numbers and map pictures match the web',
   'Spirit Tunnels on Roblox now shows web class Health, Engineer before Ranger, the packed map you fight on, and the web party/home/creator layout.',
   ['Zombie Waves', 'The Roblox menu now uses the web class numbers and map pictures.'],
+]
+```
+
+## 2026-12-29 (ay) — Zombies and dungeon foes use web FoeArt frames every draw
+
+Web `js/59-foeart.js` paints parts once into a baked canvas and stamps one image (`WALK=8`, `IDLE=4`, `WIND=4`, `STRIKE=3`, `REC=3`). Roblox was showing only the 8 walk cells (even k plus `_w1/3/5/7`), so attacks and idle looked like a frozen walk. This stage films the missing idle/wind/strike/rec/hurt cells (claws also land + odd fall; armed also block) at 2×, keeps **one ImageLabel per foe**, and sends pose `n` plus look 0–31 in the existing horde packet (look used to wrap at `*16`, so troll 19 drew as bomber). `FoePose` ports `count` / `pick` / ownPace recover windows from web. Health, damage, speed, AI and hit clocks are unchanged.
+
+**Cost (60 foes + 5 party, lua compose):** visible **145** before and after (60 films + 5×17 doll layers). Script **0.23 ms** walk-name pick vs **0.32 ms** `FoePose.pic` + `Doll.plan`. Live parts would be ~8 paint pieces × 60 = 480 + 85 dolls = **565** instances — too heavy; no far LOD switch (web also stamps one baked frame). `ZOMBIE_LOD_NEAR` 36 is sim skip, not draw.
+
+**Compare (same facing, view, clock, pose, whole FoeArt scratch):** 144 rows, 0 missing, worst max **39** miss **4** (troll odd-walk, ox/oy round). Armed `left`/`right`/`thrust` were not filmed this pass so those swings use the `over` cell (size). Web-only looks not in Roblox spawn: bear, trader, demon_red/blue/prince.
+
+- **Not this stage:** Studio play-test. Extra swing directions. Party attack/block (still rest weapon).
+- **Tests:** `luau --codegen test.luau -a quick` (FoePose n, packet look 19, idle/wind/strike pics). `node tools/roblox-foe.js` (30 fps GIFs). `node tools/check-roblox-data.js`.
+- **Sizes:** atlas **140 sheets** / +1192 pose pics. Place **91 MB** (`rojo build`). Extra DIRS skipped so the add stayed ~16 MB of sheets.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox zombies and dungeon foes match the web walk and swing frames',
+  'Zombie Waves on Roblox now plays the same baked idle, walk, wind-up, strike and recover pictures as the web game for every zombie type and dungeon enemy, including the troll boss.',
+  ['Zombie Waves', 'Zombies and dungeon enemies on Roblox now move like the web game.'],
 ]
 ```
 

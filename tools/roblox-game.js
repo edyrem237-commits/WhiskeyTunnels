@@ -12,6 +12,7 @@
 //   node tools/roblox-game.js frames [DIR]   film missing companion cut 1+4 and zombie walk 1,3,5,7 onto extra sheets
 //   node tools/roblox-game.js classes [DIR]  film Ranger/Engineer/Bard at 2× (compact poses) and write Classes.luau
 //   node tools/roblox-game.js foes [DIR]     film wave zombies + dungeon foes unclipped at 2×, plus furniture art
+//   node tools/roblox-game.js foe-pose [DIR] extra idle/wind/strike/rec/dir cells onto new sheets (does not delete)
 //   node tools/roblox-game.js looks [DIR]    feminine bodies, hair/beard overlays, armor, extra fall cells, airships
 //   node tools/roblox-game.js faces [DIR]    eyes/mouth overlays (pixel-diff vs the gender default)
 //   node tools/roblox-game.js clothes-diff   T2–T5 (+ subclass) difference layers vs the T1 film (Playwright)
@@ -1578,6 +1579,98 @@ function readFoeLooks({ FIGURE, rows }) {
           const f = frameOf(type, color, back, 'walk', n, variant, flip);
           add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, f.image, f.ox, f.oy);
         });
+      }
+  }
+  return out;
+}
+
+/**
+ * Extra FoeArt.frame cells web pick() can show that the first film skipped:
+ * idle 0–3, wind 0–3, strike 0–2, rec 0–2, hurt, block, land, odd fall, and armed DIRS.
+ * Walk 0–7 already exist as k 0–3 + _w1/3/5/7.
+ */
+function readFoePoseExtra({ FIGURE, rows }) {
+  const out = [];
+  const text64 = bytes => {
+    let t = '';
+    for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(t);
+  };
+  const FOE_LEFT = 176,
+    FOE_TOP = 240,
+    FOE_BOTTOM = 34;
+  const add = (name, canvas, x, y) => {
+    const { width: w, height: h } = canvas;
+    const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    let x0 = w,
+      y0 = h,
+      x1 = 0,
+      y1 = 0;
+    for (let i = 3, n = 0; i < px.length; i += 4, n++)
+      if (px[i] > 40) {
+        x0 = Math.min(x0, n % w);
+        x1 = Math.max(x1, n % w);
+        y0 = Math.min(y0, (n / w) | 0);
+        y1 = Math.max(y1, (n / w) | 0);
+      }
+    if (x1 < x0) throw new Error('nothing drawn: ' + name);
+    const cw = x1 - x0 + 1,
+      ch = y1 - y0 + 1;
+    out.push({
+      name,
+      w: cw,
+      h: ch,
+      x: x - x0,
+      y: y - y0,
+      k: FIGURE,
+      px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data),
+    });
+  };
+  const frameOf = (type, color, back, act, n, variant, flip, dir) => {
+    const L = FoeArt.looks[type],
+      saved = L.size;
+    L.size = saved * FIGURE;
+    let f;
+    try {
+      f = FoeArt.frame(type, color, back, act, n, dir, variant, flip);
+    } finally {
+      L.size = saved;
+    }
+    const size = saved * FIGURE;
+    const sw = 2 * Math.ceil(FOE_LEFT * size);
+    const sh = Math.ceil((FOE_TOP + FOE_BOTTOM) * size);
+    const feet = Math.round(FOE_TOP * size);
+    const x0 = sw / 2 - f.ox;
+    const y0 = feet - f.oy;
+    if (y0 <= 0.5 || x0 <= 0.5 || x0 + f.image.width >= sw - 0.5 || y0 + f.image.height >= sh - 0.5) {
+      throw new Error(`clipped foe pose ${type} ${act}${n} ${dir} ${back ? 'back' : 'front'}${flip ? 'L' : 'R'}`);
+    }
+    return f;
+  };
+  for (const [look, type, variant] of rows) {
+    if (!FoeArt.looks[type] || !EN[type]) continue;
+    const L = FoeArt.looks[type];
+    const color = EN[type].color;
+    for (const back of [false, true])
+      for (const flip of [false, true]) {
+        const vf = `${back ? 1 : 0}${flip ? 1 : 0}`;
+        const stamp = (act, n, dir) => {
+          const f = frameOf(type, color, back, act, n, variant, flip, dir || '\0hires');
+          const tag = dir && dir !== 'over' ? dir : '';
+          add(`foe${look}_${vf}_${act}${n}${tag}`, f.image, f.ox, f.oy);
+        };
+        for (let n = 0; n < 4; n++) stamp('idle', n);
+        for (let n = 0; n < 4; n++) stamp('wind', n);
+        for (let n = 0; n < 3; n++) stamp('strike', n);
+        for (let n = 0; n < 3; n++) stamp('rec', n);
+        stamp('hurt', 0);
+        if (L.claws) {
+          stamp('land', 0);
+          stamp('fall', 1);
+          stamp('fall', 3);
+        } else stamp('block', 0);
+        // Armed DIRS left/right/thrust are web frames; skip on this pass so the place stays under 80 MB.
+        // Pose.pic falls back to the over cell. Remaining: those three swings look like over.
       }
   }
   return out;
@@ -3711,6 +3804,61 @@ if (process.argv[2] === 'forts') {
     const info = appendNamedPics(pics, fromSheet, 'fort_');
     console.log(`forts: ${pics.length} pictures on sheets ${info.first}–${info.total}, Atlas.sheets=${info.total}`);
     if (lab.errors.length) console.log(lab.errors.slice(0, 5));
+    await lab.close();
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  return;
+}
+
+if (process.argv[2] === 'foe-pose') {
+  (async () => {
+    const { open } = require('./devlab-browser.js');
+    const lab = await open({ width: 1280, height: 800 });
+    lab.page.setDefaultTimeout(180000);
+    await lab.page.setViewportSize({ width: 1280, height: 800 });
+    await lab.page.evaluate(() => {
+      wavesMapId = null;
+      devStartRun('waves', 7, {});
+      menu.style.display = 'none';
+    });
+    const dump = process.argv[3] || '/tmp/roblox-foe-pose';
+    fs.mkdirSync(dump, { recursive: true });
+    const rows = [...WAVE_FOES, ...Object.entries(FOE_LOOKS).map(([type, look]) => [look, type, 0])];
+    const pics = [];
+    for (const row of rows) {
+      const [look, type] = row;
+      if (!(await lab.page.evaluate(t => !!(FoeArt.looks[t] && EN[t]), type))) {
+        console.log(`foe-pose: skip ${type}`);
+        continue;
+      }
+      const batch = await lab.page.evaluate(readFoePoseExtra, { FIGURE, rows: [row] });
+      for (const p of batch) p.px = Buffer.from(p.px, 'base64');
+      pics.push(...batch);
+      console.log(`foe-pose: ${type} look ${look} ${batch.length} pics`);
+    }
+    const preview = pics.filter(p => /foe0_00_idle0$|foe0_00_wind0$|foe2_00_strike1$|foe10_00_wind3left$|foe19_00_wind3$/.test(p.name));
+    for (const p of preview) {
+      const url = await lab.page.evaluate(
+        ({ w, h, b }) => {
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const bytes = Uint8ClampedArray.from(atob(b), ch => ch.charCodeAt(0));
+          c.getContext('2d').putImageData(new ImageData(bytes, w, h), 0, 0);
+          return c.toDataURL();
+        },
+        { w: p.w, h: p.h, b: p.px.toString('base64') }
+      );
+      fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
+    }
+    const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+    const m = atlas.match(/sheets = (\d+)/);
+    const fromSheet = (+m[1] || 111) + 1;
+    const info = appendNamedPics(pics, fromSheet);
+    console.log(`foe-pose: ${pics.length} pictures on sheets ${fromSheet}–${info.total}, Atlas.sheets=${info.total}`);
+    if (lab.errors.length) console.log(lab.errors.slice(0, 8));
     await lab.close();
   })().catch(err => {
     console.error(err);
