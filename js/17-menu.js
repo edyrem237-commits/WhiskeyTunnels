@@ -1508,6 +1508,11 @@ const versionNotes = [
     ['Sound', 'The main menu music stays clear.'],
   ],
   [
+    'Longer, slimmer knight swords',
+    'Every knight sword, iron sword to mythril zweihander, has 20% more reach and a longer, thinner blade.',
+    ['Combat', 'Some blades are longer, slimmer and reach farther.'],
+  ],
+  [
     'Main menu window on load',
     'The home screen no longer flashes the old still picture inside the gothic window before the live menu fight draws; you see a dark plate until the real Islands scene fades in, and the still window art for reduced-motion and “off” modes is regenerated from the current game (run npm run theme-art).',
     ['Interface', 'The main menu window loads more cleanly.'],
