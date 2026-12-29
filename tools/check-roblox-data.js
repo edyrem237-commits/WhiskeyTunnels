@@ -103,5 +103,39 @@ compileTree('src/shared', new Set());
 compileLuau('src/client/init.client.luau', true);
 compileLuau('src/server/init.server.luau', true);
 
+function grab(src, re, label) {
+  const m = src.match(re);
+  if (!m) {
+    console.error('ERROR ' + label + ' not found');
+    errors += 1;
+    return null;
+  }
+  return m.slice(1).map(Number);
+}
+const webAxe = grab(
+  fs.readFileSync(path.join(__dirname, '../js/44-abilities.js'), 'utf8'),
+  /throwingAxe:\s*\{\s*cooldown:\s*([\d.]+),\s*range:\s*([\d.]+),\s*speed:\s*([\d.]+),\s*damage:\s*([\d.]+)\s*\}/,
+  'js/44-abilities.js ABIL.throwingAxe'
+);
+const numText = fs.readFileSync(path.join(DIR, 'Numbers.luau'), 'utf8');
+const numAxe = grab(
+  numText,
+  /throwingAxe = \{\s*cooldown = ([\d.]+),\s*range = ([\d.]+),\s*speed = ([\d.]+),\s*damage = ([\d.]+),/,
+  'Numbers.luau companions.throwingAxe'
+);
+if (webAxe && numAxe && webAxe.join() !== numAxe.join()) {
+  console.error('ERROR throwingAxe drifted: web ' + webAxe.join(',') + ' Numbers ' + numAxe.join(','));
+  errors += 1;
+}
+const companionSrc = readSrc('src/shared/Companion.luau');
+if (/AXE = \{\s*cooldown = 8/.test(companionSrc)) {
+  console.error('ERROR Companion.luau still has a hand-typed throwingAxe table; use Numbers.companions.throwingAxe');
+  errors += 1;
+}
+if (!/C :: any\)\.throwingAxe/.test(companionSrc) && !/C\.throwingAxe/.test(companionSrc)) {
+  console.error('ERROR Companion.luau must read throwingAxe from Numbers.companions');
+  errors += 1;
+}
+
 if (errors) process.exit(1);
 console.log('roblox data: ok');

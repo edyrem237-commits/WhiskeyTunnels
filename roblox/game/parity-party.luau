@@ -222,6 +222,13 @@ type Acc = {
 	xp0: number,
 	xp: number,
 	healed: number,
+	dNear: number,
+	dNearN: number,
+	crowd: number,
+	crowdN: number,
+	targeted: number,
+	ties: number,
+	tieWins: number,
 }
 
 local function accOf(m: Game.Member, ctrlId: number): Acc
@@ -256,6 +263,13 @@ local function accOf(m: Game.Member, ctrlId: number): Acc
 		xp0 = m.xp,
 		xp = 0,
 		healed = 0,
+		dNear = 0,
+		dNearN = 0,
+		crowd = 0,
+		crowdN = 0,
+		targeted = 0,
+		ties = 0,
+		tieWins = 0,
 	}
 end
 
@@ -347,6 +361,54 @@ local function tickAcc(g: Game.Game, accs: { Acc }, leader: Game.Member, dt: num
 			a.dFoe += math.sqrt((m.x - foe.x) ^ 2 + (m.y - foe.y) ^ 2)
 			a.dFoeN += 1
 		end
+		local nZ, crowd = 1e9, 0
+		for _, z in g.zombies do
+			if z.hp > 0 then
+				local d = math.sqrt((z.x - m.x) ^ 2 + (z.y - m.y) ^ 2)
+				if d < nZ then
+					nZ = d
+				end
+				if d < 2 then
+					crowd += 1
+				end
+			end
+		end
+		if nZ < 1e9 then
+			a.dNear += nZ
+			a.dNearN += 1
+		end
+		a.crowd += crowd
+		a.crowdN += 1
+	end
+	local living: { Game.Member } = {}
+	for _, m in g.members do
+		if m.hp > 0 and m.down <= 0 then
+			table.insert(living, m)
+		end
+	end
+	for _, z in g.zombies do
+		if z.hp <= 0 or #living == 0 then
+			continue
+		end
+		local best, bd, second = living[1], 1e9, 1e9
+		for _, m in living do
+			local d = (m.x - z.x) ^ 2 + (m.y - z.y) ^ 2
+			if d < bd then
+				second = bd
+				bd = d
+				best = m
+			elseif d < second then
+				second = d
+			end
+		end
+		local a = byId[best.id]
+		if a then
+			a.targeted += 1
+			if math.sqrt(second) - math.sqrt(bd) < 0.05 then
+				a.ties += 1
+				a.tieWins += 1
+			end
+		end
 	end
 end
 
@@ -354,9 +416,11 @@ local function finishAcc(accs: { Acc }, seconds: number): { any }
 	local out = {}
 	local takenAll = 0
 	local hitsAll = 0
+	local targetedAll = 0
 	for _, a in accs do
 		takenAll += a.taken
 		hitsAll += a.hits
+		targetedAll += a.targeted
 	end
 	for _, a in accs do
 		table.insert(out, {
@@ -383,6 +447,11 @@ local function finishAcc(accs: { Acc }, seconds: number): { any }
 			switches = a.switches,
 			dLead = if a.dLeadN > 0 then a.dLead / a.dLeadN else 0,
 			dFoe = if a.dFoeN > 0 then a.dFoe / a.dFoeN else 0,
+			dNear = if a.dNearN > 0 then a.dNear / a.dNearN else 0,
+			crowd = if a.crowdN > 0 then a.crowd / a.crowdN else 0,
+			targetShare = if targetedAll > 0 then a.targeted / targetedAll else 0,
+			ties = a.ties,
+			tieWins = a.tieWins,
 		})
 	end
 	return out

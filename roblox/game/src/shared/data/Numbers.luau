@@ -2771,6 +2771,22 @@ return {
 			knock = 1.5,
 			damage = 0.6,
 		},
+		throwingAxe = {
+			cooldown = 8,
+			range = 8,
+			speed = 14,
+			damage = 0.8,
+		},
+		runes = {
+			max = 3,
+			aiClose = 3,
+			aiFull = 5.5,
+		},
+		sight = 9,
+		stride = {
+			ease = 9,
+			dodge = 20,
+		},
 		rage = {
 			max = 5,
 			time = 6,

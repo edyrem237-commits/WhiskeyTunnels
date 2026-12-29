@@ -5465,6 +5465,37 @@ do
 			table.clear(g.news)
 		end
 		assert(hit >= 1, "thrown axe hits")
+		local axe = (Numbers.companions :: any).throwingAxe
+		assert(axe and axe.cooldown == 8 and axe.range == 8 and axe.speed == 14 and axe.damage == 0.8, "throwingAxe from Numbers")
+	end
+
+	-- Close melee walks in to weapon reach*0.9 (web), not stopping at band.max 1.5.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		g:switch(knight.id)
+		local body = g:pilotOf(knight.id)
+		assert(body and body.mind, "holding companion")
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		knight.x, knight.y = hx, hy
+		knight.auto = true
+		for _, m in g.members do
+			if m ~= knight then
+				m.x, m.y = hx - 10, hy
+				m.stun = 9
+			end
+		end
+		local z = zed(g, hx + 1.4, hy, 80)
+		g.zombies = { z }
+		local d0 = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
+		for _ = 1, math.floor(0.4 / DT) do
+			g:steer(body, 0, 0)
+			g:step(DT)
+			table.clear(g.news)
+		end
+		local d1 = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
+		assert(d1 < d0 - 0.02, `parked knight close melee walks in from {d0} to {d1}`)
 	end
 
 	-- Attack a target is greyed when nothing is near (web "none in sight").

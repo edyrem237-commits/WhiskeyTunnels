@@ -124,6 +124,11 @@ function readCompanions(seed) {
     magic: { regen: SP.manaRegen, life: SPELL_LIFE, xpPerHeal: LV.xpPerHeal, potion: IT.health_potion.heal, cleaveArc: SPK().cleaveArc, cleaveReach: SPK().cleaveReach, burnTick: 0.5, burn: 3 },
     fire: { cap: FIRE_CAP, levels: ['low', 'med', 'high', 'xhigh'].map(k => ({ spread: FIRE_LEVELS[k].spreadMul, damage: FIRE_LEVELS[k].dmgMul })), forest: { catches: BIOME_PALETTE.forest.fireMult, spreads: BIOME_PALETTE.forest.fireRate }, snow: { catches: BIOME_PALETTE.snow.fireMult, spreads: BIOME_PALETTE.snow.fireRate } },
     charge: ABIL.shoulderCharge,
+    throwingAxe: ABIL.throwingAxe,
+    markTarget: ABIL.markTarget,
+    runes: { max: RUNES.max, aiClose: RUNES.aiClose, aiFull: RUNES.aiFull },
+    sight: 9,
+    stride: AI_STRIDE,
     rage: RAGE,
     blast: AI_BLAST,
     steady: AI_STEADY,
@@ -1067,6 +1072,37 @@ function pack(pics) {
   return sheets;
 }
 
+/** Companion combat numbers from js/ (no Playwright) so Companion.luau cannot drift from ABIL / RUNES / AI_STRIDE. */
+function patchCompanionAbilitiesFromWebJs(text) {
+  const abilities = fs.readFileSync(path.join(__dirname, '../js/44-abilities.js'), 'utf8');
+  const runesSrc = fs.readFileSync(path.join(__dirname, '../js/27-runes.js'), 'utf8');
+  const aiSrc = fs.readFileSync(path.join(__dirname, '../js/53-companionai.js'), 'utf8');
+  const axeM = abilities.match(
+    /throwingAxe:\s*\{\s*cooldown:\s*([\d.]+),\s*range:\s*([\d.]+),\s*speed:\s*([\d.]+),\s*damage:\s*([\d.]+)\s*\}/
+  );
+  if (!axeM) throw new Error('js/44-abilities.js ABIL.throwingAxe not found');
+  const axe = { cooldown: +axeM[1], range: +axeM[2], speed: +axeM[3], damage: +axeM[4] };
+  const num = (src, key) => {
+    const m = src.match(new RegExp(key + ':\\s*([\\d.]+)'));
+    if (!m) throw new Error(key + ' not found in web js');
+    return +m[1];
+  };
+  const runes = { max: num(runesSrc, 'max'), aiClose: num(runesSrc, 'aiClose'), aiFull: num(runesSrc, 'aiFull') };
+  const stride = { ease: num(aiSrc, 'ease'), dodge: num(aiSrc, 'dodge') };
+  const upsert = (src, key, obj) => {
+    const body = luau(obj, '\t\t');
+    const re = new RegExp(`\\n\\t\\t${key} = \\{[\\s\\S]*?\\n\\t\\t\\},`);
+    if (re.test(src)) return src.replace(re, `\n\t\t${key} = ${body},`);
+    return src.replace(/(\n\t\tcharge = \{[\s\S]*?\n\t\t\},)/, `$1\n\t\t${key} = ${body},`);
+  };
+  text = upsert(text, 'throwingAxe', axe);
+  text = upsert(text, 'runes', runes);
+  text = upsert(text, 'stride', stride);
+  if (/\n\t\tsight = /.test(text)) text = text.replace(/\n\t\tsight = [^,\n]+,/, `\n\t\tsight = 9,`);
+  else text = text.replace(/(\n\t\tcharge = \{[\s\S]*?\n\t\t\},)/, `$1\n\t\tsight = 9,`);
+  return text;
+}
+
 /** Fill `levels.tree`, spell-tier levels, build costs/rules, and vision from `data/defaults.json` without re-filming art. */
 function patchNumbersFromWebDefaults() {
   const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/defaults.json'), 'utf8'));
@@ -1267,6 +1303,7 @@ function patchNumbersFromWebDefaults() {
   if (D.inventory && !/\n\tinventory = \{/.test(text)) {
     text = text.replace(/(\n\tvision = \{)/, `\n\tinventory = ${luau({ width: D.inventory.width, height: D.inventory.height }, '\t')},$1`);
   }
+  text = patchCompanionAbilitiesFromWebJs(text);
   text = patchLootItemFields(text, D);
   fs.writeFileSync(file, text);
   writeDungeonFurniture();

@@ -208,7 +208,7 @@ const WEB_BOOT = `
     }
     let near = 40, nx = body.x, ny = body.y;
     for (const e of ents) {
-      if (e.hp <= 0) continue;
+      if (!e.zombie || e.hp <= 0) continue;
       const d = Math.hypot(e.x - body.x, e.y - body.y);
       if (d < near) { near = d; nx = e.x; ny = e.y; }
     }
@@ -229,7 +229,7 @@ const WEB_BOOT = `
   window.__warmup = function () {
     const near = () => {
       let n = 1e9;
-      for (const e of ents) if (e.hp > 0) n = Math.min(n, Math.hypot(e.x - ctrl.x, e.y - ctrl.y));
+      for (const e of ents) if (e.zombie && e.hp > 0) n = Math.min(n, Math.hypot(e.x - ctrl.x, e.y - ctrl.y));
       return n;
     };
     window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
@@ -270,6 +270,19 @@ const WEB_BOOT = `
       a.wasDown = down;
       a.dLead += Math.hypot(m.x - ctrl.x, m.y - ctrl.y);
       a.dLeadN += 1;
+      let nZ = 1e9, crowd = 0;
+      for (const e of ents) {
+        if (!e.zombie || e.hp <= 0) continue;
+        const d = Math.hypot(e.x - m.x, e.y - m.y);
+        if (d < nZ) nZ = d;
+        if (d < 2) crowd += 1;
+      }
+      if (nZ < 1e9) {
+        a.dNear += nZ;
+        a.dNearN += 1;
+      }
+      a.crowd += crowd;
+      a.crowdN += 1;
       const foe = m.foeT;
       if (foe && foe.hp > 0) {
         if (foe !== a.foe) {
@@ -287,6 +300,28 @@ const WEB_BOOT = `
       const fortsNow = typeof forts !== 'undefined' ? forts.length : 0;
       if (fortsNow > a.fortsWas) a.builds += fortsNow - a.fortsWas;
       a.fortsWas = fortsNow;
+    }
+    const alive = party.filter(p => p.hp > 0);
+    for (const e of ents) {
+      if (!e.zombie || e.hp <= 0 || !alive.length) continue;
+      let best = alive[0],
+        bd = 1e9,
+        second = 1e9;
+      for (const p of alive) {
+        const d = (p.x - e.x) ** 2 + (p.y - e.y) ** 2;
+        if (d < bd) {
+          second = bd;
+          bd = d;
+          best = p;
+        } else if (d < second) second = d;
+      }
+      const a = accs[party.indexOf(best)];
+      if (!a) continue;
+      a.targeted += 1;
+      if (Math.sqrt(second) - Math.sqrt(bd) < 0.05) {
+        a.ties += 1;
+        a.tieWins += 1;
+      }
     }
   };
 `;
@@ -330,6 +365,13 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
           dLeadN: 0,
           dFoe: 0,
           dFoeN: 0,
+          dNear: 0,
+          dNearN: 0,
+          crowd: 0,
+          crowdN: 0,
+          targeted: 0,
+          ties: 0,
+          tieWins: 0,
           reviveWait: 0,
           wasDown: false,
           hp: m.hp,
@@ -379,6 +421,11 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
       switches: a.switches,
       dLead: a.dLeadN ? a.dLead / a.dLeadN : 0,
       dFoe: a.dFoeN ? a.dFoe / a.dFoeN : 0,
+      dNear: a.dNearN ? a.dNear / a.dNearN : 0,
+      crowd: a.crowdN ? a.crowd / a.crowdN : 0,
+      targetShare: accs.reduce((s, x) => s + x.targeted, 0) > 0 ? a.targeted / accs.reduce((s, x) => s + x.targeted, 0) : 0,
+      ties: a.ties,
+      tieWins: a.tieWins,
     }));
     return {
       members,
@@ -416,24 +463,49 @@ async function runWebOrders(page, seed, oid, extra, untilT) {
     ({ seed, oid, extra, untilT, boot }) => {
       eval(boot);
       window.__bootFight(seed, 'knight,mage,cleric,barbarian');
-      const mage = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
-      if (!mage) return { missing: true };
+      let who = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
+      if (!who) return { missing: true };
       window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
       for (let i = 0; i < 120; i++) update(1 / 60);
-      const rows = orderRows(mage);
-      const row = rows.find(r => r.id === oid);
-      if (row) row.run(extra === '' ? undefined : extra);
+      if (oid === 'hold_everyone') {
+        for (const p of party) {
+          if (p === ctrl || p.hp <= 0) continue;
+          p.holdAt = { x: p.x, y: p.y, z: p.z || 0 };
+          p.held = false;
+        }
+      } else if (oid === 'go') {
+        who.holdAt = { x: ctrl.x + 4, y: ctrl.y, z: who.z || 0 };
+        who.held = false;
+        who.order = null;
+        if (who.task) who.task = null;
+      } else if (oid === 'attack') {
+        const foe = ents.find(e => e.zombie && e.hp > 0);
+        if (foe && typeof giveTask === 'function') giveTask(who, { type: 'focus', foe });
+      } else if (oid === 'song') {
+        window.__setClass('bard');
+        who = party.find(p => p !== ctrl && p.hp > 0) || who;
+        const rows = orderRows(who);
+        const row = rows.find(r => String(r.id).indexOf('song_') === 0);
+        if (row) row.run();
+      } else {
+        const rows = orderRows(who);
+        const row = rows.find(r => r.id === oid);
+        if (row) row.run(extra === '' ? undefined : extra);
+      }
       const snap = at => ({
         at,
-        x: mage.x,
-        y: mage.y,
-        post: mage.rts && mage.rts.post,
-        fire: mage.rts && mage.rts.fire,
-        dist: mage.rts && mage.rts.dist,
-        hold: !!mage.holdAt,
-        dx: mage.x - ctrl.x,
-        dy: mage.y - ctrl.y,
-        d: Math.hypot(mage.x - ctrl.x, mage.y - ctrl.y),
+        x: who.x,
+        y: who.y,
+        post: who.rts && who.rts.post,
+        fire: who.rts && who.rts.fire,
+        dist: who.rts && who.rts.dist,
+        hold: !!who.holdAt,
+        playing: !!who.playing,
+        instrument: who.instrument || '',
+        everyone: party.filter(p => p !== ctrl && p.holdAt).length,
+        dx: who.x - ctrl.x,
+        dy: who.y - ctrl.y,
+        d: Math.hypot(who.x - ctrl.x, who.y - ctrl.y),
       });
       let s5 = null,
         s15 = null;
@@ -528,6 +600,30 @@ function printShareTable(web, rbx) {
   return lines;
 }
 
+function printPathTable(web, rbx) {
+  console.log('\n## Zombie paths, crowding, companion distance, equal-near choice (mean ± SE)\n');
+  for (const behavior of BEHAVIORS) {
+    for (const ctrl of CTRLS) {
+      const w = groupShare(web, behavior, ctrl);
+      const r = groupShare(rbx, behavior, ctrl);
+      if (!w.length && !r.length) continue;
+      console.log(`### ${behavior}, ${ctrl} held`);
+      console.log('class | web dNear | rbx dNear | web crowd | rbx crowd | web target% | rbx target% | web dLead | rbx dLead | web ties-won | rbx ties-won');
+      console.log('---|---|---|---|---|---|---|---|---|---|---');
+      for (const cls of ['knight', 'mage', 'cleric', 'barbarian']) {
+        const wm = w.map(run => memberByClass(run, cls)).filter(Boolean);
+        const rm = r.map(run => memberByClass(run, cls)).filter(Boolean);
+        const wt = col(wm, 'targetShare').map(x => x * 100);
+        const rt = col(rm, 'targetShare').map(x => x * 100);
+        console.log(
+          `${cls} | ${meanSe(col(wm, 'dNear'), 2)} | ${meanSe(col(rm, 'dNear'), 2)} | ${meanSe(col(wm, 'crowd'), 2)} | ${meanSe(col(rm, 'crowd'), 2)} | ${meanSe(wt, 1)} | ${meanSe(rt, 1)} | ${meanSe(col(wm, 'dLead'), 2)} | ${meanSe(col(rm, 'dLead'), 2)} | ${meanSe(col(wm, 'tieWins'), 1)} | ${meanSe(col(rm, 'tieWins'), 1)}`
+        );
+      }
+      console.log('');
+    }
+  }
+}
+
 function printCreditTable(web, rbx) {
   console.log('\n## Credit (complaint A, other side) — damage dealt, kills, XP, healing received, when each class is held\n');
   const keys = [
@@ -567,6 +663,9 @@ function printClassTable(web, rbx) {
   const keys = [
     ['dLead', 'dist to leader'],
     ['dFoe', 'dist to target'],
+    ['dNear', 'dist to nearest zombie'],
+    ['crowd', 'zombies within 2'],
+    ['targetShare', 'zombie-target share'],
     ['switches', 'target switches'],
     ['swingsPm', 'swings/min'],
     ['shotsPm', 'shots/min'],
@@ -599,6 +698,43 @@ function printClassTable(web, rbx) {
     console.log('');
   }
   return misses;
+}
+
+function printFixedOrNot(webClass, rbxClass, webShare, rbxShare) {
+  console.log('\n## Named gaps — fixed or not (web vs Roblox, mean ± SE)\n');
+  console.log('item | fixed | web | roblox | note');
+  console.log('---|---|---|---|---');
+  const pick = (runs, cls, key) => {
+    const rows = runs
+      .filter(r => r.class === cls)
+      .map(r => (r.members || []).find(m => m.class === cls))
+      .filter(Boolean);
+    return col(rows, key);
+  };
+  const stand = (side, cls, key) => {
+    const src = side.filter(r => r.behavior === 'stand' && r.ctrl === 'knight');
+    return col(src.map(r => memberByClass(r, cls)).filter(Boolean), key);
+  };
+  const row = (name, wv, rv, note) => {
+    const v = within(mean(wv), stdev(wv), mean(rv), wv);
+    const fixed = v.ok == null ? 'unmeasured' : v.ok ? 'fixed' : 'not';
+    console.log(`${name} | ${fixed} | ${meanSe(wv)} | ${meanSe(rv)} | ${note}${v.ok === false ? ' — ' + v.why : ''}`);
+  };
+  const wC = webClass.length ? webClass : webShare;
+  const rC = rbxClass.length ? rbxClass : rbxShare;
+  row('carpenter builds', pick(wC, 'carpenter', 'builds'), pick(rC, 'carpenter', 'builds'), 'web build counts / throwing axe still in class metrics');
+  row('engineer dist to leader', pick(wC, 'engineer', 'dLead'), pick(rC, 'engineer', 'dLead'), 'tiles');
+  row('engineer dist to foe', pick(wC, 'engineer', 'dFoe'), pick(rC, 'engineer', 'dFoe'), 'tiles');
+  row('musketeer shots/min', pick(wC, 'musketeer', 'shotsPm'), pick(rC, 'musketeer', 'shotsPm'), 'fire rate');
+  row('mage-musketeer shots/min', pick(wC, 'mage_musketeer', 'shotsPm'), pick(rC, 'mage_musketeer', 'shotsPm'), 'fire rate');
+  row('ranger damage dealt', pick(wC, 'ranger', 'dealt'), pick(rC, 'ranger', 'dealt'), '');
+  row('bowman damage dealt', pick(wC, 'bowman', 'dealt'), pick(rC, 'bowman', 'dealt'), '');
+  row('mage follow distance', stand(webShare, 'mage', 'dLead'), stand(rbxShare, 'mage', 'dLead'), 'default party, stand, knight held');
+  row('cleric follow distance', stand(webShare, 'cleric', 'dLead'), stand(rbxShare, 'cleric', 'dLead'), 'default party, stand, knight held');
+  row('barbarian follow distance', stand(webShare, 'barbarian', 'dLead'), stand(rbxShare, 'barbarian', 'dLead'), 'default party, stand, knight held');
+  row('bard target switches', pick(wC, 'bard', 'switches'), pick(rC, 'bard', 'switches'), '');
+  row('engineer builds', pick(wC, 'engineer', 'builds'), pick(rC, 'engineer', 'builds'), '');
+  row('glyph engineer builds', pick(wC, 'glyph_engineer', 'builds'), pick(rC, 'glyph_engineer', 'builds'), '');
 }
 
 function printOrderTable(web, rbx) {
@@ -736,6 +872,39 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
     await pair.screenshot({ path: path.join(shots, `orders-vs-${size}.png`) });
     await pair.close();
   }
+
+  const webRows = await webPage.evaluate(() => {
+    const mage = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
+    if (!mage || typeof orderRows !== 'function') return [];
+    return orderRows(mage).map(r => ({
+      id: r.id,
+      group: r.group,
+      label: r.label,
+      off: r.off || '',
+      on: !!r.on,
+      value: r.value,
+      text: r.text || '',
+    }));
+  });
+  console.log('\n## Order menu rows (mage, start of fight)\n');
+  console.log('id | group | web | roblox');
+  console.log('---|---|---|---');
+  const rbxRows = (menu.out || []).filter(o => o.label);
+  const ids = [...new Set([...webRows.map(r => r.id), ...rbxRows.map(r => r.id)])];
+  for (const id of ids) {
+    const w = webRows.find(r => r.id === id);
+    const r = rbxRows.find(x => x.id === id);
+    const fmtRow = o => {
+      if (!o) return 'missing';
+      const bits = [o.label];
+      if (o.group === 'own') bits.push(o.value ? '☑' : '☐');
+      if (o.off) bits.push('greyed ' + o.off);
+      if (o.text) bits.push(o.text);
+      if (o.on) bits.push('selected');
+      return bits.join(' · ');
+    };
+    console.log(`${id} | ${(w && w.group) || (r && r.group) || ''} | ${fmtRow(w)} | ${fmtRow(r)}`);
+  }
 }
 
 (async () => {
@@ -801,7 +970,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
         }
       }
     }
-    const ORDER_IDS = ['follow', 'point', 'guard', 'hold', 'fire', 'dist', 'go', 'attack', 'control', 'healMe', 'stamina'];
+    const ORDER_IDS = ['follow', 'point', 'guard', 'hold', 'fire', 'dist', 'go', 'attack', 'control', 'healMe', 'stamina', 'hold_everyone', 'song'];
     const ORDER_EXTRA = { fire: 'hold', dist: 'far' };
     const orderSeeds = QUICK ? 1 : 8;
     const untilT = QUICK ? 5 : 15;
@@ -858,12 +1027,27 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
         if (m) { m.hp = m.maxhp * 0.18; window.__sceneBody = m; }
         else window.__sceneBody = ctrl;
       }));
+      out.push(run('downed', () => {
+        const m = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
+        if (m && typeof memberDown === 'function') {
+          window.__sceneBody = m;
+          memberDown(m);
+        } else window.__sceneBody = ctrl;
+      }));
       return out;
     }, WEB_BOOT);
-    console.log('\n## Heal / item / retreat setups\n');
+    console.log('\n## Heal / revive / potion / retreat — reaction time (s) and outcome\n');
+    console.log('scene | metric | web | roblox');
+    console.log('---|---|---|---');
+    const sceneKeys = ['heal', 'revive', 'item', 'retreat', 'hp'];
     for (const s of webScenes || []) {
       const r = (rbx.scene || []).find(x => x.name === s.name);
-      console.log(`${s.name}: web ${JSON.stringify(s.result)}  rbx ${r ? JSON.stringify(r.result) : 'n/a'}`);
+      for (const k of sceneKeys) {
+        const wv = s.result && s.result[k];
+        const rv = r && r.result && r.result[k];
+        if (wv == null && rv == null) continue;
+        console.log(`${s.name} | ${k} | ${wv == null ? 'none' : typeof wv === 'number' ? wv.toFixed(2) : wv} | ${rv == null ? 'none' : typeof rv === 'number' ? Number(rv).toFixed(2) : rv}`);
+      }
     }
     await shotsOfMenu(browser, page, rbx.menu, rbx.menuPhone);
   } finally {
@@ -877,6 +1061,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
   }
 
   const shareRows = printShareTable(webShare, rbx.share);
+  printPathTable(webShare, rbx.share);
   printCreditTable(webShare, rbx.share);
   const classDefault = [];
   // Default-party class metrics from the share/stand/knight runs (item 3 for mage/cleric/barbarian).
@@ -894,6 +1079,12 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
     QUICK
       ? standKnightRbx.flatMap(r => ['mage', 'cleric', 'barbarian'].map(c => ({ class: c, members: r.members })))
       : rbx.class
+  );
+  printFixedOrNot(
+    QUICK ? [] : webClass,
+    QUICK ? [] : rbx.class,
+    webShare,
+    rbx.share
   );
   printOrderTable(webOrder, rbx.order);
 

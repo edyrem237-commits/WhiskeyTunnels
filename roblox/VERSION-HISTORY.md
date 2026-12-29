@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (aw) — Party AI vs web: held-body bites, axe numbers, order menu
+
+The comparison now starts both games when a zombie is within 12 tiles and steers the held body at zombies only (not other party members). Close melee walks in to weapon reach×0.9 like web. Throwing-axe, rune AI ranges, sight and stride come from `tools/roblox-game.js` into `Numbers.luau` so they cannot be typed apart. Order list: checkboxes on On their own, Attack a target greyed with none in sight, remaining orders measured. Heal / revive / potion / retreat scenes report reaction time.
+
+- **Not this stage:** Outfit layers. Studio play-test / `.rbxl`. Perched 3D platforms.
+- **Tests:** `luau --codegen test.luau -a quick` (throwingAxe from Numbers; parked Knight close melee walks in). `node tools/check-roblox-data.js`. `node tools/roblox-party-parity.js` (20 seeds, 3 behaviours × knight/mage/cleric/barbarian, 12 classes, orders, menu pictures).
+- **Still vs web:** 30 Hz vs 60 Hz. RNGs differ. Zombies pick the nearest living member (first in party order on a tie), same as web.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-29 (av) — Original hair no longer floats at the held character after ~
 
 Designer: “when you switch, PC originals' hair still renders” / later “floating in center.” After `~` the Humanoid root is moved onto the companion you hold (camera centre). Three things could put hair there without a body: the Roblox avatar (hair accessories / face / layered clothes the client never hid, or that ApplyDescription put back), overlay and DollDraw layers left at the last Humanoid pose (including a picture that loads late), and Player attributes that mixed the held look onto the parked Knight.

@@ -2856,6 +2856,7 @@ local function stepZombies(self: Game, dt: number)
 					end
 				end
 			end
+			-- Web updateZombie: nearest living party member by d², first in party order on a tie (strict <).
 			local target, best = living[1], math.huge
 			for _, m in living do
 				local d = (m.x - z.x) ^ 2 + (m.y - z.y) ^ 2
@@ -2864,6 +2865,7 @@ local function stepZombies(self: Game, dt: number)
 				end
 			end
 			best = math.sqrt(best)
+			z.target = target
 			z.tfCommit = z.tfCommit or 0
 			z.stuckT = z.stuckT or 0.6
 			z.chokeT = z.chokeT or 0

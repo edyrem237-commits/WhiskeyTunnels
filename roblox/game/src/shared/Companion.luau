@@ -24,16 +24,19 @@ local Spells = C.spells
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 local TAU = 2 * math.pi
 
-local SIGHT = 9 -- tiles within which they pick a target
-local SENSE = 7 -- tiles around anyone in the party within which zombies are noticed
-local LOW = 0.25 -- share of health below which they fall back
-local TRAIL = 0.35 -- seconds a way to a player stays good
-local FACE_TURN = 12 -- rad/s; web AI_STEADY.turn (js/53-companionai.js aiFaceEnd)
-local RUNE_AI_CLOSE = 3 -- js/27-runes.js RUNES.aiClose
-local RUNE_AI_FULL = 5.5 -- js/27-runes.js RUNES.aiFull
+-- From tools/roblox-game.js (web nearestFoe default, vision.sense, DOWN.low, AI_STEADY.turn, RUNES, ABIL.throwingAxe, AI_STRIDE).
+local SIGHT = ((C :: any).sight or 9) :: number
+local SENSE = (((Numbers :: any).vision and (Numbers :: any).vision.sense) or 7) :: number
+local LOW = (((Numbers :: any).down and (Numbers :: any).down.low) or 0.25) :: number
+local TRAIL = 0.35 -- seconds a way to a player stays good (Roblox path cache, not a web combat number)
+local FACE_TURN = Steady.turn
+local RuneAi = (C :: any).runes or { aiClose = 3, aiFull = 5.5, max = 3 }
+local RUNE_AI_CLOSE = RuneAi.aiClose :: number
+local RUNE_AI_FULL = RuneAi.aiFull :: number
+local RUNE_AI_MAX = (RuneAi.max or 3) :: number
+local Stride = (C :: any).stride or { ease = 9, dodge = 20 }
 local HELP_RANGE = ((Numbers.build :: any).helpRange or 14) :: number
--- js/44-abilities.js ABIL.throwingAxe
-local AXE = { cooldown = 8, range = 8, speed = 14, damage = 0.8 }
+local AXE = (C :: any).throwingAxe :: { cooldown: number, range: number, speed: number, damage: number }
 
 type Member = Common.Member
 type Mind = Common.Mind
@@ -888,7 +891,7 @@ local function stride(run: Run, m: Member, x0: number, y0: number, dt: number)
 	if not P then
 		m.paceX, m.paceY = 0, 0
 	end
-	local k = 1 - math.exp(-(if dodging then 20 else 9) * dt)
+	local k = 1 - math.exp(-(if dodging then Stride.dodge else Stride.ease) * dt)
 	m.paceX = (m.paceX or 0) + (dx / dt - (m.paceX or 0)) * k
 	m.paceY = (m.paceY or 0) + (dy / dt - (m.paceY or 0)) * k
 	if dx == 0 and dy == 0 and math.sqrt((m.paceX or 0) ^ 2 + (m.paceY or 0) ^ 2) < 0.25 then
@@ -910,7 +913,7 @@ local function inscribe(run: Run, m: Member, foe: Zombie?, d: number): boolean
 		return false
 	end
 	local have = #st.list
-	local want = if not foe then 3 elseif d > RUNE_AI_FULL then 2 elseif d > RUNE_AI_CLOSE then 1 else 0
+	local want = if not foe then RUNE_AI_MAX elseif d > RUNE_AI_FULL then 2 elseif d > RUNE_AI_CLOSE then 1 else 0
 	if have >= want then
 		return false
 	end
@@ -1280,6 +1283,10 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	end
 	local healer = mind.class == "cleric"
 	local back = low(m)
+	-- Drink before falling back. Web's potion scene heals on the first frame; skipping useItem
+	-- while `low` left Roblox waiting until they were no longer low (they never drank).
+	guard(run, m, mind)
+	useItem(run, m, mind)
 	if back then
 		-- badly hurt: behind the leader
 		local spot = { x = leader.x - math.cos(leader.heading) * 3, y = leader.y - math.sin(leader.heading) * 3 }
@@ -1295,8 +1302,6 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 	end
 	local foe = pick(run, m, mind, leader, ctrl)
-	guard(run, m, mind)
-	useItem(run, m, mind)
 	if healer then
 		local t: Turn = { run = run, rules = rules, m = m, mind = mind, leader = leader, far = far, dt = dt }
 		if tend(t, foe, back) or back then
@@ -1457,7 +1462,19 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	if m.swing.n == 0 then
 		m.face = a
 	end
-	if band.min <= d and d <= band.max then
+	-- js/11-update.js: close (or a focus target) melee walks in to weapon reach*0.9, not the ordered band.
+	local distId = if m.rts then (m.rts :: any).dist else kit.distance
+	local it = Gear.item(Gear.weaponOf(m))
+	local ranged = it ~= nil and type((it :: any).range) == "number"
+	local closeMelee = (distId == "close" or Orders.focusFoe(m) ~= nil)
+		and kit.melee
+		and Orders.allowsMelee(m)
+		and not ranged
+	if closeMelee then
+		if d > kit.reach * 0.9 then
+			walk(m, a, far)
+		end
+	elseif band.min <= d and d <= band.max then
 		-- in the ordered band
 	elseif d < band.min then
 		walk(m, a, -far)
