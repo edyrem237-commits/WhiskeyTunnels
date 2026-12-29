@@ -425,6 +425,78 @@ do
 	assert(revived[1].health == 1 and revived[1].selected, "revived Knight card is whole and selected")
 end
 
+---------- main menu layout (web js/17-menu.js on Roblox) ----------
+do
+	local MenuView = require("./src/shared/MenuView")
+	local MenuCopy = require("./src/shared/MenuCopy")
+	assert(MenuView.TITLE == "SPIRIT TUNNELS")
+	assert(MenuCopy.play == "Play" and MenuCopy.waves == "Zombie Waves" and MenuCopy.dungeons == "Dungeons")
+	assert(MenuCopy.creator == "Character creator")
+	local seen = MenuView.explore()
+	for _, name in MenuView.reachable() do
+		assert(seen[name], "every menu button must lead somewhere: missing " .. name)
+	end
+	assert(seen.start, "Start the Waves / Enter the forest must start a run")
+	for _, pack in MenuView.proofStates() do
+		for _, size in MenuView.SIZES do
+			local nodes = MenuView.layout(size.w, size.h, pack.state)
+			local bad = MenuView.hasForbidden(nodes)
+			assert(not bad, `{pack.name} at {size.name} shows forbidden '{bad}'`)
+			local a, b = MenuView.buttonOverlap(nodes)
+			assert(not a, `{pack.name} {size.name}: buttons overlap {if a then a.id else ""} {if b then b.id else ""}`)
+			for _, n in nodes do
+				assert(not MenuView.offscreen(n, size.w, size.h), `{pack.name} {size.name}: {n.id} is off-screen`)
+				assert(not MenuView.hitsTopBar(n), `{pack.name} {size.name}: {n.id} sits under the Roblox top bar`)
+				assert(
+					not MenuView.hitsChat(n, size.w, size.h),
+					`{pack.name} {size.name}: {n.id} sits under Roblox chat`
+				)
+			end
+			local btns = MenuView.buttons(nodes)
+			assert(#btns > 0, `{pack.name} at {size.name} has no buttons`)
+			for _, n in btns do
+				assert(n.dest and n.dest ~= "", `{pack.name}: button {n.id} has no destination`)
+			end
+		end
+	end
+	local home = MenuView.layout(1920, 1080, MenuView.blank())
+	local ids = {}
+	for _, n in home do
+		ids[n.id] = true
+	end
+	assert(ids.play and ids.settings and ids.creator and ids.news and ids.credits and ids.window)
+	assert(not ids.campaign and not ids.editor and not ids.multiplayer)
+	local phone = MenuView.layout(844, 390, MenuView.blank())
+	for _, n in phone do
+		assert(n.id ~= "window", "phone hides the arched window like the web menu")
+	end
+	local nxt = MenuView.apply(MenuView.blank(), "modes")
+	assert(nxt.screen == "modes")
+	local party = MenuView.apply(nxt, "party:waves")
+	assert(party.screen == "party" and party.mode == "waves")
+	local locked = MenuView.apply(party, "class:mage")
+	assert(locked.party[1].class == "knight", "the Knight you play cannot change class")
+	local edit = MenuView.apply(party, "edit:2")
+	local mage = MenuView.apply(edit, "class:ranger")
+	assert(mage.party[2].class == "ranger")
+	local go, action = MenuView.apply(party, "start")
+	assert(action == "waves" and go.screen == "party")
+	local islands = MenuView.apply(party, "map:islands")
+	local _, islandAction = MenuView.apply(islands, "start")
+	assert(islandAction == "islands")
+	local delve = MenuView.apply(nxt, "party:delve")
+	local _, dungeonAction = MenuView.apply(delve, "start")
+	assert(dungeonAction == "delve")
+	local fonts = { classic = "Fondamento", gothic = "Antique", brass = "Garamond", runes = "Antique", embers = "Fondamento", plain = "SourceSans" }
+	for id, font in fonts do
+		assert(MenuView.displayFont(id) == font, "theme " .. id .. " uses " .. font)
+	end
+	local order = MenuView.focusOrder(home)
+	assert(order[1] == "play")
+	assert(MenuView.nextFocus(home, "play", 1) ~= "play")
+	print("menu layout: " .. #MenuView.SIZES .. " sizes × " .. #MenuView.proofStates() .. " screens")
+end
+
 ---------- client startup, ~ switch, WASD, speed, poses (would have caught the live-game breaks) ----------
 do
 	-- Luau does not hoist `local function`, which is why tileHere after pressAttack made build/orders nil.
@@ -549,6 +621,121 @@ do
 	assert(Move.walkCell(1.15) == 3, "one step is halfway through the six walk pictures")
 	assert(Move.walkCell(2.3) == 0, "two steps loop the sheet")
 	assert(Move.walkCell(0.23) == 0, "a tenth of a cycle stays on the first cell")
+	-- Stutter diagnosis: baked cells vs 60 fps. Knight walk 3.2 tiles/s, cycle 2.3 tiles.
+	local walkHz = Move.walkFrames * Numbers.knight.speed / (Move.stepDistance * 2)
+	local runHz = Move.walkFrames * Numbers.knight.speed * Numbers.knight.sprint / (Move.stepDistance * 2)
+	local idleHz = Move.idleFrames * 3 / (2 * math.pi)
+	print(string.format("stutter picHz walk=%.2f run=%.2f idle=%.2f (6/4 baked cells)", walkHz, runHz, idleHz))
+	assert(walkHz > 7 and walkHz < 10, "walk holds each cell ~120 ms — that is the animation stutter")
+	assert(idleHz > 1.5 and idleHz < 2.5, "idle breathes at ~1.9 picture changes/s")
+	local pose = { art = "", face = 0, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0, blocking = false, casting = false, sprinting = false, moving = true, stride = 0, clock = 0, playerCut = true, lastFacing = nil :: number? }
+	local pics, changes = 0, 0
+	local last = ""
+	local fps, seconds = 60, 2
+	for i = 0, fps * seconds - 1 do
+		pose.stride = Numbers.knight.speed * i / fps
+		pose.clock = i / fps
+		local name = Pose.party(pose)
+		pics += 1
+		if name ~= last then
+			changes += 1
+			last = name
+		end
+	end
+	local picHz = (changes - 1) / seconds
+	print(string.format("stutter own-walk picture changes %.2f/s over %d frames", picHz, pics))
+	assert(picHz > 7 and picHz < 10, "own character swaps a baked walk cell ~8 times/s")
+	-- Facing: 8-way hold vs web 6 gameplay views.
+	local held, snaps = 0, 0
+	pose.moving = false
+	pose.stride = 0
+	for i = 0, 359 do
+		pose.face = i * math.pi / 180
+		local d = Pose.facingHeld(pose.face, held)
+		if d ~= held then
+			snaps += 1
+		end
+		held = d
+	end
+	print(string.format("stutter facingHeld snaps %d in a 360 turn (8 octants)", snaps))
+	assert(snaps >= 7 and snaps <= 9, "facingHeld is an 8-way snap, not continuous")
+	local DollPose = require("./src/shared/DollPose")
+	local lastV: number? = nil
+	local viewSnaps = 0
+	for i = 0, 359 do
+		local v = DollPose.spriteFacing(i * math.pi / 180, lastV, false)
+		if lastV ~= nil and v ~= lastV then
+			viewSnaps += 1
+		end
+		lastV = v
+	end
+	print(string.format("stutter spriteFacing gameplay snaps %d (skips E/W)", viewSnaps))
+	assert(viewSnaps >= 5 and viewSnaps <= 8, "web gameplay views skip east and west")
+	-- Position: 60 fps, 100 ms extra delay, 0.01 tile companion snaps, uneven 18 Hz.
+	local Interp = require("./src/shared/Interp")
+	local delay = 1 / Config.sendRate + 0.1
+	local quant = 0.01
+	local hz = Config.sendRate
+	local dt = 1 / 60
+	local fromX, toX, fromT, toT = 0.0, 0.0, -1 / hz, 0.0
+	local nextSnap, clock, lastX = 0.0, 0.0, 0.0
+	local n, sum, sum2, maxStep = 0, 0.0, 0.0, 0.0
+	local speed = Numbers.knight.speed
+	while clock < 3 do
+		if clock + 1e-9 >= nextSnap then
+			local x = math.floor(speed * nextSnap / quant + 0.5) * quant
+			fromX = Interp.at(fromX, toX, fromT, toT, clock, delay)
+			fromT = clock - delay
+			toX, toT = x, clock
+			nextSnap += 1 / hz * (if (clock * 17) // 1 % 5 == 0 then 1.6 else 1) -- uneven packets
+		end
+		local x = Interp.at(fromX, toX, fromT, toT, clock, delay)
+		if clock > 0.4 then
+			local step = math.abs(x - lastX)
+			maxStep = math.max(maxStep, step)
+			local v = (x - lastX) / dt
+			n += 1
+			sum += v
+			sum2 += v * v
+		end
+		lastX = x
+		clock += dt
+	end
+	local jitter = math.sqrt(math.max(0, sum2 / n - (sum / n) * (sum / n)))
+	print(string.format("stutter companion 0.01-tile 18Hz +100ms lag: speed stddev %.4f tiles/s max step %.5f tiles", jitter, maxStep))
+	assert(jitter < 0.15, "companion lerp at 0.01 rounding and 100 ms lag stays smooth")
+	-- Uneven 18 Hz packets + 100 ms delay can step ~0.05 tiles; that is small next to an 8 Hz picture swap.
+	assert(maxStep < 0.08, "companion 0.01 rounding is not the animation stutter")
+	-- Own predicted walk at 60 fps is one speed*dt step; that is not the stutter.
+	local ownStep = Numbers.knight.speed / 60
+	print(string.format("stutter own position step at 60 fps %.5f tiles (smooth)", ownStep))
+	assert(ownStep < 0.06)
+	-- Zombie films: 8 walk cells. Report only.
+	local zHz = 8 * 1.25 / 1 -- foe speed ~1.25, walk phase * 8
+	print(string.format("stutter zombie walk ~8 cells (Pose.zombieWalkCell); not started this stage"))
+	local Doll = require("./src/shared/Doll")
+	assert(Doll.instanceBudget(5) == 55, "5 party * (10 parts + 1 hidden film)")
+	local st = DollPose.newState()
+	local m = DollPose.motion({
+		face = math.pi / 4, stride = 0.575, clock = 1.6, bobWalk = true, leftStep = false, cid = "knight", hp = 100,
+	}, st)
+	assert(math.abs(m.step) > 0.01, "walk pose has a leg step")
+	assert(math.abs(m.lean) > 0, "walk pose leans")
+	local t0 = os.clock()
+	for _ = 1, 5 * 60 do
+		Doll.plan({
+			face = math.pi / 4, stride = 0.4, clock = 1.6, bobWalk = true, cid = "knight", hp = 100, partyIndex = 0,
+		}, st, { className = "knight", feminine = false, tier = 1 })
+	end
+	local ms = (os.clock() - t0) * 1000 / (5 * 60)
+	print(string.format("doll plan 5-party 60fps: %.4f ms/frame (lua compose, not Studio)", ms))
+	local ok, check = pcall(function()
+		return (require :: any)("./src/shared/data/DollCheck")
+	end)
+	if ok and type(check) == "table" then
+		assert((check.parts or 0) > 0, "doll parts packed")
+		print(string.format("doll packed parts %s sheets %s worstMax %s", tostring(check.parts), tostring(check.sheets), tostring(check.worstMax)))
+	end
 	local w = Move.isoDir(0, -1)
 	assert(w ~= nil and w.x < 0 and w.y < 0, "W is toward -x -y")
 	local d = Move.isoDir(1, 0)
@@ -3576,7 +3763,7 @@ do
 
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
 	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
-	assert(Atlas.sheets == 111, "T2–T5 compact films dropped; atlas is the T1 body pack")
+	assert(Atlas.sheets == 116, "T1 body pack plus doll part sheets 112–116")
 	assert(not Atlas.pics["mage_t2_idle_2"] and not Atlas.pics["t3_idle_2"])
 	assert(Pose.has("carpenter_idle_0") or Pose.has("carpenter_idle_2"), "carpenter unique film packed")
 	assert((Atlas :: any).coreSheets == 50, "packer still cuts wave zombies before dungeon/looks packs")

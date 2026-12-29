@@ -2,7 +2,7 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-29 (ao) — Party AI and damage share measured against the live web game
+## 2026-12-29 (aq) — Party AI and damage share measured against the live web game
 
 The previous party traces never ran web AI (self-compared formOffset, scripted rails, pinned knight). `node tools/roblox-party-parity.js` now runs the real web `update()` in Chromium (Zombie Waves, default party, AI on, nobody pinned) and the same seeds through Roblox `Game.step`. Companions notice zombies around the party without line of sight, prefer a marked target, turn at 12 rad/s, inscribe runes (crowd ≥3 at the foe), shoot the musket when not charging, walk unfinished forts, pick bard instruments, auto-use class abilities (charge lane, mark toughest, swivel/glyph turret at 3+ or a heavy, carpenter barricade, glyph fold), and kite as a cleric only when piled or a nun / not ordered close. The parked Knight after `~` fights in the close band. Health bars and hit flash on companion cards follow the body that was hit.
 
@@ -12,11 +12,66 @@ The previous party traces never ran web AI (self-compared formOffset, scripted r
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 
+## 2026-12-29 (ap) — Main menu matches the web menu
+
+The boot screen was a dark stack of plain buttons. It now uses the web home layout from `js/17-menu.js` / `css/game.css`: mahogany wood, pointed arch panel, ivory Play, the arched window with a living idle preview, Fondamento (Gothic/Runestone Antique, Brass Garamond, Barebones SourceSans). Play opens Zombie Waves and Dungeons; party setup, character creator (gender, hair, eyes, mouth, beard, clothing), settings (all six themes, rebindable keys, volume, touch), version history, and credits. Campaign, editor, invite codes, and a public lobby list are left out because Roblox servers handle joining — no dead buttons and no “Campaign is not in this build.” Menu lives in `Menu.luau` / `MenuView.luau`, not Hud.
+
+- **Not this stage:** Studio play-test. Attract fight in the window (web `js/64-attract.js`). Archived wave maps. Letter-spacing on the title (Roblox TextLabel has none). IM Fell / Cormorant web fonts — nearest Roblox fonts named above. Brows / mustache / marks / extras cycle (Looks has hair, eyes, mouth, beard). Setting a companion class before Play (server only cycles in-run).
+- **Tests:** `luau --codegen test.luau -a quick` (4 sizes × 12 screens: no overlap, nothing under the Roblox top bar or chat, every button has a destination, start returns waves/islands/delve, Knight slot cannot change class). `node tools/check-roblox-data.js` compiles every `src` script. Proof sheets are MenuView layout simulations beside the designer web screenshot, not Studio.
+- **Sizes:** packed UI art `src/client/uiart` **5.5 MB** (half-res backs, full arches/windows/frames, 80×80 class icons). Place file **95 MB**.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox main menu matches the web menu',
+  'Spirit Tunnels on Roblox now opens on the same arched mahogany menu as the web game, with Zombie Waves, Dungeons, party setup, the character creator, themes, and version history.',
+  ['Zombie Waves', 'The Roblox menu now matches the web menu.'],
+]
+```
+
+## 2026-12-29 (ao) — Party dolls: web parts every frame
+
+Designer: animations are stuttery; equal the web; rework only where Roblox cannot. Outfit-difference pose-align tooling stays on `cursor/outfit-pose-align-07c2`, not this ship.
+
+**Causes (measured, not guessed):**
+- **Real, primary:** `Pose.party` swaps baked cells. Walk **8.35 pic/s** (6 cells, 3.2 tiles/s, 2.3-tile cycle; ~120 ms hold). Run **13.36 pic/s**. Idle breath **1.91 pic/s**. Own walk over 2 s at 60 fps: **8.00 picture changes/s**.
+- **Real, turning:** `facingHeld` **8 snaps** per 360°. Web gameplay `spriteFacing` **6 snaps** (skips E/W). Dolls use the 6.
+- **Not the stutter:** own position at 60 fps is **0.053 tiles/frame** (smooth). Companion `Interp.at` at 18 Hz, **0.01 tile** snaps, **100 ms extra lag**, uneven packets: speed stddev **0.125 tiles/s**, max step **0.056 tiles** — small next to an 8 Hz picture swap. Face attributes at 0.05 rad are the turn *target*; companions already ease toward them.
+- Zombies use **8 walk cells** (`Pose.zombieWalkCell`); same class of hitch. Not started. Dungeon foes are the same baked-cell pattern. Porting them would mean filming `foeart` parts + a foe `movementPose` (no party lean/hair), on the order of one sheet per archetype, not started.
+
+**Trial held, then the rest of the party:** export web `cached()` parts (legs, coat, mantle, skin, hair, tail, hands) plus a **rest-pose weapon** still, per facing and outfit tier, for knight, mage, cleric, barbarian, ranger, engineer, bard, carpenter, both genders, T1–T5. Port `movementPose` / `spriteFacing` / lift / crouch to `DollPose.luau`; draw every frame with pooled panels (`DollDraw`, nothing created per frame). Stamp-replay vs live `Dolls.body`: **stand/walk/run max 0–3, miss 0, outline 0** on every class. Turn/crouch/slide/block/cast/down/get-up/cuts: **~17–21 pixels**, outline 0 (non-cached face strokes). Hurt: **flash tint** (web `flashing()` scratch+filter), not a different body.
+
+**Closest methods where a part changes shape:**
+- Weapon: rest-pose blade rotated around the torso pivot (no reach stretch, no smear; bows/muskets stay the rest picture).
+- Blink: hide the eye overlay for 0.12 s of each 3.9 s cycle (not packed closed lids).
+- Hurt: Color3 flash.
+- Gaze: companion overlay eyes do not track the mouse (web `face()` does).
+
+- **Size:** doll sheets 112–116, **3672 cells**, ~0.84 MB luau / **16.43 MB** unpacked RGBA. Party films stay in mixed atlas sheets (dropping pic names would not shrink the place; a full repack is a later job). Outfit pose-align branch not merged.
+- **Frame:** `Doll.plan` **0.0076 ms/frame** for a 5-person party (Luau). **55** pooled panels (10 parts + hidden film) × 5; 0 per-frame Instance.new. Phone/PC Studio MicroProfiler not measured here. Five dolls + 60 zombie films is ~115 panels, in the same class as the current horde budget.
+- **Not this stage:** deleting mixed party films; zombie/dungeon-foe dolls; Studio play-test; bow-string / musket pose films.
+- **Tests:** `luau --codegen test.luau -a quick` (picHz, facing snaps, companion 0.01+100 ms lag, instance budget 55). `node tools/roblox-doll.js` (Playwright). `node tools/check-roblox-data.js`. GIFs are web live vs part replay at 30 fps, labelled simulations, not Studio.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox party walks in the web’s own poses',
+  'Zombie Waves on Roblox draws the party from the web’s body parts every frame instead of six walk pictures, so the step matches the browser.',
+  ['Zombie Waves', 'Party walking on Roblox matches the web’s own poses.'],
+]
+```
+
 ## 2026-12-29 (an) — Party damage credit and companion orders equal to web
 
 The character you hold was taking hits and XP that belonged to the rest of the party, and companion orders were a one-column list with the wrong Hold/Fight sharing an id. Incoming bites already went to the member zombies aimed at; the sap was (1) spike/ballista kills always credited to `members[1]`, (2) damage numbers after `~` still keyed off the Knight’s UserId, (3) clustered nearest-living first-wins (same as web). `Fort.place` now stores `f.by` like web `f.by = m`. Hurt numbers use the piloted body. The order list is the web RimWorld two-column WHERE / DO NOW / FIGHTING / ON THEIR OWN: Hold here vs Fight: Nobody, Go and hold a spot, Shift+click everyone, short right-click on a companion or their card (touch tap on the card). Class defaults match `AI_CLASS_DEFAULTS` (ranger far, not knight close). O is scores again, not orders.
 
-- **Not this stage:** Studio play-test. Perched platforms / 3D height in formation. Web `stamina` own-flag shares an id with Restore my stamina; Roblox uses `stamina_own` only in the wire. Main menu (other agent). Draw/animation (other agent).
+- **Not this stage:** Studio play-test. Perched platforms / 3D height in formation. Web `stamina` own-flag shares an id with Restore my stamina; Roblox uses `stamina_own` only in the wire. Draw/animation (other agent).
 - **Tests:** `luau --codegen test.luau -a quick` (pinned mage bite not on Knight; after `~` parked Knight bite not on mage; spike `lastBy` is the builder; `hurtNumberOther` follows `ctrl`; Hold here does not set fire=hold; ranger dist far; Go row; two-column layout). `node tools/roblox-parity.js` 60s traces (idle mage d=2.18 far, cleric 0.50 mid, barbarian 1.41 close). Compile of every `src` script.
 - **Still vs web:** order menu is ScreenGui not canvas; world RMB uses viewport distance 28 not `ZS`; companions do not climb web platforms.
 

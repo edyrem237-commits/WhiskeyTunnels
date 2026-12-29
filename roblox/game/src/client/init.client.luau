@@ -62,6 +62,7 @@ local Clothes = require(Shared.Clothes)
 local MageOrbs = require(script.MageOrbs)
 local Plants = require(script.Plants)
 local DyeRun = require(script.DyeRun)
+local DollDraw = require(script.DollDraw)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -372,6 +373,9 @@ type Figure = {
 	hurtT: number, clock: number, octant: number?, trailT: number, ringT: number, wet: boolean, moving: boolean,
 	layers: { [string]: Panels.Panel },
 	dyeKey: string?,
+	dolls: { Panels.Panel }?,
+	dollState: DollPose.ViewState?,
+	dollCreated: number?,
 }
 local figures: { [number]: Figure } = {}
 local function figureOf(id: number, name: string, class: string?): Figure
@@ -421,6 +425,7 @@ local function forget(id: number)
 		for _, p in f.layers do
 			Panels.give(p)
 		end
+		DollDraw.release(f)
 		figures[id] = nil
 		Hud.name(id, nil)
 	end
@@ -1080,7 +1085,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	end
 	local named = namedAction(input)
 	if Hud.menuShown() then
-		if named == "map" or input.KeyCode == Enum.KeyCode.Escape then
+		if named == "map" then
 			Hud.toggleSettings()
 		end
 		return
@@ -2232,6 +2237,11 @@ local function drawParty(dt: number, people: { Vector3 })
 			look = Looks.blank(if type(g) == "string" then g else "Male")
 		end
 		local bodyId = (facts:GetAttribute("EqBody") or me:GetAttribute("EqBody") or "") :: string
+		local subclassAttr = facts:GetAttribute("Subclass")
+		if (type(subclassAttr) ~= "string" or subclassAttr == "") and player == me then
+			subclassAttr = me:GetAttribute("PilotSubclass")
+		end
+		local subclass = if type(subclassAttr) == "string" and subclassAttr ~= "" then subclassAttr else nil
 		f.art = Looks.bodyPrefix(f.class, Looks.feminine(look), bodyId)
 		local poseIn = {
 			art = f.art,
@@ -2284,22 +2294,53 @@ local function drawParty(dt: number, people: { Vector3 })
 		local at = feet + Vector3.new(0, bob - sink, 0)
 		local roll = if f.roll > 0.02 then f.roll else 0
 		local dyeKey = DyeRun.clothesKey(f.class, bodyId, Looks.feminine(look))
-		if f.dyeKey ~= dyeKey then
+		local useDoll = DollDraw.ready(f.class, Looks.feminine(look), bodyId, subclass)
+		local dollPlan = nil
+		if useDoll then
 			if type(f.dyeKey) == "string" then
 				DyeRun.release(f.dyeKey)
+				f.dyeKey = nil
 			end
-			f.dyeKey = dyeKey
-			if dyeKey then
-				DyeRun.hold(dyeKey)
+			local dollIn = {
+				face = f.face,
+				stride = f.walked % Move.stepDistance,
+				clock = f.clock,
+				partyIndex = one.id % 5,
+				hp = fact(facts, "Hp", 1),
+				sprint = sprintingNow,
+				sliding = slidingNow,
+				crouch = if crouchingNow then 1 else 0,
+				blocking = blockNow,
+				bobWalk = movingNow,
+				leftStep = (f.walked // Move.stepDistance) % 2 == 1,
+				cid = f.class,
+				still = not movingNow and poseSwing.n == 0,
+			}
+			if poseSwing.n > 0 then
+				dollIn.atk = { t = poseSwing.t, wind = poseSwing.wind, strike = poseSwing.strike, rec = poseSwing.recover, fig = true }
+				dollIn.still = false
 			end
+			dollPlan = DollDraw.body(f, dollIn, at, flash, look, bodyId, subclass)
+			Panels.show(f.panel, name, Vector3.new(0, -1000, 0), 1)
+		else
+			DollDraw.hide(f)
+			if f.dyeKey ~= dyeKey then
+				if type(f.dyeKey) == "string" then
+					DyeRun.release(f.dyeKey)
+				end
+				f.dyeKey = dyeKey
+				if dyeKey then
+					DyeRun.hold(dyeKey)
+				end
+			end
+			Panels.show(f.panel, name, at, 0, roll, flash, nil, nil, DyeRun.pic(dyeKey, name), DyeRun.art(dyeKey, name))
 		end
-		Panels.show(f.panel, name, at, 0, roll, flash, nil, nil, DyeRun.pic(dyeKey, name), DyeRun.art(dyeKey, name))
 		local orbKind = facts:GetAttribute("OrbKind")
 		local kind = if type(orbKind) == "string" and orbKind ~= "" then orbKind elseif facts:GetAttribute("Orb") == true then "white" else nil
 		local _, spriteH = Panels.size(name)
 		MageOrbs.draw(one.id, kind, f.face, f.x, f.y, at.Y, spriteH, f.clock, dt)
 		local dir = f.octant or Pose.facing(f.face)
-		local overlayOn = Clothes.usesPlateLayer(f.class, bodyId)
+		local overlayOn = (not useDoll) and Clothes.usesPlateLayer(f.class, bodyId)
 		local armorPic = if overlayOn then Looks.pic("armor", bodyId, dir) else nil
 		showLayer(f, "armor", armorPic, at, roll, flash)
 		local idle = Looks.idlePic(f.art, dir)
@@ -2307,7 +2348,8 @@ local function drawParty(dt: number, people: { Vector3 })
 		local hairPic = if Looks.hairOnFilm(look) then nil else Looks.pic("hair", look.hair, dir)
 		showLayer(f, "hair", hairPic, headAt, roll, flash)
 		showLayer(f, "beard", Looks.pic("beard", look.beard or "none", dir), headAt, roll, flash)
-		showLayer(f, "eyes", Looks.pic("eyes", look.eyes or "", dir), headAt, roll, flash)
+		local blinkNow = dollPlan ~= nil and dollPlan.blink == true
+		showLayer(f, "eyes", if blinkNow then nil else Looks.pic("eyes", look.eyes or "", dir), headAt, roll, flash)
 		showLayer(f, "mouth", Looks.pic("mouth", look.mouth or "", dir), headAt, roll, flash)
 		if slidingNow then
 			local sp = goingTiles / math.max(dt, 1e-4)
