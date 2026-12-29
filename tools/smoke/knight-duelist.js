@@ -1,9 +1,32 @@
 /** Galvanian Knight Duelist path: Riposte/Execution flags, Dual Wield, Sword Flurry capstone. */
-module.exports = async ({ browser, base, check, watch }) => {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const fs = require('fs');
+const path = require('path');
+
+module.exports = async ({ browser, base, check, watch, shots }) => {
+  const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   watch(page, 'knight duelist');
   await page.goto(base + 'index.html?noaudio=1');
   await page.waitForFunction(() => window.WT_DEV && classSkillTree, null, { timeout: 30000 });
+
+  await page.evaluate(() => {
+    __game.paused = true;
+    WT_DEV.load('waves-1', { cls: 'knight', level: 20, seed: 1 });
+    __game.paused = true;
+    skillsOpen = true;
+    skillTab = 'paths';
+    normalizeSkillTab();
+    for (let i = 0; i < 3; i++) {
+      update(1 / 60);
+      render();
+    }
+  });
+  if (shots) {
+    const shotPath = path.join(shots, 'knight-skill-tree-full.png');
+    await page.screenshot({ path: shotPath });
+    const art = '/opt/cursor/artifacts';
+    fs.mkdirSync(art, { recursive: true });
+    fs.copyFileSync(shotPath, path.join(art, 'knight-skill-tree-full.png'));
+  }
 
   const treeMeta = await page.evaluate(() => {
     const t = classSkillTree('knight');
