@@ -77,6 +77,14 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
   await page.click('a[href="dialogue.html"]');
   await page.waitForSelector('#scene textarea', { timeout: 15000 }).catch(() => {});
   check(await page.locator('#scene textarea').first().isVisible(), 'the dialogue page shows its lines at home');
+  await page.fill('#search', 'CHURCH LESSONS');
+  const hasLessons = (await page.locator('#list [data-key="code/CHURCH_LESSONS"]').count()) === 1;
+  if (hasLessons) await page.click('#list [data-key="code/CHURCH_LESSONS"]');
+  const lessonLines = hasLessons ? await page.$$eval('#scene textarea', list => list.map(t => t.value)) : [];
+  check(
+    hasLessons && lessonLines.length >= 4 && lessonLines.some(t => /Fire\./.test(t)),
+    'the minified home dialogue page keeps code scenes intact: ' + lessonLines.length
+  );
   await page.goto(base + 'next/');
   await ready();
   const kept = await page.evaluate(async () => ({ best: bestWave, sounds: Object.keys(await WT_SND_DB.all()), modes: modeButtons.length })); // prettier-ignore

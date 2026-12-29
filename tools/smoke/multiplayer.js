@@ -1,7 +1,4 @@
-const fs = require('fs');
 const path = require('path');
-
-const ARTIFACTS = '/opt/cursor/artifacts';
 
 /** @param {import('playwright').Page} page */
 async function useLoopbackLobbies(page, hub) {
@@ -74,9 +71,6 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
   check(listText.includes('2/4'), 'list shows player count');
   check(await desk.locator('[data-mp-join-room="CELLAR"]').isVisible(), 'list has join button');
 
-  fs.mkdirSync(ARTIFACTS, { recursive: true });
-  const publicShot = path.join(ARTIFACTS, 'multiplayer-public-lobbies.png');
-  await desk.screenshot({ path: publicShot, fullPage: true });
   await desk.screenshot({ path: path.join(shots, 'multiplayer-public-lobbies.png') });
 
   await desk.click('#mpVisibility button[data-mp-vis="private"]');

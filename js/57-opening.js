@@ -818,24 +818,11 @@ function finishOpeningTrip(v, then) {
 }
 
 const churchDoor = () => travelSpots().find(p => p.id === 'church');
-const openingChurchNearby = () => {
-  if (depth !== 0 || !ctrl || ctrl.storyId !== 'player') return false;
-  // at the way out, F leaves: it doesn't ask for a lesson
-  if (interior) return interior.id === 'church' && !interior.preview && !atMeeting(ctrl) && !atExit(ctrl);
-  const door = churchDoor();
-  return door && dist(ctrl, door) < 3;
-};
 function openingBeatriceAvailable() {
   return inParty('nun') || residents.some(o => o.id === 'nun');
 }
 /** The refugees at the church can help once you have met them. */
 const refugeesMet = () => !!story.done.survivors_meet;
-function drawChurchOpeningPrompt() {
-  if (!story?.opening?.hex || !refugeesMet() || dialogue || !openingChurchNearby()) return;
-  if (story.opening.lesson || !openingBeatriceAvailable()) return;
-  const p = interior ? ctrl : churchDoor();
-  label(p.x, p.y, 86 * ZS, '[' + keyName(KB.interact) + '] ASK BEATRICE', '#7fe3ff');
-}
 const CHURCH_LESSONS = [
   [
     'fire_bolt',
@@ -919,22 +906,37 @@ function confirmElement(m, index, question) {
     () => chooseChurchElement(m, question)
   );
 }
-function openingInteract() {
-  if (!story.opening?.hex || !refugeesMet() || !openingChurchNearby()) return false;
-  if (story.opening.lesson || !openingBeatriceAvailable()) return false;
-  // after "later", F at the door goes back to opening the door: ask inside the church or beside Beatrice
-  const nun = residents.find(o => o.id === 'nun' && !o.indoors);
-  if (story.opening.seen.includes('lessonLater') && !interior && !(nun && dist(nun, ctrl) < TALK_RANGE)) return false;
-  if (ctrl.classless && allApprenticeshipTeachersMet()) {
-    openChoice(
-      'Beatrice',
-      'Practice using mana with Beatrice?',
-      () => askChurchLesson(),
-      () => offerApprenticeship('cleric')
-    );
-    dialogue.labels = ['PRACTICE', 'APPRENTICE'];
-    dialogue.cancelChoice = true;
-  } else askChurchLesson();
+function canAskBeatriceMana() {
+  return !!(story?.opening?.hex && refugeesMet() && !story.opening.lesson && ctrl?.storyId === 'player');
+}
+function openBeatriceChoices(who) {
+  if (who) who.face = Math.atan2(ctrl.y - who.y, ctrl.x - who.x);
+  const options = [];
+  if (who)
+    options.push({
+      text: 'Talk',
+      pick: () => {
+        if (!searchTalk(who) && !residentService(who)) talkTo(who);
+      },
+    });
+  options.push({ text: 'Ask for mana teaching', pick: () => askChurchLesson() });
+  if (ctrl.classless && allApprenticeshipTeachersMet())
+    options.push({ text: 'Ask about an apprenticeship', pick: () => offerApprenticeship('cleric') });
+  openReplies('nun', 'Yes?', options);
+}
+function openingInteract(companions = false) {
+  if (depth !== 0 || !canAskBeatriceMana() || !openingBeatriceAvailable()) return false;
+  if (interior && atExit(ctrl)) return false;
+  if (!interior && atGate(ctrl)) return false;
+  if (!companions) {
+    const who = atBoard(ctrl) ? null : nearResident(ctrl);
+    if (!who || who.id !== 'nun') return false;
+    openBeatriceChoices(who);
+    return true;
+  }
+  const nun = party.find(m => m.storyId === 'nun' && dist(m, ctrl) < TALK_RANGE);
+  if (!nun) return false;
+  openBeatriceChoices(null);
   return true;
 }
 function askChurchLesson() {

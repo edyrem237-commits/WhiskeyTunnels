@@ -218,6 +218,29 @@ WT_G.WT_EDITS_KEY = 'wt-edits-v1';
 WT_G.WT_EDITS_FORMAT = 'whiskeytunnels-edits-v1';
 const WT_copy = v => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 const WT_same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const WT_normText = s =>
+  String(s)
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/\u2026/g, '...')
+    .replace(/\s+/g, ' ')
+    .trim();
+function WT_sameDialogue(a, b) {
+  if (WT_same(a, b)) return true;
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+  return a.every((x, i) => {
+    const y = b[i];
+    if (typeof x === 'string' && typeof y === 'string') return WT_normText(x) === WT_normText(y);
+    return (
+      x &&
+      y &&
+      typeof x === 'object' &&
+      typeof y === 'object' &&
+      x.speaker === y.speaker &&
+      WT_normText(x.text) === WT_normText(y.text)
+    );
+  });
+}
 const WT_step = (o, k) =>
   Array.isArray(o)
     ? (o.find(e => e && e.id === k) ?? (/^\d+$/.test(k) ? o[+k] : undefined))
@@ -671,6 +694,7 @@ WT_G.WT_fitAnim = WT_fitAnim;
 WT_G.WT_loadMaps = WT_loadMaps;
 WT_G.WT_copy = WT_copy;
 WT_G.WT_same = WT_same;
+WT_G.WT_sameDialogue = WT_sameDialogue;
 WT_G.WT_editGet = WT_editGet;
 WT_G.WT_editSet = WT_editSet;
 WT_G.WT_hash = WT_hash;

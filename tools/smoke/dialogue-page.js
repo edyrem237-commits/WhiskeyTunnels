@@ -57,5 +57,53 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
       file.notes.some(n => n.text.includes('Trying the page.')),
     'and notes for a line written in code and the reason'
   );
+
+  // Normalized landed story edit auto-clears on reload, and outdated edit shows the banner + restore button
+  const story = JSON.parse(await page.evaluate(() => fetch('data/story.json').then(r => r.text())));
+  const agrees = story.events.find(e => e.id === 'venor_agrees').lines;
+  const landed = agrees.map(l => ({
+    speaker: l.speaker,
+    text: l.text
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201c\u201d]/g, '"')
+      .replace(/\u2026/g, '...'),
+  }));
+  const spotted = story.events.find(e => e.id === 'venor_spotted').lines;
+  await page.evaluate(
+    ({ landed, spotted }) => {
+      localStorage.setItem(
+        'wt-edits-v1',
+        JSON.stringify({
+          edits: [
+            {
+              path: ['story', 'events', 'venor_agrees', 'lines'],
+              old: [{ speaker: 'venor', text: 'old' }],
+              new: landed,
+            },
+            {
+              path: ['story', 'events', 'venor_spotted', 'lines'],
+              old: [{ speaker: 'venor', text: 'Outdated original.' }],
+              new: [{ speaker: 'venor', text: 'Stale draft.' }],
+            },
+          ],
+        })
+      );
+      localStorage.removeItem('wt-dialogue-v1');
+    },
+    { landed, spotted }
+  );
+  await page.reload();
+  await page.waitForSelector('#scene textarea');
+  const statusText = await page.textContent('#status');
+  check(
+    statusText.startsWith('1 scene(s) rewritten') && statusText.includes('1 outdated'),
+    'normalized landed edit cleared, outdated draft flagged: ' + statusText
+  );
+  await page.fill('#search', 'venor spotted');
+  await page.click('#list [data-key="events/venor_spotted/lines"]');
+  check(await page.locator('.outdated-banner').isVisible(), 'outdated draft shows warning banner');
+  await page.click('.outdated-banner button');
+  const restored = await page.locator('#scene textarea').first().inputValue();
+  check(restored === spotted[0].text, 'restore button loads current game text: ' + restored);
   await page.close();
 };

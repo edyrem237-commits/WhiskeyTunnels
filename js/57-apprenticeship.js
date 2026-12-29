@@ -188,7 +188,6 @@ function placeApprenticeshipTeachers() {
 }
 function teacherNearby(cid) {
   const { id } = TEACHERS[cid];
-  if (cid === 'cleric' && openingChurchNearby() && openingBeatriceAvailable()) return true;
   const person = party.find(m => m.storyId === id) || residents.find(o => o.id === id && !o.indoors);
   return person && dist(person, ctrl) < TALK_RANGE;
 }

@@ -52,6 +52,15 @@ function buildSite(edition, from, to, build, released) {
     fs.writeFileSync(path.join(to, 'public.json'), JSON.stringify(released));
     list.push('public.json');
   }
+  if (
+    edition === 'home' &&
+    fs.existsSync(path.join(from, 'dialogue.html')) &&
+    fs.existsSync(path.join(from, 'tools/dialogue.js'))
+  ) {
+    const out = path.join(to, 'data/dialogue/code-scenes.json');
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, JSON.stringify(require('./dialogue.js').codeScenesIn(from)));
+  }
   if (fs.existsSync(path.join(from, 'tools/minify.js'))) {
     require('./minify.js').minifyScripts(path.join(to, 'js'));
   }
