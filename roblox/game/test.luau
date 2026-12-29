@@ -595,6 +595,118 @@ do
 	assert(order[1] == "play")
 	assert(MenuView.nextFocus(home, "play", 1) ~= "play")
 	print("menu layout: " .. #MenuView.SIZES .. " sizes × " .. #MenuView.proofStates() .. " screens")
+	local phoneHome = MenuView.layout(844, 390, MenuView.blank())
+	assert(not MenuView.namedOverlap(phoneHome, "title", "archCap"), "phone home: arch must not cover SPIRIT TUNNELS")
+	local nav = MenuView.find(phoneHome, "nav")
+	for _, id in { "news", "credits" } do
+		local n = MenuView.find(phoneHome, id)
+		assert(n and nav and MenuView.inside(n, nav, 2), "phone home: " .. id .. " stays inside the panel")
+	end
+	assert(not MenuView.namedOverlap(partyDesk, "whoName", "portraitArt"), "party: name must sit below the character")
+	assert(not MenuView.namedOverlap(partyDesk, "setupTitle", "roster1"), "party: heading must not run into ally tabs")
+	local sawWeapon
+	for _, n in partyDesk do
+		if n.id == "weapon" then
+			sawWeapon = true
+		end
+	end
+	assert(sawWeapon, "waves party setup offers a weapon choice")
+	local phonePartyPane
+	for _, n in phoneParty do
+		if n.id == "classPane" then
+			phonePartyPane = n
+		end
+	end
+	assert(phonePartyPane and phonePartyPane.h > 80, "phone party class list sits on a panel that fills the column")
+	local maps = MenuView.layout(1920, 1080, MenuView.apply(party, "overlay:maps"))
+	local sawMapPic, sawSeed
+	for _, n in maps do
+		if n.role == "mapPreview" then
+			sawMapPic = true
+		end
+		if n.id == "mapSeed" then
+			sawSeed = true
+		end
+	end
+	assert(sawMapPic and sawSeed, "map choice shows a picture and the seed")
+	local creatorGrid = MenuView.layout(1920, 1080, MenuView.apply(MenuView.blank(), "creator"))
+	local lookTiles = 0
+	for _, n in creatorGrid do
+		if n.role == "lookTile" then
+			lookTiles += 1
+		end
+	end
+	assert(lookTiles >= 4, "creator shows a grid of look faces")
+	local keysPage = MenuView.apply(MenuView.blank(), "overlay:settings")
+	keysPage.settingsTab = "keys"
+	local keyNodes = MenuView.layout(1920, 1080, keysPage)
+	local keyCap
+	for _, n in keyNodes do
+		if n.role == "keycap" then
+			keyCap = true
+		end
+	end
+	assert(keyCap, "settings puts each key in its own box")
+	local missing = MenuView.missingSettings()
+	assert(#missing >= 8, "list the web settings this port does not have")
+	local seven = party
+	for _ = 1, 5 do
+		seven = MenuView.apply(seven, "party:add")
+	end
+	assert(#seven.party == 7, "party size follows web PARTY_MAX=7")
+	assert(#seven.party > 4, "party size is not the Roblox server player cap")
+end
+
+---------- map preview timing (baked field, not live waveLand) ----------
+do
+	local MapPreview = require("./src/shared/MapPreview")
+	local t0 = os.clock()
+	local top = MapPreview.sample("field", 48, 32)
+	local topMs = (os.clock() - t0) * 1000
+	t0 = os.clock()
+	local iso = MapPreview.iso("field", 2)
+	local isoMs = (os.clock() - t0) * 1000
+	t0 = os.clock()
+	local rast = MapPreview.raster("field", 48, 32)
+	local rastMs = (os.clock() - t0) * 1000
+	assert(#top > 100 and #iso > 100 and #rast > 100, "map preview draws the packed field")
+	print(string.format("map preview: top-down %.2f ms, iso-step2 %.2f ms (%d strips), raster %.2f ms", topMs, isoMs, #iso, rastMs))
+end
+
+---------- party of 7 vs 4 doll plan cost (before the cap was 7) ----------
+do
+	local Doll = require("./src/shared/Doll")
+	local DollPose = require("./src/shared/DollPose")
+	local function timeParty(n: number): (number, number)
+		local t0 = os.clock()
+		for i = 1, n do
+			Doll.plan({
+				face = math.pi * 0.5,
+				stride = 0.4,
+				clock = 0.2,
+				partyIndex = i,
+				still = false,
+			}, DollPose.newState(), {
+				className = "knight",
+				feminine = false,
+				tier = 1,
+				bodyScale = 1,
+				headScale = 1,
+			})
+		end
+		return (os.clock() - t0) * 1000, Doll.instanceBudget(n)
+	end
+	local ms4, inst4 = timeParty(4)
+	local ms7, inst7 = timeParty(7)
+	print(string.format(
+		"party size dolls: 4 = %.3f ms / %d instances, 7 = %.3f ms / %d instances (%.2fx time, %.2fx instances)",
+		ms4,
+		inst4,
+		ms7,
+		inst7,
+		ms7 / math.max(ms4, 0.001),
+		inst7 / inst4
+	))
 end
 
 ---------- client startup, ~ switch, WASD, speed, poses (would have caught the live-game breaks) ----------

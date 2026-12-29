@@ -17,6 +17,7 @@ local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
 local UiArt = require(script.Parent.UiArt)
 local MenuDoll = require(script.Parent.MenuDoll)
+local MapPreview = require(Shared.MapPreview)
 
 local Menu = {}
 
@@ -163,7 +164,9 @@ local function styleButton(b: TextButton, n: MenuView.Node, p: any)
 	b.Selectable = true
 	b.BorderSizePixel = 0
 	b.TextWrapped = true
-	b.Font = if n.font == "body" or n.role == "link" or n.role == "roster" then Enum.Font.SourceSans else displayFont()
+	b.Font = if n.font == "body" or n.role == "link" or n.role == "roster" or n.role == "keycap"
+		then Enum.Font.SourceSansBold
+		else displayFont()
 	b.TextSize = n.size or 20
 	b.Text = n.text or ""
 	b.TextXAlignment = if n.align == "left" or n.role == "class" or n.role == "roster"
@@ -288,6 +291,19 @@ function Menu.paint()
 				pad.PaddingRight = UDim.new(0, 6)
 				pad.Parent = b
 			end
+			if n.pic and n.pic ~= "" then
+				local tile = Instance.new("ImageLabel")
+				tile.BackgroundTransparency = 1
+				tile.BorderSizePixel = 0
+				tile.Size = UDim2.new(1, -4, 1, -4)
+				tile.Position = UDim2.fromOffset(2, 2)
+				tile.ZIndex = b.ZIndex + 1
+				tile.Parent = b
+				pcall(Panels.picture, tile, n.pic)
+				if n.text == "" then
+					b.Text = ""
+				end
+			end
 			b.Activated:Connect(function()
 				focusId = n.id
 				if n.dest then
@@ -319,7 +335,7 @@ function Menu.paint()
 			t.BackgroundTransparency = 1
 			t.Position = pos
 			t.Size = size
-			t.Font = if n.font == "display" then displayFont() else Enum.Font.SourceSans
+			t.Font = if n.font == "display" then displayFont() else Enum.Font.SourceSansBold
 			t.TextSize = n.size or 14
 			t.TextColor3 = if n.role == "body" then p.text else p.paper
 			t.Text = n.text or ""
@@ -342,8 +358,8 @@ function Menu.paint()
 			f.BorderSizePixel = 0
 			f.Parent = root
 			if n.role == "dim" then
-				f.BackgroundColor3 = Color3.new(0, 0, 0)
-				f.BackgroundTransparency = 0.35
+				f.BackgroundColor3 = Color3.fromRGB(11, 8, 8)
+				f.BackgroundTransparency = 0.19
 				f.ZIndex = 2
 			elseif n.role == "sill" then
 				f.BackgroundColor3 = p.frame
@@ -391,6 +407,22 @@ function Menu.paint()
 			im.Parent = root
 			if n.role == "themeThumb" and n.who then
 				applyArt(im, UiArt.themePic(n.who, "window"))
+			elseif n.role == "mapPreview" then
+				im.BackgroundColor3 = Color3.fromRGB(40, 48, 32)
+				im.BackgroundTransparency = 0
+				im.ClipsDescendants = true
+				local cols = math.max(16, math.min(48, math.floor(n.w / 4)))
+				local rows = math.max(12, math.min(36, math.floor(n.h / 4)))
+				local cells = MapPreview.raster(n.who or "field", cols, rows)
+				local cw, ch = n.w / cols, n.h / rows
+				for _, cell in cells do
+					local px = Instance.new("Frame")
+					px.BorderSizePixel = 0
+					px.BackgroundColor3 = Color3.new(cell.r, cell.g, cell.b)
+					px.Position = UDim2.fromOffset((cell.x - 1) * cw, (cell.y - 1) * ch)
+					px.Size = UDim2.fromOffset(cw + 1, ch + 1)
+					px.Parent = im
+				end
 			elseif n.themeArt and n.themeArt ~= "" then
 				applyArt(im, UiArt.themePic(state.theme, n.themeArt))
 			end

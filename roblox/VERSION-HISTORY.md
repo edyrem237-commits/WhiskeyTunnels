@@ -2,6 +2,28 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (as) — Main menu match: party card, maps, creator grid, party of 7
+
+Phone home no longer covers TUNNELS with the arch; Version history and Credits stay inside the panel. Party setup puts the heading in the top bar, the character inside the arch, then name, subclass and a Usual/weapon choice below. Phone party classes sit on a panel that fills the column. Settings and map choice use the web dim; the Settings title sits in the panel, each key in its own box on the right, plus Facing and Controls guide. Map choice draws a picture of The Islands and the packed Procedural field (top-down 0.92 ms, iso-step-2 1.71 ms on the baked seed-7 export — live `waveLand` is not in the port). The creator is a tabbed grid of hair/eyes/mouth/beard from packed look art, with turn, clothes and gender; web Claude save/comment tools stay out. Party size follows web PARTY_MAX=7 for Waves and Dungeons, separate from the Roblox 4-player server cap. Doll.plan for 7 is ~1.75× the pooled instances of 4 (77 vs 44) and still well under a millisecond; fill uses the six companion classes. Menu dolls pass headScale=1, class, gender, hair, eyes, mouth and beard.
+
+**Web settings not in this port:** Edit mode (no in-run editor), Graphics / render scale and soft lighting (Roblox draws the world), AI detection (no captions on packed art), Captions, Export save (DataStores), Keyboard map layout editor, Touch button size / swap sides (Roblox jump/move), Ignore Ctrl+W (no browser tab), Wheel step / smoothing (mouse-delta look; hold vs toggle is ported), Settings search (tabs instead of one scrolling card).
+
+- **Not this stage:** Studio play-test. Live per-seed `waveLand` (baked Field/Islands only). Hair-color tints (styles packed, not recolors). Brows/mustache/marks/extras (no packed art). Attract is a clustered walking party, not The Islands fight — no packed zombie dolls. Proof portraits still crop idle films until the Doll agent lands. Web Claude creator tools.
+- **Tests:** `luau --codegen test.luau -a quick` (title vs arch, name vs character, news/credits inside the panel, weapon choice, look grid, map picture+seed, key boxes, party of 7, map preview timing, doll 4 vs 7). `node tools/check-roblox-data.js`.
+- **Sizes:** no new packed UI. Place measured after merge.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu matches the web party card and map pictures',
+  'Spirit Tunnels on Roblox now uses the web party layout with weapon choice, a look-art creator grid, map pictures, and parties of up to seven.',
+  ['Zombie Waves', 'The Roblox menu now matches the web party card and map pictures.'],
+]
+```
+
 ## 2026-12-29 (ar) — Main menu polish: party start, attract, host/guest
 
 The menu now matches web spacing and alignment: centered button labels, uppercase spaced version/credits with a dividing line, modes that are not both highlighted. Party setup uses the web forge: class emblems, roster portraits, the selected member standing in the arch with Health/Stamina/Mana bars and a named starting kit, and Start the Waves. The in-menu creator puts the body on the left and named hair/eyes/mouth/beard swatches on the right. Settings theme shows the six window thumbnails plus fight-in-window; keys are labelled rows; sound has the five volume bars. Play sends the chosen classes, subclasses and looks; the server checks them against the allowed list and starts that party, including the class you play. Guests see “Joined — waiting for the host to start.” and cannot pick the map; Begun hides the menu for everyone. The home window runs the attract fight from the game’s dolls. Brows, mustache, marks and extras stay hidden — the atlas has no packed art for them.

@@ -55,14 +55,16 @@ function MenuDoll.drawOne(
 	local plan = Doll.plan({
 		face = math.pi * 0.5,
 		stride = stride,
-		clock = clock,
+		clock = if stride <= 0.02 then 0 else clock,
 		partyIndex = partyIndex,
-		still = stride <= 0.02,
+		still = true,
 	}, view, {
 		className = className,
 		subclass = subclass,
 		feminine = Looks.feminine(look),
 		tier = 1,
+		bodyScale = 1,
+		headScale = 1,
 		customHair = not Looks.hairOnFilm(look),
 	})
 	local keep: { [string]: boolean } = {}
@@ -85,23 +87,33 @@ function MenuDoll.drawOne(
 		im.Size = UDim2.fromOffset(pic[4] * scale * math.abs(L.sx), pic[5] * scale * math.abs(L.sy))
 		im.Rotation = math.deg(L.angle)
 	end
-	if not Looks.hairOnFilm(look) then
-		local hairName = Looks.pic("hair", look.hair, 2)
-		if hairName then
-			keep[prefix .. "hair"] = true
-			local im = layer(box, prefix .. "hair")
-			local pic = Atlas.pics[hairName]
-			if pic then
-				im.Visible = true
-				Panels.picture(im, hairName)
-				local ox = pic[6] or pic[4] / 2
-				local oy = pic[7] or pic[5]
-				im.AnchorPoint = Vector2.new(ox / math.max(1, pic[4]), oy / math.max(1, pic[5]))
-				im.Position = UDim2.fromOffset(feetX, feetY - ART_H * 0.56 * scale)
-				im.Size = UDim2.fromOffset(pic[4] * scale, pic[5] * scale)
-			end
+	local function overlay(kind: string, id: string?, skip: boolean?)
+		if skip or not id or id == "" or id == "none" then
+			return
 		end
+		local name = Looks.pic(kind, id, 2)
+		if not name then
+			return
+		end
+		keep[prefix .. kind] = true
+		local im = layer(box, prefix .. kind)
+		local pic = Atlas.pics[name]
+		if not pic then
+			return
+		end
+		im.Visible = true
+		im.ZIndex = box.ZIndex + 40
+		Panels.picture(im, name)
+		local ox = pic[6] or pic[4] / 2
+		local oy = pic[7] or pic[5]
+		im.AnchorPoint = Vector2.new(ox / math.max(1, pic[4]), oy / math.max(1, pic[5]))
+		im.Position = UDim2.fromOffset(feetX, feetY - ART_H * 0.56 * scale)
+		im.Size = UDim2.fromOffset(pic[4] * scale, pic[5] * scale)
 	end
+	overlay("hair", look.hair, Looks.hairOnFilm(look))
+	overlay("eyes", look.eyes)
+	overlay("mouth", look.mouth)
+	overlay("beard", look.beard)
 	hideRest(box, keep)
 end
 
@@ -129,12 +141,14 @@ function MenuDoll.attract(box: GuiObject, clock: number)
 		return
 	end
 	box.ClipsDescendants = true
-	local scale = math.min(w / 520, h / 360)
+	local scale = math.min(w / 420, h / 300)
 	for i, who in ATTRACT do
 		local look = Looks.blank(who.gender)
-		local stride = 0.35 + 0.25 * math.sin(clock * 1.7 + i)
-		local fx = w * (0.22 + (i - 1) * 0.18)
-		local fy = h * (0.78 + 0.04 * math.sin(clock * 2 + i * 0.7))
+		local phase = clock * 1.4 + i * 1.1
+		local stride = 0.55 + 0.35 * math.abs(math.sin(phase))
+		local clump = 0.38 + (i - 2.5) * 0.07
+		local fx = w * (clump + 0.04 * math.sin(clock * 0.9 + i))
+		local fy = h * (0.82 + 0.03 * math.sin(clock * 2.2 + i * 0.8) + (i % 2) * 0.04)
 		local holder = box:FindFirstChild("a" .. i)
 		if not (holder and holder:IsA("Frame")) then
 			local f = Instance.new("Frame")

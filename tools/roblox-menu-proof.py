@@ -144,7 +144,7 @@ def draw_centered(draw, box, text, fill, size, align="center"):
     x, y, w, h = box
     if not text:
         return
-    fnt = font(size)
+    fnt = font(size, bold=True)
     lines = str(text).split("\n")
     heights = []
     widths = []
@@ -164,6 +164,71 @@ def draw_centered(draw, box, text, fill, size, align="center"):
             tx = x + (w - tw) / 2
         draw.text((tx, cy), line, fill=fill, font=fnt)
         cy += heights[i] + 2
+
+
+MAP_CACHE = {}
+GROUND_COL = {
+    "#": (56, 51, 46),
+    "*": (71, 107, 61),
+    ".": (140, 128, 82),
+    "~": (56, 97, 133),
+    "w": (46, 82, 122),
+    "=": (107, 97, 77),
+}
+
+
+def paint_map(dst, box, who):
+    x, y, w, h = [int(v) for v in box]
+    if w < 4 or h < 4:
+        return
+    cols, rows = max(16, min(48, w // 4)), max(12, min(36, h // 4))
+    key = (who or "field", cols, rows)
+    cells = MAP_CACHE.get(key)
+    if cells is None:
+        script = GAME / "dump-map-preview.luau"
+        script.write_text(
+            "\n".join(
+                [
+                    "--!strict",
+                    'local MapPreview = require("./src/shared/MapPreview")',
+                    f'local cells = MapPreview.raster("{who or "field"}", {cols}, {rows})',
+                    "for _, c in cells do",
+                    '  print(string.format("%d %d %.3f %.3f %.3f", c.x, c.y, c.r, c.g, c.b))',
+                    "end",
+                    "",
+                ]
+            )
+        )
+        env = os.environ.copy()
+        env["PATH"] = "/tmp/luau:" + env.get("PATH", "")
+        r = subprocess.run(
+            ["luau", "--codegen", "dump-map-preview.luau"],
+            cwd=GAME,
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=30,
+        )
+        cells = []
+        if r.returncode == 0:
+            for line in r.stdout.splitlines():
+                p = line.split()
+                if len(p) == 5:
+                    cells.append((int(p[0]), int(p[1]), float(p[2]), float(p[3]), float(p[4])))
+        MAP_CACHE[key] = cells
+    if not cells:
+        overlay = Image.new("RGBA", (w, h), (40, 48, 32, 255))
+        dst.alpha_composite(overlay, (x, y))
+        return
+    tile = Image.new("RGBA", (w, h), (40, 48, 32, 255))
+    td = ImageDraw.Draw(tile)
+    cw, ch = w / cols, h / rows
+    for cx, cy, cr, cg, cb in cells:
+        td.rectangle(
+            ((cx - 1) * cw, (cy - 1) * ch, cx * cw + 1, cy * ch + 1),
+            fill=(int(cr * 255), int(cg * 255), int(cb * 255), 255),
+        )
+    dst.alpha_composite(tile, (x, y))
 
 
 def load_doll(name):
@@ -266,18 +331,21 @@ def render(pack):
                 paste_doll(img, box, n.get("pic") or "", n.get("who") or "")
             elif role == "attract":
                 party = ["idle_0", "ranger_idle_0", "cleric_idle_0", "engineer_idle_0"]
-                scale = min(nw / 520, nh / 360)
+                scale = min(nw / 420, nh / 300)
                 dw = 128 * scale
                 dh = 192 * scale
                 for i, name in enumerate(party):
-                    dx = x + nw * (0.22 + i * 0.18) - dw / 2
-                    dy = y + nh * 0.78 - dh
+                    clump = 0.38 + (i - 2.5) * 0.07
+                    dx = x + nw * clump - dw / 2
+                    dy = y + nh * (0.82 + (i % 2) * 0.04) - dh
                     paste_doll(img, (dx, dy, dw, dh), name)
+            elif role == "mapPreview":
+                paint_map(img, box, n.get("who") or "field")
             elif role == "class" or (n.get("id") or "").startswith("class_"):
                 pass
         elif kind == "panel":
             if role == "dim":
-                overlay = Image.new("RGBA", (max(1, int(nw)), max(1, int(nh))), (0, 0, 0, 140))
+                overlay = Image.new("RGBA", (max(1, int(nw)), max(1, int(nh))), (11, 8, 8, 207))
                 img.alpha_composite(overlay, (int(x), int(y)))
             elif role == "line":
                 draw.rectangle((x, y, x + nw, y + nh), fill=edge)
@@ -324,7 +392,7 @@ def render(pack):
             col = textc if role == "body" else paper
             al = align or ("center" if role == "center" else "left")
             if role == "body":
-                fnt = font(n.get("size") or 14)
+                fnt = font(n.get("size") or 16, bold=True)
                 draw.text((x, y), n.get("text") or "", fill=col, font=fnt)
             else:
                 draw_centered(draw, box, n.get("text") or "", col, n.get("size") or 14, al)
@@ -435,6 +503,9 @@ def web_shots():
                     shot(page, "settings-theme", name)
                     nav = page.locator("#settings nav button")
                     if nav.count() >= 5:
+                        nav.nth(1).click()
+                        page.wait_for_timeout(300)
+                        shot(page, "settings-facing", name)
                         nav.nth(2).click()
                         page.wait_for_timeout(300)
                         shot(page, "settings-sound", name)
@@ -444,6 +515,10 @@ def web_shots():
                         nav.nth(4).click()
                         page.wait_for_timeout(300)
                         shot(page, "settings-keys", name)
+                    if nav.count() >= 6:
+                        nav.nth(5).click()
+                        page.wait_for_timeout(300)
+                        shot(page, "settings-guide", name)
                     page.keyboard.press("Escape")
                     page.wait_for_timeout(200)
                     click(page, "#versionButton")
