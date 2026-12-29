@@ -26,8 +26,8 @@
   let story = null;
   let history = [];
   let open = null;
-  /** Code and other lines, and the reasons given: { drafts: {key: lines}, why: {key: text} } */
-  const own = { drafts: {}, why: {}, ...read(OWN_KEY) };
+  /** Code and other lines, and the reasons given: { drafts: {key: lines}, base: {key: lines}, why: {key: text} } */
+  const own = { drafts: {}, base: {}, why: {}, ...read(OWN_KEY) };
   let stored = WT_loadEdits();
 
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -35,6 +35,10 @@
   const editOf = s => stored.edits.find(e => e.path.join('/') === s.path.join('/'));
   const linesOf = s => (s.story ? editOf(s)?.new : own.drafts[s.key]) || s.lines;
   const changed = s => !same(linesOf(s), s.lines);
+  const isOutdated = s =>
+    s.story
+      ? !!(editOf(s) && editOf(s).old != null && !same(editOf(s).old, s.lines))
+      : !!(own.drafts[s.key] && own.base[s.key] && !same(own.base[s.key], s.lines));
   const textOf = l => (typeof l === 'string' ? l : l.text);
 
   function keep(s, lines) {
@@ -43,8 +47,13 @@
       const path = s.path.join('/');
       stored.edits = stored.edits.filter(e => e.path.join('/') !== path);
       if (!same(lines, s.lines)) stored.edits.push({ path: s.path, old: s.lines, new: lines });
-    } else if (same(lines, s.lines)) delete own.drafts[s.key];
-    else own.drafts[s.key] = lines;
+    } else if (same(lines, s.lines)) {
+      delete own.drafts[s.key];
+      delete own.base[s.key];
+    } else {
+      own.drafts[s.key] = lines;
+      own.base[s.key] = copy(s.lines);
+    }
     try {
       localStorage.setItem(WT_EDITS_KEY, JSON.stringify({ ...read(WT_EDITS_KEY), edits: stored.edits }));
       localStorage.setItem(OWN_KEY, JSON.stringify(own));
@@ -53,35 +62,58 @@
       $('status').textContent = 'This browser would not save. Download your rewrites now.';
     }
   }
+  const syncBtn = el('button', {
+    type: 'button',
+    id: 'syncOutdated',
+    textContent: 'Sync outdated drafts',
+    hidden: true,
+    onclick: () => {
+      for (const s of scenes.filter(isOutdated)) {
+        delete own.why[s.key];
+        keep(s, copy(s.lines));
+      }
+      fillList();
+      if (open) show(open);
+    },
+  });
+  document.querySelector('header .tools')?.prepend(syncBtn);
   function status() {
     const n = scenes.filter(changed).length;
-    $('status').textContent = n ? n + ' scene(s) rewritten, saved in this browser' : scenes.length + ' scenes';
+    const oldN = scenes.filter(isOutdated).length;
+    syncBtn.hidden = !oldN;
+    $('status').textContent = n
+      ? n + ' scene(s) rewritten, saved in this browser' + (oldN ? ' (' + oldN + ' outdated)' : '')
+      : scenes.length + ' scenes';
   }
 
   // ---------- where the lines are ----------
   // the same walk as storyScenes in tools/dialogue.js, keeping each list as it is in the file
+  const LEGACY_GROUP = 'Older campaign (pre-opening saves only)';
+  const LEGACY_NOTE = 'Older pre-opening campaign only (not played in new games). ';
   function storyScenes() {
     const plain =
       /^(residents\/.*\/talk|ventureTalk\/people\/.*\/talk(After)?|town\/newcomerTalk|quips\/speakers\/.*)$/;
-    const walk = (o, path, note) => {
+    const walk = (o, path, note, legacy) => {
       const key = path.slice(1).join('/');
       if (typeof o === 'string') {
-        if (/^search\/.*\/hint$/.test(key)) add(key, path, [{ speaker: 'nun', text: o }], note);
+        if (/^search\/.*\/hint$/.test(key)) add(key, path, [{ speaker: 'nun', text: o }], note, legacy);
         return;
       }
       if (!o || typeof o !== 'object' || key === 'ventureTalk/about') return;
       note = (typeof o.note === 'string' && o.note) || note;
+      if (path[1] === 'events' && (o.opening === false || o.on === 'itemTaken')) legacy = true;
       if (Array.isArray(o) && o.length) {
-        if (o.every(l => typeof l?.text === 'string' && 'speaker' in l)) return add(key, path, o, note);
-        if (plain.test(key) && o.every(l => typeof l === 'string')) return add(key, path, o, note);
+        if (o.every(l => typeof l?.text === 'string' && 'speaker' in l)) return add(key, path, o, note, legacy);
+        if (plain.test(key) && o.every(l => typeof l === 'string')) return add(key, path, o, note, legacy);
       }
-      for (const [k, v] of Object.entries(o)) walk(v, path.concat(Array.isArray(o) && v?.id ? v.id : k), note);
+      for (const [k, v] of Object.entries(o)) walk(v, path.concat(Array.isArray(o) && v?.id ? v.id : k), note, legacy);
     };
     for (const part of ['events', 'residents', 'town', 'ventureTalk', 'quips', 'search'])
-      if (story[part]) walk(story[part], ['story', part], '');
+      if (story[part]) walk(story[part], ['story', part], '', false);
   }
-  function add(key, path, lines, note) {
-    const s = { key, path, lines: copy(lines), note, spoken: typeof lines[0] !== 'string', story: false };
+  function add(key, path, lines, note, legacy = false) {
+    if (legacy && !String(note || '').startsWith(LEGACY_NOTE)) note = LEGACY_NOTE + (note || '');
+    const s = { key, path, lines: copy(lines), note, spoken: typeof lines[0] !== 'string', story: false, legacy };
     s.story = !key.startsWith('search/') && WT_editOk({ path, old: s.lines, new: s.lines });
     scenes.push(s);
   }
@@ -119,14 +151,16 @@
   const nameOf = id => names[id] || words(id);
   const words = k => (k === 'rainLines' ? 'in rain' : k).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
   const groupOf = s =>
-    ({
-      events: 'Story scenes',
-      residents: 'Villagers',
-      town: 'Newcomers',
-      quips: 'Remarks and banter',
-      search: 'The search',
-      code: 'Other lines (written in code)',
-    })[s.key.split('/')[0]] || 'Venture talk';
+    s.legacy
+      ? LEGACY_GROUP
+      : {
+          events: 'Story scenes',
+          residents: 'Villagers',
+          town: 'Newcomers',
+          quips: 'Remarks and banter',
+          search: 'The search',
+          code: 'Other lines (written in code)',
+        }[s.key.split('/')[0]] || 'Venture talk';
   const titleOf = s =>
     s.key
       .split('/')
@@ -158,15 +192,17 @@
       }
       const group = groupOf(s);
       if (!groups.has(group)) groups.set(group, []);
-      const b = el('button', { type: 'button', textContent: titleOf(s) });
+      const b = el('button', { type: 'button', textContent: titleOf(s) + (isOutdated(s) ? ' (outdated)' : '') });
       b.dataset.key = s.key;
       b.classList.toggle('changed', changed(s));
+      b.classList.toggle('outdated', isOutdated(s));
       b.classList.toggle('on', s === open);
       b.onclick = () => show(s);
       groups.get(group).push(b);
     }
+    const ordered = [...groups].sort(([a], [b]) => (a === LEGACY_GROUP ? 1 : b === LEGACY_GROUP ? -1 : 0));
     $('list').replaceChildren(
-      ...[...groups].flatMap(([g, list]) => [el('h3', {}, g), ...list]),
+      ...ordered.flatMap(([g, list]) => [el('h3', {}, g), ...list]),
       el('p', { class: 'dim' }, left ? left + ' more: search to narrow them down.' : shown ? '' : ' Nothing found.')
     );
   }
@@ -265,10 +301,28 @@
       if (next) show(next);
     };
     const old = history.filter(c => c.scenes[s.key]).reverse();
+    const stale = isOutdated(s)
+      ? el(
+          'div',
+          { class: 'outdated-banner' },
+          el('span', {}, 'The game’s lines changed since this browser draft was saved.'),
+          el('button', {
+            type: 'button',
+            textContent: "Use the game's current lines",
+            onclick: () => {
+              delete own.why[s.key];
+              keep(s, copy(s.lines));
+              fillList();
+              show(s);
+            },
+          })
+        )
+      : '';
     $('scene').replaceChildren(
       el('p', { class: 'dim' }, groupOf(s)),
       el('h2', {}, titleOf(s)),
       el('p', { class: 'note' }, s.note || (old[0] ? old[0].scenes[s.key].context || old[0].context : '')),
+      stale,
       ...cards,
       el(
         'div',
@@ -337,7 +391,7 @@
 
   // ---------- loading ----------
   const get = url =>
-    fetch(url + '?v=' + Date.now()).then(r => {
+    fetch(url + '?v=' + Date.now(), { cache: 'no-store' }).then(r => {
       if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
       return r.text();
     });
@@ -356,8 +410,19 @@
       '57-apprenticeship',
       '57-opening',
     ];
-    const code = {};
-    for (const f of scripts.slice(1)) codeScenes(await get('js/' + f + '.js'), code);
+    let code = null;
+    if (WT_EDITION === 'home') {
+      try {
+        const r = await fetch('data/dialogue/code-scenes.json?v=' + Date.now(), { cache: 'no-store' });
+        if (r.ok) code = await r.json();
+      } catch {
+        // fall back to reading the scripts directly
+      }
+    }
+    if (!code) {
+      code = {};
+      for (const f of scripts.slice(1)) codeScenes(await get('js/' + f + '.js'), code);
+    }
     for (const [key, lines] of Object.entries(code))
       add(key, ['code', key], lines, 'Written in the game code: the words can be rewritten, not added or removed.');
     const files = (await get('data/dialogue/files.txt')).split('\n').filter(Boolean);
@@ -365,7 +430,10 @@
       a.at.localeCompare(b.at)
     );
     // a rewrite that is part of the game now is done
-    for (const s of scenes) if (s.story && editOf(s) && same(editOf(s).new, s.lines)) keep(s, s.lines);
+    for (const s of scenes) {
+      if (s.story && editOf(s) && WT_sameDialogue(editOf(s).new, s.lines)) keep(s, s.lines);
+      if (!s.story && own.drafts[s.key] && WT_sameDialogue(own.drafts[s.key], s.lines)) keep(s, s.lines);
+    }
     fillList();
     status();
     if (scenes[0]) show(scenes[0]);

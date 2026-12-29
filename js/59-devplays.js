@@ -51,7 +51,9 @@ const DEV_PLAYS = {
       # they meet you in the church, or in front of it when they are out in the yard
       expect quest The missing
       mark survivors-met
-      if free, press interact
+      walk beatrice near=1.0
+      press interact
+      choose Ask for mana teaching
       talk
       mark pick-an-element
       choose Fire

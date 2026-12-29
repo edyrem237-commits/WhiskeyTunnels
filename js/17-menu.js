@@ -1394,6 +1394,11 @@ const versionNotes = [
     'Session chat no longer covers the bottom-left controls hint on PC or touch sticks and action buttons on phones. The log wraps long lines, sits in a cleared corner chosen against the HUD, and only the compose field takes clicks; keyboard players still open chat with Enter, while touch keeps a top-corner Chat button.',
     ['Multiplayer', 'Friends chat stays out of the way of play.'],
   ],
+  [
+    'Campaign prompts, Beatrice and the dialogue page',
+    'Choice prompts in campaign (such as leaving a map tile) now draw cleanly instead of staying invisible; Beatrice’s mana lesson is now a numbered choice (1. Talk, 2. Ask for mana teaching) when speaking to her rather than a church-wide prompt; and the dialogue writing page now reads code lines on the deployed site, clears landed or outdated browser drafts, and groups older pre-opening scenes separately.',
+    ['Campaign', 'Fixed missing interaction prompts and refined a village conversation.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

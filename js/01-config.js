@@ -7,7 +7,18 @@ const EDIT_FILES = {
 };
 const EDIT_BASE = WT_copy(EDIT_FILES);
 const EDITS = WT_loadEdits();
-EDITS.edits = EDITS.edits.filter(e => !WT_same(e.new, WT_editGet(EDIT_BASE, e.path))); // now part of the game: done
+const _editCount = EDITS.edits.length;
+EDITS.edits = EDITS.edits.filter(e => {
+  const base = WT_editGet(EDIT_BASE, e.path);
+  return !(WT_same(e.new, base) || (e.path[0] === 'story' && WT_sameDialogue(e.new, base)));
+}); // now part of the game: done
+if (EDITS.edits.length < _editCount) {
+  try {
+    localStorage.setItem(WT_EDITS_KEY, JSON.stringify(EDITS));
+  } catch (e) {
+    // ignore storage failures during boot
+  }
+}
 for (const e of EDITS.edits) if (e.new !== null) WT_editSet(EDIT_FILES, e.path, e.new);
 const D = /** @type {WTData} */ (EDIT_FILES.stats),
   PR = D.props,
