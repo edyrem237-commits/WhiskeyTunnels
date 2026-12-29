@@ -109,7 +109,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   const [sheetPNG] = await Promise.all([ed.waitForEvent('download'), ed.click('#charSheetPNG')]);
   check(
     lineup === '16 views' &&
-      hairCount === '150 views' &&
+      hairCount === '152 views' &&
       turnCount === '6 views' &&
       beforeRefresh !== afterRefresh &&
       sheetPNG.suggestedFilename() === 'whiskeytunnels-character-turnaround.png' &&
@@ -717,11 +717,13 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   });
   check(
     hairReg.male.length === 75 &&
-      hairReg.female.length === 75 &&
-      hairReg.total === 150 &&
+      hairReg.female.length === 77 &&
+      hairReg.total === 152 &&
       ['m_spiky', 'm_swept', 'm_slick', 'm_curtain', 'm_ponytail'].every(id => hairReg.male.includes(id)) &&
-      ['f_twintails', 'f_long', 'f_ponytail', 'f_bob', 'f_braid'].every(id => hairReg.female.includes(id)),
-    'hairstyle registry has 75 male and 75 female styles'
+      ['f_twintails', 'f_teto', 'f_miku', 'f_long', 'f_ponytail', 'f_bob', 'f_braid'].every(id =>
+        hairReg.female.includes(id)
+      ),
+    'hairstyle registry has 75 male and 77 female styles'
   );
   check(
     hairReg.errors.length === 0 && hairReg.views.join() === 'ne,nw,se,sw' && hairReg.helmetOk,
@@ -729,11 +731,11 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
       JSON.stringify([hairReg.errors, hairReg.views])
   );
   check(
-    hairReg.femaleCycle.length === 75 &&
+    hairReg.femaleCycle.length === 77 &&
       hairReg.femaleCycle.every(id => hairReg.female.includes(id)) &&
       hairReg.wrapped &&
-      hairReg.allCycle === 150 &&
-      hairReg.godOptions === 150,
+      hairReg.allCycle === 152 &&
+      hairReg.godOptions === 152,
     'hairstyles can be assigned and cycled (gender group or all styles) ' +
       JSON.stringify([hairReg.femaleCycle, hairReg.allCycle, hairReg.godOptions])
   );

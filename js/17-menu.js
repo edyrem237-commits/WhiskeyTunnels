@@ -1498,9 +1498,15 @@ const versionNotes = [
     ['Sound', 'The main menu has music.'],
   ],
   [
+<<<<<<< HEAD
     'Levels screen layout',
     'Pressing U opens a clearer Levels screen with three tabs — Class perks, General perks, and Skill tree — each with a short description and how many points you can spend there. Every perk and path node shows its name, effect, rank, and whether it is locked, available, or maxed; buying asks you to confirm before spending a point. Knight paths are labelled Warden, Vanguard, and Duelist in three columns; spell trees use the same chrome in Dungeons and Zombie Waves. Arrow keys and Tab move around; Esc closes.',
     ['Interface', 'The levels screen is easier to read and navigate.'],
+=======
+    'Teto and Miku hairstyles',
+    'Added two new female hairstyles: Teto drills (f_teto, layered corkscrew twin-drills with wispy parted bangs) and Miku twin-tails (f_miku, extra-long split-tip twin-tails with dark square cuffs and magenta trim, straight slotted bangs, and long side locks). Extended drawHairParts to support per-part fill/shade colors and a wider cel-shadow plane.',
+    ['Character creator', 'Added two new hairstyles.'],
+>>>>>>> origin/main
   ],
 ];
 const versionButton = document.getElementById('versionButton');
