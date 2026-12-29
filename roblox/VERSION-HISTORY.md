@@ -2,7 +2,7 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-29 (aq) — Main menu polish: party start, attract, host/guest
+## 2026-12-29 (ar) — Main menu polish: party start, attract, host/guest
 
 The menu now matches web spacing and alignment: centered button labels, uppercase spaced version/credits with a dividing line, modes that are not both highlighted. Party setup uses the web forge: class emblems, roster portraits, the selected member standing in the arch with Health/Stamina/Mana bars and a named starting kit, and Start the Waves. The in-menu creator puts the body on the left and named hair/eyes/mouth/beard swatches on the right. Settings theme shows the six window thumbnails plus fight-in-window; keys are labelled rows; sound has the five volume bars. Play sends the chosen classes, subclasses and looks; the server checks them against the allowed list and starts that party, including the class you play. Guests see “Joined — waiting for the host to start.” and cannot pick the map; Begun hides the menu for everyone. The home window runs the attract fight from the game’s dolls. Brows, mustache, marks and extras stay hidden — the atlas has no packed art for them.
 
@@ -21,6 +21,16 @@ The menu now matches web spacing and alignment: centered button labels, uppercas
   ['Zombie Waves', 'The Roblox menu now starts the party you picked.'],
 ]
 ```
+
+## 2026-12-29 (aq) — Party AI and damage share measured against the live web game
+
+The previous party traces never ran web AI (self-compared formOffset, scripted rails, pinned knight). `node tools/roblox-party-parity.js` now runs the real web `update()` in Chromium (Zombie Waves, default party, AI on, nobody pinned) and the same seeds through Roblox `Game.step`. Companions notice zombies around the party without line of sight, prefer a marked target, turn at 12 rad/s, inscribe runes (crowd ≥3 at the foe), shoot the musket when not charging, walk unfinished forts, pick bard instruments, auto-use class abilities (charge lane, mark toughest, swivel/glyph turret at 3+ or a heavy, carpenter barricade, glyph fold), and kite as a cleric only when piled or a nun / not ordered close. The parked Knight after `~` fights in the close band. Health bars and hit flash on companion cards follow the body that was hit.
+
+- **Not this stage:** Outfit difference layers (other agent). Studio play-test / `.rbxl` for the designer. Perched 3D platforms. Campaign `supporting()`. Carpenter `throwingAxe` (no flying-axe sim).
+- **Tests:** `luau --codegen test.luau -a quick` (face lerp, musketeer shot, companion card hit/bars). `node tools/roblox-parity.js` shells `roblox-party-parity.js --quick`. Full: `node tools/roblox-party-parity.js` (20 seeds, 3 behaviours × knight/companion, every class, orders at 5s/15s). Order menu pictures from OrdersMenu/Hud layout vs a web `openOrders` screenshot, PC and phone, SourceSans ASCII labels.
+- **Still vs web:** 30 Hz vs 60 Hz; RNGs differ so traces are averages across seeds. Carpenter throwingAxe is missing. Musketeer bayonet thrusts are not `swing` news. Mage-musketeer shoots less while inscribing. Web still concentrates bites on the body you hold; Roblox spreads them (the close-band Barbarian eats more when you pilot a companion). Heals, revives and item use were 0 on both sides in these 12–20 s wave-1 windows (unmeasured).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 
 ## 2026-12-29 (ap) — Main menu matches the web menu
 

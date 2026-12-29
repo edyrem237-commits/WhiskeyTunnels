@@ -2422,6 +2422,9 @@ local function stepMember(self: Game, m: Member, dt: number)
 		end
 	elseif Bow.held(m) then
 		m.reload = math.max(0, (m.reload or 0) - dt)
+	elseif Musket.held(m) and m.mind then
+		-- Web AI muskets tick m.reloads as a timer (js/07-combat.js). The R/G minigame is the player.
+		m.reload = math.max(0, (m.reload or 0) - dt)
 	else
 		m.reload = 0
 		m.xb = nil
@@ -3847,6 +3850,7 @@ function Game.step(self: Game, dt: number)
 				continue
 			end
 		end
+		g.idle = (g.idle or 0) + dt
 		if g.cd > 0 or g.left <= 0 then
 			continue
 		end
@@ -3862,6 +3866,7 @@ function Game.step(self: Game, dt: number)
 			end
 		end
 		if best then
+			g.idle = 0
 			g.cd = spec.reload
 			g.left -= 1
 			g.face = math.atan2(best.y - g.y, best.x - g.x)
