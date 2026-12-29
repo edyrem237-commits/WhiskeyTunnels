@@ -16731,6 +16731,101 @@
           "type": "number",
           "minimum": 0
         },
+        "knightExecution": {
+          "type": "object",
+          "properties": {
+            "healthThreshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reachMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "staminaRestore": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heavyHitShare": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heavyKnockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wind": {
+              "type": "number",
+              "minimum": 0
+            },
+            "strike": {
+              "type": "number",
+              "minimum": 0
+            },
+            "recover": {
+              "type": "number",
+              "minimum": 0
+            },
+            "land": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hitStop": {
+              "type": "number",
+              "minimum": 0
+            },
+            "forward": {
+              "type": "number",
+              "minimum": 0
+            },
+            "immuneAi": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "immuneTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "immuneFlags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "pose": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": [
+            "healthThreshold",
+            "reachMul",
+            "staminaRestore",
+            "heavyHitShare",
+            "heavyKnockback",
+            "wind",
+            "strike",
+            "recover",
+            "land",
+            "hitStop",
+            "forward",
+            "immuneAi",
+            "immuneTypes",
+            "immuneFlags",
+            "pose"
+          ],
+          "additionalProperties": false
+        },
         "recoil": {
           "type": "object",
           "properties": {
@@ -18464,6 +18559,7 @@
         "guardBreakStun",
         "blockStun",
         "blockStunLead",
+        "knightExecution",
         "recoil",
         "guard",
         "styles"
