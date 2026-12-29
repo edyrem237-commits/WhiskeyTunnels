@@ -1404,6 +1404,11 @@ const versionNotes = [
     'Choice prompts in campaign (such as leaving a map tile) now draw cleanly instead of staying invisible; Beatrice’s mana lesson is now a numbered choice (1. Talk, 2. Ask for mana teaching) when speaking to her rather than a church-wide prompt; and the dialogue writing page now reads code lines on the deployed site and clears or flags outdated browser drafts.',
     ['Campaign', 'Fixed missing interaction prompts and refined a village conversation.'],
   ],
+  [
+    'Burned village after being seen',
+    'Updated the burned-village return scene when spotted on the first venture to match the designer’s rewrite of the unseen scene while keeping the player’s guilt about being seen.',
+    ['Story', 'A conversation has been updated.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

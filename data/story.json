@@ -436,27 +436,35 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Not a roof left standing. Every timber down to the bone."
+          "text": "Damns. (Coughs) Whole place’s a mess."
         },
         {
           "speaker": "player",
-          "text": "It was fine this morning. Who could have done this so fast?"
+          "text": "This all occurred in our absence, Venor… Who… What could have done this?"
         },
         {
           "speaker": "venor",
-          "text": "...I took you out that gate this morning and left it wide behind us."
+          "text": "Shhh. Too quiet, now. Let me hear."
+        },
+        {
+          "speaker": "venor",
+          "text": "...I could’ve stayed for watch today. Should’ve."
         },
         {
           "speaker": "player",
-          "text": "You didn't light the match. And I'm the one who got us seen."
+          "text": "Aye, Venor, but none of this is your responsibility. I’m the one who got us seen out there."
         },
         {
           "speaker": "venor",
-          "text": "Don't. You tripped a camp. This is something else, and it was done on purpose."
+          "text": "(Sighs) Spare me that, child. You tripped a camp of sellswords. What happened here is something else, and not with the incompetent fools of the guard at the wall supporting."
+        },
+        {
+          "speaker": "player",
+          "text": "Right, right - lets see to this wreckage, first, shall we?"
         },
         {
           "speaker": "venor",
-          "text": "Church stone doesn't burn like thatch. If anyone's breathing, we start there. Walk behind me."
+          "text": "In a minute; church stone doesn’t burn like thatch, clericwork and all, y’know... Likely, if anyone’s still here, that’d be their refuge."
         }
       ]
     },
