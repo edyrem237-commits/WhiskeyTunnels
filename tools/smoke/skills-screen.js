@@ -1,0 +1,80 @@
+/** U opens class perks; Paths / Tree tabs; closing with U, Esc, Close, and outside click. */
+module.exports = async ({ browser, base, check, watch }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(page, 'skills screen');
+  await page.goto(base + 'index.html?noaudio=1');
+  await page.waitForFunction(() => window.WT_DEV, null, { timeout: 30000 });
+
+  await page.evaluate(() => {
+    window.__game.paused = true;
+    WT_DEV.load('waves-1', { cls: 'knight', level: 10, seed: 3 });
+    __game.paused = true;
+    ctrl.treePts = 4;
+    skillTab = 'tree';
+    skillsOpen = false;
+  });
+
+  await page.keyboard.press('u');
+  const waveOpen = await page.evaluate(() => ({
+    open: skillsOpen,
+    tab: skillTab,
+    dotTree: typeof treeOpen === 'function' && treeOpen(),
+    perks: skillLayout().sk.length > 0,
+    pathsTab: !!skillTabs(skillLayout()).find(t => t.id === 'paths'),
+  }));
+  check(
+    waveOpen.open && waveOpen.tab === 'class' && !waveOpen.dotTree && waveOpen.perks && waveOpen.pathsTab,
+    'U opens class perks in waves even with unspent tree points ' + JSON.stringify(waveOpen)
+  );
+
+  await page.keyboard.press('u');
+  check(await page.evaluate(() => !skillsOpen), 'U toggles the skills screen closed');
+
+  await page.keyboard.press('u');
+  await page.keyboard.press('Escape');
+  check(await page.evaluate(() => !skillsOpen), 'Escape closes the skills screen');
+
+  await page.keyboard.press('u');
+  const treeTab = await page.evaluate(() => {
+    skillTab = 'tree';
+    return { dotTree: treeOpen(), tab: skillTab };
+  });
+  check(treeTab.dotTree && treeTab.tab === 'tree', 'Tree tab opens the dot skill tree ' + JSON.stringify(treeTab));
+
+  await page.keyboard.press('u');
+  check(await page.evaluate(() => !skillsOpen), 'U closes the dot tree');
+
+  const paths = await page.evaluate(() => {
+    skillsOpen = true;
+    skillTab = 'paths';
+    normalizeSkillTab();
+    const L = skillLayout();
+    return { tab: skillTab, nodes: skillNodes().length, hasOath: skillNodes().some(n => n.node && n.node.id === 1) };
+  });
+  check(paths.tab === 'paths' && paths.hasOath, 'Paths tab shows the authored Knight tree ' + JSON.stringify(paths));
+
+  const closeBtn = await page.evaluate(() => {
+    const L = skillLayout();
+    const b = skillCloseBtn(L);
+    mouse.sx = b.x + 20;
+    mouse.sy = b.y + 14;
+    skillClick(0);
+    return skillsOpen;
+  });
+  check(!closeBtn, 'Close button dismisses the skills screen');
+
+  await page.evaluate(() => {
+    skillsOpen = true;
+    skillTab = 'class';
+  });
+  const outside = await page.evaluate(() => {
+    const panel = skillLayout();
+    mouse.sx = panel.x - 8;
+    mouse.sy = panel.y - 8;
+    skillClick(2);
+    return skillsOpen;
+  });
+  check(!outside, 'Right-click outside closes the skills screen');
+
+  await page.close();
+};
