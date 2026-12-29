@@ -1429,6 +1429,14 @@ const versionNotes = [
     'In online co-op, joining players animate correctly again on every screen, each person’s camera stays on their own character (including after cutscenes), two friends can’t claim the same party slot, and session chat is easy to reach: Enter or T plus a chat button on desktop, a thumb-side button with unread badge on phones, scrollable history that doesn’t steal gameplay input until you focus it, and panels tucked out of the playfield and touch controls.',
     ['Multiplayer', 'Online co-op handles characters and friends chat more reliably.'],
   ],
+  [
+    'Chat stays put until a session',
+    'The Chat button and the typing box no longer show on the main menu or in solo play. In a co-op session the log, the box you type in, and Send stay fully on screen; long lines wrap without being cut in half. On a computer there is still no Chat button (Enter opens chat). On a phone the Chat button sits beside the messages instead of on top of them.',
+    [
+      'Multiplayer',
+      'Friends chat stays hidden until you play with others, and the box you type in is fully on screen.',
+    ],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

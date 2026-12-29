@@ -134,11 +134,7 @@
   <body>
     <canvas id="c"></canvas>
     <div id="mpChat" hidden>
-      <div id="mpChatHead">
-        <span id="mpChatTitle">Session chat</span>
-        <button type="button" id="mpChatCloseBtn" class="mp-chat-close" aria-label="Close chat">×</button>
-      </div>
-      <div id="mpChatLog" role="log" aria-live="polite" aria-relevant="additions" tabindex="-1"></div>
+      <div id="mpChatLog" role="log" aria-live="polite" aria-relevant="additions"></div>
       <div id="mpChatCompose" hidden>
         <input
           id="mpChatInput"
@@ -151,10 +147,8 @@
         />
         <button type="button" id="mpChatSend" class="on">Send</button>
       </div>
+      <button type="button" id="mpChatToggle" class="mp-chat-toggle" hidden>Chat</button>
     </div>
-    <button type="button" id="mpChatToggle" class="mp-chat-toggle" hidden>
-      Chat <span id="mpChatBadge" class="mp-chat-badge" hidden></span>
-    </button>
     <details id="godPanel" open hidden>
       <summary>Godmode · <span id="godClass"></span></summary>
       <p>Invulnerable · XP paused · <span id="godSkills"></span> for skills. Lowering level refunds all ranks.</p>

@@ -10,7 +10,6 @@ const mpChat = {
   lastSend: 0,
   hostPeerLast: new Map(),
   layoutKey: '',
-  unread: 0,
 };
 
 const mpChatRoot = document.getElementById('mpChat');
@@ -19,11 +18,17 @@ const mpChatCompose = document.getElementById('mpChatCompose');
 const mpChatInput = /** @type {HTMLInputElement | null} */ (document.getElementById('mpChatInput'));
 const mpChatSendBtn = document.getElementById('mpChatSend');
 const mpChatToggle = document.getElementById('mpChatToggle');
-const mpChatBadge = document.getElementById('mpChatBadge');
-const mpChatCloseBtn = document.getElementById('mpChatCloseBtn');
+
+function mpChatRotateCovering() {
+  const el = document.getElementById('touchTurn');
+  if (!el) return false;
+  const cs = getComputedStyle(el);
+  return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetWidth > 8 && el.offsetHeight > 8;
+}
 
 function mpChatSessionActive() {
   if (typeof MP === 'undefined' || !MP.role) return false;
+  if (mpChatRotateCovering()) return false;
   if (state === 'play' && MP.running) return true;
   return state === 'menu' && typeof mpUi !== 'undefined' && mpUi.linked;
 }
@@ -79,14 +84,14 @@ function mpChatPushLine(from, text, local) {
   const line = { from: String(from || ''), text: String(text || ''), t: time || 0, local: !!local };
   mpChat.lines.push(line);
   while (mpChat.lines.length > MP_CHAT_MAX_LOG) mpChat.lines.shift();
-  if (!mpChat.open && !local) mpChat.unread++;
   mpChatRenderLog();
 }
 
 function mpChatRenderLog() {
   if (!mpChatLog) return;
   mpChatLog.replaceChildren();
-  const recent = mpChat.lines.slice(mpChat.open ? -MP_CHAT_MAX_LOG : -4);
+  const keep = state === 'menu' ? (mpChat.open ? 1 : 1) : mpChat.open ? (touchOn ? 3 : 5) : 2;
+  const recent = mpChat.lines.slice(-keep);
   for (const row of recent) {
     const p = document.createElement('p');
     p.className = 'mp-chat-line' + (row.local ? ' mp-chat-local' : '');
@@ -95,16 +100,8 @@ function mpChatRenderLog() {
     p.append(strong, document.createTextNode(row.text));
     mpChatLog.append(p);
   }
-  if (mpChat.open) mpChatLog.scrollTop = mpChatLog.scrollHeight;
-  mpChatSyncBadge();
+  mpChatLog.scrollTop = mpChatLog.scrollHeight;
   mpChatApplyLayout();
-}
-
-function mpChatSyncBadge() {
-  if (!mpChatBadge) return;
-  const n = mpChat.unread;
-  mpChatBadge.hidden = !n || mpChat.open;
-  mpChatBadge.textContent = n > 9 ? '9+' : String(n);
 }
 
 function mpChatPageScale() {
@@ -112,10 +109,12 @@ function mpChatPageScale() {
 }
 
 function mpChatDomRect(el) {
-  if (!el || el.hidden) return null;
+  if (!el) return null;
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden') return null;
   const s = mpChatPageScale();
   const r = el.getBoundingClientRect();
-  if (!r.width && !r.height) return null;
+  if (r.width < 0.5 && r.height < 0.5) return null;
   return { x: r.x / s, y: r.y / s, w: r.width / s, h: r.height / s };
 }
 
@@ -126,10 +125,10 @@ function mpChatForbiddenRects() {
   const rects = [];
   if (state === 'play' && party && party.length) {
     const rx = 12 + (touchOn ? touchSafe.l : 0);
-    const rw = touchOn ? 178 : 196;
+    const rw = touchOn ? 220 : 196;
     const top = touchOn ? 10 : 12;
     let rb = top;
-    if (touchOn) rb = top + party.length * 34;
+    if (touchOn) rb = top + party.length * 34 + 8;
     else {
       for (const m of party) {
         const me = m === ctrl;
@@ -154,37 +153,33 @@ function mpChatForbiddenRects() {
       const hw = Math.max(60, (VW - beltWidth()) / 2 - 24);
       rects.push({ id: 'hint', x: 0, y: VH - 54 - pad, w: 16 + hw + pad, h: 54 + pad * 2 });
     }
-    const centerPad = touchOn ? 0.18 : 0.26;
-    rects.push({
-      id: 'center',
-      x: VW * centerPad,
-      y: VH * (touchOn ? 0.14 : 0.22),
-      w: VW * (touchOn ? 0.64 : 0.48),
-      h: VH * (touchOn ? 0.52 : 0.46),
-      soft: true,
-    });
+    rects.push({ id: 'center', x: VW * 0.26, y: VH * 0.22, w: VW * 0.48, h: VH * 0.46, soft: true });
   }
   if (state === 'menu' && mpSection && !mpSection.hidden) {
-    const grid = mpSection.querySelector('.mp-grid');
-    const s = mpChatPageScale();
-    const el = grid || mpSection;
-    const r = el.getBoundingClientRect();
-    if (r.width) rects.push({ id: 'lobby', x: r.x / s, y: r.y / s, w: r.width / s, h: r.height / s });
-  }
-  if (touchOn) {
-    const pad = (id, name, extra = 10) => {
-      const box = mpChatDomRect(document.getElementById(id));
-      if (box) rects.push({ id: name, x: box.x - extra, y: box.y - extra, w: box.w + extra * 2, h: box.h + extra * 2 });
+    const addEl = (id, el) => {
+      const box = mpChatDomRect(el);
+      if (box && box.w > 8 && box.h > 8) rects.push({ id, ...box });
     };
-    pad('touchStick', 'stick', 12);
-    document.querySelectorAll('#touchPads .tb').forEach((el, i) => {
-      const box = mpChatDomRect(el);
-      if (box && box.w > 8) rects.push({ id: 'pad-' + i, x: box.x - 12, y: box.y - 12, w: box.w + 24, h: box.h + 24 });
-    });
-    document.querySelectorAll('#touchBar .tb').forEach((el, i) => {
-      const box = mpChatDomRect(el);
-      if (box && box.w > 8) rects.push({ id: 'bar-' + i, x: box.x - 12, y: box.y - 12, w: box.w + 24, h: box.h + 24 });
-    });
+    mpSection.querySelectorAll('.arch').forEach((el, i) => addEl('lobby-' + i, el));
+    addEl('back', document.getElementById('menuBack'));
+  }
+  if (touchOn && state === 'play') {
+    const layer = document.getElementById('touch');
+    if (layer && !layer.hidden && getComputedStyle(layer).display !== 'none') {
+      const add = (id, name) => {
+        const box = mpChatDomRect(document.getElementById(id));
+        if (box) rects.push({ id: name, ...box });
+      };
+      add('touchStick', 'stick');
+      document.querySelectorAll('#touchPads .tb').forEach((el, i) => {
+        const box = mpChatDomRect(el);
+        if (box && box.w > 8) rects.push({ id: 'pad-' + i, ...box });
+      });
+      document.querySelectorAll('#touchBar .tb').forEach((el, i) => {
+        const box = mpChatDomRect(el);
+        if (box && box.w > 8) rects.push({ id: 'bar-' + i, ...box });
+      });
+    }
   }
   return rects;
 }
@@ -201,156 +196,174 @@ function mpChatOverlapArea(a, b) {
   return Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
 }
 
-function mpChatMeasureBox(open) {
-  const roster = mpChatForbiddenRects().find(r => r.id === 'roster');
-  const minX = roster && touchOn ? roster.x + roster.w + 10 : 10 + touchSafe.l;
-  const maxW = Math.min(
-    touchOn ? 260 : 320,
-    Math.max(184, VW * (touchOn ? 0.36 : 0.28)),
-    Math.max(160, VW - minX - touchSafe.r - 12)
-  );
-  const lines = mpChat.open ? 8 : touchOn ? 3 : 4;
-  const baseH = open ? 118 + lines * 2 : touchOn ? 56 : 68;
-  const toggleH = 44;
-  return { w: maxW, h: baseH, toggleH, totalH: baseH + (touchOn && !open ? 0 : 0) };
+function mpChatViewRect() {
+  const s = mpChatPageScale();
+  const vv = window.visualViewport;
+  if (touchOn && vv && mpChat.open) {
+    return { x: vv.offsetLeft / s, y: vv.offsetTop / s, w: vv.width / s, h: vv.height / s };
+  }
+  return { x: 0, y: 0, w: VW, h: VH };
 }
 
-function mpChatPickOrigin(open) {
-  const { w, h, totalH } = mpChatMeasureBox(open);
-  const tall = totalH || h;
+function mpChatPanelWidth() {
+  const view = mpChatViewRect();
+  if (state === 'menu') return Math.min(220, Math.max(156, view.w * 0.22));
+  const roster = mpChatForbiddenRects().find(r => r.id === 'roster');
+  const minX = roster && touchOn ? roster.x + roster.w + 10 : 10 + touchSafe.l;
+  const cap = Math.max(148, view.w - minX - touchSafe.r - 12);
+  return Math.min(280, Math.max(168, VW * (touchOn ? 0.36 : 0.24)), cap);
+}
+
+function mpChatPickOrigin(size) {
+  const w = size.w,
+    h = Math.max(8, size.h);
+  const view = mpChatViewRect();
   const forbidden = mpChatForbiddenRects();
   const hard = forbidden.filter(r => !r.soft);
   const center = forbidden.find(r => r.id === 'center');
-  const maxY = VH - tall - 8;
-  /** @type {{ x: number, y: number, score: number }[]} */
-  const tries = [];
   const roster = forbidden.find(r => r.id === 'roster');
   const wave = forbidden.find(r => r.id === 'wave');
-  const belowRoster = roster ? roster.y + roster.h + (touchOn ? 14 : 8) : 14;
-  const minY = Math.max(belowRoster, wave ? wave.y + wave.h + 6 : 0);
-  const touchX = roster && touchOn ? roster.x + roster.w + 10 : 10 + touchSafe.l;
-  if (state === 'menu') {
-    tries.push({ x: VW - w - 10 - touchSafe.r, y: 10, score: 1 });
-    tries.push({ x: 10 + touchSafe.l, y: 10, score: 2 });
-  } else if (touchOn) {
-    tries.push({ x: touchX, y: minY, score: 0 });
-    tries.push({ x: VW - w - 10 - touchSafe.r, y: 10, score: 2 });
-  } else {
-    tries.push({ x: 12, y: belowRoster, score: 0 });
-    tries.push({ x: VW - w - 12 - touchSafe.r, y: 92, score: 2 });
-    tries.push({ x: VW - w - 12 - touchSafe.r, y: 12, score: 3 });
-    tries.push({ x: 12, y: Math.max(12, VH - h - beltPanelHeight() - 20), score: 4 });
-  }
+  const belt = forbidden.find(r => r.id === 'belt');
   const fits = box => {
-    if (box.x < 4 || box.y < 4 || box.x + box.w > VW - 4 || box.y + box.h > VH - 4) return false;
-    const gap = touchOn ? 8 : 4;
-    for (const f of hard) if (mpChatRectsOverlap(box, f, gap)) return false;
-    if (center) {
+    if (box.x < view.x + 4 || box.y < view.y + 4) return false;
+    if (box.x + box.w > view.x + view.w - 4 || box.y + box.h > view.y + view.h - 4) return false;
+    for (const f of hard) if (mpChatRectsOverlap(box, f, 4)) return false;
+    if (center && !touchOn) {
       const area = box.w * box.h;
-      const cap = touchOn ? 0.08 : 0.12;
-      if (area > 0 && mpChatOverlapArea(box, center) > area * cap) return false;
+      if (area > 0 && mpChatOverlapArea(box, center) > area * 0.12) return false;
     }
     return true;
   };
+  const at = (x, y) => ({
+    x: Math.min(Math.max(view.x + 6, x), view.x + view.w - w - 6),
+    y: Math.min(Math.max(view.y + 6, y), view.y + view.h - h - 6),
+    w,
+    h,
+  });
+  /** @type {{ x: number, y: number, score: number }[]} */
+  const tries = [];
+  const add = (x, y, score) => tries.push({ x, y, score });
+  if (state === 'menu') {
+    const back = forbidden.find(r => r.id === 'back');
+    const nav = mpChatDomRect(document.querySelector('#menu .menu-nav'));
+    const yNav = nav ? nav.y + nav.h + 4 : view.y + 8;
+    if (back) {
+      add(back.x - w - 10, back.y, 0);
+      add(back.x - w - 10, back.y + back.h + 6, 0);
+    }
+    add(view.x + view.w - w - 16 - touchSafe.r, yNav, 1);
+    add(view.x + 12 + touchSafe.l, yNav, 2);
+    add(view.x + view.w - w - 16 - touchSafe.r, view.y + view.h - h - 12, 3);
+  } else if (touchOn) {
+    const touchX = roster ? roster.x + roster.w + 14 : 10 + touchSafe.l;
+    const minY = Math.max(roster ? roster.y + roster.h + 10 : 10, wave ? wave.y + wave.h + 6 : 0, view.y + 8);
+    add(touchX, minY, 0);
+    if (belt) add(Math.round(belt.x + belt.w / 2 - w / 2), belt.y - h - 12, 1);
+    add(view.x + view.w - w - 12 - touchSafe.r, minY, 2);
+  } else {
+    const belowRoster = roster ? roster.y + roster.h + 8 : 14;
+    add(12, belowRoster, 0);
+    add(VW - w - 12 - touchSafe.r, wave ? wave.y + wave.h + 8 : 92, 1);
+    add(VW - w - 12 - touchSafe.r, 12, 2);
+    const beltH = typeof beltPanelHeight === 'function' ? beltPanelHeight() : 70;
+    add(12, Math.max(12, VH - h - beltH - 24), 3);
+  }
   tries.sort((a, b) => a.score - b.score);
   for (const t of tries) {
-    const y = Math.min(Math.max(minY, Math.max(8, t.y)), maxY);
-    const box = { x: t.x, y, w, h: tall };
-    const panel = { x: t.x, y, w, h };
-    if (fits(box)) {
-      return {
-        box: panel,
-        toggle: mpChatToggleBox(t.x, t.y, h, tall, open),
-      };
+    const box = at(t.x, t.y);
+    if (fits(box)) return box;
+  }
+  const stepX = 28,
+    stepY = 22;
+  for (let y = view.y + 8; y <= view.y + view.h - h - 8; y += stepY) {
+    for (let x = view.x + 8; x <= view.x + view.w - w - 8; x += stepX) {
+      const box = at(x, y);
+      if (fits(box)) return box;
     }
   }
-  const fallbacks = [
-    { x: touchX, y: Math.max(10, minY) },
-    { x: 10 + touchSafe.l, y: Math.max(10, belowRoster) },
-    { x: VW - w - 10 - touchSafe.r, y: 10 },
-    { x: touchX, y: Math.max(10, VH - tall - (touchOn ? 100 : 80)) },
-  ];
-  for (const c of fallbacks) {
-    const box = { x: c.x, y: Math.min(Math.max(8, c.y), maxY), w, h: tall };
-    if (fits(box)) {
-      return {
-        box: { x: box.x, y: box.y, w, h },
-        toggle: mpChatToggleBox(box.x, box.y, h, tall, open),
-      };
-    }
-  }
-  const y = Math.min(minY, maxY);
-  const px = touchOn ? touchX : 10 + touchSafe.l;
-  const panel = { x: px, y, w, h };
-  return {
-    box: panel,
-    toggle: mpChatToggleBox(px, y, h, tall, open),
-  };
+  const fallbackX = touchOn && roster ? roster.x + roster.w + 10 : 12 + touchSafe.l;
+  const fallbackY = Math.max(view.y + 8, roster ? roster.y + roster.h + 8 : 8);
+  return at(fallbackX, fallbackY);
 }
 
-function mpChatToggleBox(panelX, panelY, panelH, tall, open) {
-  if (open) return null;
-  const tw = 88,
-    th = 44;
-  let tx = touchOn ? VW - tw - 10 - touchSafe.r : panelX;
-  let ty = panelY + (tall || panelH) + 6;
-  if (touchOn) ty = Math.max(10, Math.min(VH - th - 64, Math.min(VH - th - 12, ty)));
-  return { x: tx, y: ty, w: tw, h: th };
+function mpChatClearBox(el) {
+  if (!el) return;
+  el.style.left = '';
+  el.style.top = '';
+  el.style.right = '';
+  el.style.bottom = '';
+  el.style.width = '';
 }
 
 function mpChatApplyLayout() {
   if (!mpChatRoot || !mpChatSessionActive()) return;
   const open = mpChat.open;
-  const { box, toggle } = mpChatPickOrigin(open);
   const s = mpChatPageScale();
-  const setBox = (el, r) => {
-    if (!el || !r) return;
-    el.style.left = r.x * s + 'px';
-    el.style.top = r.y * s + 'px';
-    el.style.right = 'auto';
-    el.style.bottom = 'auto';
-    el.style.width = r.w * s + 'px';
-  };
-  mpChatRoot.classList.toggle('mp-chat-compose-top', open && touchOn);
+  const logW = mpChatPanelWidth();
+  const w = touchOn && !open ? Math.min(logW + 84, mpChatViewRect().w - 20) : logW;
   const vv = window.visualViewport;
-  const vvOffY = vv && touchOn && mpChat.open ? Math.max(0, vv.offsetTop || 0) : 0;
-  if (box) box.y = Math.max(8, Math.min(box.y, VH - box.h - 8 - (touchOn ? 0 : 0)));
-  if (box && vvOffY) box.y = Math.max(8, box.y - vvOffY * 0.35);
-  setBox(mpChatRoot, box);
-  if (mpChatToggle && toggle) setBox(mpChatToggle, toggle);
-  mpChat.layoutKey = [VW, VH, touchOn, open, mpChat.lines.length, SET.touchSize, vvOffY].join('|');
+  mpChatRoot.style.width = w * s + 'px';
+  mpChatRoot.style.height = 'auto';
+  mpChatRoot.style.maxHeight = 'none';
+  mpChatRoot.style.overflow = 'visible';
+  mpChatRoot.classList.remove('mp-chat-compose-top');
+  if (mpChatToggle) mpChatClearBox(mpChatToggle);
+  const measured = mpChatDomRect(mpChatRoot);
+  const h = measured ? measured.h : open ? 96 : 48;
+  const boxW = measured && measured.w > 8 ? measured.w : w;
+  const key = [
+    VW,
+    VH,
+    touchOn,
+    open,
+    mpChat.lines.length,
+    SET.touchSize,
+    state,
+    Math.round(h),
+    Math.round(boxW),
+    vv ? Math.round(vv.height) : 0,
+  ].join('|');
+  if (mpChat.layoutKey === key && mpChatRoot.style.left) return;
+  const box = mpChatPickOrigin({ w: boxW, h });
+  mpChatRoot.style.left = box.x * s + 'px';
+  mpChatRoot.style.top = box.y * s + 'px';
+  mpChatRoot.style.right = 'auto';
+  mpChatRoot.style.bottom = 'auto';
+  mpChatRoot.style.width = box.w * s + 'px';
+  mpChat.layoutKey = key;
 }
 
 function mpChatSyncChrome() {
   const on = mpChatSessionActive();
+  document.body.classList.toggle('mp-chat-on', on);
+  document.body.classList.toggle('mp-chat-open', on && mpChat.open);
+  document.body.classList.toggle('mp-chat-touch', on && touchOn);
+  document.body.classList.toggle('mp-chat-lobby', on && state === 'menu');
   if (mpChatRoot) {
-    const collapsed = on && touchOn && !mpChat.open;
-    mpChatRoot.hidden = !on || collapsed;
+    mpChatRoot.hidden = !on;
     mpChatRoot.dataset.open = mpChat.open ? '1' : '0';
     mpChatRoot.dataset.touch = touchOn ? '1' : '0';
-    mpChatRoot.dataset.collapsed = collapsed ? '1' : '0';
     mpChatRoot.style.height = '';
   }
   if (mpChatToggle) {
-    mpChatToggle.hidden = !on || mpChat.open;
+    mpChatToggle.hidden = !on || !touchOn || mpChat.open;
     mpChatToggle.setAttribute('aria-label', 'Open session chat');
   }
-  mpChatSyncBadge();
   if (!on) {
     mpChat.open = false;
     if (mpChatInput && document.activeElement === mpChatInput) mpChatInput.blur();
+    mpChatClearBox(mpChatRoot);
+    mpChatClearBox(mpChatToggle);
   }
-  if (mpChatCompose) mpChatCompose.hidden = !mpChat.open;
-  document.body.classList.toggle('mp-chat-open', on && mpChat.open);
-  document.body.classList.toggle('mp-chat-touch', on && touchOn);
+  if (mpChatCompose) mpChatCompose.hidden = !on || !mpChat.open;
   if (mpChatLog) mpChatLog.dataset.empty = mpChat.lines.length ? '0' : '1';
-  if (on) mpChatApplyLayout();
+  mpChat.layoutKey = '';
+  if (on) mpChatRenderLog();
 }
 
 function mpChatOpen(focus = true) {
   if (!mpChatSessionActive() || mpChatBlockedUi()) return false;
   mpChatFlushKeys();
-  mpChat.unread = 0;
   mpChat.open = true;
   mpChatSyncChrome();
   if (focus && mpChatInput) {
@@ -420,10 +433,8 @@ function mpChatOnWire(peerId, msg) {
     const slot = MP.slotOfPeer.get(peerId);
     if (slot !== undefined && party && party[slot] && party[slot].c && party[slot].c.name) from = party[slot].c.name;
     const pkt = { t: 'chat', text, from, slot: slot ?? -1 };
+    MP.transport.broadcast(pkt);
     mpChatPushLine(from, text, false);
-    try {
-      MP.transport.broadcast(pkt);
-    } catch {}
     return;
   }
   mpChatPushLine(from, text, false);
@@ -446,17 +457,7 @@ function mpChatKeydown(e, k) {
     return true;
   }
   if (mpChatBlockedUi()) return false;
-  const chatKey =
-    (k === 'enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) ||
-    (k === 't' &&
-      !e.ctrlKey &&
-      !e.metaKey &&
-      !e.altKey &&
-      state === 'play' &&
-      !story &&
-      !buildOn &&
-      !(typeof command !== 'undefined' && command));
-  if (chatKey) {
+  if (k === 'enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     mpChatOpen(true);
     return true;
@@ -477,19 +478,9 @@ function drawMpChatHud() {
 }
 
 function mpChatOnViewport() {
-  if (!touchOn || !mpChatSessionActive()) return;
+  if (!mpChatSessionActive()) return;
+  mpChat.layoutKey = '';
   mpChatApplyLayout();
-}
-
-function mpChatLogWheel(e) {
-  if (!mpChatLog || !mpChatSessionActive()) return;
-  if (mpChatLog.scrollHeight <= mpChatLog.clientHeight + 1) return;
-  e.stopPropagation();
-}
-
-function mpChatLogPointer(e) {
-  if (!mpChatLog || !mpChatSessionActive()) return;
-  e.stopPropagation();
 }
 
 mpChatInput?.addEventListener('keydown', e => {
@@ -505,12 +496,10 @@ mpChatInput?.addEventListener('keydown', e => {
 mpChatInput?.addEventListener('keyup', e => e.stopPropagation());
 mpChatSendBtn?.addEventListener('click', () => mpChatSendDraft());
 mpChatToggle?.addEventListener('click', () => mpChatTryToggle());
-mpChatCloseBtn?.addEventListener('click', () => mpChatClose(true));
-mpChatLog?.addEventListener('wheel', mpChatLogWheel, { passive: true });
-mpChatLog?.addEventListener('pointerdown', mpChatLogPointer);
 window.visualViewport?.addEventListener('resize', mpChatOnViewport);
 window.visualViewport?.addEventListener('scroll', mpChatOnViewport);
 addEventListener('resize', () => mpChatApplyLayout());
+mpChatSyncChrome();
 
 window.WT_MP_CHAT = {
   mpChat,

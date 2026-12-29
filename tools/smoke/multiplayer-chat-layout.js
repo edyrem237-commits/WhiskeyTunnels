@@ -8,18 +8,6 @@ const VIEWPORTS = [
   { name: '844x390', width: 844, height: 390, touch: true, mobile: true },
 ];
 
-/**
- * @param {{ x: number, y: number, w: number, h: number }} a
- * @param {{ x: number, y: number, w: number, h: number }} b
- */
-function overlapArea(a, b) {
-  const x1 = Math.max(a.x, b.x),
-    y1 = Math.max(a.y, b.y),
-    x2 = Math.min(a.x + a.w, b.x + b.w),
-    y2 = Math.min(a.y + a.h, b.y + b.h);
-  return Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
-}
-
 module.exports = async ({ browser, base, check }) => {
   for (const vp of VIEWPORTS) {
     for (const touchSize of vp.touch ? [0.85, 1, 1.15] : [1]) {
@@ -52,35 +40,178 @@ module.exports = async ({ browser, base, check }) => {
               y2 = Math.max(a.y + a.h, b.y + b.h);
             return { x, y, w: x2 - x, h: y2 - y };
           };
-          const layoutOk = label => {
+          const scale = () => (typeof pageShrink === 'number' && pageShrink > 0 ? pageShrink : 1);
+          /** Real painted box: computed display and size, not the hidden attribute. */
+          const painted = el => {
+            if (!el) return null;
+            const cs = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 0.5 || r.height < 0.5) return null;
+            const s = scale();
+            return { x: r.x / s, y: r.y / s, w: r.width / s, h: r.height / s, display: cs.display };
+          };
+          const hiddenShows = el => {
+            if (!el || !el.hasAttribute('hidden')) return false;
+            return getComputedStyle(el).display !== 'none';
+          };
+          const clippedByAncestor = el => {
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            if (r.width < 1 || r.height < 1) return 'zero-size';
+            let p = el.parentElement;
+            while (p && p !== document.documentElement) {
+              const cs = getComputedStyle(p);
+              const clips = v => v === 'hidden' || v === 'clip';
+              if (clips(cs.overflowX) || clips(cs.overflowY) || clips(cs.overflow)) {
+                const pr = p.getBoundingClientRect();
+                if (
+                  r.bottom > pr.bottom + 1.5 ||
+                  r.top < pr.top - 1.5 ||
+                  r.right > pr.right + 1.5 ||
+                  r.left < pr.left - 1.5
+                ) {
+                  return '#' + (p.id || p.className || 'anon');
+                }
+              }
+              p = p.parentElement;
+            }
+            if (r.bottom > innerHeight + 2 || r.right > innerWidth + 2 || r.top < -2 || r.left < -2) return 'viewport';
+            return null;
+          };
+          const lineCut = (line, log) => {
+            const oy = getComputedStyle(log).overflowY;
+            if (oy === 'auto' || oy === 'scroll') return false;
+            const lr = line.getBoundingClientRect();
+            const gr = log.getBoundingClientRect();
+            const vis = Math.min(lr.bottom, gr.bottom) - Math.max(lr.top, gr.top);
+            if (vis <= 0) return false;
+            return vis < lr.height - 3 && lr.height > 8;
+          };
+          const chrome = () => ({
+            root: document.getElementById('mpChat'),
+            log: document.getElementById('mpChatLog'),
+            compose: document.getElementById('mpChatCompose'),
+            input: document.getElementById('mpChatInput'),
+            send: document.getElementById('mpChatSend'),
+            toggle: document.getElementById('mpChatToggle'),
+          });
+          const assertGone = (label, el, name) => {
+            if (hiddenShows(el))
+              fail.push(label + ': #' + name + ' hidden but display=' + getComputedStyle(el).display);
+            if (painted(el)) fail.push(label + ': #' + name + ' still painted');
+          };
+          const chromeHidden = label => {
+            const c = chrome();
+            assertGone(label, c.root, 'mpChat');
+            assertGone(label, c.compose, 'mpChatCompose');
+            assertGone(label, c.toggle, 'mpChatToggle');
+            if (painted(c.input) || painted(c.send) || painted(c.log)) fail.push(label + ': chat parts still painted');
+            if (typeof mpChatSessionActive === 'function' && mpChatSessionActive())
+              fail.push(label + ': session flagged active');
+          };
+          const partsOk = label => {
+            void document.body.offsetHeight;
+            mpChat.layoutKey = '';
             mpChatApplyLayout();
-            const audit = mpChatLayoutAudit();
-            const hard = audit.forbidden.filter(r => !r.soft);
-            const collapsed = document.getElementById('mpChat')?.dataset.collapsed === '1';
-            let box = audit.chat;
-            if (collapsed && audit.toggle) box = audit.toggle;
-            else if (audit.toggle && !mpChat.open) box = unionBox(box || audit.toggle, audit.toggle);
-            if (!box) return fail.push(label + ': no chat/toggle rect');
-            for (const f of hard) {
+            const c = chrome();
+            const open = !!mpChat.open;
+            const logBox = painted(c.log);
+            const composeBox = painted(c.compose);
+            const inputBox = painted(c.input);
+            const sendBox = painted(c.send);
+            const toggleBox = painted(c.toggle);
+            if (hiddenShows(c.compose))
+              fail.push(label + ': compose hidden but display=' + getComputedStyle(c.compose).display);
+            if (hiddenShows(c.toggle))
+              fail.push(label + ': toggle hidden but display=' + getComputedStyle(c.toggle).display);
+            if (!open) {
+              if (composeBox) fail.push(label + ': compose painted while closed');
+              if (inputBox) fail.push(label + ': input painted while closed');
+              if (sendBox) fail.push(label + ': send painted while closed');
+            } else {
+              if (!composeBox) fail.push(label + ': compose missing while open');
+              if (!inputBox) fail.push(label + ': input missing while open');
+              if (!sendBox) fail.push(label + ': send missing while open');
+              const clipIn = clippedByAncestor(c.input);
+              const clipSend = clippedByAncestor(c.send);
+              if (clipIn) fail.push(label + ': input clipped by ' + clipIn);
+              if (clipSend) fail.push(label + ': send clipped by ' + clipSend);
+            }
+            if (!touchOn) {
+              if (toggleBox) fail.push(label + ': desktop paints Chat button');
+            } else if (open) {
+              if (toggleBox) fail.push(label + ': touch Chat button painted while open');
+            } else if (!toggleBox) {
+              fail.push(label + ': touch Chat button missing while closed');
+            }
+            if (toggleBox && logBox && overlapArea(toggleBox, logBox) > 8)
+              fail.push(label + ': Chat button overlaps messages');
+            if (toggleBox && composeBox && overlapArea(toggleBox, composeBox) > 8)
+              fail.push(label + ': Chat button overlaps compose');
+            if (toggleBox && inputBox && overlapArea(toggleBox, inputBox) > 8)
+              fail.push(label + ': Chat button overlaps input');
+            if (c.log) {
+              for (const line of c.log.querySelectorAll('.mp-chat-line')) {
+                if (lineCut(line, c.log)) fail.push(label + ': message line is cut in half');
+              }
+            }
+            if (state === 'menu' && c.root && painted(c.log)) {
+              const r = c.log.getBoundingClientRect();
+              const restore = [c.root, c.log].map(el => {
+                const v = el.style.pointerEvents;
+                el.style.pointerEvents = 'auto';
+                return [el, v];
+              });
+              const hit = document.elementFromPoint(r.x + Math.min(24, r.width / 2), r.y + Math.min(10, r.height / 2));
+              restore.forEach(([el, v]) => {
+                el.style.pointerEvents = v;
+              });
+              if (hit && !c.root.contains(hit) && hit !== c.toggle && !c.toggle?.contains(hit)) {
+                fail.push(label + ': chat covered by #' + (hit.id || hit.className || hit.tagName));
+              }
+            }
+            let box = painted(c.root);
+            if (toggleBox) box = unionBox(box, toggleBox);
+            if (composeBox) box = unionBox(box, composeBox);
+            if (!box) return fail.push(label + ': no painted chat');
+            const forbidden = typeof mpChatForbiddenRects === 'function' ? mpChatForbiddenRects() : [];
+            for (const f of forbidden.filter(r => !r.soft)) {
               if (mpChatRectsOverlap(box, f, 2)) fail.push(label + ': chat over ' + (f.id || '?'));
             }
-            const center = audit.forbidden.find(r => r.id === 'center');
+            const center = forbidden.find(r => r.id === 'center');
             if (center && !touchOn) {
               const area = box.w * box.h;
               if (area && overlapArea(box, center) > area * 0.14) fail.push(label + ': chat covers play center');
             }
-            const toggle = document.getElementById('mpChatToggle');
-            if (!mpChat.open && toggle && toggle.hidden) fail.push(label + ': chat button hidden while panel closed');
           };
-          mpLeaveLobby();
+
           SET.touchSize = ts;
           if (typeof touchLayout === 'function') touchLayout();
-          await window.WT_DEV.load('arena', { cls: 'knight', party: 2 });
+          if (typeof mpChatSyncChrome === 'function') mpChatSyncChrome();
+          chromeHidden('menu');
+
+          await window.WT_DEV.load('arena', { cls: 'knight', party: 1 });
+          MP.role = null;
+          MP.running = false;
+          state = 'play';
+          menu.style.display = 'none';
+          if (typeof mpChatSyncChrome === 'function') mpChatSyncChrome();
+          chromeHidden('solo');
+
+          const rotateOn = () => {
+            const el = document.getElementById('touchTurn');
+            if (!el) return false;
+            const cs = getComputedStyle(el);
+            return cs.display !== 'none' && el.offsetWidth > 8 && el.offsetHeight > 8;
+          };
+          if (rotateOn()) {
+            chromeHidden('portrait overlay');
+            return { fail, portraitBlocked: true };
+          }
+
           MP.role = 'host';
           MP.mode = 'waves';
           MP.running = true;
-          state = 'play';
-          menu.style.display = 'none';
           partySize = 2;
           party = [
             makeMember({ cid: 'knight', subclass: 'knight', gender: 'm' }, false),
@@ -88,46 +219,50 @@ module.exports = async ({ browser, base, check }) => {
           ];
           ctrl = party[0];
           await mpConnectTransport('loopback', { hubId: 'layout-' + Math.random() });
-          MP.slotOfPeer.set('guest-1', 1);
           mpChat.lines.length = 0;
           const long =
             'We need more iron at the eastern gate before the next horde arrives and the wall gives way completely';
-          for (let i = 0; i < 32; i++) mpChatPushLine('Knight', long.slice(0, 42) + ' · ' + i, false);
+          mpChatPushLine('Knight', long, false);
           mpChatPushLine('Ranger', 'On my way — bringing wood and a spare turret', false);
           mpChatSyncChrome();
-          layoutOk('closed');
-          mpChat.open = true;
-          mpChat.unread = 0;
-          mpChatSyncChrome();
-          layoutOk('open');
-          const log0 = document.getElementById('mpChatLog');
-          if (log0) log0.style.maxHeight = '96px';
-          mpChatApplyLayout();
-          const scrollable = log0 && log0.scrollHeight > log0.clientHeight + 4;
-          if (!scrollable) fail.push('chat log needs scroll overflow');
-          const topBefore = log0.scrollTop;
-          log0.scrollTop = log0.scrollHeight;
-          if (log0.scrollTop <= topBefore + 1) fail.push('chat log did not scroll');
+          partsOk('closed');
+          mpChatOpen(false);
+          partsOk('open');
+          mpChatClose(true);
+          mpChatOnWire('guest-1', { t: 'chat', text: 'Hold the line!', from: 'Ranger' });
+          partsOk('after messages');
           const line = document.querySelector('#mpChatLog .mp-chat-line');
           const wraps = line && line.scrollHeight > 20;
           if (!wraps) fail.push('long line does not wrap');
-          mpChatClose(true);
-          mpChat.open = false;
-          mpChat.unread = 0;
-          mpChatOnWire('guest-1', { t: 'chat', text: 'Hold the line!', from: 'Ranger' });
-          if (mpChat.unread < 1) mpChatPushLine('Ranger', 'Hold the line!', false);
+
+          state = 'menu';
+          menu.style.display = '';
+          if (typeof menuScreenMp === 'function') menuScreenMp('multiplayer');
+          mpUi.linked = true;
           mpChatSyncChrome();
-          layoutOk('after messages');
-          const badge = document.getElementById('mpChatBadge');
-          if (mpChat.unread < 1) fail.push('unread counter missing');
-          if (!badge || badge.hidden || !badge.textContent) fail.push('unread badge missing');
+          partsOk('lobby closed');
+          mpChatOpen(false);
+          partsOk('lobby open');
+          mpChatClose(true);
+
           mpLeaveLobby();
-          return { fail, portraitBlocked: touchOn && VH > VW && !!document.getElementById('touchTurn')?.offsetParent };
+          state = 'menu';
+          menu.style.display = '';
+          if (typeof menuScreenMp === 'function') menuScreenMp('home');
+          mpChatSyncChrome();
+          chromeHidden('menu after leave');
+          return { fail, portraitBlocked: false };
         },
         { touchSize }
       );
-      if (result.portraitBlocked && vp.portrait) {
-        check(true, tag + ' portrait shows rotate notice (chat layout skipped)');
+      if (result.portraitBlocked) {
+        check(
+          result.fail.length === 0,
+          tag +
+            (result.fail.length
+              ? ' portrait menu/solo: ' + result.fail.join('; ')
+              : ' portrait rotate notice; menu/solo chat hidden')
+        );
       } else {
         check(result.fail.length === 0, tag + (result.fail.length ? ': ' + result.fail.join('; ') : ' layout clear'));
       }

@@ -2241,62 +2241,43 @@ input[type='range'] {
 #mpChat {
   position: fixed;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   max-width: min(300px, 92vw);
   pointer-events: none;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  background: color-mix(in srgb, var(--slate) 88%, transparent);
-  border: 1px solid var(--edge);
-  padding: 6px 8px;
 }
-#mpChatHead {
+#mpChat[data-touch='1'][data-open='0'] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+/* Author display:flex / inline-flex otherwise wins over the hidden attribute. */
+#mpChat[hidden],
+#mpChatCompose[hidden],
+#mpChatToggle[hidden],
+body:not(.mp-chat-on) #mpChat,
+body:not(.mp-chat-on) #mpChatToggle {
   display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  pointer-events: auto;
-}
-#mpChat[data-open='1'] #mpChatHead {
-  display: flex;
-}
-#mpChatTitle {
-  font:
-    12px/1.2 system-ui,
-    sans-serif;
-  color: var(--paper);
-  font-weight: 600;
-}
-button.mp-chat-close {
-  flex: 0 0 auto;
-  min-width: 36px;
-  min-height: 32px;
-  padding: 0;
-  font-size: 20px;
-  line-height: 1;
 }
 #mpChatLog,
 #mpChatCompose,
 #mpChatCompose :is(input, button) {
   pointer-events: none;
 }
-#mpChatLog {
-  pointer-events: auto;
-}
 #mpChat[data-open='1'] #mpChatCompose,
 #mpChat[data-open='1'] #mpChatCompose :is(input, button) {
   pointer-events: auto;
 }
 #mpChatLog {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   padding: 6px 8px;
-  max-height: min(22vh, 140px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  background: color-mix(in srgb, var(--face) 70%, transparent);
+  overflow: visible;
+  background: color-mix(in srgb, var(--slate) 82%, transparent);
   border: 1px solid var(--edge);
   font:
     12px/1.35 system-ui,
@@ -2307,7 +2288,7 @@ button.mp-chat-close {
   content: '';
 }
 body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
-  content: 'Enter or T to chat · scroll for history';
+  content: 'Enter to chat with friends';
   display: block;
   color: #9a9588;
   font-size: 11px;
@@ -2318,21 +2299,22 @@ body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+#mpChatLog .mp-chat-line:last-child {
+  margin-bottom: 0;
+}
 #mpChatLog strong {
   color: var(--paper);
   font-weight: 600;
 }
 #mpChat[data-open='0'] #mpChatLog {
-  max-height: min(18vh, 108px);
-  opacity: 0.94;
+  opacity: 0.92;
 }
-#mpChat[data-collapsed='1'] {
+#mpChat[data-touch='1'][data-open='0'] #mpChatLog[data-empty='1'] {
   display: none;
 }
 #mpChatCompose {
   display: flex;
   gap: 6px;
-  margin-top: 2px;
   align-items: stretch;
 }
 #mpChatCompose input {
@@ -2352,35 +2334,15 @@ body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
   padding: 0 12px;
 }
 button.mp-chat-toggle {
-  position: fixed;
-  z-index: 2;
+  position: static;
+  display: inline-flex;
   min-height: 44px;
-  min-width: 76px;
+  min-width: 72px;
   font-size: 14px;
   pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  flex: 0 0 auto;
 }
-span.mp-chat-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: var(--face);
-  font:
-    11px/1 system-ui,
-    sans-serif;
-  font-weight: 700;
-}
-html.touch button.mp-chat-toggle {
-  bottom: auto;
-}
-body.mp-chat-open #mpChat {
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+/* The menu is z-index 5; in the lobby chat has to sit above it, still under settings (6, later in the DOM). */
+body.mp-chat-lobby #mpChat {
+  z-index: 6;
 }
