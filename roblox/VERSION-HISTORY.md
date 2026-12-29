@@ -2,6 +2,31 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (aw) — Doll comparison uses the same mouse, frame, and weapons as web
+
+The 40,000-pixel rest misses were mostly a bad test: web treated the doll as `ctrl` and turned the head toward a mouse behind it, the crop cut hair and weapons, and the two sides could disagree on view / hair / blink before pixels were counted. Live frames now put the mouse along facing (and a second gaze_left/right pair with the same mouse on both sides), pad 80 px so hair and weapons stay in frame (416×544), and skip a row only when those asserts fail (0 skipped this run).
+
+**Fixes from the corrected pictures:** both gloves (`hand` + `hand-2`). Mage default is the web start kit — tome plus the sidearm dagger `makeMember` gives every book; the large blade in the GIFs is that dagger, not a 3D tome. Packed `Weapons2D` identity art is `doll_weapon_{itemId}` for every shop/loot weapon (bows keep a draw suffix). Hair follows web: party-slot default on the packed cell, player choice as `doll_look_hair_*` with origin in the head’s own coordinates (eyes/mouth/beard the same). Shared menu stamp is **`DollDraw.stampGui`**. T1–T5 stand/walk jobs run for every class.
+
+**Looked at 4× and 30 fps GIFs (knight, mage, cleric, barbarian walk/run/turn/attack):** front rest/walk for knight/cleric/barbarian/engineer/bard/carpenter is in the slight-edge band (outline ~90–150). Mage rest/walk ~3.3k — dagger is present on both sides but a few degrees off. Ranger rest/walk ~5–7k — bow string/angle. **Not done:** block (mage 67692), cuts/attack GIFs (weapon still in rest while web swings; mouth stays idle), hurt flash, ranger bow, mage dagger angle.
+
+- **Not this stage:** Studio play-test. Attack/block/cut pose match. 3D imported weapon models. Editing MenuDoll (call `DollDraw.stampGui` instead).
+- **Tests:** `luau --codegen test.luau -a quick` (two gloves; mage stowed dagger; clock-0 eyes open; `hairOnFilm(look, className)` slot default; instance budget 90). `node tools/roblox-doll.js` (1126 jobs, 0 setup skips). `node tools/check-roblox-data.js`.
+- **Sizes:** atlas **111 sheets** / 8122 pics (136 item weapons, 736 head-space look aliases). Place **76 MB** (`rojo build`). Frame parts: 5 party × 17 kinds = 85 doll layers + 60 zombie films = 145 visible; budget 90 + 60.
+- **Menu:** `DollDraw.stampGui(box, { className, look, feetX, feetY, scale, partyIndex, clock = 0, stride = 0, prefix = "d", weaponId, secondaryId, tier, face })`.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox party dolls match the web rest poses',
+  'Zombie Waves on Roblox now draws each party member from the same nested body parts, both gloves, and the web’s weapon pictures, including the mage’s starting dagger.',
+  ['Zombie Waves', 'Party characters on Roblox now match the web rest poses.'],
+]
+```
+
 ## 2026-12-29 (av) — Original hair no longer floats at the held character after ~
 
 Designer: “when you switch, PC originals' hair still renders” / later “floating in center.” After `~` the Humanoid root is moved onto the companion you hold (camera centre). Three things could put hair there without a body: the Roblox avatar (hair accessories / face / layered clothes the client never hid, or that ApplyDescription put back), overlay and DollDraw layers left at the last Humanoid pose (including a picture that loads late), and Player attributes that mixed the held look onto the parked Knight.

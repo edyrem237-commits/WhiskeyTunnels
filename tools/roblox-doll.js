@@ -495,7 +495,7 @@ async function run() {
   });
 
   const captured = await lab.page.evaluate(
-    async ({ SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS }) => {
+    async ({ SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS, LOOK_REPACK }) => {
       const parts = {};
       const lives = {};
       window.__dollGot = (id, c) => {
@@ -1223,7 +1223,7 @@ async function run() {
           snapIdentityWeapon(it.shape, !!it.twoHanded, 0, it.color, id);
         }
       }
-      if (!QUICK && !PARTY && process.env.DOLL_LOOK_REPACK === '1') {
+      if (!QUICK && !PARTY && LOOK_REPACK) {
         const hairIds = LOOK_IDS.hair;
         const mouthIds = LOOK_IDS.mouth;
         const beardIds = LOOK_IDS.beard;
@@ -1263,7 +1263,7 @@ async function run() {
       }
       return { parts, moments, allShots };
     },
-    { SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS }
+    { SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS, LOOK_REPACK: process.env.DOLL_LOOK_REPACK === '1' }
   );
 
   writeWeaponAnims();
