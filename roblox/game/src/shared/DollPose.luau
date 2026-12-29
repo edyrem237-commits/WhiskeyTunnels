@@ -152,12 +152,15 @@ export type PoseIn = {
 	cid: string?,
 	still: boolean?,
 	winded: boolean?,
+	hurt: boolean?, -- web mood 'hurt' (hurtT > 0): closed lids + flashing
 	atk: {
 		t: number,
 		wind: number,
 		strike: number,
 		rec: number,
 		fig: boolean?,
+		n: number?, -- combo step, 1-based like Swing.n
+		dir: string?,
 		move: { foot: number }?,
 	}?,
 	firedAt: number?,
@@ -167,6 +170,10 @@ export type PoseIn = {
 	bayonetMeleeDur: number?,
 	recoilT: number?,
 	musket: boolean?,
+	gaze: number?, -- screen aim; companions omit this and look along face
+	roll: number?, -- downed tilt, web Move.downRoll around (64, 170)
+	weaponId: string?,
+	radius: number?,
 }
 
 -- js/24-characters.js movementPose. `clock` is web `time`.
@@ -253,7 +260,12 @@ function DollPose.liftPx(clock: number, partyIndex: number, winded: boolean?): n
 end
 
 function DollPose.blinkClosed(clock: number, partyIndex: number): boolean
+	-- Web: t % 3.9 < 0.12. t=0 is in that window, which closes a frozen menu preview
+	-- for the whole time it sits at clock 0. Skip the exact zero instant; live clocks blink.
 	local t = clock + math.max(0, partyIndex) * 0.76
+	if t <= 0 then
+		return false
+	end
 	return t % 3.9 < 0.12
 end
 

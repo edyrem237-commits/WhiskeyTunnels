@@ -890,6 +890,7 @@ function Hud.party(friends: { Friend })
 				local tap = input.UserInputType == Enum.UserInputType.Touch
 				if (right or tap) and partyClick then
 					local memberId = back:GetAttribute("MemberId")
+					-- Orders list is companions (web orderable). Knight uses ~ / portrait take-over.
 					if type(memberId) == "number" and memberId < 0 then
 						partyClick(memberId)
 					end
@@ -898,7 +899,7 @@ function Hud.party(friends: { Friend })
 			portrait.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 and partyCycle then
 					local memberId = back:GetAttribute("MemberId")
-					if type(memberId) == "number" and memberId < 0 then
+					if type(memberId) == "number" then
 						partyCycle(memberId)
 					end
 				end

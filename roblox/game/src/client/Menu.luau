@@ -12,7 +12,6 @@ local Themes = require(Shared.Themes)
 local Looks = require(Shared.Looks)
 local Keys = require(Shared.Keys)
 local MenuParty = require(Shared.MenuParty)
-local Atlas = require(Shared.data.Atlas)
 local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
 local UiArt = require(script.Parent.UiArt)
@@ -30,7 +29,7 @@ local FONTS: { [string]: Enum.Font } = {
 	body = Enum.Font.SourceSans,
 }
 
-local look = Looks.blank("Male")
+local look = Looks.blank("Male", 0)
 local state = MenuView.blank()
 local open = false
 local waitingAction: string? = nil
@@ -104,59 +103,6 @@ local function applyArt(label: ImageLabel, key: string)
 	else
 		label.ScaleType = Enum.ScaleType.Fit
 	end
-end
-
-local function idleName(): string
-	local p = Looks.bodyPrefix("knight", Looks.feminine(look))
-	local dir = (math.floor(idleClock * 2) % 4) * 2
-	return Looks.idlePic(if p ~= "" then p else "", dir)
-end
-
-local function paintLook(box: GuiObject)
-	local function layer(name: string): ImageLabel
-		local existing = box:FindFirstChild(name)
-		if existing and existing:IsA("ImageLabel") then
-			return existing
-		end
-		local n = Instance.new("ImageLabel")
-		n.Name = name
-		n.BackgroundTransparency = 1
-		n.BorderSizePixel = 0
-		n.ScaleType = Enum.ScaleType.Stretch
-		n.Parent = box
-		return n
-	end
-	local body, eyes, mouth, hair, beard = layer("Body"), layer("Eyes"), layer("Mouth"), layer("Hair"), layer("Beard")
-	local name = idleName()
-	local pic = Atlas.pics[name]
-	local k = 1.2
-	local feetX, feetY = box.AbsoluteSize.X * 0.5, box.AbsoluteSize.Y * 0.88
-	if pic then
-		k = math.min((box.AbsoluteSize.X * 0.7) / pic[4], (box.AbsoluteSize.Y * 0.85) / pic[5])
-	end
-	local function show(label: ImageLabel, picName: string?)
-		if not picName or not Atlas.pics[picName] then
-			label.Visible = false
-			return
-		end
-		local p = Atlas.pics[picName]
-		label.Visible = true
-		Panels.picture(label, picName)
-		local ox = p[6] or p[4] / 2
-		local oy = p[7] or p[5]
-		label.AnchorPoint = Vector2.new(ox / math.max(1, p[4]), oy / math.max(1, p[5]))
-		label.Position = UDim2.fromOffset(feetX, feetY)
-		label.Size = UDim2.fromOffset(p[4] * k, p[5] * k)
-	end
-	show(body, name)
-	show(eyes, Looks.pic("eyes", look.eyes or "", 0))
-	show(mouth, Looks.pic("mouth", look.mouth or "", 0))
-	if not Looks.hairOnFilm(look) then
-		show(hair, Looks.pic("hair", look.hair, 0))
-	else
-		hair.Visible = false
-	end
-	show(beard, Looks.pic("beard", look.beard or "none", 0))
 end
 
 local function styleButton(b: TextButton, n: MenuView.Node, p: any)
@@ -430,14 +376,19 @@ function Menu.paint()
 				im.ClipsDescendants = true
 			end
 			if n.role == "character" then
-				local slot = state.party[if state.screen == "creator" then 1 else state.edit + 1]
+				local rosterAt = string.match(n.id, "^rosterArt(%d+)$")
+				local slotN = if rosterAt then (tonumber(rosterAt) or 1) else (if state.screen == "creator" then 1 else state.edit + 1)
+				local slot = state.party[slotN]
 				local who = n.who or (if slot then (slot.subclass or slot.class) else "knight")
 				local coded = n.looks or (if slot then slot.looks else nil)
 				local face = if coded then Looks.decode(coded) else look
-				face.gender = state.gender
+				if not rosterAt then
+					face.gender = state.gender
+				end
+				local idx = slotN - 1
 				task.defer(function()
 					if im.Parent then
-						pcall(MenuDoll.portrait, im, MenuParty.parentOf(who), who, face, idleClock)
+						pcall(MenuDoll.portrait, im, MenuParty.parentOf(who), who, face, idleClock, idx)
 					end
 				end)
 			elseif n.role == "attract" then
@@ -774,14 +725,15 @@ RunService.Heartbeat:Connect(function(dt)
 			local slot = state.party[if state.screen == "creator" then 1 else state.edit + 1]
 			local who = if slot then (slot.subclass or slot.class) else "knight"
 			local face = if slot and slot.looks then Looks.decode(slot.looks) else look
-			pcall(MenuDoll.portrait, ch, MenuParty.parentOf(who), who, face, idleClock)
+			local idx = if state.screen == "creator" then 0 else state.edit
+			pcall(MenuDoll.portrait, ch, MenuParty.parentOf(who), who, face, idleClock, idx)
 		elseif string.sub(ch.Name, 1, 9) == "rosterArt" then
 			local i = tonumber(string.sub(ch.Name, 10))
 			local member = i and state.party[i]
 			if member then
 				local who = member.subclass or member.class
 				local face = if member.looks then Looks.decode(member.looks) else look
-				pcall(MenuDoll.portrait, ch, MenuParty.parentOf(who), who, face, idleClock)
+				pcall(MenuDoll.portrait, ch, MenuParty.parentOf(who), who, face, idleClock, i - 1)
 			end
 		end
 	end

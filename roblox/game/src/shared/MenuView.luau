@@ -140,10 +140,10 @@ function MenuView.blank(): State
 		overlay = nil,
 		settingsTab = "theme",
 		party = {
-			{ class = "knight", looks = Looks.encode(Looks.blank("Male")) },
-			{ class = "mage", looks = Looks.encode(Looks.blank("Female")) },
-			{ class = "cleric", looks = Looks.encode(Looks.blank("Male")) },
-			{ class = "barbarian", looks = Looks.encode(Looks.blank("Male")) },
+			{ class = "knight", looks = Looks.encode(Looks.blank("Male", 0)) },
+			{ class = "mage", looks = Looks.encode(Looks.blank("Female", 1)) },
+			{ class = "cleric", looks = Looks.encode(Looks.blank("Male", 2)) },
+			{ class = "barbarian", looks = Looks.encode(Looks.blank("Male", 3)) },
 		},
 		gender = "Male",
 		guest = false,
@@ -2008,7 +2008,7 @@ function MenuView.apply(state: State, dest: string): (State, string?)
 		if #nexts.party < MenuParty.MAX then
 			local extra = { "mage", "cleric", "barbarian", "ranger" }
 			local pick = extra[(#nexts.party % #extra) + 1]
-			table.insert(nexts.party, { class = pick, looks = Looks.encode(Looks.blank("Male")) })
+			table.insert(nexts.party, { class = pick, looks = Looks.encode(Looks.blank("Male", #nexts.party)) })
 			nexts.edit = #nexts.party - 1
 		end
 		return nexts, nil
@@ -2066,7 +2066,7 @@ function MenuView.apply(state: State, dest: string): (State, string?)
 		nexts.gender = g[at % #g + 1]
 		local slot = nexts.party[if nexts.screen == "creator" then 1 else nexts.edit + 1]
 		if slot then
-			local look = Looks.blank(nexts.gender)
+			local look = Looks.blank(nexts.gender, if nexts.screen == "creator" then 0 else nexts.edit)
 			slot.looks = Looks.encode(look)
 		end
 		return nexts, nil

@@ -80,7 +80,8 @@ end
 function Bow.damage(m: { weapon: string?, mind: any?, stats: { damage: number } }): number
 	local it = Gear.item(Gear.weaponOf(m))
 	local dmg = if it then it.damage else 18
-	return dmg * (1 + (m.stats and m.stats.damage or 0)) * Gear.damageScale(m)
+	-- Web projectile dmg is w.damage * (1 + mul). damageScale is for melee vs the class start weapon.
+	return dmg * (1 + (m.stats and m.stats.damage or 0))
 end
 
 function Bow.reloadOf(m: { weapon: string?, mind: any? }): number

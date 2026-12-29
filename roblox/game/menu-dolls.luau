@@ -18,6 +18,43 @@ local function sheetOf(n: number): (Pixels.Sheet, buffer)
 	return sheets[n], pixels[n]
 end
 
+local Doll = require("./src/shared/Doll")
+local DollPose = require("./src/shared/DollPose")
+local Looks = require("./src/shared/Looks")
+
+local dumped: { [string]: boolean } = {}
+
+local function dumpCell(name: string)
+	if dumped[name] then
+		return
+	end
+	local p = Atlas.pics[name]
+	if not p then
+		return
+	end
+	dumped[name] = true
+	local sheet, px = sheetOf(p[1])
+	local x0, y0, w, h = p[2], p[3], p[4], p[5]
+	local ox, oy, k = p[6] or w / 2, p[7] or h, p[8] or 1
+	print(`CELL {name} {w} {h} {ox} {oy} {k}`)
+	local chunks = table.create(w * h)
+	local i = 1
+	for y = y0, y0 + h - 1 do
+		for x = x0, x0 + w - 1 do
+			local src = (y * sheet.width + x) * 4
+			chunks[i] = string.format(
+				"%02x%02x%02x%02x",
+				buffer.readu8(px, src),
+				buffer.readu8(px, src + 1),
+				buffer.readu8(px, src + 2),
+				buffer.readu8(px, src + 3)
+			)
+			i += 1
+		end
+	end
+	print(table.concat(chunks))
+end
+
 local names = {
 	"idle_0",
 	"mage_idle_0",
@@ -36,28 +73,58 @@ local names = {
 }
 
 for _, name in names do
-	local p = Atlas.pics[name]
-	if p then
-		local sheet, px = sheetOf(p[1])
-		local x0, y0, w, h = p[2], p[3], p[4], p[5]
-		print(`DOLL {name} {w} {h}`)
-		local chunks = table.create(w * h)
-		local i = 1
-		for y = y0, y0 + h - 1 do
-			for x = x0, x0 + w - 1 do
-				local src = (y * sheet.width + x) * 4
-				-- RGBA as 8 hex chars, little-endian u32 is ABGR in memory on this pack: write bytes in order
-				chunks[i] = string.format(
-					"%02x%02x%02x%02x",
-					buffer.readu8(px, src),
-					buffer.readu8(px, src + 1),
-					buffer.readu8(px, src + 2),
-					buffer.readu8(px, src + 3)
-				)
-				i += 1
-			end
-		end
-		print(table.concat(chunks))
+	if Atlas.pics[name] then
+		dumpCell(name)
+		-- Keep DOLL alias so older proof code can paste idle crops.
+		local p = Atlas.pics[name]
+		print(`DOLL {name} {p[4]} {p[5]}`)
+		print("CELLREF " .. name)
+	end
+end
+
+-- MenuDoll.drawOne: Doll.plan with running clock, party slot, packed px / k.
+local CLOCK = 1.6
+local jobs = {
+	{ name = "plan_knight", class = "knight", subclass = "knight", gender = "Male", index = 0, stride = 0 },
+	{ name = "plan_mage", class = "mage", subclass = "mage", gender = "Female", index = 1, stride = 0 },
+	{ name = "plan_cleric", class = "cleric", subclass = "cleric", gender = "Male", index = 2, stride = 0 },
+	{ name = "plan_barbarian", class = "barbarian", subclass = "barbarian", gender = "Male", index = 3, stride = 0 },
+	{ name = "plan_ranger", class = "ranger", subclass = "ranger", gender = "Male", index = 4, stride = 0 },
+	{ name = "plan_engineer", class = "engineer", subclass = "engineer", gender = "Male", index = 0, stride = 0 },
+	{ name = "plan_bard", class = "bard", subclass = "bard", gender = "Male", index = 1, stride = 0 },
+	{ name = "plan_musketeer", class = "ranger", subclass = "musketeer", gender = "Female", index = 1, stride = 0.55 },
+	{ name = "plan_glyph_engineer", class = "engineer", subclass = "glyph_engineer", gender = "Female", index = 3, stride = 0.55 },
+	{ name = "plan_attract_1", class = "knight", subclass = "knight", gender = "Male", index = 0, stride = 0.55 },
+	{ name = "plan_attract_2", class = "ranger", subclass = "musketeer", gender = "Female", index = 1, stride = 0.55 },
+	{ name = "plan_attract_3", class = "cleric", subclass = "cleric", gender = "Male", index = 2, stride = 0.55 },
+	{ name = "plan_attract_4", class = "engineer", subclass = "glyph_engineer", gender = "Female", index = 3, stride = 0.55 },
+}
+
+for _, job in jobs do
+	local look = Looks.blank(job.gender, job.index)
+	local view = DollPose.newState()
+	local plan = Doll.plan({
+		face = math.pi * 0.5,
+		stride = job.stride,
+		clock = CLOCK,
+		partyIndex = job.index,
+		still = job.stride <= 0.02,
+	}, view, {
+		className = job.class,
+		subclass = job.subclass,
+		feminine = Looks.feminine(look),
+		tier = 1,
+		customHair = not Looks.hairOnFilm(look),
+		hair = look.hair,
+		eyes = look.eyes,
+		mouth = look.mouth,
+		beard = look.beard,
+	})
+	print(`PLAN {job.name}`)
+	print(Doll.dump(plan))
+	print("END")
+	for _, L in plan.layers do
+		dumpCell(L.pic)
 	end
 end
 print("ok")

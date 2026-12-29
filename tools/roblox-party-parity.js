@@ -23,7 +23,7 @@ const QUICK = process.argv.includes('--quick');
 const SEEDS = Number(process.env.PARTY_SEEDS) || (QUICK ? 2 : 20);
 const SECONDS = Number(process.env.PARTY_SECONDS) || (QUICK ? 12 : 20);
 const BEHAVIORS = QUICK ? ['stand', 'front'] : ['stand', 'front', 'wander'];
-const CTRLS = QUICK ? ['knight'] : ['knight', 'companion'];
+const CTRLS = QUICK ? ['knight'] : ['knight', 'mage', 'cleric', 'barbarian'];
 
 function luauBin() {
   const candidates = [
@@ -84,7 +84,7 @@ const FUNCTION_MAP = [
   ['js/44-abilities.js aiClassAbility', 'Companion.classAbility'],
   ['js/44-abilities.js shoulderCharge / chargeLane', 'Companion.startCharge / lane'],
   ['js/44-abilities.js markTarget (companion)', 'Companion.classAbility markTarget'],
-  ['js/44-abilities.js throwingAxe', 'missing (no flying-axe sim)'],
+  ['js/44-abilities.js throwingAxe', 'Companion.throwAxe / tickAxe'],
   ['js/44-engineer.js aiGlyphTurret', 'Companion.classAbility glyphTurret'],
   ['js/44-engineer.js aiSwivelGun', 'Companion.classAbility swivelGun'],
   ['js/44-engineer.js aiBarricade', 'Companion.classAbility quickBarricade'],
@@ -92,7 +92,7 @@ const FUNCTION_MAP = [
   ['js/44-engineer.js foeBreaksFort', 'Game zombie vs Fort (not companion)'],
   ['js/44-abilities.js supporting', 'N/A (campaign)'],
   ['js/54-orders.js orderRows / apply', 'Orders.rows / Orders.apply'],
-  ['js/11-update.js knight as AI after ~', 'KnightAuto.act'],
+  ['js/11-update.js knight as AI after ~', 'KnightAuto.act → Companion.act (block, retreat, items, keepFoe, close melee)'],
   ['js/11-update.js perched platforms', 'missing (no 3D perch)'],
   ['js/51-glyphcast.js companion glyph (m.c.glyphs && allow.magic)', 'Game.glyph; default glyph_engineer has magic=false so unused'],
 ];
@@ -111,16 +111,25 @@ function col(rows, key) {
 }
 
 function parseLuau(out) {
-  const bags = { share: [], class: [], order: [], menu: null, menuPhone: null, hud: null, defs: null };
+  const bags = { share: [], class: [], order: [], scene: [], menu: null, menuPhone: null, hud: null, defs: null, switch: null };
   for (const line of out.split('\n')) {
     if (!line.startsWith('JSON ')) continue;
     const sp = line.indexOf(' ', 5);
     const kind = line.slice(5, sp);
     const payload = JSON.parse(line.slice(sp + 1));
-    if (kind === 'share' || kind === 'class' || kind === 'order') bags[kind].push(payload);
+    if (kind === 'share' || kind === 'class' || kind === 'order' || kind === 'scene') bags[kind].push(payload);
     else bags[kind] = payload;
   }
   return bags;
+}
+
+function se(xs) {
+  if (!xs.length) return 0;
+  return stdev(xs) / Math.sqrt(xs.length);
+}
+function meanSe(xs, digits = 1) {
+  if (!xs.length) return 'n/a';
+  return `${fmt(mean(xs), digits)}±${fmt(se(xs), digits)} (sd ${fmt(stdev(xs), digits)}, n=${xs.length})`;
 }
 
 const WEB_BOOT = `
@@ -155,9 +164,32 @@ const WEB_BOOT = `
     if (i >= 0) party[i] = n;
     return n.subclass || n.cid;
   };
-  window.__switchCompanion = function () {
-    const next = party.find(p => p !== ctrl && p.hp > 0);
-    if (next) switchControl(next);
+  window.__switchToClass = function (want) {
+    for (let n = 0; n < 8; n++) {
+      const cls = window.__memberClass(ctrl);
+      if (cls === want) return cls;
+      const at = party.indexOf(ctrl);
+      const next = party
+        .slice(at + 1)
+        .concat(party.slice(0, at))
+        .find(p => p.hp > 0);
+      if (!next) return cls;
+      switchControl(next);
+    }
+    return window.__memberClass(ctrl);
+  };
+  window.__switchOrder = function () {
+    const seq = [];
+    for (let i = 0; i < 5; i++) {
+      seq.push(window.__memberClass(ctrl));
+      const at = party.indexOf(ctrl);
+      const next = party
+        .slice(at + 1)
+        .concat(party.slice(0, at))
+        .find(p => p.hp > 0);
+      if (next) switchControl(next);
+    }
+    return seq;
   };
   window.__drive = function (behavior, clock) {
     const body = ctrl;
@@ -225,7 +257,10 @@ const WEB_BOOT = `
         a.taken += a.hp - m.hp;
         a.hits += 1;
       }
-      if (m.hp > a.hp + 0.5) a.heals += 1;
+      if (m.hp > a.hp + 0.5) {
+        a.healed += m.hp - a.hp;
+        a.heals += 1;
+      }
       a.hp = m.hp;
       a.dealt = ((m.tally && m.tally.damage) || 0) - a.dealt0;
       if (m.hp > 0 && m.hp < m.maxhp * 0.25) a.retreat += dt;
@@ -247,6 +282,11 @@ const WEB_BOOT = `
       if (!atk0[i] && m.atk) a.swings += 1;
       if (m.firedAt === time) a.shots += 1;
       if ((m.castT || 0) > 0 && cast0[i] <= 0) a.casts += 1;
+      a.kills = ((m.tally && m.tally.kills) || 0) - a.kills0;
+      a.xp = (m.xp || 0) - a.xp0;
+      const fortsNow = typeof forts !== 'undefined' ? forts.length : 0;
+      if (fortsNow > a.fortsWas) a.builds += fortsNow - a.fortsWas;
+      a.fortsWas = fortsNow;
     }
   };
 `;
@@ -257,7 +297,7 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
       eval(boot);
       window.__bootFight(seed, 'knight,mage,cleric,barbarian');
       if (classWant) window.__setClass(classWant);
-      if (ctrlKind === 'companion') window.__switchCompanion();
+      window.__switchToClass(ctrlKind);
       window.__behavior = '';
       window.__clock = 0;
       window.__warmup();
@@ -270,6 +310,12 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
           taken: 0,
           dealt0: (m.tally && m.tally.damage) || 0,
           dealt: 0,
+          kills0: (m.tally && m.tally.kills) || 0,
+          kills: 0,
+          xp0: m.xp || 0,
+          xp: 0,
+          healed: 0,
+          fortsWas: typeof forts !== 'undefined' ? forts.length : 0,
           swings: 0,
           shots: 0,
           casts: 0,
@@ -305,11 +351,11 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
       { n, behavior }
     );
   }
-  const members = await page.evaluate(seconds => {
+  const packed = await page.evaluate(seconds => {
     const accs = window.__accs;
     const takenAll = accs.reduce((s, a) => s + a.taken, 0);
     const hitsAll = accs.reduce((s, a) => s + a.hits, 0);
-    return accs.map(a => ({
+    const members = accs.map(a => ({
       id: a.id,
       class: a.class,
       ctrl: a.ctrl,
@@ -318,6 +364,9 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
       hitShare: hitsAll > 0 ? a.hits / hitsAll : 0,
       takenShare: takenAll > 0 ? a.taken / takenAll : 0,
       dealt: a.dealt,
+      kills: a.kills,
+      xp: a.xp,
+      healed: a.healed,
       swingsPm: (a.swings / seconds) * 60,
       shotsPm: (a.shots / seconds) * 60,
       castsPm: (a.casts / seconds) * 60,
@@ -331,17 +380,34 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
       dLead: a.dLeadN ? a.dLead / a.dLeadN : 0,
       dFoe: a.dFoeN ? a.dFoe / a.dFoeN : 0,
     }));
+    return {
+      members,
+      ctrlClass: window.__memberClass(ctrl),
+      coins: (typeof kit !== 'undefined' && kit && kit.coins) || (window.__game && window.__game.kit && window.__game.kit.coins) || 0,
+      start: party.map(m => ({
+        class: window.__memberClass(m),
+        ctrl: m === ctrl,
+        x: m.x,
+        y: m.y,
+        face: m.face,
+        hp: m.hp,
+      })),
+    };
   }, seconds);
   const wave = await page.evaluate(() => ({ wave, n: ents.filter(e => e.hp > 0).length }));
   return {
     seed,
     behavior,
     ctrl: ctrlKind,
+    ctrlClass: packed.ctrlClass,
+    ctrlOk: packed.ctrlClass === ctrlKind,
     class: classWant || 'default',
     seconds,
     wave: wave.wave,
     zombies: wave.n,
-    members,
+    coins: packed.coins,
+    start: packed.start,
+    members: packed.members,
   };
 }
 
@@ -414,48 +480,85 @@ function memberByClass(run, cls) {
 }
 
 function printShareTable(web, rbx) {
-  console.log('\n## Damage share (item 2) — taken share of party total, mean ± std across seeds\n');
+  console.log('\n## Damage share — taken share of party total, mean ± SE (sd, n) across seeds\n');
   const lines = [];
   for (const behavior of BEHAVIORS) {
     for (const ctrl of CTRLS) {
       const w = groupShare(web, behavior, ctrl);
       const r = groupShare(rbx, behavior, ctrl);
+      const wOk = w.filter(run => run.ctrlOk !== false && run.ctrlClass === ctrl).length;
+      const rOk = r.filter(run => run.ctrlOk !== false && run.ctrlClass === ctrl).length;
       const classes = ['knight', 'mage', 'cleric', 'barbarian'];
-      console.log(`### ${behavior}, ${ctrl} controlled  (web n=${w.length}, roblox n=${r.length})`);
+      console.log(`### ${behavior}, ${ctrl} held  (web n=${w.length} ctrlOk=${wOk}, roblox n=${r.length} ctrlOk=${rOk})`);
+      if (w.length && w[0].ctrlClass) console.log(`web ctrlClass sample: ${w.map(x => x.ctrlClass).join(',')}`);
+      if (r.length && r[0].ctrlClass) console.log(`rbx ctrlClass sample: ${r.map(x => x.ctrlClass).join(',')}`);
       console.log('class | web taken% | rbx taken% | web hits% | rbx hits% | verdict');
       console.log('---|---|---|---|---|---');
       for (const cls of classes) {
         const wt = col(
           w.map(run => memberByClass(run, cls)).filter(Boolean),
           'takenShare'
-        );
+        ).map(x => x * 100);
         const rt = col(
           r.map(run => memberByClass(run, cls)).filter(Boolean),
           'takenShare'
-        );
+        ).map(x => x * 100);
         const wh = col(
           w.map(run => memberByClass(run, cls)).filter(Boolean),
           'hitShare'
-        );
+        ).map(x => x * 100);
         const rh = col(
           r.map(run => memberByClass(run, cls)).filter(Boolean),
           'hitShare'
-        );
+        ).map(x => x * 100);
         const v = within(mean(wt), stdev(wt), mean(rt), wt);
-        const row = `${cls} | ${fmt(mean(wt) * 100, 1)}±${fmt(stdev(wt) * 100, 1)} | ${fmt(mean(rt) * 100, 1)}±${fmt(stdev(rt) * 100, 1)} | ${fmt(mean(wh) * 100, 1)} | ${fmt(mean(rh) * 100, 1)} | ${v.ok == null ? v.why : v.ok ? 'match' : v.why}`;
+        const row = `${cls} | ${meanSe(wt, 1)} | ${meanSe(rt, 1)} | ${meanSe(wh, 1)} | ${meanSe(rh, 1)} | ${v.ok == null ? v.why : v.ok ? 'match' : v.why}`;
         console.log(row);
-        lines.push({ behavior, ctrl, cls, webTaken: mean(wt), rbxTaken: mean(rt), ok: v.ok, why: v.why });
+        lines.push({ behavior, ctrl, cls, webTaken: mean(wt), rbxTaken: mean(rt), webSe: se(wt), rbxSe: se(rt), ok: v.ok, why: v.why });
       }
-      const wcs = w.map(ctrlShare).filter(v => typeof v === 'number');
-      const rcs = r.map(ctrlShare).filter(v => typeof v === 'number');
+      const wcs = w.map(ctrlShare).filter(v => typeof v === 'number').map(x => x * 100);
+      const rcs = r.map(ctrlShare).filter(v => typeof v === 'number').map(x => x * 100);
       const cv = within(mean(wcs), stdev(wcs), mean(rcs), wcs);
       console.log(
-        `controlled character | web ${fmt(mean(wcs) * 100, 1)}±${fmt(stdev(wcs) * 100, 1)}%  rbx ${fmt(mean(rcs) * 100, 1)}±${fmt(stdev(rcs) * 100, 1)}%  ${cv.ok ? 'match' : cv.why}`
+        `held body (${ctrl}) | web ${meanSe(wcs, 1)}%  rbx ${meanSe(rcs, 1)}%  ${cv.ok ? 'match' : cv.why}`
       );
       console.log('');
     }
   }
   return lines;
+}
+
+function printCreditTable(web, rbx) {
+  console.log('\n## Credit (complaint A, other side) — damage dealt, kills, XP, healing received, when each class is held\n');
+  const keys = [
+    ['dealt', 'damage dealt'],
+    ['kills', 'kills'],
+    ['xp', 'XP'],
+    ['healed', 'healing received'],
+    ['heals', 'heal events'],
+  ];
+  for (const ctrl of CTRLS) {
+    for (const behavior of ['stand', 'front']) {
+      if (!BEHAVIORS.includes(behavior)) continue;
+      const w = groupShare(web, behavior, ctrl);
+      const r = groupShare(rbx, behavior, ctrl);
+      if (!w.length && !r.length) continue;
+      console.log(`### ${behavior}, ${ctrl} held`);
+      console.log('member | metric | web | rbx | verdict');
+      console.log('---|---|---|---|---');
+      for (const cls of ['knight', 'mage', 'cleric', 'barbarian']) {
+        const wm = w.map(run => memberByClass(run, cls)).filter(Boolean);
+        const rm = r.map(run => memberByClass(run, cls)).filter(Boolean);
+        for (const [k, label] of keys) {
+          const wv = col(wm, k);
+          const rv = col(rm, k);
+          const v = within(mean(wv), stdev(wv), mean(rv), wv);
+          console.log(`${cls} | ${label} | ${meanSe(wv, 2)} | ${meanSe(rv, 2)} | ${v.ok == null ? v.why : v.ok ? 'match' : v.why}`);
+        }
+      }
+      console.log('');
+    }
+  }
 }
 
 function printClassTable(web, rbx) {
@@ -490,7 +593,7 @@ function printClassTable(web, rbx) {
       const wv = col(wm, k);
       const rv = col(rm, k);
       const v = within(mean(wv), stdev(wv), mean(rv), wv);
-      console.log(`${label} | ${fmt(mean(wv))}±${fmt(stdev(wv))} | ${fmt(mean(rv))}±${fmt(stdev(rv))} | ${v.ok == null ? v.why : v.ok ? 'match' : v.why}`);
+      console.log(`${label} | ${meanSe(wv)} | ${meanSe(rv)} | ${v.ok == null ? v.why : v.ok ? 'match' : v.why}`);
       if (v.ok === false) misses.push({ cls, k, why: v.why });
     }
     console.log('');
@@ -527,9 +630,20 @@ function menuHtml(menu, vw, vh) {
       if (o.head) {
         return `<div class="head" style="left:${o.x - menu.x}px;top:${o.y - menu.y}px;width:${o.w}px;height:${o.h}px">${o.head}</div>`;
       }
+      const off = o.off && String(o.off) !== '';
       const on = o.on ? ' on' : '';
-      const side = o.text ? `<span class="side">${o.text}</span>` : '';
-      return `<div class="row${on}" style="left:${o.x - menu.x}px;top:${o.y - menu.y}px;width:${o.w}px;height:${o.h}px"><span>${o.label || ''}</span>${side}</div>`;
+      const dim = off ? ' off' : '';
+      const marker = o.on ? '<i class="tick"></i>' : '';
+      let side = '';
+      if (o.group === 'own') {
+        const fill = o.value ? '<i class="fill"></i>' : '';
+        side = `<span class="chk${off ? ' dim' : ''}">${fill}</span>`;
+      } else if (off) {
+        side = `<span class="side off">${o.off}</span>`;
+      } else if (o.text) {
+        side = `<span class="side">${o.text}</span>`;
+      }
+      return `<div class="row${on}${dim}" style="left:${o.x - menu.x}px;top:${o.y - menu.y}px;width:${o.w}px;height:${o.h}px">${marker}<span>${o.label || ''}</span>${side}</div>`;
     })
     .join('');
   return `<!doctype html><meta charset="utf-8">
@@ -539,9 +653,15 @@ function menuHtml(menu, vw, vh) {
   .title{position:absolute;left:16px;top:6px;font-weight:700;font-size:22px;}
   .hint{position:absolute;right:12px;top:10px;font-size:11px;color:#b9c8d0;}
   .head{position:absolute;font-size:10px;font-weight:700;color:#b9c8d0;display:flex;align-items:center;padding-left:8px;}
-  .row{position:absolute;font-size:13px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;box-sizing:border-box;}
+  .row{position:absolute;font-size:13px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;box-sizing:border-box;color:#f0ede4;}
   .row.on{background:#3a3a3e;}
+  .row.off{color:#6e6e70;}
+  .tick{position:absolute;left:0;top:0;width:4px;height:100%;background:#7fe3ff;}
   .side{font-size:12px;color:#bfe3ee;}
+  .side.off{color:#6e6e70;}
+  .chk{position:relative;width:12px;height:12px;border:1px solid #f0ede4;box-sizing:border-box;flex:none;margin-left:8px;display:inline-block;}
+  .chk.dim{border-color:#6e6e70;}
+  .fill{position:absolute;left:2px;top:2px;width:6px;height:6px;background:#7ee07e;}
 </style>
 <div class="box">
   <div class="title">${menu.title || 'Orders'}</div>
@@ -681,15 +801,69 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
         }
       }
     }
-    const ORDER_IDS = ['follow', 'point', 'guard', 'hold', 'fire', 'dist'];
+    const ORDER_IDS = ['follow', 'point', 'guard', 'hold', 'fire', 'dist', 'go', 'attack', 'control', 'healMe', 'stamina'];
     const ORDER_EXTRA = { fire: 'hold', dist: 'far' };
-    const orderSeeds = QUICK ? 1 : 3;
+    const orderSeeds = QUICK ? 1 : 8;
     const untilT = QUICK ? 5 : 15;
     for (let seed = 1; seed <= orderSeeds; seed++) {
       for (const oid of ORDER_IDS) {
         const s = await runWebOrders(page, seed, oid, ORDER_EXTRA[oid], untilT);
         if (!s.missing) webOrder.push({ seed, id: oid, extra: ORDER_EXTRA[oid] || '', t5: s.t5, t15: s.t15 });
       }
+    }
+    if (!QUICK) {
+      const webSwitch = await page.evaluate(boot => {
+        eval(boot);
+        window.__bootFight(1, 'knight,mage,cleric,barbarian');
+        return window.__switchOrder();
+      }, WEB_BOOT);
+      console.log('\n## ~ switch order\n');
+      console.log('web: ' + (webSwitch || []).join(' → '));
+      console.log('rbx: ' + ((rbx.switch && rbx.switch.order) || []).join(' → '));
+      console.log('web ~ walks party array: knight, mage, cleric, barbarian');
+    }
+    const webScenes = await page.evaluate(boot => {
+      eval(boot);
+      const run = (name, prep) => {
+        window.__bootFight(1, 'knight,mage,cleric,barbarian');
+        prep();
+        let heal = null, item = null, revive = null, retreat = null;
+        const body = window.__sceneBody;
+        const hx = body.x, hy = body.y;
+        for (let i = 0; i < 8 * 60; i++) {
+          const hp0 = body.hp;
+          update(1 / 60);
+          const t = (i + 1) / 60;
+          if (body.hp > hp0 + 0.5 && !heal) heal = t;
+          if ((body.itemT > 0 || (body.hp > hp0 && body.hp < body.maxhp * 0.5)) && !item && name === 'potion') item = t;
+          if (name === 'downed' && body.hp > 0 && !revive) revive = t;
+          if (name === 'retreat' && Math.hypot(body.x - hx, body.y - hy) > 1 && !retreat) retreat = t;
+        }
+        return { name, result: { heal, item, revive, retreat, hp: body.hp } };
+      };
+      const out = [];
+      out.push(run('hurt', () => {
+        ctrl.hp = ctrl.maxhp * 0.45;
+        const c = party.find(p => p.cid === 'cleric');
+        if (c) { c.hp = c.maxhp * 0.5; c.mana = c.maxmana || c.mana; }
+        window.__sceneBody = ctrl;
+      }));
+      out.push(run('potion', () => {
+        const b = party.find(p => p.cid === 'barbarian');
+        if (b) { b.hp = b.maxhp * 0.2; b.inv = b.inv || []; b.inv.push({ id: 'health_potion' }); window.__sceneBody = b; }
+        else window.__sceneBody = ctrl;
+      }));
+      out.push(run('retreat', () => {
+        const m = party.find(p => p.cid === 'mage');
+        if (m) { m.hp = m.maxhp * 0.18; window.__sceneBody = m; }
+        else window.__sceneBody = ctrl;
+      }));
+      return out;
+    }, WEB_BOOT);
+    console.log('\n## Heal / item / retreat setups\n');
+    for (const s of webScenes || []) {
+      const r = (rbx.scene || []).find(x => x.name === s.name);
+      console.log(`${s.name}: web ${JSON.stringify(s.result)}  rbx ${r ? JSON.stringify(r.result) : 'n/a'}`);
     }
     await shotsOfMenu(browser, page, rbx.menu, rbx.menuPhone);
   } finally {
@@ -703,6 +877,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
   }
 
   const shareRows = printShareTable(webShare, rbx.share);
+  printCreditTable(webShare, rbx.share);
   const classDefault = [];
   // Default-party class metrics from the share/stand/knight runs (item 3 for mage/cleric/barbarian).
   const standKnightWeb = webShare.filter(r => r.behavior === 'stand' && r.ctrl === 'knight');

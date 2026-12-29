@@ -12,6 +12,7 @@ local Classes = require("./data/Classes")
 local Bow = require("./Bow")
 local Bard = require("./Bard")
 local Engineer = require("./Engineer")
+local Gear = require("./Gear")
 local Musket = require("./Musket")
 local Bayonet = require("./Bayonet")
 local Fort = require("./Fort")
@@ -31,6 +32,8 @@ local FACE_TURN = 12 -- rad/s; web AI_STEADY.turn (js/53-companionai.js aiFaceEn
 local RUNE_AI_CLOSE = 3 -- js/27-runes.js RUNES.aiClose
 local RUNE_AI_FULL = 5.5 -- js/27-runes.js RUNES.aiFull
 local HELP_RANGE = ((Numbers.build :: any).helpRange or 14) :: number
+-- js/44-abilities.js ABIL.throwingAxe
+local AXE = { cooldown = 8, range = 8, speed = 14, damage = 0.8 }
 
 type Member = Common.Member
 type Mind = Common.Mind
@@ -106,7 +109,8 @@ end
 local function leaderOf(run: Run, m: Member): Member
 	local players: { Member } = {}
 	for _, p in run.members do
-		if not p.mind and not p.dead then
+		-- Parked Knights temporarily borrow a mind inside KnightAuto.act; they are still the player.
+		if not p.dead and (not p.mind or p.auto) then
 			table.insert(players, p)
 		end
 	end
@@ -268,6 +272,73 @@ local function charge(run: Run, rules: Rules, m: Member, mind: Mind, dt: number)
 		end
 		if dash.left <= 0 then
 			mind.dash = nil
+		end
+	end
+end
+
+-- js/44-abilities.js updateAxe / throwingAxe: flies out, then homes, hitting both ways.
+function Companion.throwAxe(run: Run, m: Member, aimX: number, aimY: number): boolean
+	if Gear.shape(m) ~= "axe" then
+		return false
+	end
+	local any = m :: any
+	if any.axe then
+		return false
+	end
+	local a = math.atan2(aimY - m.y, aimX - m.x)
+	local it = Gear.item(Gear.weaponOf(m))
+	local dmg = (if it then it.damage else 23) * AXE.damage * (1 + (m.stats and m.stats.damage or 0))
+	any.axe = {
+		x = m.x,
+		y = m.y,
+		a = a,
+		gone = 0,
+		back = false,
+		hit = {} :: { [number]: boolean },
+		hurt = dmg,
+		hand = any.hand,
+	}
+	if any.hand == "weapon" then
+		any.hand = "secondary"
+	end
+	table.insert(run.news, { "axe", m.id, a })
+	return true
+end
+
+local function tickAxe(run: Run, rules: Rules, m: Member, dt: number)
+	local axe = (m :: any).axe
+	if not axe then
+		return
+	end
+	local step = AXE.speed * dt
+	if not axe.back then
+		axe.x += math.cos(axe.a) * step
+		axe.y += math.sin(axe.a) * step
+		axe.gone += step
+		if axe.gone >= AXE.range or Field.solid(axe.x, axe.y) then
+			axe.back = true
+			axe.hit = {}
+		end
+	else
+		local dx, dy = m.x - axe.x, m.y - axe.y
+		local d = math.sqrt(dx * dx + dy * dy)
+		if d <= step + 0.3 then
+			if axe.hand then
+				(m :: any).hand = axe.hand
+			end
+			;(m :: any).axe = nil
+			return
+		end
+		axe.x += (dx / d) * step
+		axe.y += (dy / d) * step
+	end
+	for _, z in run.zombies do
+		if z.hp > 0 and not axe.hit[z.slot] then
+			local d = math.sqrt((z.x - axe.x) ^ 2 + (z.y - axe.y) ^ 2)
+			if d < z.kind.size + 0.35 then
+				axe.hit[z.slot] = true
+				rules.hit(run, m, z, axe.hurt, 2, m, "blow")
+			end
 		end
 	end
 end
@@ -440,7 +511,8 @@ local function pick(run: Run, m: Member, mind: Mind, leader: Member, ctrl: Membe
 	if forced and forced.hp > 0 then
 		return forced
 	end
-	local best: Zombie?, least, kept = nil, SIGHT, math.huge
+	local reach = if mind.class == "bard" then 14 else SIGHT
+	local best: Zombie?, least, kept = nil, reach, math.huge
 	for _, z in run.zombies do
 		if not Orders.mayFight(m, z, ctrl) then
 			continue
@@ -459,7 +531,7 @@ local function pick(run: Run, m: Member, mind: Mind, leader: Member, ctrl: Membe
 	end
 	local old = mind.foe
 	-- stay with the one they face unless another is clearly more pressing
-	if best ~= old and old and old.hp > 0 and kept < SIGHT * 1.1 then
+	if best ~= old and old and old.hp > 0 and kept < reach * 1.1 then
 		if least > kept * Steady.better or run.clock < mind.foeAt + Steady.hold then
 			return old
 		end
@@ -785,6 +857,7 @@ function Companion.tick(run: Run, rules: Rules, m: Member, dt: number, controlle
 	end
 	m.mana = math.min(m.maxMana, m.mana + C.magic.regen * m.stats.manaRegen * dt)
 	Magic.stream(run, rules, m, dt)
+	tickAxe(run, rules, m, dt)
 	if controlled then
 		return
 	end
@@ -889,7 +962,7 @@ local function shootMusket(run: Run, m: Member, mind: Mind, foe: Zombie)
 			goX = ca * speed,
 			goY = sa * speed,
 			left = range / math.max(1, speed),
-			size = 0.35,
+			size = 0.15,
 			by = m,
 			pierce = pierce,
 			hurt = hurt,
@@ -903,7 +976,10 @@ local function shootMusket(run: Run, m: Member, mind: Mind, foe: Zombie)
 	end
 	m.reload = Musket.autoReload(m)
 	mind.cast = 0.8
-	table.insert(run.news, { "shot", run.shotId, "musket", m.x, m.y, c * speed, s * speed, m.id })
+	-- One news per pellet so volley counts like web firedAt.
+	for _ = 1, n do
+		table.insert(run.news, { "shot", run.shotId, "musket", m.x, m.y, c * speed, s * speed, m.id })
+	end
 end
 
 -- js/06-build.js aiBuild: walk to an unfinished or damaged fort and Fort.work.
@@ -1068,6 +1144,34 @@ local function classAbility(run: Run, _rules: Rules, m: Member, mind: Mind, _ctr
 				mind.cooldowns.markTarget = 12
 				table.insert(run.news, { "mark", m.id, best.slot })
 			end
+		elseif id == "throwingAxe" then
+			if (m :: any).axe or (mind.cooldowns.throwingAxe or 0) > 0 then
+				continue
+			end
+			if Gear.shape(m) ~= "axe" then
+				continue
+			end
+			local pickZ: Zombie? = nil
+			for _, z in run.zombies do
+				if z.hp > 0 then
+					local d = apart(z, m)
+					if d > 4 and d < 8 and Field.clear(m.x, m.y, z.x, z.y) then
+						-- web prefers a ranged archetype; any foe in the band if none
+						if (z.kind :: any).ranged then
+							pickZ = z
+							break
+						elseif not pickZ then
+							pickZ = z
+						end
+					end
+				end
+			end
+			if pickZ then
+				m.face = math.atan2(pickZ.y - m.y, pickZ.x - m.x)
+				if Companion.throwAxe(run, m, pickZ.x, pickZ.y) then
+					mind.cooldowns.throwingAxe = AXE.cooldown
+				end
+			end
 		elseif id == "swivelGun" or id == "glyphTurret" then
 			if type(guns) ~= "table" or (mind.cooldowns[id] or 0) > 0 then
 				continue
@@ -1200,11 +1304,13 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 	elseif foe and mind.class == "mage" and mind.cast <= 0 then
 		castFire(run, m, mind, foe)
+	-- Web engineer AI places a turret then keeps fighting. Camping an auto gun is what
+	-- left them 6.6 tiles from the horde; only walk to a manual swivel that needs a gunner.
 	elseif mind.class == "engineer" and Orders.allowsBuild(m) then
 		local guns = (run :: any).guns
 		if type(guns) == "table" then
 			local g = Engineer.near(guns, m, m.id)
-			if g then
+			if g and g.auto ~= true then
 				m.helping = true
 				if foe then
 					m.face = math.atan2(foe.y - m.y, foe.x - m.x)
@@ -1271,13 +1377,11 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 				Bayonet.toggle(m)
 				return
 			end
-			-- Loaded and up close: fire where it stands, then the blade (web returns true after thrust).
+			-- Loaded and up close: fire where it stands, then the blade.
+			-- Web startSwing on an unfixed musket shoots (js/07-combat.js), it does not thrust.
 			if s.close and Musket.loaded(m) and (m.reload or 0) <= 0 then
-				if m.swing.n == 0 and Bayonet.canThrust(m) and m.stamina >= Bayonet.T.staCost then
-					m.face = a
-					m.stamina -= Bayonet.T.staCost
-					Bayonet.beginThrust(m)
-					table.insert(run.news, { "xbSay", m.id, "Thrust" })
+				if m.swing.n == 0 then
+					shootMusket(run, m, mind, foe)
 				end
 				return
 			end
@@ -1289,10 +1393,20 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 				end
 			end
 		end
-	elseif foe and mind.class == "ranger" and Orders.allowsRanged(m) and mind.cast <= 0 and (m.reload or 0) <= 0 then
+	elseif foe and mind.class == "ranger" and Bow.held(m) and Orders.allowsRanged(m) then
+		-- js/11-update.js ranged: keepMin = max(2.5, band.min), walk in only past min(range*0.9, band.max+2), then shoot and return.
 		local d = apart(foe, m)
-		if d > 2 and d < Bow.shotRange(m) and Field.clear(m.x, m.y, foe.x, foe.y) then
-			m.face = math.atan2(foe.y - m.y, foe.x - m.x)
+		local a = math.atan2(foe.y - m.y, foe.x - m.x)
+		local bandR = Orders.band(m)
+		local keepMin = math.max(2.5, bandR.min)
+		local range = Bow.shotRange(m)
+		if d < keepMin then
+			walk(m, a, -far)
+		elseif d > math.min(range * 0.9, bandR.max + 2) then
+			walk(m, a, far)
+		end
+		if mind.cast <= 0 and (m.reload or 0) <= 0 and d > 2 and d < range and Field.clear(m.x, m.y, foe.x, foe.y) then
+			m.face = a
 			run.shotId += 1
 			local speed = Bow.shotSpeed(m)
 			local c, s = math.cos(m.face), math.sin(m.face)
@@ -1303,10 +1417,10 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 				y = m.y + s * 0.4,
 				goX = c * speed,
 				goY = s * speed,
-				left = Bow.shotRange(m) / speed,
-				size = 0.3,
+				left = range / speed,
+				size = 0.15, -- web projectile r
 				by = m,
-				pierce = Bow.maxTargets(m),
+				pierce = math.max(0, Bow.maxTargets(m) - 1),
 				hurt = Bow.damage(m),
 				seen = {},
 			})
@@ -1314,6 +1428,7 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 			mind.cast = 0.8
 			table.insert(run.news, { "bolt", m.id, m.face })
 		end
+		return
 	elseif mind.class == "bard" then
 		if playBard(run, m, foe, leader, far) then
 			return
@@ -1333,7 +1448,8 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 				walk(m, a, far)
 			end
 		else
-			follow(run, m, leader, -band.formOffset, far)
+			-- web formation uses ctrl, not a per-companion leader share-out
+			follow(run, m, ctrl, -band.formOffset, far)
 		end
 		return
 	end

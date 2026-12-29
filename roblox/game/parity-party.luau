@@ -18,7 +18,8 @@ local QUICK = argv[1] == "quick"
 local SEEDS = math.floor(tonumber(argv[2]) or (if QUICK then 2 else 20))
 local SECONDS = tonumber(argv[3]) or (if QUICK then 12 else 20)
 local BEHAVIORS: { string } = if QUICK then { "stand", "front" } else { "stand", "front", "wander" }
-local CTRLS: { string } = if QUICK then { "knight" } else { "knight", "companion" }
+-- Choose the held body by class on both sides (web ~ was mage, Roblox id-sort was barbarian).
+local CTRLS: { string } = if QUICK then { "knight" } else { "knight", "mage", "cleric", "barbarian" }
 
 local function esc(s: string): string
 	return (string.gsub(s, '[\\"]', "\\%0"))
@@ -104,12 +105,26 @@ local function startRun(seed: number): (Game.Game, Game.Member)
 	return g, knight
 end
 
-local function switchToCompanion(g: Game.Game, knight: Game.Member)
+local function switchToClass(g: Game.Game, knight: Game.Member, want: string)
 	local n = 0
-	while g:pilotId(knight.id) == knight.id and n < 8 do
+	while n < 8 do
+		local body = g:pilotOf(knight.id) or knight
+		if classOf(body) == want then
+			return body
+		end
 		g:switch(knight.id)
 		n += 1
 	end
+	return g:pilotOf(knight.id) or knight
+end
+
+local function switchOrder(g: Game.Game, knight: Game.Member): { string }
+	local seq: { string } = { classOf(g:pilotOf(knight.id) or knight) }
+	for _ = 1, 4 do
+		g:switch(knight.id)
+		table.insert(seq, classOf(g:pilotOf(knight.id) or knight))
+	end
+	return seq
 end
 
 local function cycleTo(g: Game.Game, who: Game.Member, want: string)
@@ -134,8 +149,8 @@ local function drive(g: Game.Game, body: Game.Member, behavior: string, clock: n
 		local a = math.atan2(wy - body.y, wx - body.x)
 		return { dx = math.cos(a), dy = math.sin(a), attack = false, face = a }
 	end
-	-- front: walk toward the nearest living zombie and cut when close (same idea as test.luau play()).
-	local near, nx, ny = 9.0, body.x, body.y
+	-- front: walk toward the nearest living zombie (web __drive searches 40) and cut when close.
+	local near, nx, ny = 40.0, body.x, body.y
 	for _, z in g.zombies do
 		if z.hp > 0 then
 			local d = math.sqrt((z.x - body.x) ^ 2 + (z.y - body.y) ^ 2)
@@ -202,6 +217,11 @@ type Acc = {
 	downAt: number,
 	hp: number,
 	castWas: number,
+	kills0: number,
+	kills: number,
+	xp0: number,
+	xp: number,
+	healed: number,
 }
 
 local function accOf(m: Game.Member, ctrlId: number): Acc
@@ -231,6 +251,11 @@ local function accOf(m: Game.Member, ctrlId: number): Acc
 		downAt = 0,
 		hp = m.hp,
 		castWas = 0,
+		kills0 = m.kills,
+		kills = 0,
+		xp0 = m.xp,
+		xp = 0,
+		healed = 0,
 	}
 end
 
@@ -252,6 +277,8 @@ local function tickAcc(g: Game.Game, accs: { Acc }, leader: Game.Member, dt: num
 		if kind == "hurt" and a then
 			a.hits += 1
 		elseif kind == "swing" and a then
+			a.swings += 1
+		elseif kind == "xbSay" and a and n[3] == "Thrust" then
 			a.swings += 1
 		elseif kind == "bolt" and a then
 			a.shots += 1
@@ -278,9 +305,14 @@ local function tickAcc(g: Game.Game, accs: { Acc }, leader: Game.Member, dt: num
 		end
 		if m.hp < a.hp then
 			a.taken += a.hp - m.hp
+		elseif m.hp > a.hp + 0.5 then
+			a.healed += m.hp - a.hp
+			a.heals += 1
 		end
 		a.hp = m.hp
 		a.dealt = m.damage - a.dealt0
+		a.kills = m.kills - a.kills0
+		a.xp = m.xp - a.xp0
 		if m.hp > 0 and m.hp < m.maxHp * 0.25 then
 			a.retreat += dt
 		end
@@ -336,6 +368,9 @@ local function finishAcc(accs: { Acc }, seconds: number): { any }
 			hitShare = if hitsAll > 0 then a.hits / hitsAll else 0,
 			takenShare = if takenAll > 0 then a.taken / takenAll else 0,
 			dealt = a.dealt,
+			kills = a.kills,
+			xp = a.xp,
+			healed = a.healed,
 			swingsPm = a.swings / seconds * 60,
 			shotsPm = a.shots / seconds * 60,
 			castsPm = a.casts / seconds * 60,
@@ -353,6 +388,22 @@ local function finishAcc(accs: { Acc }, seconds: number): { any }
 	return out
 end
 
+local function memberSnap(g: Game.Game, ctrlId: number): { any }
+	local out = {}
+	for _, m in g.members do
+		table.insert(out, {
+			class = classOf(m),
+			ctrl = m.id == ctrlId,
+			x = m.x,
+			y = m.y,
+			face = m.face,
+			hp = m.hp,
+			maxHp = m.maxHp,
+		})
+	end
+	return out
+end
+
 local function runFight(seed: number, behavior: string, ctrlKind: string, seconds: number, classWant: string?): any
 	local g, knight = startRun(seed)
 	local body: Game.Member = knight
@@ -362,13 +413,11 @@ local function runFight(seed: number, behavior: string, ctrlKind: string, second
 			cycleTo(g, who, classWant)
 		end
 	end
-	if ctrlKind == "companion" then
-		switchToCompanion(g, knight)
-		body = g:pilotOf(knight.id) or knight
-	end
+	body = switchToClass(g, knight, ctrlKind)
 	warmup(g, knight, body)
 	body = g:pilotOf(knight.id) or knight
 	local ctrlId = body.id
+	local ctrlClass = classOf(body)
 	local accs: { Acc } = {}
 	for _, m in g.members do
 		table.insert(accs, accOf(m, ctrlId))
@@ -395,8 +444,12 @@ local function runFight(seed: number, behavior: string, ctrlKind: string, second
 		seed = seed,
 		behavior = behavior,
 		ctrl = ctrlKind,
+		ctrlClass = ctrlClass,
+		ctrlOk = ctrlClass == ctrlKind,
 		class = classWant or "default",
 		seconds = seconds,
+		coins = if g.kit then g.kit.coins else 0,
+		start = memberSnap(g, ctrlId),
 		wave = g.wave,
 		zombies = (function()
 			local n = 0
@@ -434,9 +487,9 @@ if not QUICK then
 end
 
 -- Item 4: each standing order from the same start, snapshot at 5s and 15s.
-local ORDER_IDS = { "follow", "point", "guard", "hold", "fire", "dist" }
-local ORDER_EXTRA: { [string]: any } = { fire = "hold", dist = "far" }
-local orderSeeds = if QUICK then 1 else 3
+local ORDER_IDS = { "follow", "point", "guard", "hold", "fire", "dist", "go", "attack", "control", "healMe", "stamina", "heal_on", "heal_off" }
+local ORDER_EXTRA: { [string]: any } = { fire = "hold", dist = "far", go = { x = 0, y = 0 }, attack = 1 }
+local orderSeeds = if QUICK then 1 else 8
 for seed = 1, orderSeeds do
 	for _, oid in ORDER_IDS do
 		local g, knight = startRun(seed)
@@ -450,7 +503,24 @@ for seed = 1, orderSeeds do
 			g:step(DT)
 			table.clear(g.news)
 		end
-		Orders.apply(g :: any, mage, knight, oid, ORDER_EXTRA[oid])
+		if oid == "go" then
+			Orders.goHold(g :: any, mage, knight.x + 4, knight.y)
+		elseif oid == "attack" then
+			local slot = 0
+			for _, z in g.zombies do
+				if z.hp > 0 then
+					slot = z.slot
+					break
+				end
+			end
+			if slot ~= 0 then
+				Orders.attackFoe(g :: any, mage, slot)
+			end
+		elseif oid == "control" then
+			g:order(knight.id, mage.id, "control", nil, false)
+		else
+			Orders.apply(g :: any, mage, knight, oid, ORDER_EXTRA[oid])
+		end
 		local function snap(at: number): any
 			return {
 				at = at,
@@ -482,6 +552,117 @@ for seed = 1, orderSeeds do
 	end
 end
 
+-- Whole-party Hold, bard song, ~ cycle order.
+if not QUICK then
+	for seed = 1, orderSeeds do
+		local g, knight = startRun(seed)
+		for _ = 1, math.floor(2 / DT) do
+			g:steer(knight, 0, 0)
+			g:step(DT)
+			table.clear(g.news)
+		end
+		g:order(knight.id, (companionOf(g) :: Game.Member).id, "hold", nil, true)
+		local held = 0
+		for _, m in g.members do
+			if m.mind and m.holdAt then
+				held += 1
+			end
+		end
+		emit("order", { seed = seed, id = "hold_everyone", extra = "", t5 = { at = 5, d = 0, hold = held > 0, post = "hold", fire = "", dist = "", everyone = held }, t15 = { at = 15, d = 0, hold = held > 0, post = "hold", fire = "", dist = "", everyone = held } })
+	end
+	do
+		local g, knight = startRun(1)
+		local who = companionOf(g)
+		if who then
+			cycleTo(g, who, "bard")
+			Orders.apply(g :: any, who, knight, "song_1", nil)
+			emit("order", { seed = 1, id = "song", extra = "", t5 = { at = 5, d = 0, hold = false, post = if who.rts then who.rts.post else "", fire = "", dist = "", playing = who.playing == true, instrument = who.instrument }, t15 = { at = 15, d = 0, hold = false, post = if who.rts then who.rts.post else "", fire = "", dist = "", playing = who.playing == true, instrument = who.instrument } })
+		end
+	end
+end
+
+do
+	local g, knight = startRun(1)
+	emit("switch", { order = switchOrder(g, knight), web = { "knight", "mage", "cleric", "barbarian", "knight" } })
+end
+
+-- Hurt / downed / potion / retreat setups (wave-1 never produced these).
+do
+	local function after(g: Game.Game, knight: Game.Member, seconds: number, body: Game.Member): any
+		local t = 0
+		local firstHeal, firstItem, firstRevive, firstRetreat = nil, nil, nil, nil
+		local hx, hy = body.x, body.y
+		while t < seconds do
+			t += DT
+			g:steer(knight, 0, 0)
+			g:step(DT)
+			for _, n in g.news do
+				if n[1] == "heal" and not firstHeal then
+					firstHeal = t
+				elseif (n[1] == "bandage" or n[1] == "potion") and not firstItem then
+					firstItem = t
+				elseif n[1] == "up" and not firstRevive then
+					firstRevive = t
+				end
+			end
+			table.clear(g.news)
+			if body.hp > 0 and body.hp < body.maxHp * 0.25 then
+				local d = math.sqrt((body.x - hx) ^ 2 + (body.y - hy) ^ 2)
+				if d > 1 and not firstRetreat then
+					firstRetreat = t
+				end
+			end
+		end
+		return { heal = firstHeal, item = firstItem, revive = firstRevive, retreat = firstRetreat, hp = body.hp, down = body.down, dead = body.dead, x = body.x, y = body.y }
+	end
+	-- Hurt party: cleric should heal.
+	do
+		local g, knight = startRun(1)
+		local cleric = memberNamed(g, "cleric")
+		knight.hp = knight.maxHp * 0.45
+		if cleric then
+			cleric.hp = cleric.maxHp * 0.5
+			cleric.mana = cleric.maxMana
+		end
+		emit("scene", { name = "hurt", class = "cleric", result = after(g, knight, 8, knight) })
+	end
+	-- Downed companion with a zombie near.
+	do
+		local g, knight = startRun(1)
+		local mage = memberNamed(g, "mage")
+		if mage then
+			mage.hp = 0
+			mage.down = (Numbers.down and Numbers.down.time) or 12
+			mage.help = 0
+			local zed = g.zombies[1]
+			if zed then
+				zed.x, zed.y = mage.x + 2, mage.y
+			end
+			emit("scene", { name = "downed", class = "mage", result = after(g, knight, 10, mage) })
+		end
+	end
+	-- Under 25% with a potion.
+	do
+		local g, knight = startRun(1)
+		local barb = memberNamed(g, "barbarian")
+		if barb and barb.mind then
+			barb.hp = barb.maxHp * 0.2
+			barb.mind.potions = 1
+			barb.potions = 1
+			emit("scene", { name = "potion", class = "barbarian", result = after(g, knight, 6, barb) })
+		end
+	end
+	-- Retreat: someone under 25% should fall back.
+	do
+		local g, knight = startRun(1)
+		local mage = memberNamed(g, "mage")
+		if mage then
+			mage.hp = mage.maxHp * 0.18
+			emit("scene", { name = "retreat", class = "mage", result = after(g, knight, 6, mage) })
+		end
+	end
+end
+
 -- Layout dump for the order-menu picture (Source Sans labels, no fancy glyphs).
 do
 	local g, knight = startRun(1)
@@ -500,6 +681,8 @@ do
 					group = o.row.group,
 					text = o.row.text,
 					on = o.row.on == true,
+					off = o.row.off,
+					value = o.row.value,
 					x = o.x,
 					y = o.y,
 					w = o.w,
@@ -528,6 +711,8 @@ do
 					group = o.row.group,
 					text = o.row.text,
 					on = o.row.on == true,
+					off = o.row.off,
+					value = o.row.value,
 					x = o.x,
 					y = o.y,
 					w = o.w,

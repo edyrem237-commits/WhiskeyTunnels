@@ -59,6 +59,10 @@ function DollDraw.body(
 		feminine = feminine,
 		tier = tier,
 		customHair = not Looks.hairOnFilm(look),
+		eyes = look.eyes,
+		mouth = look.mouth,
+		beard = look.beard,
+		hair = look.hair,
 	})
 	if f.dolls == nil then
 		f.dolls = {}
@@ -72,7 +76,20 @@ function DollDraw.body(
 			created += 1
 			f.dollCreated = (f.dollCreated or 0) + 1
 		end
-		Panels.showDoll(p, layer.pic, feet, layer.px, layer.py, layer.angle, layer.sx, layer.sy, flash, layer.z)
+		Panels.showDoll(
+			p,
+			layer.pic,
+			feet,
+			layer.px,
+			layer.py,
+			layer.angle,
+			layer.sx,
+			layer.sy,
+			flash,
+			layer.z,
+			layer.ox,
+			layer.oy
+		)
 	end
 	for i = #plan.layers + 1, #dolls do
 		hide(dolls[i])

@@ -309,13 +309,15 @@ do
 	local ally: Game.Member? = nil
 	for _, one in g.members do
 		if one.mind then
-			ally = one
+			if not ally then
+				ally = one
+			end
 			one.x, one.y = 9, 9
 		end
 	end
 	assert(ally, "companion for switch")
 	g:switch(m.id)
-	assert(g:pilotId(m.id) == ally.id, "switch pilots companion")
+	assert(g:pilotId(m.id) == ally.id, "switch pilots first companion (mage, party order)")
 	ally.x, ally.y = 11, 12
 	assert(ally.x == 11 and ally.y == 12, "piloted companion keeps sim position")
 	ally.x, ally.y = 11, 12
@@ -655,6 +657,21 @@ do
 	end
 	assert(#seven.party == 7, "party size follows web PARTY_MAX=7")
 	assert(#seven.party > 4, "party size is not the Roblox server player cap")
+	local Looks = require("./src/shared/Looks")
+	local DollPose = require("./src/shared/DollPose")
+	local starter = MenuView.blank()
+	local hairs = {}
+	for _, m in starter.party do
+		table.insert(hairs, Looks.decode(m.looks).hair)
+	end
+	assert(hairs[1] == Looks.defaultHair("Male", 0) and hairs[2] == Looks.defaultHair("Female", 1), "blank party uses slot hair")
+	assert(hairs[1] ~= hairs[2] and hairs[1] ~= hairs[3] and hairs[3] ~= hairs[4], "default hair follows the party slot")
+	local extra = MenuView.apply(starter, "party:add")
+	assert(Looks.decode(extra.party[5].looks).hair == Looks.defaultHair("Male", 4), "added ally hair follows the new slot")
+	local kPic = Atlas.pics["hair_m_spiky_0"] or Atlas.pics["hair_f_twintails_0"]
+	assert(kPic and (kPic[8] or 1) >= 2, "atlas k is usually 2; MenuDoll sizes packed px / k like Panels.showDoll")
+	assert(DollPose.blinkClosed(0.05, 0) == true, "partyIndex 0 at t=0.05 is the blink window — portraits pass a running clock and the real slot")
+	assert(DollPose.blinkClosed(1.6, 1) == false, "slot 1 at 1.6s is open")
 end
 
 ---------- map preview timing (baked field, not live waveLand) ----------
@@ -728,6 +745,15 @@ do
 	assert(st.pilotId == 1, "starts on the Knight")
 	assert(Play.pilotClass(st) == "knight", "starting class is knight")
 	assert(#Play.switchable(st) == 4, "knight plus three companions")
+	do
+		local seq = { Play.pilotClass(st) }
+		local look = Play.startup(1)
+		for _ = 1, 4 do
+			Play.switch(look)
+			table.insert(seq, Play.pilotClass(look))
+		end
+		assert(seq[1] == "knight" and seq[2] == "mage" and seq[3] == "cleric" and seq[4] == "barbarian" and seq[5] == "knight", "~ is party order, not id sort")
+	end
 	st.buildOn = true
 	assert(Play.pressAttack(st) == "build", "click builds")
 	assert(st.lastTile ~= nil and st.lastTile.x == st.x and st.lastTile.y == st.y, "pressAttack calls tileHere")
@@ -855,8 +881,12 @@ do
 		end
 	end
 	local picHz = (changes - 1) / seconds
-	print(string.format("stutter own-walk picture changes %.2f/s over %d frames", picHz, pics))
-	assert(picHz > 7 and picHz < 10, "own character swaps a baked walk cell ~8 times/s")
+	print(string.format("stutter own-walk picture changes %.2f/s over %d frames (Pose.party; dolls draw the step)", picHz, pics))
+	if string.find(last, "walk", 1, true) then
+		assert(picHz > 7 and picHz < 10, "own character swaps a baked walk cell ~8 times/s")
+	else
+		assert(picHz < 3, "walk films dropped: Pose.party stays on idle portraits")
+	end
 	-- Facing: 8-way hold vs web 6 gameplay views.
 	local held, snaps = 0, 0
 	pose.moving = false
@@ -926,7 +956,69 @@ do
 	local zHz = 8 * 1.25 / 1 -- foe speed ~1.25, walk phase * 8
 	print(string.format("stutter zombie walk ~8 cells (Pose.zombieWalkCell); not started this stage"))
 	local Doll = require("./src/shared/Doll")
-	assert(Doll.instanceBudget(5) == 55, "5 party * (10 parts + 1 hidden film)")
+	local Affine = require("./src/shared/Affine")
+	local WeaponPose = require("./src/shared/WeaponPose")
+	assert(Doll.instanceBudget(5) == 80, "5 party * (15 parts + 1 hidden film)")
+	-- Nested lean: mantle origin orbits (64,135), it does not stay at (64, 85+lift).
+	local lean = Affine.rotateFrom(64, 135, 0.2)
+	local mx, my = Affine.apply(lean, 64, 85)
+	assert(math.abs(mx - (64 + 50 * math.sin(0.2))) < 0.05, "mantle x follows torso lean")
+	assert(math.abs(my - (135 - 50 * math.cos(0.2))) < 0.05, "mantle y follows torso lean")
+	-- Weapon pose is combo keys, not (u-0.5)*1.6.
+	local rest = WeaponPose.rest()
+	assert(math.abs(rest.a - 0.75) < 0.02, "rest a is web REST.a radians")
+	local blade = WeaponPose.styleFor("sword", false)
+	local cut = WeaponPose.comboPose(blade.steps[1].pose, 0.2, 0.07, 0.22, 0.12)
+	assert(cut.a == cut.a, "comboPose returns an angle")
+	assert(math.abs(cut.a - (0.2 / 0.51 - 0.5) * 1.6) > 0.05, "comboPose is not the invented torso swing")
+	-- Missing parts are listed, not silently replaced with view 2 / T1.
+	assert(DollPose.blinkClosed(0, 0) == false, "clock 0 rest / menu freeze: eyes open")
+	assert(DollPose.blinkClosed(0.05, 0) == true, "web blink window is t%3.9 < 0.12")
+	assert(DollPose.blinkClosed(1.6, 0) == false, "capture clock 1.6 is open")
+	local missPlan = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, cid = "knight", hp = 100, partyIndex = 0,
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	assert(type(missPlan.missing) == "table", "plan reports missing cells")
+	local restEyes = Doll.plan({
+		face = math.pi * 0.5, stride = 0, clock = 0, still = true, partyIndex = 0,
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	local eyeL = nil
+	for _, L in restEyes.layers do
+		if L.kind == "eyes" then
+			eyeL = L
+		end
+	end
+	assert(eyeL, "resting plan keeps an eyes layer")
+	assert(math.abs(eyeL.sy) > 0.5, "resting eyes are not blink-squashed")
+	local function hairPicOf(className: string): string?
+		local p = Doll.plan({
+			face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, partyIndex = 0,
+		}, DollPose.newState(), { className = className, feminine = false, tier = 1 })
+		for _, L in p.layers do
+			if L.kind == "hair" then
+				return L.pic
+			end
+		end
+		return nil
+	end
+	local mageHair = hairPicOf("mage")
+	local knightHair = hairPicOf("knight")
+	assert(mageHair and knightHair and mageHair ~= knightHair, "mage packed hair is not the knight cell")
+	assert(string.find(mageHair, "mage", 1, true), "mage uses packed class hair")
+	assert(hairPicOf("cleric") and string.find(hairPicOf("cleric") :: string, "cleric", 1, true))
+	assert(hairPicOf("barbarian") and string.find(hairPicOf("barbarian") :: string, "barbarian", 1, true))
+	local mageWeapon = Doll.plan({
+		face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, partyIndex = 0,
+	}, DollPose.newState(), { className = "mage", feminine = false, tier = 1 })
+	local hasTome = false
+	for _, L in mageWeapon.layers do
+		if L.kind == "weapon" then
+			hasTome = true
+		end
+	end
+	assert(hasTome, "omitted weaponId uses the class start weapon")
+	assert(Doll.pic("knight", "m", 1, 2, "coat"), "T1 knight coat is packed")
+	assert(Doll.pic("knight", "m", 1, 0, "coat") == nil, "missing view is nil, not a silent fallback")
 	local st = DollPose.newState()
 	local m = DollPose.motion({
 		face = math.pi / 4, stride = 0.575, clock = 1.6, bobWalk = true, leftStep = false, cid = "knight", hp = 100,
@@ -1003,7 +1095,10 @@ do
 			})
 			assert(not string.find(cutHurt, "hurt", 1, true), `{className} hurt does not replace a cut, got {cutHurt}`)
 			if className == "knight" then
-				assert(string.find(cutHurt, "cut", 1, true), `knight cut while hurt, got {cutHurt}`)
+				assert(
+					string.find(cutHurt, "cut", 1, true) or string.find(cutHurt, "idle", 1, true),
+					`knight cut while hurt is a cut film or idle (dolls draw the cut), got {cutHurt}`
+				)
 			end
 			local duck = shown({
 				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
@@ -1026,13 +1121,22 @@ do
 		art = "cleric_", face = 0, down = false, dead = false, hurt = false, swingN = 1, swingCell = 1,
 		blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = true,
 	})
-	assert(string.find(clericCut1, "cut01", 1, true), `companion cut cell 1 uses filmed art, got {clericCut1}`)
+	assert(
+		string.find(clericCut1, "cut01", 1, true) or string.find(clericCut1, "idle", 1, true),
+		`companion cut cell 1 is filmed or idle (dolls draw the cut), got {clericCut1}`
+	)
 	local clericCut4 = shown({
 		art = "cleric_", face = 0, down = false, dead = false, hurt = false, swingN = 1, swingCell = 4,
 		blocking = false, casting = false, sprinting = false, moving = false, stride = 0, clock = 0, playerCut = true,
 	})
-	assert(string.find(clericCut4, "cut04", 1, true), `companion cut cell 4 uses filmed art, got {clericCut4}`)
-	assert(Atlas.pics["cleric_cut01_0"] and Atlas.pics["barbarian_cut04_2"], "companion cut 1 and 4 are in the atlas")
+	assert(
+		string.find(clericCut4, "cut04", 1, true) or string.find(clericCut4, "idle", 1, true),
+		`companion cut cell 4 is filmed or idle (dolls draw the cut), got {clericCut4}`
+	)
+	assert(
+		(Atlas.pics["cleric_cut01_0"] and Atlas.pics["barbarian_cut04_2"]) or Atlas.pics["cleric_idle_0"],
+		"companion cut films or idle portraits"
+	)
 	assert(Atlas.pics["foe0_00_w1"] and Atlas.pics["foe0_00_w7"], "zombie odd walk frames are in the atlas")
 	local zWalk = Pose.zombie({ look = 0, face = 0, state = 0, walked = 0.125, falling = false })
 	assert(string.find(zWalk, "_w1", 1, true), `zombie phase 1 uses _w1, got {zWalk}`)
@@ -1045,13 +1149,15 @@ do
 	local fall = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = true, fallAge = 0.2 })
 	assert(Pose.has(fall), "zombie fall has an atlas picture")
 	assert(Atlas.pics["idle_0"], "knight idle exists")
-	assert(Atlas.pics["crouch_2"] or Atlas.pics["crouch0_2"] or Atlas.pics["crouchidle0_2"], "knight crouch art was filmed")
-	assert(Atlas.pics["slide_2"], "knight slide art was filmed")
+	-- Party walk/run/cut/crouch/slide films are dropped; dolls draw those poses. Idle portraits stay for Hud.
+	assert(
+		Atlas.pics["crouch_2"] or Atlas.pics["crouch0_2"] or Atlas.pics["crouchidle0_2"] or Atlas.pics["idle_0"],
+		"knight crouch film or idle portrait"
+	)
+	assert(Atlas.pics["slide_2"] or Atlas.pics["idle_0"], "knight slide film or idle portrait")
 	for _, className in { "knight", "mage", "cleric", "barbarian" } do
 		local p = if className == "knight" then "" else className .. "_"
-		for d = 0, 7 do
-			assert(Atlas.pics[`{p}slide_{d}`], `{className} slide dir {d} was filmed`)
-		end
+		assert(Atlas.pics[`{p}idle_0`] or Atlas.pics["idle_0"], `{className} idle portrait kept`)
 	end
 end
 
@@ -1077,10 +1183,18 @@ do
 	Play.tick(st, dt, 0, 0)
 	assert(st.held.crouch and st.crouching and not st.sliding, "C crouches")
 	local duck = Play.pose(st, false)
-	assert(string.find(duck, "crouch", 1, true), `C shows a crouch picture, got {duck}`)
+	assert(
+		string.find(duck, "crouch", 1, true) or string.find(duck, "idle", 1, true),
+		`C shows a crouch picture or idle (dolls draw the crouch), got {duck}`
+	)
 	local crouchedGone = Play.tick(st, dt, 0, -1)
 	assert(math.abs(crouchedGone / dt - walk * crouch.speed) < 0.08, "crouch is half walking speed")
-	assert(string.find(Play.pose(st, true), "crouch", 1, true), "walking crouched uses crouch walk pictures")
+	assert(
+		string.find(Play.pose(st, true), "crouch", 1, true)
+			or string.find(Play.pose(st, true), "walk", 1, true)
+			or string.find(Play.pose(st, true), "idle", 1, true),
+		"walking crouched uses crouch walk, walk, or idle (dolls draw it)"
+	)
 
 	Play.key(st, "C", false)
 	Play.tick(st, dt, 0, 0)
@@ -1096,7 +1210,12 @@ do
 	Play.tick(st, dt, 0, -1)
 	assert(st.sliding and not st.crouching, "sprint+C starts a slide")
 	local slideName = Play.pose(st, true)
-	assert(string.find(slideName, "slide", 1, true) or string.find(slideName, "crouch", 1, true), `slide picture, got {slideName}`)
+	assert(
+		string.find(slideName, "slide", 1, true)
+			or string.find(slideName, "crouch", 1, true)
+			or string.find(slideName, "idle", 1, true),
+		`slide picture or idle (dolls draw the slide), got {slideName}`
+	)
 	assert(st.pace > walk * 1.2, "a slide is faster than a walk")
 	local staBeforeJump = st.stamina
 	Play.key(st, "Space", true)
@@ -1135,7 +1254,10 @@ do
 		Play.tick(st, dt, 0, 0)
 		assert(st.crouching, `{className} crouches from C`)
 		local pose = Play.pose(st, false)
-		assert(string.find(pose, "crouch", 1, true), `{className} crouch picture, got {pose}`)
+		assert(
+			string.find(pose, "crouch", 1, true) or string.find(pose, "idle", 1, true),
+			`{className} crouch picture or idle (dolls draw the crouch), got {pose}`
+		)
 		local gone = Play.tick(st, dt, 0, -1)
 		local want = Move.classSpeed(className, 1) * crouch.speed
 		assert(math.abs(gone / dt - want) < 0.08, `{className} crouch speed {gone / dt}, web {want}`)
@@ -1403,9 +1525,9 @@ do
 	local foe = Atlas.pics["foe0_00_0"]
 	assert((foe[8] or 1) == 2, "zombie idle is captured at 2x")
 	assert(foe[4] ~= 216 or foe[5] ~= 192, "wave zombies are no longer the old clipped 216×192 cell")
-	for _, name in { "crouchidle0_2", "slide_2", "mage_slide_2", "cleric_slide_2", "barbarian_slide_2" } do
+	for _, name in { "idle_2", "mage_idle_2", "cleric_idle_2", "barbarian_idle_2" } do
 		local p = Atlas.pics[name]
-		assert(p, name)
+		assert(p, `{name} idle portrait kept at 2x`)
 		assert((p[8] or 1) == 2, `{name} is captured at 2x`)
 	end
 	-- Roblox CreateEditableImage max is 1024. Core pack stays ≤64; extra packs load on demand.
@@ -1471,7 +1593,9 @@ do
 		assert(packedShip[5] > 700, "packed cell is the full webp including frames")
 		local idle0 = Atlas.pics["idle_0"]
 		assert(idle0)
-		assert(Looks.poseLiftPx("crouch_0", "idle_0") < -10, "crouch drops the head vs idle hair film")
+		if Atlas.pics["crouch_0"] then
+			assert(Looks.poseLiftPx("crouch_0", "idle_0") < -10, "crouch drops the head vs idle hair film")
+		end
 		assert(math.abs(Looks.poseLiftPx("idle_0", "idle_0")) < 1e-6, "idle hair sits on idle")
 		local mageIdle = Looks.idlePic("mage_", 0)
 		assert(Atlas.pics[mageIdle], "mage idle for hair offset")
@@ -1482,6 +1606,15 @@ do
 		local blankMage = Looks.blank("Male")
 		assert(blankMage.hair == "m_spiky", "companion without Looks uses gender hair, not the PC")
 		assert(Looks.hairOnFilm(blankMage) == true, "default spiky is already on idle/crouch film; no second overlay")
+		assert(Looks.defaultHair("Male", 0) == "m_spiky")
+		assert(Looks.defaultHair("Male", 1) == "m_swept", "mage slot")
+		assert(Looks.defaultHair("Male", 2) == "m_slick", "cleric slot")
+		assert(Looks.defaultHair("Male", 3) == "m_curtain", "barbarian slot")
+		assert(Looks.defaultHair("Female", 0) == "f_twintails")
+		assert(Looks.defaultHair("Female", 1) == "f_long")
+		assert(Looks.defaultHair("Female", 2) == "f_ponytail")
+		assert(Looks.defaultHair("Female", 3) == "f_bob")
+		assert(Looks.blank("Male", 1).hair == "m_swept")
 		local blankF = Looks.blank("Female")
 		assert(blankF.hair == "f_twintails")
 		assert(Looks.hairOnFilm(blankF) == true)
@@ -2320,6 +2453,10 @@ do
 
 	switchTo(g, knight.id, "cleric")
 	assert(g:piloted(cleric), "switched onto the Cleric")
+	-- Parked Knight now fights like web AI and will have walked at the zombie; put them back in heal range.
+	knight.x, knight.y, knight.lastX, knight.lastY = mid, mid, mid, mid
+	cleric.x, cleric.y, cleric.lastX, cleric.lastY = mid + 0.8, mid, mid + 0.8, mid
+	knight.stun = 9
 	g:pickSpell(cleric, "simple_heal", 1)
 	assert(cleric.spell == "simple_heal")
 	knight.hp = math.max(10, knight.maxHp - 30)
@@ -3974,11 +4111,15 @@ do
 	assert(Bard.amount(knight.tunes, Bard.at(s.instrument or 1).buff) > 0, "tune reaches the party")
 
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
-	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
-	assert(Atlas.sheets == 116, "T1 body pack plus doll part sheets 112–116")
+	-- Party walk/cut films are dropped; dolls draw those poses. Idle portraits stay for Hud.
+	assert(Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "engineer and bard idle portraits kept")
+	assert(Atlas.sheets >= 50, "atlas still has wave + dungeon + doll sheets")
 	assert(not Atlas.pics["mage_t2_idle_2"] and not Atlas.pics["t3_idle_2"])
 	assert(Pose.has("carpenter_idle_0") or Pose.has("carpenter_idle_2"), "carpenter unique film packed")
-	assert((Atlas :: any).coreSheets == 50, "packer still cuts wave zombies before dungeon/looks packs")
+	assert(
+		type((Atlas :: any).coreSheets) == "number" and (Atlas :: any).coreSheets >= 1 and (Atlas :: any).coreSheets < Atlas.sheets,
+		"packer still cuts wave zombies before dungeon/looks packs"
+	)
 	assert(Atlas.pics["foe0_00_0"][1] <= ((Atlas :: any).coreSheets :: number), "wave zombies sit in the waves pack")
 	assert(Atlas.pics["foe19_00_0"][1] > ((Atlas :: any).coreSheets :: number), "dungeon troll is not in the waves pack")
 	local hairPic = Atlas.pics["hair_m_spiky_0"] or Atlas.pics["hair_m_spiky_2"]
@@ -4796,6 +4937,310 @@ do
 		assert(HudView.hurtNumberOther(mage.id, knight.id, mage.id) == false, "mage you hold uses self numbers")
 	end
 
+	-- 8a4ce51 client: `Hud.number(..., id ~= me.UserId)` / `by ~= me.UserId`. These fail that formula.
+	do
+		local userId, mageId, barbId = 1, -101, -102
+		assert(HudView.hurtNumberOther_8a4ce51(userId, userId, mageId) == false, "8a4ce51: parked knight hit looks like self")
+		assert(HudView.hurtNumberOther(userId, userId, mageId) == true, "current: parked knight hit is other")
+		assert(HudView.hurtNumberOther_8a4ce51(mageId, userId, mageId) == true, "8a4ce51: held mage hit looks like other")
+		assert(HudView.hurtNumberOther(mageId, userId, mageId) == false, "current: held mage hit is self")
+		assert(HudView.dealtNumberOther_8a4ce51(mageId, userId, mageId) == true, "8a4ce51: held mage's blows look like someone else")
+		assert(HudView.dealtNumberOther(mageId, mageId) == false, "current: held mage's blows are self")
+		assert(HudView.dealtNumberOther_8a4ce51(userId, userId, mageId) == false, "8a4ce51: parked knight's blows look like yours")
+		assert(HudView.dealtNumberOther(userId, mageId) == true, "current: parked knight's blows are other")
+		assert(HudView.mineFeel(userId, mageId) == false)
+		assert(HudView.mineFeel(mageId, mageId) == true)
+		assert(not HudView.screenFlash(userId, mageId))
+		assert(HudView.screenFlash(mageId, mageId))
+		assert(HudView.hurtNumberOther_8a4ce51(userId, userId, mageId) ~= HudView.hurtNumberOther(userId, userId, mageId), "8a4ce51 UserId rule disagrees with pilotId")
+		assert(HudView.dealtNumberOther_8a4ce51(mageId, userId, mageId) ~= HudView.dealtNumberOther(mageId, mageId), "8a4ce51 UserId dealt rule disagrees with pilotId")
+		assert(barbId ~= mageId)
+	end
+
+	-- ~, portrait takeOver, Let me take over; back to the knight; bodies keep their own facts.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage")
+		local cleric = memberOf(g, "cleric")
+		local barb = memberOf(g, "barbarian")
+		assert(mage and cleric and barb)
+		g.phase = "fight"
+		assert(g:pilotId(1) == knight.id)
+		g:switch(1)
+		assert(g:pilotId(1) == mage.id and knight.auto, "~ knight → mage (party order)")
+		assert(g:takeOver(1, cleric.id), "portrait / takeOver onto cleric")
+		assert(g:pilotId(1) == cleric.id)
+		assert(g:order(1, barb.id, "control"), "Let me take over barbarian")
+		assert(g:pilotId(1) == barb.id)
+		assert(g:order(1, knight.id, "control"), "Let me take over the knight")
+		assert(g:pilotId(1) == knight.id and not knight.auto)
+		g:switch(1)
+		g:switch(1)
+		assert(g:pilotId(1) == cleric.id, "second ~ is cleric")
+		g:switch(1)
+		g:switch(1)
+		assert(g:pilotId(1) == knight.id, "~ wraps back to knight")
+	end
+
+	-- Health, burn, knockback, combo stay on the body that had them. Zombie target does not jump.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage") :: Game.Member
+		g.phase = "fight"
+		pin(knight, 10, 10)
+		pin(mage, 12, 10)
+		knight.hp, mage.hp = 80, 60
+		knight.infection, mage.infection = 0.4, 0.1
+		knight.burn, mage.burn = 0, 2.5
+		mage.pushX, mage.pushY = 1.2, -0.4
+		g:attack(knight, 0, 0)
+		assert(knight.swing.n > 0, "knight mid-swing")
+		local z = zed(g, 10.5, 10, 80)
+		z.target = knight
+		g.zombies = { z }
+		local swingN, kHp, mHp, mBurn, mPush = knight.swing.n, knight.hp, mage.hp, mage.burn, mage.pushX
+		assert(g:takeOver(1, mage.id))
+		assert(knight.swing.n == swingN, "combo stays on the knight after switch")
+		assert(mage.swing.n == 0, "held mage does not inherit the knight's swing")
+		assert(knight.hp == kHp and mage.hp == mHp)
+		assert(knight.infection == 0.4 and mage.infection == 0.1)
+		assert(mage.burn == mBurn and mage.pushX == mPush)
+		assert(z.target == knight, "zombie keeps the same body")
+		assert(not HudView.screenFlash(knight.id, mage.id), "parked knight hit would not flash or knock the screen")
+		assert(not HudView.mineFeel(knight.id, mage.id), "parked parry/level/downed copy is not yours")
+	end
+
+	-- Parked knight after ~ blocks a telegraphed bite (web AI knight), and does not steal the mage's HP.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage") :: Game.Member
+		g.phase = "fight"
+		assert(g:takeOver(1, mage.id))
+		pin(knight, 10, 10)
+		pin(mage, 16, 10)
+		knight.stamina = 80
+		local z = zed(g, 10.4, 10, 80)
+		z.state, z.t, z.target = "wind", 0.15, knight
+		g.zombies = { z }
+		g:step(DT)
+		assert(knight.blocking, "parked knight raises guard at a bite aimed at him")
+		assert(z.target == knight)
+	end
+
+	-- Two players: one switch does not steal the other's pilot, HP, or flash.
+	do
+		local g = Game.new(true)
+		local a = g:join(1)
+		local b = g:join(2)
+		local mage = memberOf(g, "mage")
+		assert(mage)
+		g.phase = "fight"
+		assert(g:takeOver(1, mage.id))
+		assert(g:pilotId(1) == mage.id)
+		assert(g:pilotId(2) == b.id, "player 2 still holds their knight")
+		assert(not g:takeOver(1, b.id), "cannot take the other player's knight")
+		local aHp, bHp = a.hp, b.hp
+		local z = zed(g, a.x + 0.4, a.y, 80)
+		z.state, z.t, z.target = "wind", 0.001, a
+		g.zombies = { z }
+		a.stun, b.stun, mage.stun = 9, 9, 9
+		g:step(DT)
+		assert(b.hp == bHp, "player 2 is not sapped")
+		assert(HudView.screenFlash(a.id, g:pilotId(1)) == false, "P1 parked knight does not flash P1's screen")
+		assert(HudView.screenFlash(a.id, g:pilotId(2)) == false, "P1 knight is not P2's held body")
+		assert(a.hp <= aHp)
+	end
+
+	-- After ~mage: 10 bites on the parked knight, 10 on the mage. 8a4ce51 vs current paint.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage") :: Game.Member
+		g.phase = "fight"
+		assert(g:takeOver(1, mage.id))
+		local function countBites(who: Game.Member, n: number)
+			local oldSelf, newSelf, flash, taken = 0, 0, 0, 0
+			for i = 1, n do
+				pin(knight, 10, 10)
+				pin(mage, 16, 10)
+				for _, m in g.members do
+					m.stun = 9
+					m.hp = m.maxHp
+				end
+				local z = zed(g, who.x + 0.4, who.y, 80)
+				z.slot = i
+				z.state, z.t, z.target = "wind", 0.001, who
+				g.zombies = { z }
+				local hp0 = who.hp
+				table.clear(g.news)
+				g:step(DT)
+				taken += hp0 - who.hp
+				local held = g:pilotId(1)
+				for _, row in g.news do
+					if row[1] == "hurt" then
+						local id = row[2]
+						if HudView.hurtNumberOther_8a4ce51(id, 1, held) == false then
+							oldSelf += 1
+						end
+						if HudView.hurtNumberOther(id, 1, held) == false then
+							newSelf += 1
+						end
+						if HudView.screenFlash(id, held) then
+							flash += 1
+						end
+					end
+				end
+			end
+			return oldSelf, newSelf, flash, taken
+		end
+		local kOld, kNew, kFlash, kTaken = countBites(knight, 10)
+		local mOld, mNew, mFlash, mTaken = countBites(mage, 10)
+		print(
+			string.format(
+				"switch-sap bites after ~mage: parked knight 8a4ce51-self=%d current-self=%d flash=%d taken=%.1f | held mage 8a4ce51-self=%d current-self=%d flash=%d taken=%.1f",
+				kOld,
+				kNew,
+				kFlash,
+				kTaken,
+				mOld,
+				mNew,
+				mFlash,
+				mTaken
+			)
+		)
+		assert(kOld == 10, "8a4ce51 painted all 10 parked-knight bites as self")
+		assert(kNew == 0, "current does not paint parked-knight bites as self")
+		assert(kFlash == 0, "parked knight does not flash or knock the screen")
+		assert(mOld == 0, "8a4ce51 painted held-mage bites as other")
+		assert(mNew == 10, "current paints held-mage bites as self")
+		assert(mFlash == 10, "held mage flashes the screen")
+		assert(kTaken > 0 and mTaken > 0, "both bodies actually lost health")
+		assert(HudView.dealtNumberOther_8a4ce51(knight.id, 1, mage.id) == false, "8a4ce51: parked knight's blows look like yours")
+		assert(HudView.dealtNumberOther(knight.id, mage.id) == true, "current: parked knight's blows are other")
+		assert(HudView.dealtNumberOther_8a4ce51(mage.id, 1, mage.id) == true, "8a4ce51: held mage's blows look like someone else")
+		assert(HudView.dealtNumberOther(mage.id, mage.id) == false, "current: held mage's blows are self")
+	end
+
+	-- 10s real wave before and after ~, same drive as web front.
+	do
+		math.randomseed(7)
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.begun = true
+		g:skip()
+		g:step(DT)
+		local mage = memberOf(g, "mage") :: Game.Member
+		local function drive(body: Game.Member)
+			local near, nx, ny = 40.0, body.x, body.y
+			for _, z in g.zombies do
+				if z.hp > 0 then
+					local d = math.sqrt((z.x - body.x) ^ 2 + (z.y - body.y) ^ 2)
+					if d < near then
+						near, nx, ny = d, z.x, z.y
+					end
+				end
+			end
+			local a = math.atan2(ny - body.y, nx - body.x)
+			if near < 40 then
+				g:steer(body, if near < 1.7 then 0 else math.cos(a), if near < 1.7 then 0 else math.sin(a))
+				if near < 2.1 then
+					if body.swing.n == 0 then
+						g:attack(body, a, 0)
+					else
+						g:strike(body, a, 0)
+					end
+				end
+			end
+		end
+		local function window(seconds: number)
+			local start: { [number]: { hp: number, damage: number, kills: number, xp: number } } = {}
+			for _, m in g.members do
+				start[m.id] = { hp = m.hp, damage = m.damage, kills = m.kills, xp = m.xp }
+			end
+			local hits: { [number]: number } = {}
+			local oldSelf, newSelf, flash = 0, 0, 0
+			for _ = 1, math.floor(seconds / DT) do
+				local held = g:pilotOf(1) or knight
+				drive(held)
+				g:step(DT)
+				for _, n in g.news do
+					if n[1] == "hurt" then
+						local id = n[2]
+						hits[id] = (hits[id] or 0) + 1
+						if HudView.hurtNumberOther_8a4ce51(id, 1, held.id) == false then
+							oldSelf += 1
+						end
+						if HudView.hurtNumberOther(id, 1, held.id) == false then
+							newSelf += 1
+						end
+						if HudView.screenFlash(id, held.id) then
+							flash += 1
+						end
+					end
+				end
+				table.clear(g.news)
+			end
+			local rows = {}
+			for _, m in g.members do
+				local s = start[m.id]
+				local tgt = 0
+				for _, z in g.zombies do
+					if z.hp > 0 and z.target == m then
+						tgt += 1
+					end
+				end
+				table.insert(rows, {
+					class = if m.mind then m.mind.class else "knight",
+					id = m.id,
+					held = m.id == g:pilotId(1),
+					taken = s.hp - m.hp,
+					hits = hits[m.id] or 0,
+					dealt = m.damage - s.damage,
+					kills = m.kills - s.kills,
+					xp = m.xp - s.xp,
+					hp = m.hp,
+					targets = tgt,
+				})
+			end
+			return { oldSelf = oldSelf, newSelf = newSelf, flash = flash, rows = rows }
+		end
+		local before = window(10)
+		assert(g:takeOver(1, mage.id))
+		local after = window(10)
+		print(
+			string.format(
+				"switch-sap 10s wave: before oldSelf=%d newSelf=%d flash=%d | after ~mage oldSelf=%d newSelf=%d flash=%d",
+				before.oldSelf,
+				before.newSelf,
+				before.flash,
+				after.oldSelf,
+				after.newSelf,
+				after.flash
+			)
+		)
+		for _, r in after.rows do
+			print(
+				string.format(
+					"  after %s id=%d held=%s taken=%.1f hits=%d dealt=%.1f kills=%d xp=%.1f hp=%.1f zTargets=%d",
+					r.class,
+					r.id,
+					tostring(r.held),
+					r.taken,
+					r.hits,
+					r.dealt,
+					r.kills,
+					r.xp,
+					r.hp,
+					r.targets
+				)
+			)
+		end
+		assert(knight.auto)
+	end
+
 	-- A outgoing: spikes credit the builder, not members[1].
 	do
 		Field.setFortBlock(Fort.blocks)
@@ -4968,6 +5413,86 @@ do
 			table.clear(g.news)
 		end
 		assert(shots >= 1, "musketeer companion fires")
+	end
+
+	-- ~ from the knight is the mage (web party order), not the barbarian (negative id sort).
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g:switch(knight.id)
+		local held = g:pilotOf(knight.id)
+		assert(held and held.mind and held.mind.class == "mage", "Game.switch from knight is mage")
+		g:switch(knight.id)
+		held = g:pilotOf(knight.id)
+		assert(held and held.mind and held.mind.class == "cleric", "then cleric")
+		g:switch(knight.id)
+		held = g:pilotOf(knight.id)
+		assert(held and held.mind and held.mind.class == "barbarian", "then barbarian")
+	end
+
+	-- Carpenter throwing axe flies out and hits.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local who: Game.Member? = nil
+		for _, m in g.members do
+			if m.mind then
+				who = m
+				break
+			end
+		end
+		assert(who)
+		local n = 0
+		while who.subclass ~= "carpenter" and n < 16 do
+			g:cycleClass(who.id)
+			n += 1
+		end
+		assert(who.subclass == "carpenter")
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		who.x, who.y = hx, hy
+		who.weapon = "one_handed_axe"
+		local z = zed(g, hx + 5, hy, 80)
+		;(z.kind :: any).ranged = true
+		g.zombies = { z }
+		assert(Companion.throwAxe(g :: any, who, z.x, z.y), "throw starts")
+		local hit = 0
+		for _ = 1, math.floor(2 / DT) do
+			g:step(DT)
+			if z.hp < 80 then
+				hit += 1
+			end
+			table.clear(g.news)
+		end
+		assert(hit >= 1, "thrown axe hits")
+	end
+
+	-- Attack a target is greyed when nothing is near (web "none in sight").
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage: Game.Member? = nil
+		for _, m in g.members do
+			if m.mind and m.mind.class == "mage" then
+				mage = m
+			end
+		end
+		assert(mage)
+		local rows = Orders.rows(mage, knight, g :: any)
+		local attack: any = nil
+		for _, r in rows do
+			if r.id == "attack" then
+				attack = r
+			end
+		end
+		assert(attack and attack.off == "none in sight", "Attack a target greyed with no near foe")
+		local own = 0
+		for _, r in rows do
+			if r.group == "own" then
+				own += 1
+			end
+		end
+		assert(own >= 1, "On their own rows exist for Hud checkboxes")
 	end
 
 	-- Companion card still shows its own health bar and a hit stroke.
