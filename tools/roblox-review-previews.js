@@ -90,19 +90,75 @@ def save(im, name):
     im.save(path)
     print("wrote", path)
 
-note = "IslandPaint islandGround + prefabs.json boxes. Gameplay iso, not overhead. Not Studio."
+note = "SIMULATION. IslandPaint + prefabs.json + plant1 films. Same iso as the web camera. Not Studio."
 if "roblox-islands-dock-gameplay" in man["images"]:
     im = load(man["images"]["roblox-islands-dock-gameplay"]["file"])
-    save(label(im, "Roblox Islands dock — gameplay camera (World sim)", note), "roblox-islands-dock-gameplay.png")
+    save(label(im, "Roblox Islands dock — SIMULATION (gameplay camera)", note), "roblox-islands-dock-gameplay.png")
 if "roblox-islands-home-gameplay" in man["images"]:
     im = load(man["images"]["roblox-islands-home-gameplay"]["file"])
-    save(label(im, "Roblox Islands home — gameplay camera (World sim)", note), "roblox-islands-home-gameplay.png")
+    save(label(im, "Roblox Islands home — SIMULATION (gameplay camera)", note), "roblox-islands-home-gameplay.png")
+if "roblox-islands-tower-gameplay" in man["images"]:
+    im = load(man["images"]["roblox-islands-tower-gameplay"]["file"])
+    save(label(im, "Roblox Islands signal tower — SIMULATION (103,111)", "Upper wooden platform from prefabs.json signal_tower. Not Studio."), "roblox-islands-tower-gameplay.png")
+if "roblox-islands-grass-gameplay" in man["images"]:
+    im = load(man["images"]["roblox-islands-grass-gameplay"]["file"])
+    save(label(im, "Roblox Islands grass — SIMULATION (look.grass)", "plant1_0 / plant1_1 on sand neighbours, hash2D 113. Not Studio."), "roblox-islands-grass-gameplay.png")
 web_dock = "/opt/cursor/artifacts/web-islands-dock-gameplay.png"
 web_home = "/opt/cursor/artifacts/web-islands-home-gameplay.png"
 if os.path.exists(web_dock):
     save(label(load(web_dock), "Web Islands dock — gameplay camera", "Same pier as the Roblox sim. npm run dev -- islands --shot."), "web-islands-dock-gameplay.png")
 if os.path.exists(web_home):
     save(label(load(web_home), "Web Islands home — gameplay camera", "Same home tiles as the Roblox sim. npm run dev -- islands --shot."), "web-islands-home-gameplay.png")
+
+def side_by_side(left_path, right_path, title, note, dest):
+    if not os.path.exists(left_path) or not os.path.exists(right_path):
+        return
+    a, b = load(left_path), load(right_path)
+    h = max(a.height, b.height)
+    c = Image.new("RGB", (a.width + b.width + 36, h + 56), (26, 28, 34))
+    d = ImageDraw.Draw(c)
+    d.text((16, 8), title, fill=(232, 230, 220), font=font)
+    d.text((16, 28), note, fill=(154, 160, 168), font=font)
+    c.paste(a, (12, 52))
+    c.paste(b, (a.width + 24, 52))
+    save(c, dest)
+
+side_by_side(os.path.join(out, "roblox-islands-dock-gameplay.png") if "roblox-islands-dock-gameplay" in man["images"] else "",
+             web_dock if os.path.exists(web_dock) else "",
+             "Islands dock — Roblox sim (left) vs web screenshot (right)",
+             "SIMULATION vs live web camera. Plank gaps, grass, prefabs. Not Studio.",
+             "islands-dock-roblox-vs-web.png")
+if "mage-orb-fire" in man["images"]:
+    save(label(load(man["images"]["mage-orb-fire"]["file"]), "Mage film + fire orb — SIMULATION", "mage_idle_2 with orbOf fire (trail + bob). Not Studio."), "mage-orb-fire.png")
+if "mage-orb-white" in man["images"]:
+    save(label(load(man["images"]["mage-orb-white"]["file"]), "Mage film + white orb — SIMULATION", "mage_idle_2, white light, heat=0. Not Studio."), "mage-orb-white.png")
+if "knight-torch" in man["images"]:
+    save(label(load(man["images"]["knight-torch"]["file"]), "Knight film + torch glow — SIMULATION", "idle_2. Knight uses a torch, not an orb. Not Studio."), "knight-torch.png")
+if "burst-on-ground" in man["images"]:
+    save(label(load(man["images"]["burst-on-ground"]["file"]), "Firebolt burst on Islands ground — SIMULATION", "IslandPaint dock + FireFx shard/spark/scorch colours. Not Studio."), "burst-on-ground.png")
+if "crossbow-widget" in man["images"]:
+    save(label(load(man["images"]["crossbow-widget"]["file"]), "Crossbow reload widget — SIMULATION", "Hud.crossbow 220x200 layout (stock, rail, limbs, string nut, pull bar). Not Studio."), "crossbow-widget.png")
+
+clothes = []
+for k, im in man["images"].items():
+    if k.startswith("clothes-"):
+        clothes.append((k, im))
+clothes.sort(key=lambda p: p[0])
+if clothes:
+    cell_w = max(im["w"] for _, im in clothes) + 24
+    cell_h = max(im["h"] for _, im in clothes) + 28
+    cols = min(5, len(clothes))
+    rows = (len(clothes) + cols - 1) // cols
+    c = Image.new("RGB", (cell_w * cols + 24, cell_h * rows + 64), (20, 22, 28))
+    d = ImageDraw.Draw(c)
+    d.text((16, 10), "Clothing T1–T9 — SIMULATION (idle_2 + armor_2 metal tint)", fill=(207, 214, 196), font=font)
+    d.text((16, 30), "Overlay layers, not new films. Zip stays under 60 MB. Not Studio.", fill=(139, 144, 152), font=font)
+    for i, (k, im) in enumerate(clothes):
+        col, row = i % cols, i // cols
+        x, y = 12 + col * cell_w, 60 + row * cell_h
+        c.paste(load(im["file"]), (x, y))
+        d.text((x, y + cell_h - 16), k.replace("clothes-", ""), fill=(216, 212, 200), font=font)
+    save(c, "clothing-tiers-t1-t9.png")
 
 def sheet(list, title, note, file, cols=4):
     if not list:

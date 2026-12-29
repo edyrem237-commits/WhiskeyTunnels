@@ -19,6 +19,15 @@ function Boot.needsShips(id: string): boolean
 	return id == "islands"
 end
 
+-- Sheet packs a map needs. Islands is waves (zombies, props) PLUS ships, never ships instead of waves.
+function Boot.artModes(id: string): { string }
+	local pack = Boot.packFor(id)
+	if Boot.needsShips(id) then
+		return { pack, "ships" }
+	end
+	return { pack }
+end
+
 function Boot.label(id: string): string
 	if id == "delve" then
 		return "Dungeons"

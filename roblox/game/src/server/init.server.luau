@@ -14,6 +14,7 @@ local Packet = require(Shared.Packet)
 local Waves = require(Shared.Waves)
 local Delve = require(Shared.Delve)
 local PlayStart = require(Shared.PlayStart)
+local Keys = require(Shared.Keys)
 local SimMove = require(Shared.SimMove)
 local Look = require(Shared.Look)
 local BuildKinds = require(Shared.BuildKinds)
@@ -214,7 +215,7 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 	elseif what == "light" then
 		run:light(m)
 	elseif what == "binds" then
-		if type(a) == "string" then
+		if type(a) == "string" and Keys.validEncode(a) then
 			player:SetAttribute("KeyBinds", a)
 		end
 	elseif what == "xb" then
@@ -406,7 +407,8 @@ local function publish()
 		facts:SetAttribute("Revives", m.revives)
 		facts:SetAttribute("Torch", Game.lightOf(m) > 0)
 		facts:SetAttribute("Lamp", m.lamp == true)
-		facts:SetAttribute("Orb", Game.lightOf(m) > 0 and (if m.mind then m.mind.class == "mage" else m.subclass == "mage_musketeer"))
+		facts:SetAttribute("Orb", Game.orbOf(m) ~= nil)
+		facts:SetAttribute("OrbKind", Game.orbOf(m) or "")
 	end
 	eachCompanion(function(m, facts)
 		shared(m, facts)
@@ -472,7 +474,8 @@ local function publish()
 		end
 		player:SetAttribute("Torch", Game.lightOf(m) > 0)
 		player:SetAttribute("Lamp", m.lamp == true)
-		player:SetAttribute("Orb", Game.lightOf(m) > 0 and (if m.mind then m.mind.class == "mage" else false))
+		player:SetAttribute("Orb", Game.orbOf(m) ~= nil)
+		player:SetAttribute("OrbKind", Game.orbOf(m) or "")
 		player:SetAttribute("AimTime", m.aimTime)
 		player:SetAttribute("BowDraw", m.bowDraw)
 		player:SetAttribute("BowDrawing", m.bowDrawing == true)

@@ -88,6 +88,108 @@ local PARENT: { [string]: string } = {
 
 local ZERO = { armor = 0, stamina = 0, staminaRegen = 0, manaRegen = 0, manaCost = 0, speed = 0 }
 
+-- js/24-clothes.js OUTFIT_TIERS: cloth/metal/trim per visual tier 1..5. Overlay uses metal; no extra atlas sheets.
+local TIERS: { [string]: { { cloth: { number }, metal: { number }, trim: { number } } } } = {
+	knight = {
+		{ cloth = { 155, 64, 58 }, metal = { 161, 169, 175 }, trim = { 219, 187, 122 } },
+		{ cloth = { 140, 59, 54 }, metal = { 146, 156, 166 }, trim = { 216, 194, 138 } },
+		{ cloth = { 110, 58, 66 }, metal = { 180, 188, 196 }, trim = { 224, 196, 122 } },
+		{ cloth = { 69, 81, 104 }, metal = { 201, 209, 218 }, trim = { 236, 200, 106 } },
+		{ cloth = { 66, 94, 120 }, metal = { 215, 230, 240 }, trim = { 244, 223, 154 } },
+	},
+	ranger = {
+		{ cloth = { 239, 204, 145 }, metal = { 120, 98, 74 }, trim = { 224, 188, 119 } },
+		{ cloth = { 201, 165, 107 }, metal = { 136, 114, 90 }, trim = { 216, 181, 110 } },
+		{ cloth = { 157, 133, 86 }, metal = { 156, 163, 168 }, trim = { 214, 188, 120 } },
+		{ cloth = { 77, 107, 94 }, metal = { 142, 163, 158 }, trim = { 230, 196, 108 } },
+		{ cloth = { 78, 117, 115 }, metal = { 207, 229, 232 }, trim = { 184, 224, 230 } },
+	},
+	mage = {
+		{ cloth = { 79, 121, 168 }, metal = { 141, 174, 196 }, trim = { 181, 209, 213 } },
+		{ cloth = { 61, 106, 158 }, metal = { 163, 192, 212 }, trim = { 196, 220, 227 } },
+		{ cloth = { 53, 83, 138 }, metal = { 198, 213, 230 }, trim = { 216, 228, 240 } },
+		{ cloth = { 45, 64, 120 }, metal = { 226, 197, 110 }, trim = { 237, 208, 120 } },
+		{ cloth = { 59, 100, 156 }, metal = { 200, 236, 246 }, trim = { 216, 241, 248 } },
+	},
+	cleric = {
+		{ cloth = { 229, 209, 164 }, metal = { 201, 166, 90 }, trim = { 244, 223, 172 } },
+		{ cloth = { 222, 198, 145 }, metal = { 201, 166, 90 }, trim = { 240, 215, 151 } },
+		{ cloth = { 214, 186, 125 }, metal = { 180, 188, 194 }, trim = { 247, 229, 173 } },
+		{ cloth = { 232, 210, 156 }, metal = { 240, 207, 112 }, trim = { 250, 228, 140 } },
+		{ cloth = { 240, 227, 191 }, metal = { 215, 230, 240 }, trim = { 255, 241, 184 } },
+	},
+	darkpriest = {
+		{ cloth = { 113, 59, 81 }, metal = { 106, 91, 110 }, trim = { 202, 152, 153 } },
+		{ cloth = { 97, 48, 70 }, metal = { 122, 108, 128 }, trim = { 184, 139, 148 } },
+		{ cloth = { 82, 37, 58 }, metal = { 157, 161, 173 }, trim = { 201, 180, 188 } },
+		{ cloth = { 110, 35, 57 }, metal = { 184, 79, 86 }, trim = { 224, 164, 164 } },
+		{ cloth = { 66, 34, 56 }, metal = { 203, 216, 232 }, trim = { 232, 210, 226 } },
+	},
+	barbarian = {
+		{ cloth = { 166, 107, 61 }, metal = { 140, 122, 107 }, trim = { 213, 160, 105 } },
+		{ cloth = { 145, 87, 48 }, metal = { 141, 139, 138 }, trim = { 216, 178, 130 } },
+		{ cloth = { 125, 69, 40 }, metal = { 164, 171, 176 }, trim = { 201, 179, 146 } },
+		{ cloth = { 107, 61, 43 }, metal = { 191, 198, 204 }, trim = { 224, 184, 104 } },
+		{ cloth = { 95, 70, 61 }, metal = { 215, 230, 240 }, trim = { 220, 232, 240 } },
+	},
+	engineer = {
+		{ cloth = { 95, 111, 120 }, metal = { 143, 153, 161 }, trim = { 201, 143, 79 } },
+		{ cloth = { 85, 100, 110 }, metal = { 149, 160, 168 }, trim = { 209, 152, 84 } },
+		{ cloth = { 76, 92, 105 }, metal = { 174, 182, 190 }, trim = { 219, 168, 92 } },
+		{ cloth = { 88, 92, 102 }, metal = { 201, 166, 90 }, trim = { 237, 192, 98 } },
+		{ cloth = { 90, 115, 130 }, metal = { 212, 228, 238 }, trim = { 240, 220, 152 } },
+	},
+	carpenter = {
+		{ cloth = { 150, 116, 68 }, metal = { 140, 131, 120 }, trim = { 197, 161, 108 } },
+		{ cloth = { 133, 101, 57 }, metal = { 150, 152, 155 }, trim = { 207, 168, 107 } },
+		{ cloth = { 112, 86, 54 }, metal = { 174, 182, 190 }, trim = { 214, 182, 122 } },
+		{ cloth = { 95, 82, 58 }, metal = { 194, 200, 206 }, trim = { 230, 191, 102 } },
+		{ cloth = { 104, 107, 86 }, metal = { 212, 228, 238 }, trim = { 232, 224, 184 } },
+	},
+	bard = {
+		{ cloth = { 138, 95, 163 }, metal = { 212, 180, 112 }, trim = { 224, 192, 136 } },
+		{ cloth = { 118, 75, 145 }, metal = { 219, 188, 116 }, trim = { 229, 198, 134 } },
+		{ cloth = { 97, 58, 125 }, metal = { 230, 197, 110 }, trim = { 237, 208, 128 } },
+		{ cloth = { 84, 52, 120 }, metal = { 242, 212, 116 }, trim = { 244, 217, 124 } },
+		{ cloth = { 91, 84, 152 }, metal = { 220, 232, 250 }, trim = { 232, 240, 255 } },
+	},
+	bowman = {
+		{ cloth = { 120, 72, 68 }, metal = { 140, 148, 156 }, trim = { 216, 188, 124 } },
+		{ cloth = { 104, 68, 70 }, metal = { 151, 160, 168 }, trim = { 223, 195, 130 } },
+		{ cloth = { 85, 68, 78 }, metal = { 176, 184, 192 }, trim = { 230, 200, 124 } },
+		{ cloth = { 67, 76, 96 }, metal = { 196, 205, 214 }, trim = { 240, 202, 106 } },
+		{ cloth = { 78, 108, 132 }, metal = { 215, 230, 240 }, trim = { 244, 228, 162 } },
+	},
+	nun = {
+		{ cloth = { 70, 77, 99 }, metal = { 200, 205, 214 }, trim = { 242, 239, 230 } },
+		{ cloth = { 61, 70, 94 }, metal = { 208, 213, 222 }, trim = { 245, 242, 233 } },
+		{ cloth = { 51, 63, 90 }, metal = { 212, 224, 236 }, trim = { 247, 244, 236 } },
+		{ cloth = { 45, 53, 82 }, metal = { 232, 200, 106 }, trim = { 242, 212, 120 } },
+		{ cloth = { 59, 82, 120 }, metal = { 220, 232, 246 }, trim = { 255, 244, 200 } },
+	},
+	musketeer = {
+		{ cloth = { 68, 84, 102 }, metal = { 140, 148, 156 }, trim = { 216, 182, 108 } },
+		{ cloth = { 60, 75, 98 }, metal = { 154, 162, 171 }, trim = { 223, 192, 114 } },
+		{ cloth = { 110, 46, 54 }, metal = { 180, 188, 196 }, trim = { 230, 198, 116 } },
+		{ cloth = { 45, 57, 80 }, metal = { 203, 210, 218 }, trim = { 242, 207, 108 } },
+		{ cloth = { 64, 94, 122 }, metal = { 215, 230, 240 }, trim = { 246, 228, 158 } },
+	},
+	mage_musketeer = {
+		{ cloth = { 88, 74, 130 }, metal = { 139, 170, 196 }, trim = { 143, 226, 242 } },
+		{ cloth = { 75, 62, 120 }, metal = { 156, 188, 214 }, trim = { 156, 232, 245 } },
+		{ cloth = { 63, 50, 110 }, metal = { 184, 212, 232 }, trim = { 180, 240, 250 } },
+		{ cloth = { 56, 41, 94 }, metal = { 226, 197, 110 }, trim = { 240, 212, 124 } },
+		{ cloth = { 69, 84, 140 }, metal = { 212, 239, 255 }, trim = { 212, 246, 255 } },
+	},
+	glyph_engineer = {
+		{ cloth = { 93, 88, 122 }, metal = { 147, 155, 168 }, trim = { 140, 212, 240 } },
+		{ cloth = { 80, 74, 112 }, metal = { 163, 172, 184 }, trim = { 156, 220, 245 } },
+		{ cloth = { 67, 61, 102 }, metal = { 181, 194, 209 }, trim = { 178, 232, 250 } },
+		{ cloth = { 72, 58, 94 }, metal = { 212, 180, 100 }, trim = { 240, 204, 108 } },
+		{ cloth = { 76, 95, 138 }, metal = { 212, 232, 248 }, trim = { 216, 244, 255 } },
+	},
+}
+
 local Clothes = {}
 
 function Clothes.of(className: string): any
@@ -199,6 +301,29 @@ function Clothes.showsArmorOverlay(className: string?, body: string?): boolean
 		return false
 	end
 	return body ~= Clothes.kitOf(className)
+end
+
+function Clothes.palette(className: string?, body: string?): { cloth: { number }, metal: { number }, trim: { number } }?
+	local wears = Clothes.outfitOf(className, body)
+	local list = TIERS[wears]
+	if not list then
+		return nil
+	end
+	local t = Clothes.visualTier(body)
+	return list[t] or list[1]
+end
+
+-- T3–T9 (visual 2..5): reuse the filmed armor overlay, tinted with that tier's metal. No extra atlas sheets.
+function Clothes.showsTierOverlay(className: string?, body: string?): boolean
+	return Clothes.visualTier(body) >= 2
+end
+
+function Clothes.overlayRgb(className: string?, body: string?): { number }?
+	if not Clothes.showsTierOverlay(className, body) then
+		return nil
+	end
+	local pal = Clothes.palette(className, body)
+	return if pal then pal.metal else nil
 end
 
 return Clothes

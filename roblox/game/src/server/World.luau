@@ -112,6 +112,25 @@ return function()
 		local tile = { b.x, b.y, b.wide, b.long }
 		if b.ground == "w" or band == "plank" then
 			block(ground, "bridge", Vector3.new(x0, top - 0.6, y0), Vector3.new(x1, top, y1), if islands then rgb(IslandLook.colorOf("plank")) else palette["w"], tile)
+			-- js/67-islandlook.js walkSides: beam + post on an open south/east edge.
+			if islands then
+				local openS = Field.ground(b.x, b.y + 1) ~= "w"
+				local openE = Field.ground(b.x + 1, b.y) ~= "w"
+				local timber = Color3.fromRGB(74, 56, 38)
+				local post = Color3.fromRGB(91, 70, 48)
+				if openS then
+					block(ground, "walk_beam", Vector3.new(x0, top - 1.4, y1 - 0.22), Vector3.new(x1, top - 0.55, y1), timber, tile)
+					if b.x % 2 == 0 then
+						block(ground, "walk_post", Vector3.new(x0 + TILE * 0.1, -0.4, y1 - 0.35), Vector3.new(x0 + TILE * 0.32, top - 0.5, y1), post, tile)
+					end
+				end
+				if openE then
+					block(ground, "walk_beam", Vector3.new(x1 - 0.22, top - 1.4, y0), Vector3.new(x1, top - 0.55, y1), timber, tile)
+					if b.y % 2 == 0 then
+						block(ground, "walk_post", Vector3.new(x1 - 0.35, -0.4, y0 + TILE * 0.1), Vector3.new(x1, top - 0.5, y0 + TILE * 0.32), post, tile)
+					end
+				end
+			end
 			top -= STEP
 		end
 		local wet = b.ground == "~" or b.ground == "w" or (islands and (band == "foam" or band == "shallows" or band == "water1" or band == "water2" or band == "water3" or band == "deep"))

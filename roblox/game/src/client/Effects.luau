@@ -112,6 +112,10 @@ local RING = Color3.fromRGB(160, 200, 210)
 type Speck = { part: Part, age: number, life: number, kind: string, vx: number, vy: number, vz: number }
 local dust: { Speck } = {}
 local rings: { { part: Part, age: number, life: number } } = {}
+local spareDust: { Part } = {}
+local spareRings: { Part } = {}
+local madeDust = 0
+local madeRings = 0
 
 -- Web js/26-fx.js fireboltBurst: shards, sparks, smoke, scorch. Untextured parts; no extra atlas sheet.
 local FLAME: { Color3 } = {}
@@ -123,30 +127,39 @@ local function speck(name: string, at: Vector3, size: Vector3, color: Color3, li
 	if #dust >= 96 then
 		return
 	end
-	local p = Instance.new("Part")
+	local p = table.remove(spareDust)
+	if not p then
+		p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		madeDust += 1
+	end
 	p.Name = name
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
 	p.Material = if kind == "spark" then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	p.Color = color
 	p.Size = size
+	p.Transparency = 0
 	p.CFrame = CFrame.new(at)
 	p.Parent = workspace
 	table.insert(dust, { part = p, age = 0, life = life, kind = kind, vx = vx, vy = vy, vz = vz })
 end
 function Effects.burst(at: Vector3)
 	-- flame ring
-	local hoop = Instance.new("Part")
+	local hoop = table.remove(spareRings)
+	if not hoop then
+		hoop = Instance.new("Part")
+		hoop.Shape = Enum.PartType.Cylinder
+		hoop.Anchored = true
+		hoop.CanCollide = false
+		hoop.CanQuery = false
+		hoop.CanTouch = false
+		hoop.CastShadow = false
+		madeRings += 1
+	end
 	hoop.Name = "BurstRing"
-	hoop.Shape = Enum.PartType.Cylinder
-	hoop.Anchored = true
-	hoop.CanCollide = false
-	hoop.CanQuery = false
-	hoop.CanTouch = false
-	hoop.CastShadow = false
 	hoop.Material = Enum.Material.Neon
 	hoop.Color = Color3.fromRGB(255, 138, 61)
 	hoop.Transparency = 0.2
@@ -211,7 +224,17 @@ function Effects.ring(at: Vector3)
 	if #rings >= 24 then
 		return
 	end
-	local p = Instance.new("Part")
+	local p = table.remove(spareRings)
+	if not p then
+		p = Instance.new("Part")
+		p.Shape = Enum.PartType.Cylinder
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		madeRings += 1
+	end
 	p.Name = "WadeRing"
 	p.Shape = Enum.PartType.Cylinder
 	p.Anchored = true
@@ -239,13 +262,23 @@ function Effects.clear()
 	end
 	table.clear(streams)
 	for _, d in dust do
-		d.part:Destroy()
+		d.part.Parent = nil
+		table.insert(spareDust, d.part)
 	end
 	table.clear(dust)
 	for _, r in rings do
-		r.part:Destroy()
+		r.part.Parent = nil
+		table.insert(spareRings, r.part)
 	end
 	table.clear(rings)
+end
+
+function Effects.madeParts(): number
+	return madeDust + madeRings
+end
+
+function Effects.liveParts(): number
+	return #dust + #rings
 end
 
 local function pour(s: Stream, dt: number)
@@ -334,7 +367,8 @@ function Effects.frame(dt: number, middle: Vector3)
 		local d = dust[i]
 		d.age += dt
 		if d.age >= d.life then
-			d.part:Destroy()
+			d.part.Parent = nil
+			table.insert(spareDust, d.part)
 			dust[i] = dust[#dust]
 			dust[#dust] = nil
 		else
@@ -368,7 +402,8 @@ function Effects.frame(dt: number, middle: Vector3)
 		local r = rings[i]
 		r.age += dt
 		if r.age >= r.life then
-			r.part:Destroy()
+			r.part.Parent = nil
+			table.insert(spareRings, r.part)
 			rings[i] = rings[#rings]
 			rings[#rings] = nil
 		else
