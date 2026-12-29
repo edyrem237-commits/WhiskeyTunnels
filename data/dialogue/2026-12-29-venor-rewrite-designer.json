@@ -1,0 +1,21 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Venor gives in after a bet: the designer's rewrite of the opening",
+  "at": "2026-12-29T00:33Z",
+  "asked": "CrosSHaru rewrote the scene on the dialogue writing page.",
+  "why": "The designer's own wording. No reason was given.",
+  "context": "Before the first venture, in the home village. Nothing has burned yet. Venor counts on the player's report from the mage tower. The smoke over home is noticed only once the mercenaries regroup, and nobody mentions it earlier.",
+  "scenes": {
+    "events/venor_agrees/lines": {
+      "was": [
+        "player: Venor. Take me out with you. Just once.",
+        "venor: You’ve been asking since you could reach my belt.",
+        "player: Then say yes. I’ve got a kitchen-grade dagger and I want to learn.",
+        "venor: All right. Yes. I’ve a scouting job at the old mage tower. A band of sellswords has camped under it, and I want a count.",
+        "player: And the dagger?",
+        "venor: Is why you’re going to steal something better from their armory. North gate. Move, before my better judgment catches up."
+      ],
+      "now": "12eassx"
+    }
+  }
+}
