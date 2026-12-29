@@ -195,6 +195,7 @@ function IslandPaint.rgbAt(X: number, Y: number): (number, number, number)
 		local R = if alongX then tx else ty
 		local Q = if alongX then ty else tx
 		local q = if alongX then Y - ty else X - tx
+		local r = if alongX then X - tx else Y - ty
 		local k = math.clamp(math.floor(q * 4), 0, 3)
 		local row = R * 4 + k
 		local shift = math.floor(hash2(row, 5, 71) * 3)
@@ -202,6 +203,26 @@ function IslandPaint.rgbAt(X: number, Y: number): (number, number, number)
 		local t = hash2(row, cell, 73)
 		local plank = ISLE.plank
 		local tone = 0.82 + hash2(row, cell, 79) * 0.34
+		-- board gap and grain (js/67-islandlook.js islandPlanks bar + nails)
+		local across = q * 4 - k
+		if across < 0.08 then
+			tone *= 0.42
+		elseif across < 0.14 then
+			tone *= 0.7
+		end
+		local grainLine = (r * 22 + hash2(row, math.floor(r * 7), 83) * 0.3) % 1
+		if grainLine < 0.04 then
+			tone *= 0.86
+		elseif grainLine > 0.96 then
+			tone *= 1.08
+		end
+		local edge = (not deck(tx, ty - 1) or not deck(tx + 1, ty) or not deck(tx, ty + 1) or not deck(tx - 1, ty))
+		if edge then
+			local onEdge = (not alongX and (q < 0.12 or q > 0.88)) or (alongX and (q < 0.12 or q > 0.88))
+			if onEdge then
+				tone *= 0.55
+			end
+		end
 		if t > 0.94 then
 			return shade({ 141, 122, 90 }, tone)
 		end
@@ -293,6 +314,28 @@ end
 
 function IslandPaint.ready(): boolean
 	return corners ~= nil
+end
+
+-- js/67-islandlook.js furnishIslands: tall_grass on sand neighbours with hash2D < 0.7.
+function IslandPaint.grassTiles(): { { number } }
+	local out: { { number } } = {}
+	local seen: { [number]: boolean } = {}
+	local SIZE = Field.size
+	for _, g in IslandLook.grass() do
+		for _, d in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 }, { -1, 1 } } do
+			local x, y = g[1] + d[1], g[2] + d[2]
+			if x >= 0 and y >= 0 and x < SIZE and y < SIZE and Field.ground(x, y) == "." then
+				if IslandPaint.hashAt(x, y, 113) < 0.7 then
+					local i = y * SIZE + x
+					if not seen[i] then
+						seen[i] = true
+						table.insert(out, { x, y })
+					end
+				end
+			end
+		end
+	end
+	return out
 end
 
 return IslandPaint

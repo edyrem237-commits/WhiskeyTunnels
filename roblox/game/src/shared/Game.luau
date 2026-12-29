@@ -41,6 +41,7 @@ local Inv = require("./Inv")
 local Ships = require("./Ships")
 local Looks = require("./Looks")
 local Dev = require("./Dev")
+local Orb = require("./Orb")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 
@@ -1416,8 +1417,11 @@ function Game.cycleClass(self: Game, id: number): string?
 end
 
 local function orbUser(m: Member): boolean
-	local cls = if m.mind then m.mind.class else "knight"
-	return cls == "mage" or m.subclass == "mage_musketeer"
+	return Orb.user(m)
+end
+
+function Game.orbOf(m: Member): string?
+	return Orb.of(m)
 end
 
 local function twoHanded(m: Member): boolean

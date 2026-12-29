@@ -1090,6 +1090,14 @@ do
 		assert(Clothes.kitOf("knight") == "knight_gear")
 		assert(Clothes.showsArmorOverlay("knight", "knight_gear") == false, "class kit is already on the film")
 		assert(Clothes.showsArmorOverlay("knight", "plate") == true)
+		assert(Clothes.visualTier("knight_gear") == 1 and Clothes.showsTierOverlay("knight", "knight_gear") == false)
+		assert(Clothes.visualTier("knight_chain_mail") == 2 and Clothes.showsTierOverlay("knight", "knight_chain_mail") == true)
+		assert(Clothes.visualTier("knight_mythril_plate") == 5)
+		local mailMetal = Clothes.overlayRgb("knight", "knight_chain_mail")
+		local mythrilMetal = Clothes.overlayRgb("knight", "knight_mythril_plate")
+		assert(mailMetal and mythrilMetal and mailMetal[1] ~= mythrilMetal[1], "T3 and T9 use different metal tints")
+		assert(Clothes.overlayRgb("knight", "knight_gear") == nil, "T1 film has no extra overlay tint")
+		assert(Clothes.palette("mage", "mage_travel_coat") ~= nil)
 		assert(Looks.cycle({ "a", "b", "c" }, "a", 1) == "b")
 		assert(Looks.cycle({ "a", "b", "c" }, "a", -1) == "c")
 		local Keys = require("./src/shared/Keys")
@@ -1105,6 +1113,15 @@ do
 		assert(Keys.bind("sprint", "LeftControl"))
 		assert(Keys.keyOf("sprint") == "LeftControl")
 		Keys.reset()
+		assert(Keys.validEncode(Keys.encode()), "default binds encode cleanly")
+		assert(Keys.validEncode("sprint=LeftShift,light=L"))
+		assert(not Keys.validEncode(""), "empty binds rejected")
+		assert(not Keys.validEncode(string.rep("a", Keys.MAX_ENCODE + 1)), "oversize payload rejected")
+		assert(not Keys.validEncode("sprint=LeftShift;rm=true"), "punctuation rejected")
+		assert(not Keys.validEncode("hack=Enter"), "unknown action rejected")
+		assert(not Keys.validEncode("sprint=MouseButton1"), "unknown key rejected")
+		assert(not Keys.validEncode("sprint=LeftShift,sprint=A"), "duplicate action rejected")
+		assert(not Keys.validEncode("<script>"), "markup rejected")
 		local Themes = require("./src/shared/Themes")
 		assert(Themes.of("gothic").id == "gothic")
 		assert(Themes.next("classic").id == "gothic")
@@ -2064,6 +2081,25 @@ do
 		end
 	end
 	assert(mage and mage.lamp and Game.lightOf(mage) > 0, "L lights companion mages with a ball of light")
+	assert(Game.orbOf(mage) == "fire" or Game.orbOf(mage) == "white", "companion mage with the lamp on has an orb")
+	assert(Game.orbOf(m) == nil, "Knight torch is not an orb")
+	local Orb = require("./src/shared/Orb")
+	assert(Orb.of({ lamp = true, mind = { class = "mage" }, slots = { "fire_bolt" } }) == "fire")
+	assert(Orb.of({ lamp = true, mind = { class = "mage" }, slots = { "water", "air", "earth" } }) == "white")
+	assert(Orb.of({ lamp = true, mind = { class = "mage" }, slots = { "water", "water", "fire_bolt" } }) == "white")
+	assert(Orb.heat("white") == 0 and Orb.heat("fire") == 0.8, "white light casts no warm tint")
+	assert(Orb.of({
+		lamp = true,
+		subclass = "mage_musketeer",
+		mind = { class = "ranger" },
+		slots = { "fire_bolt" },
+	}) == "fire", "mage_musketeer gets an orb as player or companion")
+	assert(Orb.of({ lamp = false, mind = { class = "mage" }, slots = { "fire_bolt" } }) == nil)
+	assert(Orb.user({ subclass = "mage_musketeer", mind = { class = "ranger" } }))
+	assert(not Orb.user({ mind = { class = "ranger" } }))
+	local tx, ty = Orb.target(0, 10, 12)
+	assert(math.abs(tx - (10 - 0.35 - 0.45)) < 1e-9)
+	assert(math.abs(ty - (12 + 0.45)) < 1e-9)
 	local it = Gear.item(Gear.weaponOf(m))
 	local was = if it then (it :: any).twoHanded else nil
 	if it then
@@ -3465,6 +3501,8 @@ do
 	g:attack(m, 0, 0)
 	assert(not Musket.loaded(m), "shot empties the musket")
 	assert(g:cycleClass(m.id) == "mage_musketeer")
+	m.lamp = true
+	assert(Game.orbOf(m) == "fire" or Game.orbOf(m) == "white", "controlling mage_musketeer uses the same orb rules")
 	assert(Runes.mage(m))
 	assert(Musket.loaded(m))
 	assert(g:musketKey(m, "dump") == "volley", "X on a loaded mage musket inscribes volley")
@@ -3698,6 +3736,10 @@ do
 	assert(PlayStart.label("delve") == "Dungeons" and PlayStart.label("islands") == "The Islands")
 	assert(PlayStart.packFor("delve") == "delve" and PlayStart.packFor("islands") == "waves")
 	assert(PlayStart.needsShips("islands") and not PlayStart.needsShips("delve"))
+	local islandModes = PlayStart.artModes("islands")
+	assert(islandModes[1] == "waves" and islandModes[2] == "ships", "Islands loads waves then ships")
+	assert(#PlayStart.artModes("delve") == 1 and PlayStart.artModes("delve")[1] == "delve")
+	assert(#PlayStart.artModes("waves") == 1 and PlayStart.artModes("waves")[1] == "waves")
 
 	-- The live place waits on the menu: rest must not expire, then Play Dungeons must enter the dungeon.
 	local g = Game.new(true)
@@ -3727,6 +3769,21 @@ do
 	assert(PlayStart.click(g, host.id, "menu", "islands"), "Play The Islands from the menu")
 	assert(g.begun and Field.id == "islands" and g.mode == "waves")
 	assert(g.members[1].x > 80, "party stands on Islands home")
+	local IslandLook = require("./src/shared/IslandLook")
+	local IslandPrefabs = require("./src/shared/IslandPrefabs")
+	local IslandPaint = require("./src/shared/IslandPaint")
+	local tower = false
+	for _, p in IslandLook.pieces() do
+		if p.id == "signal_tower" and p.x == 103 and p.y == 111 then
+			tower = true
+		end
+	end
+	assert(tower, "signal_tower at 103,111 (upper wooden platform)")
+	assert(#IslandLook.pieces() >= 80, "full maps.json Islands pieces")
+	assert(IslandPrefabs.has("signal_tower") and #IslandPrefabs.boxes("signal_tower") >= 20)
+	assert(#IslandLook.grass() == 24)
+	IslandPaint.rebuild()
+	assert(#IslandPaint.grassTiles() > 8, "tall_grass stamps on sand neighbours")
 	Field.load(field)
 
 	g = Game.new(true)
@@ -3778,6 +3835,38 @@ do
 	assert(Snap.mode(walkStep) == "keep")
 	assert(Snap.mode(0.05) == "keep")
 	assert(Snap.mode(walkStep * 8) ~= "keep", "uncorrected Humanoid walk of 8 steps leaves keep")
+end
+
+do
+	local MageLight = require("./src/shared/MageLight")
+	local DrawBudget = require("./src/shared/DrawBudget")
+	local FireFx = require("./src/shared/FireFx")
+	-- 5f21e2a looked up MageOrb on the sprite and parented the new ball to workspace.
+	assert(MageLight.leakyCreated(300) == 300, "5f21e2a created one neon ball every frame")
+	local st = DrawBudget.orbSession(300, 1 / 60)
+	assert(st.created == 3, "one ball per figure id (on, switch, map)")
+	assert(st.destroyed == 3)
+	assert(MageLight.live(st) == 0)
+	assert(st.created ~= MageLight.leakyCreated(300), "fixed path must not match the 5f21e2a leak")
+	-- Off then on again reuses the same ball.
+	local reuse = MageLight.fresh()
+	for i = 1, 80 do
+		MageLight.step(reuse, 7, "white", 0, 1, 1, i / 60, 1 / 60)
+	end
+	for i = 1, 40 do
+		MageLight.step(reuse, 7, nil, 0, 1, 1, i / 60, 1 / 60)
+	end
+	assert(reuse.orbs[7] and reuse.orbs[7].on == false, "off hides, does not destroy")
+	for i = 1, 80 do
+		MageLight.step(reuse, 7, "fire", 1, 2, 2, i / 60, 1 / 60)
+	end
+	assert(reuse.created == 1 and reuse.orbs[7].on == true and reuse.orbs[7].kind == "fire")
+	local burst = DrawBudget.burstSession(40, 96)
+	assert(burst.leftover == 0, "bursts age out")
+	assert(burst.peak <= 96)
+	assert(burst.spawned <= 40 * DrawBudget.burstParts())
+	assert(DrawBudget.burstParts() == 1 + 1 + FireFx.shards + FireFx.sparks + FireFx.smoke)
+	assert(DrawBudget.crossbowSession(400) == 1, "crossbow widget is one slate, not per paint")
 end
 
 if not ({ ... })[1] then

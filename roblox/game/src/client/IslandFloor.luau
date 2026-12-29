@@ -75,6 +75,9 @@ local function dress(part: BasePart, content: Content)
 	if painted[part] then
 		return
 	end
+	if part.Name == "walk_beam" or part.Name == "walk_post" then
+		return
+	end
 	painted[part] = true
 	local SIZE = Field.size
 	local mapStuds = SIZE * TILE

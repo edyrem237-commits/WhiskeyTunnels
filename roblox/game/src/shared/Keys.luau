@@ -89,6 +89,62 @@ function Keys.reset()
 	draft = copy(DEFAULT)
 end
 
+local KNOWN_ACTION: { [string]: boolean } = {}
+for _, b in DEFAULT do
+	KNOWN_ACTION[b.action] = true
+end
+
+local KNOWN_KEY: { [string]: boolean } = {
+	LeftShift = true,
+	RightShift = true,
+	LeftControl = true,
+	RightControl = true,
+	LeftAlt = true,
+	RightAlt = true,
+	Space = true,
+	Tab = true,
+	Backquote = true,
+	Backspace = true,
+	Return = true,
+	Escape = true,
+	Left = true,
+	Right = true,
+	Up = true,
+	Down = true,
+}
+for i = 65, 90 do
+	KNOWN_KEY[string.char(i)] = true
+end
+for i = 0, 9 do
+	KNOWN_KEY[tostring(i)] = true
+end
+
+Keys.MAX_ENCODE = 400
+
+-- Only a valid encoding of known actions and keys, capped so a client cannot stuff the attribute.
+function Keys.validEncode(s: string): boolean
+	if type(s) ~= "string" or s == "" or #s > Keys.MAX_ENCODE then
+		return false
+	end
+	if string.find(s, "[^%w,=_]") then
+		return false
+	end
+	local seen: { [string]: boolean } = {}
+	local n = 0
+	for token in string.gmatch(s, "[^,]+") do
+		local action, key = string.match(token, "^([%w]+)=([%w]+)$")
+		if not action or not key or not KNOWN_ACTION[action] or not KNOWN_KEY[key] then
+			return false
+		end
+		if seen[action] then
+			return false
+		end
+		seen[action] = true
+		n += 1
+	end
+	return n > 0
+end
+
 function Keys.encode(): string
 	local parts = {}
 	for _, b in draft do

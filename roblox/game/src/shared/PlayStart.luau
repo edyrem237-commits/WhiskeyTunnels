@@ -18,6 +18,7 @@ PlayStart.MAP_BAR = { "field", "islands", "delve" }
 
 PlayStart.packFor = Boot.packFor
 PlayStart.needsShips = Boot.needsShips
+PlayStart.artModes = Boot.artModes
 PlayStart.label = Boot.label
 
 export type Run = {

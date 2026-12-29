@@ -58,6 +58,8 @@ local Atlas = require(Shared.data.Atlas)
 local Keys = require(Shared.Keys)
 local Inv = require(Shared.Inv)
 local Clothes = require(Shared.Clothes)
+local MageOrbs = require(script.MageOrbs)
+local Plants = require(script.Plants)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -394,7 +396,7 @@ local function figureOf(id: number, name: string, class: string?): Figure
 	return f
 end
 
-local function showLayer(f: Figure, key: string, picName: string?, at: Vector3, roll: number, flash: number)
+local function showLayer(f: Figure, key: string, picName: string?, at: Vector3, roll: number, flash: number, tint: Color3?)
 	local p = f.layers[key]
 	if not picName then
 		if p then
@@ -406,7 +408,7 @@ local function showLayer(f: Figure, key: string, picName: string?, at: Vector3, 
 		p = Panels.take()
 		f.layers[key] = p
 	end
-	Panels.show(p, picName, at + Vector3.new(0, 0.04, 0), 0, roll, flash)
+	Panels.show(p, picName, at + Vector3.new(0, 0.04, 0), 0, roll, flash, nil, tint)
 end
 local function forget(id: number)
 	local f = figures[id]
@@ -418,6 +420,7 @@ local function forget(id: number)
 		figures[id] = nil
 		Hud.name(id, nil)
 	end
+	MageOrbs.forget(id)
 end
 Players.PlayerRemoving:Connect(function(player)
 	forget(player.UserId)
@@ -1549,6 +1552,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			drop(slot)
 		end
 		Effects.clear()
+		MageOrbs.clear()
 	end,
 	map = function(id)
 		if type(id) ~= "string" then
@@ -1559,17 +1563,18 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Fog.clear()
 		Trees.clear()
 		Effects.clear()
+		Plants.clear()
 		Props.clearDecor()
 		pcall(function()
 			require(script.IslandFloor).clear()
 		end)
 		Props.boot()
+		Plants.boot()
 		Ships.reset(Ships.forMap(id))
+		MageOrbs.clear()
 		task.spawn(function()
-			if id == "islands" then
-				pcall(Panels.loadMode, "ships")
-			else
-				pcall(Panels.loadMode, "waves")
+			for _, mode in PlayStart.artModes(id) do
+				pcall(Panels.loadMode, mode)
 			end
 		end)
 		Hud.say(Maps.label(id), "Zombie Waves map", 2)
@@ -1585,6 +1590,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Fog.clear()
 		Trees.clear()
 		Effects.clear()
+		Plants.clear()
 		pcall(function()
 			require(script.IslandFloor).clear()
 		end)
@@ -1595,6 +1601,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		table.insert(decor, { kind = "chest", x = vx, y = vy, w = 1, d = 1, solid = true, fire = false })
 		Props.delveDecor(decor, hx + 0.5, hy + 0.5, open == 1)
 		Props.boot()
+		MageOrbs.clear()
 		task.spawn(function()
 			pcall(Panels.loadMode, "delve")
 		end)
@@ -2185,42 +2192,17 @@ local function drawParty(dt: number, people: { Vector3 })
 		local at = feet + Vector3.new(0, bob - sink, 0)
 		local roll = if f.roll > 0.02 then f.roll else 0
 		Panels.show(f.panel, name, at, 0, roll, flash)
-		local orbOn = facts:GetAttribute("Orb") == true
-		local glow = f.panel.part:FindFirstChild("MageOrb")
-		if orbOn then
-			if not glow then
-				local ball = Instance.new("Part")
-				ball.Name = "MageOrb"
-				ball.Shape = Enum.PartType.Ball
-				ball.Anchored = true
-				ball.CanCollide = false
-				ball.CanQuery = false
-				ball.CanTouch = false
-				ball.CastShadow = false
-				ball.Material = Enum.Material.Neon
-				ball.Color = Color3.fromRGB(255, 248, 220)
-				ball.Size = Vector3.new(0.7, 0.7, 0.7)
-				ball.Parent = workspace
-				local pl = Instance.new("PointLight")
-				pl.Brightness = 2.4
-				pl.Range = 22
-				pl.Color = Color3.fromRGB(255, 236, 180)
-				pl.Parent = ball
-				glow = ball
-			end
-			(glow :: BasePart).CFrame = CFrame.new(at + Vector3.new(0, 4.2, 0))
-			;(glow :: BasePart).Transparency = 0.15
-		elseif glow and glow:IsA("BasePart") then
-			glow.Transparency = 1
-			local pl = glow:FindFirstChildOfClass("PointLight")
-			if pl then
-				pl.Enabled = false
-			end
-		end
+		local orbKind = facts:GetAttribute("OrbKind")
+		local kind = if type(orbKind) == "string" and orbKind ~= "" then orbKind elseif facts:GetAttribute("Orb") == true then "white" else nil
+		local _, spriteH = Panels.size(name)
+		MageOrbs.draw(one.id, kind, f.face, f.x, f.y, at.Y, spriteH, f.clock, dt)
 		local dir = f.octant or Pose.facing(f.face)
 		local bodyId = (facts:GetAttribute("EqBody") or me:GetAttribute("EqBody") or "") :: string
-		local armorPic = if Clothes.showsArmorOverlay(f.class, bodyId) then Looks.pic("armor", bodyId, dir) else nil
-		showLayer(f, "armor", armorPic, at, roll, flash)
+		local overlayOn = Clothes.showsArmorOverlay(f.class, bodyId) or Clothes.showsTierOverlay(f.class, bodyId)
+		local armorPic = if overlayOn then Looks.pic("armor", bodyId, dir) else nil
+		local overlayRgb = Clothes.overlayRgb(f.class, bodyId)
+		local overlayTint = if overlayRgb then Color3.fromRGB(overlayRgb[1], overlayRgb[2], overlayRgb[3]) else nil
+		showLayer(f, "armor", armorPic, at, roll, flash, overlayTint)
 		local idle = Looks.idlePic(f.art, dir)
 		local headAt = at + Vector3.new(0, Looks.poseLiftStuds(name, idle, TILE), 0)
 		local hairPic = if Looks.hairOnFilm(look) then nil else Looks.pic("hair", look.hair, dir)
