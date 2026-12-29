@@ -13,8 +13,24 @@ const KEEP = ['description', 'enum', 'minimum', 'maximum', 'pattern'];
 function make(v, prev) {
   prev = prev || {};
   let s;
-  if (Array.isArray(v)) s = { type: 'array', items: v.length ? make(v[0], prev.items) : {} };
-  else if (v && typeof v === 'object') {
+  if (Array.isArray(v)) {
+    if (!v.length) s = { type: 'array', items: {} };
+    else if (v.every(x => x && typeof x === 'object' && !Array.isArray(x))) {
+      const keys = [...new Set(v.flatMap(x => Object.keys(x)))];
+      const required = keys.filter(k => v.every(x => Object.hasOwn(x, k)));
+      const items = {
+        type: 'object',
+        properties: {},
+        required,
+        additionalProperties: false,
+      };
+      for (const k of keys) {
+        const sample = v.find(x => Object.hasOwn(x, k))[k];
+        items.properties[k] = make(sample, prev.items && prev.items.properties && prev.items.properties[k]);
+      }
+      s = { type: 'array', items };
+    } else s = { type: 'array', items: make(v[0], prev.items) };
+  } else if (v && typeof v === 'object') {
     s = { type: 'object', properties: {}, required: Object.keys(v), additionalProperties: false };
     for (const k of Object.keys(v)) s.properties[k] = make(v[k], prev.properties && prev.properties[k]);
   } else if (typeof v === 'number') {

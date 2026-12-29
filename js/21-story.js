@@ -71,7 +71,13 @@ function autoSpendPoints(m) {
           break;
         }
     if (!bought)
-      for (const sk of parseSkills(m.c.skills))
+      for (const pk of classPerks(m))
+        if (buyClassPerk(m, pk)) {
+          bought = true;
+          break;
+        }
+    if (!bought)
+      for (const sk of generalSkills(m))
         if (buySkill(m, sk)) {
           bought = true;
           break;

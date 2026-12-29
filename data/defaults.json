@@ -17,7 +17,7 @@
       "meleeDamage": 0.7,
       "meleeSpeed": 0.9,
       "blockCost": 0.6,
-      "skills": "hp +10 x5, stamina +10 x5, armor +2% x5, damage +4% x5",
+      "skills": "",
       "alternate": "bowman",
       "alternateItems": "crossbow, torch, bandage x3, bowman_brigandine",
       "alternateStats": {
@@ -46,7 +46,7 @@
       "meleeDamage": 0.7,
       "meleeSpeed": 0.9,
       "blockCost": 0.6,
-      "skills": "mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaIdle +25% x2, manaOnKill +3 x3, ink +8 x5, hp +6 x5, overchannel +1 x1 @5",
+      "skills": "",
       "hpPerLevel": 5,
       "staminaPerLevel": 3.9,
       "manaPerLevel": 8,
@@ -79,7 +79,7 @@
       "meleeDamage": 0.7,
       "meleeSpeed": 0.9,
       "blockCost": 0.6,
-      "skills": "mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaOnKill +3 x2, hp +8 x5, stamina +6 x5",
+      "skills": "",
       "hpPerLevel": 7,
       "staminaPerLevel": 5.2,
       "manaPerLevel": 6,
@@ -102,7 +102,7 @@
       "meleeDamage": 1.3,
       "meleeSpeed": 1.2,
       "blockCost": 1.4,
-      "skills": "mana +10 x5, ink +8 x5, manaCost +5% x3, manaOnKill +3 x3, hp +8 x5, damage +4% x5, overchannel +1 x1 @5",
+      "skills": "",
       "hpPerLevel": 7,
       "staminaPerLevel": 4,
       "manaPerLevel": 6,
@@ -125,7 +125,7 @@
       "meleeDamage": 1.3,
       "meleeSpeed": 1.2,
       "blockCost": 1.4,
-      "skills": "hp +12 x5, stamina +12 x5, damage +5% x5, speed +0.1 x3",
+      "skills": "",
       "hpPerLevel": 12,
       "staminaPerLevel": 6,
       "manaPerLevel": 0,
@@ -148,7 +148,7 @@
       "meleeDamage": 0.7,
       "meleeSpeed": 0.9,
       "blockCost": 1,
-      "skills": "hp +8 x5, stamina +10 x5, speed +0.1 x3, damage +4% x5",
+      "skills": "",
       "hpPerLevel": 8,
       "staminaPerLevel": 5,
       "manaPerLevel": 0,
@@ -184,7 +184,7 @@
       "meleeDamage": 1.3,
       "meleeSpeed": 1.2,
       "blockCost": 1.4,
-      "skills": "hp +10 x5, stamina +10 x5, armor +2% x5, damage +4% x5",
+      "skills": "",
       "alternate": "musketeer",
       "alternateItems": "musket, bandage x3, musketeer_coat",
       "hpPerLevel": 8,
@@ -209,7 +209,7 @@
       "meleeDamage": 0.7,
       "meleeSpeed": 1,
       "blockCost": 1,
-      "skills": "hp +8 x5, stamina +8 x5, speed +0.1 x3, damage +4% x5",
+      "skills": "",
       "hpPerLevel": 8,
       "staminaPerLevel": 5.5,
       "manaPerLevel": 0,
@@ -5861,7 +5861,331 @@
     "healOnLevelUp": true,
     "spikeLevel": 5,
     "spellTierLevels": [1, 5, 10, 15],
-    "generalSkills": "hp +10 x5, stamina +10 x5, armor +2% x5, speed +0.1 x3, mana +10 x5",
+    "generalSkills": "hp +10 x5, stamina +10 x5, armor +2% x5, speed +0.1 x3, mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaIdle +25% x2, manaOnKill +3 x3, ink +8 x5, overchannel +1 x1 @5",
+    "perkSections": {
+      "class": {
+        "title": "Class perks",
+        "desc": "Traits only your class can take — not plain health, stamina, armour or damage."
+      },
+      "general": {
+        "title": "General perks",
+        "desc": "Plain stat upgrades any class can buy."
+      },
+      "paths": {
+        "title": "Paths",
+        "desc": "Your class's authored ability paths (skill points)."
+      },
+      "tree": {
+        "title": "Skill tree",
+        "desc": "Spell dots and abilities in Dungeons and Zombie Waves (tree points)."
+      }
+    },
+    "classPerks": {
+      "knight": [
+        {
+          "id": "shield_drill",
+          "name": "Shield Drill",
+          "desc": "Each rank lowers the stamina cost of blocking.",
+          "mul": "blockCost",
+          "amt": 0.05,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "reflex_guard",
+          "name": "Reflex Guard",
+          "desc": "Each rank widens the timed parry window.",
+          "add": "parryWindow",
+          "amt": 0.02,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "blade_rhythm",
+          "name": "Blade Rhythm",
+          "desc": "Each rank lengthens Follow-through after a hit.",
+          "add": "followWindow",
+          "amt": 0.05,
+          "max": 3,
+          "level": 1
+        },
+        {
+          "id": "steadfast_guard",
+          "name": "Steadfast Guard",
+          "desc": "Each rank softens damage taken on a wrong-guard block.",
+          "add": "wrongGuard",
+          "amt": 5,
+          "max": 3,
+          "level": 3
+        }
+      ],
+      "barbarian": [
+        {
+          "id": "bloodrush",
+          "name": "Bloodrush",
+          "desc": "Melee kills restore a little health.",
+          "add": "hpOnKill",
+          "amt": 3,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "second_wind",
+          "name": "Second Wind",
+          "desc": "Melee kills restore stamina.",
+          "add": "staOnKill",
+          "amt": 8,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "long_wind",
+          "name": "Long Wind",
+          "desc": "Sprinting costs less stamina.",
+          "add": "sprintSave",
+          "amt": 0.06,
+          "max": 3,
+          "level": 3
+        },
+        {
+          "id": "executioners_eye",
+          "name": "Executioner's Eye",
+          "desc": "Extra damage to foes already below 30% health.",
+          "add": "execute",
+          "amt": 0.04,
+          "max": 4,
+          "level": 5
+        }
+      ],
+      "mage": [
+        {
+          "id": "arcane_tap",
+          "name": "Arcane Tap",
+          "desc": "Kills return mana.",
+          "add": "manaOnKill",
+          "amt": 2,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "focused_mind",
+          "name": "Focused Mind",
+          "desc": "Idle regen after not casting grows stronger.",
+          "mul": "manaIdle",
+          "amt": 0.08,
+          "max": 3,
+          "level": 1
+        },
+        {
+          "id": "quick_sigils",
+          "name": "Quick Sigils",
+          "desc": "Spells wind up a little faster.",
+          "mul": "windup",
+          "amt": 0.05,
+          "max": 4,
+          "level": 3
+        },
+        {
+          "id": "deep_channel",
+          "name": "Deep Channel",
+          "desc": "Overchannel: pay health for missing mana on casts.",
+          "add": "overchannel",
+          "amt": 1,
+          "max": 1,
+          "level": 5
+        }
+      ],
+      "cleric": [
+        {
+          "id": "merciful_cast",
+          "name": "Merciful Cast",
+          "desc": "Heals and clerical spells cost less mana.",
+          "mul": "manaCost",
+          "amt": 0.04,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "sacred_breath",
+          "name": "Sacred Breath",
+          "desc": "Stamina returns faster while supporting allies.",
+          "add": "staminaRegen",
+          "amt": 0.4,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "blessed_ground",
+          "name": "Blessed Ground",
+          "desc": "Crouching grants more protection.",
+          "add": "crouchArmor",
+          "amt": 0.06,
+          "max": 3,
+          "level": 3
+        },
+        {
+          "id": "font_of_grace",
+          "name": "Font of Grace",
+          "desc": "Kills return a trickle of mana.",
+          "add": "manaOnKill",
+          "amt": 2,
+          "max": 3,
+          "level": 5
+        }
+      ],
+      "darkpriest": [
+        {
+          "id": "void_tap",
+          "name": "Void Tap",
+          "desc": "Kills return mana.",
+          "add": "manaOnKill",
+          "amt": 2,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "shadow_focus",
+          "name": "Shadow Focus",
+          "desc": "Idle regen after not casting grows stronger.",
+          "mul": "manaIdle",
+          "amt": 0.08,
+          "max": 3,
+          "level": 1
+        },
+        {
+          "id": "glyph_mastery",
+          "name": "Glyph Mastery",
+          "desc": "Glyphs and spells cost less mana.",
+          "mul": "manaCost",
+          "amt": 0.04,
+          "max": 4,
+          "level": 3
+        },
+        {
+          "id": "deep_channel",
+          "name": "Deep Channel",
+          "desc": "Overchannel: pay health for missing mana on casts.",
+          "add": "overchannel",
+          "amt": 1,
+          "max": 1,
+          "level": 5
+        }
+      ],
+      "engineer": [
+        {
+          "id": "steady_hands",
+          "name": "Steady Hands",
+          "desc": "Deploying and swinging field gear is snappier.",
+          "mul": "windup",
+          "amt": 0.05,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "reinforced_frame",
+          "name": "Reinforced Frame",
+          "desc": "Crouching grants more protection near your builds.",
+          "add": "crouchArmor",
+          "amt": 0.08,
+          "max": 3,
+          "level": 1
+        },
+        {
+          "id": "field_stamina",
+          "name": "Field Stamina",
+          "desc": "Sprinting between build sites costs less.",
+          "add": "sprintSave",
+          "amt": 0.05,
+          "max": 3,
+          "level": 3
+        },
+        {
+          "id": "demolition",
+          "name": "Demolition",
+          "desc": "Extra damage to weakened foes.",
+          "add": "execute",
+          "amt": 0.05,
+          "max": 3,
+          "level": 5
+        }
+      ],
+      "ranger": [
+        {
+          "id": "hunters_pace",
+          "name": "Hunter's Pace",
+          "desc": "Sprinting while kiting costs less stamina.",
+          "add": "sprintSave",
+          "amt": 0.06,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "soft_step",
+          "name": "Soft Step",
+          "desc": "Move faster while crouched.",
+          "add": "crouchSpeed",
+          "amt": 0.08,
+          "max": 3,
+          "level": 1
+        },
+        {
+          "id": "quarry_sense",
+          "name": "Quarry Sense",
+          "desc": "Extra damage to injured prey.",
+          "add": "execute",
+          "amt": 0.04,
+          "max": 4,
+          "level": 3
+        },
+        {
+          "id": "steady_aim",
+          "name": "Steady Aim",
+          "desc": "Drawing a bow or musket steadies sooner.",
+          "mul": "windup",
+          "amt": 0.04,
+          "max": 3,
+          "level": 5
+        }
+      ],
+      "bard": [
+        {
+          "id": "encore_stamina",
+          "name": "Encore",
+          "desc": "Sprinting between verses costs less stamina.",
+          "add": "sprintSave",
+          "amt": 0.05,
+          "max": 4,
+          "level": 1
+        },
+        {
+          "id": "stage_presence",
+          "name": "Stage Presence",
+          "desc": "Move faster while crouched between sets.",
+          "add": "crouchSpeed",
+          "amt": 0.06,
+          "max": 3,
+          "level": 1
+        },
+        {
+          "id": "sharp_ear",
+          "name": "Sharp Ear",
+          "desc": "Stamina returns faster while performing.",
+          "add": "staminaRegen",
+          "amt": 0.5,
+          "max": 3,
+          "level": 3
+        },
+        {
+          "id": "crowd_pleaser",
+          "name": "Crowd Pleaser",
+          "desc": "Finishers hit harder on wounded foes.",
+          "add": "execute",
+          "amt": 0.03,
+          "max": 4,
+          "level": 5
+        }
+      ]
+    },
     "spike": {
       "followWindow": 0.4,
       "followWindup": 0.1,

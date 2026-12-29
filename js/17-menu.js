@@ -1482,6 +1482,11 @@ const versionNotes = [
     'The Duelist path unlocks Riposte (upgraded counter after a block stagger), Execution (a finisher on low stunned foes), Dual Wield on V (+35% attack speed while toggled) and Sword Flurry as the capstone (a 2s burst of quick thrusts; parries extend the burst). Riposte and Execution require their tree nodes — they no longer apply to every Knight by default.',
     ['Classes', 'The Knight Duelist path adds Riposte, Execution, Dual Wield and Sword Flurry from the skill tree.'],
   ],
+  [
+    'Perks and skill tree',
+    'The levels screen (U) is split into Class perks, General perks and Skill tree, each with a short description. Class perks are unique traits per class; General perks hold plain stat upgrades for everyone; the skill tree is only abilities and button behaviour. Every class has new trait lines in data (Knights get cheaper blocks, wider parries and longer Follow-through). Older saves refund spent class-stat and dot-tree stat ranks once.',
+    ['Classes', 'Class, general and skill-tree sections are separate on the levels screen.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

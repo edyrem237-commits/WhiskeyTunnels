@@ -312,7 +312,7 @@ addEventListener('keydown', e => {
     skillsOpen = !skillsOpen;
     if (opening) {
       normalizeSkillTab();
-      if (skillTab === 'tree') skillTab = 'class';
+      if (skillTab === 'tree' || skillTab === 'paths') skillTab = 'class';
     }
     radial = null;
     orderMenu = null;

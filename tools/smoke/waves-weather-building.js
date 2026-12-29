@@ -626,7 +626,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       progRes.hpGain === 4 * 5 &&
       progRes.points5 === 12 &&
       progRes.spent > 0 &&
-      progRes.spent % 3 === 0 &&
+      progRes.spent === Math.floor(progRes.spent) &&
       !progRes.fireballAt5 &&
       progRes.manaSpike &&
       progRes.learned &&
