@@ -2030,6 +2030,11 @@ do
 	end
 	assert(not m.xb and (m.reload or 0) <= 0, "latching the string clears reload")
 	assert(g:xbKey(m) == "loaded")
+	m.weapon = "crossbow"
+	g:block(m, true, 0)
+	assert(m.aiming == true and m.aimTime == 0, "RMB raises the crossbow")
+	g:block(m, false, 0)
+	assert(m.aiming == false and m.aimTime == nil, "releasing RMB is hip fire")
 end
 
 do
@@ -2919,6 +2924,14 @@ do
 	assert(Bow.speedFrac(1) == 1 and Bow.speedFrac(0) == 0.7, "bow shot speed follows draw power")
 	assert(math.abs(Crossbow.spread(nil) - 17 * math.pi / 180) < 1e-6, "hip fire 17 degrees")
 	assert(Crossbow.spread(2) < Crossbow.spread(0), "aim time tightens the cone")
+	assert(Crossbow.spread(0.5, true) < Crossbow.spread(0.5, false), "crouch settles the cone faster")
+	do
+		local hip = Crossbow.newLoad()
+		local stirrup = Crossbow.newLoad()
+		Crossbow.pull(hip, 0, 24, Crossbow.gestureScale(1, false))
+		Crossbow.pull(stirrup, 0, 24, Crossbow.gestureScale(1, true))
+		assert(stirrup.progress > hip.progress, "crouch pull is the stirrup (faster draw)")
+	end
 
 	local FireFx = require("./src/shared/FireFx")
 	assert(FireFx.shards == 9 and FireFx.sparks == 14 and FireFx.smoke == 4, "fireboltBurst counts match js/26-fx.js")

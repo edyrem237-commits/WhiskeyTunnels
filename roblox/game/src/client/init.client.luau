@@ -2650,7 +2650,10 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		local shape = if type(heldW) == "string" then Gear.item(heldW) else nil
 		local face = fact(me, "Face", 0)
 		if shape and shape.shape == "crossbow" and feetNow then
-			Hud.spread(feetNow, face, Crossbow.spread(me:GetAttribute("AimTime") :: number?))
+			local aiming = me:GetAttribute("AimTime") :: number?
+			local crouched = me:GetAttribute("Crouch") == true
+			local cone = if crouched then Color3.fromRGB(126, 224, 126) else nil
+			Hud.spread(feetNow, face, Crossbow.spread(aiming, crouched), cone)
 		elseif shape and shape.shape == "bow" and me:GetAttribute("BowDraw") ~= nil and feetNow then
 			local bm = Bow.metrics(fact(me, "BowDraw", 0), 1)
 			local col = if bm.phase == "sweet"

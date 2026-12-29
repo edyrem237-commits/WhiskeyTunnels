@@ -1058,7 +1058,7 @@ local function shootCrossbow(self: Game, m: Member, face: number)
 		table.insert(self.news, { "winded", m.id })
 		return
 	end
-	local sway = (math.random() * 2 - 1) * Crossbow.spread(m.aimTime)
+	local sway = (math.random() * 2 - 1) * Crossbow.spread(m.aimTime, m.crouch == true)
 	local aim = face + sway
 	m.face = face
 	m.reload = Crossbow.reloadSeconds(id, m.level)

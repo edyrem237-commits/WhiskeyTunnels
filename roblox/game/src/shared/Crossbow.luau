@@ -70,11 +70,17 @@ function Crossbow.speed(): number
 end
 
 -- Hip fire is wide; holding RMB tightens to 2.5° over aimRaise seconds (js/27-crossbow.js).
-function Crossbow.spread(aimTime: number?): number
+-- Crouching multiplies that time by crouch.spread (0.7), so the cone settles faster.
+function Crossbow.spread(aimTime: number?, crouch: boolean?): number
 	if aimTime == nil then
 		return HIP
 	end
-	local t = math.clamp(aimTime / AIM_RAISE, 0, 1)
+	local rate = 1
+	if crouch == true then
+		local c = (Numbers :: any).crouch
+		rate = if c and type(c.spread) == "number" then c.spread else 0.7
+	end
+	local t = math.clamp(aimTime / (AIM_RAISE * rate), 0, 1)
 	return HIP - (HIP - TIGHT) * t
 end
 
