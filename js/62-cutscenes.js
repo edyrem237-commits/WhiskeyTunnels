@@ -74,6 +74,7 @@ function cutsceneReleaseParty() {
 function playCutscene(id, onEnd, opts = {}) {
   const scene = cutsceneScene(id);
   if (!scene || !scene.steps.length) return onEnd && onEnd();
+  if (loopPaused) return onEnd && onEnd();
   freezeInput();
   cutsceneFreezeParty();
   cutWalk.clear();
@@ -380,6 +381,7 @@ function cutsceneReplayFromMenu(id) {
   );
 }
 function cutsceneShouldPlayEvent(ev) {
+  if (sandbox || devScene) return false;
   return !!(ev && cutsceneScene(ev.id) && !new URLSearchParams(location.search).has('nocutscene'));
 }
 (function bindScenesMenu() {

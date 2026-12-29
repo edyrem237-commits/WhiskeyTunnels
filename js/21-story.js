@@ -178,6 +178,7 @@ function startStory() {
     exitArmed: true,
   };
   dialogue = null;
+  cutscene = null;
   enterFloor();
   state = 'play';
   arriveHome(['villageStart']);
