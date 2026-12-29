@@ -86,7 +86,7 @@ end
 local function dumpLookKind(kind: string, ids: { string }, cap: number)
 	local n = 0
 	for _, id in ids do
-		local pic = Looks.pic(kind, id, 2)
+		local pic = Looks.lookPic(kind, id, 2) or Looks.pic(kind, id, 2)
 		if pic then
 			dumpCell(pic)
 			n += 1
@@ -100,8 +100,22 @@ dumpLookKind("hair", Looks.hairs(), 80)
 dumpLookKind("eyes", Looks.eyes(), 32)
 dumpLookKind("mouth", Looks.mouths(), 32)
 dumpLookKind("beard", Looks.beards(), 16)
-dumpCell("foe0_00_0")
-dumpCell("foe1_00_0")
+local FoePose = require("./src/shared/FoePose")
+for look = 0, 4 do
+	for _, state in { 0, 1, 2 } do
+		local name = FoePose.pic({
+			look = look,
+			face = math.pi * 0.5,
+			state = state,
+			n = 1,
+			walked = 0.4,
+			falling = false,
+			clock = 1.6,
+			still = 0,
+		})
+		dumpCell(name)
+	end
+end
 
 -- MenuDoll.drawOne: Doll.plan with running clock, party slot, packed px / k.
 local CLOCK = 1.6
@@ -135,7 +149,7 @@ for _, job in jobs do
 		subclass = job.subclass,
 		feminine = Looks.feminine(look),
 		tier = 1,
-		customHair = not Looks.hairOnFilm(look),
+		customHair = not Looks.hairOnFilm(look, job.class),
 		hair = look.hair,
 		eyes = look.eyes,
 		mouth = look.mouth,

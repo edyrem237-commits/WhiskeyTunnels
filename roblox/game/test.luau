@@ -650,6 +650,15 @@ do
 	end
 	assert(phoneBard and phoneClass == 7, "phone class list shows all seven, including Bard")
 	assert(cols >= 5, "phone classes use five columns like web minmax(150px), got " .. cols)
+	local phoneAdd, phoneRoster1
+	for _, n in phoneParty do
+		if n.id == "partyAdd" then
+			phoneAdd = n
+		elseif n.id == "roster1" then
+			phoneRoster1 = n
+		end
+	end
+	assert(phoneAdd and phoneRoster1 and phoneAdd.y > phoneRoster1.y + 8, "phone +Add wraps to its own row like web")
 	local phoneHome = MenuView.layout(844, 390, MenuView.blank())
 	assert(not MenuView.namedOverlap(phoneHome, "title", "archCap"), "phone home: arch must not cover SPIRIT TUNNELS")
 	local nav = MenuView.find(phoneHome, "nav")
@@ -692,6 +701,32 @@ do
 		end
 	end
 	assert(lookTiles >= 4, "creator shows a grid of look faces")
+	local dollLookTile
+	for _, n in creatorGrid do
+		if n.role == "lookTile" and n.pic and string.find(n.pic, "doll_look_", 1, true) then
+			dollLookTile = true
+		end
+	end
+	assert(dollLookTile, "creator look tiles use packed doll_look_ cells (head coordinates)")
+	local phoneCreator = MenuView.layout(844, 390, MenuView.apply(MenuView.blank(), "creator"))
+	local phoneLook = 0
+	for _, n in phoneCreator do
+		if n.role == "lookTile" then
+			phoneLook += 1
+		end
+	end
+	assert(phoneLook >= 4, "phone creator still shows look tiles, got " .. phoneLook)
+	local FoePose = require("./src/shared/FoePose")
+	local foePic = FoePose.pic({
+		look = 0,
+		face = math.pi * 0.5,
+		state = 0,
+		walked = 0.4,
+		falling = false,
+		clock = 1.6,
+		still = 0,
+	})
+	assert(Atlas.pics[foePic], "home fight foes use a packed FoePose.pic cell: " .. tostring(foePic))
 	local keysPage = MenuView.apply(MenuView.blank(), "overlay:settings")
 	keysPage.settingsTab = "keys"
 	local keyNodes = MenuView.layout(1920, 1080, keysPage)

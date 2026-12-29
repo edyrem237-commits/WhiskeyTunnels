@@ -70,7 +70,8 @@ local function listed(prefix: string): { string }
 	local ids, had = {}, {}
 	for name in Atlas.pics do
 		-- Only the south cell: `hair_f_bob_2` is a facing, not a second style.
-		local id = string.match(name, `^{prefix}(.+)_0$`)
+		-- Head-space looks are often packed as even dirs (`_2`) without `_0`.
+		local id = string.match(name, `^{prefix}(.+)_0$`) or string.match(name, `^{prefix}(.+)_2$`)
 		if id and not had[id] then
 			had[id] = true
 			table.insert(ids, id)
@@ -80,8 +81,16 @@ local function listed(prefix: string): { string }
 	return ids
 end
 
+local function listedKind(kind: string): { string }
+	local ids = listed("doll_look_" .. kind .. "_")
+	if #ids == 0 then
+		ids = listed(kind .. "_")
+	end
+	return ids
+end
+
 function Looks.hairs(): { string }
-	local ids = listed("hair_")
+	local ids = listedKind("hair")
 	if #ids == 0 then
 		return { "m_spiky", "f_twintails" }
 	end
@@ -89,7 +98,7 @@ function Looks.hairs(): { string }
 end
 
 function Looks.beards(): { string }
-	local ids = listed("beard_")
+	local ids = listedKind("beard")
 	if not table.find(ids, "none") then
 		table.insert(ids, 1, "none")
 	end
@@ -97,7 +106,7 @@ function Looks.beards(): { string }
 end
 
 function Looks.eyes(): { string }
-	local ids = listed("eyes_")
+	local ids = listedKind("eyes")
 	for _, id in { "m_default", "f_default" } do
 		if not table.find(ids, id) then
 			table.insert(ids, 1, id)
@@ -107,7 +116,7 @@ function Looks.eyes(): { string }
 end
 
 function Looks.mouths(): { string }
-	local ids = listed("mouth_")
+	local ids = listedKind("mouth")
 	for _, id in { "m_default", "f_default" } do
 		if not table.find(ids, id) then
 			table.insert(ids, 1, id)

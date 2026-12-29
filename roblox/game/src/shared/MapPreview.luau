@@ -203,11 +203,14 @@ function MapPreview.raster(id: string, outW: number, outH: number): { Pixel }
 			end
 		end
 	end
-	local nSpawn = #land.spawns
-	if nSpawn > 0 then
-		stamp(land.spawns[1][1], land.spawns[1][2], HEX.zombie, 1)
-		if nSpawn > 1 then
-			stamp(land.spawns[nSpawn][1], land.spawns[nSpawn][2], HEX.zombie, 1)
+	-- Web drawMapPicture: procedural `from` is empty (party only); Islands marks lane spots.
+	if id == "islands" then
+		local nSpawn = #land.spawns
+		if nSpawn > 0 then
+			stamp(land.spawns[1][1], land.spawns[1][2], HEX.zombie, 1)
+			if nSpawn > 1 then
+				stamp(land.spawns[nSpawn][1], land.spawns[nSpawn][2], HEX.zombie, 1)
+			end
 		end
 	end
 	local home = land.home or { n // 2, n // 2 }

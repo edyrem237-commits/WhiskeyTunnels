@@ -9,7 +9,7 @@ Class Health is `round(hp * SC.base)` (Knight 30, not 120); Engineer sits before
 - **Not this stage:** Studio play-test. Live per-seed `waveLand` (other seeds still show packed seed-7 Field). Hair-colour tints, brows/mustache/marks/extras art, clothing-colour tints (lists and controls are there; the doll drawer does not paint them). Attract is Islands iso + stamped dolls/foes, not a live Game sim. Web P2P lobby; level editor.
 - **Character agent:** look-picker tiles still need a head-and-shoulders bust per style (web draws the face with that hair); tiles now use `doll_look_*` overlays, not film `hair_*`. Packed look tiles for `brows_*` / `mustache_*` / `blemish_*` / `acc_*`. Hair-colour and clothing-colour tints on DollDraw. Attract window is not the live Islands Game at `ATTRACT_ZOOM 16/22`.
 - **Tests:** `luau --codegen test.luau -a quick` (Health 30, Engineer before Ranger, MenuStats vs web formula, five phone class columns + Bard, snow/water map pixels, look tabs, Multiplayer on home, MenuDoll calls stampGui). `node tools/check-roblox-data.js`.
-- **Sizes:** place was **91 MB** after FoeArt (ay). This stage adds no sheets; report the rojo delta.
+- **Sizes:** place **90.41 MiB** (`rojo build`, 94803112 bytes). FoeArt (ay) was **91 MB**. This stage adds **no packed pictures** — only luau — so the place did not grow. Hard limit 100 MB.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 

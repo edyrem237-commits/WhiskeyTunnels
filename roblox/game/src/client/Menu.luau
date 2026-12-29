@@ -287,7 +287,7 @@ function Menu.paint()
 			t.TextSize = n.size or 36
 			t.TextColor3 = p.paper
 			t.Text = MenuView.TITLE_LINE1 .. "\n" .. MenuView.TITLE_LINE2
-			t.TextXAlignment = Enum.TextXAlignment.Left
+			t.TextXAlignment = Enum.TextXAlignment.Center
 			t.TextYAlignment = Enum.TextYAlignment.Bottom
 			t.Parent = root
 			local line = Instance.new("Frame")
@@ -427,7 +427,7 @@ function Menu.paint()
 			elseif n.themeArt and n.themeArt ~= "" then
 				applyArt(im, UiArt.themePic(state.theme, n.themeArt))
 			end
-			if n.role == "window" or n.role == "attract" then
+			if n.role == "window" or n.role == "attract" or n.role == "bust" then
 				im.ClipsDescendants = true
 			elseif n.role == "character" then
 				im.ClipsDescendants = false

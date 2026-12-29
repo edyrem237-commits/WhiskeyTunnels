@@ -295,19 +295,23 @@ def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None):
         return False
     src_w, src_h = img.size
     if bust:
-        # Same as MenuDoll.bust: zoom 1/34, feet at 1.84 of the 48×48 tab.
-        scale = min(w, h) / 34
+        # Same as MenuDoll.bust: crop the top 42% of the 128×192 film (hair through
+        # shoulders) and pin hair 10% down the tab. Web's 1/34 is a 3D world zoom.
+        crop = 0.42
+        hair = 0.10
+        scale = min(w, h) / (ART_H * crop)
         nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
         im = img.resize((nw, nh), Image.Resampling.NEAREST)
         ox = int(x + w * 0.5 - 64 * scale)
-        oy = int(y + h * 1.84 - src_h * scale)
+        oy = int(y + h * hair + ART_H * scale - src_h * scale)
         paste_clip(dst, im, ox, oy, box)
         return True
-    scale = min(w / src_w, h / src_h) * 0.92
+    # Same as MenuDoll.portrait: scale 0.88 of fit, feet at 0.96 of the box.
+    scale = min(w / ART_W, h / ART_H) * 0.88
     nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
     im = img.resize((nw, nh), Image.Resampling.NEAREST)
-    ox = int(x + w * 0.5 - (src_w * scale) * 0.5)
-    oy = y + int(h * 0.92) - nh
+    ox = int(x + w * 0.5 - 64 * scale)
+    oy = int(y + h * 0.96 - ART_H * scale)
     paste_clip(dst, im, ox, oy, clip_box or box)
     return True
 
@@ -456,11 +460,17 @@ def render(pack):
                     dx = x + nw * sx - dw / 2
                     dy = y + nh * sy - dh
                     paste_doll(img, (dx, dy, dw, dh), name, clip_box=(x, y, nw, nh))
-                zimg = load_doll("foe0_00_0") or load_doll("foe1_00_0")
-                if zimg:
+                foes = [im for name, im in DOLLS.items() if name.startswith("foe")]
+                spots = [
+                    (0.28, 0.48), (0.70, 0.44), (0.22, 0.66), (0.78, 0.62),
+                    (0.48, 0.40), (0.58, 0.78), (0.34, 0.36), (0.62, 0.34),
+                    (0.18, 0.54), (0.82, 0.52), (0.40, 0.74), (0.72, 0.70),
+                ]
+                if foes:
                     zw = max(8, 48 * scale)
                     zh = zw * 1.4
-                    for sx, sy in [(0.28, 0.48), (0.70, 0.44), (0.22, 0.66), (0.78, 0.62), (0.48, 0.40), (0.58, 0.78)]:
+                    for i, (sx, sy) in enumerate(spots):
+                        zimg = foes[i % len(foes)]
                         zim = zimg.resize((int(zw), int(zh)), Image.Resampling.NEAREST)
                         paste_clip(img, zim, int(x + nw * sx - zw / 2), int(y + nh * sy - zh), (x, y, nw, nh))
             elif role == "mapPreview":
@@ -542,8 +552,15 @@ def render(pack):
                 else:
                     draw_centered(draw, box, label, tc, n.get("size") or 16, al)
         elif kind == "title":
-            f = font(n.get("size") or 36, serif=True)
-            draw.text((x, y), pack["title1"] + "\n" + pack["title2"], fill=paper, font=f)
+            draw_centered(
+                draw,
+                box,
+                pack["title1"] + "\n" + pack["title2"],
+                paper,
+                n.get("size") or 36,
+                "center",
+                serif=True,
+            )
         elif kind == "label":
             col = textc if role == "body" else paper
             al = align or ("center" if role == "center" else "left")
