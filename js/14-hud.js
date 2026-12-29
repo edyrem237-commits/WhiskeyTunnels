@@ -215,7 +215,7 @@ function drawShieldPart(m, x, y, w, h) {
 const beltHands = ['weapon', 'secondary', 'offhand', 'heal'];
 const beltKeys = ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'];
 /** Top of the hotbar, and on a phone its middle: between the two thumbs. */
-const beltTop = () => VH - (touchOn ? 8 : 32) - beltPanelHeight();
+const beltTop = () => VH - (touchOn ? 8 : 12) - beltPanelHeight();
 const TOUCH_THUMBS = { stick: 220, attack: 370 }; // width each thumb needs at button size 1
 function beltLeft() {
   if (!touchOn) return (VW - beltWidth()) / 2;
@@ -595,12 +595,10 @@ function hud() {
         : null,
       isBard(ctrl) ? bardHint(ctrl) : null,
       ctrl.c.glyphs ? 'hold ' + K('ultimate') + ' draw a glyph' : null,
-      party.length > 1 ? 'right click a teammate: orders' : null,
     ]
       .filter(Boolean)
       .join('   ');
-    ctx.fillStyle = invOpen ? 'transparent' : '#e9e4d4'; // the satchel panel covers the bottom-left lines
-    ctx.fillText(
+    const weaponLine =
       (ctrl.hand === 'heal'
         ? 'Healing'
         : ctrl.hand === 'spell'
@@ -612,13 +610,9 @@ function hud() {
               : weaponId(ctrl)
                 ? weaponLabel(ctrl, weaponId(ctrl))
                 : 'Unarmed'
-      ).toUpperCase() +
-        '   ' +
-        kit,
-      16,
-      VH - 40,
-      Math.max(60, (VW - beltWidth()) / 2 - 24)
-    );
+      ).toUpperCase() + (kit ? '   ' + kit : '');
+    ctx.fillStyle = invOpen ? 'transparent' : '#e9e4d4'; // the satchel panel covers the weapon line
+    ctx.fillText(weaponLine, 16, VH - 18, Math.max(60, (VW - beltWidth()) / 2 - 24));
     const spdNow = Math.hypot(ctrl.vx || 0, ctrl.vy || 0);
     const spdRatio = ctrl.c.speed > 0 ? spdNow / ctrl.c.speed : 0;
     if (ctrl.crouch || ctrl.sliding || airZ(ctrl) > 0.05 || spdRatio > 1.25) {
@@ -702,40 +696,6 @@ function hud() {
       VH - 18
     );
     ctx.textAlign = 'left';
-    ctx.fillStyle = invOpen ? 'transparent' : '#bbb8b1';
-    ctx.fillText(
-      (wheelMode ? 'WHEEL TURNING' : 'FACING CURSOR') +
-        ' (' +
-        K('facingMode') +
-        ')   ' +
-        K('interact') +
-        ' interact   ' +
-        (weapon(ctrl).shape === 'bow'
-          ? 'RMB draw  LMB fire   '
-          : weapon(ctrl).shape === 'crossbow'
-            ? 'RMB aim  LMB fire  ' + K('reloadA') + ' reload   '
-            : K('block') + ' block   ') +
-        K('inventory') +
-        ' pack   ' +
-        K('bandage') +
-        ' bandage x' +
-        ctrl.inv.filter(e => e.id === 'bandage').length +
-        '   ' +
-        (canOpenMagicRadial(ctrl)
-          ? ctrl.c.glyphs
-            ? ''
-            : K('ultimate') + ' ability   '
-          : K('ability') + ' ability   ' + K('ultimate') + ' ultimate   ') +
-        (canBuild() ? K('build') + ' build   ' : '') +
-        K('plant') +
-        ' plant   ' +
-        (party.some(m => m !== ctrl && canControl(m)) ? K('switchChar') + ' switch   ' : '') +
-        K('settings') +
-        ' settings',
-      16,
-      VH - 18,
-      Math.max(120, VW - 160)
-    );
 
     if (
       !book &&
