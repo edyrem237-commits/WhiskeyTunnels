@@ -1410,6 +1410,11 @@ const versionNotes = [
     ['Story', 'Some story moments now play as short scenes on the map.'],
   ],
   [
+    'Venor’s lines tidied up',
+    'Venor’s new scenes have clearer wording and fewer typos: the alarm now tells the player to grab a sword or not, then get to him.',
+    ['Story', 'Some conversations have been tidied up.'],
+  ],
+  [
     'Voices on the trail',
     'Solo venture remarks and exchanges with Venor now vary with the job and who is there. Villagers and companions have new reactions to familiar sounds.',
     ['Campaign', 'New dialogue on the road and at home.'],

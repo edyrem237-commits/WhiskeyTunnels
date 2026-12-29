@@ -175,6 +175,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     fresh();
     const spots = [],
       got = [];
+    let oldOpen = false;
     for (let i = 0; i < 6; i++) {
       const g = gamble;
       spots.push([g.prop.x, g.prop.y].join());
@@ -189,9 +190,10 @@ module.exports = async ({ browser, base, check, watch }) => {
       useWaveProp(g.prop); // busy: takes nothing
       step(140);
       got.push(paid && waits && coins === 100 && near >= 13 && near <= 20.5 && ctrl.inv.length === 1);
+      // looked at right after the first move: the second one may put the chest back on the first spot
+      if (i === 2) oldOpen = !solid(...spots[0].split(',').map(Number));
     }
-    const [x, y] = spots[0].split(',').map(Number);
-    return { spots, got, oldOpen: !solid(x, y), chests: props.filter(p => p.type === 'gamble_chest').length };
+    return { spots, got, oldOpen, chests: props.filter(p => p.type === 'gamble_chest').length };
   });
   check(s.got.every(Boolean), 'every pull pays out one thing ' + JSON.stringify(s.got));
   check(
