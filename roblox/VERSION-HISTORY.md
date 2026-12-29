@@ -2,6 +2,26 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (aq) — Main menu polish: party start, attract, host/guest
+
+The menu now matches web spacing and alignment: centered button labels, uppercase spaced version/credits with a dividing line, modes that are not both highlighted. Party setup uses the web forge: class emblems, roster portraits, the selected member standing in the arch with Health/Stamina/Mana bars and a named starting kit, and Start the Waves. The in-menu creator puts the body on the left and named hair/eyes/mouth/beard swatches on the right. Settings theme shows the six window thumbnails plus fight-in-window; keys are labelled rows; sound has the five volume bars. Play sends the chosen classes, subclasses and looks; the server checks them against the allowed list and starts that party, including the class you play. Guests see “Joined — waiting for the host to start.” and cannot pick the map; Begun hides the menu for everyone. The home window runs the attract fight from the game’s dolls. Brows, mustache, marks and extras stay hidden — the atlas has no packed art for them.
+
+- **Not this stage:** Studio play-test. Web letter-spacing on the title (Roblox TextLabel has none). IM Fell / Cormorant — nearest Roblox fonts unchanged. Independent SFX/music buses (Roblox master volume only). Full Game sim in the attract window (four idle dolls in the window instead of The Islands fight). Creator.html face grid, colours, clothing, brows/mustache/marks/extras. Settings Facing/Graphics/AI/Edit mode (Roblox tabs). Archived wave maps. Live map-preview canvas.
+- **Tests:** `luau --codegen test.luau -a quick` (4 sizes × 12 screens; player class change; guest cannot start; unknown classes refused; chosen ranger/cleric/engineer start the run; kit names; theme thumbnails; ally drop). `node tools/check-roblox-data.js`.
+- **Sizes:** packed UI art unchanged **5.38 MiB** (windows 2.70, backs 1.52, frames 0.75, arches 0.33, icons 0.07). No new sheets. Place ~96 MiB of 100.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu starts the party you picked',
+  'Spirit Tunnels on Roblox now starts the run with the classes and looks chosen in the menu, and the home window shows the attract fight.',
+  ['Zombie Waves', 'The Roblox menu now starts the party you picked.'],
+]
+```
+
 ## 2026-12-29 (ap) — Main menu matches the web menu
 
 The boot screen was a dark stack of plain buttons. It now uses the web home layout from `js/17-menu.js` / `css/game.css`: mahogany wood, pointed arch panel, ivory Play, the arched window with a living idle preview, Fondamento (Gothic/Runestone Antique, Brass Garamond, Barebones SourceSans). Play opens Zombie Waves and Dungeons; party setup, character creator (gender, hair, eyes, mouth, beard, clothing), settings (all six themes, rebindable keys, volume, touch), version history, and credits. Campaign, editor, invite codes, and a public lobby list are left out because Roblox servers handle joining — no dead buttons and no “Campaign is not in this build.” Menu lives in `Menu.luau` / `MenuView.luau`, not Hud.

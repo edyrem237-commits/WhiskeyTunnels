@@ -2017,8 +2017,12 @@ end
 paintTheme()
 Menu.onTheme(paintTheme)
 
-function Hud.onPlay(fn: ((string) -> ())?)
+function Hud.onPlay(fn: ((string, string?) -> ())?)
 	Menu.onPlay(fn)
+end
+
+function Hud.partyEncode(): string
+	return Menu.partyEncode()
 end
 
 function Hud.looksEncode(): string
