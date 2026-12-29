@@ -5465,6 +5465,37 @@ do
 			table.clear(g.news)
 		end
 		assert(hit >= 1, "thrown axe hits")
+		local axe = (Numbers.companions :: any).throwingAxe
+		assert(axe and axe.cooldown == 8 and axe.range == 8 and axe.speed == 14 and axe.damage == 0.8, "throwingAxe from Numbers")
+	end
+
+	-- Close melee walks in to weapon reach*0.9 (web), not stopping at band.max 1.5.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		g:switch(knight.id)
+		local body = g:pilotOf(knight.id)
+		assert(body and body.mind, "holding companion")
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		knight.x, knight.y = hx, hy
+		knight.auto = true
+		for _, m in g.members do
+			if m ~= knight then
+				m.x, m.y = hx - 10, hy
+				m.stun = 9
+			end
+		end
+		local z = zed(g, hx + 1.4, hy, 80)
+		g.zombies = { z }
+		local d0 = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
+		for _ = 1, math.floor(0.4 / DT) do
+			g:steer(body, 0, 0)
+			g:step(DT)
+			table.clear(g.news)
+		end
+		local d1 = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
+		assert(d1 < d0 - 0.02, `parked knight close melee walks in from {d0} to {d1}`)
 	end
 
 	-- Attack a target is greyed when nothing is near (web "none in sight").
@@ -5493,6 +5524,78 @@ do
 			end
 		end
 		assert(own >= 1, "On their own rows exist for Hud checkboxes")
+	end
+
+	-- Web js/03-party.js: dist is c.aiDist || class defaults (carpenter close, bowman mid, nun far).
+	do
+		local g = Game.new(true)
+		g:join(1)
+		local who: Game.Member? = nil
+		for _, m in g.members do
+			if m.mind then
+				who = m
+				break
+			end
+		end
+		assert(who)
+		local function cycle(want: string)
+			local n = 0
+			while who.subclass ~= want and n < 16 do
+				g:cycleClass(who.id)
+				n += 1
+			end
+			assert(who.subclass == want, want)
+			who.rts = nil
+			Orders.ensure(who)
+		end
+		cycle("carpenter")
+		assert(who.rts.dist == "close", "carpenter stands close like web alternateStats.aiDist")
+		cycle("bowman")
+		assert(who.rts.dist == "mid", "bowman stands mid like web alternateStats.aiDist")
+		assert(who.weapon == "crossbow", "bowman starts with the web crossbow")
+		cycle("nun")
+		assert(who.rts.dist == "far", "nun stands far like web alternateStats.aiDist")
+	end
+
+	-- Mid-fight switch: health, credit, reload, orders stay on that body.
+	-- Web switchControl clears the guard on the body you leave and clearOrders on the one you take.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local mage = memberOf(g, "mage")
+		assert(mage)
+		mage.hp = 40
+		mage.maxHp = 70
+		mage.reload = 1.2
+		mage.damage = 7
+		knight.hp = 90
+		knight.damage = 12
+		Orders.ensure(mage)
+		mage.rts.dist = "close"
+		mage.task = { type = "heal", who = knight }
+		g:switch(knight.id)
+		assert(g:pilotOf(knight.id) == mage, "holding mage")
+		assert(mage.hp == 40 and mage.reload == 1.2 and mage.damage == 7, "mage vitals stay")
+		assert(knight.hp == 90 and knight.damage == 12, "knight vitals stay")
+		assert(mage.task == nil, "web takeControl clearOrders on the body you take")
+		assert(mage.rts.dist == "close", "standing orders stay")
+		mage.blocking, mage.guard = true, true
+		mage.swing:begin(0, false, 1, 1)
+		assert(mage.swing.n > 0, "swing in progress")
+		assert(g:takeOver(1, knight.id))
+		assert(mage.hp == 40 and mage.reload == 1.2, "mage still after leaving")
+		assert(mage.swing.n > 0, "swing stays on the mage")
+		assert(mage.blocking == false and mage.guard == false, "web switchControl drops the guard on the body you leave")
+		assert(knight.hp == 90)
+	end
+
+	do
+		local Bard = require("./src/shared/Bard")
+		assert(Bard.indexForBuff("guard") == 1)
+		assert(Bard.indexForBuff("quick") == 2)
+		assert(Bard.indexForBuff("power") == 3)
+		assert(Bard.indexForBuff("pace") == 4)
 	end
 
 	-- Companion card still shows its own health bar and a hit stroke.
@@ -5580,6 +5683,8 @@ do
 				Texture = { Texture = true, FaceInstance = true, Instance = true },
 				Humanoid = { Humanoid = true, Instance = true },
 				Accessory = { Accessory = true, Accoutrement = true, Instance = true },
+				WrapLayer = { WrapLayer = true, Instance = true },
+				WrapTarget = { WrapTarget = true, Instance = true },
 			}
 			local m = tree[className]
 			return m ~= nil and m[n] == true
@@ -5629,6 +5734,37 @@ do
 		not PartyCard.looseAtHeld(PartyCard.AWAY_Y, heldX, heldZ, knightX, knightZ, heldX, heldZ, 1),
 		"parked / hidden hair is not loose at the held spot"
 	)
+
+	-- Layered clothing: WrapLayer / WrapTarget plus the MeshPart they wrap.
+	-- Hide is event-driven (watch / DescendantAdded / AppearanceLoaded), not a per-frame scan.
+	local wrap = mock("WrapLayer", { Name = "ClothingWrap", Enabled = true })
+	local wrapT = mock("WrapTarget", { Name = "BodyWrap", Enabled = true })
+	local layerMesh = mock("MeshPart", { Name = "InnerCage" })
+	HideAvatar.hideOld(wrap)
+	assert(wrap.Enabled == true, "8a4ce51 hide leaves WrapLayer on")
+	local layered = { descendants = { layerMesh, wrap, wrapT } }
+	HideAvatar.sweep(layered)
+	assert(not HideAvatar.isVisible(wrap), "layered clothing WrapLayer is disabled")
+	assert(not HideAvatar.isVisible(wrapT), "layered clothing WrapTarget is disabled")
+	assert(not HideAvatar.isVisible(layerMesh), "layered clothing mesh is hidden")
+	local added: { any } = {}
+	local otherChar = {
+		descendants = { mock("Part", { Name = "Torso" }) },
+		DescendantAdded = {
+			Connect = function(_: any, fn: (any) -> ()): any
+				table.insert(added, fn)
+				return { Disconnect = function() end }
+			end,
+		},
+		FindFirstChildOfClass = function(_: any, n: string): any
+			return if n == "Humanoid" then mock("Humanoid") else nil
+		end,
+	}
+	HideAvatar.watch(otherChar)
+	assert(#added == 1, "watch binds DescendantAdded, not a frame loop")
+	local lateWrap = mock("WrapLayer", { Name = "LateJacket", Enabled = true })
+	added[1](lateWrap)
+	assert(not HideAvatar.isVisible(lateWrap), "other-player layered clothes hidden when they appear")
 
 	-- 3. Overlay layers left at the held position, including a late-loading picture.
 	local overlayY = 3
@@ -5802,10 +5938,13 @@ do
 			not PartyCard.looseAtHeld(3, b.x, b.y, b.x, b.y, clericA.x, clericA.y, 1),
 			"player B original hair stays on B's Knight, not at A's held Cleric"
 		)
-		-- B's avatar must be hidden too (other-player CharacterAdded).
+		-- B's avatar must be hidden too (other-player CharacterAdded), including layered clothes.
 		local bHair = mock("MeshPart", { Name = "Handle" })
+		local bWrap = mock("WrapLayer", { Name = "Jacket", Enabled = true })
 		HideAvatar.hide(bHair)
+		HideAvatar.hide(bWrap)
 		assert(not HideAvatar.isVisible(bHair), "second player's avatar hair is hidden on the client")
+		assert(not HideAvatar.isVisible(bWrap), "second player's layered clothing is hidden on the client")
 	end
 
 	print("switch hair layers (doll + picture):")

@@ -1120,11 +1120,14 @@ local function paintOrderRow(parent: Instance, r: any, x: number, y: number)
 	if r.group == "own" then
 		local bx = Instance.new("Frame")
 		bx.BackgroundTransparency = 1
-		bx.BorderColor3 = if off then Color3.fromRGB(110, 110, 112) else IVORY
-		bx.BorderSizePixel = 1
+		bx.BorderSizePixel = 0
 		bx.Position = UDim2.new(1, -22, 0, 6)
 		bx.Size = UDim2.fromOffset(12, 12)
 		bx.Parent = b
+		local box = Instance.new("UIStroke")
+		box.Color = if off then Color3.fromRGB(110, 110, 112) else IVORY
+		box.Thickness = 1
+		box.Parent = bx
 		if r.value then
 			local fill = Instance.new("Frame")
 			fill.BackgroundColor3 = Color3.fromRGB(126, 224, 126)

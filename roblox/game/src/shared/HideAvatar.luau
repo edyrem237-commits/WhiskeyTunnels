@@ -140,6 +140,10 @@ function HideAvatar.sweep(character: any)
 	end
 end
 
+-- Event-driven: one sweep at spawn, then DescendantAdded and CharacterAppearanceLoaded.
+-- No Heartbeat / RenderStepped / BindToRenderStep — late hair and layered clothes
+-- arrive as instances, not as a per-frame scan. Other players use the same watch
+-- from PlayerAdded + GetPlayers CharacterAdded on the client.
 function HideAvatar.watch(character: any)
 	if not character then
 		return

@@ -47,6 +47,20 @@ function Bard.nextIndex(index: number): number
 	return index % #INSTRUMENTS + 1
 end
 
+-- js/63-bard.js instrumentFor(buff)
+function Bard.indexForBuff(buff: string): number
+	for i, inst in INSTRUMENTS do
+		if inst.buff == buff then
+			return i
+		end
+	end
+	return 1
+end
+
+function Bard.kindOf(index: number): string
+	return Bard.at(index).kind
+end
+
 function Bard.of(m: { mind: { class: string }? }): boolean
 	return m.mind ~= nil and m.mind.class == "bard"
 end

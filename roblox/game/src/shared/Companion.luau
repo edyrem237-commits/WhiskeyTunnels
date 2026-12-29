@@ -24,16 +24,19 @@ local Spells = C.spells
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 local TAU = 2 * math.pi
 
-local SIGHT = 9 -- tiles within which they pick a target
-local SENSE = 7 -- tiles around anyone in the party within which zombies are noticed
-local LOW = 0.25 -- share of health below which they fall back
-local TRAIL = 0.35 -- seconds a way to a player stays good
-local FACE_TURN = 12 -- rad/s; web AI_STEADY.turn (js/53-companionai.js aiFaceEnd)
-local RUNE_AI_CLOSE = 3 -- js/27-runes.js RUNES.aiClose
-local RUNE_AI_FULL = 5.5 -- js/27-runes.js RUNES.aiFull
+-- From tools/roblox-game.js (web nearestFoe default, vision.sense, DOWN.low, AI_STEADY.turn, RUNES, ABIL.throwingAxe, AI_STRIDE).
+local SIGHT = ((C :: any).sight or 9) :: number
+local SENSE = (((Numbers :: any).vision and (Numbers :: any).vision.sense) or 7) :: number
+local LOW = (((Numbers :: any).down and (Numbers :: any).down.low) or 0.25) :: number
+local TRAIL = 0.35 -- seconds a way to a player stays good (Roblox path cache, not a web combat number)
+local FACE_TURN = Steady.turn
+local RuneAi = (C :: any).runes or { aiClose = 3, aiFull = 5.5, max = 3 }
+local RUNE_AI_CLOSE = RuneAi.aiClose :: number
+local RUNE_AI_FULL = RuneAi.aiFull :: number
+local RUNE_AI_MAX = (RuneAi.max or 3) :: number
+local Stride = (C :: any).stride or { ease = 9, dodge = 20 }
 local HELP_RANGE = ((Numbers.build :: any).helpRange or 14) :: number
--- js/44-abilities.js ABIL.throwingAxe
-local AXE = { cooldown = 8, range = 8, speed = 14, damage = 0.8 }
+local AXE = (C :: any).throwingAxe :: { cooldown: number, range: number, speed: number, damage: number }
 
 type Member = Common.Member
 type Mind = Common.Mind
@@ -483,7 +486,9 @@ local function noticed(run: Run, z: Zombie): boolean
 		return true
 	end
 	for _, p in run.members do
-		if standing(p) and apart(z, p) <= SENSE then
+		-- Web computeVis sense needs losZ to the tile (js/05-physics.js). Euclidean-only
+		-- let companions walk at zombies behind trees and soak bites the held body takes on web.
+		if standing(p) and apart(z, p) <= SENSE and Field.clear(p.x, p.y, z.x, z.y) then
 			return true
 		end
 	end
@@ -888,7 +893,7 @@ local function stride(run: Run, m: Member, x0: number, y0: number, dt: number)
 	if not P then
 		m.paceX, m.paceY = 0, 0
 	end
-	local k = 1 - math.exp(-(if dodging then 20 else 9) * dt)
+	local k = 1 - math.exp(-(if dodging then Stride.dodge else Stride.ease) * dt)
 	m.paceX = (m.paceX or 0) + (dx / dt - (m.paceX or 0)) * k
 	m.paceY = (m.paceY or 0) + (dy / dt - (m.paceY or 0)) * k
 	if dx == 0 and dy == 0 and math.sqrt((m.paceX or 0) ^ 2 + (m.paceY or 0) ^ 2) < 0.25 then
@@ -910,7 +915,7 @@ local function inscribe(run: Run, m: Member, foe: Zombie?, d: number): boolean
 		return false
 	end
 	local have = #st.list
-	local want = if not foe then 3 elseif d > RUNE_AI_FULL then 2 elseif d > RUNE_AI_CLOSE then 1 else 0
+	local want = if not foe then RUNE_AI_MAX elseif d > RUNE_AI_FULL then 2 elseif d > RUNE_AI_CLOSE then 1 else 0
 	if have >= want then
 		return false
 	end
@@ -975,7 +980,6 @@ local function shootMusket(run: Run, m: Member, mind: Mind, foe: Zombie)
 		table.insert(run.shots, shot)
 	end
 	m.reload = Musket.autoReload(m)
-	mind.cast = 0.8
 	-- One news per pellet so volley counts like web firedAt.
 	for _ = 1, n do
 		table.insert(run.news, { "shot", run.shotId, "musket", m.x, m.y, c * speed, s * speed, m.id })
@@ -1017,43 +1021,79 @@ local function fortJob(run: Run, m: Member, leader: Member, far: number, dt: num
 	return true
 end
 
--- js/63-bard.js aiBard: lute/guard if hurt, protoguitar/power otherwise, snare when several hear, fife on the run.
-local function playBard(run: Run, m: Member, foe: Zombie?, leader: Member, far: number): boolean
+-- js/63-bard.js aiBard: finish a song before switching; lute/guard if hurt, protoguitar/power otherwise,
+-- snare when several hear, fife while the leader sprints, blade when a foe is on them.
+local BARD_FIGHT = 2.5
+local BARD_RUN = 3
+local function playBard(run: Run, m: Member, foe: Zombie?, leader: Member, far: number, dt: number): boolean
 	if not Orders.allowsMusic(m) then
 		return false
 	end
+	local any = m :: any
+	if (any.bladeT or 0) > 0 then
+		any.bladeT -= dt
+		return false
+	end
+	if m.swing.n > 0 then
+		return false
+	end
 	if not foe then
-		if (leader.lastSp or 0) > 2.5 then
-			m.instrument = 4 -- fife / pace
-			m.playing = true
-			return false
+		if m.playing and Bard.kindOf(m.instrument or 1) ~= "rhythm" then
+			m.playing = false
 		end
-		m.playing = false
+		if (leader.lastSp or 0) > (if m.playing then 0 else BARD_RUN) then
+			m.instrument = Bard.indexForBuff("pace")
+			m.playing = true
+		end
 		return false
 	end
 	local near = apart(foe, m)
-	if near < 1.8 then
-		m.playing = false
-		return false
-	end
-	local hurt = false
 	local others = 0
+	local hurt = false
+	local songOld = true
 	for _, p in run.members do
-		if p ~= m and standing(p) then
-			others += 1
+		if standing(p) and apart(p, m) <= Bard.range then
+			if p ~= m then
+				others += 1
+			end
 			if p.hp < p.maxHp * 0.5 then
 				hurt = true
 			end
+			local tunes = p.tunes
+			if tunes then
+				for _, t in tunes do
+					if t.kind == "song" and t.left > 4 then
+						songOld = false
+					end
+				end
+			end
 		end
 	end
-	if hurt then
-		m.instrument = 1 -- lute / guard
-	elseif others >= 2 and near <= 2.5 then
-		m.instrument = 2 -- snare / quick
-	else
-		m.instrument = 3 -- protoguitar / power
+	local song = Bard.indexForBuff(if hurt then "guard" else "power")
+	local rhythm = Bard.indexForBuff("quick")
+	local want: number? = nil
+	if m.playing and Bard.kindOf(m.instrument or 1) == "song" then
+		want = m.instrument
+	elseif near > 2.5 and songOld then
+		want = song
+	elseif others >= 2 then
+		want = rhythm
 	end
-	m.playing = true
+	if not want then
+		return false
+	end
+	if near < 1.8 then
+		any.bladeT = BARD_FIGHT
+		m.playing = false
+		return false
+	end
+	if m.playing and m.instrument ~= want then
+		m.playing = false
+	end
+	if not m.playing then
+		m.instrument = want
+		m.playing = true
+	end
 	m.face = math.atan2(foe.y - m.y, foe.x - m.x)
 	if apart(m, leader) > Bard.range * 0.6 then
 		walk(m, math.atan2(leader.y - m.y, leader.x - m.x), far)
@@ -1280,6 +1320,10 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	end
 	local healer = mind.class == "cleric"
 	local back = low(m)
+	-- Drink before falling back. Web's potion scene heals on the first frame; skipping useItem
+	-- while `low` left Roblox waiting until they were no longer low (they never drank).
+	guard(run, m, mind)
+	useItem(run, m, mind)
 	if back then
 		-- badly hurt: behind the leader
 		local spot = { x = leader.x - math.cos(leader.heading) * 3, y = leader.y - math.sin(leader.heading) * 3 }
@@ -1295,8 +1339,6 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 	end
 	local foe = pick(run, m, mind, leader, ctrl)
-	guard(run, m, mind)
-	useItem(run, m, mind)
 	if healer then
 		local t: Turn = { run = run, rules = rules, m = m, mind = mind, leader = leader, far = far, dt = dt }
 		if tend(t, foe, back) or back then
@@ -1430,7 +1472,7 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 		return
 	elseif mind.class == "bard" then
-		if playBard(run, m, foe, leader, far) then
+		if playBard(run, m, foe, leader, far, dt) then
 			return
 		end
 	end
@@ -1457,7 +1499,19 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	if m.swing.n == 0 then
 		m.face = a
 	end
-	if band.min <= d and d <= band.max then
+	-- js/11-update.js: close (or a focus target) melee walks in to weapon reach*0.9, not the ordered band.
+	local distId = if m.rts then (m.rts :: any).dist else kit.distance
+	local it = Gear.item(Gear.weaponOf(m))
+	local ranged = it ~= nil and type((it :: any).range) == "number"
+	local closeMelee = (distId == "close" or Orders.focusFoe(m) ~= nil)
+		and kit.melee
+		and Orders.allowsMelee(m)
+		and not ranged
+	if closeMelee then
+		if d > kit.reach * 0.9 then
+			walk(m, a, far)
+		end
+	elseif band.min <= d and d <= band.max then
 		-- in the ordered band
 	elseif d < band.min then
 		walk(m, a, -far)

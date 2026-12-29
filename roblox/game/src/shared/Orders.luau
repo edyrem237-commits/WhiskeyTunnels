@@ -65,15 +65,17 @@ local DEFAULTS: { [string]: Rts } = {
 	},
 	mage = { post = "follow", fire = "free", dist = "far", allowed = { melee = false, ranged = false, clerical = false, magic = true } },
 	ranger = { post = "follow", fire = "free", dist = "far", allowed = { melee = false, ranged = true, clerical = false, magic = false } },
-	bowman = { post = "follow", fire = "free", dist = "far", allowed = { melee = false, ranged = true, clerical = false, magic = false } },
+	-- Web: no AI_CLASS_DEFAULTS.bowman, so knight flags; dist from alternateStats.aiDist (data tool).
+	bowman = { post = "follow", fire = "free", dist = "mid", allowed = { melee = true, ranged = true, clerical = false, magic = false } },
 	musketeer = { post = "follow", fire = "free", dist = "mid", allowed = { melee = true, ranged = true, clerical = false, magic = false } },
 	mage_musketeer = { post = "follow", fire = "free", dist = "far", allowed = { melee = true, ranged = true, clerical = false, magic = false, runes = true } },
 	bard = { post = "follow", fire = "free", dist = "mid", allowed = { melee = true, ranged = false, clerical = false, magic = false, music = true } },
-	carpenter = { post = "follow", fire = "free", dist = "mid", allowed = { melee = true, ranged = false, clerical = false, magic = false, build = true } },
+	-- Web engineer.alternateStats.aiDist is close (data/defaults.json); overlay from Numbers.aiDist.
+	carpenter = { post = "follow", fire = "free", dist = "close", allowed = { melee = true, ranged = false, clerical = false, magic = false, build = true } },
 	nun = {
 		post = "follow",
 		fire = "free",
-		dist = "mid",
+		dist = "far",
 		allowed = { melee = true, ranged = false, clerical = true, magic = false, heal = true, smite = true, stamina = true },
 	},
 	darkpriest = {
@@ -158,11 +160,14 @@ function Orders.ensure(m: Member)
 		return
 	end
 	if not m.rts then
-		local d = DEFAULTS[classOf(m)] or DEFAULTS.knight
+		local cls = classOf(m)
+		local d = DEFAULTS[cls] or DEFAULTS.knight
+		-- js/03-party.js: dist is c.aiDist || AI_CLASS_DEFAULTS[subclass||cid].dist
+		local overlay = ((Numbers.companions :: any).aiDist or {})[cls]
 		m.rts = {
 			post = d.post,
 			fire = d.fire,
-			dist = d.dist,
+			dist = overlay or d.dist,
 			allowed = table.clone(d.allowed),
 		}
 	end
@@ -256,6 +261,13 @@ local function endTask(m: Member, word: string?)
 	if word then
 		-- news handled by caller if needed
 	end
+end
+
+-- js/54-orders.js clearOrders: drop the one-off task and hold-here; standing rts stay.
+function Orders.clearNow(m: Member)
+	endTask(m)
+	m.holdAt = nil
+	m.held = false
 end
 
 local function walkTo(run: Run, m: Member, p: { x: number, y: number }, sp: number, dt: number, reach: number): boolean
