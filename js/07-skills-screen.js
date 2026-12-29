@@ -164,6 +164,10 @@ function skillNodes() {
 function skillCloseBtn(L) {
   return { x: L.x + L.w - (L.mobile ? 88 : 100), y: L.y + 10, w: L.mobile ? 80 : 92, h: 28 };
 }
+/** @deprecated use skillsTabsLayout */
+function skillTabs(L) {
+  return skillsTabsLayout(L || skillLayout());
+}
 function skillsTabsLayout(L) {
   const ids = skillTabIds();
   const gap = 6,

@@ -243,6 +243,7 @@ declare function skillClick(button: number): void;
 declare function skillNodes(): any[];
 declare function skillLayout(): any;
 declare function skillTabIds(cid?: string): string[];
+declare function skillTabs(L?: any): any[];
 declare function skillsTabsLayout(L: any): any[];
 declare function skillsTreePane(): string | null;
 declare function skillsSetTreePane(pane: string): void;
