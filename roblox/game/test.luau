@@ -952,9 +952,9 @@ do
 	local ownStep = Numbers.knight.speed / 60
 	print(string.format("stutter own position step at 60 fps %.5f tiles (smooth)", ownStep))
 	assert(ownStep < 0.06)
-	-- Zombie films: 8 walk cells. Report only.
+	-- Web FoeArt also uses WALK=8 baked cells (not live parts). Matching web is 8 cells, every draw.
 	local zHz = 8 * 1.25 / 1 -- foe speed ~1.25, walk phase * 8
-	print(string.format("stutter zombie walk ~8 cells (Pose.zombieWalkCell); not started this stage"))
+	print(string.format("stutter zombie walk web WALK=8 baked cells (FoePose / Pose.zombieWalkCell) ~%.1f pic/s at 1.25 tiles/s", zHz))
 	local Doll = require("./src/shared/Doll")
 	local Affine = require("./src/shared/Affine")
 	local WeaponPose = require("./src/shared/WeaponPose")
@@ -966,6 +966,81 @@ do
 		5 * #Doll.kinds + 60,
 		Doll.instanceBudget(5)
 	))
+	do
+		-- Cost of 60 foe name picks + 5 Doll.plan, before/after staying on 1 film per foe (web stamps one baked frame).
+		local FoePose = require("./src/shared/FoePose")
+		local function bench(label: string, fn: () -> ())
+			fn()
+			local t0 = os.clock()
+			for _ = 1, 40 do
+				fn()
+			end
+			local ms = (os.clock() - t0) * 1000 / 40
+			print(string.format("%s: %.4f ms/frame", label, ms))
+			return ms
+		end
+		local function oldWalkPic(z: { look: number, walked: number }): string
+			local n = math.floor(z.walked * 8) % 8
+			local base = `foe{z.look}_00_`
+			if n % 2 == 1 then
+				return `{base}w{n}`
+			end
+			return `{base}{n // 2}`
+		end
+		local beforeMs = bench("60 foes + 5 dolls BEFORE (walk cell names only)", function()
+			for i = 1, 60 do
+				oldWalkPic({ look = i % 5, walked = i * 0.07 })
+			end
+			for p = 0, 4 do
+				Doll.plan({
+					face = math.pi * 0.5,
+					stride = p * 0.2,
+					clock = 1.6,
+					still = false,
+					cid = "knight",
+					hp = 100,
+					partyIndex = p,
+				}, require("./src/shared/DollPose").newState(), { className = "knight" })
+			end
+		end)
+		local afterMs = bench("60 foes + 5 dolls AFTER (1 film/foe, web FoeArt stamp)", function()
+			for i = 1, 60 do
+				FoePose.pic({
+					look = i % 5,
+					face = (i % 8) * 0.4,
+					state = if i % 11 == 0 then 1 else 0,
+					n = i % 4,
+					side = i % 4,
+					walked = i * 0.07,
+					falling = false,
+					still = if i % 3 == 0 then 9 else 0,
+					clock = 1.6,
+				})
+			end
+			for p = 0, 4 do
+				Doll.plan({
+					face = math.pi * 0.5,
+					stride = p * 0.2,
+					clock = 1.6,
+					still = false,
+					cid = "knight",
+					hp = 100,
+					partyIndex = p,
+				}, require("./src/shared/DollPose").newState(), { className = "knight" })
+			end
+		end)
+		local partsEach = 8 -- feet 2, body, head, hands 2, weapon, cuff (js/59-foeart.js paint)
+		print(string.format(
+			"parts hypothetic: 60 foes * %d paint parts = %d + 5*%d dolls = %d visible (too heavy; stay 1 film, no far switch)",
+			partsEach,
+			60 * partsEach,
+			#Doll.kinds,
+			60 * partsEach + 5 * #Doll.kinds
+		))
+		print(string.format("visible: before 60 films + 5*%d dolls = %d; after same 145 (stay 1 film/foe)", #Doll.kinds, 5 * #Doll.kinds + 60))
+		print(string.format("script ms/frame before %.4f after %.4f", beforeMs, afterMs))
+		assert(afterMs == afterMs, "foe bench ran")
+	end
 	-- Nested lean: mantle origin orbits (64,135), it does not stay at (64, 85+lift).
 	local lean = Affine.rotateFrom(64, 135, 0.2)
 	local mx, my = Affine.apply(lean, 64, 85)
@@ -1169,7 +1244,7 @@ do
 		"companion cut films or idle portraits"
 	)
 	assert(Atlas.pics["foe0_00_w1"] and Atlas.pics["foe0_00_w7"], "zombie odd walk frames are in the atlas")
-	local zWalk = Pose.zombie({ look = 0, face = 0, state = 0, walked = 0.125, falling = false })
+	local zWalk = Pose.zombie({ look = 0, face = 0, state = 0, walked = 0.125, falling = false, still = 0 })
 	assert(string.find(zWalk, "_w1", 1, true), `zombie phase 1 uses _w1, got {zWalk}`)
 	assert(Pose.zombieWalkCell(0) == 0)
 	assert(Pose.zombieWalkCell(0.125) == 1, "web walk phase 1")
@@ -1177,6 +1252,43 @@ do
 	assert(Pose.zombieWalkCell(0.5) == 4)
 	assert(Pose.zombieWalkCell(0.75) == 6)
 	assert(math.abs(Pose.zombieWalk(0, 0.1) - 0.1 * 2.7 / 0.45 / 2) < 1e-9, "zombie walk cadence is foeart 2.7/size/2")
+	local FoePose = require("./src/shared/FoePose")
+	assert(FoePose.walkFrames() == 8 and FoePose.windFrames() == 4 and FoePose.strikeFrames() == 3 and FoePose.recFrames() == 3)
+	assert(FoePose.ownPace(0) and FoePose.ownPace(2) and FoePose.ownPace(12) and FoePose.ownPace(18))
+	assert(not FoePose.ownPace(10) and not FoePose.ownPace(19), "goblin and troll swing with DIRS")
+	assert(FoePose.dirOf(0) == "left" and FoePose.dirOf(2) == "over")
+	assert(FoePose.count(0, 4) == 0 and FoePose.count(0.99, 4) == 3 and FoePose.count(1, 4) == 3)
+	local windMid = FoePose.fromSim({
+		look = 0, state = "wind", t = 0.275, hurt = 0, side = 1,
+		kind = { windup = 0.55, recover = 0.7 },
+	})
+	assert(windMid.state == 1 and windMid.n == FoePose.count((0.55 - 0.275) / 0.55, 4), "zombie wind n from elapsed/windup")
+	local grab = FoePose.fromSim({
+		look = 0, state = "recover", t = 0.7 - 0.05, hurt = 0, side = 0,
+		kind = { windup = 0.55, recover = 0.7 },
+	})
+	assert(grab.state == 2 and grab.n < 3, "claws first 0.15s of recover is strike")
+	local rec = FoePose.fromSim({
+		look = 0, state = "recover", t = 0.7 - 0.2, hurt = 0, side = 0,
+		kind = { windup = 0.55, recover = 0.7 },
+	})
+	assert(rec.state == 2 and rec.n >= 3, "claws 0.15–0.4s of recover is rec")
+	local goblinSwing = FoePose.fromSim({
+		look = 10, state = "wind", t = 0.1, hurt = 0, side = 3,
+		kind = { windup = 0.4, recover = 0.45 },
+	})
+	assert(goblinSwing.state == 1 and goblinSwing.side == 3)
+	local idleAct = FoePose.action({ look = 0, face = 0, state = 0, walked = 0, falling = false, still = 9, clock = 0 })
+	assert(idleAct.act == "idle" and idleAct.n == 0, "still >= 5 is idle")
+	local walkAct = FoePose.action({ look = 0, face = 0, state = 0, walked = 0.125, falling = false, still = 0 })
+	assert(walkAct.act == "walk" and walkAct.n == 1)
+	local trollWind = Pose.zombie({ look = 19, face = 0, state = 1, n = 3, side = 2, walked = 0, falling = false })
+	assert(trollWind == "foe19_00_wind3", `troll wind3 filmed cell, got {trollWind}`)
+	assert(Atlas.pics["foe0_00_idle0"] and Atlas.pics["foe0_00_wind3"] and Atlas.pics["foe0_00_strike1"] and Atlas.pics["foe0_00_rec0"], "zombie idle/wind/strike/rec filmed")
+	assert(Atlas.pics["foe2_00_idle0"] and Atlas.pics["foe2_00_strike1"], "runner extra poses filmed")
+	assert(Atlas.pics["foe10_00_wind0"] and Atlas.pics["foe10_00_strike1"], "goblin wind/strike filmed")
+	assert(Atlas.pics["foe19_00_idle0"] and Atlas.pics["foe19_00_wind3"] and Atlas.pics["foe19_00_strike1"], "troll extra poses filmed")
+	assert(Packet.each == 10, "pose n rides the 10th byte")
 	local fall = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = true, fallAge = 0.2 })
 	assert(Pose.has(fall), "zombie fall has an atlas picture")
 	assert(Atlas.pics["idle_0"], "knight idle exists")
@@ -3255,6 +3367,18 @@ do
 		end)
 	end
 	assert(heard == 300)
+	-- Dungeon looks 10–22 must not wrap (old look*16 wrote troll 19 as bomber 3).
+	local troll = { slot = 1, x = 10, y = 20, face = 0.5, look = 19, state = 1, side = 2, n = 3, hp = 0.4, air = 0 }
+	local tb = Packet.write({ troll }, 1)
+	local got = false
+	Packet.read(tb, function(slot, x, y, face, look, state, side, hp, air, n)
+		got = true
+		assert(look == 19, `troll look packed, got {look}`)
+		assert(state == 1 and side == 2 and n == 3, "wind n and side")
+		assert(air == 0)
+		assert(math.abs(hp - 0.4) < 0.01)
+	end)
+	assert(got, "troll packet read")
 end
 
 ---------- kill points, shop and chest ----------

@@ -2,6 +2,30 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (ay) — Zombies and dungeon foes use web FoeArt frames every draw
+
+Web `js/59-foeart.js` paints parts once into a baked canvas and stamps one image (`WALK=8`, `IDLE=4`, `WIND=4`, `STRIKE=3`, `REC=3`). Roblox was showing only the 8 walk cells (even k plus `_w1/3/5/7`), so attacks and idle looked like a frozen walk. This stage films the missing idle/wind/strike/rec/hurt cells (claws also land + odd fall; armed also block) at 2×, keeps **one ImageLabel per foe**, and sends pose `n` plus look 0–31 in the existing horde packet (look used to wrap at `*16`, so troll 19 drew as bomber). `FoePose` ports `count` / `pick` / ownPace recover windows from web. Health, damage, speed, AI and hit clocks are unchanged.
+
+**Cost (60 foes + 5 party, lua compose):** visible **145** before and after (60 films + 5×17 doll layers). Script **0.23 ms** walk-name pick vs **0.32 ms** `FoePose.pic` + `Doll.plan`. Live parts would be ~8 paint pieces × 60 = 480 + 85 dolls = **565** instances — too heavy; no far LOD switch (web also stamps one baked frame). `ZOMBIE_LOD_NEAR` 36 is sim skip, not draw.
+
+**Compare (same facing, view, clock, pose, whole FoeArt scratch):** 144 rows, 0 missing, worst max **39** miss **4** (troll odd-walk, ox/oy round). Armed `left`/`right`/`thrust` were not filmed this pass so those swings use the `over` cell (size). Web-only looks not in Roblox spawn: bear, trader, demon_red/blue/prince.
+
+- **Not this stage:** Studio play-test. Extra swing directions. Party attack/block (still rest weapon).
+- **Tests:** `luau --codegen test.luau -a quick` (FoePose n, packet look 19, idle/wind/strike pics). `node tools/roblox-foe.js` (30 fps GIFs). `node tools/check-roblox-data.js`.
+- **Sizes:** atlas **140 sheets** / +1192 pose pics. Place **91 MB** (`rojo build`). Extra DIRS skipped so the add stayed ~16 MB of sheets.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox zombies and dungeon foes match the web walk and swing frames',
+  'Zombie Waves on Roblox now plays the same baked idle, walk, wind-up, strike and recover pictures as the web game for every zombie type and dungeon enemy, including the troll boss.',
+  ['Zombie Waves', 'Zombies and dungeon enemies on Roblox now move like the web game.'],
+]
+```
+
 ## 2026-12-29 (ax) — Doll comparison uses the same mouse, frame, and weapons as web
 
 The 40,000-pixel rest misses were mostly a bad test: web treated the doll as `ctrl` and turned the head toward a mouse behind it, the crop cut hair and weapons, and the two sides could disagree on view / hair / blink before pixels were counted. Live frames now put the mouse along facing (and a second gaze_left/right pair with the same mouse on both sides), pad 80 px so hair and weapons stay in frame (416×544), and skip a row only when those asserts fail (0 skipped this run).

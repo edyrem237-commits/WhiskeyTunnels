@@ -165,6 +165,8 @@ type Zombie = {
 	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?, shownLit: boolean?,
 	flip: number?, back: number?, ringT: number?, wet: boolean?,
 	fallKind: Falls.Kind?,
+	n: number?,
+	still: number?,
 }
 type Body = { panel: Panels.Panel, name: string, feet: Vector3, age: number, side: number, slide: Vector3, look: number, face: number, how: string?, seed: number }
 local zombies: { [number]: Zombie } = {}
@@ -203,7 +205,7 @@ end
 
 horde.OnClientEvent:Connect(function(packet: buffer)
 	local now = os.clock()
-	Packet.read(packet, function(slot, x, y, face, look, state, side, hp, air)
+	Packet.read(packet, function(slot, x, y, face, look, state, side, hp, air, n)
 		if gone[slot] and now - gone[slot] < 1 then
 			return
 		end
@@ -219,18 +221,31 @@ horde.OnClientEvent:Connect(function(packet: buffer)
 				x = x, y = y, high = groundAt(x, y), fromX = x, fromY = y, fromT = now - 1 / Config.sendRate, toX = x, toY = y, toT = now, face = face, look = look, said = 0, state = state, side = side,
 				walked = slot % 4, heard = now, panel = Panels.take(), hp = hp or 1, air = air or 0, bar = nil :: BillboardGui?,
 				fallKind = Falls.pick(look * 19 + slot),
+				n = n or 0, still = 9,
 			}
 			zombies[slot] = z
 		else
 			Interp.push(z, x, y, now, 1 / Config.sendRate, 0.008)
 		end
-		z.face, z.state, z.side, z.heard, z.hp, z.air = face, state, side, now, hp or 1, air or 0
+		z.face, z.state, z.side, z.heard, z.hp, z.air, z.n = face, state, side, now, hp or 1, air or 0, n or 0
 	end)
 end)
 
 -- Screen right is +x -y of the field, and away from the viewer is -x -y.
-local function zombiePicture(z: Zombie): string
-	local pose = { look = z.look, face = z.face, state = z.state, walked = z.walked, falling = false, flip = z.flip, back = z.back }
+local function zombiePicture(z: Zombie, clock: number): string
+	local pose = {
+		look = z.look,
+		face = z.face,
+		state = z.state,
+		walked = z.walked,
+		falling = false,
+		flip = z.flip,
+		back = z.back,
+		n = z.n,
+		side = z.side,
+		still = z.still,
+		clock = clock,
+	}
 	local name = Pose.zombie(pose)
 	z.flip, z.back = pose.flip, pose.back
 	return name
@@ -2459,6 +2474,7 @@ end
 local function drawZombies(dt: number, people: { Vector3 })
 	local delay = 1 / Config.sendRate
 	local now = os.clock()
+	held.foeClock = (held.foeClock or 0) + dt
 	for slot, z in zombies do
 		if now - z.heard > 0.6 then
 			-- walked out of what the server tells us about
@@ -2479,7 +2495,14 @@ local function drawZombies(dt: number, people: { Vector3 })
 		else
 			z.high += (groundAt(z.x, z.y) - z.high) * math.min(1, 14 * dt)
 		end
-		z.walked = Pose.zombieWalk(z.walked, math.sqrt(dx * dx + dy * dy))
+		local moved = math.sqrt(dx * dx + dy * dy)
+		z.walked = Pose.zombieWalk(z.walked, moved)
+		-- js/59-foeart.js still: walking while still < 5, else idle breath.
+		if moved > 0.0008 and moved < 1 then
+			z.still = 0
+		else
+			z.still = (z.still or 9) + 1
+		end
 		local pic: string
 		local dropRoll, dropSquash = 0, 1
 		if dropping then
@@ -2488,7 +2511,7 @@ local function drawZombies(dt: number, people: { Vector3 })
 			z.flip, z.back = pose.flip, pose.back
 			dropRoll, dropSquash = Falls.pose(z.fallKind or "flail", math.min(1, z.air / 4), z.air)
 		else
-			pic = zombiePicture(z)
+			pic = zombiePicture(z, held.foeClock or 0)
 		end
 		local feet = Vector3.new(z.x * TILE, z.high, z.y * TILE)
 		if Field.water(z.x, z.y) then

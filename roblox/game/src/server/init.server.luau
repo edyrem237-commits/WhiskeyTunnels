@@ -12,6 +12,7 @@ local Fort = require(Shared.Fort)
 local Game = require(Shared.Game)
 local Orders = require(Shared.Orders)
 local Packet = require(Shared.Packet)
+local FoePose = require(Shared.FoePose)
 local Waves = require(Shared.Waves)
 local Delve = require(Shared.Delve)
 local PlayStart = require(Shared.PlayStart)
@@ -699,7 +700,6 @@ local function publish()
 	end
 end
 
-local STATES: { [string]: number } = { chase = 0, wind = 1, recover = 0, stun = 3 }
 local hordeSeen: { Packet.Seen } = {}
 local function sendHorde()
 	for player, m in members do
@@ -721,9 +721,17 @@ local function sendHorde()
 		for _, z in run.zombies do
 			local dx, dy = z.x - x, z.y - y
 			if math.abs(dx) < Config.near and math.abs(dy) < Config.near then
-				local state = if z.hurt > 0 and z.state ~= "wind" then 3 elseif z.state == "recover" and z.t > z.kind.recover - 0.2 then 2 else STATES[z.state]
+				-- Visual act/n only (js/59-foeart.js pick). Does not change windup, bite, or recover clocks.
+				local pose = FoePose.fromSim({
+					look = z.look,
+					state = z.state,
+					t = z.t,
+					hurt = z.hurt,
+					side = z.side,
+					kind = z.kind,
+				})
 				local hpShare = if z.maxHp > 0 then z.hp / z.maxHp else 1
-				table.insert(hordeSeen, { slot = z.slot, x = z.x, y = z.y, face = z.face, look = z.look, state = state, side = z.side, hp = hpShare, air = z.z or 0 })
+				table.insert(hordeSeen, { slot = z.slot, x = z.x, y = z.y, face = z.face, look = z.look, state = pose.state, side = pose.side, n = pose.n, hp = hpShare, air = z.z or 0 })
 			end
 		end
 		for first = 1, #hordeSeen, Packet.most do

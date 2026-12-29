@@ -107,8 +107,8 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 | A3  | Knight cut                         | 5 cells                                 | 5 moments                                                                 | **done**                                                            |
 | A4  | Companion cut                      | 5 cells                                 | cleric + barbarian cells 1 and 4 filmed 2× this stage                     | **done** (luau atlas; not Studio)                                   |
 | A5  | Hurt                               | overlay, not body swap                  | tint on current pose                                                      | **done** (this stage)                                               |
-| A6  | Zombie walk                        | `WALK=8`                                | even cells 0,2,4,6 plus additive `_w1/_w3/_w5/_w7`                        | **done** (luau atlas; not Studio)                                   |
-| A7  | Zombie wind/strike/hurt/fall       | foeart                                  | cells 4–9 plus `_f1`/`_f3`                                                | **done** in atlas (luau; not Studio)                                |
+| A6  | Zombie walk                        | `WALK=8` baked stamp every draw         | even cells 0,2,4,6 plus `_w1/_w3/_w5/_w7`; `FoePose` + pose `n` on packet | **done** (luau atlas; not Studio)                                   |
+| A7  | Zombie / dungeon wind/strike/rec/idle/hurt | foeart `WIND=4 STRIKE=3 REC=3 IDLE=4` | filmed `idle/wind/strike/rec/hurt` (+ claws land/odd fall, armed block); extra DIRS left/right/thrust fall back to over | **done** in atlas (luau; not Studio)                                |
 | A8  | Ship-drop FALLS / non-zombie LOOKS | `js/59-foeart.js` / `js/68-shipdrop.js` | dungeon looks 10–22 filmed 2× unclipped; FALLS only on airship plank drop; hull UV is art*`p[8]`; props animate | **done** in luau (crop uses packer scale; propeller frames from AIRSHIP_ART). Not Studio. |
 
 ### Sounds

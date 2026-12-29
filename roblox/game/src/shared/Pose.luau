@@ -181,42 +181,23 @@ end
 export type Zombie = {
 	look: number,
 	face: number,
-	state: number, -- 0 chase, 1 wind, 2 strike, 3 hurt
+	state: number, -- 0 chase, 1 wind, 2 strike/rec, 3 hurt
 	walked: number,
 	falling: boolean,
 	fallAge: number?,
 	flip: number?,
 	back: number?,
+	n: number?, -- web count() frame inside the act
+	side: number?, -- js/02-core.js DIRS index
+	still: number?, -- js/59-foeart.js still; < 5 is walk
+	clock: number?, -- web `time` for idle breath
+	blocking: boolean?,
 }
 
 function Pose.zombie(z: Zombie): string
-	local c, s = math.cos(z.face), math.sin(z.face)
-	local across, down = c - s, c + s
-	-- js/59-foeart.js: keep the last side near a boundary so a walk along it does not flicker.
-	local lastFlip = z.flip or 0
-	local lastBack = z.back or 0
-	local flip = if across < (if lastFlip > 0 then 0.15 else -0.15) then 1 else 0
-	local back = if down < (if lastBack > 0 then 0.05 else -0.25) then 1 else 0
-	z.flip, z.back = flip, back
-	local base = `foe{z.look}_{back}{flip}_`
-	if z.falling then
-		-- Web CLAWS.fall has 5 poses (n 0–4). Atlas k 7/8/9 are even cells; odd cells are `_f1` `_f3`.
-		local n = math.clamp(((z.fallAge or 0) * 5) // 1, 0, 4)
-		if n % 2 == 1 then
-			return Pose.pick({ `{base}f{n}`, `{base}{7 + n // 2}`, `{base}6`, `{base}0` })
-		end
-		return Pose.pick({ `{base}{7 + n // 2}`, `{base}6`, `{base}0` })
-	end
-	if z.state ~= 0 then
-		local cell = z.state + 3
-		return Pose.pick({ `{base}{cell}`, `{base}0` })
-	end
-	local phase = Pose.zombieWalkCell(z.walked)
-	-- Even phases stay on filmed k 0,1,2,3 (walk 0,2,4,6). Odds are additive `_w{n}`.
-	if phase % 2 == 1 then
-		return Pose.pick({ `{base}w{phase}`, `{base}{phase // 2}`, `{base}0` })
-	end
-	return Pose.pick({ `{base}{phase // 2}`, `{base}0` })
+	-- js/59-foeart.js pick() via FoePose: baked cells, same n and facing hysteresis.
+	local FoePose = require("./FoePose")
+	return FoePose.pic(z)
 end
 
 -- js/59-foeart.js: s.walk += moved * 2.7 / L.size / 2, L.size 0.45 for zombies.
