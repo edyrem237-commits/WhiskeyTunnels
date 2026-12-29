@@ -1404,6 +1404,11 @@ const versionNotes = [
     'Choice prompts in campaign (such as leaving a map tile) now draw cleanly instead of staying invisible; Beatrice’s mana lesson is now a numbered choice (1. Talk, 2. Ask for mana teaching) when speaking to her rather than a church-wide prompt; and the dialogue writing page now reads code lines on the deployed site and clears or flags outdated browser drafts.',
     ['Campaign', 'Fixed missing interaction prompts and refined a village conversation.'],
   ],
+  [
+    'Cutscenes',
+    'Campaign story beats can play as in-engine cutscenes on the real map: letterbox, portrait dialogue, Esc to skip (everyone in co-op must skip). Venor agreeing at village start is the first scene. Watched scenes replay from the Scenes entry on the home menu. Agents draft placeholder JSON under data/cutscenes/ and preview with node tools/cutscene-preview.js; the editor Cutscenes tab polishes blocking.',
+    ['Story', 'Some story moments now play as short scenes on the map.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -2170,6 +2175,12 @@ function buildMenu() {
   partyEdit = Math.min(partyEdit, partySize - 1);
   if (!storyPick) buildRoster();
   buildCard();
+  const scenesBtn = document.getElementById('scenesButton');
+  if (scenesBtn && typeof cutsceneListWatched === 'function') {
+    const list = storyPick && saved && typeof cutsceneListWatched === 'function' ? cutsceneListWatched() : [];
+    scenesBtn.hidden = !list.length;
+    scenesBtn.textContent = list.length ? 'Scenes · ' + list.length : 'Scenes';
+  }
 }
 /** Shows the member being edited. */
 function buildCard() {

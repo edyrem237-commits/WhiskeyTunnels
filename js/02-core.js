@@ -204,6 +204,7 @@ let attractBusy = false; // the main menu's fight is taking a step (js/64-attrac
 /** Centre the view on the member you control, plus the aiming push. */
 function syncCamera() {
   if (attractBusy) return attractCamera();
+  if (typeof cutsceneCamera === 'function' && cutscene) return cutsceneCamera();
   const x = dialogue ? 0 : aimPan.x,
     y = dialogue ? 0 : aimPan.y;
   const free = command || (devView && devView.cam);

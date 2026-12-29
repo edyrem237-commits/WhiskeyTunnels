@@ -170,6 +170,30 @@ if (!file) {
       });
 }
 // every change to a line is written down with its reason (tools/dialogue.js)
+if (!file) {
+  const cutIdx = read('data/cutscenes/index.json');
+  if (!cutIdx || cutIdx.format !== 'whiskeytunnels-cutscenes-index-v1' || !Array.isArray(cutIdx.scenes))
+    out.push({ level: 'error', path: 'cutscenes/index', msg: 'invalid cutscenes index' });
+  else
+    for (const id of cutIdx.scenes) {
+      const fp = 'data/cutscenes/' + id + '.json';
+      if (!fs.existsSync(path.join(__dirname, '..', fp)))
+        out.push({ level: 'error', path: fp, msg: 'missing cutscene file' });
+      else {
+        const raw = read(fp);
+        if (!raw || raw.format !== 'whiskeytunnels-cutscene-v1' || raw.id !== id)
+          out.push({ level: 'error', path: fp, msg: 'invalid cutscene format or id' });
+        if (!Array.isArray(raw.steps) || !raw.steps.length)
+          out.push({ level: 'error', path: fp + '.steps', msg: 'cutscene needs steps' });
+        for (const st of raw.steps || [])
+          if (st.op === 'say') {
+            const ev = story.events.find(e => e.id === (st.event || raw.eventId));
+            if (!ev || !(ev.lines || [])[st.line | 0])
+              out.push({ level: 'error', path: fp, msg: 'say references missing line ' + (st.line | 0) });
+          }
+      }
+    }
+}
 if (!file) out.push(...require('./dialogue').checkDialogue());
 for (const p of out) console.log((p.level === 'error' ? 'ERROR ' : 'warn  ') + p.path + ' ' + p.msg);
 const errors = out.filter(p => p.level === 'error').length;
