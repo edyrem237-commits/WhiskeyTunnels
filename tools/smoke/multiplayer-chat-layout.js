@@ -129,6 +129,8 @@ module.exports = async ({ browser, base, check }) => {
             input: document.getElementById('mpChatInput'),
             send: document.getElementById('mpChatSend'),
             toggle: document.getElementById('mpChatToggle'),
+            badge: document.getElementById('mpChatBadge'),
+            close: document.getElementById('mpChatCloseBtn'),
           });
           const assertGone = (label, el, name) => {
             if (hiddenShows(el))
@@ -140,6 +142,8 @@ module.exports = async ({ browser, base, check }) => {
             assertGone(label, c.root, 'mpChat');
             assertGone(label, c.compose, 'mpChatCompose');
             assertGone(label, c.toggle, 'mpChatToggle');
+            assertGone(label, c.badge, 'mpChatBadge');
+            assertGone(label, c.close, 'mpChatCloseBtn');
             if (painted(c.input) || painted(c.send) || painted(c.log)) fail.push(label + ': chat parts still painted');
             if (typeof mpChatSessionActive === 'function' && mpChatSessionActive())
               fail.push(label + ': session flagged active');
@@ -173,6 +177,11 @@ module.exports = async ({ browser, base, check }) => {
               if (clipSend) fail.push(label + ': send clipped by ' + clipSend);
               if (touchOn && state === 'play' && !inputShowsTwenty(c.input))
                 fail.push(label + ': input narrower than 20 characters');
+              if (c.log && c.log.scrollHeight > c.log.clientHeight + 4) {
+                const topBefore = c.log.scrollTop;
+                c.log.scrollTop = c.log.scrollHeight;
+                if (c.log.scrollTop <= topBefore + 1) fail.push(label + ': chat log did not scroll');
+              }
             }
             if (!touchOn) {
               if (toggleBox) fail.push(label + ': desktop paints Chat button');

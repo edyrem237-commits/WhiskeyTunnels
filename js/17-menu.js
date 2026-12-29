@@ -1426,7 +1426,7 @@ const versionNotes = [
   ],
   [
     'Co-op control and chat',
-    'In online co-op, joining players animate correctly again on every screen, each person’s camera stays on their own character (including after cutscenes), two friends can’t claim the same party slot, and session chat is easy to reach: Enter or T plus a chat button on desktop, a thumb-side button with unread badge on phones, scrollable history that doesn’t steal gameplay input until you focus it, and panels tucked out of the playfield and touch controls.',
+    'In online co-op, joining players animate correctly again on every screen, each person’s camera stays on their own character (including after cutscenes), two friends can’t claim the same party slot, and session chat stays off the playfield: Enter or T opens it on a computer with no Chat button, and on a phone a Chat button with an unread badge sits under the party list.',
     ['Multiplayer', 'Online co-op handles characters and friends chat more reliably.'],
   ],
   [
