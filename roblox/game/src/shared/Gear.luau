@@ -9,10 +9,19 @@ local ExtraItems = (Classes :: any).items or {}
 local ExtraStart = (Classes :: any).start or {}
 local ExtraWeapons = (Classes :: any).weapons or {}
 
+local MenuParty = require("./MenuParty")
+
 local Gear = {}
 
-function Gear.classOf(m: { mind: any? }): string
-	return if m.mind then m.mind.class else "knight"
+function Gear.classOf(m: { mind: any?, subclass: string? }): string
+	if m.mind then
+		return m.mind.class
+	end
+	local sub = m.subclass
+	if type(sub) == "string" and sub ~= "" then
+		return MenuParty.parentOf(sub)
+	end
+	return "knight"
 end
 
 function Gear.defaultWeapon(m: { mind: any? }): string

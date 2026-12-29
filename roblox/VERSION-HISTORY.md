@@ -2,7 +2,7 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-29 (ar) — Party dolls compared with live web using real Doll.plan
+## 2026-12-29 (as) — Party dolls compared with live web using real Doll.plan
 
 The earlier 0-pixel “match” was web stamped on web. This stage runs **Luau `Doll.plan`** (same inputs as `init.client`) and stamps packed cells with **`Panels.showDoll` placement** (origin, angle, sx/sy, draw order, eyes, mouth, brows, hair, beard, weapon). Proof GIFs are that stamp beside live `drawWeapon` + `Dolls.body`, weapon included.
 
@@ -25,6 +25,26 @@ The earlier 0-pixel “match” was web stamped on web. This stage runs **Luau `
   'Roblox party dolls use the web’s live poses',
   'Zombie Waves on Roblox now composes the party from the same nested body parts and weapon poses as the browser, instead of six walk pictures.',
   ['Zombie Waves', 'Party characters on Roblox use the web’s live poses.'],
+]
+```
+
+## 2026-12-29 (ar) — Main menu polish: party start, attract, host/guest
+
+The menu now matches web spacing and alignment: centered button labels, uppercase spaced version/credits with a dividing line, modes that are not both highlighted. Party setup uses the web forge: class emblems, roster portraits, the selected member standing in the arch with Health/Stamina/Mana bars and a named starting kit, and Start the Waves. The in-menu creator puts the body on the left and named hair/eyes/mouth/beard swatches on the right. Settings theme shows the six window thumbnails plus fight-in-window; keys are labelled rows; sound has the five volume bars. Play sends the chosen classes, subclasses and looks; the server checks them against the allowed list and starts that party, including the class you play. Guests see “Joined — waiting for the host to start.” and cannot pick the map; Begun hides the menu for everyone. The home window runs the attract fight from the game’s dolls. Brows, mustache, marks and extras stay hidden — the atlas has no packed art for them.
+
+- **Not this stage:** Studio play-test. Web letter-spacing on the title (Roblox TextLabel has none). IM Fell / Cormorant — nearest Roblox fonts unchanged. Independent SFX/music buses (Roblox master volume only). Full Game sim in the attract window (four idle dolls in the window instead of The Islands fight). Creator.html face grid, colours, clothing, brows/mustache/marks/extras. Settings Facing/Graphics/AI/Edit mode (Roblox tabs). Archived wave maps. Live map-preview canvas.
+- **Tests:** `luau --codegen test.luau -a quick` (4 sizes × 12 screens; player class change; guest cannot start; unknown classes refused; chosen ranger/cleric/engineer start the run; kit names; theme thumbnails; ally drop). `node tools/check-roblox-data.js`.
+- **Sizes:** packed UI art unchanged **5.38 MiB** (windows 2.70, backs 1.52, frames 0.75, arches 0.33, icons 0.07). No new sheets. Place ~96 MiB of 100.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu starts the party you picked',
+  'Spirit Tunnels on Roblox now starts the run with the classes and looks chosen in the menu, and the home window shows the attract fight.',
+  ['Zombie Waves', 'The Roblox menu now starts the party you picked.'],
 ]
 ```
 

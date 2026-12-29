@@ -8,6 +8,7 @@
 -- HUD, sprites, or loading text.
 
 local Boot = require("./Boot")
+local MenuParty = require("./MenuParty")
 
 local PlayStart = {}
 
@@ -28,7 +29,12 @@ export type Run = {
 	setMap: (any, string) -> boolean,
 	memberFor: (any, number) -> any,
 	reviveParty: (any, any) -> boolean,
+	applyMenuParty: ((any, string) -> boolean)?,
 }
+
+PlayStart.encodeParty = MenuParty.encode
+PlayStart.decodeParty = MenuParty.decode
+PlayStart.fromMenu = MenuParty.fromMenu
 
 -- The player who joined first (the Knight), not whoever ~ is holding.
 function PlayStart.hostAllows(g: Run, userId: number): boolean
@@ -36,9 +42,20 @@ function PlayStart.hostAllows(g: Run, userId: number): boolean
 end
 
 -- Boot menu: Waves, The Islands, or Dungeons. Waits until this call before the rest timer starts.
-function PlayStart.begin(g: Run, userId: number, id: string): boolean
+-- `party` is MenuParty.encode of the host's chosen classes; guests cannot start.
+function PlayStart.begin(g: Run, userId: number, id: string, party: string?): boolean
 	if not PlayStart.hostAllows(g, userId) then
 		return false
+	end
+	if type(party) == "string" and party ~= "" then
+		local spec = MenuParty.decode(party)
+		if not spec then
+			return false
+		end
+		id = spec.mode
+		if g.applyMenuParty and not g:applyMenuParty(party) then
+			return false
+		end
 	end
 	return g:beginPlay(id)
 end

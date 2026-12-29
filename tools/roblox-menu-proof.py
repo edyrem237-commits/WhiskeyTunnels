@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Render Roblox menu layouts beside web screenshots. Simulations, not Studio."""
-import json, os, subprocess, sys
+"""Render Roblox menu layouts beside live web screenshots. No guide lines."""
+import json, os, subprocess, sys, http.server, threading, socketserver
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -9,6 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "roblox" / "game"
 OUT = Path("/opt/cursor/artifacts/menu-proof")
 UI = ROOT / "ui"
+WEB = Path("/tmp/web-main")
+if not (WEB / "index.html").exists():
+    WEB = ROOT
 ART = {
     "wood": UI / "wood.webp",
     "arch": UI / "arch.webp",
@@ -40,6 +43,24 @@ ART = {
 }
 
 CACHE = {}
+DOLLS = {}
+DOLL_DIR = Path("/tmp/menu-dolls")
+SIZES = [(1366, 768, "laptop"), (1920, 1080, "desktop"), (2560, 1080, "wide"), (844, 390, "phone")]
+IDLE_ALIAS = {
+    "knight": "idle_0",
+    "mage": "mage_idle_0",
+    "cleric": "cleric_idle_0",
+    "barbarian": "barbarian_idle_0",
+    "ranger": "ranger_idle_0",
+    "engineer": "engineer_idle_0",
+    "bard": "bard_idle_0",
+    "bowman": "idle_0",
+    "nun": "cleric_idle_0",
+    "musketeer": "ranger_idle_0",
+    "carpenter": "engineer_idle_0",
+    "glyph_engineer": "engineer_idle_0",
+    "mage_musketeer": "mage_idle_0",
+}
 
 
 def load_art(key):
@@ -58,19 +79,36 @@ def rgb(arr):
 
 
 def font(size, bold=False):
-    size = max(10, int(size or 14))
-    for name in (
+    size = max(9, int(size or 14))
+    names = [
         "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ):
+    ]
+    if bold:
+        names[0:0] = [
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+        ]
+    for name in names:
         if os.path.exists(name):
             try:
                 return ImageFont.truetype(name, size)
             except OSError:
                 pass
     return ImageFont.load_default()
+
+
+def paste_clip(dst, im, ox, oy, box):
+    x, y, w, h = [int(v) for v in box]
+    nw, nh = im.size
+    ix1, iy1 = max(x, ox), max(y, oy)
+    ix2, iy2 = min(x + w, ox + nw), min(y + h, oy + nh)
+    if ix2 <= ix1 or iy2 <= iy1:
+        return
+    piece = im.crop((ix1 - ox, iy1 - oy, ix2 - ox, iy2 - oy))
+    dst.alpha_composite(piece, (ix1, iy1))
 
 
 def paste_fit(dst, img, box, crop=False):
@@ -81,18 +119,112 @@ def paste_fit(dst, img, box, crop=False):
     if crop:
         src_w, src_h = im.size
         scale = max(w / src_w, h / src_h)
-        nw, nh = int(src_w * scale), int(src_h * scale)
+        nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
         im = im.resize((nw, nh), Image.Resampling.LANCZOS)
         left = max(0, (nw - w) // 2)
         top = max(0, (nh - h) // 2)
         im = im.crop((left, top, left + w, top + h))
-    else:
-        im.thumbnail((w, h), Image.Resampling.LANCZOS)
-        ox = x + (w - im.width) // 2
-        oy = y + (h - im.height) // 2
-        dst.alpha_composite(im, (ox, oy))
+        dst.alpha_composite(im, (x, y))
         return
-    dst.alpha_composite(im, (x, y))
+    src_w, src_h = im.size
+    scale = min(w / src_w, h / src_h)
+    nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
+    im = im.resize((nw, nh), Image.Resampling.LANCZOS)
+    ox = x + (w - im.width) // 2
+    oy = y + (h - im.height) // 2
+    dst.alpha_composite(im, (ox, oy))
+
+
+def text_size(draw, text, fnt):
+    box = draw.textbbox((0, 0), text, font=fnt)
+    return box[2] - box[0], box[3] - box[1]
+
+
+def draw_centered(draw, box, text, fill, size, align="center"):
+    x, y, w, h = box
+    if not text:
+        return
+    fnt = font(size)
+    lines = str(text).split("\n")
+    heights = []
+    widths = []
+    for line in lines:
+        tw, th = text_size(draw, line, fnt)
+        widths.append(tw)
+        heights.append(th)
+    total_h = sum(heights) + max(0, len(lines) - 1) * 2
+    cy = y + (h - total_h) / 2
+    for i, line in enumerate(lines):
+        tw = widths[i]
+        if align == "left":
+            tx = x + 8
+        elif align == "right":
+            tx = x + w - tw - 8
+        else:
+            tx = x + (w - tw) / 2
+        draw.text((tx, cy), line, fill=fill, font=fnt)
+        cy += heights[i] + 2
+
+
+def load_doll(name):
+    if not name:
+        return None
+    if name in DOLLS:
+        return DOLLS[name]
+    path = DOLL_DIR / f"{name}.png"
+    if path.exists():
+        DOLLS[name] = Image.open(path).convert("RGBA")
+        return DOLLS[name]
+    return None
+
+
+def paste_doll(dst, box, pic_name, who=""):
+    img = load_doll(pic_name) or load_doll(IDLE_ALIAS.get(who or "", "")) or load_doll("idle_0")
+    if img is None:
+        return False
+    x, y, w, h = [int(v) for v in box]
+    if w < 2 or h < 2:
+        return False
+    src_w, src_h = img.size
+    scale = min(w / src_w, h / src_h)
+    nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
+    im = img.resize((nw, nh), Image.Resampling.NEAREST)
+    ox = x + (w - nw) // 2
+    oy = y + h - nh
+    paste_clip(dst, im, ox, oy, box)
+    return True
+
+
+def dump_dolls():
+    DOLL_DIR.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["PATH"] = "/tmp/luau:" + env.get("PATH", "")
+    r = subprocess.run(
+        ["luau", "--codegen", "menu-dolls.luau"],
+        cwd=GAME,
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=180,
+    )
+    if r.returncode != 0:
+        sys.stderr.write(r.stderr or r.stdout or "menu-dolls failed\n")
+        return
+    lines = (r.stdout or "").splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("DOLL "):
+            parts = line.split()
+            name, w, h = parts[1], int(parts[2]), int(parts[3])
+            i += 1
+            hexdata = lines[i] if i < len(lines) else ""
+            data = bytes.fromhex(hexdata)
+            im = Image.frombytes("RGBA", (w, h), data)
+            im.save(DOLL_DIR / f"{name}.png")
+            DOLLS[name] = im
+            print("doll", name, w, h)
+        i += 1
 
 
 def render(pack):
@@ -106,10 +238,12 @@ def render(pack):
     slate = rgb(pack["slate"])
     frame = rgb(pack["frame"])
     textc = rgb(pack["text"])
+    edge = tuple(max(0, c - 20) for c in frame)
     for n in pack["nodes"]:
         x, y, nw, nh = n["x"], n["y"], n["w"], n["h"]
         box = (x, y, nw, nh)
         kind, role = n["kind"], n.get("role") or ""
+        align = n.get("align") or ""
         if kind == "image":
             key = n.get("themeArt") or ""
             if role == "backdrop":
@@ -120,15 +254,39 @@ def render(pack):
                 key = pack.get("artWindow") or "window"
             elif key == "frame":
                 key = pack.get("artFrame") or "frame"
+            if role == "themeThumb":
+                who = n.get("who") or ""
+                key = "window" if who in ("", "classic") else f"{who}_window"
+                if who == "plain":
+                    key = ""
             art = load_art(key) if key else None
             if art:
-                paste_fit(img, art, box, crop=(role == "backdrop"))
-            elif role == "character":
-                draw.rectangle((x, y, x + nw, y + nh), outline=paper)
+                paste_fit(img, art, box, crop=(role == "backdrop" or role == "themeThumb"))
+            if role == "character":
+                paste_doll(img, box, n.get("pic") or "", n.get("who") or "")
+            elif role == "attract":
+                party = ["idle_0", "ranger_idle_0", "cleric_idle_0", "engineer_idle_0"]
+                scale = min(nw / 520, nh / 360)
+                dw = 128 * scale
+                dh = 192 * scale
+                for i, name in enumerate(party):
+                    dx = x + nw * (0.22 + i * 0.18) - dw / 2
+                    dy = y + nh * 0.78 - dh
+                    paste_doll(img, (dx, dy, dw, dh), name)
+            elif role == "class" or (n.get("id") or "").startswith("class_"):
+                pass
         elif kind == "panel":
             if role == "dim":
-                overlay = Image.new("RGBA", (int(nw), int(nh)), (0, 0, 0, 140))
+                overlay = Image.new("RGBA", (max(1, int(nw)), max(1, int(nh))), (0, 0, 0, 140))
                 img.alpha_composite(overlay, (int(x), int(y)))
+            elif role == "line":
+                draw.rectangle((x, y, x + nw, y + nh), fill=edge)
+            elif role == "sill":
+                draw.rectangle((x, y, x + nw, y + nh), fill=frame, outline=edge)
+            elif role in ("bar", "slider"):
+                draw.rectangle((x, y, x + nw, y + nh), fill=face)
+                frac = float(n.get("fill") or 1)
+                draw.rectangle((x, y, x + max(2, nw * frac), y + nh), fill=on)
             else:
                 thick = 4 if role == "dialog" else 7 if role == "card" else 8
                 draw.rectangle((x, y, x + nw, y + nh), fill=slate, outline=frame, width=thick)
@@ -138,21 +296,38 @@ def render(pack):
             if role == "warn":
                 fill, tc = (168, 38, 43), (255, 255, 255)
             if role == "link":
-                draw.text((x + 6, y + 4), n.get("text") or "", fill=paper, font=font(n.get("size") or 12))
+                draw_centered(draw, box, n.get("text") or "", paper, n.get("size") or 12, "center")
             else:
-                draw.rectangle((x, y, x + nw, y + nh), fill=fill, outline=frame)
-                draw.text((x + 8, y + max(2, nh / 2 - 8)), n.get("text") or "", fill=tc, font=font(n.get("size") or 16))
+                ghost = role == "class" and not n.get("on")
+                if not ghost:
+                    draw.rectangle((x, y, x + nw, y + nh), fill=fill, outline=edge)
+                al = align or ("left" if role in ("class", "roster") else "center")
+                label = n.get("text") or ""
+                pad_x = 8
+                if role == "class":
+                    cid = (n.get("id") or "").replace("class_", "")
+                    icon = load_art("icon_" + cid)
+                    if icon:
+                        ih = min(28, nh - 8)
+                        paste_fit(img, icon, (x + 6, y + (nh - ih) / 2, ih, ih))
+                        pad_x = 40
+                if role == "roster":
+                    pad_x = min(52, nh + 4)
+                if al == "left":
+                    draw_centered(draw, (x + pad_x - 8, y, nw - pad_x, nh), label, tc, n.get("size") or 16, "left")
+                else:
+                    draw_centered(draw, box, label, tc, n.get("size") or 16, al)
         elif kind == "title":
             f = font(n.get("size") or 36)
             draw.text((x, y), pack["title1"] + "\n" + pack["title2"], fill=paper, font=f)
         elif kind == "label":
             col = textc if role == "body" else paper
-            draw.text((x, y), n.get("text") or "", fill=col, font=font(n.get("size") or 14))
-    # Roblox chrome guides
-    draw.rectangle((0, 0, w, 58), outline=(255, 80, 80, 180))
-    draw.rectangle((0, h - 132, min(380, w), h), outline=(80, 160, 255, 180))
-    cap = ImageDraw.Draw(img)
-    cap.text((8, 8), f"SIM {pack['name']} {pack['size']} {w}x{h}  Spirit Tunnels", fill=(255, 255, 255), font=font(14))
+            al = align or ("center" if role == "center" else "left")
+            if role == "body":
+                fnt = font(n.get("size") or 14)
+                draw.text((x, y), n.get("text") or "", fill=col, font=fnt)
+            else:
+                draw_centered(draw, box, n.get("text") or "", col, n.get("size") or 14, al)
     return img.convert("RGB")
 
 
@@ -165,7 +340,7 @@ def dump_layouts():
         capture_output=True,
         text=True,
         env=env,
-        timeout=60,
+        timeout=90,
     )
     if r.returncode != 0:
         sys.stderr.write(r.stderr or r.stdout)
@@ -173,17 +348,36 @@ def dump_layouts():
     return json.loads(r.stdout)
 
 
-def web_shots(sizes):
+def reset_menu(page):
+    page.evaluate(
+        """() => {
+      window.WT_STILL_MENU = true;
+      const m = document.getElementById('menu');
+      if (m) { m.style.display = ''; m.hidden = false; m.dataset.screen = 'home'; }
+      const s = document.getElementById('settings');
+      if (s) { s.hidden = true; s.style.display = 'none'; }
+      document.querySelectorAll('dialog').forEach(d => { try { d.close(); } catch (e) {} });
+      const back = document.getElementById('menuBack');
+      if (back) back.hidden = true;
+      const modes = document.getElementById('modes');
+      if (modes) modes.hidden = true;
+      const party = document.getElementById('partySetup');
+      if (party) party.hidden = true;
+    }"""
+    )
+
+
+def web_shots():
     shots = {}
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
+        sys.stderr.write("playwright missing\n")
         return shots
-    import http.server, threading, socketserver
 
     class H(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
-            super().__init__(*a, directory=str(ROOT), **k)
+            super().__init__(*a, directory=str(WEB), **k)
 
         def log_message(self, *a):
             pass
@@ -191,37 +385,78 @@ def web_shots(sizes):
     httpd = socketserver.TCPServer(("127.0.0.1", 0), H)
     port = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{port}/index.html"
-    flows = [
-        ("home", []),
-                    ("modes", ["#play"]),
-                    ("party-waves", ["#play", "button[data-mode='waves']"]),
-                    ("party-dungeons", ["#play", "button[data-mode='dungeon']"]),
-                ("creator", ["a[href='creator.html']"]),
-        ("settings-theme", ["#openSet"]),
-        ("news", ["#versionButton"]),
-        ("credits", ["#creditsButton"]),
-    ]
+    base = f"http://127.0.0.1:{port}/"
+
+    def ready(page):
+        page.wait_for_function(
+            "() => { const b=document.getElementById('play'); return b && b.onclick; }",
+            timeout=20000,
+        )
+        page.wait_for_timeout(300)
+
+    def shot(page, screen, name):
+        out = OUT / f"web-{screen}-{name}.png"
+        page.screenshot(path=str(out), full_page=False)
+        shots[(screen, name)] = out
+        print("web", screen, name, out)
+
+    def click(page, sel, timeout=8000):
+        page.locator(sel).first.click(timeout=timeout)
+        page.wait_for_timeout(350)
+
     try:
         with sync_playwright() as p:
-            browser = p.chromium.launch()
-            for w, h, name in sizes:
+            browser = p.chromium.launch(args=["--no-sandbox"])
+            for w, h, name in SIZES:
                 page = browser.new_page(viewport={"width": w, "height": h})
-                page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                page.wait_for_timeout(600)
-                for screen, clicks in flows:
-                    for sel in clicks:
-                        loc = page.locator(sel)
-                        if loc.count():
-                            loc.first.click(timeout=2000)
-                            page.wait_for_timeout(250)
-                    path = OUT / f"web-{screen}-{name}.png"
-                    page.screenshot(path=str(path), full_page=False)
-                    shots[(screen, name)] = path
-                    page.evaluate("() => { const m=document.getElementById('menu'); if(m){ m.hidden=false; m.dataset.screen='home'; } const s=document.getElementById('settings'); if(s) s.hidden=true; }")
+                try:
+                    page.goto(base + "index.html", wait_until="domcontentloaded", timeout=25000)
+                    ready(page)
+                    page.wait_for_timeout(4500)
+                    shot(page, "home", name)
+                    page.evaluate("() => { window.WT_STILL_MENU = true; }")
+                    click(page, "#play")
+                    shot(page, "modes", name)
+                    click(page, "button[data-mode='waves']")
+                    shot(page, "party-waves", name)
+                    try:
+                        click(page, "#wavesMapOpen")
+                        shot(page, "maps", name)
+                        page.keyboard.press("Escape")
+                        page.wait_for_timeout(200)
+                    except Exception as e:
+                        sys.stderr.write(f"web maps {name}: {e}\n")
+                    click(page, "#menuBack")
+                    click(page, "button[data-mode='dungeon']")
+                    shot(page, "party-dungeons", name)
+                    click(page, "#menuBack")
+                    click(page, "#menuBack")
+                    click(page, "#openSet")
+                    shot(page, "settings-theme", name)
+                    nav = page.locator("#settings nav button")
+                    if nav.count() >= 5:
+                        nav.nth(2).click()
+                        page.wait_for_timeout(300)
+                        shot(page, "settings-sound", name)
+                        nav.nth(3).click()
+                        page.wait_for_timeout(300)
+                        shot(page, "settings-touch", name)
+                        nav.nth(4).click()
+                        page.wait_for_timeout(300)
+                        shot(page, "settings-keys", name)
                     page.keyboard.press("Escape")
-                    page.wait_for_timeout(150)
-                    page.evaluate("() => { const m=document.getElementById('menu'); if(m){ m.hidden=false; m.dataset.screen='home'; } }")
+                    page.wait_for_timeout(200)
+                    click(page, "#versionButton")
+                    shot(page, "news", name)
+                    page.keyboard.press("Escape")
+                    page.wait_for_timeout(200)
+                    click(page, "#creditsButton")
+                    shot(page, "credits", name)
+                    page.goto(base + "creator.html", wait_until="domcontentloaded", timeout=20000)
+                    page.wait_for_timeout(800)
+                    shot(page, "creator", name)
+                except Exception as e:
+                    sys.stderr.write(f"web tour {name}: {e}\n")
                 page.close()
             browser.close()
     except Exception as e:
@@ -232,61 +467,45 @@ def web_shots(sizes):
 
 
 def side_by_side(sim, web, label):
-    gap = 16
-    w = sim.width + gap + (web.width if web else sim.width)
-    h = max(sim.height, web.height if web else sim.height) + 36
-    canvas = Image.new("RGB", (w, h), (20, 18, 16))
+    gap = 24
+    ww = web.width if web else sim.width
+    wh = web.height if web else sim.height
+    w = sim.width + gap + ww
+    h = max(sim.height, wh) + 40
+    canvas = Image.new("RGB", (w, h), (18, 16, 14))
     d = ImageDraw.Draw(canvas)
-    d.text((8, 8), "Roblox layout simulation", fill=(240, 237, 228), font=font(16))
-    canvas.paste(sim, (0, 32))
+    d.text((8, 10), "Roblox (layout as painted)", fill=(240, 237, 228), font=font(18))
+    canvas.paste(sim, (0, 36))
     if web:
-        d.text((sim.width + gap + 8, 8), "Web screenshot (same size)", fill=(240, 237, 228), font=font(16))
-        canvas.paste(web, (sim.width + gap, 32))
+        d.text((sim.width + gap + 8, 10), "Web (same size)", fill=(240, 237, 228), font=font(18))
+        canvas.paste(web, (sim.width + gap, 36))
     else:
-        d.text((sim.width + gap + 8, 40), "web shot missing", fill=(180, 180, 180), font=font(16))
-    d.text((8, h - 18), label + "  — simulation, not Studio", fill=(170, 169, 164), font=font(12))
+        d.text((sim.width + gap + 8, 40), "web shot missing", fill=(180, 180, 180), font=font(18))
+    d.text((8, h - 22), label, fill=(170, 169, 164), font=font(13))
     return canvas
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    idle = DOLL_DIR / "idle_0.png"
+    if idle.exists():
+        for p in DOLL_DIR.glob("*.png"):
+            DOLLS[p.stem] = Image.open(p).convert("RGBA")
+    else:
+        dump_dolls()
     packs = dump_layouts()
-    sizes = [(1366, 768, "laptop"), (1920, 1080, "desktop"), (2560, 1080, "wide"), (844, 390, "phone")]
-    shots = web_shots(sizes)
-    index = []
+    shots = web_shots()
     for pack in packs:
         sim = render(pack)
         sim_path = OUT / f"sim-{pack['name']}-{pack['size']}.png"
         sim.save(sim_path)
         web_path = shots.get((pack["name"], pack["size"]))
-        web = Image.open(web_path).convert("RGB") if web_path and web_path.exists() else None
+        web = Image.open(web_path).convert("RGB") if web_path and Path(web_path).exists() else None
         combo = side_by_side(sim, web, f"{pack['name']} {pack['size']} {pack['w']}x{pack['h']}")
         combo_path = OUT / f"compare-{pack['name']}-{pack['size']}.png"
-        combo.save(combo_path, quality=85)
-        index.append(str(combo_path))
+        combo.save(combo_path)
         print("wrote", combo_path)
-    # contact sheets per size
-    by_size = {}
-    for pack in packs:
-        by_size.setdefault(pack["size"], []).append(pack)
-    for size, group in by_size.items():
-        thumbs = []
-        for pack in group:
-            im = Image.open(OUT / f"sim-{pack['name']}-{pack['size']}.png")
-            im.thumbnail((480, 270), Image.Resampling.LANCZOS)
-            thumbs.append((pack["name"], im))
-        cols = 3
-        rows = (len(thumbs) + cols - 1) // cols
-        sheet = Image.new("RGB", (cols * 500, rows * 300 + 40), (24, 20, 18))
-        d = ImageDraw.Draw(sheet)
-        d.text((12, 8), f"Spirit Tunnels Roblox menu — {size} (layout simulation)", fill=(240, 237, 228), font=font(20))
-        for i, (name, im) in enumerate(thumbs):
-            r, c = divmod(i, cols)
-            sheet.paste(im, (c * 500 + 10, r * 300 + 40))
-            d.text((c * 500 + 10, r * 300 + 40 + im.height + 4), name, fill=(220, 220, 210), font=font(14))
-        sheet.save(OUT / f"sheet-{size}.png")
-        print("wrote", OUT / f"sheet-{size}.png")
-    print("count", len(index))
+    print("count", len(packs))
 
 
 if __name__ == "__main__":
