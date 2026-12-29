@@ -230,7 +230,7 @@ function makeMember(
     flurryHits: 0,
     flurryCd: 0,
   };
-  m.abilities = { swordFlurry: false, dualWield: false, turnUndead: false };
+  m.abilities = { swordFlurry: false, dualWield: false, wheelStrike: false, turnUndead: false };
   m.spikeDone = false;
   m.followT = 0;
   m.quickNockT = 0;

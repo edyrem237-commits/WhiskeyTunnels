@@ -547,8 +547,14 @@ function updateSwing(m, dt, foes) {
       });
   }
   if (a.t > a.wind && a.t < a.wind + a.strike && (!a.fig || swingBeat(m, a))) {
-    const arc = (a.arc || (a.dir === 'thrust' ? 0.45 : 1.15)) * (a.cleave ? SPK().cleaveArc || 1.4 : 1),
-      reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
+    const fin = typeof knightFinisherArc === 'function' ? knightFinisherArc(m, a) : null;
+    const arc =
+      (fin ? fin.arc : null) || (a.arc || (a.dir === 'thrust' ? 0.45 : 1.15)) * (a.cleave ? SPK().cleaveArc || 1.4 : 1);
+    let reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
+    if (fin) {
+      reach = fin.reach * (a.dir === 'thrust' ? 1.2 : 1);
+      if (fin.dmg) a.dmg = fin.dmg;
+    }
     const struck = foes.filter(e => {
       if (e.hp <= 0 || a.hit.has(e) || dist(e, m) - e.r > reach) return false;
       const ang = Math.atan2(e.y - m.y, e.x - m.x);
@@ -642,6 +648,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
       sfx('parry', def);
       guardCaught(def, dir, SW.guard.parryHold);
       if (def === ctrl) partyQuip('parry', def);
+      if (typeof knightParryShock === 'function') knightParryShock(def);
       {
         const mx = (att.x + def.x) / 2,
           my = (att.y + def.y) / 2;
@@ -918,10 +925,11 @@ function startFlurryThrust(m) {
   };
 }
 // Which V abilities the member has unlocked, in tree order.
-const ABILITY_IDS = ['swordFlurry', 'dualWield', 'turnUndead'];
+const ABILITY_IDS = ['swordFlurry', 'dualWield', 'wheelStrike', 'turnUndead'];
 const ABILITY_NAME = {
   swordFlurry: 'Sword Flurry',
   dualWield: 'Dual Wield',
+  wheelStrike: 'Wheel strike',
   turnUndead: 'Turn Undead',
   shoulderCharge: 'Shoulder Charge',
   throwingAxe: 'Throwing Axe',
@@ -982,6 +990,7 @@ function triggerAbility(m) {
     return false;
   }
   if (ability === 'dualWield') return toggleDualWield(m);
+  if (ability === 'wheelStrike' && typeof startWheelStrike === 'function') return startWheelStrike(m);
   if (ability === 'turnUndead') return castTurnUndeadAbility(m);
   if (ABIL[ability]) return useClassAbility(m, ability);
   if (m.flurry) return false;
@@ -1098,6 +1107,7 @@ function applyTreeNodeEffect(m, n) {
   const before = unlockedAbilities(m).length;
   if (/Sword\s+Flurry/i.test(entry) && /ability/i.test(entry)) m.abilities.swordFlurry = true;
   if (/Dual\s+Wield/i.test(entry) && /ability/i.test(entry)) m.abilities.dualWield = true;
+  if (/Wheel\s+strike/i.test(entry) && /ability/i.test(entry)) m.abilities.wheelStrike = true;
   if (n.key && typeof knightSkillUnlock === 'function') knightSkillUnlock(m, n.key);
   // The first ability unlocked equips itself on V.
   if (!before && unlockedAbilities(m).length) m.activeAbility = unlockedAbilities(m)[0];
@@ -1108,6 +1118,7 @@ function treeNodeAbility(n) {
   if (!/ability/i.test(text)) return null;
   if (/Sword\s+Flurry/i.test(text)) return 'swordFlurry';
   if (/Dual\s+Wield/i.test(text)) return 'dualWield';
+  if (/Wheel\s+strike/i.test(text)) return 'wheelStrike';
   return null;
 }
 function buyTreeNode(m, tree, n) {
