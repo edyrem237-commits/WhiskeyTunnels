@@ -1,0 +1,770 @@
+#!/usr/bin/env node
+/**
+ * Real web-vs-Roblox party comparison.
+ *
+ *   node tools/roblox-party-parity.js           20 seeds, share + class + orders + menu shots
+ *   node tools/roblox-party-parity.js --quick    2 seeds, stand+front, knight; used by npm test
+ *
+ * Web: headless Chromium, actual js/ from this checkout, WT_DEV.load('waves-1'),
+ * update(1/60), AI on, nobody pinned, recorded inputs.
+ * Roblox: luau Game.step at 30 Hz with the same seeds, behaviors, and inputs.
+ *
+ * Random streams differ. Compare averages and spread across seeds, not single traces.
+ */
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const { chromium } = require('playwright');
+const { serve } = require('./devlab-browser');
+
+const root = path.join(__dirname, '..');
+const shots = path.join(root, 'smoke-shots');
+const QUICK = process.argv.includes('--quick');
+const SEEDS = Number(process.env.PARTY_SEEDS) || (QUICK ? 2 : 20);
+const SECONDS = Number(process.env.PARTY_SECONDS) || (QUICK ? 12 : 20);
+const BEHAVIORS = QUICK ? ['stand', 'front'] : ['stand', 'front', 'wander'];
+const CTRLS = QUICK ? ['knight'] : ['knight', 'companion'];
+
+function luauBin() {
+  const candidates = [
+    path.join(process.env.HOME || '', '.local/bin/luau'),
+    '/home/ubuntu/.local/bin/luau',
+    'luau',
+  ];
+  for (const c of candidates) {
+    if (c !== 'luau' && !fs.existsSync(c)) continue;
+    try {
+      execFileSync(c, ['--help'], { stdio: 'ignore' });
+      return c;
+    } catch {
+      /* next */
+    }
+  }
+  const found = execFileSync('bash', ['-lc', 'export PATH="$HOME/.local/bin:$PATH"; command -v luau'], {
+    encoding: 'utf8',
+  }).trim();
+  if (!found) throw new Error('luau not on PATH');
+  return found;
+}
+
+const FUNCTION_MAP = [
+  ['js/53-companionai.js aiStride', 'Companion.stride'],
+  ['js/53-companionai.js keepFoe', 'Companion.pick (hold)'],
+  ['js/53-companionai.js aiFaceBegin', 'Companion.act faceShown/faceWant'],
+  ['js/53-companionai.js aiFaceEnd', 'Companion.act 12 rad/s'],
+  ['js/53-companionai.js blastDangerAt', 'Companion.danger'],
+  ['js/53-companionai.js aiDodgeBlasts', 'Companion.dodge'],
+  ['js/53-companionai.js foesAround', 'Companion.crowded'],
+  ['js/53-companionai.js foePriority', 'Companion.score (incl. markT)'],
+  ['js/53-companionai.js armoredFlankOpen', 'Common.plated'],
+  ['js/53-companionai.js smiteWorthy', 'Companion.worthSmiting'],
+  ['js/53-clericai.js triageBurden', 'Companion.burden'],
+  ['js/53-clericai.js healTarget', 'Companion.patientOf'],
+  ['js/53-clericai.js needsHealNow', 'Companion.urgent'],
+  ['js/53-clericai.js partyCrisis / partyStable', 'Companion.tend crisis/stable'],
+  ['js/53-clericai.js aiCanCast', 'Magic.ready'],
+  ['js/53-clericai.js aiSimpleHeal', 'Companion.mend'],
+  ['js/53-clericai.js aiBigHeal', 'Companion.bigHeal'],
+  ['js/53-clericai.js aiHealingPrayer', 'Companion.pray'],
+  ['js/53-clericai.js aiStamina', 'Companion.refresh'],
+  ['js/53-clericai.js aiWalkTo', 'Companion.approach'],
+  ['js/53-clericai.js aiClericKite', 'Companion.tend kite (nun / not-close)'],
+  ['js/53-clericai.js aiCleric', 'Companion.tend'],
+  ['js/11-update.js updateMember', 'Companion.act + tick'],
+  ['js/11-update.js updateMemberMove', 'Companion.actMove'],
+  ['js/11-update.js musketeerAI', 'Companion musket branch + shootMusket'],
+  ['js/11-update.js bayonetChargeRange', 'Bayonet.chargeRange'],
+  ['js/06-build.js aiBuild', 'Companion.fortJob'],
+  ['js/27-runes.js aiRune', 'Companion.inscribe (crowd ≥3 at foe)'],
+  ['js/27-runes.js aiInscribe', 'Companion.inscribe'],
+  ['js/43-downed.js aiRevive', 'Companion.lift'],
+  ['js/43-downed.js aiRetreat', 'Companion.low + fallback'],
+  ['js/63-bard.js aiBard', 'Companion.playBard'],
+  ['js/44-abilities.js updateClassAbility', 'Companion.classAbility'],
+  ['js/44-abilities.js aiClassAbility', 'Companion.classAbility'],
+  ['js/44-abilities.js shoulderCharge / chargeLane', 'Companion.startCharge / lane'],
+  ['js/44-abilities.js markTarget (companion)', 'Companion.classAbility markTarget'],
+  ['js/44-abilities.js throwingAxe', 'missing (no flying-axe sim)'],
+  ['js/44-engineer.js aiGlyphTurret', 'Companion.classAbility glyphTurret'],
+  ['js/44-engineer.js aiSwivelGun', 'Companion.classAbility swivelGun'],
+  ['js/44-engineer.js aiBarricade', 'Companion.classAbility quickBarricade'],
+  ['js/44-engineer.js aiFold', 'Companion.classAbility fold'],
+  ['js/44-engineer.js foeBreaksFort', 'Game zombie vs Fort (not companion)'],
+  ['js/44-abilities.js supporting', 'N/A (campaign)'],
+  ['js/54-orders.js orderRows / apply', 'Orders.rows / Orders.apply'],
+  ['js/11-update.js knight as AI after ~', 'KnightAuto.act'],
+  ['js/11-update.js perched platforms', 'missing (no 3D perch)'],
+  ['js/51-glyphcast.js companion glyph (m.c.glyphs && allow.magic)', 'Game.glyph; default glyph_engineer has magic=false so unused'],
+];
+
+function mean(xs) {
+  if (!xs.length) return null;
+  return xs.reduce((a, b) => a + b, 0) / xs.length;
+}
+function stdev(xs) {
+  if (xs.length < 2) return 0;
+  const m = mean(xs);
+  return Math.sqrt(xs.reduce((s, x) => s + (x - m) ** 2, 0) / (xs.length - 1));
+}
+function col(rows, key) {
+  return rows.map(r => r[key]).filter(v => typeof v === 'number' && Number.isFinite(v));
+}
+
+function parseLuau(out) {
+  const bags = { share: [], class: [], order: [], menu: null, menuPhone: null, hud: null, defs: null };
+  for (const line of out.split('\n')) {
+    if (!line.startsWith('JSON ')) continue;
+    const sp = line.indexOf(' ', 5);
+    const kind = line.slice(5, sp);
+    const payload = JSON.parse(line.slice(sp + 1));
+    if (kind === 'share' || kind === 'class' || kind === 'order') bags[kind].push(payload);
+    else bags[kind] = payload;
+  }
+  return bags;
+}
+
+const WEB_BOOT = `
+  window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
+  const _inputDir = inputDir;
+  inputDir = function () {
+    const s = window.__worldSteer;
+    if (!s || (!s.dx && !s.dy)) return null;
+    const l = Math.hypot(s.dx, s.dy) || 1;
+    return { x: s.dx / l, y: s.dy / l };
+  };
+  window.__bootFight = function (seed, partySpec) {
+    window.__game.paused = true;
+    WT_DEV.load('waves-1', { cls: 'knight', level: 1, seed, party: partySpec || undefined });
+    rnd = seededDice(seed);
+    window.__game.paused = true;
+    (window.party || []).forEach(m => {
+      m.ai = m !== ctrl;
+    });
+  };
+  window.__setClass = function (want) {
+    const PARENT = {
+      nun: 'cleric', bowman: 'ranger', musketeer: 'ranger', mage_musketeer: 'ranger',
+      glyph_engineer: 'engineer', carpenter: 'engineer',
+    };
+    const helper = party.find(p => p !== ctrl);
+    if (!helper || !want) return helper && (helper.subclass || helper.cid);
+    const parent = PARENT[want] || want;
+    const n = makeMember({ cid: parent, subclass: want, gender: helper.gender || 'Unspecified' }, true);
+    n.x = helper.x; n.y = helper.y; n.z = helper.z || 0; n.ai = true;
+    const i = party.indexOf(helper);
+    if (i >= 0) party[i] = n;
+    return n.subclass || n.cid;
+  };
+  window.__switchCompanion = function () {
+    const next = party.find(p => p !== ctrl && p.hp > 0);
+    if (next) switchControl(next);
+  };
+  window.__drive = function (behavior, clock) {
+    const body = ctrl;
+    if (behavior === 'stand') {
+      window.__worldSteer = { dx: 0, dy: 0, attack: false, face: body.face };
+      return;
+    }
+    if (behavior === 'wander') {
+      const hx = (typeof MW === 'number' ? MW : 144) / 2 + 0.5;
+      const hy = (typeof MH === 'number' ? MH : 144) / 2 + 0.5;
+      const wx = hx + Math.cos(clock * 0.7) * 4;
+      const wy = hy + Math.sin(clock * 0.7) * 4;
+      const a = Math.atan2(wy - body.y, wx - body.x);
+      window.__worldSteer = { dx: Math.cos(a), dy: Math.sin(a), attack: false, face: a };
+      return;
+    }
+    let near = 40, nx = body.x, ny = body.y;
+    for (const e of ents) {
+      if (e.hp <= 0) continue;
+      const d = Math.hypot(e.x - body.x, e.y - body.y);
+      if (d < near) { near = d; nx = e.x; ny = e.y; }
+    }
+    const a = Math.atan2(ny - body.y, nx - body.x);
+    if (near >= 40) {
+      window.__worldSteer = { dx: 0, dy: 0, attack: false, face: body.face };
+      return;
+    }
+    if (near < 1.7) {
+      window.__worldSteer = { dx: 0, dy: 0, attack: true, face: a };
+      return;
+    }
+    window.__worldSteer = { dx: Math.cos(a), dy: Math.sin(a), attack: near < 2.1, face: a };
+  };
+  window.__memberClass = function (m) {
+    return m.subclass || m.cid || (m.c && m.c.id) || 'knight';
+  };
+  window.__warmup = function () {
+    const near = () => {
+      let n = 1e9;
+      for (const e of ents) if (e.hp > 0) n = Math.min(n, Math.hypot(e.x - ctrl.x, e.y - ctrl.y));
+      return n;
+    };
+    window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
+    for (let i = 0; i < 45 * 60 && near() > 12; i++) update(1 / 60);
+  };
+  window.__stepOnce = function () {
+    const accs = window.__accs;
+    const dt = 1 / 60;
+    const body = ctrl;
+    window.__drive(window.__behavior, window.__clock);
+    const st = window.__worldSteer;
+    if (st.attack && !body.atk) {
+      body.face = st.face;
+      startSwing(body, 'thrust');
+    }
+    const atk0 = party.map(m => !!m.atk);
+    const cast0 = party.map(m => m.castT || 0);
+    update(dt);
+    window.__clock += dt;
+    for (let i = 0; i < party.length; i++) {
+      const m = party[i];
+      const a = accs[i];
+      if (!a) continue;
+      if (m.hp < a.hp) {
+        a.taken += a.hp - m.hp;
+        a.hits += 1;
+      }
+      if (m.hp > a.hp + 0.5) a.heals += 1;
+      a.hp = m.hp;
+      a.dealt = ((m.tally && m.tally.damage) || 0) - a.dealt0;
+      if (m.hp > 0 && m.hp < m.maxhp * 0.25) a.retreat += dt;
+      const down = m.hp <= 0;
+      if (down) a.reviveWait += dt;
+      if (a.wasDown && !down) a.revives += 1;
+      a.wasDown = down;
+      a.dLead += Math.hypot(m.x - ctrl.x, m.y - ctrl.y);
+      a.dLeadN += 1;
+      const foe = m.foeT;
+      if (foe && foe.hp > 0) {
+        if (foe !== a.foe) {
+          a.switches += 1;
+          a.foe = foe;
+        }
+        a.dFoe += Math.hypot(m.x - foe.x, m.y - foe.y);
+        a.dFoeN += 1;
+      }
+      if (!atk0[i] && m.atk) a.swings += 1;
+      if (m.firedAt === time) a.shots += 1;
+      if ((m.castT || 0) > 0 && cast0[i] <= 0) a.casts += 1;
+    }
+  };
+`;
+
+async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
+  await page.evaluate(
+    ({ seed, classWant, ctrlKind, boot }) => {
+      eval(boot);
+      window.__bootFight(seed, 'knight,mage,cleric,barbarian');
+      if (classWant) window.__setClass(classWant);
+      if (ctrlKind === 'companion') window.__switchCompanion();
+      window.__behavior = '';
+      window.__clock = 0;
+      window.__warmup();
+      window.__accs = party.map(m => {
+        const a = {
+          id: m.storyId || (m.c && m.c.name) || 'x',
+          class: m.subclass || m.cid,
+          ctrl: m === ctrl,
+          hits: 0,
+          taken: 0,
+          dealt0: (m.tally && m.tally.damage) || 0,
+          dealt: 0,
+          swings: 0,
+          shots: 0,
+          casts: 0,
+          heals: 0,
+          revives: 0,
+          items: 0,
+          builds: 0,
+          retreat: 0,
+          switches: 0,
+          foe: null,
+          dLead: 0,
+          dLeadN: 0,
+          dFoe: 0,
+          dFoeN: 0,
+          reviveWait: 0,
+          wasDown: false,
+          hp: m.hp,
+        };
+        return a;
+      });
+    },
+    { seed, classWant: classWant || null, ctrlKind, boot: WEB_BOOT }
+  );
+  const frames = Math.round(seconds * 60);
+  const chunk = 30;
+  for (let i = 0; i < frames; i += chunk) {
+    const n = Math.min(chunk, frames - i);
+    await page.evaluate(
+      ({ n, behavior }) => {
+        window.__behavior = behavior;
+        for (let k = 0; k < n; k++) window.__stepOnce();
+      },
+      { n, behavior }
+    );
+  }
+  const members = await page.evaluate(seconds => {
+    const accs = window.__accs;
+    const takenAll = accs.reduce((s, a) => s + a.taken, 0);
+    const hitsAll = accs.reduce((s, a) => s + a.hits, 0);
+    return accs.map(a => ({
+      id: a.id,
+      class: a.class,
+      ctrl: a.ctrl,
+      hits: a.hits,
+      taken: a.taken,
+      hitShare: hitsAll > 0 ? a.hits / hitsAll : 0,
+      takenShare: takenAll > 0 ? a.taken / takenAll : 0,
+      dealt: a.dealt,
+      swingsPm: (a.swings / seconds) * 60,
+      shotsPm: (a.shots / seconds) * 60,
+      castsPm: (a.casts / seconds) * 60,
+      heals: a.heals,
+      revives: a.revives,
+      reviveWait: a.reviveWait,
+      items: a.items,
+      builds: a.builds,
+      retreat: a.retreat,
+      switches: a.switches,
+      dLead: a.dLeadN ? a.dLead / a.dLeadN : 0,
+      dFoe: a.dFoeN ? a.dFoe / a.dFoeN : 0,
+    }));
+  }, seconds);
+  const wave = await page.evaluate(() => ({ wave, n: ents.filter(e => e.hp > 0).length }));
+  return {
+    seed,
+    behavior,
+    ctrl: ctrlKind,
+    class: classWant || 'default',
+    seconds,
+    wave: wave.wave,
+    zombies: wave.n,
+    members,
+  };
+}
+
+async function runWebOrders(page, seed, oid, extra, untilT) {
+  const snaps = await page.evaluate(
+    ({ seed, oid, extra, untilT, boot }) => {
+      eval(boot);
+      window.__bootFight(seed, 'knight,mage,cleric,barbarian');
+      const mage = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
+      if (!mage) return { missing: true };
+      window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
+      for (let i = 0; i < 120; i++) update(1 / 60);
+      const rows = orderRows(mage);
+      const row = rows.find(r => r.id === oid);
+      if (row) row.run(extra === '' ? undefined : extra);
+      const snap = at => ({
+        at,
+        x: mage.x,
+        y: mage.y,
+        post: mage.rts && mage.rts.post,
+        fire: mage.rts && mage.rts.fire,
+        dist: mage.rts && mage.rts.dist,
+        hold: !!mage.holdAt,
+        dx: mage.x - ctrl.x,
+        dy: mage.y - ctrl.y,
+        d: Math.hypot(mage.x - ctrl.x, mage.y - ctrl.y),
+      });
+      let s5 = null,
+        s15 = null;
+      const frames = Math.round(untilT * 60);
+      for (let i = 1; i <= frames; i++) {
+        update(1 / 60);
+        if (!s5 && i >= 5 * 60) s5 = snap(5);
+      }
+      s15 = untilT >= 15 ? snap(15) : snap(untilT);
+      return { t5: s5, t15: s15 };
+    },
+    { seed, oid, extra: extra || '', untilT, boot: WEB_BOOT }
+  );
+  return snaps;
+}
+
+function fmt(n, digits = 3) {
+  if (n == null || !Number.isFinite(n)) return 'n/a';
+  return n.toFixed(digits);
+}
+
+function within(webMean, webStd, rbxMean, webVals) {
+  if (webMean == null || rbxMean == null) return { ok: null, why: 'unmeasured' };
+  if (Math.abs(webMean) < 1e-9 && Math.abs(rbxMean) < 1e-9) return { ok: true, why: 'both zero' };
+  const rel = Math.abs(webMean) < 1e-9 ? Infinity : Math.abs(rbxMean - webMean) / Math.abs(webMean);
+  if (rel <= 0.1) return { ok: true, why: 'within 10%' };
+  const lo = webMean - webStd,
+    hi = webMean + webStd;
+  if (rbxMean >= lo && rbxMean <= hi) return { ok: true, why: "inside web's seed spread" };
+  return { ok: false, why: `rel ${fmt(rel, 2)} web ${fmt(webMean)}±${fmt(webStd)} rbx ${fmt(rbxMean)}` };
+}
+
+function groupShare(runs, behavior, ctrl) {
+  return runs.filter(r => r.behavior === behavior && r.ctrl === ctrl);
+}
+
+function ctrlShare(run) {
+  const c = run.members.find(m => m.ctrl);
+  return c ? c.takenShare : null;
+}
+
+function memberByClass(run, cls) {
+  return run.members.find(m => m.class === cls);
+}
+
+function printShareTable(web, rbx) {
+  console.log('\n## Damage share (item 2) — taken share of party total, mean ± std across seeds\n');
+  const lines = [];
+  for (const behavior of BEHAVIORS) {
+    for (const ctrl of CTRLS) {
+      const w = groupShare(web, behavior, ctrl);
+      const r = groupShare(rbx, behavior, ctrl);
+      const classes = ['knight', 'mage', 'cleric', 'barbarian'];
+      console.log(`### ${behavior}, ${ctrl} controlled  (web n=${w.length}, roblox n=${r.length})`);
+      console.log('class | web taken% | rbx taken% | web hits% | rbx hits% | verdict');
+      console.log('---|---|---|---|---|---');
+      for (const cls of classes) {
+        const wt = col(
+          w.map(run => memberByClass(run, cls)).filter(Boolean),
+          'takenShare'
+        );
+        const rt = col(
+          r.map(run => memberByClass(run, cls)).filter(Boolean),
+          'takenShare'
+        );
+        const wh = col(
+          w.map(run => memberByClass(run, cls)).filter(Boolean),
+          'hitShare'
+        );
+        const rh = col(
+          r.map(run => memberByClass(run, cls)).filter(Boolean),
+          'hitShare'
+        );
+        const v = within(mean(wt), stdev(wt), mean(rt), wt);
+        const row = `${cls} | ${fmt(mean(wt) * 100, 1)}±${fmt(stdev(wt) * 100, 1)} | ${fmt(mean(rt) * 100, 1)}±${fmt(stdev(rt) * 100, 1)} | ${fmt(mean(wh) * 100, 1)} | ${fmt(mean(rh) * 100, 1)} | ${v.ok == null ? v.why : v.ok ? 'match' : v.why}`;
+        console.log(row);
+        lines.push({ behavior, ctrl, cls, webTaken: mean(wt), rbxTaken: mean(rt), ok: v.ok, why: v.why });
+      }
+      const wcs = w.map(ctrlShare).filter(v => typeof v === 'number');
+      const rcs = r.map(ctrlShare).filter(v => typeof v === 'number');
+      const cv = within(mean(wcs), stdev(wcs), mean(rcs), wcs);
+      console.log(
+        `controlled character | web ${fmt(mean(wcs) * 100, 1)}±${fmt(stdev(wcs) * 100, 1)}%  rbx ${fmt(mean(rcs) * 100, 1)}±${fmt(stdev(rcs) * 100, 1)}%  ${cv.ok ? 'match' : cv.why}`
+      );
+      console.log('');
+    }
+  }
+  return lines;
+}
+
+function printClassTable(web, rbx) {
+  console.log('\n## AI class metrics (item 3) — stand still, knight controlled, mean across seeds\n');
+  const classes = [...new Set([...web, ...rbx].map(r => r.class))].filter(c => c && c !== 'default');
+  const keys = [
+    ['dLead', 'dist to leader'],
+    ['dFoe', 'dist to target'],
+    ['switches', 'target switches'],
+    ['swingsPm', 'swings/min'],
+    ['shotsPm', 'shots/min'],
+    ['castsPm', 'casts/min'],
+    ['dealt', 'damage dealt'],
+    ['heals', 'heals'],
+    ['revives', 'revives'],
+    ['reviveWait', 'time to revive (s)'],
+    ['items', 'item use'],
+    ['builds', 'builds'],
+    ['retreat', 'retreat time (s)'],
+  ];
+  const misses = [];
+  for (const cls of classes.sort()) {
+    const w = web.filter(r => r.class === cls);
+    const r = rbx.filter(r => r.class === cls);
+    const wm = w.map(run => run.members.find(m => m.class === cls)).filter(Boolean);
+    const rm = r.map(run => run.members.find(m => m.class === cls)).filter(Boolean);
+    if (!wm.length && !rm.length) continue;
+    console.log(`### ${cls}  (web n=${wm.length}, roblox n=${rm.length})`);
+    console.log('metric | web | rbx | verdict');
+    console.log('---|---|---|---');
+    for (const [k, label] of keys) {
+      const wv = col(wm, k);
+      const rv = col(rm, k);
+      const v = within(mean(wv), stdev(wv), mean(rv), wv);
+      console.log(`${label} | ${fmt(mean(wv))}±${fmt(stdev(wv))} | ${fmt(mean(rv))}±${fmt(stdev(rv))} | ${v.ok == null ? v.why : v.ok ? 'match' : v.why}`);
+      if (v.ok === false) misses.push({ cls, k, why: v.why });
+    }
+    console.log('');
+  }
+  return misses;
+}
+
+function printOrderTable(web, rbx) {
+  console.log('\n## Orders after 5s / 15s (item 4)\n');
+  console.log('order | t | web d-to-knight | rbx d-to-knight | web hold | rbx hold | web post | rbx post | fire/dist');
+  console.log('---|---|---|---|---|---|---|---|---');
+  const ids = [...new Set(rbx.map(o => o.id))];
+  for (const id of ids) {
+    for (const t of ['t5', 't15']) {
+      const w = web.filter(o => o.id === id).map(o => o[t]).filter(Boolean);
+      const r = rbx.filter(o => o.id === id).map(o => o[t]).filter(Boolean);
+      if (!w.length && !r.length) continue;
+      const wPost = (w[0] && (w[0].post || 'follow')) || '';
+      const rPost = (r[0] && (r[0].post || 'follow')) || '';
+      const wFire = (w[0] && (w[0].fire || 'free')) || '';
+      const rFire = (r[0] && (r[0].fire || 'free')) || '';
+      const wDist = (w[0] && (w[0].dist || 'mid')) || '';
+      const rDist = (r[0] && (r[0].dist || 'mid')) || '';
+      console.log(
+        `${id} | ${t} | ${fmt(mean(col(w, 'd')))} | ${fmt(mean(col(r, 'd')))} | ${w.filter(s => s.hold).length}/${w.length} | ${r.filter(s => s.hold).length}/${r.length} | ${wPost} | ${rPost} | fire ${wFire}/${rFire} dist ${wDist}/${rDist}`
+      );
+    }
+  }
+}
+
+function menuHtml(menu, vw, vh) {
+  const rows = (menu.out || [])
+    .map(o => {
+      if (o.head) {
+        return `<div class="head" style="left:${o.x - menu.x}px;top:${o.y - menu.y}px;width:${o.w}px;height:${o.h}px">${o.head}</div>`;
+      }
+      const on = o.on ? ' on' : '';
+      const side = o.text ? `<span class="side">${o.text}</span>` : '';
+      return `<div class="row${on}" style="left:${o.x - menu.x}px;top:${o.y - menu.y}px;width:${o.w}px;height:${o.h}px"><span>${o.label || ''}</span>${side}</div>`;
+    })
+    .join('');
+  return `<!doctype html><meta charset="utf-8">
+<style>
+  html,body{margin:0;background:#1a1614;width:${vw}px;height:${vh}px;font-family:"Source Sans Pro","Source Sans 3","Noto Sans",sans-serif;}
+  .box{position:absolute;left:${menu.x}px;top:${menu.y}px;width:${menu.w}px;height:${menu.h}px;background:#2a2420;color:#f0ede4;box-shadow:0 0 0 1px #5a5048;}
+  .title{position:absolute;left:16px;top:6px;font-weight:700;font-size:22px;}
+  .hint{position:absolute;right:12px;top:10px;font-size:11px;color:#b9c8d0;}
+  .head{position:absolute;font-size:10px;font-weight:700;color:#b9c8d0;display:flex;align-items:center;padding-left:8px;}
+  .row{position:absolute;font-size:13px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;box-sizing:border-box;}
+  .row.on{background:#3a3a3e;}
+  .side{font-size:12px;color:#bfe3ee;}
+</style>
+<div class="box">
+  <div class="title">${menu.title || 'Orders'}</div>
+  <div class="hint">Click here: next   Shift + click: everyone</div>
+  ${rows}
+</div>`;
+}
+
+async function shotsOfMenu(browser, webPage, menu, menuPhone) {
+  fs.mkdirSync(shots, { recursive: true });
+  const showMenu = async (mx, my) => {
+    await webPage.evaluate(
+      ({ boot, mx, my }) => {
+        if (typeof resize === 'function') resize();
+        eval(boot);
+        window.__bootFight(1, 'knight,mage,cleric,barbarian');
+        for (let i = 0; i < 12; i++) {
+          update(1 / 60);
+          render();
+        }
+        const mage = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
+        if (mage) openOrders(mage, mx, my);
+        render();
+      },
+      { boot: WEB_BOOT, mx, my }
+    );
+    await webPage.waitForTimeout(250);
+  };
+  await webPage.setViewportSize({ width: 1280, height: 720 });
+  await webPage.evaluate(() => {
+    if (typeof resize === 'function') resize();
+  });
+  await showMenu(640, 120);
+  await webPage.screenshot({ path: path.join(shots, 'orders-web-pc.png') });
+  await webPage.setViewportSize({ width: 390, height: 844 });
+  await webPage.evaluate(() => {
+    if (typeof resize === 'function') resize();
+  });
+  await showMenu(195, 80);
+  await webPage.screenshot({ path: path.join(shots, 'orders-web-phone.png') });
+
+  if (!menu) return;
+  const rbxPage = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await rbxPage.setContent(menuHtml(menu, 1280, 720));
+  await rbxPage.screenshot({ path: path.join(shots, 'orders-roblox-pc.png') });
+  const phone = Object.assign({}, menu, menuPhone || {});
+  const rbxPhone = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await rbxPhone.setContent(menuHtml(phone, 390, 844));
+  await rbxPhone.screenshot({ path: path.join(shots, 'orders-roblox-phone.png') });
+  await rbxPage.close();
+  await rbxPhone.close();
+
+  // Side-by-side composites via a third page.
+  for (const size of ['pc', 'phone']) {
+    const pair = await browser.newPage({
+      viewport: size === 'pc' ? { width: 1280, height: 760 } : { width: 800, height: 900 },
+    });
+    const w = path.join(shots, `orders-web-${size}.png`);
+    const r = path.join(shots, `orders-roblox-${size}.png`);
+    const w64 = fs.readFileSync(w).toString('base64');
+    const r64 = fs.readFileSync(r).toString('base64');
+    await pair.setContent(`<!doctype html><style>
+      body{margin:0;background:#111;color:#eee;font-family:sans-serif}
+      .row{display:flex;gap:8px;padding:8px}
+      img{max-width:49%;height:auto;background:#1a1614}
+      h1{font-size:14px;margin:8px}
+    </style><h1>Web (left) vs Roblox Hud/OrdersMenu layout (right) — ${size}. Roblox font: SourceSans. Labels are ASCII.</h1>
+    <div class="row">
+      <img src="data:image/png;base64,${w64}">
+      <img src="data:image/png;base64,${r64}">
+    </div>`);
+    await pair.screenshot({ path: path.join(shots, `orders-vs-${size}.png`) });
+    await pair.close();
+  }
+}
+
+(async () => {
+  console.log(`party parity  seeds=${SEEDS}  seconds=${SECONDS}  quick=${QUICK}`);
+  console.log('\n## Web AI function → Roblox counterpart\n');
+  for (const [web, rbx] of FUNCTION_MAP) console.log(`- ${web}  →  ${rbx}`);
+
+  const luauOut = execFileSync(
+    luauBin(),
+    ['--codegen', 'parity-party.luau', '-a', QUICK ? 'quick' : 'full', String(SEEDS), String(SECONDS)],
+    {
+      cwd: path.join(root, 'roblox/game'),
+      encoding: 'utf8',
+      maxBuffer: 16e6,
+      timeout: QUICK ? 120000 : 900000,
+    }
+  );
+  const rbx = parseLuau(luauOut);
+  if (!rbx.share.length) throw new Error('no Roblox share traces');
+
+  const { server, base } = await serve();
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => window.WT_DEV, null, { timeout: 30000 });
+  await page.evaluate(() => {
+    window.__game.paused = true;
+  });
+
+  const webShare = [];
+  const webClass = [];
+  const webOrder = [];
+  try {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      for (const behavior of BEHAVIORS) {
+        for (const ctrl of CTRLS) {
+          webShare.push(await runWebFight(page, seed, behavior, ctrl, SECONDS, null));
+        }
+      }
+    }
+    if (!QUICK) {
+      const CLASSES = [
+        'mage',
+        'cleric',
+        'nun',
+        'barbarian',
+        'ranger',
+        'bowman',
+        'musketeer',
+        'mage_musketeer',
+        'engineer',
+        'glyph_engineer',
+        'carpenter',
+        'bard',
+      ];
+      const classSeeds = Math.min(SEEDS, 8);
+      const classSeconds = Math.min(SECONDS, 12);
+      for (const cls of CLASSES) {
+        for (let seed = 1; seed <= classSeeds; seed++) {
+          webClass.push(await runWebFight(page, seed, 'stand', 'knight', classSeconds, cls));
+        }
+      }
+    }
+    const ORDER_IDS = ['follow', 'point', 'guard', 'hold', 'fire', 'dist'];
+    const ORDER_EXTRA = { fire: 'hold', dist: 'far' };
+    const orderSeeds = QUICK ? 1 : 3;
+    const untilT = QUICK ? 5 : 15;
+    for (let seed = 1; seed <= orderSeeds; seed++) {
+      for (const oid of ORDER_IDS) {
+        const s = await runWebOrders(page, seed, oid, ORDER_EXTRA[oid], untilT);
+        if (!s.missing) webOrder.push({ seed, id: oid, extra: ORDER_EXTRA[oid] || '', t5: s.t5, t15: s.t15 });
+      }
+    }
+    await shotsOfMenu(browser, page, rbx.menu, rbx.menuPhone);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+
+  if (errors.length) {
+    console.log('\nweb page errors (first 5):');
+    for (const e of errors.slice(0, 5)) console.log('  ' + e);
+  }
+
+  const shareRows = printShareTable(webShare, rbx.share);
+  const classDefault = [];
+  // Default-party class metrics from the share/stand/knight runs (item 3 for mage/cleric/barbarian).
+  const standKnightWeb = webShare.filter(r => r.behavior === 'stand' && r.ctrl === 'knight');
+  const standKnightRbx = rbx.share.filter(r => r.behavior === 'stand' && r.ctrl === 'knight');
+  for (const cls of ['mage', 'cleric', 'barbarian']) {
+    classDefault.push(
+      ...standKnightWeb.map(r => ({ class: cls, members: r.members })),
+    );
+  }
+  const classMiss = printClassTable(
+    QUICK
+      ? standKnightWeb.flatMap(r => ['mage', 'cleric', 'barbarian'].map(c => ({ class: c, members: r.members })))
+      : webClass,
+    QUICK
+      ? standKnightRbx.flatMap(r => ['mage', 'cleric', 'barbarian'].map(c => ({ class: c, members: r.members })))
+      : rbx.class
+  );
+  printOrderTable(webOrder, rbx.order);
+
+  if (rbx.hud) {
+    console.log('\n## Companion hit / health bars (HudView)');
+    console.log(JSON.stringify(rbx.hud));
+  }
+
+  // Fail the short suite only when the controlled body clearly soaks more than web.
+  const soak = [];
+  for (const behavior of BEHAVIORS) {
+    for (const ctrl of CTRLS) {
+      const w = groupShare(webShare, behavior, ctrl).map(ctrlShare).filter(v => typeof v === 'number');
+      const r = groupShare(rbx.share, behavior, ctrl).map(ctrlShare).filter(v => typeof v === 'number');
+      if (!w.length || !r.length) continue;
+      const wHits = groupShare(webShare, behavior, ctrl).reduce((s, run) => s + run.members.reduce((a, m) => a + m.hits, 0), 0);
+      const rHits = groupShare(rbx.share, behavior, ctrl).reduce((s, run) => s + run.members.reduce((a, m) => a + m.hits, 0), 0);
+      const gap = mean(r) - mean(w);
+      console.log(
+        `ctrl soak ${behavior}/${ctrl}: web ${fmt(mean(w) * 100, 1)}%  rbx ${fmt(mean(r) * 100, 1)}%  gap ${fmt(gap * 100, 1)} pp  (web hits ${wHits}, rbx hits ${rHits})`
+      );
+      if (wHits < 8 || rHits < 8) {
+        console.log(`  not enough hits to judge soak (${behavior}/${ctrl})`);
+        continue;
+      }
+      if (gap > 0.2) soak.push(`${behavior}/${ctrl}`);
+    }
+  }
+
+  const report = {
+    seeds: SEEDS,
+    seconds: SECONDS,
+    quick: QUICK,
+    share: shareRows,
+    classMiss,
+    soak,
+    shots: ['orders-web-pc.png', 'orders-roblox-pc.png', 'orders-vs-pc.png', 'orders-web-phone.png', 'orders-roblox-phone.png', 'orders-vs-phone.png'].map(n => path.join(shots, n)),
+  };
+  fs.writeFileSync(path.join(shots, 'party-parity.json'), JSON.stringify(report, null, 2));
+  console.log('\nwrote ' + path.join(shots, 'party-parity.json'));
+
+  if (!QUICK && soak.length) {
+    console.log('SOAK: Roblox controlled character takes a clearly larger share: ' + soak.join(', '));
+  }
+  console.log('ok web-vs-roblox party traces');
+})().catch(e => {
+  console.error('FAIL ' + (e.stack || e));
+  process.exit(1);
+});

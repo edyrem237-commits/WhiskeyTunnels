@@ -101,6 +101,44 @@ function Engineer.place(guns: { Gun }, m: { id: number, x: number, y: number, fa
 	return nil
 end
 
+-- js/44-engineer.js setBarricade: three tiles across, timed.
+function Engineer.placeBarricade(guns: { Gun }, m: { id: number, x: number, y: number, face: number, subclass: string? }): boolean
+	if Engineer.owned(guns, m.id) + BARRICADE.tiles > WORKS.fieldCap then
+		return false
+	end
+	local a = m.face
+	local eighth = math.floor(a / (math.pi / 4) + 0.5)
+	local dx = math.floor(math.cos(eighth * math.pi / 4) + 0.5)
+	local dy = math.floor(math.sin(eighth * math.pi / 4) + 0.5)
+	local cx = m.x + math.cos(a) * BARRICADE.ahead
+	local cy = m.y + math.sin(a) * BARRICADE.ahead
+	local n = 0
+	for i = -1, 1 do
+		local x = cx - dy * i
+		local y = cy + dx * i
+		if Field.passableParty(m.x, m.y, x, y) and not Field.solid(x, y) then
+			local g: Gun = {
+				x = math.floor(x) + 0.5,
+				y = math.floor(y) + 0.5,
+				face = a,
+				hp = BARRICADE.hp,
+				maxHp = BARRICADE.hp,
+				shots = 0,
+				cd = 0,
+				auto = false,
+				glyph = false,
+				by = m.id,
+				kind = "barricade",
+				left = BARRICADE.time,
+				idle = 0,
+			}
+			table.insert(guns, g)
+			n += 1
+		end
+	end
+	return n > 0
+end
+
 function Engineer.near(guns: { Gun }, m: { x: number, y: number }, id: number): Gun?
 	local best: Gun? = nil
 	local bd = WORKS.reach

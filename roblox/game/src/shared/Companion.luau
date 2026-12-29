@@ -14,6 +14,8 @@ local Bard = require("./Bard")
 local Engineer = require("./Engineer")
 local Musket = require("./Musket")
 local Bayonet = require("./Bayonet")
+local Fort = require("./Fort")
+local Runes = require("./Runes")
 
 local C, W = Numbers.companions, Numbers.waves
 local Blast, Steady, Healer, Charge, Rage = C.blast, C.steady, C.cleric, C.charge, C.rage
@@ -25,6 +27,10 @@ local SIGHT = 9 -- tiles within which they pick a target
 local SENSE = 7 -- tiles around anyone in the party within which zombies are noticed
 local LOW = 0.25 -- share of health below which they fall back
 local TRAIL = 0.35 -- seconds a way to a player stays good
+local FACE_TURN = 12 -- rad/s; web AI_STEADY.turn (js/53-companionai.js aiFaceEnd)
+local RUNE_AI_CLOSE = 3 -- js/27-runes.js RUNES.aiClose
+local RUNE_AI_FULL = 5.5 -- js/27-runes.js RUNES.aiFull
+local HELP_RANGE = ((Numbers.build :: any).helpRange or 14) :: number
 
 type Member = Common.Member
 type Mind = Common.Mind
@@ -264,17 +270,26 @@ local function charge(run: Run, rules: Rules, m: Member, mind: Mind, dt: number)
 			mind.dash = nil
 		end
 	end
-	if mind.class == "barbarian" and m.stun <= 0 and (mind.cooldowns.charge or 0) <= 0 then
-		local a = lane(run, m)
-		if a then
-			m.face = a
-			mind.dash = { x = math.cos(a), y = math.sin(a), left = Charge.time, hit = {} }
-			mind.cooldowns.charge = Charge.cooldown
-			m.swing:stop()
-			m.blocking = false
-			table.insert(run.news, { "charge", m.id, a })
-		end
+end
+-- js/44-abilities.js aiClassAbility shoulderCharge (chargeLane).
+local function startCharge(run: Run, m: Member, mind: Mind): boolean
+	if mind.class ~= "barbarian" or m.stun > 0 or (mind.cooldowns.charge or 0) > 0 then
+		return false
 	end
+	if Orders.holding(m) or not Orders.allows(m, "shoulderCharge") then
+		return false
+	end
+	local a = lane(run, m)
+	if not a then
+		return false
+	end
+	m.face = a
+	mind.dash = { x = math.cos(a), y = math.sin(a), left = Charge.time, hit = {} }
+	mind.cooldowns.charge = Charge.cooldown
+	m.swing:stop()
+	m.blocking = false
+	table.insert(run.news, { "charge", m.id, a })
+	return true
 end
 
 ---------- keeping out of trouble ----------
@@ -382,15 +397,28 @@ local function lift(run: Run, m: Member, mind: Mind, far: number): boolean
 end
 
 ---------- whom to fight ----------
-local function noticed(run: Run, z: Zombie): boolean
+-- Web nearestFoe uses the sense field around the party, not line of sight. A zombie
+-- chewing the knight behind a tree is still the companion's fight.
+local function marked(run: Run, z: Zombie): boolean
 	for _, p in run.members do
-		if standing(p) and apart(z, p) <= SENSE and Field.clear(p.x, p.y, z.x, z.y) then
+		if p.markOn == z and (p.markLeft or 0) > 0 then
 			return true
 		end
 	end
 	return false
 end
--- The lower, the more important to fight now.
+local function noticed(run: Run, z: Zombie): boolean
+	if marked(run, z) then
+		return true
+	end
+	for _, p in run.members do
+		if standing(p) and apart(z, p) <= SENSE then
+			return true
+		end
+	end
+	return false
+end
+-- The lower, the more important to fight now. Web foePriority (js/53-companionai.js).
 local WEIGHT: { [string]: number } = { bomber = 0.38, runner = 0.55, armored = 0.88 }
 local function score(run: Run, m: Member, leader: Member, z: Zombie): number
 	local far = apart(z, leader)
@@ -400,7 +428,8 @@ local function score(run: Run, m: Member, leader: Member, z: Zombie): number
 			near = math.min(near, apart(z, p))
 		end
 	end
-	local v = apart(z, m) * (WEIGHT[z.name] or 1) * (if near < 2.8 then 0.72 else 1)
+	local base = if marked(run, z) then math.min(apart(z, m), 0.12) else apart(z, m)
+	local v = base * (WEIGHT[z.name] or 1) * (if near < 2.8 then 0.72 else 1)
 	if far > 11 and near > 7 then
 		v += 6
 	end
@@ -581,7 +610,11 @@ local function tend(t: Turn, foe: Zombie?, held: boolean): boolean
 	local moved = free and dodge(run, m, mind, t.leader, far)
 	if free and not moved and foe then
 		local piled = crowded(run, m, Healer.pileOn) >= 2
-		if apart(foe, m) < Healer.danger or piled then
+		local close = apart(foe, m) < Healer.danger
+		local distId = if m.rts then (m.rts :: any).dist else "mid"
+		-- web aiClericKite: close only kites a nun or someone not ordered close
+		local kite = piled or (close and ((m.subclass or "") == "nun" or distId ~= "close"))
+		if kite then
 			-- back off, and hit out when that leads nowhere
 			local a = math.atan2(m.y - foe.y, m.x - foe.x)
 			local x, y = m.x, m.y
@@ -794,6 +827,316 @@ local function stride(run: Run, m: Member, x0: number, y0: number, dt: number)
 	end
 end
 
+-- js/27-runes.js aiInscribe / aiRune. True while they still want another circle.
+local function inscribe(run: Run, m: Member, foe: Zombie?, d: number): boolean
+	if not Runes.canInscribe(m) or not Orders.allows(m, "runes") then
+		return false
+	end
+	local st = Runes.of(m)
+	if not st then
+		return false
+	end
+	local have = #st.list
+	local want = if not foe then 3 elseif d > RUNE_AI_FULL then 2 elseif d > RUNE_AI_CLOSE then 1 else 0
+	if have >= want then
+		return false
+	end
+	if st.act == "" then
+		local n = 0
+		if foe then
+			for _, z in run.zombies do
+				if z.hp > 0 and apart(z, foe) < 2.5 then
+					n += 1
+				end
+			end
+		end
+		local crowd = not foe or n >= 3
+		local pickId = if crowd then (if have % 3 == 0 then "explode" elseif have % 3 == 1 then "volley" else "pierce") else "explode"
+		Runes.inscribe(st, pickId)
+	end
+	return true
+end
+
+-- Web AI muskets use m.reloads as a timer (js/07-combat.js), not the R/G minigame.
+local function shootMusket(run: Run, m: Member, mind: Mind, foe: Zombie)
+	if not Musket.loaded(m) or (m.reload or 0) > 0 then
+		return
+	end
+	local a = math.atan2(foe.y - m.y, foe.x - m.x)
+	m.face = a
+	local spent = { explode = 0, pierce = 0, volley = 0 }
+	if m.runes and Runes.mage(m) then
+		spent = Runes.spend(m.runes)
+	end
+	local n = math.max(1, Runes.volleyCount(spent))
+	local pierce = Musket.pierce() + Runes.pierceExtra(spent)
+	local speed = Musket.speed()
+	local range = Musket.range()
+	local hurt = Musket.damage(m)
+	if spent.volley > 0 then
+		hurt *= 0.4
+	end
+	local c, s = math.cos(a), math.sin(a)
+	for _ = 1, n do
+		run.shotId += 1
+		local sway = (math.random() * 2 - 1) * Musket.spread(false)
+		local ca, sa = math.cos(a + sway), math.sin(a + sway)
+		local shot: any = {
+			id = run.shotId,
+			spell = "musket",
+			x = m.x + c * 0.4,
+			y = m.y + s * 0.4,
+			goX = ca * speed,
+			goY = sa * speed,
+			left = range / math.max(1, speed),
+			size = 0.35,
+			by = m,
+			pierce = pierce,
+			hurt = hurt,
+			seen = {},
+		}
+		local boom = Runes.explodeRadius(spent)
+		if boom > 0 then
+			shot.explode = boom
+		end
+		table.insert(run.shots, shot)
+	end
+	m.reload = Musket.autoReload(m)
+	mind.cast = 0.8
+	table.insert(run.news, { "shot", run.shotId, "musket", m.x, m.y, c * speed, s * speed, m.id })
+end
+
+-- js/06-build.js aiBuild: walk to an unfinished or damaged fort and Fort.work.
+local function fortJob(run: Run, m: Member, leader: Member, far: number, dt: number): boolean
+	if not Orders.allowsBuild(m) then
+		return false
+	end
+	local best: any, bd = nil, HELP_RANGE
+	for _, f in Fort.pieces do
+		local need = not f.built or f.hp < f.maxHp * 0.92
+		if not need then
+			continue
+		end
+		if apart({ x = f.x, y = f.y }, leader) > HELP_RANGE then
+			continue
+		end
+		local d = apart({ x = f.x, y = f.y }, m)
+		if d < bd then
+			best, bd = f, d
+		end
+	end
+	if not best then
+		return false
+	end
+	m.face = math.atan2(best.y - m.y, best.x - m.x)
+	if bd > 2.1 then
+		if Field.clear(m.x, m.y, best.x, best.y) then
+			walk(m, m.face, far)
+		else
+			trail(run, m, leader, far)
+		end
+		return true
+	end
+	Fort.work(m, dt)
+	return true
+end
+
+-- js/63-bard.js aiBard: lute/guard if hurt, protoguitar/power otherwise, snare when several hear, fife on the run.
+local function playBard(run: Run, m: Member, foe: Zombie?, leader: Member, far: number): boolean
+	if not Orders.allowsMusic(m) then
+		return false
+	end
+	if not foe then
+		if (leader.lastSp or 0) > 2.5 then
+			m.instrument = 4 -- fife / pace
+			m.playing = true
+			return false
+		end
+		m.playing = false
+		return false
+	end
+	local near = apart(foe, m)
+	if near < 1.8 then
+		m.playing = false
+		return false
+	end
+	local hurt = false
+	local others = 0
+	for _, p in run.members do
+		if p ~= m and standing(p) then
+			others += 1
+			if p.hp < p.maxHp * 0.5 then
+				hurt = true
+			end
+		end
+	end
+	if hurt then
+		m.instrument = 1 -- lute / guard
+	elseif others >= 2 and near <= 2.5 then
+		m.instrument = 2 -- snare / quick
+	else
+		m.instrument = 3 -- protoguitar / power
+	end
+	m.playing = true
+	m.face = math.atan2(foe.y - m.y, foe.x - m.x)
+	if apart(m, leader) > Bard.range * 0.6 then
+		walk(m, math.atan2(leader.y - m.y, leader.x - m.x), far)
+		return true
+	end
+	if near < 3.5 then
+		walk(m, m.face, -far)
+		return true
+	end
+	return true
+end
+
+-- js/44-engineer.js fightNear + faceGroup.
+local function fightNear(run: Run, m: Member, r: number): { Zombie }
+	local list: { Zombie } = {}
+	for _, z in run.zombies do
+		if z.hp > 0 and apart(z, m) < r and Field.clear(m.x, m.y, z.x, z.y) then
+			table.insert(list, z)
+		end
+	end
+	return list
+end
+local function faceGroup(m: Member, list: { Zombie })
+	if #list == 0 then
+		return
+	end
+	local x, y = 0, 0
+	for _, z in list do
+		x += z.x
+		y += z.y
+	end
+	m.face = math.atan2(y / #list - m.y, x / #list - m.x)
+end
+local function heavy(z: Zombie): boolean
+	local k = z.kind :: any
+	return k.sturdy == true or k.boss == true or k.ai == "heavy" or z.name == "brute" or z.name == "troll" or z.name == "bear"
+end
+-- js/44-abilities.js updateClassAbility / aiClassAbility.
+local function classAbility(run: Run, _rules: Rules, m: Member, mind: Mind, _ctrl: Member): boolean
+	local fire = if m.rts then (m.rts :: any).fire else "free"
+	if fire == "hold" then
+		return false
+	end
+	if fire == "near" then
+		local any = false
+		for _, z in run.zombies do
+			if z.hp > 0 and apart(z, m) <= 9 then
+				any = true
+				break
+			end
+		end
+		if not any then
+			return false
+		end
+	end
+	local guns = (run :: any).guns
+	local cls = if m.subclass and m.subclass ~= "" then m.subclass else mind.class
+	-- web aiFold: glyph turret idle with nobody around
+	if cls == "glyph_engineer" and type(guns) == "table" then
+		local g = Engineer.near(guns, m, m.id)
+		if g and g.glyph and (g.idle or 0) > 4 and #fightNear(run, m, 10) == 0 then
+			Engineer.pickup(guns, g, mind.cooldowns)
+		end
+	end
+	for _, id in Orders.classAbilities(m) do
+		if not Orders.allows(m, id) then
+			continue
+		end
+		if id == "shoulderCharge" then
+			if startCharge(run, m, mind) then
+				return true
+			end
+		elseif id == "markTarget" then
+			if (mind.cooldowns.markTarget or 0) > 0 then
+				continue
+			end
+			local best: Zombie? = nil
+			local bh = 0
+			for _, z in run.zombies do
+				if z.hp > 0 and apart(z, m) < 10 then
+					if z.maxHp > bh then
+						best, bh = z, z.maxHp
+					end
+				end
+			end
+			if best then
+				m.markOn, m.markLeft = best, 8
+				mind.cooldowns.markTarget = 12
+				table.insert(run.news, { "mark", m.id, best.slot })
+			end
+		elseif id == "swivelGun" or id == "glyphTurret" then
+			if type(guns) ~= "table" or (mind.cooldowns[id] or 0) > 0 then
+				continue
+			end
+			if Engineer.owned(guns, m.id) > 0 then
+				continue
+			end
+			local auto = id == "glyphTurret"
+			local spec = Engineer.spec(auto)
+			local near = fightNear(run, m, spec.range - 1)
+			local ok = #near >= 3
+			if not ok then
+				for _, z in near do
+					if heavy(z) then
+						ok = true
+						break
+					end
+				end
+			end
+			if not ok then
+				continue
+			end
+			faceGroup(m, near)
+			local g = Engineer.place(guns, m, auto)
+			if g then
+				mind.cooldowns[id] = spec.cooldown
+				table.insert(run.news, { "turret", g.x, g.y, m.id, if auto then 1 else 0 })
+			end
+		elseif id == "quickBarricade" then
+			if type(guns) ~= "table" or (mind.cooldowns.quickBarricade or 0) > 0 then
+				continue
+			end
+			local near = fightNear(run, m, 6)
+			local melee: { Zombie } = {}
+			local tooClose = false
+			for _, z in near do
+				if not (z.kind :: any).ranged then
+					table.insert(melee, z)
+					if apart(z, m) < 2 then
+						tooClose = true
+					end
+				end
+			end
+			if #melee < 3 or tooClose then
+				continue
+			end
+			local ally = false
+			for _, p in run.members do
+				if p ~= m and standing(p) and apart(p, m) < 7 then
+					local d = if p.rts then (p.rts :: any).dist else "mid"
+					if d ~= "close" then
+						ally = true
+						break
+					end
+				end
+			end
+			if not ally then
+				continue
+			end
+			faceGroup(m, melee)
+			if Engineer.placeBarricade(guns, m) then
+				mind.cooldowns.quickBarricade = Engineer.barricade.cooldown
+				table.insert(run.news, { "turret", m.x, m.y, m.id, 0 })
+			end
+		end
+	end
+	return false
+end
+
 local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Member)
 	local mind, kit = m.mind :: Mind, m.kit :: Kit
 	local leader = leaderOf(run, m)
@@ -806,6 +1149,9 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		* (if m.swing:rooted() then 0 elseif m.swing.n > 0 then 0.5 else 1)
 	local far = pace * dt
 	if dodge(run, m, mind, leader, far) or lift(run, m, mind, far) then
+		return
+	end
+	if classAbility(run, rules, m, mind, ctrl) then
 		return
 	end
 	if Orders.runTask(run, rules, m, ctrl, pace, dt) then
@@ -857,24 +1203,16 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	elseif mind.class == "engineer" and Orders.allowsBuild(m) then
 		local guns = (run :: any).guns
 		if type(guns) == "table" then
-			if Engineer.owned(guns, m.id) == 0 and mind.cast <= 0 then
-				local g = Engineer.place(guns, m, false)
-				if g then
-					mind.cast = 2
-					table.insert(run.news, { "turret", g.x, g.y, m.id, 0 })
+			local g = Engineer.near(guns, m, m.id)
+			if g then
+				m.helping = true
+				if foe then
+					m.face = math.atan2(foe.y - m.y, foe.x - m.x)
 				end
-			else
-				local g = Engineer.near(guns, m, m.id)
-				if g then
-					m.helping = true
-					if foe then
-						m.face = math.atan2(foe.y - m.y, foe.x - m.x)
-					end
-					local d = apart({ x = g.x, y = g.y }, m)
-					if d > 1.2 then
-						walk(m, math.atan2(g.y - m.y, g.x - m.x), far)
-						return
-					end
+				local d = apart({ x = g.x, y = g.y }, m)
+				if d > 1.2 then
+					walk(m, math.atan2(g.y - m.y, g.x - m.x), far)
+					return
 				end
 			end
 		end
@@ -884,6 +1222,9 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 			s.close = false
 			if s.fixed and not s.action then
 				Bayonet.toggle(m)
+			end
+			if inscribe(run, m, nil, 0) then
+				return
 			end
 		else
 			local d = apart(foe, m)
@@ -904,7 +1245,7 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 				return
 			end
 			if s.fixed then
-				local shotSoon = (m.reload or 0) <= Bayonet.T.removeTime
+				local shotSoon = Orders.allowsRanged(m) and (m.reload or 0) <= Bayonet.T.removeTime
 				if not s.close or shotSoon then
 					if m.swing.n == 0 then
 						Bayonet.toggle(m)
@@ -922,9 +1263,30 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 				end
 				return
 			end
+			-- A Mage Musketeer takes the time for its runes while nobody is close (web aiInscribe).
+			if Orders.allowsRanged(m) and inscribe(run, m, foe, d) then
+				return
+			end
 			if s.close and ((m.reload or 0) >= Bayonet.T.minBout or not Musket.loaded(m)) then
 				Bayonet.toggle(m)
 				return
+			end
+			-- Loaded and up close: fire where it stands, then the blade (web returns true after thrust).
+			if s.close and Musket.loaded(m) and (m.reload or 0) <= 0 then
+				if m.swing.n == 0 and Bayonet.canThrust(m) and m.stamina >= Bayonet.T.staCost then
+					m.face = a
+					m.stamina -= Bayonet.T.staCost
+					Bayonet.beginThrust(m)
+					table.insert(run.news, { "xbSay", m.id, "Thrust" })
+				end
+				return
+			end
+			-- Not charging: shoot (web musketeerAI returns false → ranged).
+			if Orders.allowsRanged(m) and Musket.loaded(m) and (m.reload or 0) <= 0 and mind.cast <= 0 then
+				if d > 2 and d < Musket.range() and Field.clear(m.x, m.y, foe.x, foe.y) then
+					shootMusket(run, m, mind, foe)
+					return
+				end
 			end
 		end
 	elseif foe and mind.class == "ranger" and Orders.allowsRanged(m) and mind.cast <= 0 and (m.reload or 0) <= 0 then
@@ -952,21 +1314,18 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 			mind.cast = 0.8
 			table.insert(run.news, { "bolt", m.id, m.face })
 		end
-	elseif mind.class == "bard" and Orders.allowsMusic(m) and not m.playing then
-		local hurt = false
-		for _, p in run.members do
-			if standing(p) and p.hp < p.maxHp * 0.5 then
-				hurt = true
-				break
-			end
+	elseif mind.class == "bard" then
+		if playBard(run, m, foe, leader, far) then
+			return
 		end
-		m.instrument = if hurt then 1 else 3 -- lute or protoguitar
-		m.playing = foe ~= nil
 	end
 	local band = Orders.band(m)
 	local form = Orders.postSpot(m, ctrl, if m.id % 2 == 0 then 1 else -1)
 	-- behind a guard they draw back to their place
 	if not foe or m.blocking then
+		if fortJob(run, m, leader, far, dt) then
+			return
+		end
 		if form then
 			if apart(m, form) > 0.55 and Field.clear(m.x, m.y, form.x, form.y) then
 				local a = math.atan2(form.y - m.y, form.x - m.x)
@@ -998,9 +1357,26 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 end
 
 function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Member)
+	-- js/53-companionai.js aiFaceBegin / aiFaceEnd: AI snaps m.face, then the drawn facing
+	-- turns toward that want at 12 rad/s. Blows and shots still use the snapped face this frame.
+	local any = m :: any
+	local shown = any.faceShown
+	local from = if type(shown) == "number" then shown else m.face
+	if type(shown) == "number" and m.face == shown and type(any.faceWant) == "number" then
+		m.face = any.faceWant
+	end
 	local x0, y0 = m.x, m.y
 	actMove(run, rules, m, dt, ctrl)
 	stride(run, m, x0, y0, dt)
+	any.faceWant = m.face
+	if m.swing.n == 0 then
+		local d = Common.turn(from, m.face)
+		local step = FACE_TURN * dt
+		if math.abs(d) > step then
+			m.face = from + (if d > 0 then 1 else -1) * step
+		end
+	end
+	any.faceShown = m.face
 end
 
 return Companion

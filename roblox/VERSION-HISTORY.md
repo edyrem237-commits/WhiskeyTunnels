@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (aq) — Party AI and damage share measured against the live web game
+
+The previous party traces never ran web AI (self-compared formOffset, scripted rails, pinned knight). `node tools/roblox-party-parity.js` now runs the real web `update()` in Chromium (Zombie Waves, default party, AI on, nobody pinned) and the same seeds through Roblox `Game.step`. Companions notice zombies around the party without line of sight, prefer a marked target, turn at 12 rad/s, inscribe runes (crowd ≥3 at the foe), shoot the musket when not charging, walk unfinished forts, pick bard instruments, auto-use class abilities (charge lane, mark toughest, swivel/glyph turret at 3+ or a heavy, carpenter barricade, glyph fold), and kite as a cleric only when piled or a nun / not ordered close. The parked Knight after `~` fights in the close band. Health bars and hit flash on companion cards follow the body that was hit.
+
+- **Not this stage:** Outfit difference layers (other agent). Studio play-test / `.rbxl` for the designer. Perched 3D platforms. Campaign `supporting()`. Carpenter `throwingAxe` (no flying-axe sim).
+- **Tests:** `luau --codegen test.luau -a quick` (face lerp, musketeer shot, companion card hit/bars). `node tools/roblox-parity.js` shells `roblox-party-parity.js --quick`. Full: `node tools/roblox-party-parity.js` (20 seeds, 3 behaviours × knight/companion, every class, orders at 5s/15s). Order menu pictures from OrdersMenu/Hud layout vs a web `openOrders` screenshot, PC and phone, SourceSans ASCII labels.
+- **Still vs web:** 30 Hz vs 60 Hz; RNGs differ so traces are averages across seeds. Carpenter throwingAxe is missing. Musketeer bayonet thrusts are not `swing` news. Mage-musketeer shoots less while inscribing. Web still concentrates bites on the body you hold; Roblox spreads them (the close-band Barbarian eats more when you pilot a companion). Heals, revives and item use were 0 on both sides in these 12–20 s wave-1 windows (unmeasured).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-29 (ap) — Main menu matches the web menu
 
 The boot screen was a dark stack of plain buttons. It now uses the web home layout from `js/17-menu.js` / `css/game.css`: mahogany wood, pointed arch panel, ivory Play, the arched window with a living idle preview, Fondamento (Gothic/Runestone Antique, Brass Garamond, Barebones SourceSans). Play opens Zombie Waves and Dungeons; party setup, character creator (gender, hair, eyes, mouth, beard, clothing), settings (all six themes, rebindable keys, volume, touch), version history, and credits. Campaign, editor, invite codes, and a public lobby list are left out because Roblox servers handle joining — no dead buttons and no “Campaign is not in this build.” Menu lives in `Menu.luau` / `MenuView.luau`, not Hud.
