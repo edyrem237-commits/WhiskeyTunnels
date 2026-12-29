@@ -23569,6 +23569,42 @@
       "required": ["healthPerMember", "noticeRange", "stepInDelay", "orcs", "slowSeconds", "red", "blue", "prince"],
       "additionalProperties": false
     },
+    "knightSkills": {
+      "type": "object",
+      "properties": {
+        "cover": {
+          "type": "object",
+          "properties": {
+            "range": { "type": "number", "minimum": 0 },
+            "arc": { "type": "number", "minimum": 0 },
+            "allyDamageMul": { "type": "number", "minimum": 0 }
+          },
+          "required": ["range", "arc", "allyDamageMul"],
+          "additionalProperties": false
+        },
+        "arrowParry": {
+          "type": "object",
+          "properties": {
+            "parryWindow": { "type": "number", "minimum": 0 },
+            "reflectSpeed": { "type": "number", "minimum": 0 },
+            "reflectDamageMul": { "type": "number", "minimum": 0 }
+          },
+          "required": ["parryWindow", "reflectSpeed", "reflectDamageMul"],
+          "additionalProperties": false
+        },
+        "lastStand": {
+          "type": "object",
+          "properties": {
+            "rechargeSeconds": { "type": "number", "minimum": 0 },
+            "healShare": { "type": "number", "minimum": 0 }
+          },
+          "required": ["rechargeSeconds", "healShare"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["cover", "arrowParry", "lastStand"],
+      "additionalProperties": false
+    },
     "combatIntensity": {
       "type": "object",
       "properties": {
@@ -26060,6 +26096,7 @@
     "floors",
     "dungeon",
     "demons",
+    "knightSkills",
     "combatIntensity",
     "scaling",
     "waves",

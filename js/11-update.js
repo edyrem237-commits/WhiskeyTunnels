@@ -134,6 +134,7 @@ function updateMemberMove(m, dt) {
   tickHealingPrayer(m, dt);
   tickBuffs(m, dt);
   updateFlurry(m, dt);
+  if (typeof tickKnightSkills === 'function') tickKnightSkills(m, dt);
   if (typeof updateKnightExecution === 'function') updateKnightExecution(m, dt);
   updateSwing(m, dt, ents);
   if (m.stunT > 0) {
@@ -1600,6 +1601,16 @@ function update(dt) {
         }
         if (p.kind === 'ballista' && p.src.by) t.lastBy = p.src.by; // a ballista kills for whoever built it
         if (p.team === 'enemy' && t.blocking && t.sta > 0) {
+          const refl = typeof knightReflectProjectile === 'function' ? knightReflectProjectile(t, p) : null;
+          if (refl) {
+            t.sta -= p.dmg * gap(attackerOf(p), t) * SW.blockCostPerDamage * 0.5;
+            t.staT = 0.7;
+            say(t, 'Parry!', '#7fe3ff', 0.5);
+            guardCaught(t, t.blockDir, SW.guard.parryHold);
+            projs.push(refl);
+            p.life = 0;
+            break;
+          }
           t.sta -= p.dmg * gap(attackerOf(p), t) * SW.blockCostPerDamage;
           t.staT = 0.7;
           say(t, 'Block', '#9fb0c8', 0.5);

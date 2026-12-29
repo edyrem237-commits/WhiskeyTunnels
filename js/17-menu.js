@@ -1448,6 +1448,11 @@ const versionNotes = [
     ['Multiplayer', 'Friends chat on a phone now shows who spoke and leaves room to type.'],
   ],
   [
+    'Knight Warden skills',
+    'The Galvanian Knight skill tree is now three paths — Duelist, Warden and Vanguard — with fewer percentage nodes. The Warden path adds Cover (allies behind your block take less damage), Arrow Parry (timed blocks return enemy shots) and Last Stand (one automatic survive per wave, dungeon floor or three minutes). Older saves refund spent Knight skill points once when they load. Vanguard and Duelist nodes are visible but locked until their updates land.',
+    ['Classes', 'The Knight skill tree has new defensive paths and refunds old saves.'],
+  ],
+  [
     'Knight Execution',
     'The Galvanian Knight can finish stunned enemies below 30% health with a separate rebindable key (; by default) and an on-screen prompt over the target. A short two-handed sword finisher kills ordinary foes and restores 35% of max stamina; heavies, trolls, brutes, elites and bosses take a heavy hit instead. Works in co-op (the host decides) and ends cleanly if the target dies mid-animation. Tunable in data under sword.knightExecution; not the Executioner perk.',
     ['Combat', 'Knights can deliver a finisher on helpless foes.'],

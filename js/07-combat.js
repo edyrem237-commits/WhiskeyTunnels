@@ -698,7 +698,10 @@ function damage(t, dmg, src, o = {}) {
   const att = attackerOf(src, o);
   dmg *= gap(att, t);
   if (t.team === 'enemy') dmg *= 1 + tuneOf(att, 'power');
-  if (t.team === 'party') dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard'));
+  if (t.team === 'party') {
+    dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard'));
+    if (typeof knightCoverMul === 'function') dmg *= knightCoverMul(t, src);
+  }
   const plated = t.zombie && dmg > 0 && !o.heavy && plateStops(t, src);
   if (plated) dmg *= WV.armored.plate;
   dmg = Math.round(dmg);
@@ -716,6 +719,7 @@ function damage(t, dmg, src, o = {}) {
   if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, t.hp), t)); // no overkill
   if (t.team === 'enemy' && !t.dummy && dmg > 0) waveActed(att);
   t.hp -= dmg;
+  if (t.team === 'party' && typeof knightTryLastStand === 'function') dmg = knightTryLastStand(t, dmg);
   if (t.team === 'party' && t.graceT > 0 && t.hp <= 0) t.hp = 1;
   if (
     t.hp > 0 &&
@@ -1042,8 +1046,9 @@ function classSkillTree(cid) {
 }
 const treeRankKey = id => 'node:' + id;
 const treeNodeIsPlaceholder = n => !n.entry || !n.entry.trim();
+const treeNodeSoon = n => !!(n && n.soon);
 function treeNodeUnlocked(m, tree, n) {
-  if (treeNodeIsPlaceholder(n)) return false;
+  if (treeNodeIsPlaceholder(n) || treeNodeSoon(n)) return false;
   if (m.level < (n.level || 1)) return false;
   const parents = tree.links.filter(e => e.to === n.id);
   return parents.every(e => (m.ranks[treeRankKey(e.from)] || 0) > 0);
@@ -1100,6 +1105,7 @@ function applyTreeNodeEffect(m, n) {
   const before = unlockedAbilities(m).length;
   if (/Sword\s+Flurry/i.test(entry) && /ability/i.test(entry)) m.abilities.swordFlurry = true;
   if (/Dual\s+Wield/i.test(entry) && /ability/i.test(entry)) m.abilities.dualWield = true;
+  if (n.key && typeof knightSkillUnlock === 'function') knightSkillUnlock(m, n.key);
   // The first ability unlocked equips itself on V.
   if (!before && unlockedAbilities(m).length) m.activeAbility = unlockedAbilities(m)[0];
 }
@@ -1202,6 +1208,11 @@ function skillClick(button) {
     .find(n => mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h);
   if (!n) return;
   if (L.tree && n.node) {
+    if (treeNodeSoon(n.node)) {
+      say(ctrl, 'Coming soon', '#8c8578', 0.7);
+      sfx('ui_denied');
+      return;
+    }
     if (treeNodeIsPlaceholder(n.node)) {
       say(ctrl, 'Placeholder node', '#8c8578', 0.6);
       sfx('ui_denied');
@@ -1343,8 +1354,9 @@ function drawSkills() {
     for (const n of nodes) {
       const nd = n.node;
       const placeholder = treeNodeIsPlaceholder(nd);
+      const soon = treeNodeSoon(nd);
       const owned = !!m.ranks[treeRankKey(nd.id)];
-      const can = !owned && !placeholder && m.points > 0 && treeNodeUnlocked(m, L.tree, nd);
+      const can = !owned && !placeholder && !soon && m.points > 0 && treeNodeUnlocked(m, L.tree, nd);
       const hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
       if (hov) hovered = n;
       ctx.fillStyle = owned ? UI.lift : hov && can ? UI.on : placeholder ? '#12110f' : UI.face;
@@ -1369,13 +1381,15 @@ function drawSkills() {
             ? ab && unlockedAbilities(m).length > 1
               ? touchWords('CLICK: EQUIP')
               : 'LEARNED'
-            : placeholder
-              ? 'PLACEHOLDER'
-              : can
-                ? touchWords('CLICK: LEARN')
-                : m.level < (nd.level || 1)
-                  ? 'NEEDS LV ' + nd.level
-                  : 'LV ' + (nd.level || 1),
+            : soon
+              ? 'COMING SOON'
+              : placeholder
+                ? 'PLACEHOLDER'
+                : can
+                  ? touchWords('CLICK: LEARN')
+                  : m.level < (nd.level || 1)
+                    ? 'NEEDS LV ' + nd.level
+                    : 'LV ' + (nd.level || 1),
         n.x + 6,
         n.y + 30
       );
