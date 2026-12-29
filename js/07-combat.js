@@ -522,6 +522,13 @@ function updateSwing(m, dt, foes) {
     a.held = true;
   }
   stepSwing(m, a);
+  if (a.execution) {
+    if (a.t > a.wind + a.strike + a.rec) {
+      m.atk = null;
+      if (typeof endKnightExecution === 'function') endKnightExecution(m);
+    }
+    return;
+  }
   if (!a.sw && a.t > a.wind) {
     a.sw = true;
     const swSnd = a.bayonet
@@ -1194,7 +1201,9 @@ function skillNodes() {
     return { sk, col, x: L.x + 40 + col * cw, y: L.y + 110 + row * 62, w: cw - 40, h: 46 };
   });
 }
-const skillCloseBtn = L => ({ x: L.x + L.w - 112, y: L.y + 16, w: 96, h: 28 });
+function skillCloseBtn(L) {
+  return { x: L.x + L.w - 112, y: L.y + 16, w: 96, h: 28 };
+}
 function skillClick(button) {
   if (treeOpen()) {
     treeClick(button);

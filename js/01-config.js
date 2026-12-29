@@ -199,6 +199,7 @@ const KB_DEFAULT = {
   healing: '4',
   bandage: 'z',
   ability: 'e',
+  execution: ';',
   ultimate: 'q',
   plant: 'p',
   nextWave: 'n',
@@ -241,6 +242,7 @@ const KB_LABEL = {
   healing: 'Hotbar: healing (hold for heal radial)',
   bandage: 'Use bandage',
   ability: 'Class ability (magic users: spell wheel)',
+  execution: 'Knight: Execution finisher on a stunned wounded foe in reach',
   ultimate: 'Ultimate (glyph users: hold to draw a glyph)',
   plant: 'Plant a seed',
   nextWave: 'Skip wave / start the next now',
@@ -315,6 +317,12 @@ function addScoresKey(map, saved) {
   map.scores = ['o', 'u', 'i', 'y', ';', "'", ','].find(k => !used.has(k)) || 'o';
 }
 // L lights torches now. Keys saved earlier with the skill tree on L move it to U, or the next free key.
+/** Keys saved before Knight Execution: ; by default, or the next free field key. */
+function addExecutionKey(map, saved) {
+  if ('execution' in saved) return;
+  const used = new Set(Object.keys(map).flatMap(a => (a !== 'execution' && kbCtx(a) === 'field' ? [map[a]] : [])));
+  map.execution = [';', "'", ',', 'y'].find(k => !used.has(k) && !KB_BLOCKED.has(k)) || ';';
+}
 function addLightKey(map, saved) {
   if ('light' in saved) return;
   const used = () => new Set(Object.keys(map).flatMap(a => (a !== 'light' && kbCtx(a) === 'field' ? [map[a]] : [])));
@@ -424,6 +432,7 @@ try {
     if (o.keys) addQuestKey(SET.keys, o.keys);
     if (o.keys) addScoresKey(SET.keys, o.keys);
     if (o.keys) addLightKey(SET.keys, o.keys);
+    if (o.keys) addExecutionKey(SET.keys, o.keys);
     // The designer set the hotbar order: 1 primary, 2 secondary, 3 torch, 4 healing. Applied once over saved keys.
     if (!o.hotbarOrderMigrated)
       ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'].forEach((a, i) => bindKey(SET.keys, a, String(i + 1)));

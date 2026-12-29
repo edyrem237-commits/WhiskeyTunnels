@@ -249,6 +249,7 @@ function tickMarks(dt) {
   tickBrands(dt);
 }
 function drawAbilities() {
+  if (typeof drawKnightExecutionPrompts === 'function') drawKnightExecutionPrompts();
   drawFieldLabels();
   drawPianoLabel();
   drawBrands();
