@@ -2,6 +2,26 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (ap) — Main menu matches the web menu
+
+The boot screen was a dark stack of plain buttons. It now uses the web home layout from `js/17-menu.js` / `css/game.css`: mahogany wood, pointed arch panel, ivory Play, the arched window with a living idle preview, Fondamento (Gothic/Runestone Antique, Brass Garamond, Barebones SourceSans). Play opens Zombie Waves and Dungeons; party setup, character creator (gender, hair, eyes, mouth, beard, clothing), settings (all six themes, rebindable keys, volume, touch), version history, and credits. Campaign, editor, invite codes, and a public lobby list are left out because Roblox servers handle joining — no dead buttons and no “Campaign is not in this build.” Menu lives in `Menu.luau` / `MenuView.luau`, not Hud.
+
+- **Not this stage:** Studio play-test. Attract fight in the window (web `js/64-attract.js`). Archived wave maps. Letter-spacing on the title (Roblox TextLabel has none). IM Fell / Cormorant web fonts — nearest Roblox fonts named above. Brows / mustache / marks / extras cycle (Looks has hair, eyes, mouth, beard). Setting a companion class before Play (server only cycles in-run).
+- **Tests:** `luau --codegen test.luau -a quick` (4 sizes × 12 screens: no overlap, nothing under the Roblox top bar or chat, every button has a destination, start returns waves/islands/delve, Knight slot cannot change class). `node tools/check-roblox-data.js` compiles every `src` script. Proof sheets are MenuView layout simulations beside the designer web screenshot, not Studio.
+- **Sizes:** packed UI art `src/client/uiart` **5.5 MB** (half-res backs, full arches/windows/frames, 80×80 class icons). Place file **95 MB**.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox main menu matches the web menu',
+  'Spirit Tunnels on Roblox now opens on the same arched mahogany menu as the web game, with Zombie Waves, Dungeons, party setup, the character creator, themes, and version history.',
+  ['Zombie Waves', 'The Roblox menu now matches the web menu.'],
+]
+```
+
 ## 2026-12-29 (ao) — Party dolls: web parts every frame
 
 Designer: animations are stuttery; equal the web; rework only where Roblox cannot. Outfit-difference pose-align tooling stays on `cursor/outfit-pose-align-07c2`, not this ship.
@@ -41,7 +61,7 @@ Designer: animations are stuttery; equal the web; rework only where Roblox canno
 
 The character you hold was taking hits and XP that belonged to the rest of the party, and companion orders were a one-column list with the wrong Hold/Fight sharing an id. Incoming bites already went to the member zombies aimed at; the sap was (1) spike/ballista kills always credited to `members[1]`, (2) damage numbers after `~` still keyed off the Knight’s UserId, (3) clustered nearest-living first-wins (same as web). `Fort.place` now stores `f.by` like web `f.by = m`. Hurt numbers use the piloted body. The order list is the web RimWorld two-column WHERE / DO NOW / FIGHTING / ON THEIR OWN: Hold here vs Fight: Nobody, Go and hold a spot, Shift+click everyone, short right-click on a companion or their card (touch tap on the card). Class defaults match `AI_CLASS_DEFAULTS` (ranger far, not knight close). O is scores again, not orders.
 
-- **Not this stage:** Studio play-test. Perched platforms / 3D height in formation. Web `stamina` own-flag shares an id with Restore my stamina; Roblox uses `stamina_own` only in the wire. Main menu (other agent). Draw/animation (other agent).
+- **Not this stage:** Studio play-test. Perched platforms / 3D height in formation. Web `stamina` own-flag shares an id with Restore my stamina; Roblox uses `stamina_own` only in the wire. Draw/animation (other agent).
 - **Tests:** `luau --codegen test.luau -a quick` (pinned mage bite not on Knight; after `~` parked Knight bite not on mage; spike `lastBy` is the builder; `hurtNumberOther` follows `ctrl`; Hold here does not set fire=hold; ranger dist far; Go row; two-column layout). `node tools/roblox-parity.js` 60s traces (idle mage d=2.18 far, cleric 0.50 mid, barbarian 1.41 close). Compile of every `src` script.
 - **Still vs web:** order menu is ScreenGui not canvas; world RMB uses viewport distance 28 not `ZS`; companions do not climb web platforms.
 
