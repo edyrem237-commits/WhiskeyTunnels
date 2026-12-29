@@ -2274,9 +2274,8 @@ body.mp-chat-lobby #mpChatDock:not([hidden]) {
   box-sizing: border-box;
 }
 #mpChat[data-touch='1'][data-open='0'] {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
 }
 /* Author display:flex / inline-flex otherwise wins over the hidden attribute. */
 #mpChat[hidden],
@@ -2331,8 +2330,17 @@ body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
   font-weight: 600;
 }
 #mpChat[data-open='0'] #mpChatLog {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+#mpChat[data-open='0'][data-peek='1'] #mpChatLog {
   opacity: 0.92;
 }
+#mpChat[data-open='1'] #mpChatLog {
+  opacity: 1;
+}
+#mpChat[data-open='0'][data-idle='1'] #mpChatLog,
 #mpChat[data-touch='1'][data-open='0'] #mpChatLog[data-empty='1'] {
   display: none;
 }

@@ -3,6 +3,8 @@
 const MP_CHAT_MAX_LEN = 120;
 const MP_CHAT_MAX_LOG = 48;
 const MP_CHAT_COOLDOWN_MS = 900;
+const MP_CHAT_PEEK_MS = 4200;
+const MP_CHAT_FADE_MS = 700;
 
 const mpChat = {
   open: false,
@@ -10,6 +12,8 @@ const mpChat = {
   lastSend: 0,
   hostPeerLast: new Map(),
   layoutKey: '',
+  peekUntil: 0,
+  peekTimer: 0,
 };
 
 const mpChatRoot = document.getElementById('mpChat');
@@ -82,17 +86,52 @@ function mpChatSanitize(text) {
   return s;
 }
 
+function mpChatPeeking() {
+  if (mpChat.open) return true;
+  if (state === 'menu') return true;
+  return performance.now() < (mpChat.peekUntil || 0);
+}
+
+function mpChatLogIdle() {
+  if (mpChat.open || state === 'menu') return false;
+  return performance.now() >= (mpChat.peekUntil || 0) + MP_CHAT_FADE_MS;
+}
+
+function mpChatSyncPeek() {
+  if (!mpChatRoot) return;
+  mpChatRoot.dataset.peek = mpChatPeeking() ? '1' : '0';
+  mpChatRoot.dataset.idle = mpChatLogIdle() ? '1' : '0';
+}
+
+function mpChatArmPeek() {
+  if (mpChat.open || state === 'menu') return;
+  mpChat.peekUntil = performance.now() + MP_CHAT_PEEK_MS;
+  mpChatSyncPeek();
+  clearTimeout(mpChat.peekTimer);
+  mpChat.peekTimer = setTimeout(() => {
+    mpChatSyncPeek();
+    mpChat.layoutKey = '';
+    mpChatApplyLayout();
+    mpChat.peekTimer = setTimeout(() => {
+      mpChatSyncPeek();
+      mpChat.layoutKey = '';
+      mpChatApplyLayout();
+    }, MP_CHAT_FADE_MS);
+  }, MP_CHAT_PEEK_MS);
+}
+
 function mpChatPushLine(from, text, local) {
   const line = { from: String(from || ''), text: String(text || ''), t: time || 0, local: !!local };
   mpChat.lines.push(line);
   while (mpChat.lines.length > MP_CHAT_MAX_LOG) mpChat.lines.shift();
+  mpChatArmPeek();
   mpChatRenderLog();
 }
 
 function mpChatRenderLog() {
   if (!mpChatLog) return;
   mpChatLog.replaceChildren();
-  const keep = state === 'menu' ? (mpChat.open ? 5 : 2) : mpChat.open ? (touchOn ? 2 : 5) : 2;
+  const keep = state === 'menu' ? (mpChat.open ? 5 : 2) : mpChat.open ? (touchOn ? 2 : 5) : 1;
   const recent = mpChat.lines.slice(-keep);
   for (const row of recent) {
     const p = document.createElement('p');
@@ -185,6 +224,13 @@ function mpChatForbiddenRects() {
         h: 52 + pad * 2,
       });
     }
+    rects.push({
+      id: 'player',
+      x: VW * 0.36,
+      y: VH * 0.28,
+      w: VW * 0.28,
+      h: VH * 0.44,
+    });
     rects.push({ id: 'center', x: VW * 0.26, y: VH * 0.22, w: VW * 0.48, h: VH * 0.46, soft: true });
   }
   if (state === 'menu' && mpSection && !mpSection.hidden) {
@@ -253,10 +299,14 @@ function mpChatViewRect() {
 function mpChatPanelWidth() {
   const view = mpChatViewRect();
   if (state === 'menu') return Math.min(280, Math.max(156, view.w * 0.28));
-  const roster = mpChatForbiddenRects().find(r => r.id === 'roster');
-  const minX = roster && touchOn ? roster.x + roster.w + 12 : 10 + touchSafe.l;
-  const cap = Math.max(120, view.w - minX - touchSafe.r - 16);
-  const want = Math.min(280, Math.max(148, VW * (touchOn ? 0.3 : 0.24)));
+  if (touchOn) {
+    const roster = mpChatForbiddenRects().find(r => r.id === 'roster');
+    const col = roster ? Math.max(148, roster.w) : 178;
+    return Math.min(196, col);
+  }
+  const minX = 12;
+  const cap = Math.max(148, view.w - minX - touchSafe.r - 16);
+  const want = Math.min(280, Math.max(168, VW * 0.24));
   return Math.min(want, cap);
 }
 
@@ -275,7 +325,7 @@ function mpChatPickOrigin(size) {
     if (box.x < view.x + 4 || box.y < view.y + 4) return false;
     if (box.x + box.w > view.x + view.w - 4 || box.y + box.h > view.y + view.h - 4) return false;
     for (const f of hard) {
-      const gap = f.id === 'roster' || f.id === 'banner' ? 12 : 6;
+      const gap = f.id === 'roster' || f.id === 'banner' || f.id === 'player' || f.id === 'stick' ? 12 : 6;
       if (mpChatRectsOverlap(box, f, gap)) return false;
     }
     if (center && !touchOn) {
@@ -285,11 +335,9 @@ function mpChatPickOrigin(size) {
     return true;
   };
   const at = (x, y) => {
-    let px = x,
-      py = y;
-    if (touchOn && roster && state === 'play') px = Math.max(px, roster.x + roster.w + 12);
-    px = Math.min(Math.max(view.x + 6, px), Math.max(view.x + 6, view.x + view.w - w - 6));
-    py = Math.min(Math.max(view.y + 6, py), Math.max(view.y + 6, view.y + view.h - h - 6));
+    const px = Math.min(Math.max(view.x + 6, x), Math.max(view.x + 6, view.x + view.w - w - 6));
+    let py = Math.min(Math.max(view.y + 6, y), Math.max(view.y + 6, view.y + view.h - h - 6));
+    if (touchOn && roster && state === 'play') py = Math.max(py, roster.y + roster.h + 10);
     return { x: px, y: py, w, h };
   };
   /** @type {{ x: number, y: number, score: number }[]} */
@@ -307,12 +355,13 @@ function mpChatPickOrigin(size) {
     add(view.x + 12 + touchSafe.l, yNav, 2);
     add(view.x + view.w - w - 16 - touchSafe.r, view.y + view.h - h - 12, 3);
   } else if (touchOn) {
-    const touchX = roster ? roster.x + roster.w + 16 : 10 + touchSafe.l;
-    const besideY = Math.max(roster ? roster.y : view.y + 8, banner ? banner.y + banner.h + 10 : 0, view.y + 8);
-    add(touchX, besideY, 0);
-    if (wave) add(Math.max(touchX, wave.x - w - 16), besideY, 1);
-    if (belt) add(Math.round(belt.x + belt.w / 2 - w / 2), belt.y - h - 12, 2);
-    add(view.x + view.w - w - 12 - touchSafe.r, besideY, 3);
+    const leftX = 10 + (typeof touchSafe === 'object' ? touchSafe.l : 0);
+    const stick = forbidden.find(r => r.id === 'stick');
+    let stripY = roster ? roster.y + roster.h + 10 : view.y + 8;
+    if (banner && banner.x < leftX + w) stripY = Math.max(stripY, banner.y + banner.h + 10);
+    add(leftX, stripY, 0);
+    if (stick) add(leftX, Math.max(stripY, stick.y - h - 12), 1);
+    if (belt) add(leftX, Math.max(stripY, belt.y - h - 12), 2);
   } else {
     const belowRoster = roster ? roster.y + roster.h + 10 : 14;
     add(12, belowRoster, 0);
@@ -334,8 +383,12 @@ function mpChatPickOrigin(size) {
       if (fits(box)) return box;
     }
   }
-  const fallbackX = touchOn && roster ? roster.x + roster.w + 16 : 12 + touchSafe.l;
-  const fallbackY = Math.max(view.y + 8, roster ? roster.y + roster.h + 12 : 8, banner ? banner.y + banner.h + 10 : 0);
+  const fallbackX = 10 + (touchOn && typeof touchSafe === 'object' ? touchSafe.l : 0);
+  const fallbackY = Math.max(
+    view.y + 8,
+    roster ? roster.y + roster.h + 10 : 8,
+    banner && touchOn ? banner.y + banner.h + 10 : 0
+  );
   return at(fallbackX, fallbackY);
 }
 
@@ -385,10 +438,13 @@ function mpChatApplyLayout() {
     mpChat.layoutKey = 'dock';
     return;
   }
+  mpChatSyncPeek();
   const open = mpChat.open;
+  const peek = mpChatPeeking();
+  const idle = mpChatLogIdle();
   const s = mpChatPageScale();
   const logW = mpChatPanelWidth();
-  const w = touchOn && !open ? Math.min(logW + 84, mpChatViewRect().w - 20) : logW;
+  const w = touchOn && !open && idle ? 88 : logW;
   const vv = window.visualViewport;
   mpChatRoot.style.width = w * s + 'px';
   mpChatRoot.style.height = 'auto';
@@ -401,38 +457,34 @@ function mpChatApplyLayout() {
     mpChatLog.style.overflowY = '';
   }
   const view = mpChatViewRect();
-  if (touchOn && state === 'play' && mpChatLog) {
+  if (touchOn && state === 'play' && mpChatLog && (open || peek)) {
     const forbidden = mpChatForbiddenRects();
-    const banner = forbidden.find(r => r.id === 'banner');
+    const roster = forbidden.find(r => r.id === 'roster');
     const belt = forbidden.find(r => r.id === 'belt');
     const stick = forbidden.find(r => r.id === 'stick');
-    const top = Math.max(view.y + 8, banner ? banner.y + banner.h + 12 : 0);
+    const banner = forbidden.find(r => r.id === 'banner');
+    let top = roster ? roster.y + roster.h + 10 : view.y + 8;
+    if (banner && banner.x < 10 + touchSafe.l + logW) top = Math.max(top, banner.y + banner.h + 10);
     let bot = view.y + view.h - 8;
     if (belt) bot = Math.min(bot, belt.y - 12);
     if (stick) bot = Math.min(bot, stick.y - 12);
     const composeH = open && mpChatCompose && !mpChatCompose.hidden ? 48 : 0;
-    const maxLog = Math.max(28, bot - top - composeH - 16);
+    const toggleH = !open && touchOn && mpChatToggle && !mpChatToggle.hidden ? 52 : 0;
+    let maxLog = Math.max(28, bot - top - composeH - toggleH - 16);
+    if (!open) maxLog = Math.min(maxLog, 52);
     mpChatLog.style.maxHeight = maxLog * s + 'px';
     mpChatLog.style.overflowY = 'auto';
   }
   const measured = mpChatDomRect(mpChatRoot);
   const h = measured ? measured.h : open ? 96 : 48;
-  let boxW = measured && measured.w > 8 ? measured.w : w;
-  if (touchOn && state === 'play') {
-    const roster = mpChatForbiddenRects().find(r => r.id === 'roster');
-    if (roster) {
-      const maxW = mpChatViewRect().w - (roster.x + roster.w + 12) - touchSafe.r - 16;
-      if (maxW >= 120 && boxW > maxW) {
-        mpChatRoot.style.width = maxW * s + 'px';
-        boxW = maxW;
-      }
-    }
-  }
+  const boxW = measured && measured.w > 8 ? measured.w : w;
   const key = [
     VW,
     VH,
     touchOn,
     open,
+    peek ? 1 : 0,
+    idle ? 1 : 0,
     mpChat.lines.length,
     SET.touchSize,
     state,
@@ -459,6 +511,7 @@ function mpChatSyncChrome() {
   document.body.classList.toggle('mp-chat-touch', on && touchOn);
   document.body.classList.toggle('mp-chat-lobby', on && state === 'menu');
   mpChatMount();
+  mpChatSyncPeek();
   if (mpChatRoot) {
     mpChatRoot.hidden = !on;
     mpChatRoot.dataset.open = mpChat.open ? '1' : '0';
@@ -595,7 +648,9 @@ function mpChatLayoutAudit() {
 }
 
 function drawMpChatHud() {
-  if (mpChatSessionActive()) mpChatApplyLayout();
+  if (!mpChatSessionActive()) return;
+  mpChatSyncPeek();
+  mpChatApplyLayout();
 }
 
 function mpChatOnViewport() {
@@ -635,6 +690,8 @@ window.WT_MP_CHAT = {
   mpChatRectsOverlap,
   mpChatLayoutAudit,
   mpChatOpen,
+  mpChatPeeking,
+  mpChatSyncPeek,
   drawMpChatHud,
   MP_CHAT_MAX_LEN,
 };

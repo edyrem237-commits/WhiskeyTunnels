@@ -175,7 +175,13 @@ module.exports = async ({ browser, base, check }) => {
             let box = painted(c.root);
             if (toggleBox) box = unionBox(box, toggleBox);
             if (composeBox) box = unionBox(box, composeBox);
-            if (!box) return fail.push(label + ': no painted chat');
+            const peeking = typeof mpChatPeeking === 'function' ? mpChatPeeking() : true;
+            if (state === 'play' && !open && !peeking && touchOn && logBox)
+              fail.push(label + ': log painted while idle');
+            if (!box) {
+              if (state === 'play' && !open && !touchOn && !peeking) return;
+              return fail.push(label + ': no painted chat');
+            }
             const forbidden = typeof mpChatForbiddenRects === 'function' ? mpChatForbiddenRects() : [];
             for (const f of forbidden.filter(r => !r.soft)) {
               if (mpChatRectsOverlap(box, f, 2)) fail.push(label + ': chat over ' + (f.id || '?'));
@@ -187,6 +193,8 @@ module.exports = async ({ browser, base, check }) => {
               const roster = forbidden.find(r => r.id === 'roster');
               if (!roster) fail.push(label + ': missing roster keep-out');
               else if (roster.h < want * 28) fail.push(label + ': roster keep-out too short for ' + want + ' rows');
+              const player = forbidden.find(r => r.id === 'player');
+              if (player && mpChatRectsOverlap(box, player, 8)) fail.push(label + ': chat over player');
             }
             const center = forbidden.find(r => r.id === 'center');
             if (center && !touchOn) {
@@ -234,21 +242,27 @@ module.exports = async ({ browser, base, check }) => {
           if (typeof banner === 'function') banner('DEV TEST STAGE', '#7fe3ff');
           await mpConnectTransport('loopback', { hubId: 'layout-' + Math.random() });
           mpChat.lines.length = 0;
+          mpChat.peekUntil = 0;
+          mpChatSyncChrome();
+          partsOk('closed idle');
           const long =
             'We need more iron at the eastern gate before the next horde arrives and the wall gives way completely';
           mpChatPushLine('Knight', long, false);
           mpChatPushLine('Ranger', 'On my way — bringing wood and a spare turret', false);
           mpChatPushLine('Mage', 'Frost on the left lane, then we fall back to the palisade', false);
           mpChatSyncChrome();
-          partsOk('closed');
+          partsOk('closed peek');
+          mpChat.peekUntil = 0;
+          mpChatSyncChrome();
+          partsOk('closed faded');
           mpChatOpen(false);
           partsOk('open');
-          mpChatClose(true);
-          mpChatOnWire('guest-1', { t: 'chat', text: 'Hold the line!', from: 'Ranger' });
-          partsOk('after messages');
           const line = document.querySelector('#mpChatLog .mp-chat-line');
           const wraps = line && line.scrollHeight > 20;
           if (!wraps) fail.push('long line does not wrap');
+          mpChatClose(true);
+          mpChatOnWire('guest-1', { t: 'chat', text: 'Hold the line!', from: 'Ranger' });
+          partsOk('after messages');
 
           state = 'menu';
           menu.style.display = '';
