@@ -1508,6 +1508,11 @@ const versionNotes = [
     ['Sound', 'The main menu music stays clear.'],
   ],
   [
+    'Longer, slimmer knight swords',
+    'Every knight sword, iron sword to mythril zweihander, has 20% more reach and a longer, thinner blade.',
+    ['Combat', 'Some blades are longer, slimmer and reach farther.'],
+  ],
+  [
     'Companion target priority',
     'The companion orders list has a new Target setting under Fighting: Biggest threat (how they always chose), Closest, Highest HP or Lowest HP. Shift + click sets everyone, and the choice is saved. Venor starts on Highest HP.',
     ['Companions', 'You can choose which enemy each companion goes for first.'],
