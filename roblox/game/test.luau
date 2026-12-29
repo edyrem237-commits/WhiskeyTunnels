@@ -5580,6 +5580,8 @@ do
 				Texture = { Texture = true, FaceInstance = true, Instance = true },
 				Humanoid = { Humanoid = true, Instance = true },
 				Accessory = { Accessory = true, Accoutrement = true, Instance = true },
+				WrapLayer = { WrapLayer = true, Instance = true },
+				WrapTarget = { WrapTarget = true, Instance = true },
 			}
 			local m = tree[className]
 			return m ~= nil and m[n] == true
@@ -5629,6 +5631,37 @@ do
 		not PartyCard.looseAtHeld(PartyCard.AWAY_Y, heldX, heldZ, knightX, knightZ, heldX, heldZ, 1),
 		"parked / hidden hair is not loose at the held spot"
 	)
+
+	-- Layered clothing: WrapLayer / WrapTarget plus the MeshPart they wrap.
+	-- Hide is event-driven (watch / DescendantAdded / AppearanceLoaded), not a per-frame scan.
+	local wrap = mock("WrapLayer", { Name = "ClothingWrap", Enabled = true })
+	local wrapT = mock("WrapTarget", { Name = "BodyWrap", Enabled = true })
+	local layerMesh = mock("MeshPart", { Name = "InnerCage" })
+	HideAvatar.hideOld(wrap)
+	assert(wrap.Enabled == true, "8a4ce51 hide leaves WrapLayer on")
+	local layered = { descendants = { layerMesh, wrap, wrapT } }
+	HideAvatar.sweep(layered)
+	assert(not HideAvatar.isVisible(wrap), "layered clothing WrapLayer is disabled")
+	assert(not HideAvatar.isVisible(wrapT), "layered clothing WrapTarget is disabled")
+	assert(not HideAvatar.isVisible(layerMesh), "layered clothing mesh is hidden")
+	local added: { any } = {}
+	local otherChar = {
+		descendants = { mock("Part", { Name = "Torso" }) },
+		DescendantAdded = {
+			Connect = function(_: any, fn: (any) -> ()): any
+				table.insert(added, fn)
+				return { Disconnect = function() end }
+			end,
+		},
+		FindFirstChildOfClass = function(_: any, n: string): any
+			return if n == "Humanoid" then mock("Humanoid") else nil
+		end,
+	}
+	HideAvatar.watch(otherChar)
+	assert(#added == 1, "watch binds DescendantAdded, not a frame loop")
+	local lateWrap = mock("WrapLayer", { Name = "LateJacket", Enabled = true })
+	added[1](lateWrap)
+	assert(not HideAvatar.isVisible(lateWrap), "other-player layered clothes hidden when they appear")
 
 	-- 3. Overlay layers left at the held position, including a late-loading picture.
 	local overlayY = 3
@@ -5802,10 +5835,13 @@ do
 			not PartyCard.looseAtHeld(3, b.x, b.y, b.x, b.y, clericA.x, clericA.y, 1),
 			"player B original hair stays on B's Knight, not at A's held Cleric"
 		)
-		-- B's avatar must be hidden too (other-player CharacterAdded).
+		-- B's avatar must be hidden too (other-player CharacterAdded), including layered clothes.
 		local bHair = mock("MeshPart", { Name = "Handle" })
+		local bWrap = mock("WrapLayer", { Name = "Jacket", Enabled = true })
 		HideAvatar.hide(bHair)
+		HideAvatar.hide(bWrap)
 		assert(not HideAvatar.isVisible(bHair), "second player's avatar hair is hidden on the client")
+		assert(not HideAvatar.isVisible(bWrap), "second player's layered clothing is hidden on the client")
 	end
 
 	print("switch hair layers (doll + picture):")
