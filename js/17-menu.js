@@ -1462,6 +1462,11 @@ const versionNotes = [
     'After a parry or block stagger, Knights see a brief RIPOSTE WINDOW tag, then a short two-handed hilt counter-thrust that deals 50% more damage and throws zombies back harder, with its own Riposte! callout and sound. Other classes keep the existing riposte timing; co-op syncs the cue and counter animation from the host.',
     ['Combat', 'Knights get a clearer riposte counter after a successful block or parry.'],
   ],
+  [
+    'Cleaner play HUD',
+    'During play on a keyboard and mouse, the long controls cheat sheet and the companion orders reminder are gone from the bottom edge. Your weapon, class prompts and the facing readout stay; every binding is still listed under Settings > Controls.',
+    ['Interface', 'The bottom of the screen no longer lists every control while you play.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1738,6 +1743,12 @@ function controlsTable() {
       'Primary weapon / secondary weapon / torch. Drag weapons into either slot in your pack.',
     ],
     [K('block'), 'Hold with a melee weapon to block. Press just before a hit to parry and stun'],
+    [
+      'Right click on a teammate',
+      'Companion orders (same as clicking their card at top left). Over an enemy or while aiming, right click still blocks or cancels instead',
+    ],
+    ['Bow', 'Hold right click to draw, left click to fire'],
+    ['Crossbow', 'Hold right click to aim, left click to fire, ' + K('reloadA') + ' to reload'],
     [
       K('healing'),
       'Hotbar: ready healing (left click uses it). Hold ' +
