@@ -40,7 +40,7 @@ function memberDown(m) {
   if (!party.some(p => p !== m && p.hp > 0)) return memberDied(m);
   m.hp = 0;
   addTally(m, 'knocks');
-  m.atk = m.flurry = null;
+  m.atk = m.flurry = m.knightExec = null;
   m.blocking = m.sliding = m.sprint = m.crouch = false;
   m.stunT = m.burn = m.slowT = 0;
   clearOrders(m);

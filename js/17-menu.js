@@ -1463,6 +1463,11 @@ const versionNotes = [
     ['Combat', 'Knights get a clearer riposte counter after a successful block or parry.'],
   ],
   [
+    'Knight Execution',
+    'The Galvanian Knight can finish stunned enemies below 30% health with a separate rebindable key (; by default) and an on-screen prompt over the target. A short two-handed sword finisher kills ordinary foes and restores 35% of max stamina; heavies, trolls, brutes, elites and bosses take a heavy hit instead. Works in co-op (the host decides) and ends cleanly if the target dies mid-animation. Tunable in data under sword.knightExecution; not the Executioner perk.',
+    ['Combat', 'Knights can deliver a finisher on helpless foes.'],
+  ],
+  [
     'Knight Duelist skills',
     'The Duelist path unlocks Riposte (upgraded counter after a block stagger), Execution (a finisher on low stunned foes), Dual Wield on V (+35% attack speed while toggled) and Sword Flurry as the capstone (a 2s burst of quick thrusts; parries extend the burst). Riposte and Execution require their tree nodes — they no longer apply to every Knight by default.',
     ['Classes', 'The Knight Duelist path adds Riposte, Execution, Dual Wield and Sword Flurry from the skill tree.'],

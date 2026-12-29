@@ -294,6 +294,7 @@ const touchCastKey = action => ({
 });
 touchButton('ability', touchPads, touchCastKey('ability'));
 touchButton('ultimate', touchPads, touchCastKey('ultimate'));
+touchButton('execution', touchPads, touchCastKey('execution'));
 touchButton('guard', touchPads, touchHoldKey('block'));
 touchButton('jump', touchPads, touchHoldKey('jump'));
 /** A Mage Musketeer shoots crouched, and one thumb can't hold Crouch and shoot: for them it stays until tapped again. */
@@ -791,6 +792,11 @@ function touchDraw(now) {
     magic ? 'Spells' : isBard(ctrl) ? 'Music' : 'Ability' + wait
   );
   show('ultimate', play && (magic || !!ctrl.c.glyphs), ctrl.c.glyphs ? 'Glyph' : 'Ability' + wait);
+  show(
+    'execution',
+    play && typeof isGalvanianKnight === 'function' && isGalvanianKnight(ctrl),
+    typeof knightExecPick === 'function' && knightExecPick(ctrl) ? 'Execute' : 'Execute'
+  );
   touchButtons.ability.node.classList.toggle('wait', !!wait && !magic);
   const xb = play && holdingCrossbow(ctrl) && !crossbowReady(ctrl),
     xld = xb && crossbowLoad(ctrl);
