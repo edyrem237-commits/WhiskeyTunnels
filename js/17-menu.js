@@ -1517,6 +1517,11 @@ const versionNotes = [
     'The companion orders list has a new Target setting under Fighting: Biggest threat (how they always chose), Closest, Highest HP or Lowest HP. Shift + click sets everyone, and the choice is saved. Venor starts on Highest HP.',
     ['Companions', 'You can choose which enemy each companion goes for first.'],
   ],
+  [
+    'Main menu window on load',
+    'The home screen no longer flashes the old still picture inside the gothic window before the live menu fight draws; you see a dark plate until the real Islands scene fades in, and the still window art for reduced-motion and “off” modes is regenerated from the current game (run npm run theme-art).',
+    ['Interface', 'The main menu window loads more cleanly.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1701,6 +1706,7 @@ let storyPick = false; // the Campaign mode is selected (it runs as mode 'dungeo
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
   menu.dataset.screen = screen;
+  if (typeof attractSyncWindow === 'function') attractSyncWindow();
   menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
   menu.scrollTop = 0;
   playButton.hidden = versionButton.hidden = creditsButton.hidden = screen !== 'home';
