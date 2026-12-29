@@ -38,6 +38,11 @@ function Pose.facing(face: number): number
 end
 
 -- Stay on the last octant until the aim is clearly past the boundary, so a cut does not flicker between cells.
+-- Strip visual-tier infix so mage_t3_ / ft2_ fall back to the T1 film.
+function Pose.baseArt(art: string): string
+	return (string.gsub(art, "t[2-5]_", ""))
+end
+
 function Pose.facingHeld(face: number, last: number?): number
 	local d = Pose.facing(face)
 	if last == nil then
@@ -94,54 +99,83 @@ function Pose.party(s: Party): string
 	local d = Pose.facingHeld(s.face, s.lastFacing)
 	s.lastFacing = d
 	local p = s.art
+	local p0 = Pose.baseArt(p)
 	local idle = `{p}idle_{d}`
+	local idle0 = `{p0}idle_{d}`
 	if s.dead then
-		return Pose.pick({ `{p}down_{d}`, idle, "idle_0" })
+		return Pose.pick({ `{p}down_{d}`, `{p0}down_{d}`, idle, idle0, "idle_0" })
 	end
 	if s.down then
 		if (s.help or 0) > 0 then
 			local g = if s.help :: number > 0.5 then 1 else 0
-			return Pose.pick({ `{p}getup{g}_{d}`, `{p}down_{d}`, idle, "idle_0" })
+			return Pose.pick({ `{p}getup{g}_{d}`, `{p0}getup{g}_{d}`, `{p}down_{d}`, `{p0}down_{d}`, idle, idle0, "idle_0" })
 		end
-		return Pose.pick({ `{p}down_{d}`, idle, "idle_0" })
+		return Pose.pick({ `{p}down_{d}`, `{p0}down_{d}`, idle, idle0, "idle_0" })
 	end
 	-- A cut keeps its pictures; web hurt is a face/flash overlay, not a replacement body (js/24-characters.js).
 	if s.swingN > 0 then
 		local n = s.swingN - 1
 		local cell = s.swingCell
-		local exact = `{p}cut{n}{cell}_{d}`
-		local near = `{p}cut{n}{filmedCut(cell)}_{d}`
-		return Pose.pick({ exact, near, `{p}cut{n}0_{d}`, idle })
+		return Pose.pick({
+			`{p}cut{n}{cell}_{d}`,
+			`{p0}cut{n}{cell}_{d}`,
+			`{p}cut{n}{filmedCut(cell)}_{d}`,
+			`{p0}cut{n}{filmedCut(cell)}_{d}`,
+			`{p}cut{n}0_{d}`,
+			`{p0}cut{n}0_{d}`,
+			idle,
+			idle0,
+		})
 	end
 	-- Hurt tints the current pose on the client; do not swap the body for hurt_.
 	if s.casting then
 		local breath = Move.idleCell(s.clock)
-		return Pose.pick({ `{p}cast{breath % 2}_{d}`, `{p}block_{d}`, idle })
+		return Pose.pick({ `{p}cast{breath % 2}_{d}`, `{p0}cast{breath % 2}_{d}`, `{p}block_{d}`, `{p0}block_{d}`, idle, idle0 })
 	end
 	if s.blocking then
-		return Pose.pick({ `{p}block_{d}`, idle })
+		return Pose.pick({ `{p}block_{d}`, `{p0}block_{d}`, idle, idle0 })
 	end
 	if s.sliding then
 		local cell = Move.walkCell(s.stride)
-		return Pose.pick({ `{p}slide_{d}`, `{p}crouch{cell}_{d}`, `{p}crouch_{d}`, `{p}walk{cell}_{d}`, idle })
+		return Pose.pick({
+			`{p}slide_{d}`,
+			`{p0}slide_{d}`,
+			`{p}crouch{cell}_{d}`,
+			`{p0}crouch{cell}_{d}`,
+			`{p}crouch_{d}`,
+			`{p0}crouch_{d}`,
+			`{p}walk{cell}_{d}`,
+			`{p0}walk{cell}_{d}`,
+			idle,
+			idle0,
+		})
 	end
 	if s.crouching then
 		local cell = Move.walkCell(s.stride)
 		if s.moving then
-			return Pose.pick({ `{p}crouch{cell}_{d}`, `{p}crouch_{d}`, `{p}walk{cell}_{d}`, idle })
+			return Pose.pick({ `{p}crouch{cell}_{d}`, `{p0}crouch{cell}_{d}`, `{p}crouch_{d}`, `{p0}crouch_{d}`, `{p}walk{cell}_{d}`, `{p0}walk{cell}_{d}`, idle, idle0 })
 		end
 		local breath = Move.idleCell(s.clock)
-		return Pose.pick({ `{p}crouchidle{breath}_{d}`, `{p}crouch_{d}`, `{p}crouch0_{d}`, idle })
+		return Pose.pick({
+			`{p}crouchidle{breath}_{d}`,
+			`{p0}crouchidle{breath}_{d}`,
+			`{p}crouch_{d}`,
+			`{p0}crouch_{d}`,
+			`{p}crouch0_{d}`,
+			`{p0}crouch0_{d}`,
+			idle,
+			idle0,
+		})
 	end
 	if s.moving then
 		local cell = Move.walkCell(s.stride)
 		if s.sprinting then
-			return Pose.pick({ `{p}run{cell}_{d}`, `{p}walk{cell}_{d}`, idle })
+			return Pose.pick({ `{p}run{cell}_{d}`, `{p0}run{cell}_{d}`, `{p}walk{cell}_{d}`, `{p0}walk{cell}_{d}`, idle, idle0 })
 		end
-		return Pose.pick({ `{p}walk{cell}_{d}`, idle })
+		return Pose.pick({ `{p}walk{cell}_{d}`, `{p0}walk{cell}_{d}`, idle, idle0 })
 	end
 	local breath = Move.idleCell(s.clock)
-	return Pose.pick({ `{p}idle{breath}_{d}`, idle })
+	return Pose.pick({ `{p}idle{breath}_{d}`, `{p0}idle{breath}_{d}`, idle, idle0 })
 end
 
 export type Zombie = {

@@ -88,7 +88,8 @@ local PARENT: { [string]: string } = {
 
 local ZERO = { armor = 0, stamina = 0, staminaRegen = 0, manaRegen = 0, manaCost = 0, speed = 0 }
 
--- js/24-clothes.js OUTFIT_TIERS: cloth/metal/trim per visual tier 1..5. Overlay uses metal; no extra atlas sheets.
+-- js/24-clothes.js OUTFIT_TIERS: cloth/metal/trim per visual tier 1..5.
+-- T3–T9 use filmed classClothes cells (`mage_t2_idle_2`), not a tinted knight plate overlay.
 local TIERS: { [string]: { { cloth: { number }, metal: { number }, trim: { number } } } } = {
 	knight = {
 		{ cloth = { 155, 64, 58 }, metal = { 161, 169, 175 }, trim = { 219, 187, 122 } },
@@ -292,6 +293,7 @@ function Clothes.bodyBonus(m: { eq: { body: string? }? }?): typeof(ZERO)
 end
 
 -- Plate overlay only for old kits without armorClass. Clothing with armorClass is classClothes on the film.
+-- Web js/24-characters.js: generic metal chestplate only when !IT[body].armorClass (and not the class kit).
 function Clothes.showsArmorOverlay(className: string?, body: string?): boolean
 	if type(body) ~= "string" or body == "" then
 		return false
@@ -301,6 +303,33 @@ function Clothes.showsArmorOverlay(className: string?, body: string?): boolean
 		return false
 	end
 	return body ~= Clothes.kitOf(className)
+end
+
+-- Robe / habit / coat classes never wear the knight armor_<dir> plate, at any tier.
+local CLOTH: { [string]: boolean } = {
+	mage = true,
+	cleric = true,
+	nun = true,
+	bard = true,
+	darkpriest = true,
+	ranger = true,
+	musketeer = true,
+	mage_musketeer = true,
+	engineer = true,
+	glyph_engineer = true,
+	carpenter = true,
+}
+
+function Clothes.clothOutfit(className: string?, body: string?): boolean
+	local wears = Clothes.outfitOf(className, body)
+	return CLOTH[wears] == true
+end
+
+function Clothes.usesPlateLayer(className: string?, body: string?): boolean
+	if Clothes.clothOutfit(className, body) then
+		return false
+	end
+	return Clothes.showsArmorOverlay(className, body)
 end
 
 function Clothes.palette(className: string?, body: string?): { cloth: { number }, metal: { number }, trim: { number } }?
@@ -313,13 +342,22 @@ function Clothes.palette(className: string?, body: string?): { cloth: { number }
 	return list[t] or list[1]
 end
 
--- T3–T9 (visual 2..5): reuse the filmed armor overlay, tinted with that tier's metal. No extra atlas sheets.
-function Clothes.showsTierOverlay(className: string?, body: string?): boolean
-	return Clothes.visualTier(body) >= 2
+-- Visual-tier film tag: T1 has no tag (existing class film). T3/5/7/9 → t2..t5.
+function Clothes.tierTag(body: string?): string?
+	local v = Clothes.visualTier(body)
+	if v >= 2 and v <= 5 then
+		return "t" .. tostring(v)
+	end
+	return nil
+end
+
+-- Do not stamp armor_<dir> on T3–T9. That plate is a still idle knight film; web never draws it on classClothes.
+function Clothes.showsTierOverlay(_className: string?, _body: string?): boolean
+	return false
 end
 
 function Clothes.overlayRgb(className: string?, body: string?): { number }?
-	if not Clothes.showsTierOverlay(className, body) then
+	if not Clothes.usesPlateLayer(className, body) then
 		return nil
 	end
 	local pal = Clothes.palette(className, body)

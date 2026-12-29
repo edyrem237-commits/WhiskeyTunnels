@@ -14,6 +14,7 @@
 //   node tools/roblox-game.js foes [DIR]     film wave zombies + dungeon foes unclipped at 2×, plus furniture art
 //   node tools/roblox-game.js looks [DIR]    feminine bodies, hair/beard overlays, armor, extra fall cells, airships
 //   node tools/roblox-game.js faces [DIR]    eyes/mouth overlays (pixel-diff vs the gender default)
+//   node tools/roblox-game.js clothes [class|all] [DIR]  film visual tiers 2–5 (compact poses); default mage trial
 // Playwright is needed for a full run: npm i --no-save playwright
 // Atlas.sheets may exceed 64: Panels loads coreSheets at boot and the rest on demand.
 const fs = require('fs');
@@ -2108,6 +2109,346 @@ function readMissingFrames(FIGURE) {
           add(`foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_w${n}`, f.image, f.ox, f.oy, true, FIGURE);
         });
   return out;
+}
+
+const CLOTHES_FROM_SHEET = 112;
+const CLOTHES_DRAWING = ['knight', 'mage', 'cleric', 'barbarian', 'ranger', 'engineer', 'bard', 'carpenter'];
+const CLOTHES_PREVIEW = ['knight', 'mage', 'cleric', 'ranger'];
+
+function dropTierFilmLines() {
+  const atlasPath = path.join(OUT, 'Atlas.luau');
+  let atlas = fs.readFileSync(atlasPath, 'utf8');
+  atlas = atlas.replace(/\t\t\["[^"]*t[2-5]_[^"]+"\] = \{[^}]+\},\n/g, '');
+  fs.writeFileSync(atlasPath, atlas);
+}
+
+function readClothesArt(opts) {
+  const FIGURE = opts.FIGURE,
+    classList = opts.classList;
+  const out = [];
+  const text64 = bytes => {
+    let t = '';
+    for (let i = 0; i < bytes.length; i += 8192) t += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(t);
+  };
+  const add = (name, canvas, x, y, trim = true, k = 1) => {
+    const { width: w, height: h } = canvas;
+    const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    let x0 = 0,
+      y0 = 0,
+      x1 = w - 1,
+      y1 = h - 1;
+    if (trim) {
+      x0 = w;
+      y0 = h;
+      x1 = 0;
+      y1 = 0;
+      for (let i = 3, n = 0; i < px.length; i += 4, n++)
+        if (px[i] > 40) {
+          x0 = Math.min(x0, n % w);
+          x1 = Math.max(x1, n % w);
+          y0 = Math.min(y0, (n / w) | 0);
+          y1 = Math.max(y1, (n / w) | 0);
+        }
+    }
+    if (x1 < x0) return;
+    const cw = x1 - x0 + 1,
+      ch = y1 - y0 + 1;
+    out.push({
+      name,
+      w: cw,
+      h: ch,
+      x: x - x0,
+      y: y - y0,
+      k,
+      px: text64(canvas.getContext('2d').getImageData(x0, y0, cw, ch).data),
+    });
+  };
+  const snap = (name, w, h, ox, oy, scale, draw) => {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(w * scale);
+    c.height = Math.ceil(h * scale);
+    const sc = ctx,
+      sx = camSX,
+      sy = camSY;
+    ctx = c.getContext('2d');
+    if (scale !== 1) ctx.scale(scale, scale);
+    camSX = VW / 2 - ox;
+    camSY = VH / 2 - oy;
+    try {
+      draw();
+    } finally {
+      ctx = sc;
+      camSX = sx;
+      camSY = sy;
+    }
+    add(name, c, ox * scale, oy * scale, true, scale);
+    return c;
+  };
+  weather.wind = 0;
+  ents.length = 0;
+  setTorch(false);
+  elev.fill(0);
+  decks.clear();
+  map.fill(0);
+  syncDeckMask();
+  const byClass = {};
+  for (const [id, it] of Object.entries(IT)) {
+    if (it && it.type === 'armor' && it.armorClass && it.tier) {
+      const v = Math.max(1, Math.min(5, Math.ceil(it.tier / 2)));
+      (byClass[it.armorClass] ||= {})[v] = id;
+    }
+  }
+  const SUB = {
+    carpenter: { cid: 'engineer', subclass: 'carpenter' },
+    nun: { cid: 'cleric', subclass: 'nun' },
+    musketeer: { cid: 'ranger', subclass: 'musketeer' },
+    mage_musketeer: { cid: 'ranger', subclass: 'mage_musketeer' },
+    glyph_engineer: { cid: 'engineer', subclass: 'glyph_engineer' },
+    bowman: { cid: 'knight', subclass: 'bowman' },
+    darkpriest: { cid: 'cleric', subclass: 'darkpriest' },
+  };
+  const poseBody = (me0, who, name, face) => {
+    me0.x = me0.y = me0.z = 0;
+    me0.face = face;
+    BAKED.delete('roblox');
+    try {
+      snap(who + name, 320, 280, 160, 190, FIGURE, () => {
+        ctx.fillText = () => {};
+        if (me0.sliding) {
+          const fillRect = ctx.fillRect;
+          ctx.fillRect = (x, y, w, h) => {
+            if (w === 28 && h === 4) return;
+            return fillRect.call(ctx, x, y, w, h);
+          };
+        }
+        drawEnt(me0);
+      });
+    } catch (e) {
+      if (!String(e.message || e).includes('nothing drawn')) throw e;
+    }
+  };
+  const atkName = cid => (cid === 'mage' || cid === 'ranger' || cid === 'mage_musketeer' ? 'cast0_2' : 'cut00_2');
+  const filmClass = (cid, tiers, compact) => {
+    const spec = SUB[cid] || { cid, subclass: null };
+    const me0 = makeMember({ ...spec, gender: 'Male', hair: 'm_spiky' }, true);
+    me0.ai = true;
+    party.length = 0;
+    party.push(me0);
+    ctrl = { ...me0 };
+    const who = spec.cid === 'knight' && !spec.subclass ? '' : (cid === 'carpenter' ? 'carpenter_' : spec.cid === 'knight' ? '' : spec.cid + '_');
+    const ladder = byClass[cid] || byClass[spec.subclass || spec.cid] || {};
+    const wantTiers = tiers || [2, 3, 4, 5];
+    for (const v of wantTiers) {
+      const body = ladder[v];
+      if (!body) continue;
+      me0.eq = me0.eq || {};
+      me0.eq.body = body;
+      me0.atk = null;
+      me0.blocking = false;
+      me0.guardT = 0;
+      me0.bobWalk = false;
+      me0.vx = me0.vy = me0.stride = 0;
+      me0.sprint = false;
+      me0.crouch = false;
+      me0.sliding = false;
+      me0.expression = null;
+      me0.aimBlend = 0;
+      const tag = compact ? `t${v}_` : `t${v}_`;
+      for (let d = 0; d < 8; d++) {
+        const face = (d * Math.PI) / 4;
+        poseBody(me0, who, `${tag}idle_${d}`, face);
+      }
+      for (const d of [0, 2, 4, 6]) {
+        const face = (d * Math.PI) / 4;
+        me0.bobWalk = true;
+        me0.vx = Math.cos(face) * 3;
+        me0.vy = Math.sin(face) * 3;
+        me0.stride = ((2 % 3) / 3) * AUD.stepDistance;
+        poseBody(me0, who, `${tag}walk2_${d}`, face);
+      }
+      me0.bobWalk = false;
+      me0.vx = me0.vy = me0.stride = 0;
+      const face2 = (2 * Math.PI) / 4;
+      me0.crouch = true;
+      me0.crouchPose = 1;
+      poseBody(me0, who, `${tag}crouch_2`, face2);
+      me0.sliding = true;
+      me0.vx = Math.cos(face2) * 5;
+      me0.vy = Math.sin(face2) * 5;
+      poseBody(me0, who, `${tag}slide_2`, face2);
+      me0.sliding = false;
+      me0.crouch = false;
+      me0.crouchPose = 0;
+      me0.vx = me0.vy = me0.stride = 0;
+      const attack = atkName(spec.cid);
+      if (attack.startsWith('cast')) {
+        me0.expression = 'aim';
+        me0.aimBlend = 1;
+        poseBody(me0, who, `${tag}${attack}`, face2);
+        me0.expression = null;
+        me0.aimBlend = 0;
+      } else {
+        try {
+          me0.face = face2;
+          me0.sta = 1e6;
+          me0.atk = null;
+          startSwing(me0, 'right');
+          const a = me0.atk;
+          if (a) {
+            me0.combo.until = Infinity;
+            a.face = face2;
+            a.turn = 0;
+            a.t = a.wind * 0.7;
+            poseBody(me0, who, `${tag}${attack}`, face2);
+          }
+        } catch (e) {
+          if (!String(e.message || e).includes('nothing drawn')) throw e;
+        }
+        me0.atk = null;
+        me0.swingFrom = null;
+      }
+    }
+  };
+  window.__CLOTHES_WEB = [];
+  const saveWeb = (label, canvas) => {
+    window.__CLOTHES_WEB.push({ name: label, url: canvas.toDataURL('image/png') });
+  };
+  const webSnap = (label, me0, face, setup) => {
+    setup();
+    me0.x = me0.y = me0.z = 0;
+    me0.face = face;
+    BAKED.delete('roblox');
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(320 * FIGURE);
+    c.height = Math.ceil(280 * FIGURE);
+    const sc = ctx,
+      sx = camSX,
+      sy = camSY;
+    ctx = c.getContext('2d');
+    ctx.scale(FIGURE, FIGURE);
+    camSX = VW / 2 - 160;
+    camSY = VH / 2 - 190;
+    try {
+      ctx.fillText = () => {};
+      drawEnt(me0);
+    } finally {
+      ctx = sc;
+      camSX = sx;
+      camSY = sy;
+    }
+    saveWeb(label, c);
+  };
+  for (const cid of classList) {
+    filmClass(cid, [2, 3, 4, 5], true);
+  }
+  // Web comparison snaps for the review grid (T1–T5 idle/walk/attack), even if not packed.
+  for (const cid of ['knight', 'mage', 'cleric', 'ranger']) {
+    const spec = SUB[cid] || { cid, subclass: null };
+    const me0 = makeMember({ ...spec, gender: 'Male', hair: 'm_spiky' }, true);
+    me0.ai = true;
+    const ladder = byClass[cid] || {};
+    const attack = atkName(spec.cid);
+    const face = (2 * Math.PI) / 4;
+    for (let v = 1; v <= 5; v++) {
+      const body = ladder[v];
+      if (!body) continue;
+      me0.eq = me0.eq || {};
+      me0.eq.body = body;
+      me0.atk = null;
+      me0.bobWalk = false;
+      me0.vx = me0.vy = me0.stride = 0;
+      me0.crouch = false;
+      me0.sliding = false;
+      me0.expression = null;
+      me0.aimBlend = 0;
+      webSnap(`web-${cid}-t${v}-idle`, me0, face, () => {});
+      webSnap(`web-${cid}-t${v}-walk`, me0, face, () => {
+        me0.bobWalk = true;
+        me0.vx = Math.cos(face) * 3;
+        me0.vy = Math.sin(face) * 3;
+        me0.stride = ((2 % 3) / 3) * AUD.stepDistance;
+      });
+      me0.bobWalk = false;
+      me0.vx = me0.vy = me0.stride = 0;
+      webSnap(`web-${cid}-t${v}-atk`, me0, face, () => {
+        if (attack.startsWith('cast')) {
+          me0.expression = 'aim';
+          me0.aimBlend = 1;
+        } else {
+          try {
+            me0.sta = 1e6;
+            me0.atk = null;
+            startSwing(me0, 'right');
+            const a = me0.atk;
+            if (a) {
+              me0.combo.until = Infinity;
+              a.face = face;
+              a.turn = 0;
+              a.t = a.wind * 0.7;
+            }
+          } catch (_) {}
+        }
+      });
+      me0.atk = null;
+      me0.expression = null;
+      me0.aimBlend = 0;
+    }
+  }
+  window.__CLOTHES = out;
+  return out.length;
+}
+
+if (process.argv[2] === 'clothes') {
+  (async () => {
+    const rest = process.argv.slice(3).filter(a => a && a !== 'clothes');
+    const dump = rest.find(a => a.startsWith('/') || a === '.') || '/tmp/roblox-clothes';
+    const classArg = rest.find(a => !a.startsWith('/') && a !== '.') || 'mage';
+    const classList = classArg === 'all' ? CLOTHES_DRAWING : classArg.split(',').map(s => s.trim()).filter(Boolean);
+    const { open } = require('./devlab-browser.js');
+    const lab = await open({ width: 1280, height: 800 });
+    await lab.page.setViewportSize({ width: 1280, height: 800 });
+    await lab.page.evaluate(addHelpers);
+    await lab.page.evaluate(() => {
+      wavesMapId = null;
+      devStartRun('waves', 7, { party: 'knight,mage,cleric,barbarian' });
+      menu.style.display = 'none';
+    });
+    const nPics = await lab.page.evaluate(readClothesArt, { FIGURE, classList });
+    const pics = [];
+    for (let i = 0; i < nPics; i += 20) {
+      const chunk = await lab.page.evaluate(
+        ({ a, b }) => window.__CLOTHES.slice(a, b),
+        { a: i, b: Math.min(nPics, i + 20) }
+      );
+      for (const p of chunk) {
+        p.px = Buffer.from(p.px, 'base64');
+        pics.push(p);
+      }
+    }
+    const webSnaps = await lab.page.evaluate(() => window.__CLOTHES_WEB || []);
+    fs.mkdirSync(dump, { recursive: true });
+    const artDir = '/opt/cursor/artifacts';
+    fs.mkdirSync(artDir, { recursive: true });
+    for (const s of webSnaps) {
+      const buf = Buffer.from(s.url.split(',')[1], 'base64');
+      fs.writeFileSync(path.join(dump, s.name + '.png'), buf);
+      fs.writeFileSync(path.join(artDir, s.name + '.png'), buf);
+    }
+    const want = n => /t[2-5]_(idle_2|walk2_2|cast0_2|cut00_2|crouch_2|slide_2)$/.test(n);
+    await dumpPreviewPngs(lab, pics, dump, want);
+    dropTierFilmLines();
+    const info = appendNamedPics(pics, CLOTHES_FROM_SHEET);
+    console.log(
+      `clothes: ${classList.join(',')} ${pics.length} pictures on ${info.nNew} sheet(s) from ${info.first}, Atlas.sheets=${info.total}`
+    );
+    if (lab.errors.length) console.log(lab.errors.slice(0, 8));
+    await lab.close();
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  return;
 }
 
 if (process.argv[2] === 'patch-numbers') {
