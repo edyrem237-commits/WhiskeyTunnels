@@ -2240,35 +2240,61 @@ input[type='range'] {
 
 #mpChat {
   position: fixed;
-  left: max(12px, env(safe-area-inset-left));
-  bottom: max(72px, calc(env(safe-area-inset-bottom) + 56px));
-  z-index: 12;
-  max-width: min(360px, 92vw);
+  z-index: 2;
+  max-width: min(300px, 92vw);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+#mpChatLog,
+#mpChatCompose,
+#mpChatCompose :is(input, button) {
   pointer-events: none;
 }
-#mpChat[data-open='1'] {
+#mpChat[data-open='1'] #mpChatCompose,
+#mpChat[data-open='1'] #mpChatCompose :is(input, button) {
   pointer-events: auto;
 }
 #mpChatLog {
   margin: 0;
-  padding: 0;
-  max-height: 5.2em;
+  padding: 6px 8px;
+  max-height: 7.5em;
   overflow: hidden;
+  background: color-mix(in srgb, var(--slate) 82%, transparent);
+  border: 1px solid var(--edge);
   font:
-    12px system-ui,
+    12px/1.35 system-ui,
     sans-serif;
   color: #d8d2c4;
-  text-shadow: 0 1px 2px #000;
+}
+#mpChatLog[data-empty='1']::before {
+  content: '';
+}
+body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
+  content: 'Enter to chat with friends';
+  display: block;
+  color: #9a9588;
+  font-size: 11px;
 }
 #mpChatLog .mp-chat-line {
-  margin: 0 0 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  margin: 0 0 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 #mpChatLog strong {
   color: var(--paper);
   font-weight: 600;
+}
+#mpChat[data-open='0'] #mpChatLog {
+  max-height: 4.2em;
+  opacity: 0.92;
+}
+#mpChat[data-open='1'] {
+  max-height: 7rem;
+  overflow: hidden;
+}
+#mpChat[data-touch='1'][data-open='0'] #mpChatLog {
+  max-height: 3em;
 }
 #mpChatCompose {
   display: flex;
@@ -2294,10 +2320,12 @@ input[type='range'] {
 }
 button.mp-chat-toggle {
   position: fixed;
-  left: max(12px, env(safe-area-inset-left));
-  bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 13;
+  z-index: 2;
   min-height: 44px;
-  min-width: 64px;
+  min-width: 72px;
   font-size: 14px;
+  pointer-events: auto;
+}
+html.touch button.mp-chat-toggle {
+  bottom: auto;
 }

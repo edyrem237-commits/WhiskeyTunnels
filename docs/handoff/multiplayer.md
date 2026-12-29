@@ -32,7 +32,7 @@ Supported lobby modes: **Zombie Waves** (`waves`) and **Dungeons** (`dungeon`). 
 
 ## Session chat
 
-`js/61-mp-chat.js` adds plain-text chat for everyone connected on the same P2P session. It works in the multiplayer lobby after a room link is up and during co-op play. Guests send `{ t: 'chat' }` to the host; the host rate-limits per peer, stamps the sender’s party name, and broadcasts to the room. Enter or the **Chat** button opens compose (touch-friendly); Enter sends, Escape closes and clears stuck keys. Typing does not reach movement or combat (`mpChatCapturing` gates `inputDir` and guest input packets). No global chat, voice, or new backend.
+`js/61-mp-chat.js` adds plain-text chat for everyone connected on the same P2P session. It works in the multiplayer lobby after a room link is up and during co-op play. Guests send `{ t: 'chat' }` to the host; the host rate-limits per peer, stamps the sender’s party name, and broadcasts to the room. Enter opens compose on keyboard/mouse; touch shows a top-corner **Chat** button. Layout code (`mpChatApplyLayout`, `mpChatForbiddenRects`) keeps the log and compose box out of party rows, the desktop controls hint, the hotbar, wave/coins panel, lobby grid, and touch sticks/buttons (z-index below `#touch`). Long lines wrap in the HTML log; only compose controls take pointer events. Escape closes and clears stuck keys; typing does not reach movement or combat (`mpChatCapturing` gates `inputDir` and guest input packets). `tools/smoke/multiplayer-chat-layout.js` checks overlap at several desktop and phone sizes. No global chat, voice, or new backend.
 
 ## Testing locally
 
