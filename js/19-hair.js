@@ -1629,7 +1629,7 @@ function updateWalkBob(m, dt, walked, strideBefore) {
   const step = AUD.stepDistance;
   // AI companions do not play footsteps, but keep the same stride counter so they bob at the same cadence
   if (m.ai && walked > 0) m.stride = ((m.stride || 0) + walked) % step;
-  const advanced = m.ai ? walked > 0.0005 : m.stride !== strideBefore;
+  const advanced = m.ai || m.netRemote ? walked > 0.0005 : m.stride !== strideBefore;
   if (advanced) {
     if (m.stride < strideBefore) m.leftStep = !m.leftStep;
     const phase = ((m.stride || 0) % step) / step; // 0 right after a footstep

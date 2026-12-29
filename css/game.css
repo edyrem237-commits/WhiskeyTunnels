@@ -2244,11 +2244,45 @@ input[type='range'] {
   max-width: min(300px, 92vw);
   pointer-events: none;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: color-mix(in srgb, var(--slate) 88%, transparent);
+  border: 1px solid var(--edge);
+  padding: 6px 8px;
+}
+#mpChatHead {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: auto;
+}
+#mpChat[data-open='1'] #mpChatHead {
+  display: flex;
+}
+#mpChatTitle {
+  font:
+    12px/1.2 system-ui,
+    sans-serif;
+  color: var(--paper);
+  font-weight: 600;
+}
+button.mp-chat-close {
+  flex: 0 0 auto;
+  min-width: 36px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
 }
 #mpChatLog,
 #mpChatCompose,
 #mpChatCompose :is(input, button) {
   pointer-events: none;
+}
+#mpChatLog {
+  pointer-events: auto;
 }
 #mpChat[data-open='1'] #mpChatCompose,
 #mpChat[data-open='1'] #mpChatCompose :is(input, button) {
@@ -2257,9 +2291,12 @@ input[type='range'] {
 #mpChatLog {
   margin: 0;
   padding: 6px 8px;
-  max-height: 7.5em;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--slate) 82%, transparent);
+  max-height: min(22vh, 140px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: color-mix(in srgb, var(--face) 70%, transparent);
   border: 1px solid var(--edge);
   font:
     12px/1.35 system-ui,
@@ -2270,7 +2307,7 @@ input[type='range'] {
   content: '';
 }
 body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
-  content: 'Enter to chat with friends';
+  content: 'Enter or T to chat · scroll for history';
   display: block;
   color: #9a9588;
   font-size: 11px;
@@ -2286,20 +2323,16 @@ body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
   font-weight: 600;
 }
 #mpChat[data-open='0'] #mpChatLog {
-  max-height: 4.2em;
-  opacity: 0.92;
+  max-height: min(18vh, 108px);
+  opacity: 0.94;
 }
-#mpChat[data-open='1'] {
-  max-height: 7rem;
-  overflow: hidden;
-}
-#mpChat[data-touch='1'][data-open='0'] #mpChatLog {
-  max-height: 3em;
+#mpChat[data-collapsed='1'] {
+  display: none;
 }
 #mpChatCompose {
   display: flex;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 2px;
   align-items: stretch;
 }
 #mpChatCompose input {
@@ -2322,10 +2355,32 @@ button.mp-chat-toggle {
   position: fixed;
   z-index: 2;
   min-height: 44px;
-  min-width: 72px;
+  min-width: 76px;
   font-size: 14px;
   pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+span.mp-chat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--face);
+  font:
+    11px/1 system-ui,
+    sans-serif;
+  font-weight: 700;
 }
 html.touch button.mp-chat-toggle {
   bottom: auto;
+}
+body.mp-chat-open #mpChat {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
 }

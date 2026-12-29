@@ -109,6 +109,10 @@ function endCutscene(skipped) {
   cutscene = null;
   cutWalk.clear();
   cutFade.a = 0;
+  if (typeof MP !== 'undefined' && MP.running) {
+    if (MP.role === 'guest' && typeof mpBindGuestCtrl === 'function') mpBindGuestCtrl();
+    else if (MP.role === 'host' && typeof mpBindHostCtrl === 'function') mpBindHostCtrl();
+  }
   if (end) end();
   if (typeof MP !== 'undefined' && MP.role === 'host' && MP.running && skipped)
     MP.transport?.broadcast({ t: 'cut_done' });

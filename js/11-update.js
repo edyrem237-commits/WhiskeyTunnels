@@ -95,7 +95,13 @@ function updateMember(m, dt) {
   if (m.ai && ctrl && stealthOn() && stealthQuiet()) m.crouch = !!ctrl.crouch;
   updateLook(m, dt);
   // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js); suppressed while sliding or airborne
-  if (m.sliding || airZ(m) > 0.02 || (!m.ai && !inputDir() && !m.order)) {
+  const moveKeys =
+    m.netRemote && typeof netInputDir === 'function'
+      ? netInputDir(m)
+      : !m.ai && typeof inputDir === 'function'
+        ? inputDir()
+        : null;
+  if (m.sliding || airZ(m) > 0.02 || (!m.ai && !moveKeys && !m.order)) {
     m.bob = (m.bob || 0) * Math.exp(-BOB.settle * dt);
     if (m.bob < 0.05) m.bob = 0;
     m.bobWalk = false;
@@ -1382,11 +1388,15 @@ function update(dt) {
     mouse.wz = cw.z;
     guestNetSendInput(dt);
     guestInterpTick(dt);
+    if (typeof mpGuestAnimTick === 'function') mpGuestAnimTick(dt);
     updateAimView(dt);
     bannerT -= dt;
     return;
   }
-  if (typeof MP !== 'undefined' && MP.role === 'host' && MP.running) hostNetTick(dt);
+  if (typeof MP !== 'undefined' && MP.role === 'host' && MP.running) {
+    if (typeof mpBindHostCtrl === 'function') mpBindHostCtrl();
+    hostNetTick(dt);
+  }
   bannerT -= dt;
   updateAimView(dt);
   const w = screenToWorld(mouse.sx, mouse.sy);

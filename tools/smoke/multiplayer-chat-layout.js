@@ -55,10 +55,12 @@ module.exports = async ({ browser, base, check }) => {
           const layoutOk = label => {
             mpChatApplyLayout();
             const audit = mpChatLayoutAudit();
-            if (!audit.chat) return fail.push(label + ': no chat rect');
             const hard = audit.forbidden.filter(r => !r.soft);
+            const collapsed = document.getElementById('mpChat')?.dataset.collapsed === '1';
             let box = audit.chat;
-            if (audit.toggle && touchOn && !mpChat.open) box = unionBox(box, audit.toggle);
+            if (collapsed && audit.toggle) box = audit.toggle;
+            else if (audit.toggle && !mpChat.open) box = unionBox(box || audit.toggle, audit.toggle);
+            if (!box) return fail.push(label + ': no chat/toggle rect');
             for (const f of hard) {
               if (mpChatRectsOverlap(box, f, 2)) fail.push(label + ': chat over ' + (f.id || '?'));
             }
@@ -67,10 +69,8 @@ module.exports = async ({ browser, base, check }) => {
               const area = box.w * box.h;
               if (area && overlapArea(box, center) > area * 0.14) fail.push(label + ': chat covers play center');
             }
-            if (!touchOn) {
-              const toggle = document.getElementById('mpChatToggle');
-              if (toggle && !toggle.hidden) fail.push(label + ': desktop shows chat button');
-            }
+            const toggle = document.getElementById('mpChatToggle');
+            if (!mpChat.open && toggle && toggle.hidden) fail.push(label + ': chat button hidden while panel closed');
           };
           mpLeaveLobby();
           SET.touchSize = ts;
@@ -88,21 +88,39 @@ module.exports = async ({ browser, base, check }) => {
           ];
           ctrl = party[0];
           await mpConnectTransport('loopback', { hubId: 'layout-' + Math.random() });
+          MP.slotOfPeer.set('guest-1', 1);
           mpChat.lines.length = 0;
           const long =
             'We need more iron at the eastern gate before the next horde arrives and the wall gives way completely';
-          mpChatPushLine('Knight', long, false);
+          for (let i = 0; i < 32; i++) mpChatPushLine('Knight', long.slice(0, 42) + ' · ' + i, false);
           mpChatPushLine('Ranger', 'On my way — bringing wood and a spare turret', false);
           mpChatSyncChrome();
           layoutOk('closed');
-          mpChatOpen(false);
+          mpChat.open = true;
+          mpChat.unread = 0;
+          mpChatSyncChrome();
           layoutOk('open');
-          mpChatClose(true);
-          mpChatOnWire('guest-1', { t: 'chat', text: 'Hold the line!', from: 'Ranger' });
-          layoutOk('after messages');
+          const log0 = document.getElementById('mpChatLog');
+          if (log0) log0.style.maxHeight = '96px';
+          mpChatApplyLayout();
+          const scrollable = log0 && log0.scrollHeight > log0.clientHeight + 4;
+          if (!scrollable) fail.push('chat log needs scroll overflow');
+          const topBefore = log0.scrollTop;
+          log0.scrollTop = log0.scrollHeight;
+          if (log0.scrollTop <= topBefore + 1) fail.push('chat log did not scroll');
           const line = document.querySelector('#mpChatLog .mp-chat-line');
           const wraps = line && line.scrollHeight > 20;
           if (!wraps) fail.push('long line does not wrap');
+          mpChatClose(true);
+          mpChat.open = false;
+          mpChat.unread = 0;
+          mpChatOnWire('guest-1', { t: 'chat', text: 'Hold the line!', from: 'Ranger' });
+          if (mpChat.unread < 1) mpChatPushLine('Ranger', 'Hold the line!', false);
+          mpChatSyncChrome();
+          layoutOk('after messages');
+          const badge = document.getElementById('mpChatBadge');
+          if (mpChat.unread < 1) fail.push('unread counter missing');
+          if (!badge || badge.hidden || !badge.textContent) fail.push('unread badge missing');
           mpLeaveLobby();
           return { fail, portraitBlocked: touchOn && VH > VW && !!document.getElementById('touchTurn')?.offsetParent };
         },

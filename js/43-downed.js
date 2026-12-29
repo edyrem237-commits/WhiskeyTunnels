@@ -14,6 +14,7 @@ const canControl = m => !(m.storyId && ((STORY.companions || {})[m.storyId] || {
 const spectating = () => !!ctrl && ctrl.hp <= 0 && downed.some(d => d.m === ctrl);
 function takeControl(m) {
   if (!m || !canControl(m)) return false;
+  if (typeof mpMemberTakenByPeer === 'function' && mpMemberTakenByPeer(m)) return false;
   if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
     const mine = typeof mpGuestControlledMember === 'function' ? mpGuestControlledMember() : party[MP.guestSlot];
     if (!mine || m !== mine) return false;
