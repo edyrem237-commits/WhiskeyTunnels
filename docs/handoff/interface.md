@@ -43,6 +43,8 @@ During play, `Ctrl+W` and other interceptable browser shortcuts are blocked so m
 
 The four clickable Gothic hotbar slots use the same ready-hand actions as the weapon, torch and healing keys. Mana capacity reserves a vertical gauge beside the combined stamina and health rows.
 
+On a keyboard and mouse, play keeps the hotbar, one weapon line (current hand, class prompts such as spells or glyphs), the **FACING** degree readout at bottom right, and world prompts such as **F** beside interactables. It does not repeat the full key list during a run; that lives in Settings > Controls and the **K** keyboard map.
+
 ## Touch (`js/60-touch.js`, `css/touch.css`)
 
 On when the main pointer is a finger, or by Settings > Touch; `?touch=1` or `0` in the address overrides both. `touchOn` is the one flag the rest of the game reads.

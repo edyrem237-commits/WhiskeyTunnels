@@ -1487,6 +1487,11 @@ const versionNotes = [
     'The levels screen (U) is split into Class perks, General perks and Skill tree, each with a short description. Class perks are unique traits per class; General perks hold plain stat upgrades for everyone; the skill tree is only abilities and button behaviour. Every class has new trait lines in data (Knights get cheaper blocks, wider parries and longer Follow-through). Older saves refund spent class-stat and dot-tree stat ranks once.',
     ['Classes', 'Class, general and skill-tree sections are separate on the levels screen.'],
   ],
+  [
+    'Cleaner play HUD',
+    'During play on a keyboard and mouse, the long controls cheat sheet and the companion orders reminder are gone from the bottom edge. Your weapon, class prompts and the facing readout stay; every binding is still listed under Settings > Controls.',
+    ['Interface', 'The bottom of the screen no longer lists every control while you play.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1763,6 +1768,12 @@ function controlsTable() {
       'Primary weapon / secondary weapon / torch. Drag weapons into either slot in your pack.',
     ],
     [K('block'), 'Hold with a melee weapon to block. Press just before a hit to parry and stun'],
+    [
+      'Right click on a teammate',
+      'Companion orders (same as clicking their card at top left). Over an enemy or while aiming, right click still blocks or cancels instead',
+    ],
+    ['Bow', 'Hold right click to draw, left click to fire'],
+    ['Crossbow', 'Hold right click to aim, left click to fire, ' + K('reloadA') + ' to reload'],
     [
       K('healing'),
       'Hotbar: ready healing (left click uses it). Hold ' +

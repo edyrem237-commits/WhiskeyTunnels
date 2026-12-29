@@ -308,7 +308,7 @@ function mpChatForbiddenRects() {
     rects.push({ id: 'wave', x: right - 292 - pad, y: 10 - pad, w: 280 + pad * 2, h: waveH + pad * 2 });
     if (!touchOn) {
       const hw = Math.max(60, (VW - beltWidth()) / 2 - 24);
-      rects.push({ id: 'hint', x: 0, y: VH - 54 - pad, w: 16 + hw + pad, h: 54 + pad * 2 });
+      rects.push({ id: 'hint', x: 0, y: VH - 28 - pad, w: 16 + hw + pad, h: 28 + pad * 2 });
     }
     if (bannerT > 0 && typeof bannerBox === 'function') {
       const bb = bannerBox();
