@@ -1503,6 +1503,11 @@ const versionNotes = [
     ['Character creator', 'Added two new hairstyles.'],
   ],
   [
+    'Menu music no longer muffles',
+    'Musket shots in the silent fight on the main menu were muffling the menu music for a moment each time. They no longer do; musket shots in your own games still muffle as before.',
+    ['Sound', 'The main menu music stays clear.'],
+  ],
+  [
     'Levels screen layout',
     'Pressing U opens a clearer Levels screen with three tabs — Class perks, General perks, and Skill tree — each with a short description and how many points you can spend there. Every perk and path node shows its name, effect, rank, and whether it is locked, available, or maxed; buying asks you to confirm before spending a point. Knight paths are labelled Warden, Vanguard, and Duelist in three columns; spell trees use the same chrome in Dungeons and Zombie Waves. Arrow keys and Tab move around; Esc closes.',
     ['Interface', 'The levels screen is easier to read and navigate.'],
