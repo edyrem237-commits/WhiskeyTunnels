@@ -1467,6 +1467,11 @@ const versionNotes = [
     'The Galvanian Knight can finish stunned enemies below 30% health with a separate rebindable key (; by default) and an on-screen prompt over the target. A short two-handed sword finisher kills ordinary foes and restores 35% of max stamina; heavies, trolls, brutes, elites and bosses take a heavy hit instead. Works in co-op (the host decides) and ends cleanly if the target dies mid-animation. Tunable in data under sword.knightExecution; not the Executioner perk.',
     ['Combat', 'Knights can deliver a finisher on helpless foes.'],
   ],
+  [
+    'Safer melee combos',
+    'Combo steps now stop near the end of your weapon’s reach instead of up against the enemy. A melee hit on a light enemy during its wind-up makes it flinch and lose that attack, then it cannot flinch again for a couple of seconds. Heavies, trolls, brutes, elites and bosses never flinch, and a flinch opens no Riposte or Execution.',
+    ['Combat', 'Close fighting is less risky.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
