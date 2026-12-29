@@ -1409,6 +1409,11 @@ const versionNotes = [
     'Campaign story beats can play as in-engine cutscenes on the real map: letterbox, portrait dialogue, Esc to skip (everyone in co-op must skip). Venor agreeing at village start is the first scene. Watched scenes replay from the Scenes entry on the home menu. Agents draft placeholder JSON under data/cutscenes/ and preview with node tools/cutscene-preview.js; the editor Cutscenes tab polishes blocking.',
     ['Story', 'Some story moments now play as short scenes on the map.'],
   ],
+  [
+    'Venor’s lines tidied up',
+    'Venor’s new scenes have clearer wording and fewer typos: the alarm now tells the player to grab a sword or not, then get to him.',
+    ['Story', 'Some conversations have been tidied up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
