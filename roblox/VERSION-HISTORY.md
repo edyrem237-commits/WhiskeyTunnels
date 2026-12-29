@@ -2,6 +2,41 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (an) — Party dolls: web parts every frame
+
+Designer: animations are stuttery; equal the web; rework only where Roblox cannot. Outfit-difference pose-align tooling stays on `cursor/outfit-pose-align-07c2`, not this ship.
+
+**Causes (measured, not guessed):**
+- **Real, primary:** `Pose.party` swaps baked cells. Walk **8.35 pic/s** (6 cells, 3.2 tiles/s, 2.3-tile cycle; ~120 ms hold). Run **13.36 pic/s**. Idle breath **1.91 pic/s**. Own walk over 2 s at 60 fps: **8.00 picture changes/s**.
+- **Real, turning:** `facingHeld` **8 snaps** per 360°. Web gameplay `spriteFacing` **6 snaps** (skips E/W). Dolls use the 6.
+- **Not the stutter:** own position at 60 fps is **0.053 tiles/frame** (smooth). Companion `Interp.at` at 18 Hz, **0.01 tile** snaps, **100 ms extra lag**, uneven packets: speed stddev **0.125 tiles/s**, max step **0.056 tiles** — small next to an 8 Hz picture swap. Face attributes at 0.05 rad are the turn *target*; companions already ease toward them.
+- Zombies use **8 walk cells** (`Pose.zombieWalkCell`); same class of hitch. Not started. Dungeon foes are the same baked-cell pattern. Porting them would mean filming `foeart` parts + a foe `movementPose` (no party lean/hair), on the order of one sheet per archetype, not started.
+
+**Trial held, then the rest of the party:** export web `cached()` parts (legs, coat, mantle, skin, hair, tail, hands) plus a **rest-pose weapon** still, per facing and outfit tier, for knight, mage, cleric, barbarian, ranger, engineer, bard, carpenter, both genders, T1–T5. Port `movementPose` / `spriteFacing` / lift / crouch to `DollPose.luau`; draw every frame with pooled panels (`DollDraw`, nothing created per frame). Stamp-replay vs live `Dolls.body`: **stand/walk/run max 0–3, miss 0, outline 0** on every class. Turn/crouch/slide/block/cast/down/get-up/cuts: **~17–21 pixels**, outline 0 (non-cached face strokes). Hurt: **flash tint** (web `flashing()` scratch+filter), not a different body.
+
+**Closest methods where a part changes shape:**
+- Weapon: rest-pose blade rotated around the torso pivot (no reach stretch, no smear; bows/muskets stay the rest picture).
+- Blink: hide the eye overlay for 0.12 s of each 3.9 s cycle (not packed closed lids).
+- Hurt: Color3 flash.
+- Gaze: companion overlay eyes do not track the mouse (web `face()` does).
+
+- **Size:** doll sheets 112–116, **3672 cells**, ~0.84 MB luau / **16.43 MB** unpacked RGBA. Party films stay in mixed atlas sheets (dropping pic names would not shrink the place; a full repack is a later job). Outfit pose-align branch not merged.
+- **Frame:** `Doll.plan` **0.0076 ms/frame** for a 5-person party (Luau). **55** pooled panels (10 parts + hidden film) × 5; 0 per-frame Instance.new. Phone/PC Studio MicroProfiler not measured here. Five dolls + 60 zombie films is ~115 panels, in the same class as the current horde budget.
+- **Not this stage:** deleting mixed party films; zombie/dungeon-foe dolls; Studio play-test; bow-string / musket pose films.
+- **Tests:** `luau --codegen test.luau -a quick` (picHz, facing snaps, companion 0.01+100 ms lag, instance budget 55). `node tools/roblox-doll.js` (Playwright). `node tools/check-roblox-data.js`. GIFs are web live vs part replay at 30 fps, labelled simulations, not Studio.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox party walks in the web’s own poses',
+  'Zombie Waves on Roblox draws the Knight and Mage from the web’s body parts every frame instead of six walk pictures, so the step matches the browser.',
+  ['Zombie Waves', 'Party walking on Roblox matches the web’s own poses.'],
+]
+```
+
 ## 2026-12-29 (am) — T2–T5 outfits as T1 + packed difference layers
 
 Designer hold-back of `26124d5`: Dye LUT + 1-bit masks kept T1 hair and poses, but the clothes were a recolor, not the web outfits (mage white hem went brown; no cape/pauldrons), knights and feminine bodies never matched (`|` is not alternation in Luau), and EditableImages from a finished promote were never destroyed.

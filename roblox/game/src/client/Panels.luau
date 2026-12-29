@@ -146,11 +146,16 @@ function Panels.modeNeed(mode: string): { number }
 		return list
 	elseif mode == "waves" then
 		return Panels.sheetsMatching(function(name)
-			return string.find(name, "^foe[0-4]_") ~= nil or string.find(name, "^fort_") ~= nil
+			return string.find(name, "^foe[0-4]_") ~= nil
+				or string.find(name, "^fort_") ~= nil
+				or string.find(name, "^doll_") ~= nil
 		end)
 	elseif mode == "delve" or mode == "dungeon" then
 		return Panels.sheetsMatching(function(name)
-			return string.find(name, "^foe1") ~= nil or string.find(name, "^foe2") ~= nil or string.find(name, "^dprop") ~= nil
+			return string.find(name, "^foe1") ~= nil
+				or string.find(name, "^foe2") ~= nil
+				or string.find(name, "^dprop") ~= nil
+				or string.find(name, "^doll_") ~= nil
 		end)
 	elseif mode == "looks" then
 		return Panels.sheetsMatching(function(name)
@@ -518,6 +523,74 @@ function Panels.showUv(
 		panel.clear = 0
 	end
 	local frame = (turn + feet) * CFrame.new(shift)
+	if frame ~= panel.frame then
+		panel.frame = frame
+		table.insert(moved, panel.part)
+		table.insert(frames, frame)
+	end
+end
+
+-- One doll layer. `charFeet` is the character's soles; `px,py` is the web rotateFrom pivot
+-- in 128x192 art space (feet at 64,192). Packed origin is that pivot. `angle` is billboard-plane rotation.
+function Panels.showDoll(
+	panel: Panel,
+	name: string,
+	charFeet: Vector3,
+	px: number,
+	py: number,
+	angle: number,
+	wide: number,
+	tall: number,
+	flash: number?,
+	zNudge: number?
+)
+	local p = pictures[name]
+	if not p then
+		return
+	end
+	local wx = wide
+	local hy = tall
+	local size = Vector3.new(p.size.X * wx, p.size.Y * hy, 0.05)
+	local shift = Vector3.new(p.shift.X * wx, p.shift.Y * hy, p.shift.Z - (zNudge or 0))
+	if panel.name ~= name then
+		panel.name = name
+		panel.part.Size = size
+		if panel.dyeDecal then
+			panel.dyeDecal.Transparency = 1
+		end
+		if panel.sheet ~= p.sheet then
+			local old = panel.decals[panel.sheet]
+			if old then
+				old.Transparency = 1
+			end
+			panel.sheet, panel.clear = p.sheet, -1
+		end
+		local decal = panel.decals[p.sheet]
+		if not decal then
+			decal = Instance.new("Decal")
+			decal.Face = Enum.NormalId.Front
+			decal.TextureContent = Panels.ensure(p.sheet)
+			decal.Parent = panel.part
+			panel.decals[p.sheet] = decal
+		end
+		decal.UVOffset = p.offset
+		decal.UVScale = p.scale
+		decal.Transparency = 0
+		panel.clear = 0
+	elseif panel.part.Size ~= size then
+		panel.part.Size = size
+	end
+	local face = panel.decals[panel.sheet]
+	local hurt = flash or 0
+	if face and panel.flash ~= hurt then
+		panel.flash = hurt
+		face.Color3 = Color3.new(1, 1 - hurt * 0.45, 1 - hurt * 0.55)
+	end
+	local ox = -(px - 64) * STUDS_PER_PIXEL
+	local oy = (192 - py) * STUDS_PER_PIXEL
+	local pivot = (turn + charFeet) * Vector3.new(ox, oy, 0)
+	local stand = if angle ~= 0 then turn * CFrame.Angles(0, 0, angle) else turn
+	local frame = (stand + pivot) * CFrame.new(shift)
 	if frame ~= panel.frame then
 		panel.frame = frame
 		table.insert(moved, panel.part)
