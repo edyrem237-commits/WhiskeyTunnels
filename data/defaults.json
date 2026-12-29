@@ -3654,6 +3654,36 @@
     "guardBreakStun": 0.8,
     "blockStun": 0.6,
     "blockStunLead": 2,
+    "knightExecution": {
+      "healthThreshold": 0.3,
+      "reachMul": 1.05,
+      "staminaRestore": 0.35,
+      "heavyHitShare": 0.45,
+      "heavyKnockback": 4,
+      "wind": 0.38,
+      "strike": 0.22,
+      "recover": 0.34,
+      "land": 0.52,
+      "hitStop": 0.11,
+      "forward": 0.42,
+      "immuneAi": ["heavy"],
+      "immuneTypes": ["troll", "brute"],
+      "immuneFlags": ["sturdy", "boss", "elite"],
+      "pose": [
+        [0, 8, 18, 0.55],
+        [0.25, 6, 28, 0.48],
+        [0.55, 4, 8, 1.05],
+        [0.78, 6, 2, 1.35],
+        [1, 4, 4, 0.95]
+      ]
+    },
+    "flinch": {
+      "seconds": 0.35,
+      "immunity": 2.5,
+      "immuneAi": ["heavy", "duelist", "voidcaster", "prince"],
+      "immuneTypes": ["troll", "brute", "zombie_armored"],
+      "immuneFlags": ["sturdy", "boss", "elite"]
+    },
     "recoil": {
       "share": 0.2,
       "push": 7,
@@ -3728,6 +3758,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -3857,6 +3888,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -3959,6 +3991,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4059,6 +4092,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4161,6 +4195,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4241,6 +4276,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4323,6 +4359,7 @@
           "range": 3,
           "extra": 1.4,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4442,6 +4479,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4565,6 +4603,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4643,6 +4682,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },

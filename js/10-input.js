@@ -308,9 +308,12 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.skills) {
+    const opening = !skillsOpen;
     skillsOpen = !skillsOpen;
-    // unspent tree points open straight on the tree
-    if (skillsOpen && usesTree() && ctrl && ctrl.treePts > 0) openTree();
+    if (opening) {
+      normalizeSkillTab();
+      if (skillTab === 'tree') skillTab = 'class';
+    }
     radial = null;
     orderMenu = null;
     memOpen = false;
@@ -378,6 +381,12 @@ addEventListener('keydown', e => {
   else if (k === KB.ability && !canOpenMagicRadial(ctrl)) {
     if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(32);
     triggerAbility(ctrl);
+  }
+  if (k === KB.execution && !buildOn && !invOpen && !radial && !orderMenu && !skillsOpen && !book && ctrl) {
+    if (typeof MP !== 'undefined' && MP.running && MP.role === 'guest') {
+      if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(128);
+    } else if (typeof triggerKnightExecution === 'function') triggerKnightExecution(ctrl);
+    return;
   }
   // Q: glyph users hold to draw and let go to cast (js/51-glyphcast.js); others use their ultimate
   if (k === KB.ultimate && !buildOn && !invOpen) {
