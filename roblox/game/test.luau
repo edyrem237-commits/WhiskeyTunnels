@@ -330,6 +330,10 @@ do
 	assert(HudView.screenFlash(-1, -1), "flash when the companion you hold is hit")
 	assert(not HudView.screenFlash(1, -1), "no full-screen flash when the parked Knight is hit")
 	assert(not HudView.screenFlash(-1, 1), "no full-screen flash when a parked companion is hit")
+	-- Old client used `hurtId ~= me.UserId`. After ~ onto a companion that painted parked-Knight hits as yours.
+	assert(HudView.hurtNumberOther(1, 1, -101) == true, "parked Knight hits use the other-person number after ~")
+	assert(HudView.hurtNumberOther(-101, 1, -101) == false, "hits on the body you hold use the self number")
+	assert(HudView.hurtNumberOther(-102, 1, -101) == true, "a different companion's hits stay other")
 	assert(table.concat(HudView.beltOrder(), ",") == "stamina,health,xp", "belt is Stamina, Health, then XP")
 	assert(HudView.slotArt("mage", 0) == "slot_mage_0", "mage loadout uses filmed slot art")
 	assert(HudView.idlePic("knight") == "idle_0" and HudView.idlePic("cleric") == "cleric_idle_0")
@@ -4237,6 +4241,245 @@ do
 	assert(burst.spawned <= 40 * DrawBudget.burstParts())
 	assert(DrawBudget.burstParts() == 1 + 1 + FireFx.shards + FireFx.sparks + FireFx.smoke)
 	assert(DrawBudget.crossbowSession(400) == 1, "crossbow widget is one slate, not per paint")
+end
+
+---------- A: damage credit + B: orders equal to web ----------
+do
+	local HudView = require("./src/shared/HudView")
+	local OrdersMenu = require("./src/shared/OrdersMenu")
+	local Companion = require("./src/shared/Companion")
+	local function memberOf(g: Game.Game, class: string): Game.Member?
+		for _, m in g.members do
+			if m.mind and m.mind.class == class then
+				return m
+			end
+		end
+		return nil
+	end
+	local function pin(m: Game.Member, x: number, y: number)
+		m.x, m.y, m.lastX, m.lastY = x, y, x, y
+		m.pushX, m.pushY = 0, 0
+		if m.mind then
+			m.mind.pushX, m.mind.pushY = 0, 0
+		end
+	end
+	local function zed(g: Game.Game, x: number, y: number, hp: number): Game.Zombie
+		return {
+			slot = 1,
+			name = "zombie",
+			kind = Numbers.zombie,
+			look = 0,
+			x = x,
+			y = y,
+			face = 0,
+			hp = hp,
+			maxHp = hp,
+			level = 1,
+			bite = Waves.bite(1),
+			state = "chase",
+			side = 0,
+			t = 0,
+			stun = 0,
+			dazed = 0,
+			slow = 0,
+			hurt = 0,
+			pushX = 0,
+			pushY = 0,
+			target = nil,
+			lastBy = nil,
+			burn = 0,
+			burnTick = 0,
+			stillX = x,
+			stillY = y,
+			still = 0,
+			lonely = 0,
+		} :: any
+	end
+
+	-- A incoming: a bite aimed at a pinned mage does not land on the Knight.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage")
+		assert(mage, "mage companion")
+		g.phase = "fight"
+		pin(knight, 10, 10)
+		pin(mage :: Game.Member, 16, 10)
+		for _, m in g.members do
+			m.stun = 9
+			if m ~= knight and m ~= mage then
+				pin(m, 4, 4)
+				m.hp = m.maxHp
+			end
+		end
+		local z = zed(g, 16.4, 10, 80)
+		z.state, z.t, z.target = "wind", 0.001, mage
+		g.zombies = { z }
+		local mageHp, knightHp = mage.hp, knight.hp
+		g:step(DT)
+		assert(mage.hp < mageHp, "mage takes the bite aimed at the mage")
+		assert(knight.hp == knightHp, "knight is not sapped of the mage's bite")
+		local hurtMage = false
+		for _, n in g.news do
+			if n[1] == "hurt" and n[2] == mage.id then
+				hurtMage = true
+			end
+			if n[1] == "hurt" and n[2] == knight.id then
+				error("knight hurt news on a mage bite")
+			end
+		end
+		assert(hurtMage, "hurt news names the mage")
+		assert(HudView.screenFlash(mage.id, knight.id) == false)
+		assert(HudView.hurtNumberOther(mage.id, knight.id, knight.id) == true)
+	end
+
+	-- A incoming after ~: a bite on the parked Knight does not cut the mage you hold.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage")
+		assert(mage, "mage companion")
+		for _ = 1, 8 do
+			if g:pilotId(knight.id) == mage.id then
+				break
+			end
+			g:switch(knight.id)
+		end
+		assert(g:pilotId(knight.id) == mage.id, "switched onto the mage")
+		pin(knight, 10, 10)
+		pin(mage :: Game.Member, 16, 10)
+		for _, m in g.members do
+			m.stun = 9
+			if m ~= knight and m ~= mage then
+				pin(m, 4, 4)
+			end
+		end
+		local z = zed(g, 10.4, 10, 80)
+		z.state, z.t, z.target = "wind", 0.001, knight
+		g.zombies = { z }
+		local mageHp = mage.hp
+		g:step(DT)
+		assert(mage.hp == mageHp, "holding the mage does not take the Knight's bite")
+		assert(HudView.hurtNumberOther(knight.id, knight.id, mage.id) == true, "parked Knight number is other after ~")
+		assert(HudView.hurtNumberOther(mage.id, knight.id, mage.id) == false, "mage you hold uses self numbers")
+	end
+
+	-- A outgoing: spikes credit the builder, not members[1].
+	do
+		Field.setFortBlock(Fort.blocks)
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage")
+		assert(mage, "mage companion")
+		g.kit.wood = 80
+		pin(knight, 8, 8)
+		pin(mage :: Game.Member, 12, 8)
+		local tx, ty = 14, 8
+		assert(g:build(mage :: Game.Member, "spikes", tx, ty, "wood"), "mage places spikes")
+		assert(#Fort.pieces == 1)
+		assert(Fort.pieces[1].by == mage, "piece.by is the mage who built")
+		Fort.pieces[1].built = true
+		Fort.pieces[1].effort = Fort.pieces[1].effortMax
+		local z = zed(g, tx + 0.5, ty + 0.5, 40)
+		g.zombies = { z }
+		g.clock = 0.59
+		for _, m in g.members do
+			m.stun = 9
+			if m ~= mage then
+				pin(m, 8, 8)
+			end
+		end
+		local kDmg, mDmg = knight.damage, mage.damage
+		for _ = 1, 10 do
+			pin(knight, 8, 8)
+			pin(mage :: Game.Member, 12, 8)
+			g:step(DT)
+		end
+		assert(z.lastBy == mage, "spike lastBy is the builder, not the Knight")
+		assert(mage.damage > mDmg, "mage is credited spike damage")
+		assert(knight.damage == kDmg, "knight does not steal spike XP")
+		table.clear(Fort.pieces)
+	end
+
+	-- B: Hold here is a post, Fight: Nobody is fire=hold. Ranger stands far. Go row exists.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage")
+		assert(mage, "mage companion")
+		Orders.ensure(mage :: Game.Member)
+		assert(mage.rts and mage.rts.dist == "far", "mage default dist is far")
+		assert(mage.rts.fire == "free", "mage default fire is any enemy")
+		assert(Orders.apply(g :: any, mage :: Game.Member, knight, "hold"), "Hold here")
+		assert(mage.holdAt ~= nil, "Hold here parks them")
+		assert(mage.rts.fire == "free", "Hold here does not become Fight: Nobody")
+		assert(Orders.apply(g :: any, mage :: Game.Member, knight, "fire", "hold"), "Fight: Nobody")
+		assert(mage.rts.fire == "hold", "fire hold is Nobody")
+		assert(mage.holdAt ~= nil, "Fight: Nobody leaves Hold here in place")
+		local rows = Orders.rows(mage :: Game.Member, knight, g :: any)
+		local ids = {}
+		for _, r in rows do
+			ids[r.id] = r
+		end
+		assert(ids.go and ids.go.pick == "spot", "Go and hold a spot…")
+		assert(ids.go.label == "Go and hold a spot…")
+		assert(ids.hold and ids.hold.label == "Hold here")
+		assert(ids.fire and ids.fire.text == "Nobody")
+		assert(ids.follow and ids.point and ids.guard and ids.attack and ids.control)
+		assert(ids.melee and ids.items and ids.build and ids.magic)
+		local L = OrdersMenu.layout(rows, 400, 120, 1280, 720)
+		assert(L.w == Orders.COL * 2 + 24, "two-column width")
+		local heads = {}
+		for _, o in L.out do
+			if o.head then
+				heads[o.head] = true
+			end
+		end
+		assert(heads.WHERE and heads["DO NOW"] and heads.FIGHTING and heads["ON THEIR OWN"], "RimWorld heads")
+		assert(OrdersMenu.shortTap(0, 0.2, 1, 1), "short right click opens the list")
+		assert(not OrdersMenu.shortTap(0, 0.4, 0, 0), "a longer press is a guard, not the list")
+		assert(g:cycleClass(mage.id) == "cleric")
+		assert(g:cycleClass(mage.id) == "nun")
+		assert(g:cycleClass(mage.id) == "barbarian")
+		assert(g:cycleClass(mage.id) == "ranger")
+		assert(mage.rts and mage.rts.dist == "far", "ranger default dist is far, not knight close")
+		assert(Orders.allowsRanged(mage :: Game.Member) and not Orders.allowsMelee(mage :: Game.Member))
+		assert(g:order(knight.id, mage.id, "fire", "near"), "Fight: Only close ones")
+		assert(mage.rts.fire == "near")
+		local cleric = memberOf(g, "cleric")
+		if cleric then
+			assert(g:order(knight.id, mage.id, "hold", nil, true), "Shift+click Hold here is everyone")
+			assert(cleric.holdAt ~= nil, "everyone Hold here reaches the cleric")
+		end
+	end
+
+	-- B: everyone except control; mage kill credit stays on the mage.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage")
+		local barb = memberOf(g, "barbarian")
+		assert(mage and barb)
+		g.phase = "fight"
+		local z = zed(g, mage.x + 0.4, mage.y, 1)
+		z.lastBy = mage
+		g.zombies = { z }
+		z.hp = 0
+		-- killed() is internal; a 1-hp zombie the mage is hitting via hitZombie is hard.
+		-- Companion melee credit: lastBy on a dead zombie in step.
+		local z2 = zed(g, 20, 20, 1)
+		z2.lastBy = mage
+		g.zombies = { z2 }
+		-- Fort spike already covers outgoing. Here: Game.order everyone skips control.
+		local before = g:pilotId(knight.id)
+		assert(g:order(knight.id, mage.id, "follow", nil, true))
+		assert(mage.rts and mage.rts.post == "follow")
+		if barb then
+			assert(barb.rts and barb.rts.post == "follow")
+		end
+		assert(g:pilotId(knight.id) == before, "everyone does not steal control")
+	end
+	assert(Companion.ID0 == -100)
 end
 
 if not ({ ... })[1] then

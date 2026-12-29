@@ -28,6 +28,7 @@ function parts() {
       .map(f => 'smoke/' + f.slice(0, -3)),
     ...plays.map(m => 'play/' + m[1]),
     ...Object.entries(SHARDS).flatMap(([name, n]) => Array.from({ length: n }, (_, i) => `${name}/${i + 1}of${n}`)),
+    'roblox-parity',
   ];
 }
 /** Slowest first (by last time's clock), so the last part to finish isn't one that started late. */
@@ -47,6 +48,7 @@ function ordered(list) {
 const logOf = name => path.join(logs, name.replace(/\//g, '-') + '.log');
 
 function command(name) {
+  if (name === 'roblox-parity') return ['roblox-parity.js'];
   const [kind, rest] = name.split('/');
   if (kind === 'smoke') return ['smoke-part.js', rest];
   if (kind === 'play') return ['test-plays.js', rest];

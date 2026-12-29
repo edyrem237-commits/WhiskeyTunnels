@@ -662,7 +662,7 @@ function Game.switch(self: Game, userId: number)
 	table.insert(self.news, { "pilot", userId, next.id })
 end
 
-function Game.order(self: Game, userId: number, targetId: number, orderId: string, extra: any): boolean
+function Game.order(self: Game, userId: number, targetId: number, orderId: string, extra: any, everyone: boolean?): boolean
 	local ctrl = self:pilotOf(userId) or self:memberFor(userId)
 	if not ctrl then
 		return false
@@ -677,29 +677,65 @@ function Game.order(self: Game, userId: number, targetId: number, orderId: strin
 	if not target or not target.mind then
 		return false
 	end
-	if orderId == "control" then
-		if not target.mind or pilotTaken(self, target.id, userId) then
-			return false
+	local crew: { Member } = { target }
+	if everyone == true and orderId ~= "control" then
+		crew = {}
+		for _, m in self.members do
+			if m.mind and standing(m) then
+				table.insert(crew, m)
+			end
 		end
-		adoptMoveSeq(self:pilotOf(userId), target)
-		self.pilots[userId] = target.id
-		local knight = self:memberFor(userId)
-		if knight then
-			knight.auto = knight.id ~= target.id
+	end
+	local function one(who: Member): boolean
+		if orderId == "control" then
+			if not who.mind or pilotTaken(self, who.id, userId) then
+				return false
+			end
+			adoptMoveSeq(self:pilotOf(userId), who)
+			self.pilots[userId] = who.id
+			local knight = self:memberFor(userId)
+			if knight then
+				knight.auto = knight.id ~= who.id
+			end
+			table.insert(self.news, { "pilot", userId, who.id })
+			return true
 		end
-		table.insert(self.news, { "pilot", userId, target.id })
-		return true
+		if orderId == "attack" and type(extra) == "number" then
+			return Orders.attackFoe(self :: any, who, extra)
+		end
+		if orderId == "go" and type(extra) == "table" then
+			return Orders.goHold(self :: any, who, extra.x, extra.y)
+		end
+		-- DO NOW ability (extra nil). The same ids as ON THEIR OWN toggles pass a boolean `extra`.
+		if
+			extra == nil
+			and (
+				orderId == "shoulderCharge"
+				or orderId == "throwingAxe"
+				or orderId == "markTarget"
+				or orderId == "swivelGun"
+				or orderId == "glyphTurret"
+				or orderId == "quickBarricade"
+			)
+		then
+			return self:ability(who)
+		end
+		if orderId == "useHeal" then
+			self:heal(who)
+			return true
+		end
+		if Orders.apply(self :: any, who, ctrl, orderId, extra) then
+			return true
+		end
+		return false
 	end
-	if orderId == "attack" and type(extra) == "number" then
-		return Orders.attackFoe(self :: any, target, extra)
+	local ok = false
+	for _, who in crew do
+		if one(who) then
+			ok = true
+		end
 	end
-	if orderId == "go" and type(extra) == "table" then
-		return Orders.goHold(self :: any, target, extra.x, extra.y)
-	end
-	if Orders.apply(self :: any, target, ctrl, orderId) then
-		return true
-	end
-	return false
+	return ok
 end
 
 local applyHeal: (self: Game, by: Member, to: Member, amount: number) -> number
@@ -964,7 +1000,7 @@ function Game.build(self: Game, m: Member, kind: string, tx: number, ty: number,
 	if self.kit.wood < wood or self.kit.iron < iron then
 		return false
 	end
-	local f = Fort.place(kind, tx + 0.5, ty + 0.5, mat, m.level)
+	local f = Fort.place(kind, tx + 0.5, ty + 0.5, mat, m.level, m)
 	if not f then
 		return false
 	end
@@ -1405,6 +1441,8 @@ function Game.cycleClass(self: Game, id: number): string?
 		who.runes = nil
 	end
 	who.subclass = next
+	who.rts = nil
+	Orders.ensure(who)
 	if next == "carpenter" then
 		who.weapon = "one_handed_axe"
 	elseif next == "nun" then
@@ -3682,17 +3720,19 @@ function Game.step(self: Game, dt: number)
 		end
 	end
 	Fort.tickSpikes(self.clock, dt, self.zombies :: any, function(z, amount, f)
-		if spikeBy and z.hp > 0 then
-			hitZombie(self, spikeBy, z, amount, 0, f, "tick")
+		-- Web `f.by = m`: the builder, not whoever happens to be members[1].
+		local owner = (f :: any).by or spikeBy
+		if owner and z.hp > 0 then
+			hitZombie(self, owner, z, amount, 0, f, "tick")
 		end
 	end)
 	local ballista = (Numbers.build :: any).ballista
 	if ballista then
-		local owner = spikeBy
 		for _, f in Fort.pieces do
 			if f.kind ~= "ballista" or not f.built then
 				continue
 			end
+			local owner = (f :: any).by or spikeBy
 			f.cd = math.max(0, (f.cd or 0) - dt)
 			if f.cd > 0 or not owner then
 				continue

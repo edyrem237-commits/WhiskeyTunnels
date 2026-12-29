@@ -2,6 +2,26 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (an) — Party damage credit and companion orders equal to web
+
+The character you hold was taking hits and XP that belonged to the rest of the party, and companion orders were a one-column list with the wrong Hold/Fight sharing an id. Incoming bites already went to the member zombies aimed at; the sap was (1) spike/ballista kills always credited to `members[1]`, (2) damage numbers after `~` still keyed off the Knight’s UserId, (3) clustered nearest-living first-wins (same as web). `Fort.place` now stores `f.by` like web `f.by = m`. Hurt numbers use the piloted body. The order list is the web RimWorld two-column WHERE / DO NOW / FIGHTING / ON THEIR OWN: Hold here vs Fight: Nobody, Go and hold a spot, Shift+click everyone, short right-click on a companion or their card (touch tap on the card). Class defaults match `AI_CLASS_DEFAULTS` (ranger far, not knight close). O is scores again, not orders.
+
+- **Not this stage:** Studio play-test. Perched platforms / 3D height in formation. Web `stamina` own-flag shares an id with Restore my stamina; Roblox uses `stamina_own` only in the wire. Main menu (other agent). Draw/animation (other agent).
+- **Tests:** `luau --codegen test.luau -a quick` (pinned mage bite not on Knight; after `~` parked Knight bite not on mage; spike `lastBy` is the builder; `hurtNumberOther` follows `ctrl`; Hold here does not set fire=hold; ranger dist far; Go row; two-column layout). `node tools/roblox-parity.js` 60s traces (idle mage d=2.18 far, cleric 0.50 mid, barbarian 1.41 close). Compile of every `src` script.
+- **Still vs web:** order menu is ScreenGui not canvas; world RMB uses viewport distance 28 not `ZS`; companions do not climb web platforms.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox companions take their own hits and orders',
+  'Zombie Waves on Roblox credits spike kills to whoever built them, shows hurt numbers on the body you hold after ~, and opens the same two-column companion order list as the web game.',
+  ['Zombie Waves', 'Roblox companions take their own hits and follow the same orders as the web game.'],
+]
+```
+
 ## 2026-12-29 (am) — T2–T5 outfits as T1 + packed difference layers
 
 Designer hold-back of `26124d5`: Dye LUT + 1-bit masks kept T1 hair and poses, but the clothes were a recolor, not the web outfits (mage white hem went brown; no cape/pauldrons), knights and feminine bodies never matched (`|` is not alternation in Luau), and EditableImages from a finished promote were never destroyed.
