@@ -557,7 +557,7 @@ function updateSwing(m, dt, foes) {
     const fin = typeof knightFinisherArc === 'function' ? knightFinisherArc(m, a) : null;
     const arc =
       (fin ? fin.arc : null) || (a.arc || (a.dir === 'thrust' ? 0.45 : 1.15)) * (a.cleave ? SPK().cleaveArc || 1.4 : 1);
-    let reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
+    let reach = swingReach(a);
     if (fin) {
       reach = fin.reach * (a.dir === 'thrust' ? 1.2 : 1);
       if (fin.dmg) a.dmg = fin.dmg;
@@ -608,6 +608,27 @@ function stagger(att, secs) {
     att.t = att.stunT;
     att.anim = null;
   }
+}
+/** Too big to be put off a swing by a plain hit (data: sword.flinch). */
+function flinchResists(e) {
+  const F = SW.flinch,
+    b = e.b || {};
+  return (
+    F.immuneFlags.some(k => e[k] || b[k]) || F.immuneAi.includes(b.ai) || F.immuneTypes.includes(e.type) || !!e.dummy
+  );
+}
+/**
+ * A light enemy hit in its wind-up loses that attack and stands a moment. Not a stun: `stunT` stays put, so it opens
+ * no Riposte or Execution. After one it can't be put off again for `immunity` seconds, so it gets its swing in.
+ */
+function flinch(e) {
+  const F = SW.flinch;
+  if (!F || e.hp <= 0 || e.st !== 'wind' || time < (e.flinchReady || 0) || flinchResists(e)) return;
+  e.flinchReady = time + F.immunity;
+  e.st = 'rec';
+  e.t = F.seconds;
+  e.anim = null;
+  foeInterrupt(e);
 }
 /** A plain block staggers lesser enemies: not the big ones, nor those well above the blocker's level. */
 const blockStuns = (att, def) =>
@@ -690,6 +711,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
   }
   if (burstRoom('spark')) fxHitSparks(def.x, def.y, 20, Math.atan2(def.y - att.y, def.x - att.x), 8, def.z || 0);
   damage(def, dmg, att, { kb });
+  if (att.team === 'party' && def.team === 'enemy') flinch(def);
 }
 function damage(t, dmg, src, o = {}) {
   if ((godmode || devGod) && t.team === 'party') return;

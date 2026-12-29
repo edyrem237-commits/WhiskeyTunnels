@@ -337,12 +337,12 @@ async function suiteWeapons() {
   aim(near.x, near.y);
   const a = swing();
   const to = Math.atan2(near.y - 11.5, near.x - 43.5),
-    gapLeft = Math.hypot(44.5 - m.x, 12.9 - m.y) - near.r - m.r; // where it stood, before the knockback
+    edge = Math.hypot(44.5 - m.x, 12.9 - m.y) - near.r; // where it stood, before the knockback
   ok('aim assist turns the step to the enemy under the cursor', Math.abs(a.face - to) < 0.05 && a.hit.has(near), {
     face: a.face,
     to,
   });
-  ok('the step stops at striking distance', gapLeft > 0 && gapLeft < style.assist.gap + 0.1, gapLeft);
+  ok('the step stops near the end of its reach', Math.abs(edge - swingReach(a) * style.assist.spacing) < 0.1, edge);
   // only the first step of a combo string gets the quicker opening wind-up (sword.firstStrikeWind)
   const swingWind = stepN => {
     m.atk = null;
