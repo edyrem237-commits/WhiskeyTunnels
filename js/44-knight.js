@@ -149,6 +149,23 @@ function knightReflectProjectile(def, p) {
   };
 }
 
+/** Duelist: knight riposte upgrade and Execution finisher require tree nodes (see #323 / #324 hooks). */
+function knightHasRiposteUpgrade(m) {
+  return hasKnightSkill(m, 'riposte');
+}
+function knightHasExecution(m) {
+  return hasKnightSkill(m, 'execution');
+}
+
+/** Extend Sword Flurry burst when the Knight parries during the active flurry window. */
+function knightFlurryParryExtend(m) {
+  if (!m.flurry || !hasKnightSkill(m, 'swordFlurry') || m.team !== 'party') return;
+  const F = typeof knightFlurryCfg === 'function' ? knightFlurryCfg() : {};
+  m.flurry.left = (m.flurry.left || 0) + (F.parryHits || 4);
+  if (m.flurry.timeLeft != null) m.flurry.timeLeft += F.parryExtend || 0.65;
+  if (m === ctrl) say(m, 'Flurry!', '#e8c86a', 0.55);
+}
+
 function knightParryShock(def) {
   if (!hasKnightSkill(def, 'parryShock') || def.team !== 'party') return;
   const P = KS().parryShock || {};

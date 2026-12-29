@@ -1478,6 +1478,11 @@ const versionNotes = [
     ['Combat', 'Close fighting is less risky.'],
   ],
   [
+    'Knight Duelist skills',
+    'The Duelist path unlocks Riposte (upgraded counter after a block stagger), Execution (a finisher on low stunned foes), Dual Wield on V (+35% attack speed while toggled) and Sword Flurry as the capstone (a 2s burst of quick thrusts; parries extend the burst). Riposte and Execution require their tree nodes — they no longer apply to every Knight by default.',
+    ['Classes', 'The Knight Duelist path adds Riposte, Execution, Dual Wield and Sword Flurry from the skill tree.'],
+  ],
+  [
     'Cleaner play HUD',
     'During play on a keyboard and mouse, the long controls cheat sheet and the companion orders reminder are gone from the bottom edge. Your weapon, class prompts and the facing readout stay; every binding is still listed under Settings > Controls.',
     ['Interface', 'The bottom of the screen no longer lists every control while you play.'],

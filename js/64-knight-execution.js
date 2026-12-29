@@ -24,6 +24,7 @@ function knightExecReach(m) {
 }
 
 function canKnightExecute(m, e) {
+  if (typeof knightHasExecution === 'function' && !knightHasExecution(m)) return false;
   if (!isGalvanianKnight(m) || !e || e.hp <= 0 || e.team === 'party' || e.dummy) return false;
   if (e.stunT <= 0) return false;
   const C = KE();
@@ -157,6 +158,7 @@ function endKnightExecution(m) {
 }
 
 function triggerKnightExecution(m) {
+  if (typeof knightHasExecution === 'function' && !knightHasExecution(m)) return false;
   if (!isGalvanianKnight(m)) return false;
   if (typeof MP !== 'undefined' && MP.running && MP.role === 'guest') return false;
   if (m.knightExec || (m.atk && m.atk.execution)) return false;

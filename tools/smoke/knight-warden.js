@@ -12,11 +12,12 @@ module.exports = async ({ browser, base, check, watch }) => {
       links: t.links.length,
       warden: t.nodes.filter(nd => nd.key && nd.key.startsWith('warden.')).map(nd => nd.name),
       soon: t.nodes.filter(nd => nd.soon).length,
+      duelistKeys: t.nodes.filter(nd => nd.key && nd.key.startsWith('duelist.')).length,
     };
   });
   check(
-    tree.n === 11 && tree.links === 10 && tree.warden.length === 3 && tree.soon === 4,
-    'Knight tree is three paths with Warden nodes and locked Vanguard/Duelist ' + JSON.stringify(tree)
+    tree.n === 11 && tree.links === 10 && tree.warden.length === 3 && tree.soon === 0 && tree.duelistKeys === 4,
+    'Knight tree is three paths with all branches defined ' + JSON.stringify(tree)
   );
 
   await page.evaluate(() => {
