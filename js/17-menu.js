@@ -1394,6 +1394,11 @@ const versionNotes = [
     'Session chat no longer covers the bottom-left controls hint on PC or touch sticks and action buttons on phones. The log wraps long lines, sits in a cleared corner chosen against the HUD, and only the compose field takes clicks; keyboard players still open chat with Enter, while touch keeps a top-corner Chat button.',
     ['Multiplayer', 'Friends chat stays out of the way of play.'],
   ],
+  [
+    'Venor’s lines tidied up',
+    'Venor’s new scenes have clearer wording and fewer typos: the alarm now tells the player to grab a sword or not, then get to him.',
+    ['Story', 'Some conversations have been tidied up.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
