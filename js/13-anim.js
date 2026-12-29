@@ -131,6 +131,7 @@ function weaponLook(o) {
           shape: w.shape,
           len: w.reach,
           col: w.color,
+          slim: w.weaponClass === 'knight',
           twoHanded: !!w.twoHanded,
           model: AN['weapon.' + id],
           glow: w.glow || null,
