@@ -1448,6 +1448,11 @@ const versionNotes = [
     ['Multiplayer', 'Friends chat on a phone now shows who spoke and leaves room to type.'],
   ],
   [
+    'Knight Warden skills',
+    'The Galvanian Knight skill tree is now three paths — Duelist, Warden and Vanguard — with fewer percentage nodes. The Warden path adds Cover (allies behind your block take less damage), Arrow Parry (timed blocks return enemy shots) and Last Stand (one automatic survive per wave, dungeon floor or three minutes). Older saves refund spent Knight skill points once when they load. Vanguard and Duelist nodes are visible but locked until their updates land.',
+    ['Classes', 'The Knight skill tree has new defensive paths and refunds old saves.'],
+  ],
+  [
     'Knight riposte',
     'After a parry or block stagger, Knights see a brief RIPOSTE WINDOW tag, then a short two-handed hilt counter-thrust that deals 50% more damage and throws zombies back harder, with its own Riposte! callout and sound. Other classes keep the existing riposte timing; co-op syncs the cue and counter animation from the host.',
     ['Combat', 'Knights get a clearer riposte counter after a successful block or parry.'],

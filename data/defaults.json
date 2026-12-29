@@ -6004,6 +6004,22 @@
       "stepEvery": 7
     }
   },
+  "knightSkills": {
+    "cover": {
+      "range": 2.5,
+      "arc": 1.35,
+      "allyDamageMul": 0.45
+    },
+    "arrowParry": {
+      "parryWindow": 0.14,
+      "reflectSpeed": 36,
+      "reflectDamageMul": 0.85
+    },
+    "lastStand": {
+      "rechargeSeconds": 180,
+      "healShare": 0.01
+    }
+  },
   "combatIntensity": {
     "killGain": 0.12,
     "finisherGain": 0.22,

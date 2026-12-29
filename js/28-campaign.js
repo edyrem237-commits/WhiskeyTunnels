@@ -774,6 +774,8 @@ const MEMBER_SAVED = [
   'spikeDone',
   'activeAbility',
   'glyphCasts',
+  'knightTreeMig',
+  'knightSk',
 ];
 const pickKeys = (o, list) => Object.fromEntries(list.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 function saveCampaign() {
@@ -1060,6 +1062,7 @@ function restoreMember(d) {
     for (const id of Object.keys(m.mastery)) if (!SP[id]) delete m.mastery[id];
   if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(id => SP[id]);
   updateSubclass(m);
+  if (typeof migrateKnightSkillTree === 'function') migrateKnightSkillTree(m);
   return m;
 }
 /** Wood, iron and seeds from a save, ignoring unknown keys and non-numeric amounts. */

@@ -601,6 +601,7 @@ function takeStairs() {
   if (godmode) jumpToFloor(depth + 1);
   else {
     depth++;
+    if (typeof knightRechargeLastStand === 'function') knightRechargeLastStand('floor');
     enterFloor();
   }
 }
