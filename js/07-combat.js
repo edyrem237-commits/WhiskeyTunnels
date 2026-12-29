@@ -884,11 +884,7 @@ function applyLevelGrowth(m, levels) {
     m.mana = m.c.mana;
   }
 }
-function buySkill(m, sk) {
-  const r = m.ranks[sk.id] || 0;
-  if (m.points <= 0 || r >= sk.max || m.level < (sk.level || 1)) return false;
-  m.points--;
-  m.ranks[sk.id] = r + 1;
+function applySkillRank(m, sk) {
   if (sk.pct) {
     if (sk.stat in m.mul) m.mul[sk.stat] += sk.amt / 100;
   } else if (sk.stat === 'hp') {
@@ -897,7 +893,133 @@ function buySkill(m, sk) {
     m.hp += sk.amt;
   } else if (sk.stat in m.c) m.c[sk.stat] += sk.amt;
   else if (sk.stat in m.add) m.add[sk.stat] += sk.amt;
+}
+function buySkill(m, sk) {
+  const r = m.ranks[sk.id] || 0;
+  if (m.points <= 0 || r >= sk.max || m.level < (sk.level || 1)) return false;
+  m.points--;
+  m.ranks[sk.id] = r + 1;
+  applySkillRank(m, sk);
   return true;
+}
+// ---------- class perks (levels.classPerks) ----------
+const LEGACY_CLASS_SKILLS = {
+  knight: 'hp +10 x5, stamina +10 x5, armor +2% x5, damage +4% x5',
+  mage: 'mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaIdle +25% x2, manaOnKill +3 x3, ink +8 x5, hp +6 x5, overchannel +1 x1 @5',
+  cleric: 'mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaOnKill +3 x2, hp +8 x5, stamina +6 x5',
+  darkpriest:
+    'mana +10 x5, ink +8 x5, manaCost +5% x3, manaOnKill +3 x3, hp +8 x5, damage +4% x5, overchannel +1 x1 @5',
+  barbarian: 'hp +12 x5, stamina +12 x5, damage +5% x5, speed +0.1 x3',
+  engineer: 'hp +8 x5, stamina +10 x5, speed +0.1 x3, damage +4% x5',
+  ranger: 'hp +10 x5, stamina +10 x5, armor +2% x5, damage +4% x5',
+  bard: 'hp +8 x5, stamina +8 x5, speed +0.1 x3, damage +4% x5',
+};
+const PERK_SPLIT_MIG = 1;
+const traitRankKey = id => 'trait:' + id;
+/** Player-facing sections for the class / general / tree tabs (`levels.perkSections`). */
+function perkSection(id) {
+  const s = (LV.perkSections && LV.perkSections[id]) || {};
+  return { title: s.title || id, desc: s.desc || '' };
+}
+function classPerks(m) {
+  const list = LV.classPerks && LV.classPerks[m.cid];
+  return Array.isArray(list) ? list : [];
+}
+function classPerkLabel(pk) {
+  return pk.name.toUpperCase();
+}
+function applyClassPerkRank(m, pk) {
+  const amt = pk.amt || 0;
+  if (pk.mul && m.mul[pk.mul] !== undefined) m.mul[pk.mul] += amt;
+  else if (pk.add && m.add[pk.add] !== undefined) {
+    if (pk.add === 'wrongGuard') m.add.wrongGuard += amt / 100;
+    else m.add[pk.add] += amt;
+  }
+}
+function buyClassPerk(m, pk) {
+  const key = traitRankKey(pk.id);
+  const r = m.ranks[key] || 0;
+  if (m.points <= 0 || r >= pk.max || m.level < (pk.level || 1)) return false;
+  m.points--;
+  m.ranks[key] = r + 1;
+  applyClassPerkRank(m, pk);
+  return true;
+}
+/** Skill-tree tab: authored path tree and/or freeplay dot tree. */
+function hasPlayableSkillTree(cid) {
+  if (classSkillTree(cid)) return true;
+  if (!usesTree()) return false;
+  return skillTreeFor(cid).nodes.some(n => n.kind === 'tech' && (n.spell || n.perk));
+}
+function reapplyPurchasedSkills(m) {
+  for (const sk of generalSkills(m)) for (let i = 0; i < (m.ranks[sk.id] || 0); i++) applySkillRank(m, sk);
+  for (const pk of classPerks(m))
+    for (let i = 0; i < (m.ranks[traitRankKey(pk.id)] || 0); i++) applyClassPerkRank(m, pk);
+  const atree = classSkillTree(m.cid);
+  if (atree) for (const n of atree.nodes) if (m.ranks[treeRankKey(n.id)]) applyTreeNodeEffect(m, n);
+  if (usesTree() && m.tree) {
+    const dtree = skillTreeFor(m.cid);
+    for (const n of dtree.nodes) {
+      if (!m.tree[n.id]) continue;
+      if (n.kind === 'prop') {
+        const v = treeGain(m, n);
+        applyTreeStat(m, n.stat, v);
+        m.treeStats[n.stat] = (m.treeStats[n.stat] || 0) + v;
+      } else if (n.spell) {
+        m.known[n.spell] = true;
+        slotSpell(m, n.spell);
+      } else if (n.perk) applyPerk(m, n.perk);
+    }
+  }
+}
+/** Refund old class stat boards and dot-tree stat/perk dots once; works in co-op via member save. */
+function migratePerkSplit(m) {
+  if (!m || (m.perkSplitMig || 0) >= PERK_SPLIT_MIG) return;
+  let refund = 0;
+  for (const sk of parseSkills(LEGACY_CLASS_SKILLS[m.cid] || '')) {
+    const r = m.ranks[sk.id] || 0;
+    if (r) {
+      refund += r;
+      delete m.ranks[sk.id];
+    }
+  }
+  if (usesTree() && m.tree) {
+    const dtree = skillTreeFor(m.cid);
+    for (const id of Object.keys(m.tree)) {
+      if (!m.tree[id]) continue;
+      const n = dtree.byId.get(id);
+      if (n && (n.kind === 'prop' || n.perk)) {
+        m.treePts = (m.treePts || 0) + 1;
+        delete m.tree[id];
+      }
+    }
+    if (m.treeStats) m.treeStats = {};
+  }
+  const lv = m.level,
+    xp = m.xp,
+    hpR = m.maxhp > 0 ? m.hp / m.maxhp : 1,
+    sta = m.sta,
+    mana = m.mana,
+    ranks = { ...m.ranks },
+    tree = m.tree ? { ...m.tree } : {},
+    treePts = m.treePts || 0,
+    extra = refund;
+  setMemberLevel(m, 1);
+  setMemberLevel(m, lv);
+  m.xp = xp;
+  m.points += extra;
+  m.ranks = ranks;
+  m.tree = tree;
+  m.treePts = treePts;
+  reapplyPurchasedSkills(m);
+  m.hp = Math.max(1, m.maxhp * hpR);
+  m.sta = Math.min(maxSta(m), sta);
+  if (m.c.mana > 0) m.mana = Math.min(m.c.mana, mana);
+  m.perkSplitMig = PERK_SPLIT_MIG;
+  if (extra > 0 && m === ctrl) say(m, 'Perks reorganised — skill points refunded.', '#f0ede4', 2.2);
+}
+function migratePerkSplitParty() {
+  for (const m of party) migratePerkSplit(m);
 }
 // ---------- class abilities (Sword Flurry) ----------
 const SWORD_FLURRY_HITS = 15;
@@ -1135,15 +1257,21 @@ let skillTab = 'class'; // 'class', 'general' or 'tree' (the dot tree, js/50-ski
 const generalSkills = m =>
   parseSkills(LV.generalSkills)
     .filter(sk => sk.stat !== 'mana' || m.c.mana > 0)
+    .filter(sk => sk.stat !== 'ink' || (m.c.ink || 0) > 0)
     .map(sk => ({ ...sk, id: 'gen_' + sk.id }));
-/** The tabs at the top right of the skill screen (the dot tree is not part of the campaign). */
+function skillTabIds() {
+  const ids = ['class', 'general'];
+  if (ctrl && hasPlayableSkillTree(ctrl.cid)) ids.push('tree');
+  return ids;
+}
+/** The tabs at the top right of the skill screen. */
 function skillTabs(L) {
-  const ids = usesTree() ? ['class', 'general', 'tree'] : ['class', 'general'];
+  const ids = skillTabIds();
   return ids.map((id, i) => ({ id, x: L.x + L.w - 14 - (ids.length - i) * 104, y: L.y + 36, w: 98, h: 22 }));
 }
 function skillLayout() {
   const general = skillTab === 'general',
-    tree = general ? null : classSkillTree(ctrl.cid);
+    tree = skillTab === 'tree' && classSkillTree(ctrl.cid);
   if (tree) {
     const w = Math.min(780, VW - 32),
       h = Math.min(560, VH - 32);
@@ -1152,12 +1280,12 @@ function skillLayout() {
     const board = { x: x + 20, y: y + 96, w: w - 40, h: h - 240 };
     return { x, y, w, h, tree, board, sk: [] };
   }
-  // Long stat boards (the casters' mana skills) use two columns.
-  const sk = general ? generalSkills(ctrl) : parseSkills(ctrl.c.skills),
+  // Long boards use two columns when there are many entries.
+  const sk = general ? generalSkills(ctrl) : classPerks(ctrl),
     cols = sk.length > 5 && VW >= 940 ? 2 : 1,
     w = cols === 2 ? 900 : 560,
-    h = 150 + Math.ceil(sk.length / cols) * 62;
-  return { x: (VW - w) / 2, y: Math.max(16, (VH - h) / 2), w, h, tree: null, board: null, sk, cols };
+    h = 170 + Math.ceil(sk.length / cols) * 62;
+  return { x: (VW - w) / 2, y: Math.max(16, (VH - h) / 2), w, h, tree: null, board: null, sk, cols, rowY: 128 };
 }
 function skillNodes() {
   const L = skillLayout();
@@ -1180,11 +1308,15 @@ function skillNodes() {
   }
   const cols = L.cols || 1,
     rows = Math.ceil(L.sk.length / cols),
-    cw = (L.w - 40) / cols;
-  return L.sk.map((sk, i) => {
+    cw = (L.w - 40) / cols,
+    general = skillTab === 'general';
+  return L.sk.map((entry, i) => {
     const col = Math.floor(i / rows),
       row = i % rows;
-    return { sk, col, x: L.x + 40 + col * cw, y: L.y + 110 + row * 62, w: cw - 40, h: 46 };
+    const base = { col, x: L.x + 40 + col * cw, y: L.y + (L.rowY || 110) + row * 62, w: cw - 40, h: 46 };
+    return general
+      ? { ...base, sk: entry }
+      : { ...base, perk: entry, sk: { id: traitRankKey(entry.id), max: entry.max, level: entry.level || 1 } };
   });
 }
 function skillClick(button) {
@@ -1251,9 +1383,10 @@ function skillClick(button) {
     } else sfx('ui_click');
     return;
   }
-  if (!buySkill(ctrl, n.sk)) {
-    const msg =
-      ctrl.points <= 0 ? 'No skill points' : ctrl.level < (n.sk.level || 1) ? 'Requires level ' + n.sk.level : 'Maxed';
+  const bought = skillTab === 'class' && n.perk ? buyClassPerk(ctrl, n.perk) : n.sk ? buySkill(ctrl, n.sk) : false;
+  if (!bought) {
+    const need = n.perk ? n.perk.level || 1 : n.sk.level || 1;
+    const msg = ctrl.points <= 0 ? 'No skill points' : ctrl.level < need ? 'Requires level ' + need : 'Maxed';
     say(ctrl, msg, '#8c8578', 0.6);
     sfx('ui_denied');
   } else sfx('ui_click');
@@ -1284,15 +1417,16 @@ function drawSkills() {
     L.y + 52
   );
   for (const t of skillTabs(L)) {
-    const on = skillTab === t.id;
+    const on = skillTab === t.id,
+      lab = perkSection(t.id).title || t.id;
     ctx.fillStyle = on ? UI.on : UI.face;
     ctx.fillRect(t.x, t.y, t.w, t.h);
     ctx.strokeStyle = UI.edge;
     ctx.strokeRect(t.x + 0.5, t.y + 0.5, t.w - 1, t.h - 1);
     ctx.fillStyle = on ? '#000' : '#e9e4d4';
-    ctx.font = 'bold 11px system-ui';
+    ctx.font = 'bold 10px system-ui';
     ctx.textAlign = 'center';
-    ctx.fillText(t.id.toUpperCase(), t.x + t.w / 2, t.y + 15);
+    ctx.fillText(lab.toUpperCase(), t.x + t.w / 2, t.y + 15);
     ctx.textAlign = 'left';
   }
   const full = m.level >= levelCap();
@@ -1306,6 +1440,7 @@ function drawSkills() {
     full ? 'MAX LEVEL' : 'XP ' + Math.floor(m.xp) + ' / ' + xpNeed(m.level)
   );
   // The class's level 5 power spike, reached or not.
+  let detailY = 88;
   if (!m.classless && CL[m.cid].spike) {
     const on = hasSpike(m);
     ctx.fillStyle = on ? UI.on : '#8c8578';
@@ -1313,10 +1448,15 @@ function drawSkills() {
     ctx.fillText(
       'LV ' + (LV.spikeLevel || 5) + ' POWER SPIKE' + (on ? ' (ACTIVE): ' : ': ') + (m.c.spike || CL[m.cid].spike),
       L.x + 20,
-      L.y + 91,
+      detailY,
       L.w - 40
     );
+    detailY += 14;
   }
+  const sect = perkSection(skillTab);
+  ctx.fillStyle = '#bfbcb6';
+  ctx.font = '11px system-ui';
+  ctx.fillText(sect.desc || '', L.x + 20, detailY, L.w - 40);
   const nodes = skillNodes();
   if (L.tree && L.board) {
     const B = L.board;
@@ -1499,7 +1639,13 @@ function drawSkills() {
     ctx.lineWidth = 1;
     ctx.fillStyle = hov && can ? '#000' : '#e9e4d4';
     ctx.font = 'bold 13px system-ui';
-    ctx.fillText(skillLabel(n.sk), n.x + 12, n.y + 20, n.w - 110);
+    const title = n.perk ? classPerkLabel(n.perk) : skillLabel(n.sk);
+    ctx.fillText(title, n.x + 12, n.y + 20, n.w - 110);
+    if (n.perk && n.perk.desc) {
+      ctx.fillStyle = hov && can ? '#1a1816' : '#9a9488';
+      ctx.font = '10px system-ui';
+      ctx.fillText(n.perk.desc, n.x + 12, n.y + 34, n.w - 24);
+    }
     for (let k = 0; k < n.sk.max; k++) {
       ctx.fillStyle = k < r ? (hov && can ? '#000' : '#f0ede4') : hov && can ? '#c9a43a' : '#3a3631';
       ctx.fillRect(n.x + 12 + k * 18, n.y + 28, 14, 10);

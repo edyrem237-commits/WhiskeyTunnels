@@ -22627,6 +22627,36 @@
         "generalSkills": {
           "type": "string"
         },
+        "perkSections": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "desc": { "type": "string" }
+            }
+          }
+        },
+        "classPerks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "desc": { "type": "string" },
+                "mul": { "type": "string" },
+                "add": { "type": "string" },
+                "amt": { "type": "number" },
+                "max": { "type": "number", "minimum": 1 },
+                "level": { "type": "number", "minimum": 1 }
+              },
+              "required": ["id", "name", "desc", "amt", "max"]
+            }
+          }
+        },
         "spike": {
           "type": "object",
           "properties": {

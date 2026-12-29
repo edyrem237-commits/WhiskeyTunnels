@@ -70,24 +70,9 @@ function skillTreeFor(cid) {
     nodes.push(node);
     return node;
   };
-  /** Two property dots, then the technique. `n` counts the techniques of the branch, for the stat theme. */
-  const chain = (parent, branch, n, tech) => {
-    const theme = TREE_THEMES[branch.id] || ['hp'],
-      stat = theme[n % theme.length],
-      vals = (TREE().props || {})[stat] || [0, 0];
-    let at = parent;
-    for (let i = 0; i < 2; i++)
-      at = add(at, {
-        id: tech.id + ':' + i,
-        kind: 'prop',
-        stat,
-        amt: vals[i] ?? vals[0],
-        color: branch.color,
-        branch: branch.id,
-        tier: tech.tier,
-      });
-    return add(at, { ...tech, kind: 'tech', color: branch.color, branch: branch.id });
-  };
+  /** Link a technique directly — stat bumps live in General perks (`levels.generalSkills`). */
+  const chain = (parent, branch, n, tech) =>
+    add(parent, { ...tech, kind: 'tech', color: branch.color, branch: branch.id });
   const casts = c.spells || c.clerical;
   if (casts) {
     const starters = new Set(startingSpells(c));
@@ -114,14 +99,8 @@ function skillTreeFor(cid) {
         parents = t > 1 ? dots : [...byTier[0], ...dots];
       }
     }
-  } else {
-    for (const branch of TREE_PERK_BRANCHES) {
-      let at = root;
-      branch.perks.forEach((p, i) => {
-        at = chain(at, branch, i, { id: 'perk_' + p, perk: p, tier: i * 2 + 1, level: PERK_LEVELS[i] });
-      });
-    }
   }
+  // Classes without spells and without an authored tree (data/skills.json) have only the class dot.
   const tree = { nodes, byId: new Map(nodes.map(n => [n.id, n])), radius: 0 };
   layoutTree(tree);
   treeCache.set(cid, tree);

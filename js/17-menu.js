@@ -1457,6 +1457,11 @@ const versionNotes = [
     'The Vanguard path on the Galvanian Knight tree adds Sweeping ender (combo finishers strike in a full circle), Parry shock (parries stagger nearby foes) and Wheel strike on V (a stamina-fueled spin that hits all around you). Duelist nodes stay locked until their update.',
     ['Classes', 'The Knight can learn area-combat skills on a new Vanguard path.'],
   ],
+  [
+    'Perks and skill tree',
+    'The levels screen (U) is split into Class perks, General perks and Skill tree, each with a short description. Class perks are unique traits per class; General perks hold plain stat upgrades for everyone; the skill tree is only abilities and button behaviour. Every class has new trait lines in data (Knights get cheaper blocks, wider parries and longer Follow-through). Older saves refund spent class-stat and dot-tree stat ranks once.',
+    ['Classes', 'Class, general and skill-tree sections are separate on the levels screen.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

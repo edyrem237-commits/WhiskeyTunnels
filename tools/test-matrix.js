@@ -3457,7 +3457,7 @@ async function suiteSpellKnowledge() {
   return out;
 }
 
-/** The dot tree: every technique is in it behind two property dots, levels give 3 points, caps hold. */
+/** The dot tree: spells link straight off parents; stat bumps live in General perks. */
 function suiteSkillTree() {
   const mx = window.__mx;
   const out = [];
@@ -3472,10 +3472,10 @@ function suiteSkillTree() {
         ? MAGIC_CATEGORIES.filter(k => (k.clericOnly ? c.clerical : c.spells)).flatMap(k => k.spells)
         : [];
     ok(
-      cid + ': every spell (or perk) is in the tree, behind two property dots unless it is a starter',
+      cid + ': every spell is in the tree; non-casters have no dot perks',
       want.every(id => tree.byId.has(id)) &&
-        (want.length ? techs.length === want.length : techs.length === 12) &&
-        techs.every(n => n.free || (n.parent.kind === 'prop' && n.parent.parent.kind === 'prop')) &&
+        (want.length ? techs.length === want.length : techs.length === 0) &&
+        techs.every(n => n.free || n.parent.kind === 'root' || n.parent.kind === 'tech') &&
         tree.byId.size === tree.nodes.length,
       { techs: techs.length, nodes: tree.nodes.length }
     );
@@ -3485,22 +3485,23 @@ function suiteSkillTree() {
       tree.nodes.slice(i + 1).forEach(b => (min = Math.min(min, Math.hypot(a.x - b.x, a.y - b.y))))
     );
     ok(cid + ': no two dots overlap', min > 16, min);
-    // buy everything: the property dots stop at their caps
     const m = mk(cid),
       base = { hp: m.c.hp, mana: m.c.mana, stamina: m.c.stamina };
-    m.level = LV.maxLevel;
-    m.treePts = 9999;
-    for (let pass = 0; pass < 3; pass++) for (const n of tree.nodes) buyDot(m, n);
-    const caps = TREE().caps;
-    ok(
-      cid + ': the whole tree stays inside the caps',
-      tree.nodes.every(n => treeOwned(m, n)) &&
-        Object.entries(m.treeStats).every(([k, v]) => v <= caps[k] + 1e-6) &&
-        m.c.hp - base.hp <= caps.hp &&
-        m.c.mana - base.mana <= caps.mana &&
-        m.c.stamina - base.stamina <= caps.stamina,
-      m.treeStats
-    );
+    if (want.length) {
+      m.level = LV.maxLevel;
+      m.treePts = 9999;
+      for (let pass = 0; pass < 3; pass++) for (const n of tree.nodes) buyDot(m, n);
+      ok(
+        cid + ': the whole spell tree can be owned at max level',
+        tree.nodes.every(n => treeOwned(m, n)),
+        { owned: tree.nodes.filter(n => treeOwned(m, n)).length }
+      );
+    } else
+      ok(
+        cid + ': no dot-tree stats',
+        m.c.hp === base.hp && m.c.mana === base.mana && m.c.stamina === base.stamina,
+        base
+      );
   }
   const lv = mk('barbarian');
   setMemberLevel(lv, 20);
@@ -3514,7 +3515,7 @@ function suiteSkillTree() {
   const byLevel = [1, 5, 8, 9, 14, 15, 20].map(tiersAt).join(' ');
   ok(
     'spell tiers open with levels: one spell at 1, the first tier 2 at 5, tier 3 at 9, tier 4 at 15, all by 20',
-    byLevel === '1,0,0,0 4,1,0,0 6,2,0,0 6,2,1,0 6,2,1,0 6,2,1,1 6,2,1,1',
+    byLevel === '1,0,0,0 6,1,0,0 6,2,0,0 6,2,1,0 6,2,1,0 6,2,1,1 6,2,1,1',
     byLevel
   );
   // a level 1 companion mage fights with Firebolt, once every 1.5 s
@@ -3548,20 +3549,17 @@ function suiteSkillTree() {
   ok('the nun’s bonus spell comes free at its own level', prayer.join() === 'false,false,true', prayer);
   setMemberLevel(ai, 1);
   ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 1);
-  const b = mk('barbarian'),
-    bare = armor(b);
-  b.level = 1;
-  b.treePts = 3;
-  for (const n of skillTreeFor('barbarian')
-    .nodes.filter(n => n.branch === 'tank')
-    .slice(0, 3))
-    buyDot(b, n);
-  const standing = armor(b);
-  b.crouch = true;
-  ok('Braced adds armour only while crouched', armor(b) - standing > 0.14 && standing >= bare, [
+  const eng = mk('engineer'),
+    frame = classPerks(eng).find(p => p.id === 'reinforced_frame'),
+    bare = armor(eng);
+  eng.points = frame.max;
+  while ((eng.ranks[traitRankKey(frame.id)] || 0) < frame.max) buyClassPerk(eng, frame);
+  const standing = armor(eng);
+  eng.crouch = true;
+  ok('Reinforced Frame adds armour only while crouched', armor(eng) - standing > 0.14 && standing >= bare, [
     bare,
     standing,
-    armor(b),
+    armor(eng),
   ]);
   return out;
 }

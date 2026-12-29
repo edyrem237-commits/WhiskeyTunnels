@@ -776,6 +776,7 @@ const MEMBER_SAVED = [
   'glyphCasts',
   'knightTreeMig',
   'knightSk',
+  'perkSplitMig',
 ];
 const pickKeys = (o, list) => Object.fromEntries(list.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 function saveCampaign() {
@@ -976,7 +977,6 @@ function classProgressCaps(m) {
   const addSkill = sk => {
     if (!sk.pct && sk.stat in caps) caps[sk.stat] += sk.amt * sk.max;
   };
-  for (const sk of parseSkills(cl.skills)) addSkill(sk);
   for (const sk of parseSkills(LV.generalSkills)) addSkill(sk);
   const tree = classSkillTree(m.cid);
   if (tree)
@@ -1063,6 +1063,7 @@ function restoreMember(d) {
   if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(id => SP[id]);
   updateSubclass(m);
   if (typeof migrateKnightSkillTree === 'function') migrateKnightSkillTree(m);
+  if (typeof migratePerkSplit === 'function') migratePerkSplit(m);
   return m;
 }
 /** Wood, iron and seeds from a save, ignoring unknown keys and non-numeric amounts. */
