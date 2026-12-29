@@ -308,8 +308,12 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.skills) {
+    const opening = !skillsOpen;
     skillsOpen = !skillsOpen;
-    if (skillsOpen) skillTab = 'class';
+    if (opening) {
+      normalizeSkillTab();
+      if (skillTab === 'tree' || skillTab === 'paths') skillTab = 'class';
+    }
     radial = null;
     orderMenu = null;
     memOpen = false;

@@ -1468,6 +1468,11 @@ const versionNotes = [
     ['Combat', 'Knights can deliver a finisher on helpless foes.'],
   ],
   [
+    'Skills screen on U again',
+    'Pressing U opens class perks on the Class tab again. The Galvanian Knight path tree moved to the Paths tab; Dungeons and Zombie Waves spell dots stay on Tree (still pop up after a level-up). Close works with U, Escape, the Close button, or a click outside.',
+    ['Interface', 'The skills menu opens and closes normally from U again.'],
+  ],
+  [
     'Perks and skill tree',
     'The levels screen (U) is split into Class perks, General perks and Skill tree, each with a short description. Class perks are unique traits per class; General perks hold plain stat upgrades for everyone; the skill tree is only abilities and button behaviour. Every class has new trait lines in data (Knights get cheaper blocks, wider parries and longer Follow-through). Older saves refund spent class-stat and dot-tree stat ranks once.',
     ['Classes', 'Class, general and skill-tree sections are separate on the levels screen.'],

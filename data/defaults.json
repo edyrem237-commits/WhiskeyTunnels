@@ -5854,9 +5854,13 @@
         "title": "General perks",
         "desc": "Plain stat upgrades any class can buy."
       },
+      "paths": {
+        "title": "Paths",
+        "desc": "Your class's authored ability paths (skill points)."
+      },
       "tree": {
         "title": "Skill tree",
-        "desc": "Abilities and changes to how your buttons work."
+        "desc": "Spell dots and abilities in Dungeons and Zombie Waves (tree points)."
       }
     },
     "classPerks": {

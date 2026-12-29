@@ -19,12 +19,12 @@ module.exports = async ({ browser, base, check }) => {
     skillTab = 'general';
     const genNodes = skillNodes();
     const genOk = genNodes.length >= 4 && genNodes.every(n => n.sk && n.sk.id.startsWith('gen_'));
-    skillTab = 'tree';
-    const treeTab = skillTabIds().includes('tree') && classSkillTree('knight');
-    return { tabs, classOk, genOk, treeTab, classDesc: perkSection('class').desc };
+    skillTab = 'paths';
+    const pathsTab = skillTabIds('knight').includes('paths') && classSkillTree('knight');
+    return { tabs, classOk, genOk, pathsTab, classDesc: perkSection('class').desc };
   });
   check(
-    ui.tabs.length === 3 && ui.tabs.every(t => t.title && t.desc) && ui.classOk && ui.genOk && ui.treeTab,
+    ui.tabs.length >= 3 && ui.tabs.every(t => t.title && t.desc) && ui.classOk && ui.genOk && ui.pathsTab,
     'three labelled sections with descriptions; class perks are not plain stat rows ' + JSON.stringify(ui)
   );
 

@@ -952,12 +952,6 @@ function buyClassPerk(m, pk) {
   applyClassPerkRank(m, pk);
   return true;
 }
-/** Skill-tree tab: authored path tree and/or freeplay dot tree. */
-function hasPlayableSkillTree(cid) {
-  if (classSkillTree(cid)) return true;
-  if (!usesTree()) return false;
-  return skillTreeFor(cid).nodes.some(n => n.kind === 'tech' && (n.spell || n.perk));
-}
 function reapplyPurchasedSkills(m) {
   for (const sk of generalSkills(m)) for (let i = 0; i < (m.ranks[sk.id] || 0); i++) applySkillRank(m, sk);
   for (const pk of classPerks(m))
@@ -1259,16 +1253,24 @@ function buyTreeNode(m, tree, n) {
   return true;
 }
 let skillsOpen = false;
-let skillTab = 'class'; // 'class', 'general' or 'tree' (the dot tree, js/50-skilltree.js)
+let skillTab = 'class'; // 'class', 'general', 'paths' (authored class tree, data/skills.json), or 'tree' (dot tree, js/50-skilltree.js)
+function normalizeSkillTab() {
+  if (!ctrl) return;
+  if (skillTab === 'tree' && !usesTree()) skillTab = 'class';
+  if (skillTab === 'paths' && !classSkillTree(ctrl.cid)) skillTab = 'class';
+}
 /** The upgrades every class shares (`levels.generalSkills`), bought with the same skill points; mana only for casters. */
 const generalSkills = m =>
   parseSkills(LV.generalSkills)
     .filter(sk => sk.stat !== 'mana' || m.c.mana > 0)
     .filter(sk => sk.stat !== 'ink' || (m.c.ink || 0) > 0)
     .map(sk => ({ ...sk, id: 'gen_' + sk.id }));
-function skillTabIds() {
+/** Tab ids on the levels screen (Class, General, optional Paths and Tree). */
+function skillTabIds(cid) {
   const ids = ['class', 'general'];
-  if (ctrl && hasPlayableSkillTree(ctrl.cid)) ids.push('tree');
+  const id = cid || (ctrl && ctrl.cid);
+  if (id && classSkillTree(id)) ids.push('paths');
+  if (usesTree()) ids.push('tree');
   return ids;
 }
 /** The tabs at the top right of the skill screen. */
@@ -1278,7 +1280,7 @@ function skillTabs(L) {
 }
 function skillLayout() {
   const general = skillTab === 'general',
-    tree = skillTab === 'tree' && classSkillTree(ctrl.cid);
+    tree = skillTab === 'paths' ? classSkillTree(ctrl.cid) : null;
   if (tree) {
     const w = Math.min(780, VW - 32),
       h = Math.min(560, VH - 32);
@@ -1326,12 +1328,27 @@ function skillNodes() {
       : { ...base, perk: entry, sk: { id: traitRankKey(entry.id), max: entry.max, level: entry.level || 1 } };
   });
 }
+function skillCloseBtn(L) {
+  return { x: L.x + L.w - 112, y: L.y + 16, w: 96, h: 28 };
+}
 function skillClick(button) {
   if (treeOpen()) {
     treeClick(button);
     return;
   }
   const L = skillLayout();
+  const close = skillCloseBtn(L);
+  if (
+    button === 0 &&
+    mouse.sx >= close.x &&
+    mouse.sx < close.x + close.w &&
+    mouse.sy >= close.y &&
+    mouse.sy < close.y + close.h
+  ) {
+    skillsOpen = false;
+    sfx('ui_click');
+    return;
+  }
   if (button === 2 || mouse.sx < L.x || mouse.sx > L.x + L.w || mouse.sy < L.y || mouse.sy > L.y + L.h) {
     skillsOpen = false;
     return;
@@ -1415,6 +1432,20 @@ function drawSkills() {
   ctx.fillStyle = '#f0ede4';
   ctx.font = uiDisplay(23);
   ctx.fillText('SKILLS: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
+  const skillClose = skillCloseBtn(L),
+    skillCloseHot =
+      mouse.sx >= skillClose.x &&
+      mouse.sx < skillClose.x + skillClose.w &&
+      mouse.sy >= skillClose.y &&
+      mouse.sy < skillClose.y + skillClose.h;
+  if (!touchOn) {
+    drawUiTile(skillClose.x, skillClose.y, skillClose.w, skillClose.h, { on: skillCloseHot });
+    ctx.textAlign = 'center';
+    ctx.fillStyle = uiTileInk({ on: skillCloseHot });
+    ctx.font = 'bold 12px system-ui';
+    ctx.fillText('CLOSE', skillClose.x + skillClose.w / 2, skillClose.y + 18);
+    ctx.textAlign = 'left';
+  }
   drawAbilitySwitch(L.x + L.w - 320, L.y + 8);
   ctx.fillStyle = '#e9e4d4';
   ctx.font = 'bold 13px system-ui';
