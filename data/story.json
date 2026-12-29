@@ -57,27 +57,39 @@
       "lines": [
         {
           "speaker": "player",
-          "text": "Venor. Take me out with you. Just once."
+          "text": "Venor… How about it now?"
         },
         {
           "speaker": "venor",
-          "text": "You’ve been asking since you could reach my belt."
+          "text": "(He sighs.) I’ve heard the spiel from you too many times, child."
+        },
+        {
+          "speaker": "venor",
+          "text": "You aren’t comin’ along."
         },
         {
           "speaker": "player",
-          "text": "Then say yes. I’ve got a kitchen-grade dagger and I want to learn."
+          "text": "50 silver pieces says, you may change your mind…"
         },
         {
           "speaker": "venor",
-          "text": "All right. Yes. I’ve a scouting job at the old mage tower. A band of sellswords has camped under it, and I want a count."
+          "text": "Tch."
+        },
+        {
+          "speaker": "venor",
+          "text": "I’ve a scouting job at the old mage tower. A band of sellswords has camped under it, and I want a count."
         },
         {
           "speaker": "player",
-          "text": "And the dagger?"
+          "text": "I’ve only a dagger, though, Venor… Haha."
         },
         {
           "speaker": "venor",
-          "text": "Is why you’re going to steal something better from their armory. North gate. Move, before my better judgment catches up."
+          "text": "I’m called for this in… (He gestures to the sun) a little under 5 minutes."
+        },
+        {
+          "speaker": "venor",
+          "text": "Seems like you’re going to have ta’steal something better from their armory. Move, before my better judgment catches up."
         }
       ]
     },
@@ -445,10 +457,22 @@
       "on": "patrol",
       "note": "First sight of an orc patrol in the burned village after venture 1, wherever that is. Orcs burned it with three demons; some stayed to pick over it. Only plays with Venor on their feet. Nobody has mentioned the demons yet.",
       "lines": [
-        { "speaker": "venor", "text": "Down. Orcs, in our own street." },
-        { "speaker": "player", "text": "They’re still here?" },
-        { "speaker": "venor", "text": "Picking over what’s left. They think there’s nobody to mind." },
-        { "speaker": "venor", "text": "Stay on my shoulder, and don’t let them get round you." }
+        {
+          "speaker": "venor",
+          "text": "Down. Orcs, in our own street."
+        },
+        {
+          "speaker": "player",
+          "text": "They’re still here?"
+        },
+        {
+          "speaker": "venor",
+          "text": "Picking over what’s left. They think there’s nobody to mind."
+        },
+        {
+          "speaker": "venor",
+          "text": "Stay on my shoulder, and don’t let them get round you."
+        }
       ]
     },
     {

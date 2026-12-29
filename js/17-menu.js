@@ -1374,6 +1374,11 @@ const versionNotes = [
     'The main menu on a phone or tablet now shows Open editor and Character creator, and the dialogue page fits above the browser bars without zooming in on its search box.',
     ['Tools', 'The design tools can be reached from a phone.'],
   ],
+  [
+    'A new opening with Venor',
+    'The opening scene is rewritten in the designer’s words: Venor says no, the player bets 50 silver pieces on a change of mind, and Venor gives in to the scouting job at the mage tower.',
+    ['Story', 'A conversation has been rewritten.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
