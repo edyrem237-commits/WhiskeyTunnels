@@ -21,7 +21,8 @@
     "capture:bays": "node tools/capture-bays.js",
     "gen:wave-maps": "node tools/gen-fantasy-wave-maps.js",
     "capture:fantasy-maps": "node tools/capture-fantasy-maps.js",
-    "bench": "node tools/bench.js"
+    "bench": "node tools/bench.js",
+    "theme-art": "node tools/theme-art.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

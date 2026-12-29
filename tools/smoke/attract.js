@@ -58,8 +58,16 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
   await page.click('#sClose');
   await page.waitForFunction(() => !/fight-/.test(menu.className));
   check(
-    await page.evaluate(() => getComputedStyle(document.querySelector('.menu-shell'), '::before').display !== 'none'),
-    'off shows the still window'
+    await page.evaluate(() => {
+      const before = getComputedStyle(document.querySelector('.menu-shell'), '::before');
+      return (
+        menu.classList.contains('menu-still-window') &&
+        before.display !== 'none' &&
+        before.backgroundImage !== 'none' &&
+        /window\.webp/.test(before.backgroundImage)
+      );
+    }),
+    'off shows the still window picture'
   );
   await page.evaluate(() => (SET.menuFight = 'window'));
   await on(page, 'window');

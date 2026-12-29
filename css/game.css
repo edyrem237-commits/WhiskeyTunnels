@@ -342,6 +342,13 @@ input[type='range'] {
   background-size: contain;
   background-repeat: no-repeat;
   z-index: -1;
+  /* no baked gameplay shot while the live menu fight boots (js/64-attract.js); the still picture only with .menu-still-window */
+  background-color: var(--backdrop);
+  background-image: radial-gradient(
+    ellipse 85% 75% at 50% 42%,
+    color-mix(in srgb, var(--slate) 55%, transparent),
+    var(--backdrop) 78%
+  );
 }
 /* The width follows the height too, so the arch above the menu always has room at its own proportions. */
 .menu-shell {
@@ -411,6 +418,11 @@ input[type='range'] {
   height: 100%;
   cursor: inherit;
   mask: center / 100% 100% no-repeat; /* the window's own outline, named in index.html */
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+#menu.fight-ready.fight-window .menu-live canvas {
+  opacity: 1;
 }
 .menu-live:after {
   content: '';
@@ -807,7 +819,9 @@ input[type='range'] {
   #menu .menu-nav {
     margin-inline: auto;
   }
-  #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before,
+  #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before {
+    display: none;
+  }
   #menu.fight-behind[data-screen='home'] {
     background: color-mix(in srgb, var(--backdrop) 62%, transparent);
   }
