@@ -210,15 +210,19 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Ah, hells. They’ve seen you, kid. Keep your head."
+          "text": "Bloody fokin’ shite, kid..!"
         },
         {
           "speaker": "player",
-          "text": "What do I do?"
+          "text": "Venor! What shall I do?"
         },
         {
           "speaker": "venor",
-          "text": "Get what you came for or get out. Either way, I’ve got them in my sights."
+          "text": "Rendezvous on me - find any way out!"
+        },
+        {
+          "speaker": "venor",
+          "text": "Ignore their hostility - I’ll deal with the lot, just be with haste, child!"
         }
       ]
     },
@@ -386,35 +390,35 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Not a roof left standing. Every timber down to the bone."
+          "text": "Damns. (Coughs) Whole place’s a mess."
         },
         {
           "speaker": "player",
-          "text": "It was fine this morning. Who could have done this so fast?"
+          "text": "This all occurred in our absence, Venor… Who… What could have done this?"
         },
         {
           "speaker": "venor",
-          "text": "Quiet, too. Too quiet."
+          "text": "Shhh. Too quiet, now. Let me hear."
         },
         {
           "speaker": "venor",
-          "text": "...I took you out that gate this morning and left it wide behind us."
+          "text": "...I could’ve stayed for watch today. Should’ve."
         },
         {
           "speaker": "player",
-          "text": "You didn't light the match, Venor. Don't put that on your own back."
+          "text": "Aye, Venor, but a man doesn’t stop a village burning. None of this is your responsibility."
         },
         {
           "speaker": "venor",
-          "text": "I know how fire works, kid. And I know what an unguarded road invites. Save the kindness for somebody who didn't spend twenty years learning better."
+          "text": "(Sighs) Not with the incompetent fools of the guard at the wall supporting, I suppose. Yet something different may have been happened upon. Do spare your sympathies, child."
         },
         {
           "speaker": "player",
-          "text": "Then help me check the wreckage. People here aren't helpless — someone had to get clear."
+          "text": "Right, right - lets see to this wreckage, first, shall we?"
         },
         {
           "speaker": "venor",
-          "text": "...Church stone doesn’t burn like thatch. If anyone’s breathing, we start there. Walk behind me."
+          "text": "In a minute; church stone doesn’t burn like thatch, clericwork and all, y’know... Likely, if anyone’s still here, that’d be their refuge."
         }
       ],
       "ran": false,

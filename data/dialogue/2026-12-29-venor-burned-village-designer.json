@@ -1,0 +1,23 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "The burned village: the designer's rewrite of first sight",
+  "at": "2026-12-29T01:08Z",
+  "asked": "CrosSHaru rewrote the scene on the dialogue writing page, and chose child over boy.",
+  "why": "The designer's own wording. No reason was given.",
+  "context": "Home after the first venture, unseen by the mercenaries. The smoke was noticed at the regroup. Nobody has been found yet and nothing is known about who did it.",
+  "scenes": {
+    "events/venor_burned_village/lines": {
+      "was": [
+        "venor: Not a roof left standing. Every timber down to the bone.",
+        "player: It was fine this morning. Who could have done this so fast?",
+        "venor: Quiet, too. Too quiet.",
+        "venor: ...I took you out that gate this morning and left it wide behind us.",
+        "player: You didn't light the match, Venor. Don't put that on your own back.",
+        "venor: I know how fire works, kid. And I know what an unguarded road invites. Save the kindness for somebody who didn't spend twenty years learning better.",
+        "player: Then help me check the wreckage. People here aren't helpless — someone had to get clear.",
+        "venor: ...Church stone doesn’t burn like thatch. If anyone’s breathing, we start there. Walk behind me."
+      ],
+      "now": "17a6zre"
+    }
+  }
+}

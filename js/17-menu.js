@@ -1381,8 +1381,13 @@ const versionNotes = [
   ],
   [
     'Venor when you are seen',
-    'The alarm when the player is spotted going for a weapon, outside the first venture, and the scolding on the way back are rewritten in the designer’s words: Venor swears, calls the player back to him, and later offers to see to their skills.',
+    'The alarm when the player is spotted going for a weapon, including on the first venture, and the scolding on the way back are rewritten in the designer’s words: Venor swears, calls the player back to him, and later offers to see to their skills.',
     ['Story', 'Some conversations have been rewritten.'],
+  ],
+  [
+    'Venor in the burned village',
+    'The first sight of the burned village, when the player got through the first venture unseen, is rewritten in the designer’s words, ending with the church as the likely refuge.',
+    ['Story', 'A conversation has been rewritten.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
