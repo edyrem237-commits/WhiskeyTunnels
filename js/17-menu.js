@@ -1414,6 +1414,11 @@ const versionNotes = [
     'Venor’s new scenes have clearer wording and fewer typos: the alarm now tells the player to grab a sword or not, then get to him.',
     ['Story', 'Some conversations have been tidied up.'],
   ],
+  [
+    'Co-op control and chat',
+    'In online co-op, joining players animate correctly again on every screen, each person’s camera stays on their own character (including after cutscenes), two friends can’t claim the same party slot, and session chat is easy to reach: Enter or T plus a chat button on desktop, a thumb-side button with unread badge on phones, scrollable history that doesn’t steal gameplay input until you focus it, and panels tucked out of the playfield and touch controls.',
+    ['Multiplayer', 'Online co-op handles characters and friends chat more reliably.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

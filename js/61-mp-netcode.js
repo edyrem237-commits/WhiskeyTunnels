@@ -53,7 +53,29 @@ function packMember(m) {
     (m.eq && m.eq.body) || '',
     m.lamp ? 1 : 0,
     (m.eq && m.eq.offhand) || '',
+    m.atk ? m.atk.t : 0,
   ];
+}
+
+function mpCosmeticAtk(m) {
+  const w = typeof weapon === 'function' ? weapon(m) : null;
+  const shape = (w && w.shape) || 'sword';
+  return {
+    dir: m.dir || 'right',
+    t: 0,
+    wind: 0.22,
+    strike: 0.14,
+    rec: 0.2,
+    dmg: 0,
+    reach: ((w && w.reach) || 1.5) * (typeof armReach === 'function' ? armReach(m) : 1),
+    face: m.face || 0,
+    hit: new Set(),
+    hold: false,
+    wid: null,
+    shape,
+    col: (w && w.color) || '#e9e4d4',
+    mpCosmetic: true,
+  };
 }
 
 function unpackMember(m, row) {
@@ -68,7 +90,10 @@ function unpackMember(m, row) {
   m.crouch = !!row[8];
   m.sliding = !!row[9];
   const atkOn = !!row[10];
-  if (!atkOn) m.atk = null;
+  if (atkOn) {
+    if (!m.atk) m.atk = mpCosmeticAtk(m);
+    if (row[16] !== undefined) m.atk.t = row[16];
+  } else m.atk = null;
   if (row[13] !== undefined && m.eq) m.eq.body = row[13] || null;
   // your own light is yours to switch
   if (row[14] !== undefined && m !== ctrl) m.lamp = !!row[14];
@@ -122,6 +147,53 @@ function mpBindGuestCtrl() {
     camSY = (ctrl.x + ctrl.y) * HH - (ctrl.z || 0) * Z_PX;
   }
   return true;
+}
+
+/** Host always steers slot 0; guests never take peer-owned slots. */
+function mpPartySlotOf(m) {
+  return party && m ? party.indexOf(m) : -1;
+}
+function mpPeerOwnsSlot(slot) {
+  return slot > 0 && MP.peerOfSlot.has(slot);
+}
+function mpMemberTakenByPeer(m) {
+  if (typeof MP === 'undefined' || !MP.running || MP.role !== 'host' || !m) return false;
+  const slot = mpPartySlotOf(m);
+  return mpPeerOwnsSlot(slot);
+}
+
+function mpBindHostCtrl() {
+  if (MP.role !== 'host' || !MP.running || !party || !party.length) return false;
+  const hostChar = party[0];
+  if (!hostChar || ctrl === hostChar) return false;
+  if (ctrl) ctrl.ai = true;
+  ctrl = hostChar;
+  ctrl.ai = false;
+  ctrl.netRemote = false;
+  faceTarget = ctrl.face;
+  return true;
+}
+
+function mpGuestAnimTick(dt) {
+  if (MP.role !== 'guest' || !MP.running || !party) return;
+  for (const m of party) {
+    if (m.hp <= 0) continue;
+    const bx = m.x,
+      by = m.y,
+      strideBefore = m.stride;
+    if (typeof updateLook === 'function') updateLook(m, dt);
+    if (m.atk && typeof updateSwing === 'function') updateSwing(m, dt, []);
+    if (typeof updateFlurry === 'function') updateFlurry(m, dt);
+    const walked = Math.hypot(m.x - bx, m.y - by);
+    if (m.sliding || (typeof airZ === 'function' ? airZ(m) > 0.02 : false) || walked < 0.00008) {
+      m.bob = (m.bob || 0) * Math.exp(-14 * dt);
+      if (m.bob < 0.05) m.bob = 0;
+      m.bobWalk = false;
+    } else if (typeof updateWalkBob === 'function') updateWalkBob(m, dt, walked, strideBefore);
+    m.crouchPose +=
+      ((m.crouch || m.sliding || m.lifting || (typeof seatOf === 'function' && seatOf(m)) ? 1 : 0) - m.crouchPose) *
+      (1 - Math.exp(-16 * dt));
+  }
 }
 
 function applyGuestSnap(snap) {
@@ -404,8 +476,16 @@ function onTransportMessage(peerId, msg) {
       sendLobby();
     }
   } else if (msg.t === 'pick' && MP.role === 'host') {
-    const slot = msg.slot | 0;
-    if (slot > 0 && slot < partySize && !MP.peerOfSlot.has(slot)) assignSlot(peerId, slot, msg);
+    let slot = msg.slot | 0;
+    const cur = MP.slotOfPeer.get(peerId);
+    if (!(slot > 0 && slot < partySize && !MP.peerOfSlot.has(slot))) {
+      const open = lobbyRoster().find(r => !r.taken && r.slot > 0);
+      slot = open ? open.slot : (cur ?? -1);
+    }
+    if (slot > 0) {
+      if (cur !== slot) assignSlot(peerId, slot, msg);
+      else MP.transport.send(peerId, { t: 'assign', slot, roster: lobbyRoster() });
+    } else MP.transport.send(peerId, { t: 'lobby_full' });
   } else if (msg.t === 'in' && MP.role === 'host') {
     const slot = MP.slotOfPeer.get(peerId);
     if (slot === undefined || !party[slot]) return;
@@ -753,6 +833,11 @@ window.WT_MP = {
   packFort,
   mpGuestControlledMember,
   mpBindGuestCtrl,
+  mpBindHostCtrl,
+  mpGuestAnimTick,
+  mpMemberTakenByPeer,
+  mpPeerOwnsSlot,
+  mpCosmeticAtk,
   MP_SNAP_ZOMBIE_CAP,
   WT_MP_TRANSPORT,
 };

@@ -510,6 +510,12 @@ function updateSwing(m, dt, foes) {
     if (!a.fig) return;
     a.t += dt * 0.2;
   } else a.t += dt;
+  if (a.mpCosmetic) {
+    stepSwing(m, a);
+    if (!a.sw && a.t > a.wind) a.sw = true;
+    if (a.t > a.wind + a.strike + a.rec) m.atk = null;
+    return;
+  }
   if (a.hold && a.t >= a.wind) {
     a.t = a.wind;
     a.face = m.face;

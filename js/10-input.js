@@ -388,9 +388,15 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.switchChar) {
-    if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
-      say(ctrl, 'Co-op: change party slot in the lobby before you start', '#8c8578', 1.4);
-      return;
+    if (typeof MP !== 'undefined' && MP.running) {
+      if (MP.role === 'guest') {
+        say(ctrl, 'Co-op: change party slot in the lobby before you start', '#8c8578', 1.4);
+        return;
+      }
+      if (MP.role === 'host') {
+        say(ctrl, 'Co-op: you stay on your character; friends take the others in the lobby', '#8c8578', 1.4);
+        return;
+      }
     }
     // the next member you may steer, in party order
     const at = party.indexOf(ctrl),
