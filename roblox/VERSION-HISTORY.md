@@ -4,23 +4,33 @@ Internal changelog for the Roblox build. The web game’s public `versionNotes` 
 
 ## 2026-12-29 (as) — After you switch, hits stay on that body
 
-Designer: “current character saps all damage from party members” / “its when i switched teammates.” On the build he played (`8a4ce51`) a hit on the Knight you just left still used `UserId`, so the hurt number, riposte window, “is down”, and zombie-kill numbers read as yours, and the parked Knight only walked at the nearest zombie in 9 tiles. Hurt numbers now follow the body you hold (`pilotId`); a parked Knight runs the same AI as web (block, fall back, items, keepFoe, close melee). Portrait click and “Let me take over” can take the Knight back. Health, burn, knockback and combo stay on their own body.
+Designer: “current character saps all damage from party members” / “its when i switched teammates.” On the build he played (`8a4ce51`) a hit on the Knight you just left still used `UserId`, so the hurt number, riposte window, “is down”, and zombie-kill numbers read as yours, and the parked Knight only walked at the nearest zombie in 9 tiles. Hurt numbers now follow the body you hold (`pilotId`); a parked Knight runs the same AI as web (block, fall back, items, keepFoe, close melee). Portrait click and “Let me take over” can take the Knight back. Health, burn, knockback and combo stay on their own body. `~` walks party order (knight → mage → cleric → barbarian). The carpenter throws the axe; engineers no longer camp an auto turret; musketeers shoot when loaded and close; bow shots use web radius.
 
 - **Not this stage:** Outfit layers. Studio play-test / `.rbxl`. Perched 3D platforms.
-- **Tests:** `luau --codegen test.luau -a quick` (8a4ce51 `id ~= UserId` fails the current hurt/dealt rule; ~ / portrait / Let me take over; combo and zombie target stay; parked Knight blocks; two players; 10s log). `node tools/roblox-switch-log.js` (same switches on web).
-- **Still vs web:** 30 Hz vs 60 Hz. RNGs differ.
+- **Tests:** `luau --codegen test.luau -a quick` (8a4ce51 `id ~= UserId` fails the current hurt/dealt rule; 10 parked-knight bites would all be self on 8a4ce51 and none now; ~ / portrait / Let me take over; combo and zombie target stay; parked Knight blocks; two players; 10s wave). `node tools/roblox-switch-log.js`. `node tools/check-roblox-data.js`.
+- **Still vs web:** 30 Hz vs 60 Hz. RNGs differ. Web still piles more bites on the body you hold; a fighting parked Knight on Roblox takes a larger share of the 10s wave.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 
-## 2026-12-29 (ar) — Party AI vs web: same held class, throwing axe, order list boxes
+## 2026-12-29 (ar) — Main menu polish: party start, attract, host/guest
 
-`~` now walks party order (knight → mage → cleric → barbarian), matching the web, instead of sorting by id (which jumped the knight to the barbarian). The carpenter throws the axe (flies out and homes, hitting both ways). Engineers no longer camp an auto turret; musketeers shoot when loaded and close (web `startSwing` on an unfixed musket is a shot, not a bayonet); bow shots use web radius and `maxTargets-1` pierce. Order list: “On their own” rows have a framed checkbox, “Attack a target” greys with “none in sight”, selected rows keep the cyan marker. Damage-share and credit traces pick the held body **by class** on both sides and print means with standard errors.
+The menu now matches web spacing and alignment: centered button labels, uppercase spaced version/credits with a dividing line, modes that are not both highlighted. Party setup uses the web forge: class emblems, roster portraits, the selected member standing in the arch with Health/Stamina/Mana bars and a named starting kit, and Start the Waves. The in-menu creator puts the body on the left and named hair/eyes/mouth/beard swatches on the right. Settings theme shows the six window thumbnails plus fight-in-window; keys are labelled rows; sound has the five volume bars. Play sends the chosen classes, subclasses and looks; the server checks them against the allowed list and starts that party, including the class you play. Guests see “Joined — waiting for the host to start.” and cannot pick the map; Begun hides the menu for everyone. The home window runs the attract fight from the game’s dolls. Brows, mustache, marks and extras stay hidden — the atlas has no packed art for them.
 
-- **Not this stage:** Outfit layers. Studio play-test / `.rbxl`. Perched 3D platforms (companions will walk off raised forts instead of holding them). Campaign `supporting()`.
-- **Tests:** `luau --codegen test.luau -a quick` (~ order mage not barbarian, thrown axe hits, Attack greyed, musketeer shot). `node tools/roblox-parity.js` shells `roblox-party-parity.js --quick`. Full: `node tools/roblox-party-parity.js`.
-- **Still vs web:** 30 Hz vs 60 Hz; RNGs differ so traces are averages ± SE across seeds. No height, so shooters will not hold a platform.
+- **Not this stage:** Studio play-test. Web letter-spacing on the title (Roblox TextLabel has none). IM Fell / Cormorant — nearest Roblox fonts unchanged. Independent SFX/music buses (Roblox master volume only). Full Game sim in the attract window (four idle dolls in the window instead of The Islands fight). Creator.html face grid, colours, clothing, brows/mustache/marks/extras. Settings Facing/Graphics/AI/Edit mode (Roblox tabs). Archived wave maps. Live map-preview canvas.
+- **Tests:** `luau --codegen test.luau -a quick` (4 sizes × 12 screens; player class change; guest cannot start; unknown classes refused; chosen ranger/cleric/engineer start the run; kit names; theme thumbnails; ally drop). `node tools/check-roblox-data.js`.
+- **Sizes:** packed UI art unchanged **5.38 MiB** (windows 2.70, backs 1.52, frames 0.75, arches 0.33, icons 0.07). No new sheets. Place ~96 MiB of 100.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu starts the party you picked',
+  'Spirit Tunnels on Roblox now starts the run with the classes and looks chosen in the menu, and the home window shows the attract fight.',
+  ['Zombie Waves', 'The Roblox menu now starts the party you picked.'],
+]
+```
 
 ## 2026-12-29 (aq) — Party AI and damage share measured against the live web game
 

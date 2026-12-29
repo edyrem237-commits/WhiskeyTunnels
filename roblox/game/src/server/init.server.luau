@@ -76,6 +76,13 @@ local function onPlayer(player: Player)
 	if player.Character then
 		onCharacter(player.Character)
 	end
+	local host = run:hostIdOf()
+	if host then
+		workspace:SetAttribute("HostId", host)
+	end
+	if not run.begun then
+		workspace:SetAttribute("Begun", false)
+	end
 end
 local moveHits: { [Player]: { t: number, n: number } } = {}
 Players.PlayerAdded:Connect(onPlayer)
@@ -243,12 +250,17 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		if type(a) == "string" then
 			local before = run.mapId
 			local was = run.mode
-			if PlayStart.begin(run, knight.id, a) then
+			local party = if type(b) == "string" then b else nil
+			if PlayStart.begin(run, knight.id, a, party) then
 				if run.mapId ~= before or run.mode ~= was then
 					World()
 				end
 				workspace:SetAttribute("MapId", run.mapId)
 				workspace:SetAttribute("Begun", true)
+				local host = run:hostIdOf()
+				if host then
+					workspace:SetAttribute("HostId", host)
+				end
 			end
 		end
 	elseif what == "map" then

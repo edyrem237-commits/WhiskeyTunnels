@@ -476,11 +476,111 @@ do
 	assert(nxt.screen == "modes")
 	local party = MenuView.apply(nxt, "party:waves")
 	assert(party.screen == "party" and party.mode == "waves")
-	local locked = MenuView.apply(party, "class:mage")
-	assert(locked.party[1].class == "knight", "the Knight you play cannot change class")
+	local youMage = MenuView.apply(party, "class:mage")
+	assert(youMage.party[1].class == "mage", "party setup can change the class you play")
 	local edit = MenuView.apply(party, "edit:2")
 	local mage = MenuView.apply(edit, "class:ranger")
 	assert(mage.party[2].class == "ranger")
+	local modes = MenuView.layout(1920, 1080, nxt)
+	local dungeonOn, wavesOn
+	for _, n in modes do
+		if n.id == "dungeon" then
+			dungeonOn = n.on or n.role == "primary"
+		elseif n.id == "waves" then
+			wavesOn = n.on or n.role == "primary"
+		end
+	end
+	assert(not dungeonOn and not wavesOn, "modes screen highlights neither Dungeons nor Waves until party setup")
+	local partyDesk = MenuView.layout(1920, 1080, party)
+	local sawPortrait, sawAttract
+	for _, n in partyDesk do
+		if n.role == "character" then
+			sawPortrait = true
+		end
+	end
+	assert(sawPortrait, "party setup draws the member in the arch")
+	local sawKit, sawBar, sawWho, sawThumb
+	for _, n in partyDesk do
+		if n.id == "kit" and n.text and string.find(n.text, "Iron sword", 1, true) then
+			sawKit = true
+		end
+		if n.role == "bar" then
+			sawBar = true
+		end
+		if n.id == "whoName" then
+			sawWho = true
+		end
+		if n.id == "rosterArt1" and n.pic and n.pic ~= "" then
+			sawThumb = true
+		end
+	end
+	assert(sawKit, "party class tab lists starting kit by item name")
+	assert(sawBar, "party class tab draws Health/Stamina bars")
+	assert(sawWho, "party portrait names the class")
+	assert(sawThumb, "roster tiles include a character picture")
+	local dropped = MenuView.apply(party, "party:drop:2")
+	assert(#dropped.party == 3, "taking an ally out shortens the party")
+	local setTheme = MenuView.apply(MenuView.blank(), "overlay:settings")
+	local themeNodes = MenuView.layout(1920, 1080, setTheme)
+	local thumbs = 0
+	for _, n in themeNodes do
+		if n.role == "themeThumb" then
+			thumbs += 1
+		end
+	end
+	assert(thumbs == 6, "settings theme page shows a thumbnail for each theme")
+	local creatorNodes = MenuView.layout(1920, 1080, MenuView.apply(MenuView.blank(), "creator"))
+	local creatorPic, creatorSwatch
+	for _, n in creatorNodes do
+		if n.id == "creatorArt" and n.pic and n.pic ~= "" then
+			creatorPic = true
+		end
+		if string.sub(n.id, 1, 7) == "swatch_" then
+			creatorSwatch = true
+		end
+	end
+	assert(creatorPic, "character creator draws the body")
+	assert(creatorSwatch, "character creator shows look swatches")
+	for _, n in home do
+		if n.role == "attract" then
+			sawAttract = true
+		end
+		if n.id == "preview" then
+			assert(false, "home must not draw a rectangle over the window")
+		end
+	end
+	assert(sawAttract, "home window has the attract fight")
+	local phoneParty = MenuView.layout(844, 390, party)
+	local phoneChar = false
+	for _, n in phoneParty do
+		if n.role == "character" then
+			phoneChar = true
+		end
+	end
+	assert(phoneChar, "phone party setup still shows a character")
+	local looksParty = MenuView.apply(party, "tab:looks")
+	local lookNodes = MenuView.layout(1920, 1080, looksParty)
+	for _, n in lookNodes do
+		local t = n.text or ""
+		assert(t ~= "Brows" and t ~= "Mustache" and t ~= "Marks" and t ~= "Extras", "unpacked look tabs stay hidden: " .. t)
+	end
+	local guest = MenuView.blank()
+	guest.guest = true
+	local guestHome = MenuView.layout(1920, 1080, guest)
+	local guestIds = {}
+	for _, n in guestHome do
+		guestIds[n.id] = true
+		if n.kind == "button" then
+			assert(n.dest and n.dest ~= "", "guest button " .. n.id .. " must lead somewhere")
+			assert(n.dest ~= "start" and n.dest ~= "party:waves" and n.dest ~= "party:delve", "guests do not pick the map")
+		end
+	end
+	assert(guestIds.waiting and not guestIds.play)
+	local MenuParty = require("./src/shared/MenuParty")
+	local spec = MenuParty.fromMenu("waves", "islands", youMage.party)
+	assert(spec.mode == "islands" and spec.members[1].class == "mage")
+	assert(MenuParty.decode(MenuParty.encode(spec)))
+	assert(MenuParty.decode("waves field 1\nlich lich Male,a") == nil, "unknown classes are refused")
 	local go, action = MenuView.apply(party, "start")
 	assert(action == "waves" and go.screen == "party")
 	local islands = MenuView.apply(party, "map:islands")
@@ -4293,6 +4393,39 @@ do
 	assert(g.phase == "rest" and g.wave == 0)
 	assert(PlayStart.begin(g, host.id, "waves"))
 	assert(g.begun == true)
+end
+
+do
+	local PlayStart = require("./src/shared/PlayStart")
+	local MenuParty = require("./src/shared/MenuParty")
+	local Game = require("./src/shared/Game")
+	local g = Game.new(true)
+	g.begun = false
+	local host = g:join(7)
+	local coded = MenuParty.encode({
+		mode = "waves",
+		map = "field",
+		members = {
+			MenuParty.blankMember("ranger", "Female,f_twintails,f_default,f_default,none,none"),
+			MenuParty.blankMember("cleric"),
+			MenuParty.blankMember("engineer"),
+		},
+	})
+	assert(not PlayStart.begin(g, host.id + 99, "waves", coded), "a guest cannot start the run")
+	assert(g.begun ~= true)
+	assert(PlayStart.begin(g, host.id, "waves", coded))
+	assert(g.begun == true)
+	assert(host.subclass == "ranger")
+	assert(not host.mind, "the player stays in control after picking a class")
+	local bots = {}
+	for _, m in g.members do
+		if m.mind then
+			table.insert(bots, m.subclass or m.mind.class)
+		end
+	end
+	assert(table.find(bots, "cleric") and table.find(bots, "engineer"), "chosen companions start the run")
+	assert(#g.members == 3, "party size follows the menu")
+	assert(MenuParty.decode("waves field 1\ndragon dragon Male,x") == nil, "unknown classes are refused")
 end
 
 ---------- button-to-gameplay path (menu + map bar + revive) ----------

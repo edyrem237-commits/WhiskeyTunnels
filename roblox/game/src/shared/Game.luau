@@ -40,6 +40,7 @@ local Bayonet = require("./Bayonet")
 local Inv = require("./Inv")
 local Ships = require("./Ships")
 local Looks = require("./Looks")
+local MenuParty = require("./MenuParty")
 local Dev = require("./Dev")
 local Orb = require("./Orb")
 
@@ -116,6 +117,7 @@ function Game.new(friends: boolean?)
 		pickupId = 0,
 		pilots = {} :: { [number]: number },
 		hostId = nil :: number?,
+		partySlots = Config.maxPlayers,
 		resumePhase = nil :: string?, -- fight or rest to return to after a paid party revive
 		carryBatches = {} :: { { w: number, total: number, n: number, feature: string? } },
 		guns = {} :: { Engineer.Gun },
@@ -263,7 +265,7 @@ local function fresh(m: Member)
 		weapon = m.weapon,
 		secondary = nil,
 		offhand = if m.kit == nil then "torch" else nil,
-		body = Clothes.kitOf(if m.mind then m.mind.class else "knight"),
+		body = Clothes.kitOf(Gear.classOf(m)),
 	}
 	m.gw, m.gh = Inv.WIDTH, Inv.HEIGHT
 	m.held = nil
@@ -403,7 +405,8 @@ local function fill(self: Game)
 	for _, m in self.members do
 		players += if m.mind then 0 else 1
 	end
-	local wanted = if players > 0 then Config.maxPlayers - players else 0
+	local cap = self.partySlots or Config.maxPlayers
+	local wanted = if players > 0 then math.max(0, cap - players) else 0
 	for i, class in Companion.order do
 		local cid = Companion.idFor(i)
 		local there: Member? = nil
@@ -1430,6 +1433,67 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 	return false
 end
 
+-- Apply a menu-chosen class to a body. Companions keep a mind; the player does not.
+local function applyOutfit(self: Game, who: Member, classId: string, asCompanion: boolean): string?
+	if not MenuParty.allowed(classId) then
+		return nil
+	end
+	local parent = MenuParty.parentOf(classId)
+	if parent == "knight" then
+		who.kit = nil
+		if asCompanion then
+			return nil
+		end
+		who.mind = nil
+		who.subclass = "knight"
+		who.size = Knight.size
+		who.swing = Swing.new()
+		who.runes = nil
+		who.rts = nil
+		fresh(who)
+		local level = lead(self)
+		setLevel(who, level)
+		table.insert(self.news, { "class", who.id, "knight" })
+		return "knight"
+	end
+	local kit = Companion.kit(parent)
+	if not kit then
+		return nil
+	end
+	who.kit = kit
+	if asCompanion then
+		who.mind = Companion.mind(parent)
+		who.mind.potions = kit.potions
+	else
+		who.mind = nil
+	end
+	who.subclass = classId
+	who.size = kit.size
+	who.swing = Swing.new(kit.combo, kit.combo.reset * 2)
+	fresh(who)
+	if classId == "musketeer" or classId == "mage_musketeer" then
+		who.weapon = "musket"
+		who.runes = if classId == "mage_musketeer" then Runes.new() else nil
+	elseif classId == "bowman" then
+		who.weapon = "shortbow"
+		who.runes = nil
+	elseif classId == "carpenter" then
+		who.weapon = "one_handed_axe"
+		who.runes = nil
+	else
+		who.runes = nil
+	end
+	who.rts = nil
+	Orders.ensure(who)
+	if classId == "nun" then
+		who.weapon = Gear.defaultWeapon(who)
+	end
+	local level = lead(self)
+	setLevel(who, level)
+	table.insert(self.news, { "class", who.id, classId })
+	return classId
+end
+
 -- Click a companion card to cycle that slot through the Waves roster (mage/cleric/barbarian/ranger/engineer/bard).
 function Game.cycleClass(self: Game, id: number): string?
 	local who: Member? = nil
@@ -1443,14 +1507,6 @@ function Game.cycleClass(self: Game, id: number): string?
 		return nil
 	end
 	local CYCLE = { "mage", "cleric", "nun", "barbarian", "ranger", "bowman", "musketeer", "mage_musketeer", "engineer", "glyph_engineer", "carpenter", "bard" }
-	local PARENT: { [string]: string } = {
-		nun = "cleric",
-		bowman = "ranger",
-		musketeer = "ranger",
-		mage_musketeer = "ranger",
-		glyph_engineer = "engineer",
-		carpenter = "engineer",
-	}
 	local now = who.subclass or who.mind.class
 	local at = 1
 	for i, name in CYCLE do
@@ -1459,38 +1515,40 @@ function Game.cycleClass(self: Game, id: number): string?
 			break
 		end
 	end
-	local next = CYCLE[at % #CYCLE + 1]
-	local parent = PARENT[next] or next
-	local kit = Companion.kit(parent)
-	if not kit then
-		return nil
+	return applyOutfit(self, who, CYCLE[at % #CYCLE + 1], true)
+end
+
+-- Boot menu: the host's chosen classes, subclasses and looks, checked against the allowed list.
+function Game.applyMenuParty(self: Game, coded: string): boolean
+	local spec = MenuParty.decode(coded)
+	if not spec then
+		return false
 	end
-	who.kit = kit
-	who.mind = Companion.mind(parent)
-	who.mind.potions = kit.potions
-	who.subclass = next
-	who.size = kit.size
-	who.swing = Swing.new(kit.combo, kit.combo.reset * 2)
-	fresh(who)
-	if next == "musketeer" or next == "mage_musketeer" then
-		who.weapon = "musket"
-		who.runes = if next == "mage_musketeer" then Runes.new() else nil
-	elseif next == "bowman" then
-		who.weapon = "shortbow"
-		who.runes = nil
+	self.partySlots = #spec.members
+	fill(self)
+	local player: Member? = nil
+	local bots: { Member } = {}
+	for _, m in self.members do
+		if m.mind then
+			table.insert(bots, m)
+		elseif not player then
+			player = m
+		end
 	end
-	who.subclass = next
-	who.rts = nil
-	Orders.ensure(who)
-	if next == "carpenter" then
-		who.weapon = "one_handed_axe"
-	elseif next == "nun" then
-		who.weapon = Gear.defaultWeapon(who)
+	if not player then
+		return false
 	end
-	local level = lead(self)
-	setLevel(who, level)
-	table.insert(self.news, { "class", who.id, next })
-	return next
+	if not applyOutfit(self, player, spec.members[1].subclass, false) then
+		return false
+	end
+	self:setLooks(player, spec.members[1].looks)
+	for i = 2, #spec.members do
+		local bot = bots[i - 1]
+		if bot and applyOutfit(self, bot, spec.members[i].subclass, true) then
+			self:setLooks(bot, spec.members[i].looks)
+		end
+	end
+	return true
 end
 
 local function orbUser(m: Member): boolean
