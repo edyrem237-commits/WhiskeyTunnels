@@ -1,20 +1,29 @@
 --!strict
--- Top-down and isometric pictures of the packed Waves maps (web js/62-map-pick.js).
--- The live web field generator (waveLand) is not in the port; these use Maps.field / Maps.islands.
+-- Pictures of the packed Waves maps (web js/62-map-pick.js drawMapPicture).
+-- The live web field generator (waveLand) is not in the port; these use Maps.field / Maps.islands —
+-- the same land the run loads. Seed 7 is the packed Field.
 local Maps = require("./Maps")
 
 local MapPreview = {}
 
 MapPreview.CLIENT_SAFE = true
 
--- Web biome / floor colours, simplified to the packed ground alphabet.
-local GROUND: { [string]: { number } } = {
-	["#"] = { 0.22, 0.20, 0.18 },
-	["*"] = { 0.28, 0.42, 0.24 },
-	["."] = { 0.55, 0.50, 0.32 },
-	["~"] = { 0.22, 0.38, 0.52 },
-	["w"] = { 0.18, 0.32, 0.48 },
-	["="] = { 0.42, 0.38, 0.30 },
+-- Web BIOME_PALETTE / FLOORC / WAVE_VIS, packed ground alphabet.
+-- * snow, . forest, ~ water, w water/bridge, = road, # wall.
+local HEX = {
+	snow = { 0.812, 0.847, 0.875 }, -- #cfd8df
+	forest = { 0.169, 0.208, 0.137 }, -- #2b3523
+	water = { 0.165, 0.42, 0.62 }, -- #2a6b9e
+	road = { 0.353, 0.333, 0.302 }, -- #5a554d
+	stone = { 0.169, 0.157, 0.145 }, -- #2b2825
+	back = { 0.063, 0.078, 0.09 }, -- #101417
+	treeSnow = { 0.333, 0.459, 0.424 }, -- #55756c
+	treeForest = { 0.165, 0.239, 0.114 }, -- #2a3d1d
+	party = { 0.941, 0.929, 0.894 }, -- #f0ede4
+	zombie = { 0.847, 0.337, 0.31 }, -- #d8564f
+	islandFloor = { 0.659, 0.588, 0.439 }, -- #a89670
+	islandWater = { 0.129, 0.247, 0.306 }, -- #213f4e
+	islandRoad = { 0.459, 0.376, 0.247 }, -- #75603f
 }
 
 local function chAt(rows: { string }, x: number, y: number): string
@@ -37,15 +46,45 @@ local function heightAt(rows: { string }?, x: number, y: number): number
 	return d or 0
 end
 
-function MapPreview.color(ch: string, elev: number): (number, number, number)
-	local c = GROUND[ch] or GROUND["*"]
-	local lift = 1 + elev * 0.07
+function MapPreview.back(_id: string): (number, number, number)
+	local c = HEX.back
+	return c[1], c[2], c[3]
+end
+
+-- Same cell count live Menu and the proof use, so pictures match.
+function MapPreview.gridSize(w: number, h: number, attract: boolean?): (number, number)
+	local capC = if attract then 56 else 72
+	local capR = if attract then 42 else 48
+	return math.max(12, math.min(capC, math.floor(w / 4))), math.max(10, math.min(capR, math.floor(h / 4)))
+end
+
+function MapPreview.color(ch: string, elev: number, id: string?): (number, number, number)
+	local pal = id == "islands"
+	local c: { number }
+	if ch == "~" or ch == "w" then
+		c = if pal then HEX.islandWater else HEX.water
+	elseif ch == "=" then
+		c = if pal then HEX.islandRoad else HEX.road
+	elseif ch == "#" then
+		c = HEX.stone
+	elseif ch == "*" then
+		c = if pal then HEX.islandFloor else HEX.snow
+	elseif ch == "." then
+		c = if pal then HEX.islandFloor else HEX.forest
+	else
+		c = if pal then HEX.islandFloor else HEX.forest
+	end
+	local lift = 1 + elev * 0.09
 	return math.clamp(c[1] * lift, 0, 1), math.clamp(c[2] * lift, 0, 1), math.clamp(c[3] * lift, 0, 1)
+end
+
+function MapPreview.treeColor(ch: string): (number, number, number)
+	local c = if ch == "*" then HEX.treeSnow else HEX.treeForest
+	return c[1], c[2], c[3]
 end
 
 export type Pixel = { x: number, y: number, r: number, g: number, b: number }
 
--- Downsampled top-down grid. Fast enough to paint as GUI frames.
 function MapPreview.sample(id: string, outW: number, outH: number): { Pixel }
 	local m = Maps.get(id)
 	local n = m.size
@@ -60,20 +99,25 @@ function MapPreview.sample(id: string, outW: number, outH: number): { Pixel }
 		for ox = 1, outW do
 			local sx = math.clamp(math.floor((ox - 0.5) * n / outW) + 1, 1, n)
 			local ch = chAt(ground, sx, sy)
-			local r, g, b = MapPreview.color(ch, heightAt(height, sx, sy))
+			local r, g, b = MapPreview.color(ch, heightAt(height, sx, sy), id)
 			table.insert(out, { x = ox, y = oy, r = r, g = g, b = b })
 		end
 	end
 	return out
 end
 
--- Web-style isometric strips. step=2 is a 72×72 field (fast); step=1 is full 144.
+local function isoAt(x: number, y: number, z: number, n: number, tw: number, th: number, tz: number): (number, number)
+	return (x - y + n - 1) * tw, (x + y) * th - z * tz
+end
+
+-- Web-style isometric strips (MAP_TW=4 MAP_TH=2 MAP_TZ=9). Trees from plants, party + spawn marks.
 function MapPreview.iso(id: string, step: number?): { Pixel }
 	local skip = math.max(1, step or 2)
 	local m = Maps.get(id)
 	local n = m.size
 	local ground = m.ground
 	local height = m.height
+	local plants = m.plants
 	local tw, th, tz = 4, 2, 9
 	local out: { Pixel } = {}
 	for sum = 0, (n + n - 2), skip do
@@ -85,17 +129,20 @@ function MapPreview.iso(id: string, step: number?): { Pixel }
 			local ch = chAt(ground, gx, gy)
 			if ch ~= "#" or (x > 0 and y > 0 and x < n - 1 and y < n - 1) then
 				local z = heightAt(height, gx, gy)
-				local px = (x - y + n - 1) * tw
-				local py = (x + y) * th - z * tz
-				local r, g, b = MapPreview.color(ch, z)
+				local px, py = isoAt(x, y, z, n, tw, th, tz)
+				local r, g, b = MapPreview.color(ch, z, id)
 				table.insert(out, { x = px, y = py, r = r, g = g, b = b })
+				local plant = chAt(plants, gx, gy)
+				if plant ~= "" and plant ~= "." and plant ~= "#" and plant ~= " " then
+					local tr, tg, tb = MapPreview.treeColor(ch)
+					table.insert(out, { x = px + tw, y = py - 6, r = tr, g = tg, b = tb })
+				end
 			end
 		end
 	end
 	return out
 end
 
--- Dense iso picture sized for a GUI. ~2 ms for the baked 144 field at step 2.
 function MapPreview.raster(id: string, outW: number, outH: number): { Pixel }
 	local iso = MapPreview.iso(id, 2)
 	if #iso == 0 or outW < 1 or outH < 1 then
@@ -118,6 +165,7 @@ function MapPreview.raster(id: string, outW: number, outH: number): { Pixel }
 	end
 	local spanX = math.max(1, maxX - minX + 8)
 	local spanY = math.max(1, maxY - minY + 8)
+	local br, bg, bb = MapPreview.back(id)
 	local grid: { { number } } = {}
 	local function put(x: number, y: number, r: number, g: number, b: number)
 		if x < 1 or y < 1 or x > outW or y > outH then
@@ -138,11 +186,40 @@ function MapPreview.raster(id: string, outW: number, outH: number): { Pixel }
 		put(x + 1, y, p.r, p.g, p.b)
 		put(x, y + 1, p.r, p.g, p.b)
 	end
+	local land = Maps.get(id)
+	local n = land.size
+	local height = land.height
+	local function stamp(gx: number, gy: number, col: { number }, rad: number)
+		local x, y = gx - 1, gy - 1
+		local z = heightAt(height, gx, gy)
+		local px, py = isoAt(x, y, z, n, 4, 2, 9)
+		local ox = math.floor((px - minX) / spanX * outW) + 1
+		local oy = math.floor((py - minY) / spanY * outH) + 1
+		for dy = -rad, rad do
+			for dx = -rad, rad do
+				if dx * dx + dy * dy <= rad * rad then
+					put(ox + dx, oy + dy, col[1], col[2], col[3])
+				end
+			end
+		end
+	end
+	-- Web drawMapPicture: procedural `from` is empty (party only); Islands marks lane spots.
+	if id == "islands" then
+		local nSpawn = #land.spawns
+		if nSpawn > 0 then
+			stamp(land.spawns[1][1], land.spawns[1][2], HEX.zombie, 1)
+			if nSpawn > 1 then
+				stamp(land.spawns[nSpawn][1], land.spawns[nSpawn][2], HEX.zombie, 1)
+			end
+		end
+	end
+	local home = land.home or { n // 2, n // 2 }
+	stamp(home[1], home[2], HEX.party, 2)
 	local out: { Pixel } = {}
 	for y = 1, outH do
 		local row = grid[y]
 		for x = 1, outW do
-			local r, g, b = 0.12, 0.14, 0.12
+			local r, g, b = br, bg, bb
 			if row then
 				local i = (x - 1) * 3
 				if row[i + 1] ~= nil then
@@ -157,8 +234,8 @@ end
 
 function MapPreview.legend(): { { name: string, r: number, g: number, b: number } }
 	return {
-		{ name = "Your party", r = 0.95, g = 0.82, b = 0.22 },
-		{ name = "Zombies arrive", r = 0.78, g = 0.18, b = 0.16 },
+		{ name = "Your party", r = HEX.party[1], g = HEX.party[2], b = HEX.party[3] },
+		{ name = "Zombies arrive", r = HEX.zombie[1], g = HEX.zombie[2], b = HEX.zombie[3] },
 	}
 end
 

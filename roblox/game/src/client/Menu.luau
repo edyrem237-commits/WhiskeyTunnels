@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MenuView = require(Shared.MenuView)
+local MenuStats = require(Shared.MenuStats)
 local Themes = require(Shared.Themes)
 local Looks = require(Shared.Looks)
 local Keys = require(Shared.Keys)
@@ -20,14 +21,21 @@ local MapPreview = require(Shared.MapPreview)
 
 local Menu = {}
 
+-- Web headings: Cormorant/Georgia → Garamond. Body/buttons: system-ui 400/600 → Gotham/GothamBold.
 local FONTS: { [string]: Enum.Font } = {
-	Fondamento = Enum.Font.Fondamento,
-	Antique = Enum.Font.Antique,
 	Garamond = Enum.Font.Garamond,
-	SourceSans = Enum.Font.SourceSans,
-	display = Enum.Font.Fondamento,
-	body = Enum.Font.SourceSans,
+	Gotham = Enum.Font.Gotham,
+	GothamBold = Enum.Font.GothamBold,
+	Fondamento = Enum.Font.Garamond,
+	Antique = Enum.Font.Garamond,
+	SourceSans = Enum.Font.Gotham,
+	display = Enum.Font.Garamond,
+	body = Enum.Font.Gotham,
 }
+
+local function bodyFont(bold: boolean?): Enum.Font
+	return if bold then Enum.Font.GothamBold else Enum.Font.Gotham
+end
 
 local look = Looks.blank("Male", 0)
 local state = MenuView.blank()
@@ -67,7 +75,7 @@ local function pal()
 end
 
 local function displayFont(): Enum.Font
-	return FONTS[MenuView.displayFont(state.theme)] or Enum.Font.Fondamento
+	return FONTS[MenuView.displayFont(state.theme)] or Enum.Font.Garamond
 end
 
 local function viewport(): (number, number)
@@ -110,9 +118,11 @@ local function styleButton(b: TextButton, n: MenuView.Node, p: any)
 	b.Selectable = true
 	b.BorderSizePixel = 0
 	b.TextWrapped = true
-	b.Font = if n.font == "body" or n.role == "link" or n.role == "roster" or n.role == "keycap"
-		then Enum.Font.SourceSansBold
-		else displayFont()
+	b.Font = if n.font == "display"
+		then displayFont()
+		elseif n.role == "link" or n.role == "roster" or n.role == "keycap" or n.role == "class" or n.role == "lookTile" or n.role == "primary" or n.role == "secondary"
+		then bodyFont(true)
+		else bodyFont(true)
 	b.TextSize = n.size or 20
 	b.Text = n.text or ""
 	b.TextXAlignment = if n.align == "left" or n.role == "class" or n.role == "roster"
@@ -236,6 +246,17 @@ function Menu.paint()
 				pad.PaddingLeft = UDim.new(0, math.min(52, n.h + 4))
 				pad.PaddingRight = UDim.new(0, 6)
 				pad.Parent = b
+				b.TextTruncate = Enum.TextTruncate.AtEnd
+				b.TextWrapped = false
+			end
+			if n.role == "swatch" and n.who then
+				local hex = ((MenuStats :: any).hairColors or {})[n.who]
+				if type(hex) == "string" and string.sub(hex, 1, 1) == "#" then
+					local n24 = tonumber(string.sub(hex, 2), 16) or 0
+					b.BackgroundColor3 = Color3.fromRGB((n24 // 65536) % 256, (n24 // 256) % 256, n24 % 256)
+					b.BackgroundTransparency = 0
+					b.Text = ""
+				end
 			end
 			if n.pic and n.pic ~= "" then
 				local tile = Instance.new("ImageLabel")
@@ -266,7 +287,7 @@ function Menu.paint()
 			t.TextSize = n.size or 36
 			t.TextColor3 = p.paper
 			t.Text = MenuView.TITLE_LINE1 .. "\n" .. MenuView.TITLE_LINE2
-			t.TextXAlignment = Enum.TextXAlignment.Left
+			t.TextXAlignment = Enum.TextXAlignment.Center
 			t.TextYAlignment = Enum.TextYAlignment.Bottom
 			t.Parent = root
 			local line = Instance.new("Frame")
@@ -281,13 +302,14 @@ function Menu.paint()
 			t.BackgroundTransparency = 1
 			t.Position = pos
 			t.Size = size
-			t.Font = if n.font == "display" then displayFont() else Enum.Font.SourceSansBold
+			t.Font = if n.font == "display" then displayFont() else bodyFont(n.role ~= "body")
 			t.TextSize = n.size or 14
 			t.TextColor3 = if n.role == "body" then p.text else p.paper
 			t.Text = n.text or ""
 			t.TextWrapped = true
+			t.TextTruncate = Enum.TextTruncate.AtEnd
 			t.TextXAlignment = if n.role == "center" then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
-			t.TextYAlignment = Enum.TextYAlignment.Top
+			t.TextYAlignment = if n.role == "body" then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
 			if n.role == "muted" then
 				t.TextSize = n.size or 12
 				t.TextXAlignment = Enum.TextXAlignment.Center
@@ -295,8 +317,40 @@ function Menu.paint()
 			if n.align == "center" or n.role == "center" then
 				t.TextXAlignment = Enum.TextXAlignment.Center
 			end
-			t.TextYAlignment = Enum.TextYAlignment.Center
 			t.Parent = root
+		elseif n.kind == "input" then
+			local box = Instance.new("TextBox")
+			box.Name = n.id
+			box.Position = pos
+			box.Size = size
+			box.Font = bodyFont(false)
+			box.TextSize = n.size or 15
+			box.TextColor3 = p.paper
+			box.PlaceholderText = if n.id == "lookSearch" then "Search" elseif n.id == "charName" then "Name" elseif n.id == "mapSeed" then "Seed" else ""
+			box.Text = if n.id == "lookSearch"
+				then (state.lookSearch or "")
+				elseif n.id == "charName"
+				then (state.charName or "")
+				elseif n.id == "mapSeed"
+				then tostring(state.seed or 7)
+				else (n.text or "")
+			box.ClearTextOnFocus = false
+			box.BackgroundColor3 = p.face
+			box.BorderSizePixel = 0
+			box.TextXAlignment = Enum.TextXAlignment.Left
+			box.Parent = root
+			local pad = Instance.new("UIPadding")
+			pad.PaddingLeft = UDim.new(0, 8)
+			pad.Parent = box
+			box.FocusLost:Connect(function()
+				if n.id == "mapSeed" then
+					Menu.go("mapseed:" .. (tonumber(box.Text) or state.seed or 7))
+				elseif n.id == "lookSearch" then
+					Menu.go("looksearch:" .. box.Text)
+				elseif n.id == "charName" then
+					Menu.go("charname:" .. box.Text)
+				end
+			end)
 		elseif n.kind == "panel" then
 			local f = Instance.new("Frame")
 			f.Position = pos
@@ -353,13 +407,14 @@ function Menu.paint()
 			im.Parent = root
 			if n.role == "themeThumb" and n.who then
 				applyArt(im, UiArt.themePic(n.who, "window"))
-			elseif n.role == "mapPreview" then
-				im.BackgroundColor3 = Color3.fromRGB(40, 48, 32)
+			elseif n.role == "mapPreview" or n.role == "attract" then
+				local mapId = if n.role == "attract" then "islands" else (n.who or "field")
+				local br, bg, bb = MapPreview.back(mapId)
+				im.BackgroundColor3 = Color3.new(br, bg, bb)
 				im.BackgroundTransparency = 0
 				im.ClipsDescendants = true
-				local cols = math.max(16, math.min(48, math.floor(n.w / 4)))
-				local rows = math.max(12, math.min(36, math.floor(n.h / 4)))
-				local cells = MapPreview.raster(n.who or "field", cols, rows)
+				local cols, rows = MapPreview.gridSize(n.w, n.h, n.role == "attract")
+				local cells = MapPreview.raster(mapId, cols, rows)
 				local cw, ch = n.w / cols, n.h / rows
 				for _, cell in cells do
 					local px = Instance.new("Frame")
@@ -372,10 +427,12 @@ function Menu.paint()
 			elseif n.themeArt and n.themeArt ~= "" then
 				applyArt(im, UiArt.themePic(state.theme, n.themeArt))
 			end
-			if n.role == "character" or n.role == "window" or n.role == "attract" then
+			if n.role == "window" or n.role == "attract" or n.role == "bust" then
 				im.ClipsDescendants = true
+			elseif n.role == "character" then
+				im.ClipsDescendants = false
 			end
-			if n.role == "character" then
+			if n.role == "character" or n.role == "bust" then
 				local rosterAt = string.match(n.id, "^rosterArt(%d+)$")
 				local slotN = if rosterAt then (tonumber(rosterAt) or 1) else (if state.screen == "creator" then 1 else state.edit + 1)
 				local slot = state.party[slotN]
@@ -386,9 +443,14 @@ function Menu.paint()
 					face.gender = state.gender
 				end
 				local idx = slotN - 1
+				local bust = n.role == "bust"
 				task.defer(function()
 					if im.Parent then
-						pcall(MenuDoll.portrait, im, MenuParty.parentOf(who), who, face, idleClock, idx)
+						if bust then
+							pcall(MenuDoll.bust, im, MenuParty.parentOf(who), who, face, idleClock, idx)
+						else
+							pcall(MenuDoll.portrait, im, MenuParty.parentOf(who), who, face, idleClock, idx)
+						end
 					end
 				end)
 			elseif n.role == "attract" then
@@ -485,6 +547,12 @@ function Menu.go(dest: string)
 		if onClass then
 			onClass(state.edit, cid)
 		end
+	end
+	if action == "friends" then
+		pcall(function()
+			game:GetService("SocialService"):PromptGameInvite(player)
+		end)
+		return
 	end
 	if action and onPlay then
 		if onLooks then
@@ -733,7 +801,7 @@ RunService.Heartbeat:Connect(function(dt)
 			if member then
 				local who = member.subclass or member.class
 				local face = if member.looks then Looks.decode(member.looks) else look
-				pcall(MenuDoll.portrait, ch, MenuParty.parentOf(who), who, face, idleClock, i - 1)
+				pcall(MenuDoll.bust, ch, MenuParty.parentOf(who), who, face, idleClock, i - 1)
 			end
 		end
 	end

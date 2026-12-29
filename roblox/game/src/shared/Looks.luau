@@ -2,6 +2,7 @@
 -- Appearance: gender, hair, face, beard as layered atlas pics (js/49-looks.js, js/19-*.js, js/24-clothes.js feminine()).
 local Atlas = require("./data/Atlas")
 local Pose = require("./Pose")
+local MenuStats = require("./MenuStats")
 
 local Looks = {}
 
@@ -34,6 +35,9 @@ export type Look = {
 	mouth: string?,
 	beard: string?,
 	mustache: string?,
+	brows: string?,
+	blemish: string?,
+	faceAcc: string?,
 }
 
 function Looks.defaultHair(gender: string?, index: number?): string
@@ -52,6 +56,9 @@ function Looks.blank(gender: string?, index: number?): Look
 		mouth = Looks.mouthDefault[g],
 		beard = "none",
 		mustache = "none",
+		brows = "default",
+		blemish = "none",
+		faceAcc = "none",
 	}
 end
 
@@ -63,7 +70,8 @@ local function listed(prefix: string): { string }
 	local ids, had = {}, {}
 	for name in Atlas.pics do
 		-- Only the south cell: `hair_f_bob_2` is a facing, not a second style.
-		local id = string.match(name, `^{prefix}(.+)_0$`)
+		-- Head-space looks are often packed as even dirs (`_2`) without `_0`.
+		local id = string.match(name, `^{prefix}(.+)_0$`) or string.match(name, `^{prefix}(.+)_2$`)
 		if id and not had[id] then
 			had[id] = true
 			table.insert(ids, id)
@@ -73,8 +81,16 @@ local function listed(prefix: string): { string }
 	return ids
 end
 
+local function listedKind(kind: string): { string }
+	local ids = listed("doll_look_" .. kind .. "_")
+	if #ids == 0 then
+		ids = listed(kind .. "_")
+	end
+	return ids
+end
+
 function Looks.hairs(): { string }
-	local ids = listed("hair_")
+	local ids = listedKind("hair")
 	if #ids == 0 then
 		return { "m_spiky", "f_twintails" }
 	end
@@ -82,7 +98,7 @@ function Looks.hairs(): { string }
 end
 
 function Looks.beards(): { string }
-	local ids = listed("beard_")
+	local ids = listedKind("beard")
 	if not table.find(ids, "none") then
 		table.insert(ids, 1, "none")
 	end
@@ -90,7 +106,7 @@ function Looks.beards(): { string }
 end
 
 function Looks.eyes(): { string }
-	local ids = listed("eyes_")
+	local ids = listedKind("eyes")
 	for _, id in { "m_default", "f_default" } do
 		if not table.find(ids, id) then
 			table.insert(ids, 1, id)
@@ -100,13 +116,30 @@ function Looks.eyes(): { string }
 end
 
 function Looks.mouths(): { string }
-	local ids = listed("mouth_")
+	local ids = listedKind("mouth")
 	for _, id in { "m_default", "f_default" } do
 		if not table.find(ids, id) then
 			table.insert(ids, 1, id)
 		end
 	end
 	return ids
+end
+
+-- Web LOOK_TABS. Packed look tiles exist for hair/eyes/mouth/beard; these lists still drive the menu.
+function Looks.brows(): { string }
+	return (MenuStats :: any).brows or { "default" }
+end
+
+function Looks.mustaches(): { string }
+	return (MenuStats :: any).mustache or { "none" }
+end
+
+function Looks.marks(): { string }
+	return (MenuStats :: any).marks or { "none" }
+end
+
+function Looks.extras(): { string }
+	return (MenuStats :: any).extras or { "none" }
 end
 
 function Looks.bodyPrefix(className: string?, feminine: boolean, _body: string?): string
@@ -224,7 +257,17 @@ function Looks.pic(kind: string, id: string, dir: number): string?
 end
 
 function Looks.encode(o: Look): string
-	return table.concat({ o.gender, o.hair or "", o.eyes or "", o.mouth or "", o.beard or "none", o.mustache or "none" }, ",")
+	return table.concat({
+		o.gender,
+		o.hair or "",
+		o.eyes or "",
+		o.mouth or "",
+		o.beard or "none",
+		o.mustache or "none",
+		o.brows or "default",
+		o.blemish or "none",
+		o.faceAcc or "none",
+	}, ",")
 end
 
 function Looks.decode(s: string?): Look
@@ -239,6 +282,9 @@ function Looks.decode(s: string?): Look
 	look.mouth = if p[4] and p[4] ~= "" then p[4] else look.mouth
 	look.beard = p[5] or "none"
 	look.mustache = p[6] or "none"
+	look.brows = p[7] or "default"
+	look.blemish = p[8] or "none"
+	look.faceAcc = p[9] or "none"
 	return look
 end
 

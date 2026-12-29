@@ -2,7 +2,7 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-29 (az) — Party AI: retreat uses facing, bow/crossbow match startSwing
+## 2026-12-29 (ba) — Party AI: retreat uses facing, bow/crossbow match startSwing
 
 Badly hurt companions fall back behind `ctrl.face` (web `aiRetreat`), not last-walk `heading`. From there they still shoot a ranged weapon. Bow and crossbow companions both use web’s `w.range` path: pay stamina, set reload from `w.reload / attackSpeedOf` (crossbow also the knight spike), no extra `mind.cast`. Bowman with a crossbow actually fires.
 
@@ -11,6 +11,27 @@ Badly hurt companions fall back behind `ctrl.face` (web `aiRetreat`), not last-w
 - **Still vs web:** 30 Hz vs 60 Hz. RNGs differ. 2D arrows vs web 3D aim.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-29 (az) — Main menu equal-to-web: numbers, maps, party, home, creator
+
+Class Health is `round(hp * SC.base)` (Knight 30, not 120); Engineer sits before Ranger, same as web `Object.keys(CL)`. `tools/roblox-game.js menu` writes `MenuStats.luau` from `defaults.json` and the look lists; the luau check fails if the card disagrees. Map pictures use web snow/forest/water colours, trees, the party mark and zombie spawns on the packed Field/Islands the run loads. Seed is typed or rolled. Party arch is 44% of width so the character stands in the tall frame; blurbs wrap; subclass and weapon sit in the arch; roster tabs are head-and-shoulders; the map button is bottom-left with its picture and seed. Phone classes are five columns including Bard; ally names ellipsis. Headings use **Garamond** (closest built-in to Cormorant/Georgia); body and buttons use **Gotham / GothamBold** (closest to system-ui 400/600). Home puts Multiplayer where web does (Roblox invite); the window shows The Islands at web zoom with party members via `DollDraw.stampGui` and foes via `FoePose.pic`. Creator look tiles use packed `doll_look_*` (head coordinates). Claude save/comment and the level editor stay out. MenuDoll is a thin wrapper around `DollDraw.stampGui` so the menu cannot drift from the game.
+
+- **Not this stage:** Studio play-test. Live per-seed `waveLand` (other seeds still show packed seed-7 Field). Hair-colour tints, brows/mustache/marks/extras art, clothing-colour tints (lists and controls are there; the doll drawer does not paint them). Attract is Islands iso + stamped dolls/foes, not a live Game sim. Web P2P lobby; level editor.
+- **Character agent:** look-picker tiles still need a head-and-shoulders bust per style (web draws the face with that hair); tiles now use `doll_look_*` overlays, not film `hair_*`. Packed look tiles for `brows_*` / `mustache_*` / `blemish_*` / `acc_*`. Hair-colour and clothing-colour tints on DollDraw. Attract window is not the live Islands Game at `ATTRACT_ZOOM 16/22`.
+- **Tests:** `luau --codegen test.luau -a quick` (Health 30, Engineer before Ranger, MenuStats vs web formula, five phone class columns + Bard, snow/water map pixels, look tabs, Multiplayer on home, MenuDoll calls stampGui). `node tools/check-roblox-data.js`.
+- **Sizes:** place **90.41 MiB** (`rojo build`, 94803112 bytes). FoeArt (ay) was **91 MB**. This stage adds **no packed pictures** — only luau — so the place did not grow. Hard limit 100 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu class numbers and map pictures match the web',
+  'Spirit Tunnels on Roblox now shows web class Health, Engineer before Ranger, the packed map you fight on, and the web party/home/creator layout.',
+  ['Zombie Waves', 'The Roblox menu now uses the web class numbers and map pictures.'],
+]
+```
 
 ## 2026-12-29 (ay) — Zombies and dungeon foes use web FoeArt frames every draw
 
@@ -44,7 +65,7 @@ The 40,000-pixel rest misses were mostly a bad test: web treated the doll as `ct
 
 **Looked at 4× and 30 fps GIFs (knight, mage, cleric, barbarian walk/run/turn/attack):** front rest/walk for knight/cleric/barbarian/engineer/bard/carpenter is in the slight-edge band (outline ~90–150). Mage rest/walk ~3.3k — dagger is present on both sides but a few degrees off. Ranger rest/walk ~5–7k — bow string/angle. **Not done:** block (mage 67692), cuts/attack GIFs (weapon still in rest while web swings; mouth stays idle), hurt flash, ranger bow, mage dagger angle.
 
-- **Not this stage:** Studio play-test. Attack/block/cut pose match. 3D imported weapon models. Editing MenuDoll (call `DollDraw.stampGui` instead).
+- **Not this stage:** Studio play-test. Attack/block/cut pose match. 3D imported weapon models.
 - **Tests:** `luau --codegen test.luau -a quick` (two gloves; mage stowed dagger; clock-0 eyes open; `hairOnFilm(look, className)` slot default; instance budget 90). `node tools/roblox-doll.js` (1126 jobs, 0 setup skips). `node tools/check-roblox-data.js`.
 - **Sizes:** atlas **111 sheets** / 8122 pics (136 item weapons, 736 head-space look aliases). Place **76 MB** (`rojo build`). Frame parts: 5 party × 17 kinds = 85 doll layers + 60 zombie films = 145 visible; budget 90 + 60.
 - **Menu:** `DollDraw.stampGui(box, { className, look, feetX, feetY, scale, partyIndex, clock = 0, stride = 0, prefix = "d", weaponId, secondaryId, tier, face })`.
