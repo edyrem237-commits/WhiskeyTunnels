@@ -21,12 +21,12 @@
       ]
     },
     {
-      "title": "AMB Rain Loop 1",
-      "by": "Kresiek The Furry",
-      "text": "The outdoor rain ambience recording, trimmed and crossfaded into a seamless loop.",
+      "title": "Soft rain",
+      "by": "barkenov",
+      "text": "The outdoor rain ambience recording, filtered, trimmed and crossfaded into a seamless loop.",
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://opengameart.org/content/amb-rain-loop-1"
+      "source": "https://freesound.org/people/barkenov/sounds/640655/"
     },
     {
       "title": "Cormorant",
@@ -760,8 +760,8 @@
     },
     "sound:weather_rain": {
       "origin": "outside",
-      "source": "https://opengameart.org/content/amb-rain-loop-1",
-      "note": "Trimmed, equal-power crossfaded and loudness-matched from the CC0 OpenGameArt recording 'AMB Rain Loop 1' by Kresiek The Furry."
+      "source": "https://freesound.org/people/barkenov/sounds/640655/",
+      "note": "Filtered, trimmed, equal-power crossfaded and levelled (-22 dBFS RMS) from the CC0 Freesound recording 'Soft rain' by barkenov."
     },
     "sound:weather_wind": {
       "origin": "outside",

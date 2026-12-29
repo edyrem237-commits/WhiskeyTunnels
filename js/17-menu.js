@@ -1539,7 +1539,7 @@ const versionNotes = [
   ],
   [
     'Recorded rain ambience',
-    'Replaced the procedural weather_rain loop with a seamless 18-second padded MP3 loop cut, equal-power crossfaded, and loudness-matched from the CC0 field recording "AMB Rain Loop 1" by Kresiek The Furry on OpenGameArt. Removed tools/gen-weather-rain.js and credited the source in data/origins.json.',
+    'Replaced the procedural weather_rain loop with a soft, filtered 18-second padded MP3 loop cut, equal-power crossfaded, and loudness-matched (-22 dBFS RMS) from the CC0 field recording "Soft rain" by barkenov on Freesound (640655). Removed tools/gen-weather-rain.js and credited the source in data/origins.json.',
     ['Sound', 'Improved rain ambience audio.'],
   ],
 ];
