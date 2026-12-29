@@ -62,7 +62,8 @@ end
 local function listed(prefix: string): { string }
 	local ids, had = {}, {}
 	for name in Atlas.pics do
-		local id = string.match(name, `^{prefix}(.+)_0$`) or string.match(name, `^{prefix}(.+)$`)
+		-- Only the south cell: `hair_f_bob_2` is a facing, not a second style.
+		local id = string.match(name, `^{prefix}(.+)_0$`)
 		if id and not had[id] then
 			had[id] = true
 			table.insert(ids, id)

@@ -9,7 +9,8 @@ MenuParty.CLIENT_SAFE = true
 
 MenuParty.MODES = { waves = true, islands = true, delve = true }
 MenuParty.MAPS = { field = true, islands = true }
-MenuParty.MAX = 4
+-- Web PARTY_MAX (js/02-core.js). Independent of Config.maxPlayers (human seats on a Roblox server).
+MenuParty.MAX = 7
 
 -- Open Waves / Dungeons roster, plus the Knight the player starts as.
 MenuParty.CLASSES = {

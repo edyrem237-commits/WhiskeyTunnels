@@ -166,7 +166,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local tier = opts.tier or 1
 	local bodyScale = opts.bodyScale or 1
 	-- Web built-in heads: 1.15 around (64,86). Packed cells are 1:1 art; this scale is applied here.
-	-- MenuDoll ImageLabels that size by packed px without atlas k (p[8]) will look oversized; Panels.showDoll divides by k.
+	-- MenuDoll and Panels.showDoll both size by packed px / atlas k (p[8], usually 2).
 	local headMul = opts.headScale or 1.15
 	local time = o.clock
 	local bodyView = DollPose.prepare(o.face, state, time, { ai = false, party = true, atk = o.atk ~= nil })

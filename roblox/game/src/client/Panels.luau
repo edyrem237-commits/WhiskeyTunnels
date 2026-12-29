@@ -548,6 +548,24 @@ function Panels.showDoll(
 )
 	local p = pictures[name]
 	if not p then
+		-- Missing / not-yet-loaded cell: park this layer. Leaving the last picture
+		-- at the last CFrame is how custom hair floated at the held Humanoid after ~.
+		if panel.frame ~= AWAY then
+			panel.frame = AWAY
+			table.insert(moved, panel.part)
+			table.insert(frames, AWAY)
+		end
+		if panel.sheet ~= 0 then
+			local old = panel.decals[panel.sheet]
+			if old then
+				old.Transparency = 1
+			end
+		end
+		if panel.dyeDecal then
+			panel.dyeDecal.Transparency = 1
+		end
+		panel.name = ""
+		panel.clear = 1
 		return
 	end
 	local wx = wide

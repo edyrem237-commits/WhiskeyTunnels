@@ -399,6 +399,11 @@ local function figureOf(id: number, name: string, class: string?): Figure
 		if combo then
 			f.swing = Swing.new(combo, combo.reset * 2)
 		end
+		for _, p in f.layers do
+			Panels.give(p)
+		end
+		f.layers = {}
+		DollDraw.release(f)
 	end
 	f.layers = f.layers or {}
 	return f
@@ -1376,16 +1381,8 @@ end)
 Hud.torch.Activated:Connect(function()
 	act:FireServer("torch")
 end)
-local torchSaid = false
 local torchDirty = false
-me:GetAttributeChangedSignal("Torch"):Connect(function()
-	torchDirty = true
-	if not torchSaid then
-		torchSaid = true
-		return
-	end
-	Hud.say(if me:GetAttribute("Torch") == true then "TORCH ON" else "TORCH OFF", nil, 1.2)
-end)
+local lastHudTorch: boolean? = nil
 Hud.potion.Activated:Connect(function()
 	act:FireServer("heal")
 end)
@@ -1886,7 +1883,7 @@ local function control(dt: number)
 	end
 	local who = bodyFacts()
 	local up = standing(who)
-	local stunned = me:GetAttribute("Stunned") == true
+	local stunned = who:GetAttribute("Stunned") == true
 	local ux = stickX
 		+ (if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then 1 else 0)
 		- (if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then 1 else 0)
@@ -1995,8 +1992,8 @@ local function control(dt: number)
 		snap.pushY = fact(me, "MovePushY", 0)
 		snap.stamina = sta
 		snap.blocking = blocking
-		snap.sliding = me:GetAttribute("Sliding") == true
-		snap.crouch = me:GetAttribute("Crouch") == true
+		snap.sliding = who:GetAttribute("Sliding") == true
+		snap.crouch = who:GetAttribute("Crouch") == true
 		snap.heading, snap.face = pred.heading, face
 		snap.coyoteT = if SimMove.onGround(snap) then Stance.MOVE.coyote else 0
 		snap.jumpBufT = 0
@@ -2094,7 +2091,10 @@ local function control(dt: number)
 end
 
 -- Web jump is vz + gravity in SimMove; the Humanoid must not add its own hop.
+-- Hide Roblox hair/face/clothes here too: appearance often loads on the client after
+-- the server hide, and after ~ the root sits on the held companion (screen centre).
 local function onCharacter(character: Model)
+	require(Shared.HideAvatar).watch(character)
 	local human = character:WaitForChild("Humanoid") :: Humanoid
 	human.UseJumpPower = false
 	human.JumpHeight = 0
@@ -2109,6 +2109,27 @@ me.CharacterAdded:Connect(onCharacter)
 if me.Character then
 	task.spawn(onCharacter, me.Character)
 end
+Players.PlayerAdded:Connect(function(player)
+	if player == me then
+		return
+	end
+	player.CharacterAdded:Connect(function(character)
+		require(Shared.HideAvatar).watch(character)
+	end)
+	if player.Character then
+		require(Shared.HideAvatar).watch(player.Character)
+	end
+end)
+for _, player in Players:GetPlayers() do
+	if player ~= me then
+		player.CharacterAdded:Connect(function(character)
+			require(Shared.HideAvatar).watch(character)
+		end)
+		if player.Character then
+			require(Shared.HideAvatar).watch(player.Character)
+		end
+	end
+end
 
 local FLOORS: { [string]: string } = { ["*"] = "snow", ["="] = "stone", ["w"] = "wood", ["~"] = "water" }
 local function drawParty(dt: number, people: { Vector3 })
@@ -2119,9 +2140,11 @@ local function drawParty(dt: number, people: { Vector3 })
 		local f, facts, player = one.figure, one.facts, one.player
 		local root = player and rootOf(player)
 		if facts:GetAttribute("Dead") or (player and not root) then
-			if f.panel.part.Position.Y > -500 then
-				Panels.show(f.panel, "idle_0", Vector3.new(0, -1000, 0), 1)
+			Panels.show(f.panel, "idle_0", Vector3.new(0, -1000, 0), 1)
+			for _, p in f.layers do
+				Panels.show(p, "idle_0", Vector3.new(0, -1000, 0), 1)
 			end
+			DollDraw.hide(f)
 			Hud.name(one.id, nil)
 			f.last, f.feet = nil, nil
 			continue
@@ -2244,11 +2267,9 @@ local function drawParty(dt: number, people: { Vector3 })
 			local g = facts:GetAttribute("Gender")
 			look = Looks.blank(if type(g) == "string" then g else "Male")
 		end
-		local bodyId = (facts:GetAttribute("EqBody") or me:GetAttribute("EqBody") or "") :: string
+		local eqBody = facts:GetAttribute("EqBody")
+		local bodyId = if type(eqBody) == "string" then eqBody else ""
 		local subclassAttr = facts:GetAttribute("Subclass")
-		if (type(subclassAttr) ~= "string" or subclassAttr == "") and player == me then
-			subclassAttr = me:GetAttribute("PilotSubclass")
-		end
 		local subclass = if type(subclassAttr) == "string" and subclassAttr ~= "" then subclassAttr else nil
 		f.art = Looks.bodyPrefix(f.class, Looks.feminine(look), bodyId)
 		local poseIn = {
@@ -2330,10 +2351,7 @@ local function drawParty(dt: number, people: { Vector3 })
 				winded = fact(facts, "Stamina", 1) < 0.1,
 			}
 			local heldW = facts:GetAttribute("Weapon")
-			if type(heldW) ~= "string" or heldW == "" then
-				heldW = facts:GetAttribute("PilotWeapon")
-			end
-			if type(heldW) == "string" then
+			if type(heldW) == "string" and heldW ~= "" then
 				dollIn.weaponId = heldW
 			end
 			local secW = facts:GetAttribute("EqSecondary")
@@ -2650,7 +2668,7 @@ local function updateVision(dt: number)
 	local clock = workspace:GetAttribute("Clock")
 	local nightF = Look.nightFactor(if type(clock) == "number" then clock else 0)
 	-- Unset before the first publish: Knight starts with a torch (web loadout).
-	local torchOn = me:GetAttribute("Torch") ~= false
+	local torchOn = bodyFacts():GetAttribute("Torch") ~= false
 	if torchDirty then
 		sinceVis = 1
 		torchDirty = false
@@ -2730,6 +2748,14 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		local phase = workspace:GetAttribute("Phase")
 		phase = if type(phase) == "string" then phase else "rest"
 		local hud = bodyFacts()
+		do
+			local torchNow = hud:GetAttribute("Torch") == true
+			if lastHudTorch ~= nil and lastHudTorch ~= torchNow then
+				torchDirty = true
+				Hud.say(if torchNow then "TORCH ON" else "TORCH OFF", nil, 1.2)
+			end
+			lastHudTorch = torchNow
+		end
 		local holding = pilotId()
 		local who, cls = "Knight", "knight"
 		for _, one in everyone() do
@@ -2792,7 +2818,10 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 		if Hud.satchelShown() then
 			local cells = {}
-			local grid = me:GetAttribute("InvGrid")
+			local grid = hud:GetAttribute("InvGrid")
+			if type(grid) ~= "string" or grid == "" then
+				grid = me:GetAttribute("InvGrid")
+			end
 			if type(grid) == "string" and grid ~= "" then
 				for token in string.gmatch(grid, "[^,]+") do
 					local id, xs, ys, rs = string.match(token, "([^:]+):(%d+):(%d+):(%d+)")
@@ -2803,16 +2832,17 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 					end
 				end
 			end
-			local eqW = me:GetAttribute("EqWeapon")
-			local eqS = me:GetAttribute("EqSecondary")
-			local eqB = me:GetAttribute("EqBody")
-			local heldId = me:GetAttribute("HeldId")
+			local eqW = hud:GetAttribute("EqWeapon")
+			local eqS = hud:GetAttribute("EqSecondary")
+			local eqB = hud:GetAttribute("EqBody")
+			local eqOff = hud:GetAttribute("EqOffhand")
+			local heldId = hud:GetAttribute("HeldId")
 			Hud.satchel({
 				primary = Gear.displayName(if type(eqW) == "string" and eqW ~= "" then eqW elseif type(heldW) == "string" then heldW else ""),
 				secondary = if type(eqS) == "string" and eqS ~= "" then Gear.displayName(eqS) else "—",
-				torch = me:GetAttribute("Torch") == true or me:GetAttribute("EqOffhand") == "torch",
+				torch = hud:GetAttribute("Torch") == true or eqOff == "torch",
 				body = if type(eqB) == "string" and eqB ~= "" then Gear.displayName(eqB) else "—",
-				held = if type(heldId) == "string" and heldId ~= "" then { id = heldId, rot = fact(me, "HeldRot", 0) } else nil,
+				held = if type(heldId) == "string" and heldId ~= "" then { id = heldId, rot = fact(hud, "HeldRot", 0) } else nil,
 				cells = cells,
 			})
 		end
@@ -2824,7 +2854,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 				pullVel = 0,
 				active = me:GetAttribute("XbActive") == true,
 				tick = 0,
-			}, feetNow, me:GetAttribute("Crouch") == true)
+			}, feetNow, hud:GetAttribute("Crouch") == true)
 		elseif type(heldW) == "string" and reloadLeft > 0 and Gear.item(heldW) then
 			Hud.crossbow(nil)
 			Hud.reload(feetNow, Crossbow.share(reloadLeft, heldW, fact(hud, "Level", 1)))
@@ -2833,14 +2863,14 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			Hud.reload(nil)
 		end
 		local shape = if type(heldW) == "string" then Gear.item(heldW) else nil
-		local face = fact(me, "Face", 0)
+		local face = fact(hud, "Face", fact(me, "Face", 0))
 		if shape and shape.shape == "crossbow" and feetNow then
 			local aiming = me:GetAttribute("AimTime") :: number?
-			local crouched = me:GetAttribute("Crouch") == true
+			local crouched = hud:GetAttribute("Crouch") == true
 			local cone = if crouched then Color3.fromRGB(126, 224, 126) else nil
 			Hud.spread(feetNow, face, Crossbow.spread(aiming, crouched), cone)
-		elseif shape and shape.shape == "bow" and me:GetAttribute("BowDraw") ~= nil and feetNow then
-			local bm = Bow.metrics(fact(me, "BowDraw", 0), 1)
+		elseif shape and shape.shape == "bow" and hud:GetAttribute("BowDraw") ~= nil and feetNow then
+			local bm = Bow.metrics(fact(hud, "BowDraw", 0), 1)
 			local col = if bm.phase == "sweet"
 				then Color3.fromRGB(126, 224, 126)
 				elseif bm.phase == "overhold" then Color3.fromRGB(225, 75, 75)

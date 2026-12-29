@@ -407,7 +407,9 @@ local function fill(self: Game)
 	end
 	local cap = self.partySlots or Config.maxPlayers
 	local wanted = if players > 0 then math.max(0, cap - players) else 0
-	for i, class in Companion.order do
+	-- Party size (web PARTY_MAX) is independent of Config.maxPlayers (Roblox server seats).
+	local roster = Companion.roster
+	for i, class in roster do
 		local cid = Companion.idFor(i)
 		local there: Member? = nil
 		for _, m in self.members do

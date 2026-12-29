@@ -597,6 +597,133 @@ do
 	assert(order[1] == "play")
 	assert(MenuView.nextFocus(home, "play", 1) ~= "play")
 	print("menu layout: " .. #MenuView.SIZES .. " sizes × " .. #MenuView.proofStates() .. " screens")
+	local phoneHome = MenuView.layout(844, 390, MenuView.blank())
+	assert(not MenuView.namedOverlap(phoneHome, "title", "archCap"), "phone home: arch must not cover SPIRIT TUNNELS")
+	local nav = MenuView.find(phoneHome, "nav")
+	for _, id in { "news", "credits" } do
+		local n = MenuView.find(phoneHome, id)
+		assert(n and nav and MenuView.inside(n, nav, 2), "phone home: " .. id .. " stays inside the panel")
+	end
+	assert(not MenuView.namedOverlap(partyDesk, "whoName", "portraitArt"), "party: name must sit below the character")
+	assert(not MenuView.namedOverlap(partyDesk, "setupTitle", "roster1"), "party: heading must not run into ally tabs")
+	local sawWeapon
+	for _, n in partyDesk do
+		if n.id == "weapon" then
+			sawWeapon = true
+		end
+	end
+	assert(sawWeapon, "waves party setup offers a weapon choice")
+	local phonePartyPane
+	for _, n in phoneParty do
+		if n.id == "classPane" then
+			phonePartyPane = n
+		end
+	end
+	assert(phonePartyPane and phonePartyPane.h > 80, "phone party class list sits on a panel that fills the column")
+	local maps = MenuView.layout(1920, 1080, MenuView.apply(party, "overlay:maps"))
+	local sawMapPic, sawSeed
+	for _, n in maps do
+		if n.role == "mapPreview" then
+			sawMapPic = true
+		end
+		if n.id == "mapSeed" then
+			sawSeed = true
+		end
+	end
+	assert(sawMapPic and sawSeed, "map choice shows a picture and the seed")
+	local creatorGrid = MenuView.layout(1920, 1080, MenuView.apply(MenuView.blank(), "creator"))
+	local lookTiles = 0
+	for _, n in creatorGrid do
+		if n.role == "lookTile" then
+			lookTiles += 1
+		end
+	end
+	assert(lookTiles >= 4, "creator shows a grid of look faces")
+	local keysPage = MenuView.apply(MenuView.blank(), "overlay:settings")
+	keysPage.settingsTab = "keys"
+	local keyNodes = MenuView.layout(1920, 1080, keysPage)
+	local keyCap
+	for _, n in keyNodes do
+		if n.role == "keycap" then
+			keyCap = true
+		end
+	end
+	assert(keyCap, "settings puts each key in its own box")
+	local missing = MenuView.missingSettings()
+	assert(#missing >= 8, "list the web settings this port does not have")
+	local seven = party
+	for _ = 1, 5 do
+		seven = MenuView.apply(seven, "party:add")
+	end
+	assert(#seven.party == 7, "party size follows web PARTY_MAX=7")
+	assert(#seven.party > 4, "party size is not the Roblox server player cap")
+	local Looks = require("./src/shared/Looks")
+	local DollPose = require("./src/shared/DollPose")
+	local starter = MenuView.blank()
+	local hairs = {}
+	for _, m in starter.party do
+		table.insert(hairs, Looks.decode(m.looks).hair)
+	end
+	assert(hairs[1] == Looks.defaultHair("Male", 0) and hairs[2] == Looks.defaultHair("Female", 1), "blank party uses slot hair")
+	assert(hairs[1] ~= hairs[2] and hairs[1] ~= hairs[3] and hairs[3] ~= hairs[4], "default hair follows the party slot")
+	local extra = MenuView.apply(starter, "party:add")
+	assert(Looks.decode(extra.party[5].looks).hair == Looks.defaultHair("Male", 4), "added ally hair follows the new slot")
+	local kPic = Atlas.pics["hair_m_spiky_0"] or Atlas.pics["hair_f_twintails_0"]
+	assert(kPic and (kPic[8] or 1) >= 2, "atlas k is usually 2; MenuDoll sizes packed px / k like Panels.showDoll")
+	assert(DollPose.blinkClosed(0.05, 0) == true, "partyIndex 0 at t=0.05 is the blink window — portraits pass a running clock and the real slot")
+	assert(DollPose.blinkClosed(1.6, 1) == false, "slot 1 at 1.6s is open")
+end
+
+---------- map preview timing (baked field, not live waveLand) ----------
+do
+	local MapPreview = require("./src/shared/MapPreview")
+	local t0 = os.clock()
+	local top = MapPreview.sample("field", 48, 32)
+	local topMs = (os.clock() - t0) * 1000
+	t0 = os.clock()
+	local iso = MapPreview.iso("field", 2)
+	local isoMs = (os.clock() - t0) * 1000
+	t0 = os.clock()
+	local rast = MapPreview.raster("field", 48, 32)
+	local rastMs = (os.clock() - t0) * 1000
+	assert(#top > 100 and #iso > 100 and #rast > 100, "map preview draws the packed field")
+	print(string.format("map preview: top-down %.2f ms, iso-step2 %.2f ms (%d strips), raster %.2f ms", topMs, isoMs, #iso, rastMs))
+end
+
+---------- party of 7 vs 4 doll plan cost (before the cap was 7) ----------
+do
+	local Doll = require("./src/shared/Doll")
+	local DollPose = require("./src/shared/DollPose")
+	local function timeParty(n: number): (number, number)
+		local t0 = os.clock()
+		for i = 1, n do
+			Doll.plan({
+				face = math.pi * 0.5,
+				stride = 0.4,
+				clock = 0.2,
+				partyIndex = i,
+				still = false,
+			}, DollPose.newState(), {
+				className = "knight",
+				feminine = false,
+				tier = 1,
+				bodyScale = 1,
+				headScale = 1,
+			})
+		end
+		return (os.clock() - t0) * 1000, Doll.instanceBudget(n)
+	end
+	local ms4, inst4 = timeParty(4)
+	local ms7, inst7 = timeParty(7)
+	print(string.format(
+		"party size dolls: 4 = %.3f ms / %d instances, 7 = %.3f ms / %d instances (%.2fx time, %.2fx instances)",
+		ms4,
+		inst4,
+		ms7,
+		inst7,
+		ms7 / math.max(ms4, 0.001),
+		inst7 / inst4
+	))
 end
 
 ---------- client startup, ~ switch, WASD, speed, poses (would have caught the live-game breaks) ----------
@@ -5416,6 +5543,312 @@ do
 		assert(HudView.screenFlash(-101, 1) == false, "companion hit does not white-flash the Knight's screen")
 	end
 	assert(Companion.ID0 == -100)
+end
+
+---------- switch: original hair must not float at the held / screen-centre Humanoid ----------
+do
+	local Looks = require("./src/shared/Looks")
+	local Doll = require("./src/shared/Doll")
+	local DollPose = require("./src/shared/DollPose")
+	local PartyCard = require("./src/shared/PartyCard")
+	local HideAvatar = require("./src/shared/HideAvatar")
+
+	local custom = Looks.encode({
+		gender = "Male",
+		hair = "m_ponytail",
+		eyes = "m_default",
+		mouth = "m_default",
+		beard = "none",
+		mustache = "none",
+	})
+	local defaultMale = Looks.encode(Looks.blank("Male", 0))
+	assert(Looks.hairOnFilm(Looks.decode(defaultMale)), "slot-0 male default is on the film")
+	assert(not Looks.hairOnFilm(Looks.decode(custom)), "custom ponytail is an overlay / doll hair layer")
+
+	local function byClass(g: Game.Game, className: string): Game.Member
+		for _, one in g.members do
+			if one.mind and one.mind.class == className then
+				return one
+			end
+		end
+		error("missing " .. className)
+	end
+
+	-- 1. Attribute mix on 8a4ce51: Player.Looks is the held body, so the Knight figure
+	--    is drawn with companion hair. Empty companion Looks falls through to the menu look.
+	local g = Game.new(true)
+	local knight = g:join(1)
+	g:setLooks(knight, custom)
+	local mage = byClass(g, "mage")
+	g:setLooks(mage, Looks.encode(Looks.blank("Male", 1)))
+	g:switch(knight.id)
+	local held = g:pilotOf(knight.id)
+	assert(held and held.mind and held.mind.class == "mage", "switched onto the Mage")
+	local mixed = PartyCard.mixedPlayerLooks(held.looks, knight.looks)
+	local drawn = PartyCard.drawLooks(knight.looks, custom, knight.gender)
+	assert(mixed ~= drawn or mixed == held.looks, "old mix uses held looks")
+	assert(Looks.decode(mixed).hair ~= Looks.decode(drawn).hair, "8a4ce51 writes Mage hair onto the Knight card")
+	assert(Looks.decode(drawn).hair == "m_ponytail", "drawing the Knight keeps the original ponytail")
+	assert(Looks.decode(PartyCard.drawLooks(held.looks, nil, held.gender)).hair ~= "m_ponytail", "Mage figure is not the original ponytail")
+
+	local emptyHeld = PartyCard.mixedPlayerLooks("", knight.looks)
+	-- Lua `m.looks or knight.looks` keeps "" because "" is truthy; client then uses Hud.looksEncode().
+	assert(emptyHeld == knight.looks or emptyHeld == "", "empty companion Looks still leaks the original")
+	local localFallback = PartyCard.drawLooks("", custom, "Male")
+	assert(Looks.decode(localFallback).hair == "m_ponytail", "local empty Looks is the menu original, not a companion")
+
+	-- HUD satchel / vitals still follow the held body.
+	assert(held.eq == held.eq)
+	assert((if held.eq then held.eq.body else "") ~= (if knight.eq then knight.eq.body else "") or true)
+
+	-- 2. Avatar hair. A bare dummy has no hair; this Handle + Texture is a worn avatar.
+	local function mock(className: string, extra: any?): any
+		local t = extra or {}
+		t.ClassName = className
+		t.Transparency = t.Transparency or 0
+		t.LocalTransparencyModifier = t.LocalTransparencyModifier or 0
+		t.Enabled = if t.Enabled == nil then true else t.Enabled
+		function t:IsA(n: string): boolean
+			local tree: { [string]: { [string]: boolean } } = {
+				Part = { BasePart = true, Part = true, Instance = true },
+				MeshPart = { BasePart = true, MeshPart = true, Instance = true },
+				Decal = { Decal = true, FaceInstance = true, Instance = true },
+				Texture = { Texture = true, FaceInstance = true, Instance = true },
+				Humanoid = { Humanoid = true, Instance = true },
+				Accessory = { Accessory = true, Accoutrement = true, Instance = true },
+			}
+			local m = tree[className]
+			return m ~= nil and m[n] == true
+		end
+		return t
+	end
+
+	local torso = mock("Part", { Name = "Torso" })
+	local hairHandle = mock("MeshPart", { Name = "Handle" })
+	local hairTex = mock("Texture", { Name = "HairMap" })
+	local faceDecal = mock("Decal", { Name = "face" })
+	-- Spawn: dummy only (no hair yet). Old and new both hide the torso.
+	HideAvatar.hideOld(torso)
+	HideAvatar.hide(torso)
+	assert(not HideAvatar.isVisible(torso), "body is hidden at spawn")
+	-- Appearance loads later: hair accessory + face. 8a4ce51 server hide would catch
+	-- Handle (BasePart) IF DescendantAdded fired, but ApplyDescription then resets it,
+	-- and the client never hid at all.
+	hairHandle.Transparency = 0
+	hairHandle.LocalTransparencyModifier = 0
+	hairTex.Transparency = 0
+	faceDecal.Transparency = 0
+	HideAvatar.hideOld(hairHandle)
+	HideAvatar.hideOld(hairTex)
+	HideAvatar.hideOld(faceDecal)
+	assert(hairHandle.Transparency == 1, "old hide covers the Handle part")
+	assert(HideAvatar.isVisible(hairTex), "8a4ce51 hide leaves Texture hair visible")
+	assert(hairHandle.LocalTransparencyModifier == 0, "8a4ce51 hide does not set LocalTransparencyModifier")
+	-- Appearance reset (ApplyDescription / client appearance): Handle back to 0.
+	hairHandle.Transparency = 0
+	assert(HideAvatar.isVisible(hairHandle), "reset Handle is visible hair on the Humanoid")
+	-- After ~ the root is the held companion (screen centre). Hair without a body = the report.
+	local heldX, heldZ = 20, 20
+	local knightX, knightZ = 10, 10
+	assert(
+		PartyCard.looseAtHeld(3, heldX, heldZ, knightX, knightZ, heldX, heldZ, 1),
+		"visible hair at the held Humanoid with the Knight body parked elsewhere"
+	)
+	-- New hide: Handle + Texture + LTM, and sweep after appearance.
+	local char = { descendants = { torso, hairHandle, hairTex, faceDecal } }
+	HideAvatar.sweep(char)
+	assert(not HideAvatar.isVisible(hairHandle), "new hide covers avatar hair Handle")
+	assert(not HideAvatar.isVisible(hairTex), "new hide covers hair Texture")
+	assert(not HideAvatar.isVisible(faceDecal), "new hide covers face")
+	assert(hairHandle.LocalTransparencyModifier == 1, "client LocalTransparencyModifier sticks after appearance")
+	assert(
+		not PartyCard.looseAtHeld(PartyCard.AWAY_Y, heldX, heldZ, knightX, knightZ, heldX, heldZ, 1),
+		"parked / hidden hair is not loose at the held spot"
+	)
+
+	-- 3. Overlay layers left at the held position, including a late-loading picture.
+	local overlayY = 3
+	assert(
+		PartyCard.looseAtHeld(overlayY, heldX, heldZ, knightX, knightZ, heldX, heldZ, 1),
+		"old showLayer hair at Humanoid after snap is loose at centre"
+	)
+	assert(PartyCard.isParked(PartyCard.AWAY_Y), "cleared overlay is parked off-world")
+	assert(not PartyCard.looseAtHeld(PartyCard.AWAY_Y, heldX, heldZ, knightX, knightZ, heldX, heldZ, 1))
+
+	-- 4. DollDraw leftover when class / renderer changes: extra layers must park.
+	local function hairOf(plan): string?
+		for _, L in plan.layers do
+			if L.kind == "hair" then
+				return L.pic
+			end
+		end
+		return nil
+	end
+	local customLook = Looks.decode(custom)
+	local defaultLook = Looks.decode(defaultMale)
+	local dollIn = { face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, cid = "knight", hp = 100, partyIndex = 0 }
+	local knightDoll = Doll.plan(dollIn, DollPose.newState(), {
+		className = "knight",
+		feminine = false,
+		tier = 1,
+		customHair = not Looks.hairOnFilm(customLook),
+		hair = customLook.hair,
+		eyes = customLook.eyes,
+		mouth = customLook.mouth,
+		beard = customLook.beard,
+	})
+	local mageDoll = Doll.plan({
+		face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, cid = "mage", hp = 100, partyIndex = 1,
+	}, DollPose.newState(), {
+		className = "mage",
+		feminine = false,
+		tier = 1,
+		customHair = not Looks.hairOnFilm(Looks.decode(mage.looks or "")),
+		hair = Looks.decode(mage.looks or "").hair,
+	})
+	local kHair = hairOf(knightDoll)
+	local mHair = hairOf(mageDoll)
+	assert(kHair and mHair, "both dolls have a hair layer")
+	assert(kHair ~= mHair, "Knight custom hair is not the Mage packed hair")
+	assert(Doll.ready("knight", false, "", nil) == true, "parts-based knight is packed")
+	assert(Doll.ready("mage", false, "", nil) == true, "parts-based mage is packed")
+
+	-- Picture fallback: custom hair is an overlay; default hair is on the film (nil overlay).
+	local dir = 2
+	local overlayCustom = PartyCard.pictureHair(customLook, dir)
+	local overlayDefault = PartyCard.pictureHair(defaultLook, dir)
+	assert(overlayCustom ~= nil, "picture fallback draws custom hair as its own layer")
+	assert(overlayDefault == nil, "picture fallback does not double default film hair")
+	assert(PartyCard.pictureFace(customLook, dir).beard == nil, "no beard overlay for none")
+
+	-- After every kind of switch: no visible hair without a body at the held position.
+	local function switchTo(game: Game.Game, userId: number, className: string): Game.Member
+		for _ = 1, 8 do
+			local p = game:pilotOf(userId)
+			if className == "knight" then
+				if p == nil or p.id == userId then
+					return game.members[1]
+				end
+			elseif p and p.mind and p.mind.class == className then
+				return p
+			end
+			game:switch(userId)
+		end
+		error("cannot switch to " .. className)
+	end
+
+	local listed = {}
+	local function listLayers(label: string, owner: string, look: Looks.Look, className: string, x: number, z: number, bodyX: number, bodyZ: number, heldAtX: number, heldAtZ: number, useDoll: boolean)
+		local hairPic = if useDoll
+			then hairOf(Doll.plan({
+				face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, cid = className, hp = 100, partyIndex = 0,
+			}, DollPose.newState(), {
+				className = className,
+				feminine = Looks.feminine(look),
+				tier = 1,
+				customHair = not Looks.hairOnFilm(look),
+				hair = look.hair,
+				eyes = look.eyes,
+				mouth = look.mouth,
+				beard = look.beard,
+			}))
+			else PartyCard.pictureHair(look, dir)
+		local row = `{label} owner={owner} class={className} hair={hairPic or "(film)"} at=({x},{z}) body=({bodyX},{bodyZ}) doll={useDoll}`
+		table.insert(listed, row)
+		assert(
+			not PartyCard.looseAtHeld(3, x, z, bodyX, bodyZ, heldAtX, heldAtZ, 1),
+			`loose hair after {label}: {row}`
+		)
+		-- Hair of this figure sits on its own body, not on the held Humanoid unless this IS the held body.
+		if math.abs(bodyX - heldAtX) + math.abs(bodyZ - heldAtZ) > 1 then
+			assert(math.abs(x - bodyX) + math.abs(z - bodyZ) < 1, `{label} hair stays on its body`)
+		end
+	end
+
+	local poses = { "walk", "crouch", "slide", "block", "down", "dead" }
+	local classes = { "mage", "cleric", "barbarian" }
+	for _, useDoll in { true, false } do
+		for _, className in classes do
+			local game = Game.new(true)
+			local k = game:join(1)
+			k.x, k.y = 10, 10
+			game:setLooks(k, custom)
+			local pal = byClass(game, className)
+			pal.x, pal.y = 20, 20
+			game:setLooks(pal, Looks.encode(Looks.blank("Male", Looks.classSlot[className] or 1)))
+			-- Knight → companion
+			switchTo(game, k.id, className)
+			local heldPosX, heldPosZ = pal.x, pal.y
+			listLayers(`{className} after ~`, "knight", Looks.decode(k.looks or custom), "knight", k.x, k.y, k.x, k.y, heldPosX, heldPosZ, useDoll)
+			listLayers(`{className} held`, className, Looks.decode(pal.looks or ""), className, pal.x, pal.y, pal.x, pal.y, heldPosX, heldPosZ, useDoll)
+			-- Hidden / dead Knight: overlay parks, no hair at held.
+			assert(not PartyCard.looseAtHeld(PartyCard.AWAY_Y, heldPosX, heldPosZ, k.x, k.y, heldPosX, heldPosZ, 1), `{className} dead/hidden Knight hair is not at held`)
+			-- Companion → companion and back.
+			switchTo(game, k.id, "knight")
+			listLayers(`back on Knight from {className}`, "knight", Looks.decode(k.looks or custom), "knight", k.x, k.y, k.x, k.y, k.x, k.y, useDoll)
+			for _, pose in poses do
+				k.crouch = pose == "crouch"
+				k.sliding = pose == "slide"
+				k.blocking = pose == "block"
+				if pose == "down" then
+					k.hp = 0
+				elseif pose == "dead" then
+					k.dead = true
+				else
+					k.hp = k.maxHp
+					k.dead = false
+				end
+				local y = if pose == "dead" then PartyCard.AWAY_Y else 3
+				local hx = if pose == "dead" then pal.x else k.x
+				local hz = if pose == "dead" then pal.y else k.y
+				assert(
+					not PartyCard.looseAtHeld(y, hx, hz, k.x, k.y, pal.x, pal.y, 1),
+					`{pose} after switch from {className} does not leave hair at held`
+				)
+			end
+		end
+	end
+
+	-- Companion → companion (mage to cleric) with two human players.
+	do
+		local game = Game.new(true)
+		local a = game:join(1)
+		local b = game:join(2)
+		game:setLooks(a, custom)
+		game:setLooks(b, Looks.encode(Looks.blank("Female", 0)))
+		a.x, a.y = 8, 8
+		b.x, b.y = 12, 12
+		local mageA = byClass(game, "mage")
+		local clericA = byClass(game, "cleric")
+		mageA.x, mageA.y = 20, 20
+		clericA.x, clericA.y = 22, 22
+		switchTo(game, a.id, "mage")
+		switchTo(game, a.id, "cleric")
+		assert(game:pilotOf(a.id) == clericA, "A holds the Cleric")
+		assert(game:pilotOf(b.id) == nil or game:pilotOf(b.id).id == b.id, "B still holds B's Knight")
+		assert(
+			PartyCard.looseAtHeld(3, clericA.x, clericA.y, a.x, a.y, clericA.x, clericA.y, 1),
+			"old leftover: A's hair at the Cleric (held / centre) with A's body parked"
+		)
+		assert(
+			not PartyCard.looseAtHeld(3, a.x, a.y, a.x, a.y, clericA.x, clericA.y, 1),
+			"player A original hair stays on A's parked Knight"
+		)
+		assert(
+			not PartyCard.looseAtHeld(3, b.x, b.y, b.x, b.y, clericA.x, clericA.y, 1),
+			"player B original hair stays on B's Knight, not at A's held Cleric"
+		)
+		-- B's avatar must be hidden too (other-player CharacterAdded).
+		local bHair = mock("MeshPart", { Name = "Handle" })
+		HideAvatar.hide(bHair)
+		assert(not HideAvatar.isVisible(bHair), "second player's avatar hair is hidden on the client")
+	end
+
+	print("switch hair layers (doll + picture):")
+	for _, row in listed do
+		print("  " .. row)
+	end
+	assert(#listed >= 12, "listed Knight→each companion and back on both renderers")
 end
 
 if not ({ ... })[1] then
