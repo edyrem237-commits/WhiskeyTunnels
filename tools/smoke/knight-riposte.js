@@ -107,7 +107,20 @@ module.exports = async ({ browser, base, check }) => {
   );
 
   s = await page.evaluate(() => {
-    window.WT_DEV.load('waves-1', { cls: 'knight', level: 5, seed: 11 });
+    window.WT_DEV.load('waves-1', { cls: 'knight', level: 20, seed: 11 });
+    window.__game.paused = true;
+    const tree = classSkillTree('knight');
+    ctrl.points = 4;
+    buyTreeNode(
+      ctrl,
+      tree,
+      tree.nodes.find(n => n.id === 1)
+    );
+    buyTreeNode(
+      ctrl,
+      tree,
+      tree.nodes.find(n => n.id === 30)
+    );
     fresh();
     markRiposte(ctrl, foe());
     const snapCue = buildHostSnap();

@@ -248,6 +248,7 @@ declare function knightFlurryCfg(): {
   parryExtend: number;
   parryHits: number;
 };
+declare function normalizeSkillTab(): void;
 declare function knightHasRiposteUpgrade(m: any): boolean;
 declare function knightHasExecution(m: any): boolean;
 declare function knightFinisherArc(m: any, a: any): any;
