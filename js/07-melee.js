@@ -49,6 +49,92 @@ function assistTarget(m, A) {
   return best;
 }
 
+const knightRiposteKit = () => CI().knightRiposte || null;
+const isKnightMember = m => !!(m && m.team === 'party' && (m.cid === 'knight' || m.subclass === 'knight'));
+
+function knightRiposteStep(K) {
+  return Object.assign(
+    {
+      dir: 'thrust',
+      forward: 0.48,
+      side: 0,
+      wind: 0.52,
+      strike: 1.15,
+      recover: 0.4,
+      damage: 1,
+      reach: 1.12,
+      arc: 0.52,
+      knockback: 4.2,
+      land: 0.3,
+      hitStop: 0.07,
+      pose: [],
+      crouch: 0.26,
+    },
+    K
+  );
+}
+
+function dressKnightRiposteAtk(m, a, K) {
+  const blade = SW.styles && SW.styles.blade;
+  if (!blade) return false;
+  const S = knightRiposteStep(K);
+  a.dir = S.dir;
+  a.pose = S.pose;
+  a.fig = S;
+  a.arc = S.arc;
+  a.smear = K.smear || blade.smear;
+  a.finisher = false;
+  a.knightRip = K;
+  a.comboStep = { A: blade.assist, S, foot: 1 };
+  return true;
+}
+
+/** Knight-only riposte: both hands on the hilt, thrust counter from combatIntensity.knightRiposte. */
+function applyKnightRiposteSwing(m, a) {
+  if (!a.riposte || !isKnightMember(m)) return false;
+  const K = knightRiposteKit();
+  const w = IT[a.wid || weaponId(m)] || UN;
+  if (!K || (w.shape || 'fist') !== 'sword') return false;
+  m.combo = null;
+  const S = knightRiposteStep(K);
+  if (!dressKnightRiposteAtk(m, a, K)) return false;
+  a.wind *= S.wind;
+  a.strike *= S.strike;
+  a.rec *= S.recover;
+  a.dmg *= S.damage * (K.damageMul || 1.5);
+  a.reach *= S.reach;
+  a.kb = S.knockback * (K.knockbackMul || 1);
+  aimSwing(m, a);
+  return true;
+}
+
+/** Host snap flags for guest riposte cosmetics: 1 = riposte, 2 = knight riposte anim. */
+function mpRiposteAtkFlags(a) {
+  if (!a) return 0;
+  return (a.riposte ? 1 : 0) | (a.knightRip ? 2 : 0);
+}
+
+function mpApplyRiposteAtkFlags(m, a, flags) {
+  if (!flags) return;
+  a.riposte = !!(flags & 1);
+  if (flags & 2) {
+    const K = knightRiposteKit();
+    if (K) dressKnightRiposteAtk(m, a, K);
+  }
+}
+
+function knightRiposteOpen(m) {
+  return !!(isKnightMember(m) && m.riposteT > 0 && m.riposteId && m.riposteId.hp > 0 && m.riposteId.stunT > 0);
+}
+
+function announceKnightRiposte(m, a) {
+  if (!a.knightRip || a.riposteAnnounced) return;
+  a.riposteAnnounced = true;
+  const K = a.knightRip;
+  say(m, 'Riposte!', '#7fe3ff', K.hitCueSeconds || 0.85);
+  sfx(K.sound || 'riposte', m, { priority: 9 });
+}
+
 /** Turn the swing just started into the next step of its weapon's style. */
 function choreograph(m, a) {
   const style = meleeStyle(IT[a.wid || weaponId(m)] || UN);
@@ -256,7 +342,8 @@ function swingBeat(m, a) {
   return true;
 }
 /** A blow connected: hold the blade there for a moment so it reads. */
-function swingImpact(a) {
+function swingImpact(a, m) {
+  if (a.knightRip && m) announceKnightRiposte(m, a);
   if (a.riposte) a.freeze = CI().riposteHitStop || 0.07;
   else if (a.fig) a.freeze = a.fig.hitStop;
 }
@@ -266,7 +353,12 @@ function swingImpact(a) {
  * never stops between them.
  */
 const linksNow = (m, a) =>
-  !!a.fig && m === ctrl && !m.ai && (m.swingQueued || guardHeld(m)) && a.t > a.wind + a.strike + a.rec * m.combo.link;
+  !!a.fig &&
+  m.combo &&
+  m === ctrl &&
+  !m.ai &&
+  (m.swingQueued || guardHeld(m)) &&
+  a.t > a.wind + a.strike + a.rec * m.combo.link;
 /** A finished combo step: open the window for the next one, and go straight on if you already clicked again. */
 function chainSwing(m, a) {
   if (!a.move && !a.pose) return;

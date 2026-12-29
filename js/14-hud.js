@@ -439,6 +439,7 @@ function hud() {
   if (typeof drawMpConnHud === 'function') drawMpConnHud();
   if (typeof drawMpChatHud === 'function') drawMpChatHud();
   drawAggressionMeter();
+  if (typeof drawRiposteWindowCue === 'function') drawRiposteWindowCue();
   if (!invOpen) drawRoster(); // the satchel panel takes the left side
   const right = VW - touchSafe.r; // everything top right hangs off this edge
   drawSlate(right - 292, 10, 280, 72);
