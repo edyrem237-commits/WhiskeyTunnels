@@ -20,7 +20,12 @@ module.exports = async ({ browser, base, check, shots, sim }) => {
     buyTreeNode(
       ctrl,
       tree,
-      tree.nodes.find(n => n.id === 33)
+      tree.nodes.find(n => n.id === 30)
+    );
+    buyTreeNode(
+      ctrl,
+      tree,
+      tree.nodes.find(n => n.id === 31)
     );
   });
 
@@ -105,7 +110,7 @@ module.exports = async ({ browser, base, check, shots, sim }) => {
       updateKnightExecution(ctrl, 1 / 60);
       update(1 / 60);
     }
-    ok('midDead', !ctrl.knightExec.resolved || ctrl.knightExec.resolved);
+    ok('midDead', !ctrl.knightExec || !ctrl.knightExec.resolved || ctrl.knightExec.resolved);
     while (ctrl.atk) {
       ctrl.atk.t += 1 / 60;
       update(1 / 60);

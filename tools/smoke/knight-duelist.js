@@ -23,7 +23,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     __game.paused = true;
     ctrl.points = 14;
     const tree = classSkillTree('knight');
-    for (const id of [1, 30, 33, 31, 32])
+    for (const id of [1, 30, 31, 33, 32])
       buyTreeNode(
         ctrl,
         tree,
