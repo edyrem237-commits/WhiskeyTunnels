@@ -315,7 +315,7 @@ function findStat(text) {
   statsFilter = 'all';
   statsFind = $('statFind').value = text;
   build();
-  openTab('stats');
+  openTab(location.hash.slice(1) || 'stats');
 }
 registerSaver('stats', () => keep(WT_KEY, WT_savedData(data)));
 
@@ -379,6 +379,7 @@ const TAB_UI = {
   characters: () => characterUI(),
   gallery: () => galleryUI(),
   changes: () => changesUI(),
+  cutscenes: () => cutUI(),
 };
 function openTab(tab) {
   if (!$(tab) || !document.querySelector('nav button[data-tab="' + tab + '"]')) tab = 'stats';

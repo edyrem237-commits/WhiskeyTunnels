@@ -723,6 +723,7 @@ const STORY_SAVED = [
   'town', // the village's own resources, jobs and projects (js/34-manage.js)
   'tracked', // the quest shown under the venture panel (js/56-quests.js)
   'ventureDialogueSeen',
+  'scenesWatched',
 ];
 // Everything about a member that outlives a floor. Positions, timers and references to other bodies stay out.
 const MEMBER_SAVED = [

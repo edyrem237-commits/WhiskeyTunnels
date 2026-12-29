@@ -1,0 +1,5 @@
+{
+  "format": "whiskeytunnels-cutscenes-index-v1",
+  "notes": "Lists cutscene ids; each scene lives in data/cutscenes/<id>.json. Placeholder scenes may be edited by agents; set placeholder false only when the designer polishes blocking in the editor.",
+  "scenes": ["venor_agrees"]
+}

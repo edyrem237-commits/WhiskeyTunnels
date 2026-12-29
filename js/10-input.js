@@ -265,6 +265,7 @@ addEventListener('keydown', e => {
     openEdit();
     return;
   }
+  if (cutscene && typeof cutsceneKey === 'function' && cutsceneKey(k)) return;
   if (dialogue && dialogueKey(k)) return;
   if (command && commandKey(k)) return;
   if (k === KB.command && !buildOn && !invOpen && story && commandHere()) {

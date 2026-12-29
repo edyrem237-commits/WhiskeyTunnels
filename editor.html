@@ -27,6 +27,7 @@
     <nav aria-label="Editor tabs">
       <h2>Motion and looks</h2>
       <button data-tab="anims">Animations</button>
+      <button data-tab="cutscenes">Cutscenes</button>
       <button data-tab="characters">Character Designer</button>
       <button data-tab="gallery">Gallery</button>
       <h2>Rules</h2>
@@ -349,6 +350,17 @@
           proportions to the party in this browser on the next game load.
         </p>
       </div>
+      <div id="cutscenes" hidden>
+        <div class="tabHead"><h1>Cutscenes</h1></div>
+        <div class="anwrap">
+          <div id="cutList">
+            <input id="cutFilter" type="search" placeholder="Find a scene" aria-label="Find a scene" />
+            <button id="cutNew" class="quiet">New scene</button>
+            <div id="cutItems"></div>
+          </div>
+          <div id="cutEdit"></div>
+        </div>
+      </div>
       <div id="anims" hidden>
         <div class="tabHead"><h1>Animations</h1></div>
         <div class="anwrap">
@@ -403,6 +415,8 @@
         'js/editor/10-stage.js',
         'js/editor/11-melee.js',
         'js/editor/12-files.js',
+        'js/62-cutscenes.js',
+        'js/editor/13-cutscenes.js',
       ]);
     </script>
   </body>

@@ -1405,6 +1405,11 @@ const versionNotes = [
     ['Campaign', 'Fixed missing interaction prompts and refined a village conversation.'],
   ],
   [
+    'Cutscenes',
+    'Campaign story beats can play as in-engine cutscenes on the real map: letterbox, portrait dialogue, Esc to skip (everyone in co-op must skip). Venor agreeing at village start is the first scene. Watched scenes replay from the Scenes entry on the home menu. Agents draft placeholder JSON under data/cutscenes/ and preview with node tools/cutscene-preview.js; the editor Cutscenes tab polishes blocking.',
+    ['Story', 'Some story moments now play as short scenes on the map.'],
+  ],
+  [
     'Burned village after being seen',
     'Updated the burned-village return scene when spotted on the first venture to match the designer’s rewrite of the unseen scene while keeping the player’s guilt about being seen.',
     ['Story', 'A conversation has been updated.'],
@@ -2175,6 +2180,12 @@ function buildMenu() {
   partyEdit = Math.min(partyEdit, partySize - 1);
   if (!storyPick) buildRoster();
   buildCard();
+  const scenesBtn = document.getElementById('scenesButton');
+  if (scenesBtn && typeof cutsceneListWatched === 'function') {
+    const list = storyPick && saved && typeof cutsceneListWatched === 'function' ? cutsceneListWatched() : [];
+    scenesBtn.hidden = !list.length;
+    scenesBtn.textContent = list.length ? 'Scenes · ' + list.length : 'Scenes';
+  }
 }
 /** Shows the member being edited. */
 function buildCard() {

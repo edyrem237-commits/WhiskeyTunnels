@@ -216,10 +216,19 @@
             <a class="menu-editor btn" href="creator.html">Character creator</a>
             <output id="ventureSceneCount" class="venture-scene-count"></output>
             <p id="offlineNote" role="status" hidden></p>
+            <button id="scenesButton" aria-haspopup="dialog" aria-controls="scenesReplay" hidden>Scenes</button>
             <button id="versionButton" aria-haspopup="dialog" aria-controls="versionHistory">Version history</button>
             <button id="creditsButton" aria-haspopup="dialog" aria-controls="credits">Credits</button>
             <button id="diffButton" aria-haspopup="dialog" aria-controls="editionDiff" hidden></button>
           </nav>
+          <dialog id="scenesReplay" aria-labelledby="scenesTitle">
+            <header>
+              <h2 id="scenesTitle">Scenes</h2>
+              <p class="note">Cutscenes you have already seen in your campaign save.</p>
+              <form method="dialog"><button autofocus>Close</button></form>
+            </header>
+            <ul id="scenesList" tabindex="0"></ul>
+          </dialog>
           <dialog id="versionHistory" aria-labelledby="versionTitle">
             <header>
               <span id="versionBuild"></span>
@@ -645,6 +654,7 @@
         'js/24-loot.js',
         'js/24-flooritems.js',
         'js/21-story.js',
+        'js/62-cutscenes.js',
         'js/28-campaign.js',
         'js/28-rivers.js',
         'js/28-worldart.js',

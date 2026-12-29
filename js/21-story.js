@@ -178,6 +178,7 @@ function startStory() {
     exitArmed: true,
   };
   dialogue = null;
+  cutscene = null;
   enterFloor();
   state = 'play';
   arriveHome(['villageStart']);
@@ -220,7 +221,9 @@ function storyTrigger(on, then, group) {
     const lines = (ev[key] || []).map(l =>
       l.text.includes('{missing}') ? { ...l, text: l.text.replace('{missing}', lostNames()) } : l
     );
-    if (lines.length) openDialogue(lines, next, ['story', 'events', ev.id, key]);
+    if (lines.length && typeof cutsceneShouldPlayEvent === 'function' && cutsceneShouldPlayEvent(ev))
+      playCutscene(ev.id, next, { src: ['story', 'events', ev.id, key] });
+    else if (lines.length) openDialogue(lines, next, ['story', 'events', ev.id, key]);
     else next();
   };
   next();
@@ -314,6 +317,8 @@ function replyKey(k) {
   return true;
 }
 function dialogueClick() {
+  if (cutscene && dialogue?.cutscene) return advanceDialogue();
+  if (cutscene && typeof cutsceneClick === 'function') return cutsceneClick();
   if (!dialogue || dialogue.kind === 'practice' || historyClick()) return;
   if (dialogue.kind === 'talk') return advanceDialogue();
   if (dialogue.kind === 'replies') return pickReply(replyRows(replyBox()).findIndex(overRect));
