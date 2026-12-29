@@ -1,0 +1,65 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Wording and typo fixes to the designer's new Venor scenes",
+  "at": "2026-12-29T04:13Z",
+  "asked": "CrosSHaru approved all of Claude's eleven suggested fixes: do all the fixes.",
+  "why": "Some lines were unclear or had typos, and the alarm did not match the objective to steal a sword.",
+  "context": "Same moments as before: the opening, being seen on a weapon venture, running back, and first sight of the burned village. Nothing new has happened.",
+  "scenes": {
+    "events/venor_agrees/lines": {
+      "was": [
+        "player: Venor… How about it now?",
+        "venor: (He sighs.) I’ve heard the spiel from you too many times, child.",
+        "venor: You aren’t comin’ along.",
+        "player: 50 silver pieces says, you may change your mind…",
+        "venor: Tch.",
+        "venor: I’ve a scouting job at the old mage tower. A band of sellswords has camped under it, and I want a count.",
+        "player: I’ve only a dagger, though, Venor… Haha.",
+        "venor: I’m called for this in… (He gestures to the sun) a little under 5 minutes.",
+        "venor: Seems like you’re going to have ta’steal something better from their armory. Move, before my better judgment catches up."
+      ],
+      "now": "1mvc2kc"
+    },
+    "events/venor_spotted/lines": {
+      "was": [
+        "venor: Bloody fokin’ shite, kid..!",
+        "player: Venor! What shall I do?",
+        "venor: Rendezvous on me - find any way out!",
+        "venor: Ignore their hostility - I’ll deal with the lot, just be with haste, child!"
+      ],
+      "now": "iuw7lr"
+    },
+    "events/venor_spotted_first_venture/lines": {
+      "was": [
+        "venor: Bloody fokin’ shite, kid..!",
+        "player: Venor! What shall I do?",
+        "venor: Rendezvous on me - find any way out!",
+        "venor: Ignore their hostility - I’ll deal with the lot, just be with haste, child!"
+      ],
+      "now": "iuw7lr"
+    },
+    "events/venor_fleeing/lines": {
+      "was": [
+        "venor: 'I'll be quiet, Venor.' 'I'll stay behind you, Venor.' Lords above, child.",
+        "player: I know, I know… Apologies.",
+        "venor: You were careless - careless is what people are when living.",
+        "venor: I- I’ll see to your skills later… So you can come along without those screwups later.",
+        "venor: ...Keep moving. You can feel sorry about it at home."
+      ],
+      "now": "gwwjkd"
+    },
+    "events/venor_burned_village/lines": {
+      "was": [
+        "venor: Damns. (Coughs) Whole place’s a mess.",
+        "player: This all occurred in our absence, Venor… Who… What could have done this?",
+        "venor: Shhh. Too quiet, now. Let me hear.",
+        "venor: ...I could’ve stayed for watch today. Should’ve.",
+        "player: Aye, Venor, but a man doesn’t stop a village burning. None of this is your responsibility.",
+        "venor: (Sighs) Not with the incompetent fools of the guard at the wall supporting, I suppose. Yet something different may have been happened upon. Do spare your sympathies, child.",
+        "player: Right, right - lets see to this wreckage, first, shall we?",
+        "venor: In a minute; church stone doesn’t burn like thatch, clericwork and all, y’know... Likely, if anyone’s still here, that’d be their refuge."
+      ],
+      "now": "1tviet4"
+    }
+  }
+}

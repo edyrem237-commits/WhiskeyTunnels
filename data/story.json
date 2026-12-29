@@ -69,7 +69,7 @@
         },
         {
           "speaker": "player",
-          "text": "50 silver pieces says, you may change your mind…"
+          "text": "50 silver pieces says you may change your mind…"
         },
         {
           "speaker": "venor",
@@ -85,7 +85,7 @@
         },
         {
           "speaker": "venor",
-          "text": "I’m called for this in… (He gestures to the sun) a little under 5 minutes."
+          "text": "I’m due at this in… (He gestures to the sun) a little under 5 minutes."
         },
         {
           "speaker": "venor",
@@ -186,7 +186,7 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Bloody fokin’ shite, kid..!"
+          "text": "Bloody fokin’ shite, kid…!"
         },
         {
           "speaker": "player",
@@ -194,7 +194,7 @@
         },
         {
           "speaker": "venor",
-          "text": "Rendezvous on me - find any way out!"
+          "text": "Grab a sword or don’t - then get to me!"
         },
         {
           "speaker": "venor",
@@ -210,7 +210,7 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Bloody fokin’ shite, kid..!"
+          "text": "Bloody fokin’ shite, kid…!"
         },
         {
           "speaker": "player",
@@ -218,7 +218,7 @@
         },
         {
           "speaker": "venor",
-          "text": "Rendezvous on me - find any way out!"
+          "text": "Grab a sword or don’t - then get to me!"
         },
         {
           "speaker": "venor",
@@ -242,11 +242,11 @@
         },
         {
           "speaker": "venor",
-          "text": "You were careless - careless is what people are when living."
+          "text": "You were careless - careless is something only the living get to be."
         },
         {
           "speaker": "venor",
-          "text": "I- I’ll see to your skills later… So you can come along without those screwups later."
+          "text": "I- I’ll see to your skills later… So you can come along without those screwups."
         },
         {
           "speaker": "venor",
@@ -390,7 +390,7 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Damns. (Coughs) Whole place’s a mess."
+          "text": "Damn. (Coughs) Whole place’s a mess."
         },
         {
           "speaker": "player",
@@ -402,7 +402,7 @@
         },
         {
           "speaker": "venor",
-          "text": "...I could’ve stayed for watch today. Should’ve."
+          "text": "...I could’ve stayed on watch today. Should’ve."
         },
         {
           "speaker": "player",
@@ -410,11 +410,11 @@
         },
         {
           "speaker": "venor",
-          "text": "(Sighs) Not with the incompetent fools of the guard at the wall supporting, I suppose. Yet something different may have been happened upon. Do spare your sympathies, child."
+          "text": "(Sighs) Not with those incompetent fools on the wall, I suppose. Still, something else may have happened here. Do spare me your sympathies, child."
         },
         {
           "speaker": "player",
-          "text": "Right, right - lets see to this wreckage, first, shall we?"
+          "text": "Right, right - let’s see to this wreckage, first, shall we?"
         },
         {
           "speaker": "venor",
@@ -436,7 +436,7 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Damns. (Coughs) Whole place’s a mess."
+          "text": "Damn. (Coughs) Whole place’s a mess."
         },
         {
           "speaker": "player",
@@ -448,7 +448,7 @@
         },
         {
           "speaker": "venor",
-          "text": "...I could’ve stayed for watch today. Should’ve."
+          "text": "...I could’ve stayed on watch today. Should’ve."
         },
         {
           "speaker": "player",
@@ -456,11 +456,11 @@
         },
         {
           "speaker": "venor",
-          "text": "(Sighs) Spare me that, child. You tripped a camp of sellswords. What happened here is something else, and not with the incompetent fools of the guard at the wall supporting."
+          "text": "(Sighs) Spare me that, child. You tripped a camp of sellswords. What happened here is something else, and not with those incompetent fools on the wall."
         },
         {
           "speaker": "player",
-          "text": "Right, right - lets see to this wreckage, first, shall we?"
+          "text": "Right, right - let’s see to this wreckage, first, shall we?"
         },
         {
           "speaker": "venor",

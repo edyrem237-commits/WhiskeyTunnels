@@ -1,7 +1,7 @@
 {
   "format": "whiskeytunnels-dialogue-change-v1",
   "title": "Burned village after being seen: match the designer's rewrite",
-  "at": "2026-12-29T04:50Z",
+  "at": "2026-12-29T05:23Z",
   "asked": "Designer asked to rewrite venor_burned_village_ran to match their venor_burned_village rewrite.",
   "why": "The seen-by-guards variant still used the old pre-rewrite lines while the unseen variant used the designer's voice.",
   "context": "Home after the first venture when the player was seen at the mercenary camp and got home without bad injuries. Both already saw the smoke when they regrouped; the player adds guilt about getting spotted.",
@@ -15,7 +15,7 @@
         "venor: Don't. You tripped a camp. This is something else, and it was done on purpose.",
         "venor: Church stone doesn't burn like thatch. If anyone's breathing, we start there. Walk behind me."
       ],
-      "now": "1rle6f6"
+      "now": "10ofsvg"
     }
   }
 }

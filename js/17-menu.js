@@ -1410,6 +1410,11 @@ const versionNotes = [
     ['Story', 'Some story moments now play as short scenes on the map.'],
   ],
   [
+    'Venor’s lines tidied up',
+    'Venor’s new scenes have clearer wording and fewer typos: the alarm now tells the player to grab a sword or not, then get to him.',
+    ['Story', 'Some conversations have been tidied up.'],
+  ],
+  [
     'Burned village after being seen',
     'Updated the burned-village return scene when spotted on the first venture to match the designer’s rewrite of the unseen scene while keeping the player’s guilt about being seen.',
     ['Story', 'A conversation has been updated.'],
