@@ -71,6 +71,12 @@ function DrawBudget.burstSession(bursts: number, cap: number): { spawned: number
 	return { spawned = spawned, peak = peak, leftover = alive }
 end
 
+-- Paper-doll panels: one set of layers per figure, reused every frame.
+function DrawBudget.dollPanels(partyN: number): number
+	local Doll = require("./Doll")
+	return Doll.instanceBudget(partyN)
+end
+
 -- Widget paint calls must not allocate.
 function DrawBudget.crossbowSession(paints: number): number
 	local widgets = DrawBudget.crossbowWidgets()

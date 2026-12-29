@@ -4,6 +4,8 @@ local Common = require("./Common")
 local Field = require("./Field")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
+local Bard = require("./Bard")
+local Engineer = require("./Engineer")
 
 local apart = Common.apart
 local Spells = Numbers.companions.spells
@@ -12,6 +14,11 @@ local Down = Numbers.down
 local W = Numbers.waves
 
 local ORD = {
+	tap = 0.25, -- seconds: a longer right press is a guard
+	row = 26,
+	head = 24,
+	title = 40,
+	col = 250,
 	point = 4.5,
 	guard = 5,
 	near = 3.5,
@@ -29,6 +36,9 @@ export type Task =
 	{ type: "heal", who: Common.Member, dry: boolean? }
 	| { type: "focus", foe: Common.Zombie }
 	| { type: "stamina" }
+	| { type: "prayer" }
+	| { type: "song", id: number, begun: boolean? }
+	| { type: "fold" }
 	| { type: "revive", who: Common.Member }
 
 type Member = Common.Member
@@ -41,16 +51,37 @@ local DIST = {
 	far = { min = 4.5, max = 6.5, formOffset = 2.3 },
 }
 
+-- Web AI_CLASS_DEFAULTS (js/01-config.js). Missing flags count as on (`allows`).
 local DEFAULTS: { [string]: Rts } = {
-	barbarian = { post = "follow", fire = "free", dist = "close", allowed = { melee = true, magic = false, heal = false, smite = false, stamina = false } },
-	knight = { post = "follow", fire = "free", dist = "close", allowed = { melee = true, magic = false } },
+	barbarian = { post = "follow", fire = "free", dist = "close", allowed = { melee = true, ranged = false, clerical = false, magic = false } },
+	knight = { post = "follow", fire = "free", dist = "close", allowed = { melee = true, ranged = true, clerical = false, magic = false } },
+	engineer = { post = "follow", fire = "free", dist = "mid", allowed = { melee = true, ranged = false, clerical = false, magic = false, build = true } },
+	glyph_engineer = { post = "follow", fire = "free", dist = "far", allowed = { melee = true, ranged = false, clerical = false, magic = false, build = true } },
 	cleric = {
 		post = "follow",
 		fire = "free",
 		dist = "mid",
-		allowed = { melee = true, magic = false, heal = true, smite = true, stamina = true },
+		allowed = { melee = true, ranged = false, clerical = true, magic = false, heal = true, smite = true, stamina = true },
 	},
-	mage = { post = "follow", fire = "free", dist = "far", allowed = { melee = false, magic = true } },
+	mage = { post = "follow", fire = "free", dist = "far", allowed = { melee = false, ranged = false, clerical = false, magic = true } },
+	ranger = { post = "follow", fire = "free", dist = "far", allowed = { melee = false, ranged = true, clerical = false, magic = false } },
+	bowman = { post = "follow", fire = "free", dist = "far", allowed = { melee = false, ranged = true, clerical = false, magic = false } },
+	musketeer = { post = "follow", fire = "free", dist = "mid", allowed = { melee = true, ranged = true, clerical = false, magic = false } },
+	mage_musketeer = { post = "follow", fire = "free", dist = "far", allowed = { melee = true, ranged = true, clerical = false, magic = false, runes = true } },
+	bard = { post = "follow", fire = "free", dist = "mid", allowed = { melee = true, ranged = false, clerical = false, magic = false, music = true } },
+	carpenter = { post = "follow", fire = "free", dist = "mid", allowed = { melee = true, ranged = false, clerical = false, magic = false, build = true } },
+	nun = {
+		post = "follow",
+		fire = "free",
+		dist = "mid",
+		allowed = { melee = true, ranged = false, clerical = true, magic = false, heal = true, smite = true, stamina = true },
+	},
+	darkpriest = {
+		post = "follow",
+		fire = "free",
+		dist = "mid",
+		allowed = { melee = true, ranged = false, clerical = true, magic = true, heal = true, smite = true, stamina = true },
+	},
 }
 
 local Orders = {}
@@ -65,10 +96,61 @@ local function shift(m: Member, dx: number, dy: number)
 end
 
 local function classOf(m: Member): string
+	if m.subclass and DEFAULTS[m.subclass] then
+		return m.subclass
+	end
 	if m.mind then
 		return m.mind.class
 	end
 	return "knight"
+end
+
+local POST_TEXT = { follow = "Follow me", point = "Take point", guard = "Stay at my side", hold = "Hold here" }
+local FIRE_TEXT = { free = "Any enemy", near = "Only close ones", hold = "Nobody" }
+local DIST_TEXT = { close = "Up close", mid = "A step back", far = "From afar" }
+local FIRE_KEYS = { "free", "near", "hold" }
+local DIST_KEYS = { "close", "mid", "far" }
+local ABILITY_ORDER = {
+	shoulderCharge = "Charge the nearest enemy",
+	throwingAxe = "Throw your axe",
+	markTarget = "Mark the toughest enemy",
+	swivelGun = "Set up a swivel gun here",
+	glyphTurret = "Set up a turret here",
+	quickBarricade = "Put up a barricade here",
+}
+
+local function nextOf(keys: { string }, now: string): string
+	for i, k in keys do
+		if k == now then
+			return keys[i % #keys + 1]
+		end
+	end
+	return keys[1]
+end
+
+function Orders.classAbilities(m: Member): { string }
+	local cls = classOf(m)
+	if cls == "barbarian" then
+		return { "shoulderCharge" }
+	elseif cls == "ranger" or cls == "bowman" then
+		return { "markTarget" }
+	elseif cls == "engineer" then
+		return { "swivelGun" }
+	elseif cls == "glyph_engineer" then
+		return { "glyphTurret" }
+	elseif cls == "carpenter" then
+		return { "quickBarricade" }
+	end
+	return {}
+end
+
+local function clerical(m: Member): boolean
+	local cls = classOf(m)
+	return cls == "cleric" or cls == "nun" or cls == "darkpriest"
+end
+
+local function bardOf(m: Member): boolean
+	return classOf(m) == "bard" or Bard.of(m)
 end
 
 function Orders.ensure(m: Member)
@@ -292,11 +374,71 @@ function Orders.runTask(run: Run, rules: Rules, m: Member, ctrl: Member, sp: num
 		end
 		return hold()
 	end
+	if T.type == "prayer" then
+		local s = Spells.healing_prayer
+		if not Magic.ready(m, "healing_prayer", 0) then
+			endTask(m)
+			return false
+		end
+		if not walkTo(run, m, ctrl, sp, dt, s.radius * 0.5) then
+			return hold()
+		end
+		local mind = m.mind
+		if mind then
+			mind.prayer += dt
+			if mind.prayer >= s.holdTime then
+				mind.prayer = 0
+				Magic.pay(m, s.mana)
+				mind.cooldowns.healing_prayer = s.cooldown
+				for _, p in run.members do
+					if Common.standing(p) and apart(p, m) <= s.radius then
+						rules.heal(run, m, p, s.heal)
+					end
+				end
+				table.insert(run.news, { "bless", m.x, m.y, s.radius, m.id })
+				endTask(m, "Amen")
+			end
+		end
+		return hold()
+	end
+	if T.type == "song" then
+		if not m.playing then
+			if T.begun then
+				endTask(m)
+				return false
+			end
+			m.instrument = T.id
+			m.playing = true
+			T.begun = true
+		end
+		walkTo(run, m, ctrl, sp, dt, Bard.range * 0.5)
+		return hold()
+	end
+	if T.type == "fold" then
+		local guns = (run :: any).guns
+		if type(guns) ~= "table" then
+			endTask(m)
+			return false
+		end
+		local g = Engineer.near(guns, m, m.id)
+		if not g then
+			endTask(m)
+			return false
+		end
+		if walkTo(run, m, { x = g.x, y = g.y }, sp, dt, Engineer.works.reach * 0.9) then
+			local mind = m.mind
+			if mind then
+				Engineer.pickup(guns, g, mind.cooldowns)
+			end
+			endTask(m)
+		end
+		return hold()
+	end
 	return false
 end
 
 -- Apply a menu choice from a player. Returns false if refused.
-function Orders.apply(run: Run, m: Member, ctrl: Member, id: string): boolean
+function Orders.apply(run: Run, m: Member, ctrl: Member, id: string, extra: any): boolean
 	if not m.mind or not Common.standing(m) then
 		return false
 	end
@@ -310,6 +452,7 @@ function Orders.apply(run: Run, m: Member, ctrl: Member, id: string): boolean
 		table.insert(run.news, { "say", m.id, "orders", id })
 		return true
 	end
+	-- Hold here is a post, not Fight: Nobody. Web `POST_TEXT.hold` vs `FIRE_TEXT.hold`.
 	if id == "hold" then
 		endTask(m)
 		m.holdAt = { x = m.x, y = m.y }
@@ -322,11 +465,43 @@ function Orders.apply(run: Run, m: Member, ctrl: Member, id: string): boolean
 		return true
 	end
 	if id == "healMe" then
-		if not Magic.ready(m, "simple_heal", 0) then
+		if not Magic.knows(m, "simple_heal") then
 			return false
 		end
 		m.task = { type = "heal", who = ctrl, dry = false }
 		table.insert(run.news, { "say", m.id, "task", "heal" })
+		return true
+	end
+	if id == "healWorst" then
+		if not Magic.knows(m, "simple_heal") then
+			return false
+		end
+		local who = extra
+		if type(who) ~= "table" then
+			who = nil
+			local most = -1
+			for _, p in run.members do
+				if p ~= ctrl and Common.standing(p) and (p.hp < p.maxHp or p.infection > 0.01) then
+					local b = 1 - p.hp / p.maxHp
+					if b > most then
+						who, most = p, b
+					end
+				end
+			end
+		end
+		if not who then
+			return false
+		end
+		m.task = { type = "heal", who = who, dry = false }
+		table.insert(run.news, { "say", m.id, "task", "heal" })
+		return true
+	end
+	if id == "prayer" then
+		if not Magic.knows(m, "healing_prayer") then
+			return false
+		end
+		m.task = { type = "prayer" }
+		table.insert(run.news, { "say", m.id, "task", "prayer" })
 		return true
 	end
 	if id == "stamina" then
@@ -336,38 +511,101 @@ function Orders.apply(run: Run, m: Member, ctrl: Member, id: string): boolean
 		m.task = { type = "stamina" }
 		return true
 	end
-	if id == "free" or id == "near" or id == "hold" then
+	if id == "fold" then
+		m.task = { type = "fold" }
+		table.insert(run.news, { "say", m.id, "task", "fold" })
+		return true
+	end
+	if string.sub(id, 1, 5) == "song_" then
+		local name = string.sub(id, 6)
+		for i, inst in Bard.list() do
+			if inst.id == name and inst.kind == "song" then
+				m.task = { type = "song", id = i, begun = false }
+				table.insert(run.news, { "say", m.id, "task", "song" })
+				return true
+			end
+		end
+		return false
+	end
+	if string.sub(id, 1, 7) == "revive_" then
+		local want = tonumber(string.sub(id, 8))
+		for _, p in run.members do
+			if p.down > 0 and (want == nil or p.id == want) then
+				m.task = { type = "revive", who = p }
+				table.insert(run.news, { "say", m.id, "task", "revive" })
+				return true
+			end
+		end
+		return false
+	end
+	-- Fight / Stand cycle (web `cycle('fire'/'dist')`). Value in `extra`, else the next choice.
+	if id == "fire" then
+		local v = if type(extra) == "string" and (FIRE_TEXT :: any)[extra] then extra else nextOf(FIRE_KEYS, rts.fire)
+		rts.fire = v
+		table.insert(run.news, { "say", m.id, "orders", "fire:" .. v })
+		return true
+	end
+	if id == "dist" then
+		if type(extra) == "string" and (DIST_TEXT :: any)[extra] then
+			rts.dist = extra
+		else
+			rts.dist = nextOf(DIST_KEYS, rts.dist)
+		end
+		table.insert(run.news, { "say", m.id, "orders", "dist:" .. rts.dist })
+		return true
+	end
+	-- leftover ids from the old one-button list
+	if id == "free" or id == "near" then
 		rts.fire = id
+		return true
+	end
+	if id == "fire_hold" then
+		rts.fire = "hold"
 		return true
 	end
 	if id == "close" or id == "mid" or id == "far" then
 		rts.dist = id
 		return true
 	end
+	local function toggle(flag: string, on: boolean?): boolean
+		if on == nil then
+			rts.allowed[flag] = not allows(m, flag)
+		else
+			rts.allowed[flag] = on
+		end
+		return true
+	end
+	if id == "magic" or id == "melee" or id == "heal" or id == "smite" or id == "stamina_own" or id == "ranged" or id == "music" or id == "items" or id == "build" or id == "runes" then
+		local flag = if id == "stamina_own" then "stamina" else id
+		local on = extra
+		if type(on) ~= "boolean" then
+			on = nil
+		end
+		return toggle(flag, on)
+	end
+	if (ABILITY_ORDER :: any)[id] then
+		local on = extra
+		if type(on) ~= "boolean" then
+			on = nil
+		end
+		return toggle(id, on)
+	end
 	if id == "magic_on" then
-		rts.allowed.magic = true
-		return true
+		return toggle("magic", true)
 	elseif id == "magic_off" then
-		rts.allowed.magic = false
-		return true
+		return toggle("magic", false)
 	elseif id == "melee_on" then
-		rts.allowed.melee = true
-		return true
+		return toggle("melee", true)
 	elseif id == "melee_off" then
-		rts.allowed.melee = false
-		return true
+		return toggle("melee", false)
 	elseif id == "heal_on" then
-		rts.allowed.heal = true
-		return true
+		return toggle("heal", true)
 	elseif id == "heal_off" then
-		rts.allowed.heal = false
-		return true
+		return toggle("heal", false)
 	elseif id == "smite_on" then
-		rts.allowed.smite = true
-		return true
+		return toggle("smite", true)
 	elseif id == "smite_off" then
-		rts.allowed.smite = false
-		return true
+		return toggle("smite", false)
 	end
 	return false
 end
@@ -395,45 +633,143 @@ function Orders.attackFoe(run: Run, m: Member, slot: number): boolean
 	return false
 end
 
-function Orders.rows(m: Member, ctrl: Member): { { id: string, label: string, group: string } }
+export type Row = {
+	id: string,
+	label: string,
+	group: string,
+	on: boolean?,
+	off: string?,
+	value: any,
+	next: any,
+	text: string?,
+	pick: string?,
+}
+
+function Orders.rows(m: Member, ctrl: Member, run: Run?): { Row }
 	Orders.ensure(m)
-	local rows: { { id: string, label: string, group: string } } = {}
-	local function add(group: string, id: string, label: string)
-		table.insert(rows, { group = group, id = id, label = label })
+	local rows: { Row } = {}
+	local function add(group: string, id: string, label: string, more: { [string]: any }?)
+		local row: Row = { group = group, id = id, label = label }
+		if more then
+			row.on = more.on
+			row.off = more.off
+			row.value = more.value
+			row.next = more.next
+			row.text = more.text
+			row.pick = more.pick
+		end
+		table.insert(rows, row)
 	end
 	for _, post in { "follow", "point", "guard", "hold" } do
-		add("where", post, ({ follow = "Follow me", point = "Take point", guard = "Stay at my side", hold = "Hold here" })[post] :: string)
+		add("where", post, POST_TEXT[post] :: string, {
+			on = if post == "hold" then m.holdAt ~= nil else m.holdAt == nil and postOf(m) == post,
+		})
 	end
+	add("where", "go", "Go and hold a spot…", { pick = "spot" })
 	if m.task then
 		add("now", "stop", "Stop current order")
 	end
-	if m.mind and m.mind.class == "cleric" then
-		add("now", "healMe", "Heal me")
+	if clerical(m) then
+		local no = if Magic.knows(m, "simple_heal") then "" else "not learned"
+		local whole = ctrl.hp >= ctrl.maxHp and ctrl.infection <= 0.01
+		add("now", "healMe", "Heal me", { off = if no ~= "" then no elseif whole then "unhurt" else nil })
+		local worst: Member? = nil
+		local most = -1
+		if run then
+			for _, p in run.members do
+				if p ~= ctrl and Common.standing(p) and (p.hp < p.maxHp or p.infection > 0.01) then
+					local b = 1 - p.hp / p.maxHp
+					if b > most then
+						worst, most = p, b
+					end
+				end
+			end
+		end
+		if worst then
+			local label = if worst == m then "Heal yourself" else "Heal " .. ((worst.kit and worst.kit.name) or "ally")
+			add("now", "healWorst", label, { off = if no ~= "" then no else nil })
+		end
+		if Magic.knows(m, "healing_prayer") then
+			add("now", "prayer", "Healing Prayer beside me")
+		end
 		if Magic.knows(m, "fatigue_sapping") then
-			add("now", "stamina", "Restore my stamina")
+			local full = ctrl.stamina >= ctrl.maxStamina - 0.5
+			add("now", "stamina", "Restore my stamina", { off = if full then "full" else nil })
 		end
 	end
-	add("now", "attack", "Attack a target…")
-	add("fight", "free", "Fight: any enemy")
-	add("fight", "near", "Fight: only close")
-	add("fight", "hold", "Fight: hold fire")
-	add("dist", "close", "Stand: up close")
-	add("dist", "mid", "Stand: a step back")
-	add("dist", "far", "Stand: from afar")
-	if m.mind and m.mind.class == "mage" then
-		add("own", "magic_on", "Cast attack spells: on")
-		add("own", "magic_off", "Cast attack spells: off")
+	add("now", "attack", "Attack a target…", { pick = "foe" })
+	for _, ab in Orders.classAbilities(m) do
+		add("now", ab, ABILITY_ORDER[ab] or ab)
 	end
-	if m.mind and (m.mind.class == "barbarian" or m.mind.class == "cleric") then
-		add("own", "melee_on", "Fight hand to hand: on")
-		add("own", "melee_off", "Fight hand to hand: off")
+	if run then
+		local guns = (run :: any).guns
+		if type(guns) == "table" and Engineer.owned(guns, m.id) > 0 then
+			add("now", "fold", "Pick up the turret")
+		end
 	end
-	if m.mind and m.mind.class == "cleric" then
-		add("own", "heal_on", "Heal allies: on")
-		add("own", "heal_off", "Heal allies: off")
-		add("own", "smite_on", "Smite enemies: on")
-		add("own", "smite_off", "Smite enemies: off")
+	if bardOf(m) then
+		for _, inst in Bard.list() do
+			if inst.kind == "song" then
+				add("now", "song_" .. inst.id, "Play the " .. string.lower(inst.name))
+			end
+		end
 	end
+	if run then
+		for _, p in run.members do
+			if p.down > 0 then
+				local name = if p == ctrl then "you" else ((p.kit and p.kit.name) or "ally")
+				add("now", "revive_" .. tostring(p.id), "Get " .. name .. " up")
+			end
+		end
+	end
+	if m.hp < m.maxHp then
+		add("now", "useHeal", "Use a bandage")
+	end
+	add("now", "control", "Let me take over")
+	local fireNow = (m.rts :: Rts).fire
+	add("fight", "fire", "Fight", {
+		value = fireNow,
+		next = nextOf(FIRE_KEYS, fireNow),
+		text = (FIRE_TEXT :: any)[fireNow],
+	})
+	local distNow = (m.rts :: Rts).dist
+	add("fight", "dist", "Stand", {
+		value = distNow,
+		next = nextOf(DIST_KEYS, distNow),
+		text = (DIST_TEXT :: any)[distNow],
+	})
+	local function own(flag: string, label: string)
+		add("own", flag, label, { value = allows(m, flag), next = not allows(m, flag) })
+	end
+	if clerical(m) then
+		own("heal", "Heal allies")
+		if Magic.knows(m, "fatigue_sapping") then
+			own("stamina_own", "Restore stamina")
+		end
+		if Magic.knows(m, "smite") then
+			own("smite", "Smite enemies")
+		end
+	end
+	if bardOf(m) then
+		own("music", "Play music")
+	end
+	local cls = classOf(m)
+	if cls == "mage" or cls == "mage_musketeer" then
+		own("magic", if cls == "mage" then "Cast attack spells" else "Cast glyphs")
+	end
+	if cls == "ranger" or cls == "bowman" or cls == "musketeer" or cls == "mage_musketeer" or cls == "knight" then
+		own("ranged", "Shoot")
+	end
+	if cls == "mage_musketeer" then
+		own("runes", "Inscribe runes")
+	end
+	own("melee", if cls == "musketeer" or cls == "mage_musketeer" then "Bayonet charges" else "Fight hand to hand")
+	for _, ab in Orders.classAbilities(m) do
+		own(ab, "Use " .. (ABILITY_ORDER[ab] or ab))
+	end
+	-- Web `canBuild()` is waves mode; missing flags count as on, so everyone has this switch.
+	own("build", "Build and repair")
+	own("items", "Use potions and bandages")
 	return rows
 end
 
@@ -450,5 +786,39 @@ end
 function Orders.allowsMelee(m: Member): boolean
 	return allows(m, "melee")
 end
+
+function Orders.allowsRanged(m: Member): boolean
+	return allows(m, "ranged")
+end
+
+function Orders.allowsItems(m: Member): boolean
+	return allows(m, "items")
+end
+
+function Orders.allowsMusic(m: Member): boolean
+	return allows(m, "music")
+end
+
+function Orders.allowsBuild(m: Member): boolean
+	return allows(m, "build")
+end
+
+function Orders.allowsHeal(m: Member): boolean
+	return allows(m, "heal")
+end
+
+function Orders.allows(m: Member, flag: string): boolean
+	return allows(m, flag)
+end
+
+Orders.POST_TEXT = POST_TEXT
+Orders.FIRE_TEXT = FIRE_TEXT
+Orders.DIST_TEXT = DIST_TEXT
+Orders.ABILITY_ORDER = ABILITY_ORDER
+Orders.TAP = ORD.tap
+Orders.ROW = ORD.row
+Orders.HEAD = ORD.head
+Orders.TITLE = ORD.title
+Orders.COL = ORD.col
 
 return Orders

@@ -2406,6 +2406,16 @@ function readClothesArt(opts) {
   return out.length;
 }
 
+if (process.argv[2] === 'doll') {
+  require('./roblox-doll.js')
+    .run()
+    .catch(err => {
+      console.error(err);
+      process.exit(1);
+    });
+  return;
+}
+
 if (process.argv[2] === 'clothes' || process.argv[2] === 'clothes-mask' || process.argv[2] === 'clothes-diff') {
   require('./roblox-outfit-diff.js')
     .run()
