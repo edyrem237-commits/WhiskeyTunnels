@@ -212,6 +212,7 @@ var WT_SND = {
   assetCtx: null, // silent OfflineAudioContext for preparing buffers before any user gesture
   buses: null,
   master: null,
+  noMuffle: false, // set while the main menu's fight runs, so its muskets leave the menu music alone
   globalLowpass: null, // master lowpass, open unless a musket shot muffles everything for a moment
   muffles: 0, // how many musket muffles were triggered (tests)
   buffers: {}, // id -> AudioBuffer[]
@@ -364,8 +365,7 @@ var WT_SND = {
     const f = this.globalLowpass,
       ctx = this.ctx;
     if (!f || !ctx || !f.frequency) return false;
-    // the main menu's fight is silent, so its musketeers must not muffle the menu music either
-    if (typeof attractBusy !== 'undefined' && attractBusy) return false;
+    if (this.noMuffle) return false; // the silent fight on the main menu is taking a step
     const p = Object.assign({}, WT_MUFFLE, o || {}),
       q = f.frequency;
     try {
