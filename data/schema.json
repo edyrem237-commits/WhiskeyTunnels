@@ -23504,9 +23504,39 @@
           },
           "required": ["rechargeSeconds", "healShare"],
           "additionalProperties": false
+        },
+        "sweepingEnder": {
+          "type": "object",
+          "properties": {
+            "reachMul": { "type": "number", "minimum": 0 },
+            "damageMul": { "type": "number", "minimum": 0 }
+          },
+          "required": ["reachMul", "damageMul"],
+          "additionalProperties": false
+        },
+        "parryShock": {
+          "type": "object",
+          "properties": {
+            "radius": { "type": "number", "minimum": 0 },
+            "stun": { "type": "number", "minimum": 0 }
+          },
+          "required": ["radius", "stun"],
+          "additionalProperties": false
+        },
+        "wheelStrike": {
+          "type": "object",
+          "properties": {
+            "staPerSecond": { "type": "number", "minimum": 0 },
+            "tick": { "type": "number", "minimum": 0 },
+            "damageMul": { "type": "number", "minimum": 0 },
+            "arc": { "type": "number", "minimum": 0 },
+            "reach": { "type": "number", "minimum": 0 }
+          },
+          "required": ["staPerSecond", "tick", "damageMul", "arc", "reach"],
+          "additionalProperties": false
         }
       },
-      "required": ["cover", "arrowParry", "lastStand"],
+      "required": ["cover", "arrowParry", "lastStand", "sweepingEnder", "parryShock", "wheelStrike"],
       "additionalProperties": false
     },
     "combatIntensity": {

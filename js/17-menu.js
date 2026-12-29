@@ -1453,6 +1453,11 @@ const versionNotes = [
     ['Classes', 'The Knight skill tree has new defensive paths and refunds old saves.'],
   ],
   [
+    'Knight Vanguard skills',
+    'The Vanguard path on the Galvanian Knight tree adds Sweeping ender (combo finishers strike in a full circle), Parry shock (parries stagger nearby foes) and Wheel strike on V (a stamina-fueled spin that hits all around you). Duelist nodes stay locked until their update.',
+    ['Classes', 'The Knight can learn area-combat skills on a new Vanguard path.'],
+  ],
+  [
     'Knight riposte',
     'After a parry or block stagger, Knights see a brief RIPOSTE WINDOW tag, then a short two-handed hilt counter-thrust that deals 50% more damage and throws zombies back harder, with its own Riposte! callout and sound. Other classes keep the existing riposte timing; co-op syncs the cue and counter animation from the host.',
     ['Combat', 'Knights get a clearer riposte counter after a successful block or parry.'],

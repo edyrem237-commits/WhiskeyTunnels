@@ -49,8 +49,8 @@
             "y": 40,
             "name": "Sweeping ender",
             "level": 3,
-            "soon": true,
-            "entry": "Ability: Sweeping ender — coming soon."
+            "key": "vanguard.sweepingEnder",
+            "entry": "Passive: Sweeping ender — Your combo finisher sweeps in a circle around you."
           },
           {
             "id": 21,
@@ -58,8 +58,8 @@
             "y": 56,
             "name": "Parry shock",
             "level": 10,
-            "soon": true,
-            "entry": "Ability: Parry shock — coming soon."
+            "key": "vanguard.parryShock",
+            "entry": "Passive: Parry shock — A parry also staggers nearby enemies."
           },
           {
             "id": 22,
@@ -67,8 +67,8 @@
             "y": 72,
             "name": "Wheel strike",
             "level": 18,
-            "soon": true,
-            "entry": "Ability [V]: Wheel strike — coming soon."
+            "key": "vanguard.wheelStrike",
+            "entry": "Ability [V]: Wheel strike — Spin with your sword, striking all around you while stamina lasts."
           },
           {
             "id": 30,
