@@ -280,6 +280,7 @@ module.exports = async ({ browser, base, check }) => {
           await mpConnectTransport('loopback', { hubId: 'layout-' + Math.random() });
           mpChat.lines.length = 0;
           mpChat.peekUntil = 0;
+          mpChat.unread = 0;
           mpChatSyncChrome();
           partsOk('closed idle');
           const long =
@@ -314,6 +315,10 @@ module.exports = async ({ browser, base, check }) => {
               if (peekLine.scrollWidth > peekLine.clientWidth + 2 && cs.textOverflow !== 'ellipsis')
                 fail.push('closed peek: long preview has no ellipsis');
             }
+            const badge = document.getElementById('mpChatBadge');
+            if (mpChat.unread < 1) fail.push('closed peek: unread counter missing');
+            if (!badge || badge.hidden || !String(badge.textContent || '').trim())
+              fail.push('closed peek: unread badge missing');
           }
           mpChatPushLine('Ranger', 'On my way — bringing wood and a spare turret', false);
           mpChatPushLine('Mage', 'Frost on the left lane, then we fall back to the palisade', false);

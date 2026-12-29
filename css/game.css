@@ -2285,6 +2285,8 @@ body.mp-chat-lobby #mpChatDock:not([hidden]) {
 #mpChat[hidden],
 #mpChatCompose[hidden],
 #mpChatToggle[hidden],
+#mpChatCloseBtn[hidden],
+#mpChatBadge[hidden],
 body:not(.mp-chat-on) #mpChat,
 body:not(.mp-chat-on) #mpChatToggle {
   display: none;
@@ -2400,11 +2402,42 @@ body.mp-chat-touch:not(.mp-chat-lobby) #mpChat[data-open='0'][data-peek='1'] #mp
 button.mp-chat-toggle {
   position: static;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 44px;
   min-width: 72px;
   font-size: 14px;
   pointer-events: auto;
   flex: 0 0 auto;
+}
+span.mp-chat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--face);
+  font:
+    11px/1 system-ui,
+    sans-serif;
+  font-weight: 700;
+}
+button.mp-chat-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+  min-width: 36px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  pointer-events: auto;
 }
 /* Lobby chat lives in #mpChatDock (document flow), so it cannot cover headings or card arches. */
 body.mp-chat-lobby #mpChat {

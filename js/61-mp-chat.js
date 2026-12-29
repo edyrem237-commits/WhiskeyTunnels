@@ -14,6 +14,7 @@ const mpChat = {
   layoutKey: '',
   peekUntil: 0,
   peekTimer: 0,
+  unread: 0,
 };
 
 const mpChatRoot = document.getElementById('mpChat');
@@ -22,6 +23,8 @@ const mpChatCompose = document.getElementById('mpChatCompose');
 const mpChatInput = /** @type {HTMLInputElement | null} */ (document.getElementById('mpChatInput'));
 const mpChatSendBtn = document.getElementById('mpChatSend');
 const mpChatToggle = document.getElementById('mpChatToggle');
+const mpChatBadge = document.getElementById('mpChatBadge');
+const mpChatCloseBtn = document.getElementById('mpChatCloseBtn');
 const mpChatDock = document.getElementById('mpChatDock');
 const mpChatHome = document.getElementById('godPanel');
 
@@ -124,8 +127,16 @@ function mpChatPushLine(from, text, local) {
   const line = { from: String(from || ''), text: String(text || ''), t: time || 0, local: !!local };
   mpChat.lines.push(line);
   while (mpChat.lines.length > MP_CHAT_MAX_LOG) mpChat.lines.shift();
+  if (!mpChat.open && !local) mpChat.unread++;
   mpChatArmPeek();
   mpChatRenderLog();
+}
+
+function mpChatSyncBadge() {
+  if (!mpChatBadge) return;
+  const n = mpChat.unread;
+  mpChatBadge.hidden = !n || mpChat.open;
+  mpChatBadge.textContent = n > 9 ? '9+' : String(n);
 }
 
 function mpChatPlayPeek() {
@@ -226,6 +237,7 @@ function mpChatRenderLog() {
     mpChatLog.append(p);
   }
   mpChatLog.scrollTop = peekOnly ? 0 : mpChatLog.scrollHeight;
+  mpChatSyncBadge();
   mpChatApplyLayout();
 }
 
@@ -636,6 +648,8 @@ function mpChatSyncChrome() {
     mpChatToggle.hidden = !on || !touchOn || mpChat.open;
     mpChatToggle.setAttribute('aria-label', 'Open session chat');
   }
+  if (mpChatCloseBtn) mpChatCloseBtn.hidden = !on || !mpChat.open;
+  mpChatSyncBadge();
   if (!on) {
     mpChat.open = false;
     if (mpChatInput && document.activeElement === mpChatInput) mpChatInput.blur();
@@ -652,6 +666,7 @@ function mpChatSyncChrome() {
 function mpChatOpen(focus = true) {
   if (!mpChatSessionActive() || mpChatBlockedUi()) return false;
   mpChatFlushKeys();
+  mpChat.unread = 0;
   mpChat.open = true;
   mpChatSyncChrome();
   if (focus && mpChatInput) {
@@ -745,7 +760,17 @@ function mpChatKeydown(e, k) {
     return true;
   }
   if (mpChatBlockedUi()) return false;
-  if (k === 'enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+  const chatKey =
+    (k === 'enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) ||
+    (k === 't' &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      state === 'play' &&
+      !story &&
+      !buildOn &&
+      !(typeof command !== 'undefined' && command));
+  if (chatKey) {
     e.preventDefault();
     mpChatOpen(true);
     return true;
@@ -773,6 +798,17 @@ function mpChatOnViewport() {
   mpChatApplyLayout();
 }
 
+function mpChatLogWheel(e) {
+  if (!mpChatLog || !mpChatSessionActive() || !mpChat.open) return;
+  if (mpChatLog.scrollHeight <= mpChatLog.clientHeight + 1) return;
+  e.stopPropagation();
+}
+
+function mpChatLogPointer(e) {
+  if (!mpChatLog || !mpChatSessionActive() || !mpChat.open) return;
+  e.stopPropagation();
+}
+
 mpChatInput?.addEventListener('keydown', e => {
   e.stopPropagation();
   if (e.key === 'Escape') {
@@ -786,6 +822,9 @@ mpChatInput?.addEventListener('keydown', e => {
 mpChatInput?.addEventListener('keyup', e => e.stopPropagation());
 mpChatSendBtn?.addEventListener('click', () => mpChatSendDraft());
 mpChatToggle?.addEventListener('click', () => mpChatTryToggle());
+mpChatCloseBtn?.addEventListener('click', () => mpChatClose(true));
+mpChatLog?.addEventListener('wheel', mpChatLogWheel, { passive: true });
+mpChatLog?.addEventListener('pointerdown', mpChatLogPointer);
 window.visualViewport?.addEventListener('resize', mpChatOnViewport);
 window.visualViewport?.addEventListener('scroll', mpChatOnViewport);
 addEventListener('resize', () => mpChatApplyLayout());
