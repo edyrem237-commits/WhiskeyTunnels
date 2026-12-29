@@ -2,14 +2,14 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-29 (av) — Main menu equal-to-web: numbers, maps, party, home, creator
+## 2026-12-29 (ay) — Main menu equal-to-web: numbers, maps, party, home, creator
 
-Class Health is `round(hp * SC.base)` (Knight 30, not 120); Engineer sits before Ranger, same as web `Object.keys(CL)`. `tools/roblox-game.js menu` writes `MenuStats.luau` from `defaults.json` and the look lists; the luau check fails if the card disagrees. Map pictures use web snow/forest/water colours, trees, the party mark and zombie spawns on the packed Field/Islands the run loads. Seed is typed or rolled. Party arch is 44% of width so the character stands in the tall frame; blurbs wrap; subclass and weapon sit in the arch; roster tabs are head-and-shoulders; the map button is bottom-left with its picture and seed. Phone classes are five columns including Bard; ally names ellipsis. Headings use **Garamond** (closest built-in to Cormorant/Georgia); body and buttons use **Gotham / GothamBold** (closest to system-ui 400/600). Home puts Multiplayer where web does (Roblox invite); the window shows The Islands at web zoom with the party spread and packed zombie pictures. Creator proof paints real look tiles and names, plus hair colours, search, turn, clothes, clothing colour, name and randomize. Claude save/comment and the level editor stay out.
+Class Health is `round(hp * SC.base)` (Knight 30, not 120); Engineer sits before Ranger, same as web `Object.keys(CL)`. `tools/roblox-game.js menu` writes `MenuStats.luau` from `defaults.json` and the look lists; the luau check fails if the card disagrees. Map pictures use web snow/forest/water colours, trees, the party mark and zombie spawns on the packed Field/Islands the run loads. Seed is typed or rolled. Party arch is 44% of width so the character stands in the tall frame; blurbs wrap; subclass and weapon sit in the arch; roster tabs are head-and-shoulders; the map button is bottom-left with its picture and seed. Phone classes are five columns including Bard; ally names ellipsis. Headings use **Garamond** (closest built-in to Cormorant/Georgia); body and buttons use **Gotham / GothamBold** (closest to system-ui 400/600). Home puts Multiplayer where web does (Roblox invite); the window shows The Islands at web zoom with the party spread and packed zombie pictures. Creator proof paints real look tiles and names, plus hair colours, search, turn, clothes, clothing colour, name and randomize. Claude save/comment and the level editor stay out. MenuDoll is a thin wrapper around `DollDraw.stampGui`.
 
 - **Not this stage:** Studio play-test. Live per-seed `waveLand` (other seeds still show packed seed-7 Field). Hair-colour tints, brows/mustache/marks/extras art, clothing-colour tints (lists and controls are there; the doll drawer does not paint them). Attract is an Islands iso picture + walking dolls, not a live Game fight. Web P2P lobby; level editor.
-- **Character agent:** look-picker tiles need a head-and-shoulders bust per style (web draws the face with that hair), not the raw `hair_*` overlay cell. Packed look tiles for `brows_*` / `mustache_*` / `blemish_*` / `acc_*` (atlas has composed `doll_face_brows_*` parts only). Hair-colour and clothing-colour tints on MenuDoll/Doll.plan. Attract window needs the live Islands Game draw at `ATTRACT_ZOOM 16/22`, not MapPreview.raster.
+- **Character agent:** look-picker tiles need a head-and-shoulders bust per style (web draws the face with that hair), not the raw `hair_*` overlay cell. Packed look tiles for `brows_*` / `mustache_*` / `blemish_*` / `acc_*` (atlas has composed `doll_face_brows_*` parts only). Hair-colour and clothing-colour tints on DollDraw. Attract window needs the live Islands Game draw at `ATTRACT_ZOOM 16/22`, not MapPreview.raster.
 - **Tests:** `luau --codegen test.luau -a quick` (Health 30, Engineer before Ranger, MenuStats vs web formula, five phone class columns + Bard, snow/water map pixels, look tabs, Multiplayer on home). `node tools/check-roblox-data.js`.
-- **Sizes:** place **69.81 MiB** (`rojo build`, not zipped). No new packed UI.
+- **Sizes:** place **69.81 MiB** before merging the 111-sheet doll atlas; after that merge expect ~76 MB. No new packed UI.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 
@@ -20,6 +20,63 @@ Class Health is `round(hp * SC.base)` (Knight 30, not 120); Engineer sits before
   'Roblox menu class numbers and map pictures match the web',
   'Spirit Tunnels on Roblox now shows web class Health, Engineer before Ranger, the packed map you fight on, and the web party/home/creator layout.',
   ['Zombie Waves', 'The Roblox menu now uses the web class numbers and map pictures.'],
+]
+```
+
+## 2026-12-29 (ax) — Doll comparison uses the same mouse, frame, and weapons as web
+
+The 40,000-pixel rest misses were mostly a bad test: web treated the doll as `ctrl` and turned the head toward a mouse behind it, the crop cut hair and weapons, and the two sides could disagree on view / hair / blink before pixels were counted. Live frames now put the mouse along facing (and a second gaze_left/right pair with the same mouse on both sides), pad 80 px so hair and weapons stay in frame (416×544), and skip a row only when those asserts fail (0 skipped this run).
+
+**Fixes from the corrected pictures:** both gloves (`hand` + `hand-2`). Mage default is the web start kit — tome plus the sidearm dagger `makeMember` gives every book; the large blade in the GIFs is that dagger, not a 3D tome. Packed `Weapons2D` identity art is `doll_weapon_{itemId}` for every shop/loot weapon (bows keep a draw suffix). Hair follows web: party-slot default on the packed cell, player choice as `doll_look_hair_*` with origin in the head’s own coordinates (eyes/mouth/beard the same). Shared menu stamp is **`DollDraw.stampGui`**. T1–T5 stand/walk jobs run for every class.
+
+**Looked at 4× and 30 fps GIFs (knight, mage, cleric, barbarian walk/run/turn/attack):** front rest/walk for knight/cleric/barbarian/engineer/bard/carpenter is in the slight-edge band (outline ~90–150). Mage rest/walk ~3.3k — dagger is present on both sides but a few degrees off. Ranger rest/walk ~5–7k — bow string/angle. **Not done:** block (mage 67692), cuts/attack GIFs (weapon still in rest while web swings; mouth stays idle), hurt flash, ranger bow, mage dagger angle.
+
+- **Not this stage:** Studio play-test. Attack/block/cut pose match. 3D imported weapon models.
+- **Tests:** `luau --codegen test.luau -a quick` (two gloves; mage stowed dagger; clock-0 eyes open; `hairOnFilm(look, className)` slot default; instance budget 90). `node tools/roblox-doll.js` (1126 jobs, 0 setup skips). `node tools/check-roblox-data.js`.
+- **Sizes:** atlas **111 sheets** / 8122 pics (136 item weapons, 736 head-space look aliases). Place **76 MB** (`rojo build`). Frame parts: 5 party × 17 kinds = 85 doll layers + 60 zombie films = 145 visible; budget 90 + 60.
+- **Menu:** `DollDraw.stampGui(box, { className, look, feetX, feetY, scale, partyIndex, clock = 0, stride = 0, prefix = "d", weaponId, secondaryId, tier, face })`.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox party dolls match the web rest poses',
+  'Zombie Waves on Roblox now draws each party member from the same nested body parts, both gloves, and the web’s weapon pictures, including the mage’s starting dagger.',
+  ['Zombie Waves', 'Party characters on Roblox now match the web rest poses.'],
+]
+```
+
+## 2026-12-29 (aw) — Party AI vs web: held-body bites, axe numbers, order menu
+
+The comparison now starts both games when a zombie is within 12 tiles and steers the held body at zombies only (not other party members). Close melee walks in to weapon reach×0.9 like web. Throwing-axe, rune AI ranges, sight, stride and subclass `aiDist` come from `tools/roblox-game.js` into `Numbers.luau` so they cannot be typed apart. Carpenter stands close (web `alternateStats.aiDist`), bowman mid with the crossbow, nun far. Companions only notice zombies on a sensed tile with line of sight, like web `computeVis` sense. Bard finishes a song before switching instruments. Order list: checkboxes on On their own, Attack a target greyed with none in sight. Heal / revive / potion / retreat scenes report reaction time. Mid-fight `~` keeps health, credit, reload, swing and standing orders on that body; the guard drops on the one you leave (web `switchControl`).
+
+- **Not this stage:** Outfit layers. Studio play-test / `.rbxl`. Perched 3D platforms. Web bow/musket 3D aim (`aimProjectile3D`).
+- **Tests:** `luau --codegen test.luau -a quick` (throwingAxe from Numbers; carpenter/bowman/nun aiDist; parked Knight close melee walks in; switch vitals). `node tools/check-roblox-data.js`. `node tools/roblox-party-parity.js` (20 seeds, 3 behaviours × knight/mage/cleric/barbarian, 12 classes, orders, menu pictures).
+- **Still vs web:** 30 Hz vs 60 Hz. RNGs differ. Zombies pick the nearest living member (first in party order on a tie), same as web. Ranger/bowman shot damage can still differ because Roblox arrows are 2D.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-29 (av) — Original hair no longer floats at the held character after ~
+
+Designer: “when you switch, PC originals' hair still renders” / later “floating in center.” After `~` the Humanoid root is moved onto the companion you hold (camera centre). Three things could put hair there without a body: the Roblox avatar (hair accessories / face / layered clothes the client never hid, or that ApplyDescription put back), overlay and DollDraw layers left at the last Humanoid pose (including a picture that loads late), and Player attributes that mixed the held look onto the parked Knight.
+
+The avatar is hidden on server and client, again after appearance loads, including Texture and LocalTransparencyModifier — a dummy without hair would not have shown this. Overlay and DollDraw layers of a hidden, removed, or renderer-changed figure park off-world. Looks, clothes, block, crouch, slide, face, torch and orb used to *draw* a body are that body’s; the HUD satchel still reads the one you hold.
+
+- **Not this stage:** Studio play-test / `.rbxl`. Outfit Diff_* layers. MenuDoll.
+- **Tests:** `luau --codegen test.luau -a quick` (8a4ce51 mix writes Mage hair on the Knight card and leaves Texture hair visible; current hide + draw looks fail that; Knight→each companion and back, companion→companion, walk/crouch/slide/block/down/death, two players; parts-based dolls and picture fallback; no hair without a body at the held spot).
+- **Reproduced:** yes — original custom hair at screen centre is the local avatar’s hair (and any overlay left on the Humanoid) after snap-to-pilot, not only the parked Knight wearing the wrong look.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox switch no longer leaves the original hair floating',
+  'Switching party member on Roblox no longer leaves the first character’s hair hanging in the middle of the screen.',
+  ['Zombie Waves', 'Switching characters on Roblox no longer leaves the original hair floating in the middle of the screen.'],
 ]
 ```
 

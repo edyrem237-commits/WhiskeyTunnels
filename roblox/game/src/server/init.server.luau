@@ -23,6 +23,7 @@ local Gear = require(Shared.Gear)
 local Musket = require(Shared.Musket)
 local Bayonet = require(Shared.Bayonet)
 local World = require(script.World)
+local HideAvatar = require(Shared.HideAvatar)
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
 local act = ReplicatedStorage:WaitForChild("Act") :: RemoteEvent
@@ -46,19 +47,8 @@ local members: { [Player]: Game.Member } = {}
 
 ---------- players ----------
 -- Roblox's own figure does the walking and stays invisible; clients draw the Knight in its place.
-local function hide(thing: Instance)
-	if thing:IsA("BasePart") or thing:IsA("Decal") then
-		(thing :: any).Transparency = 1
-	elseif thing:IsA("Humanoid") then
-		thing.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		thing.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	end
-end
 local function onCharacter(character: Model)
-	character.DescendantAdded:Connect(hide)
-	for _, thing in character:GetDescendants() do
-		hide(thing)
-	end
+	HideAvatar.watch(character)
 	local human = character:FindFirstChildOfClass("Humanoid")
 	if human then
 		human.WalkSpeed = 0
@@ -401,6 +391,24 @@ local function moveCompanions()
 		facts:SetAttribute("Looks", m.looks or "")
 		facts:SetAttribute("Gender", m.gender or "Male")
 		facts:SetAttribute("EqBody", if m.eq then m.eq.body or "" else "")
+		do
+			local eq = m.eq
+			facts:SetAttribute("EqWeapon", if eq then eq.weapon or "" else m.weapon or "")
+			facts:SetAttribute("EqSecondary", if eq then eq.secondary or "" else "")
+			facts:SetAttribute("EqOffhand", if eq then eq.offhand or "" else "")
+			local cells = {}
+			if m.inv then
+				for _, e in m.inv do
+					table.insert(cells, `{e.id}:{e.x}:{e.y}:{e.rot}`)
+				end
+			end
+			facts:SetAttribute("InvGrid", table.concat(cells, ","))
+			facts:SetAttribute("HeldId", if m.held then m.held.id else "")
+			facts:SetAttribute("HeldRot", if m.held then m.held.rot else 0)
+		end
+		facts:SetAttribute("BowDraw", m.bowDraw)
+		facts:SetAttribute("BowDrawing", m.bowDrawing == true)
+		facts:SetAttribute("Stunned", m.stun > 0)
 		facts:SetAttribute("Name", m.kit.name)
 		facts:SetAttribute("Weapon", m.weapon or "")
 		facts:SetAttribute("Instrument", m.instrument or 1)
@@ -466,14 +474,14 @@ local function publish()
 		player:SetAttribute("Potions", knight.potions)
 		player:SetAttribute("Pack", #knight.pack)
 		player:SetAttribute("Weapon", knight.weapon or "")
-		player:SetAttribute("Block", m.blocking)
-		player:SetAttribute("Crouch", m.crouch == true)
-		player:SetAttribute("Sliding", m.sliding == true)
+		player:SetAttribute("Block", knight.blocking)
+		player:SetAttribute("Crouch", knight.crouch == true)
+		player:SetAttribute("Sliding", knight.sliding == true)
 		player:SetAttribute("Side", m.side)
 		player:SetAttribute("Slow", m.slow > 0)
 		player:SetAttribute("Fury", m.burst > 0)
 		player:SetAttribute("Stunned", m.stun > 0)
-		player:SetAttribute("Face", m.face * 20 // 1 / 20)
+		player:SetAttribute("Face", knight.face * 20 // 1 / 20)
 		player:SetAttribute("ShopOpen", run.kit.shops[m.id] == true)
 		player:SetAttribute("Pilot", run:pilotId(player.UserId))
 		player:SetAttribute("KnightX", knight.x)
@@ -495,23 +503,21 @@ local function publish()
 				end
 			end
 			player:SetAttribute("InvGrid", table.concat(cells, ","))
-			local eq = m.eq
-			player:SetAttribute("EqWeapon", if eq then eq.weapon or "" else m.weapon or "")
-			player:SetAttribute("EqSecondary", if eq then eq.secondary or "" else "")
-			player:SetAttribute("EqOffhand", if eq then eq.offhand or "" else "")
-			player:SetAttribute("EqBody", if eq then eq.body or "" else "")
+			-- Satchel of who you hold lives on the companion folder / bodyFacts. Knight EqBody is this card.
+			local keq = knight.eq
+			player:SetAttribute("EqWeapon", if keq then keq.weapon or "" else knight.weapon or "")
+			player:SetAttribute("EqSecondary", if keq then keq.secondary or "" else "")
+			player:SetAttribute("EqOffhand", if keq then keq.offhand or "" else "")
+			player:SetAttribute("EqBody", if keq then keq.body or "" else "")
 			player:SetAttribute("HeldId", if m.held then m.held.id else "")
 			player:SetAttribute("HeldRot", if m.held then m.held.rot else 0)
-			player:SetAttribute("Looks", m.looks or knight.looks or "")
-			player:SetAttribute("Gender", m.gender or knight.gender or "Male")
+			player:SetAttribute("Looks", knight.looks or "")
+			player:SetAttribute("Gender", knight.gender or "Male")
 		end
-		player:SetAttribute("Torch", Game.lightOf(m) > 0)
-		player:SetAttribute("Lamp", m.lamp == true)
-		player:SetAttribute("Orb", Game.orbOf(m) ~= nil)
-		player:SetAttribute("OrbKind", Game.orbOf(m) or "")
+		-- shared(knight) already wrote Torch / Lamp / Orb / OrbKind for the parked Knight.
 		player:SetAttribute("AimTime", m.aimTime)
-		player:SetAttribute("BowDraw", m.bowDraw)
-		player:SetAttribute("BowDrawing", m.bowDrawing == true)
+		player:SetAttribute("BowDraw", knight.bowDraw)
+		player:SetAttribute("BowDrawing", knight.bowDrawing == true)
 		player:SetAttribute("Playing", m.playing == true)
 		local xb = m.xb
 		player:SetAttribute("XbActive", xb ~= nil and xb.active == true)
