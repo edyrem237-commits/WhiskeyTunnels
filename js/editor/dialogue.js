@@ -26,8 +26,8 @@
   let story = null;
   let history = [];
   let open = null;
-  /** Code and other lines, and the reasons given: { drafts: {key: lines}, why: {key: text} } */
-  const own = { drafts: {}, why: {}, ...read(OWN_KEY) };
+  /** Code and other lines, and the reasons given: { drafts: {key: lines}, base: {key: lines}, why: {key: text} } */
+  const own = { drafts: {}, base: {}, why: {}, ...read(OWN_KEY) };
   let stored = WT_loadEdits();
 
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -35,6 +35,10 @@
   const editOf = s => stored.edits.find(e => e.path.join('/') === s.path.join('/'));
   const linesOf = s => (s.story ? editOf(s)?.new : own.drafts[s.key]) || s.lines;
   const changed = s => !same(linesOf(s), s.lines);
+  const isOutdated = s =>
+    s.story
+      ? !!(editOf(s) && editOf(s).old != null && !same(editOf(s).old, s.lines))
+      : !!(own.drafts[s.key] && own.base[s.key] && !same(own.base[s.key], s.lines));
   const textOf = l => (typeof l === 'string' ? l : l.text);
 
   function keep(s, lines) {
@@ -43,8 +47,13 @@
       const path = s.path.join('/');
       stored.edits = stored.edits.filter(e => e.path.join('/') !== path);
       if (!same(lines, s.lines)) stored.edits.push({ path: s.path, old: s.lines, new: lines });
-    } else if (same(lines, s.lines)) delete own.drafts[s.key];
-    else own.drafts[s.key] = lines;
+    } else if (same(lines, s.lines)) {
+      delete own.drafts[s.key];
+      delete own.base[s.key];
+    } else {
+      own.drafts[s.key] = lines;
+      own.base[s.key] = copy(s.lines);
+    }
     try {
       localStorage.setItem(WT_EDITS_KEY, JSON.stringify({ ...read(WT_EDITS_KEY), edits: stored.edits }));
       localStorage.setItem(OWN_KEY, JSON.stringify(own));
@@ -53,9 +62,28 @@
       $('status').textContent = 'This browser would not save. Download your rewrites now.';
     }
   }
+  const syncBtn = el('button', {
+    type: 'button',
+    id: 'syncOutdated',
+    textContent: 'Sync outdated drafts',
+    hidden: true,
+    onclick: () => {
+      for (const s of scenes.filter(isOutdated)) {
+        delete own.why[s.key];
+        keep(s, copy(s.lines));
+      }
+      fillList();
+      if (open) show(open);
+    },
+  });
+  document.querySelector('header .tools')?.prepend(syncBtn);
   function status() {
     const n = scenes.filter(changed).length;
-    $('status').textContent = n ? n + ' scene(s) rewritten, saved in this browser' : scenes.length + ' scenes';
+    const oldN = scenes.filter(isOutdated).length;
+    syncBtn.hidden = !oldN;
+    $('status').textContent = n
+      ? n + ' scene(s) rewritten, saved in this browser' + (oldN ? ' (' + oldN + ' outdated)' : '')
+      : scenes.length + ' scenes';
   }
 
   // ---------- where the lines are ----------
@@ -181,9 +209,13 @@
       }
       const group = groupOf(s);
       if (!groups.has(group)) groups.set(group, []);
-      const b = el('button', { type: 'button', textContent: titleOf(s) + (oldOnly(s) ? ' (never in new games)' : '') });
+      const b = el('button', {
+        type: 'button',
+        textContent: titleOf(s) + (oldOnly(s) ? ' (never in new games)' : '') + (isOutdated(s) ? ' (outdated)' : ''),
+      });
       b.dataset.key = s.key;
       b.classList.toggle('changed', changed(s));
+      b.classList.toggle('outdated', isOutdated(s));
       b.classList.toggle('on', s === open);
       b.classList.toggle('old', oldOnly(s));
       b.onclick = () => show(s);
@@ -289,11 +321,29 @@
       if (next) show(next);
     };
     const old = history.filter(c => c.scenes[s.key]).reverse();
+    const stale = isOutdated(s)
+      ? el(
+          'div',
+          { class: 'outdated-banner' },
+          el('span', {}, 'The game’s lines changed since this browser draft was saved.'),
+          el('button', {
+            type: 'button',
+            textContent: "Use the game's current lines",
+            onclick: () => {
+              delete own.why[s.key];
+              keep(s, copy(s.lines));
+              fillList();
+              show(s);
+            },
+          })
+        )
+      : '';
     $('scene').replaceChildren(
       el('p', { class: 'dim' }, groupOf(s)),
       el('h2', {}, titleOf(s)),
       el('p', { class: 'note' }, s.note || (old[0] ? old[0].scenes[s.key].context || old[0].context : '')),
       el('p', { class: 'when' }, whenPlays(s)),
+      stale,
       ...cards,
       el(
         'div',
@@ -362,7 +412,7 @@
 
   // ---------- loading ----------
   const get = url =>
-    fetch(url + '?v=' + Date.now()).then(r => {
+    fetch(url + '?v=' + Date.now(), { cache: 'no-store' }).then(r => {
       if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
       return r.text();
     });
@@ -381,8 +431,19 @@
       '57-apprenticeship',
       '57-opening',
     ];
-    const code = {};
-    for (const f of scripts.slice(1)) codeScenes(await get('js/' + f + '.js'), code);
+    let code = null;
+    if (WT_EDITION === 'home') {
+      try {
+        const r = await fetch('data/dialogue/code-scenes.json?v=' + Date.now(), { cache: 'no-store' });
+        if (r.ok) code = await r.json();
+      } catch {
+        // fall back to reading the scripts directly
+      }
+    }
+    if (!code) {
+      code = {};
+      for (const f of scripts.slice(1)) codeScenes(await get('js/' + f + '.js'), code);
+    }
     for (const [key, lines] of Object.entries(code))
       add(key, ['code', key], lines, 'Written in the game code: the words can be rewritten, not added or removed.');
     const files = (await get('data/dialogue/files.txt')).split('\n').filter(Boolean);
@@ -390,7 +451,10 @@
       a.at.localeCompare(b.at)
     );
     // a rewrite that is part of the game now is done
-    for (const s of scenes) if (s.story && editOf(s) && same(editOf(s).new, s.lines)) keep(s, s.lines);
+    for (const s of scenes) {
+      if (s.story && editOf(s) && WT_sameDialogue(editOf(s).new, s.lines)) keep(s, s.lines);
+      if (!s.story && own.drafts[s.key] && WT_sameDialogue(own.drafts[s.key], s.lines)) keep(s, s.lines);
+    }
     fillList();
     status();
     if (scenes[0]) show(scenes[0]);

@@ -87,6 +87,13 @@ function scenesAt(commit) {
   for (const f of files) if (f.endsWith('.js')) codeScenes(f, read(f), out);
   return out;
 }
+function codeScenesIn(from) {
+  const out = {},
+    jsDir = path.join(from, 'js');
+  for (const f of fs.readdirSync(jsDir).sort())
+    if (f.endsWith('.js')) codeScenes('js/' + f, fs.readFileSync(path.join(jsDir, f), 'utf8'), out);
+  return out;
+}
 
 // ---------- the changes written down ----------
 const readChange = f => ({ file: f, ...JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) });
@@ -231,7 +238,19 @@ function show(words) {
   console.log('\n' + hits.length + ' scene(s)' + (hits.length > 12 ? ', the first 12 shown: add words' : ''));
 }
 
-module.exports = { scenesAt, changes, versions, unrecorded, checkDialogue, record, writeList, hash, FORMAT, dir };
+module.exports = {
+  scenesAt,
+  codeScenesIn,
+  changes,
+  versions,
+  unrecorded,
+  checkDialogue,
+  record,
+  writeList,
+  hash,
+  FORMAT,
+  dir,
+};
 
 if (require.main === module) {
   const [cmd, ...rest] = process.argv.slice(2);

@@ -496,6 +496,7 @@ module.exports = async ({ browser, base, check, failures }) => {
     ctrl.x = story.exitBlock.x;
     ctrl.y = story.exitBlock.y;
     g.update(1 / 60);
+    g.render();
     const prompt = dialogue && dialogue.kind;
     dialogueKey(KB.interact); // Yes: finish exploring
     const talk = dialogue && dialogue.kind;
