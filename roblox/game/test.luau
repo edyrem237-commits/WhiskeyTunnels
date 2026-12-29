@@ -421,6 +421,78 @@ do
 	assert(revived[1].health == 1 and revived[1].selected, "revived Knight card is whole and selected")
 end
 
+---------- main menu layout (web js/17-menu.js on Roblox) ----------
+do
+	local MenuView = require("./src/shared/MenuView")
+	local MenuCopy = require("./src/shared/MenuCopy")
+	assert(MenuView.TITLE == "SPIRIT TUNNELS")
+	assert(MenuCopy.play == "Play" and MenuCopy.waves == "Zombie Waves" and MenuCopy.dungeons == "Dungeons")
+	assert(MenuCopy.creator == "Character creator")
+	local seen = MenuView.explore()
+	for _, name in MenuView.reachable() do
+		assert(seen[name], "every menu button must lead somewhere: missing " .. name)
+	end
+	assert(seen.start, "Start the Waves / Enter the forest must start a run")
+	for _, pack in MenuView.proofStates() do
+		for _, size in MenuView.SIZES do
+			local nodes = MenuView.layout(size.w, size.h, pack.state)
+			local bad = MenuView.hasForbidden(nodes)
+			assert(not bad, `{pack.name} at {size.name} shows forbidden '{bad}'`)
+			local a, b = MenuView.buttonOverlap(nodes)
+			assert(not a, `{pack.name} {size.name}: buttons overlap {if a then a.id else ""} {if b then b.id else ""}`)
+			for _, n in nodes do
+				assert(not MenuView.offscreen(n, size.w, size.h), `{pack.name} {size.name}: {n.id} is off-screen`)
+				assert(not MenuView.hitsTopBar(n), `{pack.name} {size.name}: {n.id} sits under the Roblox top bar`)
+				assert(
+					not MenuView.hitsChat(n, size.w, size.h),
+					`{pack.name} {size.name}: {n.id} sits under Roblox chat`
+				)
+			end
+			local btns = MenuView.buttons(nodes)
+			assert(#btns > 0, `{pack.name} at {size.name} has no buttons`)
+			for _, n in btns do
+				assert(n.dest and n.dest ~= "", `{pack.name}: button {n.id} has no destination`)
+			end
+		end
+	end
+	local home = MenuView.layout(1920, 1080, MenuView.blank())
+	local ids = {}
+	for _, n in home do
+		ids[n.id] = true
+	end
+	assert(ids.play and ids.settings and ids.creator and ids.news and ids.credits and ids.window)
+	assert(not ids.campaign and not ids.editor and not ids.multiplayer)
+	local phone = MenuView.layout(844, 390, MenuView.blank())
+	for _, n in phone do
+		assert(n.id ~= "window", "phone hides the arched window like the web menu")
+	end
+	local nxt = MenuView.apply(MenuView.blank(), "modes")
+	assert(nxt.screen == "modes")
+	local party = MenuView.apply(nxt, "party:waves")
+	assert(party.screen == "party" and party.mode == "waves")
+	local locked = MenuView.apply(party, "class:mage")
+	assert(locked.party[1].class == "knight", "the Knight you play cannot change class")
+	local edit = MenuView.apply(party, "edit:2")
+	local mage = MenuView.apply(edit, "class:ranger")
+	assert(mage.party[2].class == "ranger")
+	local go, action = MenuView.apply(party, "start")
+	assert(action == "waves" and go.screen == "party")
+	local islands = MenuView.apply(party, "map:islands")
+	local _, islandAction = MenuView.apply(islands, "start")
+	assert(islandAction == "islands")
+	local delve = MenuView.apply(nxt, "party:delve")
+	local _, dungeonAction = MenuView.apply(delve, "start")
+	assert(dungeonAction == "delve")
+	local fonts = { classic = "Fondamento", gothic = "Antique", brass = "Garamond", runes = "Antique", embers = "Fondamento", plain = "SourceSans" }
+	for id, font in fonts do
+		assert(MenuView.displayFont(id) == font, "theme " .. id .. " uses " .. font)
+	end
+	local order = MenuView.focusOrder(home)
+	assert(order[1] == "play")
+	assert(MenuView.nextFocus(home, "play", 1) ~= "play")
+	print("menu layout: " .. #MenuView.SIZES .. " sizes × " .. #MenuView.proofStates() .. " screens")
+end
+
 ---------- client startup, ~ switch, WASD, speed, poses (would have caught the live-game breaks) ----------
 do
 	-- Luau does not hoist `local function`, which is why tileHere after pressAttack made build/orders nil.

@@ -1023,7 +1023,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	end
 	local named = namedAction(input)
 	if Hud.menuShown() then
-		if named == "map" or input.KeyCode == Enum.KeyCode.Escape then
+		if named == "map" then
 			Hud.toggleSettings()
 		end
 		return

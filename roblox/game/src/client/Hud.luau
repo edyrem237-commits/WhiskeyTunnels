@@ -14,6 +14,7 @@ local Gear = require(Shared.Gear)
 local Damage = require(script.Parent.Damage)
 local Letters = require(script.Parent.Letters)
 local Panels = require(script.Parent.Panels)
+local Menu = require(script.Parent.Menu)
 local Looks = require(Shared.Looks)
 local Dev = require(Shared.Dev)
 local Keys = require(Shared.Keys)
@@ -37,8 +38,6 @@ local WARN = Color3.fromRGB(225, 75, 75)
 local WARN_FILL = Color3.fromRGB(92, 24, 28)
 local GOLD = Color3.fromRGB(201, 162, 74)
 local XP_FILL = Color3.fromRGB(255, 210, 88)
-
-local look = Looks.blank("Male")
 
 local function idlePic(class: string, feminine: boolean?): string
 	local p = Looks.bodyPrefix(class, feminine == true)
@@ -912,7 +911,7 @@ function Hud.party(friends: { Friend })
 			stroke.Color = if hit then WARN elseif low then WARN elseif own then BRIGHT else LINE
 			stroke.Thickness = if hit then 2 elseif low then 2 elseif own then 2 else 1
 		end
-		local fem = Looks.feminine(look)
+		local fem = Looks.feminine(Menu.look())
 		if card.class ~= friend.class or card.fem ~= fem then
 			cropPortrait(card.portrait, friend.class, fem)
 			card.class = friend.class
@@ -1015,7 +1014,8 @@ end
 
 local loading = text(gui, UDim2.fromScale(0, 0.6), UDim2.new(1, 0, 0, 30), 22)
 function Hud.loading(words: string?)
-	loading.Visible = words ~= nil
+	Menu.setProgress(words)
+	loading.Visible = words ~= nil and not Menu.shown()
 	loading.TextWrapped = true
 	loading.Text = words or ""
 end
@@ -1621,7 +1621,7 @@ function Hud.satchelShown(): boolean
 end
 
 function Hud.settingsShown(): boolean
-	return settingsOpen
+	return Menu.settingsShown()
 end
 
 function Hud.menuShown(): boolean
@@ -1664,6 +1664,7 @@ function Hud.closeOverlays()
 	lastBag = nil
 	settingsOpen = false
 	settings.Visible = false
+	Menu.hideSettings()
 end
 
 local function hideItemBoxes()
@@ -1885,11 +1886,6 @@ volUp.MouseButton1Click:Connect(function()
 end)
 
 function Hud.toggleSettings()
-	if menuOpen then
-		settingsOpen = not settingsOpen
-		settings.Visible = settingsOpen
-		return
-	end
 	if satchelOpen then
 		satchelOpen = false
 		satchel.Visible = false
@@ -1897,102 +1893,12 @@ function Hud.toggleSettings()
 			invAct("close", nil, nil)
 		end
 	end
-	settingsOpen = not settingsOpen
-	settings.Visible = settingsOpen
+	settings.Visible = false
+	Menu.toggleSettings()
+	settingsOpen = Menu.settingsShown()
 end
 
----------- main menu / party setup (web js/17-menu.js, Waves + Islands + Dungeons) ----------
-local menu = box(gui, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Vector2.zero)
-menu.Name = "Menu"
-menu.BackgroundColor3 = Color3.fromRGB(18, 16, 15)
-menu.BackgroundTransparency = 0.08
-menu.ZIndex = 20
-menu.Active = true
-menu.Visible = false
-local menuTitle = text(menu, UDim2.new(0.5, -280, 0, 36), UDim2.fromOffset(560, 48), 36)
-menuTitle.Font = Enum.Font.SourceSansBold
-menuTitle.Text = "SPIRIT TUNNELS"
-menuTitle.TextXAlignment = Enum.TextXAlignment.Center
-local menuNote = text(menu, UDim2.new(0.5, -280, 0, 84), UDim2.fromOffset(560, 40), 16)
-menuNote.Text = "Zombie Waves, The Islands, and Dungeons. Click a companion portrait to cycle class."
-menuNote.TextXAlignment = Enum.TextXAlignment.Center
-menuNote.TextColor3 = BRIGHT
-local wavesPlay = HudView.menuPlayRect(1, 1280, 720)
-local islandsPlay = HudView.menuPlayRect(2, 1280, 720)
-local delvePlay = HudView.menuPlayRect(3, 1280, 720)
-local playWaves = button(menu, "Play Zombie Waves", UDim2.new(0.5, 0, 0, wavesPlay.y), UDim2.fromOffset(wavesPlay.w, wavesPlay.h), Vector2.new(0.5, 0))
-local playIslands = button(menu, "Play The Islands", UDim2.new(0.5, 0, 0, islandsPlay.y), UDim2.fromOffset(islandsPlay.w, islandsPlay.h), Vector2.new(0.5, 0))
-local playDelve = button(menu, "Play Dungeons", UDim2.new(0.5, 0, 0, delvePlay.y), UDim2.fromOffset(delvePlay.w, delvePlay.h), Vector2.new(0.5, 0))
-local partyBtn = button(menu, "Party setup: portraits cycle class", UDim2.new(0.5, 0, 0, 288), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
-local appearBtn = button(menu, "Appearance: Male", UDim2.new(0.5, 0, 0, 334), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
-local setBtn = button(menu, "Settings", UDim2.new(0.5, 0, 0, 380), UDim2.fromOffset(320, 36), Vector2.new(0.5, 0))
-local previewBox = box(menu, UDim2.new(0.5, 260, 0, 132), UDim2.fromOffset(140, 180), Vector2.new(0.5, 0))
-previewBox.Name = "LookPreview"
-previewBox.BackgroundColor3 = FACE
-previewBox.ClipsDescendants = true
-local function lookLayer(name: string): ImageLabel
-	local l = Instance.new("ImageLabel")
-	l.Name = name
-	l.BackgroundTransparency = 1
-	l.BorderSizePixel = 0
-	l.ScaleType = Enum.ScaleType.Stretch
-	l.Visible = false
-	l.Parent = previewBox
-	return l
-end
-local preview = lookLayer("Body")
-local previewEyes = lookLayer("Eyes")
-local previewMouth = lookLayer("Mouth")
-local previewHair = lookLayer("Hair")
-local previewBeard = lookLayer("Beard")
-local function showLookPic(label: ImageLabel, name: string?, k: number, feetX: number, feetY: number)
-	if not name or not Atlas.pics[name] then
-		label.Visible = false
-		return
-	end
-	local p = Atlas.pics[name]
-	label.Visible = true
-	Panels.picture(label, name)
-	local ox = p[6] or p[4] / 2
-	local oy = p[7] or p[5]
-	label.AnchorPoint = Vector2.new(ox / math.max(1, p[4]), oy / math.max(1, p[5]))
-	label.Position = UDim2.fromOffset(feetX, feetY)
-	label.Size = UDim2.fromOffset(p[4] * k, p[5] * k)
-end
-local hairBtn = button(menu, "Hair", UDim2.new(0.5, 150, 0, 368), UDim2.fromOffset(140, 28), Vector2.zero)
-local faceBtn = button(menu, "Face", UDim2.new(0.5, 150, 0, 400), UDim2.fromOffset(140, 28), Vector2.zero)
-local beardBtn = button(menu, "Beard", UDim2.new(0.5, 150, 0, 432), UDim2.fromOffset(140, 28), Vector2.zero)
-local menuHint = text(menu, UDim2.new(0.5, -280, 0, 478), UDim2.fromOffset(560, 48), 14)
-menuHint.Text = "Gender changes the body. Hair, face and beard are layered on top.\nCampaign is not in this build."
-menuHint.TextXAlignment = Enum.TextXAlignment.Center
-menuHint.TextColor3 = BRIGHT
-local function refreshLook()
-	appearBtn.Text = `Appearance: {look.gender}`
-	menu:SetAttribute("Gender", look.gender)
-	menu:SetAttribute("Looks", Looks.encode(look))
-	hairBtn.Text = `Hair: {look.hair}`
-	faceBtn.Text = `Face: {look.eyes}`
-	beardBtn.Text = `Beard: {look.beard}`
-	local name = idlePic("knight", Looks.feminine(look))
-	local body = Atlas.pics[name]
-	local k = 1.4
-	local feetX, feetY = 70, 158
-	if body then
-		k = math.min(132 / body[4], 168 / body[5])
-	end
-	showLookPic(preview, name, k, feetX, feetY)
-	showLookPic(previewEyes, Looks.pic("eyes", look.eyes or "", 0), k, feetX, feetY)
-	showLookPic(previewMouth, Looks.pic("mouth", look.mouth or "", 0), k, feetX, feetY)
-	showLookPic(previewHair, Looks.pic("hair", look.hair, 0), k, feetX, feetY)
-	showLookPic(previewBeard, Looks.pic("beard", look.beard or "none", 0), k, feetX, feetY)
-end
-local function loadLooksPack()
-	task.spawn(function()
-		pcall(Panels.loadMode, "looks")
-		refreshLook()
-	end)
-end
-refreshLook()
+---------- main menu lives in Menu.luau (web js/17-menu.js) ----------
 paintTheme = function()
 	pcall(function()
 		local chat = game:GetService("TextChatService")
@@ -2002,7 +1908,6 @@ paintTheme = function()
 	end)
 	local p = Themes.of(Themes.id)
 	themeBtn.Text = `Theme: {p.name}`
-	menu.BackgroundColor3 = p.backdrop
 	settings.BackgroundColor3 = p.face
 	satchel.BackgroundColor3 = p.face
 	belt.BackgroundColor3 = p.raised
@@ -2011,62 +1916,20 @@ paintTheme = function()
 	mapBar.BackgroundColor3 = p.raised
 end
 paintTheme()
-local onPlay: ((string) -> ())? = nil
+Menu.onTheme(paintTheme)
+
 function Hud.onPlay(fn: ((string) -> ())?)
-	onPlay = fn
+	Menu.onPlay(fn)
 end
-onClick(playWaves, function()
-	if onPlay then
-		onPlay("waves")
-	end
-end)
-onClick(playIslands, function()
-	if onPlay then
-		onPlay("islands")
-	end
-end)
-onClick(playDelve, function()
-	if onPlay then
-		onPlay("delve")
-	end
-end)
-onClick(partyBtn, function()
-	menuNote.Text = "Click a companion portrait on the left to cycle Mage, Cleric, Ranger, Engineer, Carpenter, Bard…"
-end)
-appearBtn.MouseButton1Click:Connect(function()
-	look.gender = if look.gender == "Male" then "Female" else "Male"
-	look = Looks.blank(look.gender)
-	loadLooksPack()
-	refreshLook()
-end)
-hairBtn.MouseButton1Click:Connect(function()
-	loadLooksPack()
-	look.hair = Looks.cycle(Looks.hairs(), look.hair, 1)
-	if look.hair == "" then
-		look.hair = if Looks.feminine(look) then "f_twintails" else "m_spiky"
-	end
-	refreshLook()
-end)
-faceBtn.MouseButton1Click:Connect(function()
-	loadLooksPack()
-	look.eyes = Looks.cycle(Looks.eyes(), look.eyes, 1)
-	look.mouth = Looks.cycle(Looks.mouths(), look.mouth, 1)
-	refreshLook()
-end)
-beardBtn.MouseButton1Click:Connect(function()
-	loadLooksPack()
-	look.beard = Looks.cycle(Looks.beards(), look.beard, 1)
-	refreshLook()
-end)
-setBtn.MouseButton1Click:Connect(function()
-	Hud.toggleSettings()
-end)
 
 function Hud.looksEncode(): string
-	return Looks.encode(look)
+	return Menu.looksEncode()
 end
 
 function Hud.eatKey(input: InputObject): boolean
+	if Menu.eatKey(input) then
+		return true
+	end
 	if not waitingAction or input.KeyCode == Enum.KeyCode.Unknown then
 		return false
 	end
@@ -2087,18 +1950,19 @@ end
 
 function Hud.showMenu()
 	menuOpen = true
-	menu.Visible = true
 	mapBar.Visible = false
 	skip.Visible = false
 	satchelOpen = false
 	satchel.Visible = false
+	settings.Visible = false
+	Menu.show()
 end
 
 function Hud.hideMenu()
 	menuOpen = false
-	menu.Visible = false
 	settingsOpen = false
 	settings.Visible = false
+	Menu.hide()
 end
 
 return Hud

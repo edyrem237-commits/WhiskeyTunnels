@@ -2,6 +2,26 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (an) — Main menu matches the web menu
+
+The boot screen was a dark stack of plain buttons. It now uses the web home layout from `js/17-menu.js` / `css/game.css`: mahogany wood, pointed arch panel, ivory Play, the arched window with a living idle preview, Fondamento (Gothic/Runestone Antique, Brass Garamond, Barebones SourceSans). Play opens Zombie Waves and Dungeons; party setup, character creator (gender, hair, eyes, mouth, beard, clothing), settings (all six themes, rebindable keys, volume, touch), version history, and credits. Campaign, editor, invite codes, and a public lobby list are left out because Roblox servers handle joining — no dead buttons and no “Campaign is not in this build.” Menu lives in `Menu.luau` / `MenuView.luau`, not Hud.
+
+- **Not this stage:** Studio play-test. Attract fight in the window (web `js/64-attract.js`). Archived wave maps. Letter-spacing on the title (Roblox TextLabel has none). IM Fell / Cormorant web fonts — nearest Roblox fonts named above. Brows / mustache / marks / extras cycle (Looks has hair, eyes, mouth, beard). Setting a companion class before Play (server only cycles in-run).
+- **Tests:** `luau --codegen test.luau -a quick` (4 sizes × 12 screens: no overlap, nothing under the Roblox top bar or chat, every button has a destination, start returns waves/islands/delve, Knight slot cannot change class). `node tools/check-roblox-data.js` compiles every `src` script. Proof sheets are MenuView layout simulations beside the designer web screenshot, not Studio.
+- **Sizes:** packed UI art `src/client/uiart` **5.5 MB** (half-res backs, full arches/windows/frames, 80×80 class icons). Place was **89.55 MiB**; this adds ~5.5 MB luau.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox main menu matches the web menu',
+  'Spirit Tunnels on Roblox now opens on the same arched mahogany menu as the web game, with Zombie Waves, Dungeons, party setup, the character creator, themes, and version history.',
+  ['Zombie Waves', 'The Roblox menu now matches the web menu.'],
+]
+```
+
 ## 2026-12-29 (am) — T2–T5 outfits as T1 + packed difference layers
 
 Designer hold-back of `26124d5`: Dye LUT + 1-bit masks kept T1 hair and poses, but the clothes were a recolor, not the web outfits (mage white hem went brown; no cape/pauldrons), knights and feminine bodies never matched (`|` is not alternation in Luau), and EditableImages from a finished promote were never destroyed.
