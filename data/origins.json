@@ -21,6 +21,14 @@
       ]
     },
     {
+      "title": "AMB Rain Loop 1",
+      "by": "Kresiek The Furry",
+      "text": "The outdoor rain ambience recording, trimmed and crossfaded into a seamless loop.",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/amb-rain-loop-1"
+    },
+    {
       "title": "Cormorant",
       "by": "The Cormorant Project Authors",
       "text": "The title font.",
@@ -751,9 +759,9 @@
       "note": "Cut and mixed by AI from free CC0 recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors."
     },
     "sound:weather_rain": {
-      "origin": "code",
-      "source": "tools/gen-weather-rain.js",
-      "note": "Procedural loop: layered brown and pink noise with bandpassed patter and slow swells (regenerated in-repo)."
+      "origin": "outside",
+      "source": "https://opengameart.org/content/amb-rain-loop-1",
+      "note": "Trimmed, equal-power crossfaded and loudness-matched from the CC0 OpenGameArt recording 'AMB Rain Loop 1' by Kresiek The Furry."
     },
     "sound:weather_wind": {
       "origin": "outside",
