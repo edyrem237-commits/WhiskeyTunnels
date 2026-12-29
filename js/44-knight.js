@@ -148,3 +148,90 @@ function knightReflectProjectile(def, p) {
     by: def,
   };
 }
+
+function knightParryShock(def) {
+  if (!hasKnightSkill(def, 'parryShock') || def.team !== 'party') return;
+  const P = KS().parryShock || {};
+  const r = P.radius || 2.8,
+    stun = P.stun || 0.45;
+  for (const e of ents) {
+    if (e.hp <= 0 || e.team === def.team) continue;
+    if (Math.hypot(e.x - def.x, e.y - def.y) > r + e.r) continue;
+    stagger(e, stun);
+  }
+}
+
+function knightFinisherArc(m, a) {
+  if (!a.finisher || !hasKnightSkill(m, 'sweepingEnder')) return null;
+  const S = KS().sweepingEnder || {};
+  return {
+    arc: Math.PI * 2,
+    reach: a.reach * (S.reachMul || 1.12),
+    dmg: a.dmg * (S.damageMul || 0.88),
+  };
+}
+
+function startWheelStrike(m) {
+  if (!hasKnightSkill(m, 'wheelStrike') || m.hp <= 0 || m.stunT > 0) return false;
+  const W = KS().wheelStrike || {};
+  const need = (W.staPerSecond || 24) * (W.tick || 0.2) * 0.5;
+  if (m.sta < need) {
+    if (m === ctrl) say(m, 'Not enough stamina', '#8c8578', 0.7);
+    return false;
+  }
+  if (weapon(m).shape !== 'sword') {
+    if (m === ctrl) say(m, 'Sword required', '#e14b4b');
+    return false;
+  }
+  m.blocking = false;
+  m.parryT = 0;
+  m.atk = null;
+  m.flurry = null;
+  m.wheelSpin = { t: 0 };
+  if (m === ctrl) say(m, 'Wheel strike!', '#f0ede4', 0.85);
+  return true;
+}
+
+function knightWheelSwing(m) {
+  const W = KS().wheelStrike || {};
+  const w = weapon(m);
+  const v = velocity(m);
+  const swordBonus = m.mul ? m.mul.swordDamage || 0 : 0;
+  const dmg =
+    w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * (W.damageMul || 0.55);
+  m.atk = {
+    dir: 'slash',
+    t: 0,
+    wind: 0.02,
+    strike: 0.12,
+    rec: 0.06,
+    dmg,
+    reach: w.reach * armReach(m) * (W.reach || 2.25),
+    arc: W.arc || 3.6,
+    face: m.face,
+    hit: new Set(),
+    hold: false,
+    wheel: true,
+  };
+}
+
+function updateWheelStrike(m, dt) {
+  if (!m.wheelSpin) return;
+  if (m.stunT > 0 || weapon(m).shape !== 'sword' || !hasKnightSkill(m, 'wheelStrike')) {
+    m.wheelSpin = null;
+    return;
+  }
+  const W = KS().wheelStrike || {};
+  const cost = (W.staPerSecond || 24) * dt;
+  if (m.sta < cost * 0.5) {
+    m.wheelSpin = null;
+    return;
+  }
+  m.sta = Math.max(0, m.sta - cost);
+  m.wheelSpin.t += dt;
+  m.face += dt * 4.2;
+  if (!m.atk && m.wheelSpin.t >= (W.tick || 0.2)) {
+    m.wheelSpin.t = 0;
+    knightWheelSwing(m);
+  }
+}

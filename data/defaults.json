@@ -6041,6 +6041,21 @@
     "lastStand": {
       "rechargeSeconds": 180,
       "healShare": 0.01
+    },
+    "sweepingEnder": {
+      "reachMul": 1.12,
+      "damageMul": 0.88
+    },
+    "parryShock": {
+      "radius": 2.8,
+      "stun": 0.45
+    },
+    "wheelStrike": {
+      "staPerSecond": 24,
+      "tick": 0.2,
+      "damageMul": 0.55,
+      "arc": 3.6,
+      "reach": 2.25
     }
   },
   "combatIntensity": {

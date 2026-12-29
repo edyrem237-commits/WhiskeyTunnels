@@ -1453,6 +1453,11 @@ const versionNotes = [
     ['Classes', 'The Knight skill tree has new defensive paths and refunds old saves.'],
   ],
   [
+    'Knight Vanguard skills',
+    'The Vanguard path on the Galvanian Knight tree adds Sweeping ender (combo finishers strike in a full circle), Parry shock (parries stagger nearby foes) and Wheel strike on V (a stamina-fueled spin that hits all around you). Duelist nodes stay locked until their update.',
+    ['Classes', 'The Knight can learn area-combat skills on a new Vanguard path.'],
+  ],
+  [
     'Knight Execution',
     'The Galvanian Knight can finish stunned enemies below 30% health with a separate rebindable key (; by default) and an on-screen prompt over the target. A short two-handed sword finisher kills ordinary foes and restores 35% of max stamina; heavies, trolls, brutes, elites and bosses take a heavy hit instead. Works in co-op (the host decides) and ends cleanly if the target dies mid-animation. Tunable in data under sword.knightExecution; not the Executioner perk.',
     ['Combat', 'Knights can deliver a finisher on helpless foes.'],

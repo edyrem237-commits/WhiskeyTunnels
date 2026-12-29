@@ -15,7 +15,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     };
   });
   check(
-    tree.n === 11 && tree.links === 10 && tree.warden.length === 3 && tree.soon === 7,
+    tree.n === 11 && tree.links === 10 && tree.warden.length === 3 && tree.soon === 4,
     'Knight tree is three paths with Warden nodes and locked Vanguard/Duelist ' + JSON.stringify(tree)
   );
 
