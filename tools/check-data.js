@@ -104,8 +104,7 @@ for (const phase of ['lead', 'mark', 'meet', 'done', 'failed']) {
   for (const key of Object.keys(T.beatrice[phase] || {}))
     noNote('ventureTalk.beatrice.' + phase + '.' + key, T.about['beatrice.' + phase + '.' + key]);
 }
-// Cast-specific venture dialogue must keep its scene count and never reuse a spoken line. With one companion along, the
-// player says the same line as alone (`solo`, same number): the companion's reply was written to answer that one.
+// Each party has ten scenes per mission phase, with a distinct line for every speaker.
 const ventureLines = new Set();
 const ventureVoices = new Set(['player', 'venor', 'nun', ...T.people.map(p => p.id)]);
 const castSpeakers = {
@@ -139,10 +138,7 @@ for (const phase of ['lead', 'meet', 'done', 'failed']) {
           issue('incorrect speakers in scene ' + (index + 1));
           continue;
         }
-        const paired = cast === 'venor' || cast === 'beatrice';
-        if (paired && scene[0].text !== T.byCast[phase][type].solo?.[index]?.[0]?.text)
-          issue('scene ' + (index + 1) + ' must open with the same line as solo, which the reply answers');
-        for (const { text } of paired ? scene.slice(1) : scene) {
+        for (const { text } of scene) {
           const normalized =
             typeof text === 'string'
               ? text

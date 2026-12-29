@@ -35,6 +35,7 @@
 2026-12-26-village-jobs-and-teacher-hint.json
 2026-12-26-wandering-musician.json
 2026-12-29-beatrice-mana-choice.json
+2026-12-29-natural-trail-speech.json
 2026-12-29-venor-burned-village-designer.json
 2026-12-29-venor-fleeing-designer.json
 2026-12-29-venor-rewrite-designer.json
