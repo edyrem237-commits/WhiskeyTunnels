@@ -48,7 +48,6 @@ module.exports = async ({ browser, base, check, watch }) => {
     skillsOpen = true;
     skillTab = 'paths';
     normalizeSkillTab();
-    const L = skillLayout();
     return { tab: skillTab, nodes: skillNodes().length, hasOath: skillNodes().some(n => n.node && n.node.id === 1) };
   });
   check(paths.tab === 'paths' && paths.hasOath, 'Paths tab shows the authored Knight tree ' + JSON.stringify(paths));

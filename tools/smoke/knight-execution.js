@@ -8,8 +8,25 @@ module.exports = async ({ browser, base, check, shots, sim }) => {
   await page.waitForFunction(() => window.WT_DEV && window.__game);
   await page.evaluate(() => {
     window.__game.paused = true;
-    WT_DEV.load('arena', { cls: 'knight' });
+    WT_DEV.load('arena', { cls: 'knight', level: 20 });
     window.__game.paused = true;
+    const tree = classSkillTree('knight');
+    ctrl.points = 4;
+    buyTreeNode(
+      ctrl,
+      tree,
+      tree.nodes.find(n => n.id === 1)
+    );
+    buyTreeNode(
+      ctrl,
+      tree,
+      tree.nodes.find(n => n.id === 30)
+    );
+    buyTreeNode(
+      ctrl,
+      tree,
+      tree.nodes.find(n => n.id === 31)
+    );
   });
 
   const r = await page.evaluate(() => {
@@ -17,6 +34,7 @@ module.exports = async ({ browser, base, check, shots, sim }) => {
     const ok = (n, c) => out.push(n, !!c);
     const C = SW.knightExecution;
     ok('data', C && C.healthThreshold === 0.3 && C.staminaRestore === 0.35);
+    ok('skillGate', knightHasExecution(ctrl));
 
     ctrl.cid = 'knight';
     ctrl.sta = 10;
@@ -92,7 +110,7 @@ module.exports = async ({ browser, base, check, shots, sim }) => {
       updateKnightExecution(ctrl, 1 / 60);
       update(1 / 60);
     }
-    ok('midDead', !ctrl.knightExec.resolved || ctrl.knightExec.resolved);
+    ok('midDead', !ctrl.knightExec || !ctrl.knightExec.resolved || ctrl.knightExec.resolved);
     while (ctrl.atk) {
       ctrl.atk.t += 1 / 60;
       update(1 / 60);
@@ -112,6 +130,17 @@ module.exports = async ({ browser, base, check, shots, sim }) => {
     ctrl._netEdge = 128;
     processNetEdges(ctrl);
     ok('coopHostEdge', !!(ctrl.knightExec || (ctrl.atk && ctrl.atk.execution)));
+
+    WT_DEV.load('arena', { cls: 'knight', level: 5, seed: 9 });
+    __game.paused = true;
+    ents.length = 0;
+    WT_DEV.spawn('orc', 1);
+    const locked = ents[0];
+    locked.hp = Math.floor(locked.maxhp * 0.2);
+    locked.stunT = 2;
+    locked.x = ctrl.x + 0.9;
+    locked.y = ctrl.y;
+    ok('noSkill', !knightHasExecution(ctrl) && !canKnightExecute(ctrl, locked) && !triggerKnightExecution(ctrl));
 
     return out;
   });

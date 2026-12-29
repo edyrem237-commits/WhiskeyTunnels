@@ -1477,6 +1477,11 @@ const versionNotes = [
     'Combo steps now stop near the end of your weapon’s reach instead of up against the enemy. A melee hit on a light enemy during its wind-up makes it flinch and lose that attack, then it cannot flinch again for a couple of seconds. Heavies, trolls, brutes, elites and bosses never flinch, and a flinch opens no Riposte or Execution.',
     ['Combat', 'Close fighting is less risky.'],
   ],
+  [
+    'Knight Duelist skills',
+    'The Duelist path unlocks Riposte (upgraded counter after a block stagger), Execution (a finisher on low stunned foes), Dual Wield on V (+35% attack speed while toggled) and Sword Flurry as the capstone (a 2s burst of quick thrusts; parries extend the burst). Riposte and Execution require their tree nodes — they no longer apply to every Knight by default.',
+    ['Classes', 'The Knight Duelist path adds Riposte, Execution, Dual Wield and Sword Flurry from the skill tree.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

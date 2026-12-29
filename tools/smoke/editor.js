@@ -269,10 +269,11 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     skillsFile.nodes.length === 11 &&
       skillsFile.nodes.some(n => n.key === 'warden.cover') &&
       skillsFile.nodes.some(n => n.key === 'warden.lastStand') &&
-      skillsFile.nodes.filter(n => n.soon).length === 4 &&
+      skillsFile.nodes.filter(n => n.soon).length === 0 &&
+      skillsFile.nodes.filter(n => n.key && n.key.startsWith('duelist.')).length === 4 &&
       skillsFile.nodes.every(n => n.entry && !/\(\s*(add\b|press v\b)/i.test(n.entry)) &&
       skillsFile.nodes.find(n => n.id === 1).name === 'Knightly Oath',
-    'data/skills.json has the three-path Knight tree with Warden skills and coming-soon Duelist/Vanguard nodes'
+    'data/skills.json has the three-path Knight tree with Warden, Vanguard and Duelist nodes'
   );
 
   // Level up Knight to level 4 (3 skill points) and check level gates on Node 2 (LV 2) and Node 14 (LV 3)
@@ -284,12 +285,12 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     ctrl.points = 5;
     const buy1 = buyTreeNode(ctrl, tree, n1);
     const earlyCover = buyTreeNode(ctrl, tree, cover); // level 1 < 3
-    const blockedSoon = buyTreeNode(
+    const earlyRiposte = buyTreeNode(
       ctrl,
       tree,
       tree.nodes.find(n => n.id === 30)
     );
-    return { buy1, earlyCover, blockedSoon, level: ctrl.level };
+    return { buy1, earlyCover, earlyRiposte, level: ctrl.level };
   });
   await godKnight.click('#levelNext');
   await godKnight.click('#levelNext');
@@ -315,8 +316,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     };
   });
   check(
-    levelGate.buy1 && !levelGate.earlyCover && !levelGate.blockedSoon && levelGate.level === 1,
-    'Cover (level 3) and coming-soon Duelist nodes cannot be learned at character level 1'
+    levelGate.buy1 && !levelGate.earlyCover && !levelGate.earlyRiposte && levelGate.level === 1,
+    'Cover and Riposte (level 3) cannot be learned at character level 1'
   );
   check(
     knightTreeResult.buyCover &&
@@ -331,8 +332,9 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   );
   await godKnight.keyboard.press('u');
 
-  // Trigger Sword Flurry on V with sword equipped, verify 15 thrusts within 1s, 35% damage, 17s cooldown, and sword-only rule
+  // Trigger Sword Flurry on V with sword equipped (tuning from knightSkills.swordFlurry in defaults.json)
   const flurryResult = await godKnight.evaluate(() => {
+    const F = knightFlurryCfg();
     ctrl.abilities.swordFlurry = true;
     ctrl.face = 0;
     ctrl.sta = maxSta(ctrl);
@@ -346,7 +348,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     const cdStart = ctrl.abilityCd.swordFlurry;
     let thrusts = triggered ? 1 : 0;
     let lastAtk = ctrl.atk;
-    for (let i = 0; i < 60; i++) {
+    const frames = Math.ceil(((F.duration || 2) + 0.35) * 60);
+    for (let i = 0; i < frames; i++) {
       updateMember(ctrl, 1 / 60);
       if (ctrl.atk && ctrl.atk !== lastAtk && ctrl.atk.flurry) {
         thrusts++;
@@ -360,18 +363,30 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     readyHand(ctrl, 'secondary');
     const musketFlurry = triggerAbility(ctrl);
     readyHand(ctrl, 'weapon');
-    return { triggered, firstDmg, normalDmg, firstDir, cdStart, thrusts, cdBlocked, musketFlurry };
+    return {
+      triggered,
+      firstDmg,
+      normalDmg,
+      firstDir,
+      cdStart,
+      thrusts,
+      cdBlocked,
+      musketFlurry,
+      expectHits: F.hits || 15,
+      damageMul: F.damageMul || 0.35,
+      cooldown: F.cooldown || 17,
+    };
   });
   check(
     flurryResult.triggered &&
       flurryResult.firstDir === 'thrust' &&
       flurryResult.firstDmg > 0 &&
-      Math.abs(flurryResult.firstDmg / flurryResult.normalDmg - 0.35) < 0.02 &&
-      flurryResult.cdStart === 17 &&
-      flurryResult.thrusts === 15 &&
+      Math.abs(flurryResult.firstDmg / flurryResult.normalDmg - flurryResult.damageMul) < 0.02 &&
+      flurryResult.cdStart === flurryResult.cooldown &&
+      flurryResult.thrusts === flurryResult.expectHits &&
       !flurryResult.cdBlocked &&
       !flurryResult.musketFlurry,
-    'Sword Flurry executes 15 sword-only thrusts at 35% damage in 1s with 17s cooldown ' + JSON.stringify(flurryResult)
+    'Sword Flurry matches knightSkills.swordFlurry tuning over the full burst ' + JSON.stringify(flurryResult)
   );
 
   // Dual Wield on V: switch the equipped V ability, toggle on/off, +35% attack speed, -25% damage, both hands

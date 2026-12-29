@@ -92,6 +92,7 @@ function dressKnightRiposteAtk(m, a, K) {
 /** Knight-only riposte: both hands on the hilt, thrust counter from combatIntensity.knightRiposte. */
 function applyKnightRiposteSwing(m, a) {
   if (!a.riposte || !isKnightMember(m)) return false;
+  if (typeof knightHasRiposteUpgrade === 'function' && !knightHasRiposteUpgrade(m)) return false;
   const K = knightRiposteKit();
   const w = IT[a.wid || weaponId(m)] || UN;
   if (!K || (w.shape || 'fist') !== 'sword') return false;
