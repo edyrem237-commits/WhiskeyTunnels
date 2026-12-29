@@ -9,6 +9,12 @@ function HudView.screenFlash(hurtId: number, pilotId: number): boolean
 	return hurtId == pilotId
 end
 
+-- Damage numbers use the "self" style for the body you hold, not the original Knight UserId.
+-- Old client used `hurtId ~= me.UserId`, so after ~ a parked Knight still looked like your hits.
+function HudView.hurtNumberOther(hurtId: number, _userId: number, pilotId: number): boolean
+	return hurtId ~= pilotId
+end
+
 export type MemberSnap = {
 	id: number,
 	name: string,

@@ -21,6 +21,7 @@ local Panels = require(script.Panels)
 local Trees = require(script.Trees)
 local SkillTree = require(script.SkillTree)
 local Orders = require(Shared.Orders)
+local OrdersMenu = require(Shared.OrdersMenu)
 local Skills = require(Shared.Skills)
 local Sounds = require(script.Sounds)
 local SpellRadial = require(script.SpellRadial)
@@ -290,7 +291,8 @@ local snapMode, snapErr = "keep", 0
 local buildOn = false
 local buildKind = "wall"
 local buildMat = "wood"
-local pendingOrder: { target: number, kind: string }? = nil
+local pendingOrder: { target: number, kind: string, all: boolean? }? = nil
+local orderPress: { id: number, at: number, x: number, y: number }? = nil
 
 local function pilotId(): number
 	local p = me:GetAttribute("Pilot")
@@ -463,12 +465,43 @@ local function fakeMember(id: number, facts: Instance): any
 		spells[sid] = true
 	end
 	local class = facts:GetAttribute("Class")
+	local sub = facts:GetAttribute("Subclass")
+	local allowed: { [string]: boolean } = {}
+	local csv = facts:GetAttribute("RtsAllowed")
+	if type(csv) == "string" and csv ~= "" then
+		for _, flag in string.split(csv, ",") do
+			local eq = string.find(flag, "=", 1, true)
+			if eq then
+				allowed[string.sub(flag, 1, eq - 1)] = string.sub(flag, eq + 1) == "1"
+			else
+				allowed[flag] = true
+			end
+		end
+	end
+	local holdX, holdY = facts:GetAttribute("HoldX"), facts:GetAttribute("HoldY")
+	local task = facts:GetAttribute("Task")
 	return {
 		id = id,
 		mind = if type(class) == "string" then { class = class } else nil,
-		task = nil,
+		subclass = if type(sub) == "string" then sub else nil,
+		task = if type(task) == "string" and task ~= "" then { type = task } else nil,
 		stats = { spells = spells },
-		rts = nil,
+		hp = fact(facts, "Hp", 1),
+		maxHp = fact(facts, "MaxHp", 1),
+		stamina = fact(facts, "Stamina", 1),
+		maxStamina = fact(facts, "MaxStamina", 1),
+		mana = fact(facts, "Mana", 0),
+		maxMana = fact(facts, "MaxMana", 0),
+		infection = fact(facts, "Infection", 0) / 100,
+		down = fact(facts, "Down", 0),
+		holdAt = if type(holdX) == "number" and type(holdY) == "number" then { x = holdX, y = holdY } else nil,
+		rts = {
+			post = facts:GetAttribute("RtsPost") or "follow",
+			fire = facts:GetAttribute("RtsFire") or "free",
+			dist = facts:GetAttribute("RtsDist") or "mid",
+			allowed = allowed,
+		},
+		kit = { name = facts:GetAttribute("Name") or "Companion" },
 	}
 end
 local function pilotMember(): Someone?
@@ -568,22 +601,45 @@ local function openCompanionOrders(targetId: number)
 		return
 	end
 	local rows = Orders.rows(fakeMember(target.id, target.facts), fakeMember(ctrl.id, ctrl.facts))
-	local ui: { { id: string, label: string } } = {}
-	for _, row in rows do
-		table.insert(ui, { id = row.id, label = row.label })
+	orderMenuOn = targetId
+	local function reopen()
+		openCompanionOrders(targetId)
 	end
-	Hud.ordersOpen(target.figure.name, ui, function(orderId)
+	Hud.ordersOpen(target.figure.name, rows, function(orderId, extra, everyone)
 		if orderId == "attack" then
-			pendingOrder = { target = targetId, kind = "attack" }
+			pendingOrder = { target = targetId, kind = "attack", all = everyone }
 			Hud.say("", "Click a zombie to attack", 1.2)
+			Hud.ordersPickHint("click an enemy   right click: cancel")
 			return
 		end
-		if orderId == "hold" then
-			pendingOrder = { target = targetId, kind = "go" }
+		if orderId == "go" then
+			pendingOrder = { target = targetId, kind = "go", all = everyone }
 			Hud.say("", "Click where they should stand", 1.2)
+			Hud.ordersPickHint("click the spot to hold   right click: cancel")
 			return
 		end
-		act:FireServer("order", targetId, orderId)
+		act:FireServer("order", targetId, orderId, extra, everyone == true)
+		if extra ~= nil then
+			reopen()
+		end
+	end, function()
+		local ids = {}
+		for _, one in everyone() do
+			if not one.player and fact(one.facts, "Hp", 1) > 0 then
+				table.insert(ids, one.id)
+			end
+		end
+		if #ids == 0 then
+			return
+		end
+		local at = 1
+		for i, id in ids do
+			if id == targetId then
+				at = i
+				break
+			end
+		end
+		openCompanionOrders(ids[at % #ids + 1])
 	end)
 end
 Hud.partyCycle(function(memberId)
@@ -824,12 +880,13 @@ local function pressAttack()
 	if pendingOrder then
 		local toward, slot = aim(feetNow)
 		if pendingOrder.kind == "attack" then
-			act:FireServer("order", pendingOrder.target, "attack", slot)
+			act:FireServer("order", pendingOrder.target, "attack", slot, pendingOrder.all == true)
 		elseif pendingOrder.kind == "go" then
 			local t = tileHere()
-			act:FireServer("order", pendingOrder.target, "go", t.x, t.y)
+			act:FireServer("order", pendingOrder.target, "go", t.x, t.y, pendingOrder.all == true)
 		end
 		pendingOrder = nil
+		Hud.ordersClose()
 		return
 	end
 	if not canSwing() then
@@ -1039,6 +1096,34 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		SpellRadial.click(if input.UserInputType == Enum.UserInputType.MouseButton1 then 0 else 2)
 		return
 	end
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		if pendingOrder then
+			pendingOrder = nil
+			Hud.ordersClose()
+			Hud.say("", "Cancelled", 0.8)
+		elseif Hud.ordersShown() then
+			Hud.ordersClose()
+		end
+		local loc = UserInputService:GetMouseLocation()
+		local camera = workspace.CurrentCamera
+		local id: number? = nil
+		if camera then
+			local bd = 28
+			for _, one in everyone() do
+				if one.player or fact(one.facts, "Hp", 1) <= 0 or not one.figure.feet then
+					continue
+				end
+				local f = one.figure
+				local at = camera:WorldToViewportPoint(Vector3.new(f.feet.X, (f.high or f.feet.Y) + 2, f.feet.Z))
+				local d = math.sqrt((loc.X - at.X) ^ 2 + ((loc.Y - at.Y) * 0.75) ^ 2)
+				if d < bd then
+					bd = d
+					id = one.id
+				end
+			end
+		end
+		orderPress = if id then { id = id, at = os.clock(), x = loc.X, y = loc.Y } else nil
+	end
 	local what = KEYS[input.KeyCode] or MOUSE[input.UserInputType]
 	if not what and named and HOLD[named] then
 		what = named
@@ -1116,13 +1201,6 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		buildKind = BuildKinds.at(pick :: number)
 		Hud.build(true, buildKind, buildMat)
 		Hud.say(BuildKinds.names[buildKind] or buildKind, buildMat, 0.9)
-	elseif input.KeyCode == Enum.KeyCode.O then
-		for _, one in everyone() do
-			if not one.player and fact(one.facts, "Hp", 1) > 0 then
-				openCompanionOrders(one.id)
-				break
-			end
-		end
 	elseif input.KeyCode == Enum.KeyCode.ButtonSelect then
 		act:FireServer("skip")
 	elseif me:GetAttribute("ShopOpen") then
@@ -1202,6 +1280,16 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 	if what then
 		hold(what, false)
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		local P = orderPress
+		orderPress = nil
+		if P then
+			local loc = UserInputService:GetMouseLocation()
+			if OrdersMenu.shortTap(P.at, os.clock(), loc.X - P.x, loc.Y - P.y) then
+				openCompanionOrders(P.id)
+			end
+		end
 	end
 end)
 UserInputService.WindowFocusReleased:Connect(function()
@@ -1391,7 +1479,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 	hurt = function(id, damage, away, strength, hard)
 		local at = chest(id)
 		if at then
-			Hud.number(damage, at, "hurt", id ~= me.UserId)
+			Hud.number(damage, at, "hurt", HudView.hurtNumberOther(id, me.UserId, pilotId()))
 			play("hurt", at)
 		end
 		local fig = figures[id]

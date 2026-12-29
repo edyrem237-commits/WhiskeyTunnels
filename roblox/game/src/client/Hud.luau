@@ -20,6 +20,7 @@ local Keys = require(Shared.Keys)
 local Themes = require(Shared.Themes)
 local Pose = require(Shared.Pose)
 local Inv = require(Shared.Inv)
+local OrdersMenu = require(Shared.OrdersMenu)
 
 -- the web game's colours (js/09-themes.js)
 local IVORY = Color3.fromRGB(240, 237, 228)
@@ -886,7 +887,9 @@ function Hud.party(friends: { Friend })
 			}
 			cards[i] = card
 			back.InputBegan:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton2 and partyClick then
+				local right = input.UserInputType == Enum.UserInputType.MouseButton2
+				local tap = input.UserInputType == Enum.UserInputType.Touch
+				if (right or tap) and partyClick then
 					local memberId = back:GetAttribute("MemberId")
 					if type(memberId) == "number" and memberId < 0 then
 						partyClick(memberId)
@@ -1067,48 +1070,136 @@ function Hud.frame(dt: number)
 	end
 end
 
----------- companion orders ----------
-local orderBox = box(gui, UDim2.new(1, -12, 0, 128), UDim2.fromOffset(220, 280), Vector2.new(1, 0))
+---------- companion orders (web js/54-orders.js two-column RimWorld list) ----------
+local orderBox = box(gui, UDim2.new(0.5, 0, 0, 80), UDim2.fromOffset(OrdersMenu.COL * 2 + 24, 280), Vector2.new(0.5, 0))
 orderBox.BackgroundColor3 = RAISED
 orderBox.Visible = false
-local orderTitle = text(orderBox, UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, 24), 16)
-orderTitle.Font = Enum.Font.SourceSansSemibold
+orderBox.ZIndex = 8
+local orderTitle = text(orderBox, UDim2.fromOffset(16, 6), UDim2.fromOffset(230, 28), 22)
+orderTitle.Font = Enum.Font.SourceSansBold
 orderTitle.TextColor3 = IVORY
-local orderList = Instance.new("ScrollingFrame")
-orderList.BackgroundTransparency = 1
-orderList.BorderSizePixel = 0
-orderList.Position = UDim2.fromOffset(0, 30)
-orderList.Size = UDim2.new(1, 0, 1, -34)
-orderList.CanvasSize = UDim2.new()
-orderList.ScrollBarThickness = 4
-orderList.Parent = orderBox
-local orderLayout = Instance.new("UIListLayout")
-orderLayout.Padding = UDim.new(0, 2)
-orderLayout.Parent = orderList
-local orderPick: ((id: string) -> ())? = nil
+orderTitle.TextXAlignment = Enum.TextXAlignment.Left
+orderTitle.Active = true
+local orderHint = text(orderBox, UDim2.new(1, -12, 0, 10), UDim2.fromOffset(260, 18), 11)
+orderHint.TextColor3 = BRIGHT
+orderHint.TextXAlignment = Enum.TextXAlignment.Right
+orderHint.Text = "Click here: next   Shift + click: everyone"
+local orderSim = text(orderBox, UDim2.fromOffset(16, -2), UDim2.fromOffset(200, 12), 10)
+orderSim.Text = ""
+orderSim.TextColor3 = Color3.fromRGB(127, 227, 255)
+orderSim.TextXAlignment = Enum.TextXAlignment.Left
+local orderPick: ((id: string, extra: any, everyone: boolean) -> ())? = nil
+local orderOnTitle: (() -> ())? = nil
+local orderCells: { Instance } = {}
 
-function Hud.ordersOpen(title: string, rows: { { id: string, label: string } }, onPick: (id: string) -> ())
+local function paintOrderRow(parent: Instance, r: any, x: number, y: number)
+	local chosen = r.on == true
+	local off = type(r.off) == "string" and r.off ~= ""
+	local b = Instance.new("TextButton")
+	b.BackgroundColor3 = if chosen then Color3.fromRGB(58, 58, 62) else RAISED
+	b.BackgroundTransparency = if chosen or r.value == true then 0 else 1
+	b.BorderSizePixel = 0
+	b.Position = UDim2.fromOffset(x, y)
+	b.Size = UDim2.fromOffset(OrdersMenu.COL, OrdersMenu.ROW - 2)
+	b.Font = Enum.Font.SourceSans
+	b.TextSize = 13
+	b.TextColor3 = if off then Color3.fromRGB(110, 110, 112) else IVORY
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.Text = "  " .. r.label
+	b.AutoButtonColor = not off
+	b.Parent = parent
+	if chosen then
+		local tick = Instance.new("Frame")
+		tick.BackgroundColor3 = Color3.fromRGB(127, 227, 255)
+		tick.BorderSizePixel = 0
+		tick.Size = UDim2.fromOffset(4, OrdersMenu.ROW - 2)
+		tick.Parent = b
+	end
+	local side = r.off or r.text or ""
+	if r.group == "own" then
+		local bx = Instance.new("Frame")
+		bx.BackgroundTransparency = 1
+		bx.BorderColor3 = if off then Color3.fromRGB(110, 110, 112) else IVORY
+		bx.BorderSizePixel = 1
+		bx.Position = UDim2.new(1, -22, 0, 6)
+		bx.Size = UDim2.fromOffset(12, 12)
+		bx.Parent = b
+		if r.value then
+			local fill = Instance.new("Frame")
+			fill.BackgroundColor3 = Color3.fromRGB(126, 224, 126)
+			fill.BorderSizePixel = 0
+			fill.Position = UDim2.fromOffset(3, 3)
+			fill.Size = UDim2.fromOffset(7, 7)
+			fill.Parent = bx
+		end
+	elseif side ~= "" then
+		local s = Instance.new("TextLabel")
+		s.BackgroundTransparency = 1
+		s.Position = UDim2.new(1, -10, 0, 0)
+		s.Size = UDim2.new(0, 120, 1, 0)
+		s.AnchorPoint = Vector2.new(1, 0)
+		s.Font = Enum.Font.SourceSans
+		s.TextSize = 12
+		s.TextColor3 = if off then Color3.fromRGB(110, 110, 112) else Color3.fromRGB(191, 227, 238)
+		s.TextXAlignment = Enum.TextXAlignment.Right
+		s.Text = side
+		s.Parent = b
+	end
+	b.Activated:Connect(function()
+		if off then
+			return
+		end
+		local everyone = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+		if orderPick then
+			orderPick(r.id, r.next, everyone)
+		end
+		if r.next == nil and not r.pick then
+			orderBox.Visible = false
+		end
+	end)
+	table.insert(orderCells, b)
+end
+
+function Hud.ordersOpen(title: string, rows: { any }, onPick: (id: string, extra: any, everyone: boolean) -> (), onTitle: (() -> ())?)
 	orderBox.Visible = true
 	orderTitle.Text = title
 	orderPick = onPick
-	for _, child in orderList:GetChildren() do
-		if child:IsA("TextButton") then
-			child:Destroy()
+	orderOnTitle = onTitle
+	for _, child in orderCells do
+		child:Destroy()
+	end
+	table.clear(orderCells)
+	local cam = workspace.CurrentCamera
+	local vw = if cam then cam.ViewportSize.X else 1280
+	local vh = if cam then cam.ViewportSize.Y else 720
+	local L = OrdersMenu.layout(rows, vw * 0.5 - 20, 120, vw, vh)
+	orderBox.Size = UDim2.fromOffset(L.w, L.h)
+	orderBox.Position = UDim2.fromOffset(L.x, L.y)
+	orderBox.AnchorPoint = Vector2.zero
+	for _, o in L.out do
+		if o.head then
+			local h = Instance.new("TextLabel")
+			h.BackgroundTransparency = 1
+			h.Position = UDim2.fromOffset(o.x - L.x, o.y - L.y)
+			h.Size = UDim2.fromOffset(o.w, o.h)
+			h.Font = Enum.Font.SourceSansBold
+			h.TextSize = 10
+			h.TextColor3 = BRIGHT
+			h.TextXAlignment = Enum.TextXAlignment.Left
+			h.Text = o.head
+			h.Parent = orderBox
+			table.insert(orderCells, h)
+		elseif o.row then
+			paintOrderRow(orderBox, o.row, o.x - L.x, o.y - L.y)
 		end
 	end
-	for _, row in rows do
-		local b = button(orderList, row.label, UDim2.new(), UDim2.new(1, -8, 0, 26), Vector2.zero)
-		b.Size = UDim2.new(1, -8, 0, 26)
-		b.TextXAlignment = Enum.TextXAlignment.Left
-		b.Activated:Connect(function()
-			if orderPick then
-				orderPick(row.id)
-			end
-			orderBox.Visible = false
-		end)
-	end
-	orderList.CanvasSize = UDim2.fromOffset(0, orderLayout.AbsoluteContentSize.Y + 4)
 end
+
+orderTitle.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 and orderOnTitle then
+		orderOnTitle()
+	end
+end)
 
 function Hud.ordersToggle()
 	orderBox.Visible = not orderBox.Visible
@@ -1116,6 +1207,14 @@ end
 
 function Hud.ordersClose()
 	orderBox.Visible = false
+end
+
+function Hud.ordersShown(): boolean
+	return orderBox.Visible
+end
+
+function Hud.ordersPickHint(msg: string)
+	orderHint.Text = msg
 end
 
 ---------- F3: frame drops vs server motion tugs ----------

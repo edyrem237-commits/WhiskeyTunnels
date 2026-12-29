@@ -53,7 +53,7 @@ if (!/follow\(0\)[\s\S]*Hud\.loading\("Loading"\)[\s\S]*pcall\(Panels\.load/.tes
   errors += 1;
 }
 if (
-  !/InputEnded:Connect\(function\(input\)[\s\S]{0,500}?hold\(what, false\)\s*\n\tend\nend\)\nUserInputService\.WindowFocusReleased/.test(
+  !/InputEnded:Connect\(function\(input\)[\s\S]{0,1500}?hold\(what, false\)[\s\S]{0,800}?end\)\nUserInputService\.WindowFocusReleased/.test(
     client
   )
 ) {

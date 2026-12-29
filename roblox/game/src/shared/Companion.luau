@@ -604,15 +604,16 @@ local function tend(t: Turn, foe: Zombie?, held: boolean): boolean
 	local p = patientOf(run, m, mind)
 	local focus = p ~= nil and urgent(p)
 	local sees = p ~= nil and (p == m or Field.clear(m.x, m.y, p.x, p.y))
+	local mayHeal = Orders.allowsHeal(m)
 	-- a prayer once begun is finished; otherwise the one worst off gets a Big Heal first
-	if p and focus and sees and mind.prayer == 0 and mind.cast <= 0 and bigHeal(run, rules, m, mind, p) then
+	if mayHeal and p and focus and sees and mind.prayer == 0 and mind.cast <= 0 and bigHeal(run, rules, m, mind, p) then
 		mind.cast = Healer.healEvery
 		return moved
 	end
-	if pray(run, rules, m, mind, t.dt) then
+	if mayHeal and pray(run, rules, m, mind, t.dt) then
 		return moved
 	end
-	if p and focus then
+	if mayHeal and p and focus then
 		if p ~= m and crowded(run, p, 2.6) > 0 and crowded(run, m, Healer.danger) > 0 then
 			return moved
 		end
@@ -632,7 +633,7 @@ local function tend(t: Turn, foe: Zombie?, held: boolean): boolean
 	if not crisis and refresh(run, m, mind) then
 		return moved
 	end
-	if not crisis and foe and worthSmiting(run, foe) and Magic.ready(m, "smite", Healer.manaReserve) then
+	if not crisis and Orders.allows(m, "smite") and foe and worthSmiting(run, foe) and Magic.ready(m, "smite", Healer.manaReserve) then
 		if apart(foe, m) <= 9 and Field.clear(m.x, m.y, foe.x, foe.y) then
 			Magic.cast(run, m, "smite", foe)
 			mind.cast = Healer.attackEvery
@@ -692,6 +693,9 @@ local function guard(run: Run, m: Member, mind: Mind)
 end
 
 local function useItem(run: Run, m: Member, mind: Mind)
+	if not Orders.allowsItems(m) then
+		return
+	end
 	if mind.item > 0 or m.hp >= m.maxHp * 0.4 then
 		return
 	end
@@ -850,7 +854,7 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 	elseif foe and mind.class == "mage" and mind.cast <= 0 then
 		castFire(run, m, mind, foe)
-	elseif mind.class == "engineer" then
+	elseif mind.class == "engineer" and Orders.allowsBuild(m) then
 		local guns = (run :: any).guns
 		if type(guns) == "table" then
 			if Engineer.owned(guns, m.id) == 0 and mind.cast <= 0 then
@@ -923,7 +927,7 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 				return
 			end
 		end
-	elseif foe and mind.class == "ranger" and mind.cast <= 0 and (m.reload or 0) <= 0 then
+	elseif foe and mind.class == "ranger" and Orders.allowsRanged(m) and mind.cast <= 0 and (m.reload or 0) <= 0 then
 		local d = apart(foe, m)
 		if d > 2 and d < Bow.shotRange(m) and Field.clear(m.x, m.y, foe.x, foe.y) then
 			m.face = math.atan2(foe.y - m.y, foe.x - m.x)
@@ -948,7 +952,7 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 			mind.cast = 0.8
 			table.insert(run.news, { "bolt", m.id, m.face })
 		end
-	elseif mind.class == "bard" and not m.playing then
+	elseif mind.class == "bard" and Orders.allowsMusic(m) and not m.playing then
 		local hurt = false
 		for _, p in run.members do
 			if standing(p) and p.hp < p.maxHp * 0.5 then

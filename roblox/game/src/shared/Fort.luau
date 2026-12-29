@@ -15,6 +15,8 @@ export type Piece = {
 	effortMax: number,
 	cd: number,
 	open: boolean,
+	-- Web js/06-build.js `f.by = m`: spike and ballista kills count for the builder.
+	by: any?,
 }
 
 local B = (Numbers :: any).build
@@ -94,7 +96,7 @@ local function grade(level: number): number
 	return 1 + (level - 1) * ((Numbers.waves :: any).fortPerLevel or 0.09)
 end
 
-function Fort.place(kind: string, x: number, y: number, mat: string, level: number): Piece?
+function Fort.place(kind: string, x: number, y: number, mat: string, level: number, by: any?): Piece?
 	local d = B[kind]
 	if not d then
 		return nil
@@ -123,6 +125,7 @@ function Fort.place(kind: string, x: number, y: number, mat: string, level: numb
 		effortMax = effortMax,
 		cd = 0,
 		open = false,
+		by = by,
 	}
 	table.insert(Fort.pieces, f)
 	return f

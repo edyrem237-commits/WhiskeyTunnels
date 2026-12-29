@@ -10,6 +10,7 @@ local Config = require(Shared.Config)
 local Field = require(Shared.Field)
 local Fort = require(Shared.Fort)
 local Game = require(Shared.Game)
+local Orders = require(Shared.Orders)
 local Packet = require(Shared.Packet)
 local Waves = require(Shared.Waves)
 local Delve = require(Shared.Delve)
@@ -177,10 +178,14 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 	elseif what == "order" then
 		if type(a) == "number" and type(b) == "string" then
 			local extra: any = c
+			local everyone = false
 			if b == "go" and type(c) == "number" and type(d) == "number" then
 				extra = { x = c, y = d }
+				everyone = e == true
+			else
+				everyone = d == true
 			end
-			if not run:order(player.UserId, a // 1, b, extra) then
+			if not run:order(player.UserId, a // 1, b, extra, everyone) then
 				table.insert(run.news, { "denied", m.id })
 			end
 		end
@@ -388,6 +393,22 @@ local function moveCompanions()
 		facts:SetAttribute("Weapon", m.weapon or "")
 		facts:SetAttribute("Instrument", m.instrument or 1)
 		facts:SetAttribute("Playing", m.playing == true)
+		Orders.ensure(m)
+		local rts = m.rts
+		if rts then
+			facts:SetAttribute("RtsPost", rts.post)
+			facts:SetAttribute("RtsFire", rts.fire)
+			facts:SetAttribute("RtsDist", rts.dist)
+			local flags = {}
+			for flag, on in rts.allowed do
+				table.insert(flags, flag .. "=" .. (if on then "1" else "0"))
+			end
+			table.sort(flags)
+			facts:SetAttribute("RtsAllowed", table.concat(flags, ","))
+		end
+		facts:SetAttribute("HoldX", if m.holdAt then m.holdAt.x else nil)
+		facts:SetAttribute("HoldY", if m.holdAt then m.holdAt.y else nil)
+		facts:SetAttribute("Task", if m.task then m.task.type else "")
 	end)
 end
 

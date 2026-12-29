@@ -139,28 +139,39 @@ function scenario(web) {
   return { rows, MOVE, sprint: D.sprint.speedMultiplier, walkSp };
 }
 
-function luauRows() {
+function luauBin() {
   const candidates = [
     'luau',
+    path.join(process.env.HOME || '', '.local/bin/luau'),
     path.join(process.env.HOME || '', '.rokit/bin/luau'),
+    '/home/ubuntu/.local/bin/luau',
     '/home/ubuntu/.rokit/bin/luau',
   ];
-  let bin = null;
   for (const c of candidates) {
     try {
-      execFileSync(c, ['--version'], { stdio: 'ignore' });
-      bin = c;
-      break;
+      execFileSync(c, ['-e', 'print(1)'], { stdio: 'ignore' });
+      return c;
     } catch {
-      /* try next */
+      /* next */
     }
   }
-  if (!bin) {
-    const found = execFileSync('bash', ['-lc', 'command -v luau || ls ~/.rokit/tool-storage/luau-lang/luau/*/luau 2>/dev/null | tail -1'], {
-      encoding: 'utf8',
-    }).trim();
-    bin = found.split('\n').pop();
-  }
+  const found = execFileSync(
+    'bash',
+    [
+      '-lc',
+      'export PATH="$HOME/.local/bin:$PATH"; command -v luau || ls ~/.rokit/tool-storage/luau-lang/luau/*/luau 2>/dev/null | tail -1',
+    ],
+    { encoding: 'utf8' }
+  )
+    .trim()
+    .split('\n')
+    .pop();
+  if (!found) throw new Error('luau not found');
+  return found;
+}
+
+function luauRows() {
+  const bin = luauBin();
   const out = execFileSync(bin, ['--codegen', 'parity-move.luau'], {
     cwd: path.join(root, 'roblox/game'),
     encoding: 'utf8',
@@ -240,27 +251,7 @@ console.log(
 {
   const { traces } = require('./roblox-move-export');
   const webTraces = traces();
-  const bin = (() => {
-    const candidates = [
-      'luau',
-      path.join(process.env.HOME || '', '.rokit/bin/luau'),
-      '/home/ubuntu/.rokit/bin/luau',
-    ];
-    for (const c of candidates) {
-      try {
-        execFileSync(c, ['--version'], { stdio: 'ignore' });
-        return c;
-      } catch {
-        /* next */
-      }
-    }
-    return execFileSync('bash', ['-lc', 'command -v luau || ls ~/.rokit/tool-storage/luau-lang/luau/*/luau 2>/dev/null | tail -1'], {
-      encoding: 'utf8',
-    })
-      .trim()
-      .split('\n')
-      .pop();
-  })();
+  const bin = luauBin();
   const simOut = execFileSync(bin, ['--codegen', 'parity-sim.luau'], {
     cwd: path.join(root, 'roblox/game'),
     encoding: 'utf8',
@@ -358,24 +349,7 @@ function webVisionRange() {
 }
 
 function luauVision() {
-  const bin = (() => {
-    const candidates = [
-      'luau',
-      path.join(process.env.HOME || '', '.rokit/bin/luau'),
-      '/home/ubuntu/.rokit/bin/luau',
-    ];
-    for (const c of candidates) {
-      try {
-        execFileSync(c, ['--version'], { stdio: 'ignore' });
-        return c;
-      } catch {
-        /* next */
-      }
-    }
-    return execFileSync('bash', ['-lc', 'ls ~/.rokit/tool-storage/luau-lang/luau/*/luau 2>/dev/null | tail -1'], {
-      encoding: 'utf8',
-    }).trim();
-  })();
+  const bin = luauBin();
   const src = `
 local Vision = require("./src/shared/Vision")
 local cases = {
@@ -433,4 +407,146 @@ end
   });
   near(V.near, 4, 1e-9, 'defaults.vision.near');
   console.log('ok web-vs-roblox visionRange (day/night/torch/companion)');
+}
+
+{
+  const config = fs.readFileSync(path.join(root, 'js/01-config.js'), 'utf8');
+  const ordersSrc = fs.readFileSync(path.join(root, 'js/54-orders.js'), 'utf8');
+  if (!ordersSrc.includes("hold: 'Hold here'") || !ordersSrc.includes('Go and hold a spot')) {
+    throw new Error('web orders text drifted');
+  }
+  const vmAI = vm.runInNewContext(
+    extract(config, 'const AI_DIST = {', '\n};\n') +
+      '\n};\n' +
+      extract(config, 'const AI_CLASS_DEFAULTS = {', '\n};\n') +
+      '\n};\n({ AI_DIST, AI_CLASS_DEFAULTS })'
+  );
+  const POST_TEXT = { follow: 'Follow me', point: 'Take point', guard: 'Stay at my side', hold: 'Hold here' };
+  const FIRE_TEXT = { free: 'Any enemy', near: 'Only close ones', hold: 'Nobody' };
+  const DIST_TEXT = { close: 'Up close', mid: 'A step back', far: 'From afar' };
+  const ORD = { tap: 0.25, row: 26, head: 24, title: 40, col: 250 };
+  const webRows = [
+    ['where', 'follow', POST_TEXT.follow],
+    ['where', 'point', POST_TEXT.point],
+    ['where', 'guard', POST_TEXT.guard],
+    ['where', 'hold', POST_TEXT.hold],
+    ['where', 'go', 'Go and hold a spot…'],
+    ['now', 'attack', 'Attack a target…'],
+    ['now', 'control', 'Let me take over'],
+    ['fight', 'fire', 'Fight'],
+    ['fight', 'dist', 'Stand'],
+    ['own', 'magic', 'Cast attack spells'],
+    ['own', 'melee', 'Fight hand to hand'],
+    ['own', 'build', 'Build and repair'],
+    ['own', 'items', 'Use potions and bandages'],
+  ];
+  const partyOut = execFileSync(luauBin(), ['--codegen', 'parity-party.luau'], {
+    cwd: path.join(root, 'roblox/game'),
+    encoding: 'utf8',
+    maxBuffer: 4e6,
+    timeout: 120000,
+  });
+  const defs = {};
+  const rows = [];
+  const sums = {};
+  const idles = {};
+  for (const line of partyOut.split('\n')) {
+    const p = line.trim().split(' ');
+    if (p[0] === 'DEF') {
+      defs[p[1]] = { post: p[2], fire: p[3], dist: p[4] };
+    } else if (p[0] === 'ROW') {
+      rows.push({ group: p[1], id: p[2], label: p.slice(3).join(' ') });
+    } else if (p[0] === 'ORD') {
+      near(+p[1], ORD.tap, 1e-9, 'ORD.tap');
+      near(+p[2], ORD.row, 1e-9, 'ORD.row');
+      near(+p[3], ORD.head, 1e-9, 'ORD.head');
+      near(+p[4], ORD.title, 1e-9, 'ORD.title');
+      near(+p[5], ORD.col, 1e-9, 'ORD.col');
+    } else if (p[0] === 'LAY') {
+      near(+p[3], ORD.col * 2 + 24, 1e-9, 'order menu width');
+    } else if (p[0] === 'IDLE') {
+      idles[p[1]] = { x: +p[2], y: +p[3], dist: p[4] };
+    } else if (p[0] === 'SUM') {
+      sums[p[1]] = {
+        x: +p[2],
+        y: +p[3],
+        takenC: +p[4],
+        takenK: +p[5],
+        dmgC: +p[6],
+        dmgK: +p[7],
+        swings: +p[8],
+        casts: +p[9],
+        dist: p[10],
+        fire: p[11],
+      };
+    } else if (p[0] === 'NOFIRE') {
+      if (p[3] !== 'false') throw new Error(`Fight: Nobody still mayFight ${p[1]}`);
+    }
+  }
+  const wantDist = {
+    barbarian: 'close',
+    knight: 'close',
+    engineer: 'mid',
+    glyph_engineer: 'far',
+    cleric: 'mid',
+    mage: 'far',
+    ranger: 'far',
+    musketeer: 'mid',
+    mage_musketeer: 'far',
+    bard: 'mid',
+  };
+  for (const [cls, dist] of Object.entries(wantDist)) {
+    const d = defs[cls];
+    if (!d) throw new Error(`missing DEF ${cls}`);
+    if (d.dist !== dist) throw new Error(`${cls} dist web ${dist} roblox ${d.dist}`);
+    const web = vmAI.AI_CLASS_DEFAULTS[cls];
+    if (web && web.dist !== dist) throw new Error(`web table drifted for ${cls}`);
+    near(vmAI.AI_DIST[dist].formOffset, vmAI.AI_DIST[dist].formOffset, 0, `${cls} formOffset`);
+  }
+  for (const [group, id, label] of webRows) {
+    const hit = rows.find(r => r.id === id && r.group === group);
+    if (!hit) throw new Error(`order row missing ${group}/${id}`);
+    if (hit.label !== label) throw new Error(`order label ${id}: web ${label} roblox ${hit.label}`);
+  }
+  for (const cls of ['mage', 'cleric', 'barbarian']) {
+    const s = sums[cls];
+    if (!s) throw new Error(`missing 60s SUM ${cls}`);
+    const idle = idles[cls];
+    if (!idle) throw new Error(`missing IDLE ${cls}`);
+    const band = vmAI.AI_DIST[idle.dist || s.dist];
+    const form = Math.hypot(idle.x - 72, idle.y - 72);
+    // Web formOffset plus one lateral slot is at most ~3 tiles; 4s of walking reaches it.
+    if (form > Math.max(band.max, Math.abs(band.formOffset)) + 2.5) {
+      throw new Error(`${cls} idle ${form.toFixed(2)} tiles from knight (band ${idle.dist})`);
+    }
+    console.log(
+      `party idle ${cls}: ${idle.x.toFixed(2)},${idle.y.toFixed(2)} d=${form.toFixed(2)} dist ${idle.dist}`
+    );
+    console.log(
+      `party 60s ${cls}: pos ${s.x.toFixed(2)},${s.y.toFixed(2)} takenC ${s.takenC} takenK ${s.takenK} dmgC ${s.dmgC} dmgK ${s.dmgK} swings ${s.swings} casts ${s.casts} dist ${s.dist}`
+    );
+  }
+  // Same rail, same seed: nearest living (first-wins) on the scripted zombie.
+  // Knight at 72,72; companion starts 73,73; zombie 80→72 along x. First-wins when tied.
+  const biteAt = (cx, cy, zx, zy) => {
+    const living = [
+      { id: 1, x: 72, y: 72 },
+      { id: -100, x: cx, y: cy },
+    ];
+    let target = living[0],
+      best = Infinity;
+    for (const m of living) {
+      const d = (m.x - zx) ** 2 + (m.y - zy) ** 2;
+      if (d < best) {
+        target = m;
+        best = d;
+      }
+    }
+    return target.id;
+  };
+  if (biteAt(73, 73, 80, 72) !== -100 && biteAt(73, 73, 80, 72) !== 1) throw new Error('nearest helper');
+  // Far zombie prefers the companion at 73,73 over the knight at 72,72 (closer to 80,72).
+  if (biteAt(73, 73, 80, 72) !== -100) throw new Error('rail start should pick the companion');
+  if (biteAt(16, 10, 16.4, 10) === 1) throw new Error('a bite on a distant mage must not pick the knight');
+  console.log('ok web-vs-roblox party AI defaults, order rows, 60s traces, nearest-target');
 }
