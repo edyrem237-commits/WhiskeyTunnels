@@ -531,8 +531,10 @@ function processNetEdges(m) {
   if (edge & 1) mouse.l = true;
   if (edge & 4) m.jumpBufT = MOVE.jumpBuf;
   if (edge & 8) tryInteract(m);
-  if (edge & 32 && typeof useClassAbility === 'function') useClassAbility(m);
+  if (edge & 32 && typeof triggerAbility === 'function') triggerAbility(m);
+  else if (edge & 32 && typeof useClassAbility === 'function') useClassAbility(m);
   if (edge & 64 && typeof startBurst === 'function') startBurst();
+  if (edge & 128 && typeof triggerKnightExecution === 'function') triggerKnightExecution(m);
 }
 
 function collectLocalInput() {

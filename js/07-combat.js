@@ -522,6 +522,13 @@ function updateSwing(m, dt, foes) {
     a.held = true;
   }
   stepSwing(m, a);
+  if (a.execution) {
+    if (a.t > a.wind + a.strike + a.rec) {
+      m.atk = null;
+      if (typeof endKnightExecution === 'function') endKnightExecution(m);
+    }
+    return;
+  }
   if (!a.sw && a.t > a.wind) {
     a.sw = true;
     const swSnd = a.bayonet

@@ -441,6 +441,7 @@ function drawWeapon(o, h, pass) {
             if (tt > an.wind) drawBlade(o, look, poseAt(an, tt), an.face, handZ, 0.12 * (5 - k), side);
           }
         drawBlade(o, look, pose0, face0, handZ, 1, side);
+        if (typeof drawKnightHiltGrip === 'function') drawKnightHiltGrip(o, handZ, side, pass);
       }
     }
   }
