@@ -5717,6 +5717,77 @@ do
 		assert(who.rts.dist == "far", "nun stands far like web alternateStats.aiDist")
 	end
 
+	-- Web js/43-downed.js aiRetreat: behind ctrl.face × 3, not last-walk heading.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local mage = memberOf(g, "mage")
+		assert(mage)
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		knight.x, knight.y, knight.heading, knight.face = hx, hy, math.pi / 2, 0
+		mage.x, mage.y = hx, hy
+		mage.hp = mage.maxHp * 0.18
+		g.zombies = {}
+		local x0, y0 = mage.x, mage.y
+		for _ = 1, math.floor(1.5 / DT) do
+			g:steer(knight, 0, 0)
+			g:step(DT)
+			table.clear(g.news)
+		end
+		local gone = math.sqrt((mage.x - x0) ^ 2 + (mage.y - y0) ^ 2)
+		assert(gone > 1, "low mage walks more than a tile toward behind ctrl.face")
+		-- face 0 (east): behind is (x-3, y). heading π/2 would have been (x, y-3).
+		assert(mage.x < hx - 0.4, "retreat is behind ctrl.face (west)")
+		assert(math.abs(mage.y - hy) < 1.2, "retreat is not behind last-walk heading")
+	end
+
+	-- Web startSwing ranged: bow/crossbow pay stamina and set reload; no invented mind.cast.
+	-- Bowman (crossbow) uses the same w.range path as ranger (bow).
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local who: Game.Member? = nil
+		for _, m in g.members do
+			if m.mind then
+				who = m
+				break
+			end
+		end
+		assert(who)
+		local n = 0
+		while who.subclass ~= "bowman" and n < 16 do
+			g:cycleClass(who.id)
+			n += 1
+		end
+		assert(who.subclass == "bowman" and who.weapon == "crossbow")
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		who.x, who.y, who.lastX, who.lastY = hx, hy, hx, hy
+		knight.x, knight.y = hx, hy
+		who.reload = 0
+		who.stamina = who.maxStamina
+		Orders.ensure(who)
+		local z = zed(g, hx + 4, hy, 80)
+		z.state = "chase"
+		g.zombies = { z }
+		local sta0 = who.stamina
+		local shots = 0
+		for _ = 1, math.floor(0.5 / DT) do
+			g:step(DT)
+			for _, news in g.news do
+				if news[1] == "bolt" then
+					shots += 1
+				end
+			end
+			table.clear(g.news)
+		end
+		assert(shots >= 1, "bowman companion fires the crossbow")
+		assert(who.stamina < sta0, "web startSwing pays stamina for a ranged shot")
+		assert((who.reload or 0) > 0, "reload is set from the weapon, not mind.cast")
+		assert((who.mind :: any).cast <= 0, "AI bow/crossbow does not invent a 0.8s cast")
+	end
+
 	-- Mid-fight switch: health, credit, reload, orders stay on that body.
 	-- Web switchControl clears the guard on the body you leave and clearOrders on the one you take.
 	do

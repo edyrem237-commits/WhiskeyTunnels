@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (az) — Party AI: retreat uses facing, bow/crossbow match startSwing
+
+Badly hurt companions fall back behind `ctrl.face` (web `aiRetreat`), not last-walk `heading`. From there they still shoot a ranged weapon. Bow and crossbow companions both use web’s `w.range` path: pay stamina, set reload from `w.reload / attackSpeedOf` (crossbow also the knight spike), no extra `mind.cast`. Bowman with a crossbow actually fires.
+
+- **Not this stage:** Studio play-test / `.rbxl`. `aimProjectile3D` (arrows stay 2D). Perched platforms.
+- **Tests:** `luau --codegen test.luau -a quick` (retreat behind face, bowman crossbow pays stamina and reloads, no invented cast). `node tools/roblox-party-parity.js` (20 seeds, mean ± SE).
+- **Still vs web:** 30 Hz vs 60 Hz. RNGs differ. 2D arrows vs web 3D aim.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-29 (ay) — Zombies and dungeon foes use web FoeArt frames every draw
 
 Web `js/59-foeart.js` paints parts once into a baked canvas and stamps one image (`WALK=8`, `IDLE=4`, `WIND=4`, `STRIKE=3`, `REC=3`). Roblox was showing only the 8 walk cells (even k plus `_w1/3/5/7`), so attacks and idle looked like a frozen walk. This stage films the missing idle/wind/strike/rec/hurt cells (claws also land + odd fall; armed also block) at 2×, keeps **one ImageLabel per foe**, and sends pose `n` plus look 0–31 in the existing horde packet (look used to wrap at `*16`, so troll 19 drew as bomber). `FoePose` ports `count` / `pick` / ownPace recover windows from web. Health, damage, speed, AI and hit clocks are unchanged.
@@ -69,7 +79,7 @@ The avatar is hidden on server and client, again after appearance loads, includi
 
 - **Not this stage:** Studio play-test / `.rbxl`. Outfit Diff_* layers. MenuDoll.
 - **Tests:** `luau --codegen test.luau -a quick` (8a4ce51 mix writes Mage hair on the Knight card and leaves Texture hair visible; current hide + draw looks fail that; Knight→each companion and back, companion→companion, walk/crouch/slide/block/down/death, two players; parts-based dolls and picture fallback; no hair without a body at the held spot).
-- **Reproduced:** yes — original custom hair at screen centre is the local avatar’s hair (and any overlay left on the Humanoid) after snap-to-pilot, not only the parked Knight wearing the wrong look.
+- **Reproduced:** likely cause from a mock (avatar Handle/Texture/layered clothes still visible after snap-to-pilot), not Studio. Call it likely until the owner plays it.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 
