@@ -1513,6 +1513,11 @@ const versionNotes = [
     ['Combat', 'Some blades are longer, slimmer and reach farther.'],
   ],
   [
+    'Companion target priority',
+    'The companion orders list has a new Target setting under Fighting: Biggest threat (how they always chose), Closest, Highest HP or Lowest HP. Shift + click sets everyone, and the choice is saved. Venor starts on Highest HP.',
+    ['Companions', 'You can choose which enemy each companion goes for first.'],
+  ],
+  [
     'Main menu window on load',
     'The home screen no longer flashes the old still picture inside the gothic window before the live menu fight draws; you see a dark plate until the real Islands scene fades in, and the still window art for reduced-motion and “off” modes is regenerated from the current game (run npm run theme-art).',
     ['Interface', 'The main menu window loads more cleanly.'],

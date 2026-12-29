@@ -52,14 +52,20 @@ function nearestFoe(m, maxD) {
   // a companion holds fire until someone has seen you, and only defends themself while you run
   const hush = smart && stealthOn(),
     running = hush && !!(story.venture && story.venture.ran);
+  /** Whether m can take e on at all. */
+  const fits = e => {
+    if (e.hp <= 0 || e.warded) return false;
+    if (hush && e.post && (!e.aggro || (running && dist(e, m) > 2.5))) return false;
+    if (e.markT > 0 && dist(e, m) > 11) return false;
+    if (smart && !mayFight(m, e)) return false;
+    if (supporting(m) && ctrl && dist(e, ctrl) > 6) return false;
+    return !!(e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)]);
+  };
+  const pick = smart && targetPick(m);
+  if (pick) return pickedFoe(m, maxD, pick, fits);
   for (const e of ents) {
-    if (e.hp <= 0 || e.warded) continue;
-    if (hush && e.post && (!e.aggro || (running && dist(e, m) > 2.5))) continue;
+    if (!fits(e)) continue;
     const d = dist(e, m);
-    if (e.markT > 0 && d > 11) continue;
-    if (smart && !mayFight(m, e)) continue;
-    if (supporting(m) && ctrl && dist(e, ctrl) > 6) continue;
-    if (!(e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)])) continue;
     const score = smart ? foePriority(m, e) : e.markT > 0 ? Math.min(d, 0.1) : d;
     if (smart && e === m.foeT) kept = score;
     if (score < bd) {
