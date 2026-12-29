@@ -59,6 +59,39 @@ function Loot.clampTier(t: number): number
 	return clampTier(t)
 end
 
+function Loot.armorsByClass(): { [string]: { string } }
+	local idx: { [string]: { string } } = {}
+	for id, it in Data.items :: any do
+		if type(it) == "table" and it.type == "armor" and type(it.tier) == "number" and it.tier > 0 and type(it.armorClass) == "string" then
+			local list = idx[it.armorClass]
+			if not list then
+				list = {}
+				idx[it.armorClass] = list
+			end
+			table.insert(list, id)
+		end
+	end
+	return idx
+end
+
+-- Closest clothing on one ladder to a tier (js/24-loot.js pickArmor).
+function Loot.pickArmor(class: string, tier: number, rand: number): string?
+	local list = Loot.armorsByClass()[class]
+	if not list or #list == 0 then
+		return nil
+	end
+	local best: string? = nil
+	local bestD = math.huge
+	for _, id in list do
+		local it = (Data.items :: any)[id]
+		local d = math.abs((it.tier or 0) - tier) + rand * 0.5
+		if d < bestD then
+			bestD, best = d, id
+		end
+	end
+	return best
+end
+
 Loot.weapons = Data.weapons
 
 return Loot

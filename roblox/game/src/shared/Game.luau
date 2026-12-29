@@ -6,6 +6,7 @@
 -- It knows nothing of Roblox: the server script tells it where players stand and what they press, and passes on what it
 -- puts in `news`.
 local Common = require("./Common")
+local Clothes = require("./Clothes")
 local Companion = require("./Companion")
 local KnightAuto = require("./KnightAuto")
 local Orders = require("./Orders")
@@ -55,7 +56,7 @@ local function walkOf(m: Common.Member): number
 	if m.playing == true and m.mind and m.mind.class == "bard" then
 		song = Bard.at(m.instrument or 1).walk
 	end
-	return base * (1 + pace) * song
+	return base * (1 + pace) * song * (1 + Clothes.bodyBonus(m).speed)
 end
 
 export type Member = Common.Member
@@ -194,6 +195,7 @@ local function setLevel(m: Member, level: number)
 		m.maxHp = Knight.hp + Knight.hpPerLevel * (level - 1)
 		m.maxStamina = Knight.stamina + Knight.staminaPerLevel * (level - 1)
 	end
+	m.maxStamina += Clothes.bodyBonus(m).stamina
 	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
 	-- Companions already have their web-recorded kit stats (including tree spends). The radial tree is for the Knight.
 	if not m.kit then
@@ -256,10 +258,17 @@ local function fresh(m: Member)
 	table.clear(m.pack)
 	m.packTurn = 0
 	m.inv = {}
-	m.eq = { weapon = m.weapon, secondary = nil, offhand = if m.kit == nil then "torch" else nil, body = nil }
+	m.eq = {
+		weapon = m.weapon,
+		secondary = nil,
+		offhand = if m.kit == nil then "torch" else nil,
+		body = Clothes.kitOf(if m.mind then m.mind.class else "knight"),
+	}
 	m.gw, m.gh = Inv.WIDTH, Inv.HEIGHT
 	m.held = nil
 	Inv.ensure(m)
+	m.maxStamina += Clothes.bodyBonus(m).stamina
+	m.stamina = m.maxStamina
 	m.swing:stop()
 	if m.mind and m.kit then
 		m.mind = Companion.mind(m.mind.class)

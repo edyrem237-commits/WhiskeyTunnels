@@ -2,6 +2,7 @@
 -- Kill points, the supply post and the gamble chest (js/54-wavekit.js). The server runs purchases and payouts.
 local Field = require("./Field")
 local Fort = require("./Fort")
+local Clothes = require("./Clothes")
 local Gear = require("./Gear")
 local Loot = require("./Loot")
 local Numbers = require("./data/Numbers")
@@ -394,17 +395,24 @@ function WaveKit.payoutGamble(
 	end
 	local jackpot = r > 1 - G.jackpotChance
 	local tier = Waves.chestTier(wave, lead, if jackpot then G.jackpotTiers else math.random(0, 2) - 1)
+	local wantArmor = math.random() < (G.armorChance or 0.25)
 	local mates = {}
 	for _, m in members do
-		if m.mind and m.hp > 0 and Loot.weapons[m.mind.class] then
-			table.insert(mates, m)
+		if m.mind and m.hp > 0 then
+			local kit = Clothes.outfitOf(m.mind.class, if m.eq then m.eq.body else nil)
+			if wantArmor and Loot.armorsByClass()[kit] then
+				table.insert(mates, m)
+			elseif not wantArmor and Loot.weapons[m.mind.class] then
+				table.insert(mates, m)
+			end
 		end
 	end
 	local mate = if #mates > 0 and math.random() < G.companionChance then mates[math.random(#mates)] else nil
 	local who = mate or buyer
 	local class = Gear.classOf(who)
 	local held = Gear.shape(who)
-	local id = Loot.pick(class, tier, held, math.random())
+	local armorKit = Clothes.outfitOf(class, if who.eq then who.eq.body else nil)
+	local id = if wantArmor then Loot.pickArmor(armorKit, tier, math.random()) else Loot.pick(class, tier, held, math.random())
 	if not id then
 		giveItem(buyer, "health_potion")
 		return

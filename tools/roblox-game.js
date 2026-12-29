@@ -258,15 +258,21 @@ function readGame({ WAVES, PARTY }) {
     for (const cls of Object.keys(weapons)) for (const w of weapons[cls]) seen.add(w.id);
     seen.add('health_potion');
     seen.add('bandage');
+    for (const [id, it] of Object.entries(IT)) {
+      if (it && it.type === 'armor') seen.add(id);
+    }
     for (const id of seen) {
       const it = IT[id];
-      const row = {
-        name: it.name,
-        type: it.type,
-        tier: it.tier || 0,
-        damage: it.damage || 0,
-        speed: it.speed || 1,
-      };
+      const armor = it.type === 'armor';
+      const row = armor
+        ? { name: it.name, type: it.type, tier: it.tier || 0 }
+        : {
+            name: it.name,
+            type: it.type,
+            tier: it.tier || 0,
+            damage: it.damage || 0,
+            speed: it.speed || 1,
+          };
       if (it.reach != null) row.reach = it.reach;
       if (it.staminaCost != null) row.staminaCost = it.staminaCost;
       if (it.shape != null) row.shape = it.shape;
@@ -276,6 +282,13 @@ function readGame({ WAVES, PARTY }) {
       if (it.h != null) row.h = it.h;
       if (it.color != null) row.color = it.color;
       if (it.weaponClass != null) row.weaponClass = it.weaponClass;
+      if (it.armorClass != null) row.armorClass = it.armorClass;
+      if (it.stamina != null) row.stamina = it.stamina;
+      if (it.staminaRegen != null) row.staminaRegen = it.staminaRegen;
+      if (it.manaRegen != null) row.manaRegen = it.manaRegen;
+      if (it.manaCost != null) row.manaCost = it.manaCost;
+      if (it.value != null) row.value = it.value;
+      if (armor && it.speed != null) row.speed = it.speed;
       items[id] = row;
     }
     return { weapons, items, start, potionHeal: IT.health_potion.heal, maxTier: LT.maxTier };
@@ -1258,23 +1271,44 @@ function patchNumbersFromWebDefaults() {
   console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory)');
 }
 
-/** Add w/h/armor/heal/color from defaults.json onto loot.items; include armor kits. Never hand-edit Numbers.luau. */
+/** Add w/h/armor/heal/color from defaults.json onto loot.items; include every clothing ladder. Never hand-edit Numbers.luau. */
 function patchLootItemFields(text, D) {
   const items = (D && D.items) || {};
-  const extra = ['knight_gear', 'mage_robes', 'cleric_robes', 'dark_priest_robes'];
+  const armorKeys = [
+    'armorClass',
+    'armor',
+    'stamina',
+    'staminaRegen',
+    'manaRegen',
+    'manaCost',
+    'value',
+    'w',
+    'h',
+    'color',
+    'twoHanded',
+    'heal',
+    'reach',
+    'staminaCost',
+    'shape',
+    'weaponClass',
+  ];
   const field = (it, k) => (it[k] != null ? `\n\t\t\t\t${k} = ${luau(it[k])},` : '');
   const rowOf = (id, it) => {
-    const row = {
-      name: it.name,
-      type: it.type,
-      tier: it.tier || 0,
-      damage: it.damage || 0,
-      speed: it.speed || 1,
-    };
+    const armor = it.type === 'armor';
+    const row = armor
+      ? { name: it.name, type: it.type, tier: it.tier || 0 }
+      : {
+          name: it.name,
+          type: it.type,
+          tier: it.tier || 0,
+          damage: it.damage || 0,
+          speed: it.speed || 1,
+        };
     let body = `\t\t\t${id} = ${luau(row, '\t\t\t').replace(/\}$/, '')}`;
-    for (const k of ['reach', 'staminaCost', 'shape', 'weaponClass', 'heal', 'armor', 'w', 'h', 'color', 'twoHanded']) {
+    for (const k of armorKeys) {
       if (it[k] != null) body += field(it, k);
     }
+    if (armor && it.speed != null) body += field(it, 'speed');
     return body + '\n\t\t\t},';
   };
   for (const [id, it] of Object.entries(items)) {
@@ -1288,15 +1322,20 @@ function patchLootItemFields(text, D) {
       if (line.test(body)) body = body.replace(line, next);
       else body = body.replace(/\n\t\t\t\},/, `${next}\n\t\t\t},`);
     };
-    inject('w');
-    inject('h');
-    inject('armor');
-    inject('heal');
-    inject('color');
-    inject('twoHanded');
+    for (const k of armorKeys) inject(k);
+    if (it.type === 'armor') {
+      inject('tier');
+      if (it.speed != null) inject('speed');
+      else {
+        body = body.replace(/\n\t\t\t\tspeed = [^,\n]+,/, '');
+        body = body.replace(/\n\t\t\t\tdamage = [^,\n]+,/, '');
+      }
+    }
     text = text.replace(re, body);
   }
-  const missing = extra.filter(id => items[id] && !new RegExp(`\\t\\t\\t${id} = \\{`).test(text));
+  const missing = Object.keys(items).filter(
+    id => items[id] && items[id].type === 'armor' && !new RegExp(`\\t\\t\\t${id} = \\{`).test(text)
+  );
   if (missing.length) {
     const block = missing.map(id => rowOf(id, items[id])).join('\n');
     text = text.replace(/(\n\t\t\},)\n\t\tstart = \{/, `\n${block}$1\n\t\tstart = {`);

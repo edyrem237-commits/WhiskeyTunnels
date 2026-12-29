@@ -120,10 +120,25 @@ export type Place = {
 	drop: (number, number, string) -> (),
 }
 
--- Companion: take a better weapon when idle (js/54-wavekit.js gamblePays).
+-- Companion: take a better weapon or outfit when idle (js/54-wavekit.js gamblePays).
 function Gear.awardCompanion(m: Member, id: string, news: { { any } }): boolean
 	local it = Gear.item(id)
-	if not it or it.type ~= "weapon" or not m.mind then
+	if not it or not m.mind then
+		return false
+	end
+	if it.type == "armor" then
+		local now = if (m :: any).eq then Gear.item((m :: any).eq.body) else nil
+		if Gear.busy(m) or (now and it.tier <= now.tier) then
+			return false
+		end
+		if (m :: any).eq then
+			(m :: any).eq.body = id
+		end
+		table.insert(news, { "equip", m.id, id, it.name })
+		table.insert(news, { "equipSay", m.id, it.name })
+		return true
+	end
+	if it.type ~= "weapon" then
 		return false
 	end
 	if not Gear.canWield(m, id) then
@@ -145,7 +160,23 @@ function Gear.receiveWeapon(m: Member, id: string, news: { { any } }, place: Pla
 		return false
 	end
 	local it = Gear.item(id)
-	if not it or it.type ~= "weapon" then
+	if not it then
+		return false
+	end
+	if it.type == "armor" then
+		local name = it.name
+		if place and place.pack(m, id) then
+			table.insert(news, { "pack", m.id, id, name })
+			return true
+		end
+		if allowDrop and place then
+			place.drop(m.x, m.y, id)
+			table.insert(news, { "drop", m.x, m.y, id, name })
+			return true
+		end
+		return false
+	end
+	if it.type ~= "weapon" then
 		return false
 	end
 	local name = it.name

@@ -3000,6 +3000,37 @@ do
 
 	assert(Clothes.of("ranger") and Clothes.of("engineer") and Clothes.of("bard"), "class palettes")
 	assert(table.find(Clothes.keys(), "carpenter"), "carpenter palette listed")
+	do
+		local Items = (Numbers :: any).loot.items
+		local ladders = Clothes.ladders()
+		assert(#ladders == 14, "14 clothing ladders")
+		local total = 0
+		for _, cls in ladders do
+			local tiers = {}
+			for _, it in Items do
+				if type(it) == "table" and it.type == "armor" and it.armorClass == cls then
+					table.insert(tiers, it.tier)
+					total += 1
+				end
+			end
+			table.sort(tiers)
+			assert(table.concat(tiers, ",") == "1,3,5,7,9", `{cls} tiers 1,3,5,7,9`)
+		end
+		assert(total == 70, "14×5 clothing items")
+		local Inv = require("./src/shared/Inv")
+		local Loot = require("./src/shared/Loot")
+		local g = Game.new()
+		local m = g:join(1)
+		assert(m.eq.body == "knight_gear", "Knight starts in Tier 1 gear")
+		assert(Clothes.visualTier("knight_gear") == 1 and Clothes.visualTier("knight_mythril_plate") == 5)
+		assert(Clothes.outfitOf("knight", "mage_robes") == "mage", "cross-class wear")
+		m.eq.body = "knight_mythril_plate"
+		assert(Clothes.bodyBonus(m).stamina == 34)
+		assert(Inv.armor({ eq = m.eq, stats = { armor = 0 }, crouch = false } :: any) == 0.56)
+		assert(Loot.pickArmor("nun", 1, 0) == "nun_habit")
+		assert(Clothes.kitOf("musketeer") == "musketeer_coat")
+		assert(Clothes.showsArmorOverlay("knight", "knight_mythril_plate") == false, "tiered clothing is classClothes, not the plate overlay")
+	end
 
 	assert(Companion.nextClass("mage") == "cleric", "roster starts with the old three")
 	assert(Companion.nextClass("barbarian") == "ranger", "cycle reaches Ranger")
@@ -3445,7 +3476,7 @@ do
 	local Magic = require("./src/shared/Magic")
 	assert(Glyphs.has({ mind = { class = "mage" } }) and not Glyphs.has({ mind = { class = "knight" } }))
 	assert(Glyphs.next("light") == "dark")
-	assert(Clothes.of("musketeer") and Clothes.of("nun") and #Clothes.armor() == 4)
+	assert(Clothes.of("musketeer") and Clothes.of("nun") and #Clothes.armor() == 70)
 	local g = Game.new(true)
 	g:join(1)
 	local mage = g.members[2]
