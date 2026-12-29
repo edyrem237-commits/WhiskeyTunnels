@@ -1272,7 +1272,7 @@ function patchLootItemFields(text, D) {
       speed: it.speed || 1,
     };
     let body = `\t\t\t${id} = ${luau(row, '\t\t\t').replace(/\}$/, '')}`;
-    for (const k of ['reach', 'staminaCost', 'shape', 'weaponClass', 'heal', 'armor', 'w', 'h', 'color']) {
+    for (const k of ['reach', 'staminaCost', 'shape', 'weaponClass', 'heal', 'armor', 'w', 'h', 'color', 'twoHanded']) {
       if (it[k] != null) body += field(it, k);
     }
     return body + '\n\t\t\t},';
@@ -1293,6 +1293,7 @@ function patchLootItemFields(text, D) {
     inject('armor');
     inject('heal');
     inject('color');
+    inject('twoHanded');
     text = text.replace(re, body);
   }
   const missing = extra.filter(id => items[id] && !new RegExp(`\\t\\t\\t${id} = \\{`).test(text));

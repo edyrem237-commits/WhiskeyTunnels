@@ -66,6 +66,12 @@ local act = ReplicatedStorage:WaitForChild("Act") :: RemoteEvent
 local TILE, STEP = Config.tile, Config.step
 -- data/defaults.json water.sink: body drawn that share of its height below the surface.
 local me = Players.LocalPlayer
+do
+	local saved = me:GetAttribute("KeyBinds")
+	if type(saved) == "string" then
+		Keys.decode(saved)
+	end
+end
 
 ---------- camera ----------
 -- From high in the +x +z corner through a narrow lens, which comes close to the web game's flat angle.
@@ -1046,6 +1052,8 @@ UserInputService.InputBegan:Connect(function(input, taken)
 				Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.2)
 			end
 		end
+	elseif named == "light" then
+		act:FireServer("light")
 	elseif named == "skills" then
 		SkillTree.toggle(
 			me:GetAttribute("PilotClass") :: string or "knight",
@@ -1497,6 +1505,18 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		play("fireball_boom", at)
 		if (at - spot).Magnitude < 9 * TILE then
 			shake = 0.5
+		end
+	end,
+	light = function(id, on, tag)
+		if id ~= me.UserId then
+			return
+		end
+		if tag == "noTorch" then
+			Hud.say("", "No torch", 1.4)
+		elseif tag == "stowed" then
+			Hud.say("", "Hands full: the torch is stowed", 1.6)
+		else
+			Hud.say("", if on then "Light on" else "Light off", 1.2)
 		end
 	end,
 	fall = function(id)
@@ -2153,6 +2173,38 @@ local function drawParty(dt: number, people: { Vector3 })
 		local at = feet + Vector3.new(0, bob - sink, 0)
 		local roll = if f.roll > 0.02 then f.roll else 0
 		Panels.show(f.panel, name, at, 0, roll, flash)
+		local orbOn = facts:GetAttribute("Orb") == true
+		local glow = f.panel.part:FindFirstChild("MageOrb")
+		if orbOn then
+			if not glow then
+				local ball = Instance.new("Part")
+				ball.Name = "MageOrb"
+				ball.Shape = Enum.PartType.Ball
+				ball.Anchored = true
+				ball.CanCollide = false
+				ball.CanQuery = false
+				ball.CanTouch = false
+				ball.CastShadow = false
+				ball.Material = Enum.Material.Neon
+				ball.Color = Color3.fromRGB(255, 248, 220)
+				ball.Size = Vector3.new(0.7, 0.7, 0.7)
+				ball.Parent = workspace
+				local pl = Instance.new("PointLight")
+				pl.Brightness = 2.4
+				pl.Range = 22
+				pl.Color = Color3.fromRGB(255, 236, 180)
+				pl.Parent = ball
+				glow = ball
+			end
+			(glow :: BasePart).CFrame = CFrame.new(at + Vector3.new(0, 4.2, 0))
+			;(glow :: BasePart).Transparency = 0.15
+		elseif glow and glow:IsA("BasePart") then
+			glow.Transparency = 1
+			local pl = glow:FindFirstChildOfClass("PointLight")
+			if pl then
+				pl.Enabled = false
+			end
+		end
 		local dir = f.octant or Pose.facing(f.face)
 		local bodyId = (facts:GetAttribute("EqBody") or me:GetAttribute("EqBody") or "") :: string
 		local armorPic = if Clothes.showsArmorOverlay(f.class, bodyId) then Looks.pic("armor", bodyId, dir) else nil
@@ -2440,7 +2492,7 @@ local function updateVision(dt: number)
 				face = f.face,
 				ctrl = one.id == pilotId(),
 				hp = 1,
-				light = if one.id == pilotId() and torchOn then Vision.TORCH else 0,
+				light = if fact(one.facts, "Hp", 0) > 0 and (one.facts:GetAttribute("Torch") == true or (one.id == pilotId() and torchOn)) then Vision.TORCH else 0,
 				mz = Field.height(px, py) / 2,
 			})
 		end

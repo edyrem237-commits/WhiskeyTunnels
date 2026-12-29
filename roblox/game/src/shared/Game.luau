@@ -250,12 +250,13 @@ local function fresh(m: Member)
 	m.loads = {}
 	-- Knight loadout includes a torch; companions do not start with one (js/03-party.js light).
 	m.torch = m.kit == nil
+	m.lamp = m.kit == nil
 	;(m :: any).bayonet = Bayonet.new()
 	m.weapon = Gear.defaultWeapon(m)
 	table.clear(m.pack)
 	m.packTurn = 0
 	m.inv = {}
-	m.eq = { weapon = m.weapon, secondary = nil, offhand = nil, body = nil }
+	m.eq = { weapon = m.weapon, secondary = nil, offhand = if m.kit == nil then "torch" else nil, body = nil }
 	m.gw, m.gh = Inv.WIDTH, Inv.HEIGHT
 	m.held = nil
 	Inv.ensure(m)
@@ -294,7 +295,7 @@ local function add(self: Game, id: number, class: string?): Member
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, sprintHeld = false, airT = 0, lastSp = 0, coyoteT = 0, jumpBufT = 0, vx = 0, vy = 0, z = 0, vz = 0, inputSeq = 0, helping = false,
 		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
-		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, inv = {}, eq = { weapon = nil, secondary = nil, offhand = nil, body = nil }, gw = 7, gh = 7, held = nil, down = 0, help = 0, dead = false,
+		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, inv = {}, eq = { weapon = nil, secondary = nil, offhand = if class == nil then "torch" else nil, body = nil }, gw = 7, gh = 7, held = nil, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0, acted = false, seen = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
 		kit = kit, stats = table.clone(PLAIN), burn = 0, burnTick = 0, mana = 0, maxMana = 0,
@@ -327,6 +328,7 @@ local function add(self: Game, id: number, class: string?): Member
 		pushY = 0,
 		glideCovered = 0,
 		torch = class == nil,
+		lamp = class == nil,
 		rts = nil,
 		task = nil,
 		holdAt = nil,
@@ -1404,12 +1406,77 @@ function Game.cycleClass(self: Game, id: number): string?
 	return next
 end
 
-function Game.torch(_self: Game, m: Member, on: boolean?)
-	if on == nil then
-		m.torch = not (m.torch == true)
-	else
-		m.torch = on
+local function orbUser(m: Member): boolean
+	local cls = if m.mind then m.mind.class else "knight"
+	return cls == "mage" or m.subclass == "mage_musketeer"
+end
+
+local function twoHanded(m: Member): boolean
+	local it = Gear.item(Gear.weaponOf(m))
+	return it ~= nil and (it :: any).twoHanded == true
+end
+
+-- Web js/03-party.js light(): orb 3, else a torch in the offhand unless both hands are busy.
+function Game.lightOf(m: Member): number
+	if m.lamp and orbUser(m) then
+		return 3
 	end
+	if m.lamp and m.eq.offhand and not twoHanded(m) and m.playing ~= true then
+		return 3
+	end
+	return 0
+end
+
+local function setLamp(m: Member, on: boolean)
+	if on and not orbUser(m) and not m.eq.offhand then
+		for _, e in m.inv do
+			local it = Inv.item(e.id)
+			if it and it.type == "light" then
+				Inv.equipFromGrid(m, e)
+				break
+			end
+		end
+		if not m.eq.offhand and not m.mind then
+			m.eq.offhand = "torch"
+		end
+	end
+	m.lamp = on and (orbUser(m) or m.eq.offhand ~= nil)
+	m.torch = Game.lightOf(m) > 0 and not orbUser(m)
+end
+
+-- Belt slot 3 / key 3: js/04-world.js setTorch. Toggles the controlled member's offhand torch.
+function Game.torch(_self: Game, m: Member, on: boolean?)
+	local want = if on == nil then not (m.torch == true or m.lamp == true) else on
+	if want then
+		m.eq.offhand = m.eq.offhand or "torch"
+	elseif m.eq.offhand == "torch" then
+		m.eq.offhand = nil
+	end
+	setLamp(m, want)
+end
+
+-- L: your light and your companions' lights go on or off together (js/03-party.js toggleLight).
+function Game.light(self: Game, by: Member)
+	local mine: { Member } = {}
+	for _, m in self.members do
+		if m == by or m.mind then
+			table.insert(mine, m)
+		end
+	end
+	local any = false
+	for _, m in mine do
+		if m.lamp then
+			any = true
+			break
+		end
+	end
+	local on = not any
+	for _, m in mine do
+		setLamp(m, on)
+	end
+	local shown = Game.lightOf(by)
+	local tag = if on and not by.lamp then "noTorch" elseif on and shown <= 0 then "stowed" else if on then "on" else "off"
+	table.insert(self.news, { "light", by.id, on, tag })
 end
 
 function Game.slideSpeed(m: Member, _dt: number): number

@@ -1800,11 +1800,11 @@ local function paintBinds()
 	end
 end
 local moveNote = text(settings, UDim2.fromOffset(20, 42), UDim2.new(1, -40, 0, 16), 13)
-moveNote.Text = "WASD move · LMB attack · RMB block"
+moveNote.Text = "WASD move · LMB attack · RMB block · L light · U skills"
 moveNote.TextXAlignment = Enum.TextXAlignment.Left
 moveNote.TextColor3 = BRIGHT
 for i, b in Keys.list() do
-	local y = 62 + (i - 1) * 22
+	local y = 62 + (i - 1) * 20
 	local k = text(settings, UDim2.fromOffset(20, y), UDim2.fromOffset(110, 20), 13)
 	k.Font = Enum.Font.SourceSansSemibold
 	k.Text = b.key
@@ -2040,6 +2040,10 @@ function Hud.eatKey(input: InputObject): boolean
 	Keys.bind(waitingAction, input.KeyCode.Name)
 	waitingAction = nil
 	paintBinds()
+	local act = ReplicatedStorage:FindFirstChild("Act")
+	if act and act:IsA("RemoteEvent") then
+		act:FireServer("binds", Keys.encode())
+	end
 	return true
 end
 

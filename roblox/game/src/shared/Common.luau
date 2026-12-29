@@ -194,7 +194,8 @@ export type Member = {
 	slideSp: number,
 	slideGrace: number,
 	hopSp: number,
-	torch: boolean?, -- offhand torch (js/03-party.js light / js/04-world.js setTorch)
+	torch: boolean?, -- visible torch (js/03-party.js torchLit)
+	lamp: boolean?, -- L toggle (js/03-party.js setLamp); mages keep a ball of light
 	healOn: Member?,
 	fatigueAt: { x: number, y: number }?,
 	prayerHold: boolean?,

@@ -3176,6 +3176,7 @@ return {
 				w = 2,
 				h = 5,
 				color = "#cfd6de",
+				twoHanded = false,
 			},
 			steel_sword = {
 				name = "Steel sword",
@@ -3190,6 +3191,7 @@ return {
 				w = 2,
 				h = 5,
 				color = "#d8dee6",
+				twoHanded = false,
 			},
 			knight_arming_sword = {
 				name = "Arming sword",
@@ -3204,6 +3206,7 @@ return {
 				w = 2,
 				h = 5,
 				color = "#c5ced8",
+				twoHanded = false,
 			},
 			knight_longsword = {
 				name = "Steel longsword",
@@ -3218,6 +3221,7 @@ return {
 				w = 2,
 				h = 5,
 				color = "#dde4ec",
+				twoHanded = false,
 			},
 			knight_bastard_sword = {
 				name = "Bastard sword",
@@ -3232,6 +3236,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#bfc8d2",
+				twoHanded = false,
 			},
 			knight_claymore = {
 				name = "Iron claymore",
@@ -3246,6 +3251,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#b4bec8",
+				twoHanded = true,
 			},
 			knight_greatsword = {
 				name = "Tempered greatsword",
@@ -3260,6 +3266,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#d2dae2",
+				twoHanded = true,
 			},
 			knight_flamberge = {
 				name = "Flamberge",
@@ -3274,6 +3281,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#e0d8c8",
+				twoHanded = true,
 			},
 			knight_silver_greatsword = {
 				name = "Silvered greatsword",
@@ -3288,6 +3296,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#e8eef5",
+				twoHanded = true,
 			},
 			knight_mythril_zweihander = {
 				name = "Mythril zweihander",
@@ -3302,6 +3311,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#8fd6e8",
+				twoHanded = true,
 			},
 			crossbow = {
 				name = "Heavy crossbow",
@@ -3316,6 +3326,7 @@ return {
 				w = 3,
 				h = 3,
 				color = "#8a6a45",
+				twoHanded = true,
 			},
 			knight_steel_crossbow = {
 				name = "Steel crossbow",
@@ -3330,6 +3341,7 @@ return {
 				w = 3,
 				h = 3,
 				color = "#7f8b98",
+				twoHanded = true,
 			},
 			knight_siege_crossbow = {
 				name = "Siege crossbow",
@@ -3344,6 +3356,7 @@ return {
 				w = 3,
 				h = 3,
 				color = "#6f5a3e",
+				twoHanded = true,
 			},
 			knight_arbalest = {
 				name = "Arbalest",
@@ -3358,6 +3371,7 @@ return {
 				w = 3,
 				h = 3,
 				color = "#8f98a6",
+				twoHanded = true,
 			},
 			knight_mythril_arbalest = {
 				name = "Mythril arbalest",
@@ -3372,6 +3386,7 @@ return {
 				w = 3,
 				h = 3,
 				color = "#8fd6e8",
+				twoHanded = true,
 			},
 			tome = {
 				name = "Tome",
@@ -3386,6 +3401,7 @@ return {
 				w = 2,
 				h = 2,
 				color = "#7a5530",
+				twoHanded = false,
 			},
 			mage_bound_grimoire = {
 				name = "Bound grimoire",
@@ -3400,6 +3416,7 @@ return {
 				w = 2,
 				h = 2,
 				color = "#8c6238",
+				twoHanded = false,
 			},
 			mage_copper_tome = {
 				name = "Copper-clasped tome",
@@ -3414,6 +3431,7 @@ return {
 				w = 2,
 				h = 2,
 				color = "#b57a44",
+				twoHanded = false,
 			},
 			mage_iron_codex = {
 				name = "Iron codex",
@@ -3428,6 +3446,7 @@ return {
 				w = 2,
 				h = 2,
 				color = "#8896a4",
+				twoHanded = false,
 			},
 			mage_heavy_folio = {
 				name = "Heavy folio",
@@ -3442,6 +3461,7 @@ return {
 				w = 2,
 				h = 3,
 				color = "#6b543c",
+				twoHanded = false,
 			},
 			mage_silver_tome = {
 				name = "Silvered tome",
@@ -3456,6 +3476,7 @@ return {
 				w = 2,
 				h = 3,
 				color = "#c4d0dc",
+				twoHanded = false,
 			},
 			mage_gilded_grimoire = {
 				name = "Gilded grimoire",
@@ -3470,6 +3491,7 @@ return {
 				w = 2,
 				h = 3,
 				color = "#d8b85c",
+				twoHanded = false,
 			},
 			mage_steel_codex = {
 				name = "Steel-bound codex",
@@ -3484,6 +3506,7 @@ return {
 				w = 2,
 				h = 3,
 				color = "#a8b8c8",
+				twoHanded = false,
 			},
 			mage_master_folio = {
 				name = "Master folio",
@@ -3498,6 +3521,7 @@ return {
 				w = 2,
 				h = 3,
 				color = "#d4dce6",
+				twoHanded = false,
 			},
 			mage_mythril_codex = {
 				name = "Mythril codex",
@@ -3512,6 +3536,7 @@ return {
 				w = 2,
 				h = 3,
 				color = "#8fd6e8",
+				twoHanded = false,
 			},
 			mage_echo_staff = {
 				name = "Echo staff",
@@ -3526,6 +3551,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#7a5530",
+				twoHanded = true,
 			},
 			mage_iron_echo_staff = {
 				name = "Iron echo staff",
@@ -3540,6 +3566,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#6d7078",
+				twoHanded = true,
 			},
 			mage_silver_echo_staff = {
 				name = "Silver echo staff",
@@ -3554,6 +3581,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#c4d0dc",
+				twoHanded = true,
 			},
 			mage_steel_echo_staff = {
 				name = "Steel echo staff",
@@ -3568,6 +3596,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#9aa7b4",
+				twoHanded = true,
 			},
 			mage_mythril_echo_staff = {
 				name = "Mythril echo staff",
@@ -3582,6 +3611,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#8fd6e8",
+				twoHanded = true,
 			},
 			mage_split_staff = {
 				name = "Splitting staff",
@@ -3596,6 +3626,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#7a5530",
+				twoHanded = true,
 			},
 			mage_iron_split_staff = {
 				name = "Iron splitting staff",
@@ -3610,6 +3641,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#6d7078",
+				twoHanded = true,
 			},
 			mage_silver_split_staff = {
 				name = "Silver splitting staff",
@@ -3624,6 +3656,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#c4d0dc",
+				twoHanded = true,
 			},
 			mage_steel_split_staff = {
 				name = "Steel splitting staff",
@@ -3638,6 +3671,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#9aa7b4",
+				twoHanded = true,
 			},
 			mage_mythril_split_staff = {
 				name = "Mythril splitting staff",
@@ -3652,6 +3686,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#8fd6e8",
+				twoHanded = true,
 			},
 			mage_storm_staff = {
 				name = "Storm staff",
@@ -3666,6 +3701,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#7a5530",
+				twoHanded = true,
 			},
 			mage_iron_storm_staff = {
 				name = "Iron storm staff",
@@ -3680,6 +3716,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#6d7078",
+				twoHanded = true,
 			},
 			mage_silver_storm_staff = {
 				name = "Silver storm staff",
@@ -3694,6 +3731,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#c4d0dc",
+				twoHanded = true,
 			},
 			mage_steel_storm_staff = {
 				name = "Steel storm staff",
@@ -3708,6 +3746,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#9aa7b4",
+				twoHanded = true,
 			},
 			mage_mythril_storm_staff = {
 				name = "Mythril storm staff",
@@ -3722,6 +3761,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#8fd6e8",
+				twoHanded = true,
 			},
 			morning_star = {
 				name = "Morning star",
@@ -3736,6 +3776,7 @@ return {
 				w = 2,
 				h = 4,
 				color = "#9fb0c8",
+				twoHanded = false,
 			},
 			cleric_iron_mace = {
 				name = "Iron mace",
@@ -3750,6 +3791,7 @@ return {
 				w = 2,
 				h = 4,
 				color = "#b2bcc8",
+				twoHanded = false,
 			},
 			cleric_flanged_mace = {
 				name = "Flanged mace",
@@ -3764,6 +3806,7 @@ return {
 				w = 2,
 				h = 4,
 				color = "#c6cfd8",
+				twoHanded = false,
 			},
 			cleric_steel_morning_star = {
 				name = "Steel morning star",
@@ -3778,6 +3821,7 @@ return {
 				w = 2,
 				h = 4,
 				color = "#d4dce4",
+				twoHanded = false,
 			},
 			cleric_iron_warhammer = {
 				name = "Iron warhammer",
@@ -3792,6 +3836,7 @@ return {
 				w = 2,
 				h = 5,
 				color = "#b8c0c8",
+				twoHanded = false,
 			},
 			cleric_heavy_mace = {
 				name = "Heavy flanged mace",
@@ -3806,6 +3851,7 @@ return {
 				w = 2,
 				h = 5,
 				color = "#d8cfb8",
+				twoHanded = false,
 			},
 			cleric_silver_mace = {
 				name = "Silvered mace",
@@ -3820,6 +3866,7 @@ return {
 				w = 2,
 				h = 5,
 				color = "#e6ecf2",
+				twoHanded = false,
 			},
 			cleric_gilded_maul = {
 				name = "Gilded maul",
@@ -3834,6 +3881,7 @@ return {
 				w = 2,
 				h = 5,
 				color = "#e5c97a",
+				twoHanded = true,
 			},
 			cleric_great_warhammer = {
 				name = "Great warhammer",
@@ -3848,6 +3896,7 @@ return {
 				w = 2,
 				h = 5,
 				color = "#ece6d4",
+				twoHanded = true,
 			},
 			cleric_mythril_warhammer = {
 				name = "Mythril warhammer",
@@ -3862,6 +3911,7 @@ return {
 				w = 2,
 				h = 5,
 				color = "#8fd6e8",
+				twoHanded = true,
 			},
 			cleric_mercy_staff = {
 				name = "Mercy staff",
@@ -3876,6 +3926,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#7a5530",
+				twoHanded = true,
 			},
 			cleric_iron_mercy_staff = {
 				name = "Iron mercy staff",
@@ -3890,6 +3941,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#6d7078",
+				twoHanded = true,
 			},
 			cleric_silver_mercy_staff = {
 				name = "Silver mercy staff",
@@ -3904,6 +3956,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#c4d0dc",
+				twoHanded = true,
 			},
 			cleric_steel_mercy_staff = {
 				name = "Steel mercy staff",
@@ -3918,6 +3971,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#9aa7b4",
+				twoHanded = true,
 			},
 			cleric_mythril_mercy_staff = {
 				name = "Mythril mercy staff",
@@ -3932,6 +3986,7 @@ return {
 				w = 1,
 				h = 6,
 				color = "#8fd6e8",
+				twoHanded = true,
 			},
 			two_handed_axe = {
 				name = "Large two handed axe",
@@ -3946,6 +4001,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#b8b0a0",
+				twoHanded = true,
 			},
 			barb_cleaver_axe = {
 				name = "Heavy cleaver axe",
@@ -3960,6 +4016,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#c2b8a6",
+				twoHanded = true,
 			},
 			barb_bearded_axe = {
 				name = "Bearded greataxe",
@@ -3974,6 +4031,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#b2aba0",
+				twoHanded = true,
 			},
 			barb_iron_battleaxe = {
 				name = "Iron battleaxe",
@@ -3988,6 +4046,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#c5ccd4",
+				twoHanded = true,
 			},
 			barb_double_bit_axe = {
 				name = "Double-bit axe",
@@ -4002,6 +4061,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#aeb6be",
+				twoHanded = true,
 			},
 			barb_steel_greataxe = {
 				name = "Steel greataxe",
@@ -4016,6 +4076,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#d2d8de",
+				twoHanded = true,
 			},
 			barb_executioner_axe = {
 				name = "Executioner axe",
@@ -4030,6 +4091,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#9ea4ac",
+				twoHanded = true,
 			},
 			barb_war_cleaver = {
 				name = "Heavy war cleaver",
@@ -4044,6 +4106,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#d6c8b0",
+				twoHanded = true,
 			},
 			barb_siege_axe = {
 				name = "Siege greataxe",
@@ -4058,6 +4121,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#e2e6ea",
+				twoHanded = true,
 			},
 			barb_mythril_greataxe = {
 				name = "Mythril greataxe",
@@ -4072,6 +4136,7 @@ return {
 				w = 2,
 				h = 6,
 				color = "#8fd6e8",
+				twoHanded = true,
 			},
 			health_potion = {
 				name = "Health potion",

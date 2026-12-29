@@ -1093,6 +1093,14 @@ do
 		assert(Looks.cycle({ "a", "b", "c" }, "a", -1) == "c")
 		local Keys = require("./src/shared/Keys")
 		assert(Keys.keyOf("sprint") == "LeftShift")
+		assert(Keys.keyOf("skills") == "U", "skill tree moved to U")
+		assert(Keys.keyOf("light") == "L", "L lights the party")
+		assert(Keys.actionOf("L") == "light")
+		assert(Keys.actionOf("U") == "skills")
+		Keys.decode("skills=L,sprint=LeftShift")
+		assert(Keys.keyOf("skills") == "U" and Keys.keyOf("light") == "L", "saved L skills migrate to U, L becomes light")
+		Keys.decode("skills=K,light=H")
+		assert(Keys.keyOf("skills") == "K" and Keys.keyOf("light") == "H", "custom light and skills bindings stay")
 		assert(Keys.bind("sprint", "LeftControl"))
 		assert(Keys.keyOf("sprint") == "LeftControl")
 		Keys.reset()
@@ -2032,6 +2040,33 @@ do
 	assert(m.torch == false, "key 3 toggles the torch off")
 	g:torch(m, true)
 	assert(m.torch == true, "setTorch(true) turns it on")
+end
+
+do
+	local g = Game.new(true)
+	local m = g:join(1)
+	assert(m.lamp == true and Game.lightOf(m) > 0, "Knight starts with a lamp")
+	g:light(m)
+	assert(m.lamp ~= true and Game.lightOf(m) == 0, "L puts the lights out")
+	g:light(m)
+	assert(m.lamp == true and Game.lightOf(m) > 0, "L lights the Knight again")
+	local mage: any = nil
+	for _, one in g.members do
+		if one.mind and one.mind.class == "mage" then
+			mage = one
+			break
+		end
+	end
+	assert(mage and mage.lamp and Game.lightOf(mage) > 0, "L lights companion mages with a ball of light")
+	local it = Gear.item(Gear.weaponOf(m))
+	local was = if it then (it :: any).twoHanded else nil
+	if it then
+		(it :: any).twoHanded = true
+	end
+	assert(Game.lightOf(m) == 0, "two-handed weapons stow the torch")
+	if it then
+		(it :: any).twoHanded = was
+	end
 end
 
 do

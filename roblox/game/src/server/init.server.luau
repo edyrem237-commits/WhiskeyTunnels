@@ -211,6 +211,12 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		run:crouch(m, a == true, m.sprintHeld == true or m.sprinting == true)
 	elseif what == "torch" then
 		run:torch(m, if type(a) == "boolean" then a else nil)
+	elseif what == "light" then
+		run:light(m)
+	elseif what == "binds" then
+		if type(a) == "string" then
+			player:SetAttribute("KeyBinds", a)
+		end
 	elseif what == "xb" then
 		local tag = run:xbKey(m)
 		if tag == "loaded" then
@@ -398,6 +404,9 @@ local function publish()
 		facts:SetAttribute("Kills", m.kills)
 		facts:SetAttribute("Damage", m.damage)
 		facts:SetAttribute("Revives", m.revives)
+		facts:SetAttribute("Torch", Game.lightOf(m) > 0)
+		facts:SetAttribute("Lamp", m.lamp == true)
+		facts:SetAttribute("Orb", Game.lightOf(m) > 0 and (if m.mind then m.mind.class == "mage" else m.subclass == "mage_musketeer"))
 	end
 	eachCompanion(function(m, facts)
 		shared(m, facts)
@@ -461,7 +470,9 @@ local function publish()
 			player:SetAttribute("Looks", m.looks or knight.looks or "")
 			player:SetAttribute("Gender", m.gender or knight.gender or "Male")
 		end
-		player:SetAttribute("Torch", m.torch == true)
+		player:SetAttribute("Torch", Game.lightOf(m) > 0)
+		player:SetAttribute("Lamp", m.lamp == true)
+		player:SetAttribute("Orb", Game.lightOf(m) > 0 and (if m.mind then m.mind.class == "mage" else false))
 		player:SetAttribute("AimTime", m.aimTime)
 		player:SetAttribute("BowDraw", m.bowDraw)
 		player:SetAttribute("BowDrawing", m.bowDrawing == true)

@@ -14,7 +14,8 @@ local DEFAULT: { Bind } = {
 	{ action = "satchel", label = "Satchel", key = "Tab" },
 	{ action = "pack", label = "Cycle satchel weapon", key = "I" },
 	{ action = "build", label = "Build", key = "B" },
-	{ action = "skills", label = "Skill tree", key = "L" },
+	{ action = "skills", label = "Skill tree", key = "U" },
+	{ action = "light", label = "Light: torch or mage light", key = "L" },
 	{ action = "skip", label = "Skip / start wave", key = "N" },
 	{ action = "switch", label = "Switch member", key = "Backquote" },
 	{ action = "reload", label = "Reload / rotate", key = "R" },
@@ -101,10 +102,21 @@ function Keys.decode(s: string?)
 	if type(s) ~= "string" or s == "" then
 		return
 	end
+	local saved: { [string]: string } = {}
 	for token in string.gmatch(s, "[^,]+") do
 		local action, key = string.match(token, "([^=]+)=(.+)")
 		if action and key then
+			saved[action] = key
 			Keys.bind(action, key)
+		end
+	end
+	-- Web addLightKey: saved maps from before L-light move skills off L, then give L to light.
+	if saved.light == nil then
+		if Keys.keyOf("skills") == "L" then
+			Keys.bind("skills", "U")
+		end
+		if Keys.actionOf("L") == nil then
+			Keys.bind("light", "L")
 		end
 	end
 end
