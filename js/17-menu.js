@@ -1452,6 +1452,11 @@ const versionNotes = [
     'The Galvanian Knight skill tree is now three paths — Duelist, Warden and Vanguard — with fewer percentage nodes. The Warden path adds Cover (allies behind your block take less damage), Arrow Parry (timed blocks return enemy shots) and Last Stand (one automatic survive per wave, dungeon floor or three minutes). Older saves refund spent Knight skill points once when they load. Vanguard and Duelist nodes are visible but locked until their updates land.',
     ['Classes', 'The Knight skill tree has new defensive paths and refunds old saves.'],
   ],
+  [
+    'Knight Vanguard skills',
+    'The Vanguard path on the Galvanian Knight tree adds Sweeping ender (combo finishers strike in a full circle), Parry shock (parries stagger nearby foes) and Wheel strike on V (a stamina-fueled spin that hits all around you). Duelist nodes stay locked until their update.',
+    ['Classes', 'The Knight can learn area-combat skills on a new Vanguard path.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

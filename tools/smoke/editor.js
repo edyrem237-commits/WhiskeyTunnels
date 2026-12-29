@@ -269,7 +269,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     skillsFile.nodes.length === 11 &&
       skillsFile.nodes.some(n => n.key === 'warden.cover') &&
       skillsFile.nodes.some(n => n.key === 'warden.lastStand') &&
-      skillsFile.nodes.filter(n => n.soon).length === 7 &&
+      skillsFile.nodes.filter(n => n.soon).length === 4 &&
       skillsFile.nodes.every(n => n.entry && !/\(\s*(add\b|press v\b)/i.test(n.entry)) &&
       skillsFile.nodes.find(n => n.id === 1).name === 'Knightly Oath',
     'data/skills.json has the three-path Knight tree with Warden skills and coming-soon Duelist/Vanguard nodes'
