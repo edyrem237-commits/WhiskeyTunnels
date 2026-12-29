@@ -538,7 +538,7 @@ var WT_SND = {
     this.source[id] = 'synth';
   },
   musicUrls: {}, // music slot id -> track urls (blob: for the designer's uploads, repo paths otherwise)
-  music: { id: null, cur: null },
+  music: { id: null, cur: null, played: new Set() },
   /** True when a music slot has a track. */
   hasMusic(id) {
     return !!(this.musicUrls[id] && this.musicUrls[id].length);
@@ -585,7 +585,10 @@ var WT_SND = {
     g.connect(this.buses.music);
     this._send(d, g);
     g.gain.setValueAtTime(0, now);
-    g.gain.linearRampToValueAtTime(d.volume ?? 1, now + fade);
+    // a slot's own `fadeIn` eases in its first play only; loops never fade, later switches use the usual fade
+    const first = !M.played.has(id);
+    M.played.add(id);
+    g.gain.linearRampToValueAtTime(d.volume ?? 1, now + (first && d.fadeIn ? d.fadeIn : fade));
     M.cur = { el, src, gain: g, id };
     // a playlist: with several tracks and loop off, the next one starts when this one ends
     el.onended = () => {

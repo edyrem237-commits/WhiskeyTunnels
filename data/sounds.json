@@ -3091,6 +3091,7 @@
       "maxVoices": 1,
       "cooldown": 0,
       "priority": 10,
+      "fadeIn": 5,
       "loop": true,
       "positional": false,
       "synth": null

@@ -1489,7 +1489,7 @@ const versionNotes = [
   ],
   [
     'Main menu music',
-    'The main menu now plays its own track, “Main Menu!!”, composed by CrosSHaru in BandLab. It starts with your first click or key press, loops, and follows the Music volume slider. Credits names it.',
+    'The main menu now plays its own track, “Main Menu!!”, composed by CrosSHaru in BandLab. It starts with your first click or key press, fades in the first time, loops, and follows the Music volume slider. Credits names it.',
     ['Sound', 'The main menu has music.'],
   ],
 ];
