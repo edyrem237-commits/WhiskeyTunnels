@@ -91,6 +91,20 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     'firing the musket dips the global lowpass and it recovers to open ' + JSON.stringify(muffleShot)
   );
   // retrigger mid-recovery, and calls without a live filter must not throw
+  const menuFight = await page.evaluate(() => {
+    const before = WT_SND.muffles,
+      real = update;
+    // one real step of the menu's fight, with a musket muffle fired in the middle of it
+    update = () => void WT_SND.muffle();
+    try {
+      attractStep(1 / 60, 'behind');
+    } finally {
+      update = real;
+    }
+    return WT_SND.muffles === before;
+  });
+  check(menuFight, "a musket in the main menu's silent fight does not muffle the sound");
+
   const muffleAgain = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const waitAudio = async (since, sec) => {
