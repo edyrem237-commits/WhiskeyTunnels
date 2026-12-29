@@ -1508,6 +1508,11 @@ const versionNotes = [
     ['Sound', 'The main menu music stays clear.'],
   ],
   [
+    'Longer, slimmer knight swords',
+    'Every knight sword, iron sword to mythril zweihander, has 20% more reach and a longer, thinner blade.',
+    ['Combat', 'Some blades are longer, slimmer and reach farther.'],
+  ],
+  [
     'Levels screen layout',
     'Pressing U opens a clearer Levels screen with three tabs — Class perks, General perks, and Skill tree — each with a short description and how many points you can spend there. Every perk and path node shows its name, effect, rank, and whether it is locked, available, or maxed; buying asks you to confirm before spending a point. Knight paths are labelled Warden, Vanguard, and Duelist in three columns; spell trees use the same chrome in Dungeons and Zombie Waves. Arrow keys and Tab move around; Esc closes.',
     ['Interface', 'The levels screen is easier to read and navigate.'],
