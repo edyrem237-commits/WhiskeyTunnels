@@ -212,7 +212,7 @@ function readGame({ WAVES, PARTY }) {
       fogDay: D.vision.fogDay, fogNight: D.vision.fogNight, fogTorch: D.vision.fogTorch,
     },
     bandage: { heal: IT.bandage.heal, count: 3 },
-    down: { time: DOWN.time, hold: DOWN.hold, reach: DOWN.reach, hp: DOWN.hp },
+    down: { time: DOWN.time, hold: DOWN.hold, reach: DOWN.reach, hp: DOWN.hp, hitSlow: DOWN.hitSlow, low: DOWN.low },
     scaling: { base: SC.base, weakest: SC.weakHitFloor, lag: SC.companionLag, reference: SC.staminaReference, refund: SC.killRefund, lootPerLevel: PT.lootPerLevel },
     tiers: { from: PT.from, curve: PT.curve, knockback: PT.knockback },
     resources: { wood: D.resources.startWood, iron: D.resources.startIron },
@@ -1206,6 +1206,17 @@ function patchNumbersFromWebDefaults() {
   }
   if (D.waves && D.waves.tiers && D.waves.tiers.levelsPerRound != null && !/levelsPerRound/.test(text)) {
     text = text.replace(/(\ttiers = \{\n\t\trounds = )/, `\ttiers = {\n\t\tlevelsPerRound = ${D.waves.tiers.levelsPerRound},\n\t\trounds = `);
+  }
+  if (D.waves && D.waves.tiers && D.waves.tiers.clearLevels != null) {
+    text = text.replace(/\n\t*clearLevels = [^,\n]+,/, '');
+    text = text.replace(
+      /(\t+)levelsPerRound = [0-9.]+,\n/,
+      (m, tabs) => `${m}${tabs}clearLevels = ${D.waves.tiers.clearLevels},\n`
+    );
+  }
+  const downBlock = text.match(/\tdown = \{[\s\S]*?\n\t\},/);
+  if (downBlock && !/\thitSlow = /.test(downBlock[0])) {
+    text = text.replace(/(\tdown = \{[\s\S]*?\thp = [^,\n]+,\n)/, `$1\t\thitSlow = 0.5,\n\t\tlow = 0.25,\n`);
   }
   if (D.scaling && D.scaling.levelsPerFloor != null && !/levelsPerFloor/.test(text)) {
     text = text.replace(/(\tscaling = \{)/, `$1\n\t\tlevelsPerFloor = ${D.scaling.levelsPerFloor},`);

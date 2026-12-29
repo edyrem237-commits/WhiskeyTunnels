@@ -117,6 +117,17 @@ function Waves.xp(wave: number): number
 	return one * per
 end
 
+-- Web `586d55d` / js/54-wavetiers.js waveClearXp: from wave 4, clearing pays `tiers.clearLevels` of one level of that round.
+function Waves.clearXp(wave: number): number
+	local floors = if W.xpFloor and W.xpFloor.levels then #W.xpFloor.levels else 0
+	if wave <= floors then
+		return 0
+	end
+	local per = (T :: any).levelsPerRound or 2
+	local share = (T :: any).clearLevels or 0.25
+	return math.round((Waves.xp(wave) / per) * share)
+end
+
 -- A number that grows from the first round to the twentieth.
 function Waves.ramp(wave: number, pair: { number }): number
 	return lerp(pair, math.clamp((Waves.scale(wave) - 1) / math.max(1, W.rounds - 1), 0, 1))

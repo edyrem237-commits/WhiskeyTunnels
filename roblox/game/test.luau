@@ -2111,6 +2111,11 @@ do
 		assert(clear(wave, took).level == floor, "the floor of wave " .. wave)
 	end
 	assert(clear(4, took).level == 1, "no floor after wave 3")
+	local paid = clear(4, took)
+	assert(paid.xp == Waves.clearXp(4), "wave 4 pays the clear sum")
+	assert(Waves.clearXp(4) == math.round(Waves.xpNeed(1) * 0.25), "that sum is a quarter of one level")
+	assert(Waves.clearXp(1) == 0 and Waves.clearXp(3) == 0, "warmup waves pay a floor, not a quarter")
+	assert(clear(4, function() end).xp == 0, "idle members get no clear XP")
 	assert(clear(1, function() end).level == 1, "idle members get nothing")
 	assert(clear(3, function(g, m)
 		m.acted, m.seen = true, g.fought * 0.2

@@ -2914,24 +2914,29 @@ local function beginWave(self: Game)
 	table.insert(self.news, { "wave", self.wave, Waves.tougher(self.wave) })
 end
 
--- Brings whoever took part in the cleared round up to its level floor, once (the web game's payWaveFloor). The server
--- runs the rules, so no client has a say.
+-- Whoever took part in the cleared round, once: warmup floors, later a quarter-level (web payWaveClear). The server
+-- runs the rules, so no client has a say. Down and dead members stay in `members`.
 local function payFloor(self: Game)
 	local F = W.xpFloor
 	local floor = F.levels[self.wave]
-	if not floor then
+	local sum = Waves.clearXp(self.wave)
+	if not floor and sum == 0 then
 		return
 	end
 	for _, m in self.members do
 		if self.paid[m.id] ~= self.wave and m.acted and m.seen >= self.fought * F.present then
 			self.paid[m.id] = self.wave
-			if m.level < floor then
-				local xp = -m.xp
+			local xp = sum
+			if floor then
+				if m.level >= floor then
+					continue
+				end
+				xp = -m.xp
 				for level = m.level, floor - 1 do
 					xp += Waves.xpNeed(level)
 				end
-				addXp(self, m, xp, true)
 			end
+			addXp(self, m, xp, true)
 		end
 	end
 end

@@ -607,6 +607,7 @@ return {
 		tiers = {
 			rounds = 7,
 			levelsPerRound = 2,
+			clearLevels = 0.25,
 			counts = {
 				{ 150, 900 },
 				{ 500, 2000 },
@@ -956,6 +957,8 @@ return {
 		hold = 5,
 		reach = 1.4,
 		hp = 0.25,
+		hitSlow = 0.5,
+		low = 0.25,
 	},
 	scaling = {
 		levelsPerFloor = 1.7,
@@ -4102,7 +4105,7 @@ return {
 				armor = 0.25,
 				w = 3,
 				h = 3,
-				color = "#8fa3b8",
+				color = "#9b403a",
 			},
 			mage_robes = {
 				name = "Mage robes",
@@ -4114,7 +4117,7 @@ return {
 				armor = 0.05,
 				w = 2,
 				h = 3,
-				color = "#4f86c6",
+				color = "#4f79a8",
 			},
 			cleric_robes = {
 				name = "Cleric robes",
@@ -4126,7 +4129,7 @@ return {
 				armor = 0.08,
 				w = 2,
 				h = 3,
-				color = "#e8d9b0",
+				color = "#e5d1a4",
 			},
 			dark_priest_robes = {
 				name = "Dark priest robes",
@@ -4138,7 +4141,7 @@ return {
 				armor = 0.08,
 				w = 2,
 				h = 3,
-				color = "#7a2f2f",
+				color = "#713b51",
 			},
 		},
 		start = {
