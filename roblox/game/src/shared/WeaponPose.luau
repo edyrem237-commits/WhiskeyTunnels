@@ -15,6 +15,19 @@ local GRIP_Z = 0.55
 local WEAPON_SCALE = 0.68 -- Dolls.weaponScale with design.body = 1
 local GAME_SCALE = (40 * ZS) / 172 -- js/24-characters.js scale
 local REST = WeaponAnims.restRad
+local CANON = WeaponAnims.canon or {
+	sword = 112,
+	dagger = 70,
+	axe = 126,
+	mace = 108,
+	book = 130,
+	bow = 104,
+	crossbow = 104,
+	musket = 137,
+	staff = 128,
+}
+local PIC_X = WeaponAnims.picX or 80
+local PIC_Y = WeaponAnims.picY or 76
 
 WeaponPose.hw = HW
 WeaponPose.hh = HH
@@ -22,6 +35,17 @@ WeaponPose.zs = ZS
 WeaponPose.gripZ = GRIP_Z
 WeaponPose.gameScale = GAME_SCALE
 WeaponPose.weaponScale = WEAPON_SCALE
+WeaponPose.picX = PIC_X
+WeaponPose.picY = PIC_Y
+WeaponPose.artH = 30 * ZS -- gameplay drawWeapon / Dolls.body height (js characterCanvas)
+
+function WeaponPose.canonLen(shape: string?, twoHanded: boolean?): number
+	local sh = shape or "sword"
+	if sh == "axe" and twoHanded ~= true then
+		return 100
+	end
+	return CANON[sh] or 112
+end
 
 export type Pose = { a: number, z: number, ext: number, stowed: boolean?, handZ: number? }
 
@@ -213,7 +237,7 @@ function WeaponPose.offset(motion: DollPose.Motion, lift: number, crouch: number
 	return sway, (lift + crouch * DollPose.crouchDrop) * bodyScale + armHeight * (1 - math.cos(motion.lean))
 end
 
-export type ArtGrip = { x: number, y: number, ang: number, pitch: number, L: number }
+export type ArtGrip = { x: number, y: number, ang: number, pitch: number, L: number, span: number, flip: number }
 
 -- Character-art grip and blade angle (weaponRigidPose projected into 128×192, feet at 64,192).
 function WeaponPose.artGrip(
@@ -226,7 +250,7 @@ function WeaponPose.artGrip(
 	radius: number?,
 	h: number?
 ): ArtGrip
-	local height = h or 30
+	local height = h or WeaponPose.artH
 	local handZ = pose.handZ or (height * GRIP_Z)
 	local side = 1
 	local dx, dy = WeaponPose.offset(motion, lift, o.crouch or 0, handZ, side)
@@ -269,7 +293,15 @@ function WeaponPose.artGrip(
 	local tipz = hz + length * sp
 	local tx = 64 + ((tipx - tipy) * HW) / GAME_SCALE
 	local ty = 192 + ((tipx + tipy) * HH - tipz * WU_Z) / GAME_SCALE
-	return { x = gx, y = gy, ang = math.atan2(ty - gy, tx - gx), pitch = pitch, L = L }
+	local span = math.sqrt((tx - gx) * (tx - gx) + (ty - gy) * (ty - gy))
+	-- Weapons2D.render: size = max(screen hypot, nominal * 0.55) so a pitched blade never collapses.
+	local nominal = L * WEAPON_SCALE * 62
+	local spanScreen = span * GAME_SCALE
+	local size = math.max(spanScreen, nominal * 0.55)
+	span = size / GAME_SCALE
+	-- Same Y-flip as Weapons2D when the tip is left of the grip in screen space.
+	local flip = if (tx - gx) * GAME_SCALE < -0.5 then -1 else 1
+	return { x = gx, y = gy, ang = math.atan2(ty - gy, tx - gx), pitch = pitch, L = L, span = span, flip = flip }
 end
 
 function WeaponPose.behind(face: number, poseA: number): boolean

@@ -2,6 +2,32 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (ar) — Party dolls compared with live web using real Doll.plan
+
+The earlier 0-pixel “match” was web stamped on web. This stage runs **Luau `Doll.plan`** (same inputs as `init.client`) and stamps packed cells with **`Panels.showDoll` placement** (origin, angle, sx/sy, draw order, eyes, mouth, brows, hair, beard, weapon). Proof GIFs are that stamp beside live `drawWeapon` + `Dolls.body`, weapon included.
+
+**Fixes from that comparison:** nested affines like web `drawBody` (roll around 64,170; bodyScale at the feet; lean at 64,135; head rotate 64,84 then scale 64,86). Weapon/hand use `WeaponPose` combo keys from `defaults.json`, not `(u-0.5)*1.6`. Missing parts are listed; no silent view-2 / T1 swap. Blink squashes eyes at y=54 (closed lids) instead of hiding them. Clock 0 (frozen menu) skips the web `t%3.9<0.12` window so rest eyes stay open. The character you hold looks at the mouse (`gaze`). Default hair follows web `defaultHair` slots (knight `m_spiky`/`f_twintails`, mage `m_swept`/`f_long`, cleric `m_slick`/`f_ponytail`, barbarian `m_curtain`/`f_bob`). Omitted `weaponId` uses the class start kit (sword, tome, morning star, greataxe). Party walk/run/cut/crouch/slide/block/cast/down/getup/hurt **films are gone**, including female `fwalk*`/`frun*` that the first strip missed; **idle portraits stay** for Hud. Zombie, dungeon foe, hair/eyes/mouth/beard/armor/slot/ship/dprop/fort pictures still draw from the atlas.
+
+**Menu previews (MenuDoll 0a5c122, not edited here):** heads look huge because ImageLabel `Size` uses packed px × sx and never divides by atlas `k` (usually 2). In-game `Panels.showDoll` does. `Doll.plan` head scale is web’s 1.15 around (64,86). Same hair was packed `m_spiky` on every class; the plan now overlays the slot default when it is not the gender film hair. Portraits pass `clock=0` and `partyIndex=0` for every slot — that used to close every eye (`blinkClosed`); rest is open now. Eyes missing was the 0.15 blink squash plus Size ignoring `k`.
+
+**Still vs web (looked at 4× and 30 fps GIFs):** worst-first miss **ranger f hurtCut 50630**, **mage m walk_v5 49863**, **mage f walk_v5 49412**, **mage f walkToRun 49362** (726 jobs). Body coat/legs/mantle attach. Remaining: weapon is the 2D `Weapons2D` picture on `artGrip` (knight sword short vs live 3D; mage tome is the short book stub, CANON 130 vs live pages); stamp head is a little large vs live (1.15 is web-correct; menu 2× is MenuDoll). Hurt is Color3 flash vs web `flashing()`. No averages.
+
+- **Not this stage:** Studio play-test. Perfect weapon 3D projection. Smear trails. Zombie/foe dolls. Editing MenuDoll (Size / `k` / partyIndex).
+- **Tests:** `luau --codegen test.luau -a quick` (clock 0 eyes open; mage hair is swept; omitted weaponId is the class kit; idle fallback; missing view is nil; comboPose ≠ invented swing; instance budget 80). `node tools/roblox-doll.js` (Playwright, 726 jobs, worst-first table). `node tools/check-roblox-data.js`.
+- **Sizes:** atlas **64 sheets**, core **12**, unpacked sheet RGBA **224.51 MB** after dropping 48 female party films. Place rebuilt after this note. Before doll work the place was **91 MB**; with menu art it was **96 / 100 MiB**.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox party dolls use the web’s live poses',
+  'Zombie Waves on Roblox now composes the party from the same nested body parts and weapon poses as the browser, instead of six walk pictures.',
+  ['Zombie Waves', 'Party characters on Roblox use the web’s live poses.'],
+]
+```
+
 ## 2026-12-29 (aq) — Party AI and damage share measured against the live web game
 
 The previous party traces never ran web AI (self-compared formOffset, scripted rails, pinned knight). `node tools/roblox-party-parity.js` now runs the real web `update()` in Chromium (Zombie Waves, default party, AI on, nobody pinned) and the same seeds through Roblox `Game.step`. Companions notice zombies around the party without line of sight, prefer a marked target, turn at 12 rad/s, inscribe runes (crowd ≥3 at the foe), shoot the musket when not charging, walk unfinished forts, pick bard instruments, auto-use class abilities (charge lane, mark toughest, swivel/glyph turret at 3+ or a heavy, carpenter barricade, glyph fold), and kite as a cleric only when piled or a nun / not ordered close. The parked Knight after `~` fights in the close band. Health bars and hit flash on companion cards follow the body that was hit.

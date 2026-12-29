@@ -2318,6 +2318,8 @@ local function drawParty(dt: number, people: { Vector3 })
 				still = not movingNow and poseSwing.n == 0,
 				roll = roll,
 				radius = Numbers.knight.size,
+				hurt = f.hurtT > 0,
+				winded = fact(facts, "Stamina", 1) < 0.1,
 			}
 			local heldW = facts:GetAttribute("Weapon")
 			if type(heldW) ~= "string" or heldW == "" then
@@ -2325,6 +2327,11 @@ local function drawParty(dt: number, people: { Vector3 })
 			end
 			if type(heldW) == "string" then
 				dollIn.weaponId = heldW
+			end
+			local bowDraw = facts:GetAttribute("BowDraw")
+			if type(bowDraw) == "number" then
+				dollIn.bowDraw = bowDraw
+				dollIn.bowDrawing = bowDraw > 0.02
 			end
 			if player == me then
 				local cam = workspace.CurrentCamera

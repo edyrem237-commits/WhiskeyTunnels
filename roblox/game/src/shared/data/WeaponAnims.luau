@@ -1,5 +1,5 @@
 --!strict
--- Written by tools/roblox-doll.js from data/defaults.json and js/data.js WT_animDefaults. Don't edit by hand.
+-- Written by tools/roblox-doll.js from the web game. Don't edit by hand.
 return {
 	restDeg = {
 		a = 43,
@@ -16,6 +16,19 @@ return {
 		z = 26,
 		ext = 0.7,
 	},
+	canon = {
+		sword = 112,
+		dagger = 70,
+		axe = 126,
+		mace = 108,
+		book = 130,
+		bow = 104,
+		crossbow = 104,
+		musket = 137,
+		staff = 128,
+	},
+	picX = 80,
+	picY = 76,
 	poses = {
 		left = {
 			start = {

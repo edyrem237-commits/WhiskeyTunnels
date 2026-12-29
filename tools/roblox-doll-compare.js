@@ -75,16 +75,46 @@ function stampPlan(plan, pics, destW, destH) {
     const oy = layer.oy !== '' && layer.oy != null ? Number(layer.oy) : cell.oy;
     const cos = Math.cos(layer.angle);
     const sin = Math.sin(layer.angle);
-    for (let cy = 0; cy < cell.h; cy++) {
-      for (let cx = 0; cx < cell.w; cx++) {
-        const i = (cy * cell.w + cx) * 4;
+    const sx = layer.sx || 1e-6;
+    const sy = layer.sy || 1e-6;
+    let minX = destW,
+      minY = destH,
+      maxX = 0,
+      maxY = 0;
+    const corners = [
+      [0, 0],
+      [cell.w, 0],
+      [cell.w, cell.h],
+      [0, cell.h],
+    ];
+    for (const [cx, cy] of corners) {
+      const lx = ((cx - ox) / k) * sx;
+      const ly = ((cy - oy) / k) * sy;
+      const dx = (layer.px + lx * cos - ly * sin) * FIGURE;
+      const dy = (layer.py + lx * sin + ly * cos) * FIGURE;
+      minX = Math.min(minX, dx);
+      minY = Math.min(minY, dy);
+      maxX = Math.max(maxX, dx);
+      maxY = Math.max(maxY, dy);
+    }
+    minX = Math.max(0, Math.floor(minX) - 1);
+    minY = Math.max(0, Math.floor(minY) - 1);
+    maxX = Math.min(destW - 1, Math.ceil(maxX) + 1);
+    maxY = Math.min(destH - 1, Math.ceil(maxY) + 1);
+    for (let dy = minY; dy <= maxY; dy++) {
+      for (let dx = minX; dx <= maxX; dx++) {
+        const rx = (dx + 0.5) / FIGURE - layer.px;
+        const ry = (dy + 0.5) / FIGURE - layer.py;
+        const lx = rx * cos + ry * sin;
+        const ly = -rx * sin + ry * cos;
+        const cx = ox + (lx / sx) * k;
+        const cy = oy + (ly / sy) * k;
+        if (cx < 0 || cy < 0 || cx >= cell.w || cy >= cell.h) continue;
+        const ix = Math.min(cell.w - 1, Math.max(0, Math.floor(cx)));
+        const iy = Math.min(cell.h - 1, Math.max(0, Math.floor(cy)));
+        const i = (iy * cell.w + ix) * 4;
         const a = cell.px[i + 3];
         if (a < 8) continue;
-        const lx = ((cx + 0.5 - ox) / k) * layer.sx;
-        const ly = ((cy + 0.5 - oy) / k) * layer.sy;
-        const dx = Math.floor((layer.px + lx * cos - ly * sin) * FIGURE);
-        const dy = Math.floor((layer.py + lx * sin + ly * cos) * FIGURE);
-        if (dx < 0 || dy < 0 || dx >= destW || dy >= destH) continue;
         const j = (dy * destW + dx) * 4;
         const da = dest[j + 3];
         const na = a + (da * (255 - a)) / 255;
@@ -165,8 +195,10 @@ function rgbaToPng(px, w, h) {
 
 function isPartyBodyFilm(name) {
   if (name.startsWith('doll_')) return false;
-  if (/(^|_)idle_/.test(name) && !/crouchidle/.test(name)) return false;
-  if (/^(walk|run|cut|crouch|slide|block|cast|down|getup|hurt)/.test(name)) return true;
+  // fidle_0 has no underscore before idle; still keep Hud portraits.
+  if (/(^|_|f)idle_/.test(name) && !/crouchidle/.test(name)) return false;
+  // Male walk0_0 and female fwalk0_0 (web poseBody names, not fknight_walk).
+  if (/^f?(walk|run|cut|crouch|slide|block|cast|down|getup|hurt)/.test(name)) return true;
   if (/^(f)?(knight|mage|cleric|barbarian|ranger|engineer|bard|bowman|nun|musketeer|carpenter|glyph)/.test(name)) {
     return /(walk|run|cut\d|crouch|slide|block|cast|down|getup|hurt)/.test(name);
   }

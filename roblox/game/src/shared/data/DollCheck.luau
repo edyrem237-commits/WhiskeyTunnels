@@ -1,9 +1,13 @@
 --!strict
 -- Written by tools/roblox-doll.js from the web game. Don't edit by hand.
 return {
-	parts = 3672,
-	sheets = 5,
-	firstSheet = 112,
+	parts = 4376,
+	sheets = 14,
+	atlasSheets = 64,
+	firstSheet = 67,
 	worstMax = 255,
-	rows = 246,
+	worstMiss = 50630,
+	rows = 726,
+	filmsDropped = 0,
+	filmsKept = 7059,
 }

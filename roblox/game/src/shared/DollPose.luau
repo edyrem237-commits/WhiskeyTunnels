@@ -152,6 +152,7 @@ export type PoseIn = {
 	cid: string?,
 	still: boolean?,
 	winded: boolean?,
+	hurt: boolean?, -- web mood 'hurt' (hurtT > 0): closed lids + flashing
 	atk: {
 		t: number,
 		wind: number,
@@ -259,7 +260,12 @@ function DollPose.liftPx(clock: number, partyIndex: number, winded: boolean?): n
 end
 
 function DollPose.blinkClosed(clock: number, partyIndex: number): boolean
+	-- Web: t % 3.9 < 0.12. t=0 is in that window, which closes a frozen menu preview
+	-- for the whole time it sits at clock 0. Skip the exact zero instant; live clocks blink.
 	local t = clock + math.max(0, partyIndex) * 0.76
+	if t <= 0 then
+		return false
+	end
 	return t % 3.9 < 0.12
 end
 

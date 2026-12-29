@@ -24,12 +24,13 @@ Doll.kinds = {
 	"mantle",
 	"skin",
 	"eyes",
+	"brows",
 	"mouth",
-	"hair",
 	"beard",
 	"rear-tail",
-	"hand",
+	"hair",
 	"weapon",
+	"hand",
 }
 
 export type Layer = {
@@ -108,6 +109,7 @@ local PIVOT: { [string]: { number } } = {
 	skin = { 64, 84 },
 	hair = { 64, 84 },
 	eyes = { 64, 84 },
+	brows = { 64, 84 },
 	mouth = { 64, 84 },
 	beard = { 64, 84 },
 	tail = { 64, 32 },
@@ -157,6 +159,8 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local gender = Doll.genderTag(opts.feminine == true)
 	local tier = opts.tier or 1
 	local bodyScale = opts.bodyScale or 1
+	-- Web built-in heads: 1.15 around (64,86). Packed cells are 1:1 art; this scale is applied here.
+	-- MenuDoll ImageLabels that size by packed px without atlas k (p[8]) will look oversized; Panels.showDoll divides by k.
 	local headMul = opts.headScale or 1.15
 	local time = o.clock
 	local bodyView = DollPose.prepare(o.face, state, time, { ai = false, party = true, atk = o.atk ~= nil })
@@ -167,7 +171,12 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local headView = DollPose.steadyView(headAng, state, "head", { time = time })
 	state.head = headView
 	local back = DollPose.backView(headView)
-	local lift = if (o.hp or 1) <= 0 then 0 else DollPose.liftPx(time, o.partyIndex or 0, o.winded)
+	-- Web mood() uses hp/maxhp. init.client passes 0..1; compare jobs used to pass 0..100.
+	local hpFrac = o.hp or 1
+	if hpFrac > 1 then
+		hpFrac = hpFrac / 100
+	end
+	local lift = if hpFrac <= 0 then 0 else DollPose.liftPx(time, o.partyIndex or 0, o.winded)
 	local crouch = o.crouch or 0
 	local sxv = DollPose.viewCos(bodyView)
 	local w = DollPose.bodyW(bodyView)
@@ -206,7 +215,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	-- Canvas order in drawBody (js/24-characters.js): down-roll, bodyScale around feet, legs, lift, lean, head.
 	local M = Affine.id()
 	local roll = o.roll or 0
-	if (o.hp or 1) <= 0 and roll == 0 then
+	if hpFrac <= 0 and roll == 0 then
 		roll = Move.downRoll
 	end
 	if roll ~= 0 then
@@ -214,15 +223,29 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	end
 	M = Affine.mul(M, Affine.scaleFrom(64, 192, bodyScale, bodyScale))
 
-	local item = if o.weaponId then Gear.item(o.weaponId) else nil
+	local weaponId = o.weaponId
+	if type(weaponId) ~= "string" or weaponId == "" then
+		weaponId = Gear.defaultWeapon({ mind = { class = opts.subclass or opts.className or who } })
+	end
+	local item = Gear.item(weaponId)
 	local shape = if item then item.shape else nil
 	local twoHanded = if item then item.twoHanded == true else false
 	local reach = if item then item.reach else 1.35
 	local pose = WeaponPose.current(o, shape, twoHanded)
-	local grip = WeaponPose.artGrip(o, pose, motion, lift, shape, reach, o.radius, 30)
+	local grip = WeaponPose.artGrip(o, pose, motion, lift, shape, reach, o.radius, WeaponPose.artH)
 	local weaponBack = WeaponPose.behind(o.face, pose.a)
 	local weaponPic = WeaponPose.weaponPic(shape, o.bowDraw)
-	local M_weapon = Affine.mul(Affine.t(grip.x, grip.y), Affine.r(grip.ang))
+	local showWeapon = hpFrac > 0 and item ~= nil
+	-- Picture space has the grip at (PIC_X, PIC_Y). Map that point onto the art grip.
+	local wScale = if grip.span > 1e-3 then grip.span / WeaponPose.canonLen(shape, twoHanded) else 1
+	local wFlip = grip.flip or 1
+	local M_weapon = Affine.mul(
+		Affine.t(grip.x, grip.y),
+		Affine.mul(
+			Affine.r(grip.ang),
+			Affine.mul(Affine.s(wScale, wScale * wFlip), Affine.t(-WeaponPose.picX, -WeaponPose.picY))
+		)
+	)
 	local function addWeapon(kind: string)
 		if Atlas.pics[weaponPic] then
 			addM(kind, bodyView, M_weapon, weaponPic, 80, 76)
@@ -237,7 +260,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	if weaponBack then
+	if showWeapon and weaponBack then
 		addWeapon("weapon-back")
 	end
 
@@ -264,7 +287,10 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local M_tail = Affine.mul(M_head, Affine.rotateFrom(64, 32, motion.follow))
 
 	if not back then
-		addM("tail", headView, M_tail)
+		local tail = pickExact(who, gender, tier, headView, "tail")
+		if tail then
+			addM("tail", headView, M_tail, tail)
+		end
 	end
 	addM("coat", bodyView, M_lean)
 	if true then
@@ -273,62 +299,86 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	end
 	addM("skin", headView, M_head)
 
-	-- Eyes / mouth follow the new head, not the old film idle lift. Blink squashes in head space (web scale 0.15 at y=54).
+	-- Eyes / brows / mouth follow the new head, not the old film idle lift.
+	-- Blink is web's squash at y=54 (closed lids), not missing eyes.
 	local gazeAmt = -math.sin(delta)
 	local lookTag = lookName(gazeAmt)
 	local eyesPic = Atlas.pics[`doll_face_eyes_{gender}_{headView}_{lookTag}`] and `doll_face_eyes_{gender}_{headView}_{lookTag}`
 		or (Atlas.pics[`doll_face_eyes_{gender}_{headView}_0`] and `doll_face_eyes_{gender}_{headView}_0`)
 		or pickExact(who, gender, tier, headView, "eyes")
-		or Looks.pic("eyes", opts.eyes or "", headView)
-	local M_eyes = if blink then Affine.mul(M_head, Affine.scaleFrom(64, 54, 1, 0.15)) else M_head
-	if eyesPic then
-		local p = Atlas.pics[eyesPic]
-		if p and string.sub(eyesPic, 1, 10) == "doll_face_" then
-			addM("eyes", headView, M_eyes, eyesPic)
-		elseif p then
-			-- Film overlay: Atlas origin is the drawEnt feet; shift it to the head pivot in the cell.
-			local k = p[8] or 1
-			addM("eyes", headView, M_eyes, eyesPic, 64, 84)
-			layers[#layers].ox = p[6]
-			layers[#layers].oy = p[7] + (84 - 192) * k
-		end
+	-- Web face(): closed 0.15 (blink/hurt/death), tired 0.54, aim 0.72 at y=54.
+	local hurtClosed = (o.hurt == true) or hpFrac <= 0
+	local eyeSquash = if blink or hurtClosed
+		then 0.15
+		elseif hpFrac < 0.3 or o.winded then 0.54
+		elseif o.bowDrawing or o.blocking then 0.72
+		else 1
+	local M_eyes = if eyeSquash < 1 then Affine.mul(M_head, Affine.scaleFrom(64, 54, 1, eyeSquash)) else M_head
+	if eyesPic and not back then
+		addM("eyes", headView, M_eyes, eyesPic)
 	elseif not back then
-		table.insert(missing, `eyes v{headView}`)
+		table.insert(missing, `eyes v{headView} look {lookTag}`)
+	end
+
+	local browsPic = Atlas.pics[`doll_face_brows_{gender}_{headView}`] and `doll_face_brows_{gender}_{headView}`
+		or pickExact(who, gender, tier, headView, "brows")
+	if browsPic and not back then
+		addM("brows", headView, M_head, browsPic)
 	end
 
 	local mouthPic = Atlas.pics[`doll_face_mouth_{gender}_{headView}`] and `doll_face_mouth_{gender}_{headView}`
 		or pickExact(who, gender, tier, headView, "mouth")
-		or Looks.pic("mouth", opts.mouth or "", headView)
 	if mouthPic and not back then
 		addM("mouth", headView, M_head, mouthPic)
+	elseif not back then
+		table.insert(missing, `mouth v{headView}`)
 	end
 
-	if opts.customHair ~= true then
-		addM("hair", headView, M_head)
-	else
-		local hairPic = Looks.pic("hair", opts.hair or "", headView)
-		if hairPic then
-			addM("hair", headView, M_head, hairPic)
-		end
-	end
 	if opts.beard and opts.beard ~= "" and opts.beard ~= "none" then
-		local beardPic = Looks.pic("beard", opts.beard, headView)
+		local beardPic = Atlas.pics[`doll_face_beard_{opts.beard}_{headView}`]
+			or Looks.pic("beard", opts.beard, headView)
 		if beardPic then
 			addM("beard", headView, M_head, beardPic)
 		end
 	end
 
 	if back then
-		addM("rear-tail", headView, M_tail)
+		-- Male default hair has no behind puff: the cached cell is empty, not a missing part.
+		local rear = pickExact(who, gender, tier, headView, "rear-tail")
+		if rear then
+			addM("rear-tail", headView, M_tail, rear)
+		end
 	end
 
-	-- Hands sit on the grip (js/24-characters.js drawHand at localPt grip).
-	local M_hand = Affine.mul(Affine.t(grip.x, grip.y), Affine.s(if opts.feminine then 1 else 1.13, if opts.feminine then 1 else 1.13))
-	addM("hand", bodyView, M_hand)
+	-- Packed class hair used to be gender-default (m_spiky / f_twintails) for every class.
+	-- Web defaultHair is by party slot: knight spiky, mage swept, cleric slick, barbarian curtain.
+	-- Overlay the slot/class style when it is not the gender film default so MenuDoll (customHair=false) still differs.
+	local genderName = if opts.feminine == true then "Female" else "Male"
+	local hairStyle = opts.hair
+	if type(hairStyle) ~= "string" or hairStyle == "" then
+		hairStyle = Looks.defaultHair(genderName, Looks.classSlot[who] or 0)
+	end
+	local overlayHair = opts.customHair == true
+		or hairStyle ~= (Looks.hairDefault[genderName] or "m_spiky")
+	if overlayHair then
+		local hairPic = Looks.pic("hair", hairStyle, headView)
+		if hairPic then
+			addM("hair", headView, M_head, hairPic)
+		elseif opts.customHair ~= true then
+			addM("hair", headView, M_head)
+		end
+	else
+		addM("hair", headView, M_head)
+	end
 
-	if not weaponBack then
+	-- Web drawBlade: render the weapon, then Dolls.hand on top of the grip (gauntlet covers the hilt).
+	if showWeapon and not weaponBack then
 		addWeapon("weapon")
 	end
+	-- Hands sit on the grip. Male 1.13 is already inside the packed cell (drawHand).
+	-- place(pivot 64,96) must land on the grip, so M maps art (64,96) → grip.
+	local M_hand = Affine.t(grip.x - 64, grip.y - 96)
+	addM("hand", bodyView, M_hand)
 
 	return {
 		layers = layers,
