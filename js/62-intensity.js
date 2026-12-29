@@ -217,6 +217,33 @@ function consumeRiposte(m) {
   m.riposteId = null;
 }
 
+function tickRiposteWindows(dt) {
+  for (const m of party) {
+    if (!(m.riposteT > 0)) continue;
+    m.riposteT = Math.max(0, m.riposteT - dt);
+    if (m.riposteT <= 0) m.riposteId = null;
+  }
+}
+
+function drawRiposteWindowCue() {
+  if (!ctrl || ctrl.ai || !knightRiposteOpen(ctrl)) return;
+  const pulse = 0.7 + 0.3 * Math.sin(time * 7);
+  drawUiTag(VW / 2, VH * (touchOn ? 0.62 : 0.68), 'RIPOSTE WINDOW', {
+    accent: '#7fe3ff',
+    color: UI.paper,
+    h: 24,
+    font: uiDisplay(13),
+  });
+  ctx.save();
+  ctx.globalAlpha = 0.35 * pulse;
+  ctx.strokeStyle = '#7fe3ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(VW / 2, VH * (touchOn ? 0.62 : 0.68) - 28, 18 + pulse * 4, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function exposeArmoredBack(e, toward) {
   if (e.type !== 'zombie_armored' || e.hp <= 0 || !toward) return;
   const a = Math.atan2(toward.y - e.y, toward.x - e.x);
@@ -303,6 +330,7 @@ function intensitySnapExtra() {
     sg: waveSurge ? [waveSurge.left, waveSurge.edge, waveSurge.t] : null,
     dn: downed.map(d => [d.m.cid, d.m.subclass || '', d.m.x, d.m.y, d.m.z || 0, d.p]),
     ag: party.map(m => [m.aggr || 0, m.aggrBurstT || 0]),
+    rp: party.map(m => [m.riposteT || 0, m.riposteId && ents.includes(m.riposteId) ? ents.indexOf(m.riposteId) : -1]),
   };
 }
 
@@ -328,10 +356,17 @@ function applyIntensitySnap(x) {
       party[i].aggr = x.ag[i][0];
       party[i].aggrBurstT = x.ag[i][1];
     }
+  if (x.rp && party && MP && MP.role === 'guest')
+    for (let i = 0; i < x.rp.length && i < party.length; i++) {
+      party[i].riposteT = x.rp[i][0];
+      const idx = x.rp[i][1];
+      party[i].riposteId = idx >= 0 && ents[idx] ? ents[idx] : null;
+    }
 }
 
 function tickIntensity(dt) {
   tickWaveBreaches(dt);
+  if (!MP || MP.role !== 'guest') tickRiposteWindows(dt);
   for (const m of party) tickAggression(m, dt);
   for (const e of ents) tickArmoredExpose(e, dt);
   syncDownedDrag();

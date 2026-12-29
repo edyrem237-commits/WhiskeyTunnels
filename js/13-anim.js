@@ -256,6 +256,9 @@ function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
   if (look.twoHanded && !dualOffId(o)) {
     const f = look.shape === 'bow' ? bowStringPoint(o) : Weapons2D.grip2(look, rig.L);
     Dolls.hand(o, localPt(rig, f, 0, 0), -side);
+  } else if (o.atk && o.atk.knightRip && strikeAt(o.atk) < 0.92) {
+    const g2 = o.atk.knightRip.grip2 ?? 0.12;
+    Dolls.hand(o, localPt(rig, g2, 0, 0), -side);
   }
 }
 function bowStringPoint(o) {
