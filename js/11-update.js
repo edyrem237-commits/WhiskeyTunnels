@@ -153,8 +153,7 @@ function updateMemberMove(m, dt) {
   }
   if (!m.ai && m.netRemote) processNetEdges(m);
   if (!m.ai)
-    m.blocking =
-      (m.netRemote ? netGuardHeld(m) : guardHeld(m)) && !m.atk && !m.flurry && !m.wheelSpin && !m.knightExec; // a swing under way finishes first
+    m.blocking = (m.netRemote ? netGuardHeld(m) : guardHeld(m)) && !m.atk && !m.flurry && !m.wheelSpin && !m.knightExec; // a swing under way finishes first
   let sp =
     m.c.speed *
     (1 + bodyBonus(m).speed) *
