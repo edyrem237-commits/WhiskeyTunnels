@@ -1513,6 +1513,11 @@ const versionNotes = [
     ['Combat', 'Some blades are longer, slimmer and reach farther.'],
   ],
   [
+    'Companion target priority',
+    'The companion orders list has a new Target setting under Fighting: Biggest threat (how they always chose), Closest, Highest HP or Lowest HP. Shift + click sets everyone, and the choice is saved. Venor starts on Highest HP.',
+    ['Companions', 'You can choose which enemy each companion goes for first.'],
+  ],
+  [
     'Levels screen layout',
     'Pressing U opens a clearer Levels screen with three tabs — Class perks, General perks, and Skill tree — each with a short description and how many points you can spend there. Every perk and path node shows its name, effect, rank, and whether it is locked, available, or maxed; buying asks you to confirm before spending a point. Knight paths are labelled Warden, Vanguard, and Duelist in three columns; spell trees use the same chrome in Dungeons and Zombie Waves. Arrow keys and Tab move around; Esc closes.',
     ['Interface', 'The levels screen is easier to read and navigate.'],

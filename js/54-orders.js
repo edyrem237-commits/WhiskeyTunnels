@@ -3,7 +3,7 @@
 // Three kinds of order, each on the member:
 // - `m.task`: something to do once ("Heal me"). It runs until it is done, then they go back to what they were doing.
 // - `m.rts`: standing orders, saved with them. `post` where they stand, `dist` how close they fight, `fire` whom they
-//   fight, `allowed` what they do on their own (a flag that is missing counts as on, see `allows`).
+//   fight, `target` which of them first, `allowed` what they do on their own (a flag that is missing counts as on, see `allows`).
 // - `m.holdAt`: the spot they were told to hold on this map.
 // The rows of the list come from `orderRows`: a new order for a class is one more row there.
 
@@ -195,6 +195,7 @@ const orderFoeSeen = e => e.hp > 0 && vis[Math.floor(e.y) * MW + Math.floor(e.x)
 const orderable = m => !!m && m !== ctrl && m.ai && !m.netRemote && m.hp > 0 && party.includes(m);
 const POST_TEXT = { follow: 'Follow me', point: 'Take point', guard: 'Stay at my side', hold: 'Hold here' };
 const FIRE_TEXT = { free: 'Any enemy', near: 'Only close ones', hold: 'Nobody' };
+const TARGET_TEXT = { threat: 'Biggest threat', near: 'Closest', strong: 'Highest HP', weak: 'Lowest HP' };
 const DIST_TEXT = { close: 'Up close', mid: 'A step back', far: 'From afar' };
 const ABILITY_ORDER = {
   shoulderCharge: 'Charge the nearest enemy',
@@ -289,6 +290,7 @@ function orderRows(m) {
     });
   };
   cycle('fire', 'Fight', FIRE_TEXT, m.rts.fire || 'free');
+  cycle('target', 'Target', TARGET_TEXT, targetOf(m));
   cycle('dist', 'Stand', DIST_TEXT, m.rts.dist);
   /** A switch for something they do on their own. */
   const own = (flag, label) =>
