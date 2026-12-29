@@ -69,8 +69,8 @@ function questList() {
       quest(
         'mana',
         'village',
-        'Press ' + keyName(KB.interact) + ' at the church to ask Beatrice about using mana',
-        spot(churchDoor()),
+        'Talk to Beatrice to ask about using mana',
+        spot(residents.find(o => o.id === 'nun' && !o.indoors) || churchDoor()),
         'Practice mana'
       )
     );
