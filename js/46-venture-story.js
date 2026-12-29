@@ -18,7 +18,7 @@ function ventureCast() {
   return venor && beatrice ? 'both' : venor ? 'venor' : beatrice ? 'beatrice' : 'solo';
 }
 
-/** A scene belongs to one cast. Lines are unique, except that a companion alone with you answers the line you'd say alone. */
+/** A scene belongs to one cast. Each exchange has its own lines. */
 function playVentureCast(phase, key, casts, then) {
   const cast = ventureCast(),
     scenes = casts[cast] || [];
