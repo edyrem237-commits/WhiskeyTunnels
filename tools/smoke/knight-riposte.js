@@ -89,7 +89,10 @@ module.exports = async ({ browser, base, check }) => {
       windRip,
     };
   });
-  check(s.rip && !s.knightRip && Math.abs(s.wind - s.windRip) < 0.06, 'barbarian riposte unchanged ' + JSON.stringify(s));
+  check(
+    s.rip && !s.knightRip && Math.abs(s.wind - s.windRip) < 0.06,
+    'barbarian riposte unchanged ' + JSON.stringify(s)
+  );
 
   s = await page.evaluate(() => {
     window.WT_DEV.load('waves-1', { cls: 'knight', level: 5, seed: 11 });
