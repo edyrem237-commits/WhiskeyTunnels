@@ -4479,6 +4479,76 @@ do
 		end
 		assert(g:pilotId(knight.id) == before, "everyone does not steal control")
 	end
+
+	-- Face lerp: one 30 Hz step at 12 rad/s cannot turn a full half-turn (web AI_STEADY.turn).
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage = memberOf(g, "mage")
+		assert(mage)
+		local who = mage :: Game.Member
+		who.x, who.y = knight.x + 0.2, knight.y
+		who.face = 0
+		;(who :: any).faceShown = 0
+		who.face = math.pi
+		Companion.act(g :: any, { hit = function() end, heal = function() end, swing = function() end, cost = function(_, n) return n end, scorch = function() end } :: any, who, DT, knight)
+		assert(math.abs(who.face) < 1.2, "aiFaceEnd turns 12 rad/s, does not snap")
+	end
+
+	-- Musketeer companion fires a ball (web musketeerAI fall-through to ranged).
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local who: Game.Member? = nil
+		for _, m in g.members do
+			if m.mind then
+				who = m
+				break
+			end
+		end
+		assert(who)
+		local n = 0
+		while who.subclass ~= "musketeer" and n < 16 do
+			g:cycleClass(who.id)
+			n += 1
+		end
+		assert(who.subclass == "musketeer", "cycled to musketeer")
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		who.x, who.y, who.lastX, who.lastY = hx, hy, hx, hy
+		knight.x, knight.y = hx, hy
+		who.reload = 0
+		who.loads = nil
+		Orders.ensure(who)
+		who.rts.allowed.melee = false
+		-- 4 tiles: inside SENSE (7) and musket range, bayonet off so they shoot.
+		local z = zed(g, hx + 4, hy, 80)
+		z.state = "chase"
+		g.zombies = { z }
+		local shots = 0
+		for _ = 1, math.floor(3 / DT) do
+			g:step(DT)
+			for _, news in g.news do
+				if news[1] == "shot" or news[1] == "bolt" then
+					shots += 1
+				end
+			end
+			table.clear(g.news)
+		end
+		assert(shots >= 1, "musketeer companion fires")
+	end
+
+	-- Companion card still shows its own health bar and a hit stroke.
+	do
+		local cards = HudView.partyCards({
+			{ id = 1, name = "Knight", class = "knight", hp = 80, maxHp = 100, stamina = 50, maxStamina = 100, mana = 0, maxMana = 0, xp = 0, level = 1, infection = 0, dead = false, hit = false },
+			{ id = -101, name = "Mage", class = "mage", hp = 40, maxHp = 80, stamina = 40, maxStamina = 80, mana = 30, maxMana = 50, xp = 0, level = 1, infection = 0, dead = false, hit = true },
+		}, 1)
+		assert(cards[2].showBars == true, "companion health bar while Knight is held")
+		assert(cards[2].stroke == "hit", "companion hit flash")
+		assert(HudView.hurtNumberOther(-101, 1, 1) == true, "companion hurt numbers are other-person")
+		assert(HudView.screenFlash(-101, 1) == false, "companion hit does not white-flash the Knight's screen")
+	end
 	assert(Companion.ID0 == -100)
 end
 
