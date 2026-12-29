@@ -30,6 +30,7 @@ export type Look = {
 	hair: string,
 	hairColor: string?,
 	eyes: string?,
+	eyeColor: string?,
 	mouth: string?,
 	beard: string?,
 	mustache: string?,
@@ -118,12 +119,36 @@ function Looks.bodyPrefix(className: string?, feminine: boolean, _body: string?)
 	return p
 end
 
--- Body films already include that gender's default hair (tools/roblox-game.js poseBody).
--- Overlaying the same style draws a second hair sprite, and on crouch/slide it floats
--- because hair cells were filmed at idle originY.
-function Looks.hairOnFilm(look: Look): boolean
+-- Idle films bake gender default hair (m_spiky / f_twintails). Doll cells bake the
+-- party-slot default for that class. Overlay only when the player picked another style.
+function Looks.hairOnFilm(look: Look, className: string?): boolean
+	if look.hair == nil or look.hair == "" then
+		return true
+	end
+	if className and className ~= "" then
+		local slot = Looks.classSlot[className]
+		if slot == nil then
+			slot = 0
+		end
+		return look.hair == Looks.defaultHair(look.gender, slot)
+	end
 	local def = Looks.hairDefault[look.gender] or "m_spiky"
-	return look.hair == def or look.hair == ""
+	return look.hair == def
+end
+
+-- js/19-face.js eyeColorOf: knight #6099c0, female #c96f8f, other male #68a796.
+function Looks.eyeColorTag(look: Look, className: string?): string
+	local c = look.eyeColor
+	if type(c) == "string" and c ~= "" and c ~= "default" then
+		return c
+	end
+	if className == "knight" then
+		return "knight"
+	end
+	if Looks.feminine(look) then
+		return "fem"
+	end
+	return "male"
 end
 
 function Looks.idlePic(art: string, dir: number): string
@@ -159,6 +184,20 @@ function Looks.poseLiftStuds(poseName: string, idleName: string, tile: number): 
 	local spp = tile * math.sqrt(2) / 88
 	local k = if pose then (pose[8] :: number) else 2
 	return px * spp / k
+end
+
+-- Head-space overlays packed by tools/roblox-doll.js (origin 64,84), then idle-film cells.
+function Looks.lookPic(kind: string, id: string, dir: number): string?
+	if id == "" or id == "none" then
+		return nil
+	end
+	local d = dir // 1 % 8
+	for _, name in { `doll_look_{kind}_{id}_{d}`, `doll_look_{kind}_{id}_{d - d % 2}` } do
+		if Atlas.pics[name] then
+			return name
+		end
+	end
+	return Looks.pic(kind, id, dir)
 end
 
 function Looks.pic(kind: string, id: string, dir: number): string?

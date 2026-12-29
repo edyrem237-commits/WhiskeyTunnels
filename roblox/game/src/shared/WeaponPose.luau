@@ -1,6 +1,7 @@
 --!strict
 -- Web js/13-anim.js poseAt / restPose / weaponRigidPose and js/07-melee.js comboPose.
 -- Numbers from data/defaults.json (WeaponAnims) and the web constants, not invented.
+local Atlas = require("./data/Atlas")
 local DollPose = require("./DollPose")
 local Numbers = require("./data/Numbers")
 local WeaponAnims = require("./data/WeaponAnims")
@@ -237,7 +238,7 @@ function WeaponPose.offset(motion: DollPose.Motion, lift: number, crouch: number
 	return sway, (lift + crouch * DollPose.crouchDrop) * bodyScale + armHeight * (1 - math.cos(motion.lean))
 end
 
-export type ArtGrip = { x: number, y: number, ang: number, pitch: number, L: number, span: number, flip: number }
+export type ArtGrip = { x: number, y: number, tx: number, ty: number, ang: number, pitch: number, L: number, span: number, flip: number }
 
 -- Character-art grip and blade angle (weaponRigidPose projected into 128×192, feet at 64,192).
 function WeaponPose.artGrip(
@@ -248,16 +249,18 @@ function WeaponPose.artGrip(
 	shape: string?,
 	reach: number?,
 	radius: number?,
-	h: number?
+	h: number?,
+	side: number?,
+	faceOverride: number?
 ): ArtGrip
 	local height = h or WeaponPose.artH
 	local handZ = pose.handZ or (height * GRIP_Z)
-	local side = 1
-	local dx, dy = WeaponPose.offset(motion, lift, o.crouch or 0, handZ, side)
-	local face = o.face
+	local s = if side == nil then 1 else side
+	local dx, dy = WeaponPose.offset(motion, lift, o.crouch or 0, handZ, s)
+	local face = if faceOverride ~= nil then faceOverride else o.face
 	local ang = face + pose.a
 	local L = math.max(0.35, (reach or 1.35) * 0.9)
-	local grip = (if shape == "musket" then 0 elseif shape == "crossbow" then 0.35 else 0.9) * side
+	local grip = (if shape == "musket" then 0 elseif shape == "crossbow" then 0.35 else 0.9) * s
 	local armSlide = ((pose.ext or 0.85) - 0.85) * 0.42
 	local r = radius or Numbers.knight.size
 	local hx = dx / (2 * HW) + math.cos(face + grip) * r * 0.7 + math.cos(ang) * armSlide
@@ -301,7 +304,46 @@ function WeaponPose.artGrip(
 	span = size / GAME_SCALE
 	-- Same Y-flip as Weapons2D when the tip is left of the grip in screen space.
 	local flip = if (tx - gx) * GAME_SCALE < -0.5 then -1 else 1
-	return { x = gx, y = gy, ang = math.atan2(ty - gy, tx - gx), pitch = pitch, L = L, span = span, flip = flip }
+	return { x = gx, y = gy, tx = tx, ty = ty, ang = math.atan2(ty - gy, tx - gx), pitch = pitch, L = L, span = span, flip = flip }
+end
+
+-- js/25-weapons2d.js grip2: second-hand distance in rig lengths.
+function WeaponPose.grip2(shape: string?, L: number): number
+	if shape == "musket" then
+		return L * 0.38
+	end
+	if shape == "crossbow" then
+		return L * 0.42
+	end
+	if shape == "axe" then
+		return L * 0.3
+	end
+	if shape == "staff" then
+		return -L * 0.28
+	end
+	return math.min(0.14, L * 0.14)
+end
+
+-- Support glove on a two-handed weapon (localPt along fwd * grip2).
+function WeaponPose.supportHand(grip: ArtGrip, shape: string?): (number, number)
+	local f = WeaponPose.grip2(shape, grip.L)
+	local frac = if grip.L > 1e-6 then f / grip.L else 0
+	return grip.x + (grip.tx - grip.x) * frac, grip.y + (grip.ty - grip.y) * frac
+end
+
+-- One-handed off glove (js/13-anim.js drawWeapon free-hand loop, side -1).
+function WeaponPose.freeHand(o: DollPose.PoseIn, motion: DollPose.Motion, lift: number, h: number?, side: number?): (number, number)
+	local height = h or WeaponPose.artH
+	local s = side or -1
+	local handZ = height * 0.52
+	local dx, dy = WeaponPose.offset(motion, lift, o.crouch or 0, handZ, s)
+	local swing = motion.step * s
+	dx += swing * 3
+	dy -= math.abs(swing)
+	local ang = o.face + s * 1.35
+	local sx = dx + math.cos(ang + math.pi / 4) * 13
+	local sy = dy - height * 0.52 + math.sin(ang + math.pi / 4) * 6
+	return 64 + sx / GAME_SCALE, 192 + sy / GAME_SCALE
 end
 
 function WeaponPose.behind(face: number, poseA: number): boolean
@@ -309,13 +351,49 @@ function WeaponPose.behind(face: number, poseA: number): boolean
 	return math.cos(ang) + math.sin(ang) < -0.05
 end
 
-function WeaponPose.weaponPic(shape: string?, bowDraw: number?): string
+function WeaponPose.weaponPic(shape: string?, bowDraw: number?, itemId: string?): string
+	if type(itemId) == "string" and itemId ~= "" then
+		local byId = `doll_weapon_{itemId}`
+		if shape == "bow" then
+			local d = math.floor(DollPose.clamp(bowDraw or 0, 0, 1) * 16 + 0.5)
+			return `doll_weapon_{itemId}_{d}`
+		end
+		return byId
+	end
 	local sh = shape or "sword"
 	if sh == "bow" then
 		local d = math.floor(DollPose.clamp(bowDraw or 0, 0, 1) * 16 + 0.5)
 		return `doll_weapon_bow_{d}`
 	end
 	return `doll_weapon_{sh}`
+end
+
+function WeaponPose.resolvePic(shape: string?, bowDraw: number?, itemId: string?): string
+	local wanted = WeaponPose.weaponPic(shape, bowDraw, itemId)
+	if Atlas.pics[wanted] then
+		return wanted
+	end
+	if Atlas.pics[wanted .. "_0"] then
+		return wanted .. "_0"
+	end
+	local byShape = WeaponPose.weaponPic(shape, bowDraw)
+	if Atlas.pics[byShape] then
+		return byShape
+	end
+	if Atlas.pics[byShape .. "_0"] then
+		return byShape .. "_0"
+	end
+	return wanted
+end
+
+-- Web drawWeapon stowed loop: pose {a:0,z:42,ext:0.85}, face -0.785 (main) or 2.356 (secondary), handZ = h*0.25.
+function WeaponPose.stowedFace(side: number): number
+	return if side > 0 then -0.785 else 2.356
+end
+
+function WeaponPose.stowedPose(h: number?): Pose
+	local height = h or WeaponPose.artH
+	return { a = 0, z = 42, ext = 0.85, stowed = true, handZ = height * 0.25 }
 end
 
 return WeaponPose

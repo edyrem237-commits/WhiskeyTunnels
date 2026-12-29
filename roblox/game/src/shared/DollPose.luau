@@ -173,6 +173,7 @@ export type PoseIn = {
 	gaze: number?, -- screen aim; companions omit this and look along face
 	roll: number?, -- downed tilt, web Move.downRoll around (64, 170)
 	weaponId: string?,
+	secondaryId: string?,
 	radius: number?,
 }
 
