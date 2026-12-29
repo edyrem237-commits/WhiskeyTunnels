@@ -486,7 +486,9 @@ local function noticed(run: Run, z: Zombie): boolean
 		return true
 	end
 	for _, p in run.members do
-		if standing(p) and apart(z, p) <= SENSE then
+		-- Web computeVis sense needs losZ to the tile (js/05-physics.js). Euclidean-only
+		-- let companions walk at zombies behind trees and soak bites the held body takes on web.
+		if standing(p) and apart(z, p) <= SENSE and Field.clear(p.x, p.y, z.x, z.y) then
 			return true
 		end
 	end
@@ -978,7 +980,6 @@ local function shootMusket(run: Run, m: Member, mind: Mind, foe: Zombie)
 		table.insert(run.shots, shot)
 	end
 	m.reload = Musket.autoReload(m)
-	mind.cast = 0.8
 	-- One news per pellet so volley counts like web firedAt.
 	for _ = 1, n do
 		table.insert(run.news, { "shot", run.shotId, "musket", m.x, m.y, c * speed, s * speed, m.id })
@@ -1020,43 +1021,79 @@ local function fortJob(run: Run, m: Member, leader: Member, far: number, dt: num
 	return true
 end
 
--- js/63-bard.js aiBard: lute/guard if hurt, protoguitar/power otherwise, snare when several hear, fife on the run.
-local function playBard(run: Run, m: Member, foe: Zombie?, leader: Member, far: number): boolean
+-- js/63-bard.js aiBard: finish a song before switching; lute/guard if hurt, protoguitar/power otherwise,
+-- snare when several hear, fife while the leader sprints, blade when a foe is on them.
+local BARD_FIGHT = 2.5
+local BARD_RUN = 3
+local function playBard(run: Run, m: Member, foe: Zombie?, leader: Member, far: number, dt: number): boolean
 	if not Orders.allowsMusic(m) then
 		return false
 	end
+	local any = m :: any
+	if (any.bladeT or 0) > 0 then
+		any.bladeT -= dt
+		return false
+	end
+	if m.swing.n > 0 then
+		return false
+	end
 	if not foe then
-		if (leader.lastSp or 0) > 2.5 then
-			m.instrument = 4 -- fife / pace
-			m.playing = true
-			return false
+		if m.playing and Bard.kindOf(m.instrument or 1) ~= "rhythm" then
+			m.playing = false
 		end
-		m.playing = false
+		if (leader.lastSp or 0) > (if m.playing then 0 else BARD_RUN) then
+			m.instrument = Bard.indexForBuff("pace")
+			m.playing = true
+		end
 		return false
 	end
 	local near = apart(foe, m)
-	if near < 1.8 then
-		m.playing = false
-		return false
-	end
-	local hurt = false
 	local others = 0
+	local hurt = false
+	local songOld = true
 	for _, p in run.members do
-		if p ~= m and standing(p) then
-			others += 1
+		if standing(p) and apart(p, m) <= Bard.range then
+			if p ~= m then
+				others += 1
+			end
 			if p.hp < p.maxHp * 0.5 then
 				hurt = true
 			end
+			local tunes = p.tunes
+			if tunes then
+				for _, t in tunes do
+					if t.kind == "song" and t.left > 4 then
+						songOld = false
+					end
+				end
+			end
 		end
 	end
-	if hurt then
-		m.instrument = 1 -- lute / guard
-	elseif others >= 2 and near <= 2.5 then
-		m.instrument = 2 -- snare / quick
-	else
-		m.instrument = 3 -- protoguitar / power
+	local song = Bard.indexForBuff(if hurt then "guard" else "power")
+	local rhythm = Bard.indexForBuff("quick")
+	local want: number? = nil
+	if m.playing and Bard.kindOf(m.instrument or 1) == "song" then
+		want = m.instrument
+	elseif near > 2.5 and songOld then
+		want = song
+	elseif others >= 2 then
+		want = rhythm
 	end
-	m.playing = true
+	if not want then
+		return false
+	end
+	if near < 1.8 then
+		any.bladeT = BARD_FIGHT
+		m.playing = false
+		return false
+	end
+	if m.playing and m.instrument ~= want then
+		m.playing = false
+	end
+	if not m.playing then
+		m.instrument = want
+		m.playing = true
+	end
 	m.face = math.atan2(foe.y - m.y, foe.x - m.x)
 	if apart(m, leader) > Bard.range * 0.6 then
 		walk(m, math.atan2(leader.y - m.y, leader.x - m.x), far)
@@ -1435,7 +1472,7 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 		return
 	elseif mind.class == "bard" then
-		if playBard(run, m, foe, leader, far) then
+		if playBard(run, m, foe, leader, far, dt) then
 			return
 		end
 	end

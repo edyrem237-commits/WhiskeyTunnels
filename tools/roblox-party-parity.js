@@ -1104,7 +1104,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
       const rHits = groupShare(rbx.share, behavior, ctrl).reduce((s, run) => s + run.members.reduce((a, m) => a + m.hits, 0), 0);
       const gap = mean(r) - mean(w);
       console.log(
-        `ctrl soak ${behavior}/${ctrl}: web ${fmt(mean(w) * 100, 1)}%  rbx ${fmt(mean(r) * 100, 1)}%  gap ${fmt(gap * 100, 1)} pp  (web hits ${wHits}, rbx hits ${rHits})`
+        `ctrl soak ${behavior}/${ctrl}: web ${meanSe(w.map(x => x * 100), 1)}%  rbx ${meanSe(r.map(x => x * 100), 1)}%  gap ${fmt(gap * 100, 1)} pp  (web hits ${wHits}, rbx hits ${rHits})`
       );
       if (wHits < 8 || rHits < 8) {
         console.log(`  not enough hits to judge soak (${behavior}/${ctrl})`);

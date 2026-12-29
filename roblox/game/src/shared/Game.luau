@@ -660,8 +660,14 @@ local function takeOver(self: Game, userId: number, next: Member): boolean
 	end
 	adoptMoveSeq(prev, next)
 	if prev and prev ~= next then
-		prev.guard = false
+		-- js/10-input.js switchControl: the body you leave drops the guard; swing/reload/hp stay on it.
+		prev.guard, prev.blocking = false, false
+		if prev.playing then
+			prev.playing = false
+		end
 	end
+	-- js/43-downed.js takeControl: clearOrders on the body you take; rts stay.
+	Orders.clearNow(next)
 	knight.auto = next.id ~= knight.id
 	if next.id == knight.id then
 		local parked = knight :: any
@@ -1477,7 +1483,8 @@ local function applyOutfit(self: Game, who: Member, classId: string, asCompanion
 		who.weapon = "musket"
 		who.runes = if classId == "mage_musketeer" then Runes.new() else nil
 	elseif classId == "bowman" then
-		who.weapon = "shortbow"
+		-- web knight.alternateItems: crossbow
+		who.weapon = "crossbow"
 		who.runes = nil
 	elseif classId == "carpenter" then
 		who.weapon = "one_handed_axe"

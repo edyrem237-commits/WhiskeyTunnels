@@ -1100,6 +1100,23 @@ function patchCompanionAbilitiesFromWebJs(text) {
   text = upsert(text, 'stride', stride);
   if (/\n\t\tsight = /.test(text)) text = text.replace(/\n\t\tsight = [^,\n]+,/, `\n\t\tsight = 9,`);
   else text = text.replace(/(\n\t\tcharge = \{[\s\S]*?\n\t\t\},)/, `$1\n\t\tsight = 9,`);
+  // js/03-party.js: dist is c.aiDist || AI_CLASS_DEFAULTS[subclass||cid].dist
+  const defaults = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/defaults.json'), 'utf8'));
+  const aiDist = {};
+  for (const c of Object.values(defaults.classes || {})) {
+    if (c.aiDist) aiDist[c.id || ''] = c.aiDist;
+    if (c.alternate && c.alternateStats && c.alternateStats.aiDist) aiDist[c.alternate] = c.alternateStats.aiDist;
+  }
+  const partySrc = fs.readFileSync(path.join(__dirname, '../js/03-party.js'), 'utf8');
+  let current = null;
+  for (const line of partySrc.split('\n')) {
+    const id = line.match(/^\s{4}(\w+):\s*\{/);
+    if (id) current = id[1];
+    const d = line.match(/aiDist:\s*'(\w+)'/);
+    if (d && current) aiDist[current] = d[1];
+  }
+  delete aiDist[''];
+  text = upsert(text, 'aiDist', aiDist);
   return text;
 }
 

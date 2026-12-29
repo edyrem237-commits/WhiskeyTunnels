@@ -136,6 +136,20 @@ if (!/C :: any\)\.throwingAxe/.test(companionSrc) && !/C\.throwingAxe/.test(comp
   console.error('ERROR Companion.luau must read throwingAxe from Numbers.companions');
   errors += 1;
 }
+const distM = numText.match(/aiDist = \{([\s\S]*?)\n\t\t\},/);
+if (!distM) {
+  console.error('ERROR Numbers.luau companions.aiDist missing (from data/defaults.json alternateStats.aiDist)');
+  errors += 1;
+} else {
+  const want = { carpenter: 'close', bowman: 'mid', nun: 'far', mage_musketeer: 'far', glyph_engineer: 'far' };
+  for (const [id, d] of Object.entries(want)) {
+    const re = new RegExp(id + ' = "' + d + '"');
+    if (!re.test(distM[1])) {
+      console.error('ERROR aiDist.' + id + ' should be ' + d + ' from web');
+      errors += 1;
+    }
+  }
+}
 
 if (errors) process.exit(1);
 console.log('roblox data: ok');

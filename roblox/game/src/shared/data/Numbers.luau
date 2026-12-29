@@ -2771,6 +2771,13 @@ return {
 			knock = 1.5,
 			damage = 0.6,
 		},
+		aiDist = {
+			bowman = "mid",
+			nun = "far",
+			carpenter = "close",
+			mage_musketeer = "far",
+			glyph_engineer = "far",
+		},
 		throwingAxe = {
 			cooldown = 8,
 			range = 8,

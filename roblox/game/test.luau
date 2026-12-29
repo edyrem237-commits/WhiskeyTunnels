@@ -5526,6 +5526,78 @@ do
 		assert(own >= 1, "On their own rows exist for Hud checkboxes")
 	end
 
+	-- Web js/03-party.js: dist is c.aiDist || class defaults (carpenter close, bowman mid, nun far).
+	do
+		local g = Game.new(true)
+		g:join(1)
+		local who: Game.Member? = nil
+		for _, m in g.members do
+			if m.mind then
+				who = m
+				break
+			end
+		end
+		assert(who)
+		local function cycle(want: string)
+			local n = 0
+			while who.subclass ~= want and n < 16 do
+				g:cycleClass(who.id)
+				n += 1
+			end
+			assert(who.subclass == want, want)
+			who.rts = nil
+			Orders.ensure(who)
+		end
+		cycle("carpenter")
+		assert(who.rts.dist == "close", "carpenter stands close like web alternateStats.aiDist")
+		cycle("bowman")
+		assert(who.rts.dist == "mid", "bowman stands mid like web alternateStats.aiDist")
+		assert(who.weapon == "crossbow", "bowman starts with the web crossbow")
+		cycle("nun")
+		assert(who.rts.dist == "far", "nun stands far like web alternateStats.aiDist")
+	end
+
+	-- Mid-fight switch: health, credit, reload, orders stay on that body.
+	-- Web switchControl clears the guard on the body you leave and clearOrders on the one you take.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local mage = memberOf(g, "mage")
+		assert(mage)
+		mage.hp = 40
+		mage.maxHp = 70
+		mage.reload = 1.2
+		mage.damage = 7
+		knight.hp = 90
+		knight.damage = 12
+		Orders.ensure(mage)
+		mage.rts.dist = "close"
+		mage.task = { type = "heal", who = knight }
+		g:switch(knight.id)
+		assert(g:pilotOf(knight.id) == mage, "holding mage")
+		assert(mage.hp == 40 and mage.reload == 1.2 and mage.damage == 7, "mage vitals stay")
+		assert(knight.hp == 90 and knight.damage == 12, "knight vitals stay")
+		assert(mage.task == nil, "web takeControl clearOrders on the body you take")
+		assert(mage.rts.dist == "close", "standing orders stay")
+		mage.blocking, mage.guard = true, true
+		mage.swing:begin(0, false, 1, 1)
+		assert(mage.swing.n > 0, "swing in progress")
+		assert(g:takeOver(1, knight.id))
+		assert(mage.hp == 40 and mage.reload == 1.2, "mage still after leaving")
+		assert(mage.swing.n > 0, "swing stays on the mage")
+		assert(mage.blocking == false and mage.guard == false, "web switchControl drops the guard on the body you leave")
+		assert(knight.hp == 90)
+	end
+
+	do
+		local Bard = require("./src/shared/Bard")
+		assert(Bard.indexForBuff("guard") == 1)
+		assert(Bard.indexForBuff("quick") == 2)
+		assert(Bard.indexForBuff("power") == 3)
+		assert(Bard.indexForBuff("pace") == 4)
+	end
+
 	-- Companion card still shows its own health bar and a hit stroke.
 	do
 		local cards = HudView.partyCards({
