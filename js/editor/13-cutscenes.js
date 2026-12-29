@@ -157,7 +157,7 @@ function cutTimeline(E, scene) {
       c.fillStyle = '#8a8278';
       c.font = '11px system-ui';
       c.fillText(tr, 4, y + 16);
-      for (const [si, st] of scene.steps.entries()) {
+      for (const st of scene.steps) {
         if (cutStepTrack(st) !== tr) continue;
         const x = X(st.at),
           w = Math.max(10, (st.dur || 0.3) * ((cv.width - pad * 2) / len));

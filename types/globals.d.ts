@@ -131,8 +131,6 @@ declare var WT_STORY_DEFAULT: any;
 declare var WT_VILLAGE_DEFAULT: any;
 declare var WT_CUTSCENES_DEFAULT: Record<string, any>;
 declare var cutscene: any;
-declare var sandbox: boolean;
-declare var devScene: { id: string; opts?: any; moment?: string } | null;
 declare function cutsceneTick(dt: number): boolean;
 declare function cutsceneTrySkip(dt: number): void;
 declare function cutsceneKey(k: string): boolean;
