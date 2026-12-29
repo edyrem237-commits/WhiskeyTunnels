@@ -864,11 +864,11 @@ do
 		return nil
 	end
 	local mageHair = hairPicOf("mage")
-	assert(mageHair and string.find(mageHair, "swept", 1, true), "mage uses slot default swept overlay")
-	local clericHair = hairPicOf("cleric")
-	assert(clericHair and string.find(clericHair, "slick", 1, true), "cleric uses slot default slick overlay")
-	local barbHair = hairPicOf("barbarian")
-	assert(barbHair and string.find(barbHair, "curtain", 1, true), "barbarian uses slot default curtain overlay")
+	local knightHair = hairPicOf("knight")
+	assert(mageHair and knightHair and mageHair ~= knightHair, "mage packed hair is not the knight cell")
+	assert(string.find(mageHair, "mage", 1, true), "mage uses packed class hair")
+	assert(hairPicOf("cleric") and string.find(hairPicOf("cleric") :: string, "cleric", 1, true))
+	assert(hairPicOf("barbarian") and string.find(hairPicOf("barbarian") :: string, "barbarian", 1, true))
 	local mageWeapon = Doll.plan({
 		face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, partyIndex = 0,
 	}, DollPose.newState(), { className = "mage", feminine = false, tier = 1 })

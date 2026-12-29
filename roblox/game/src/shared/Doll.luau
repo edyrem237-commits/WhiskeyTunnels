@@ -350,25 +350,15 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	-- Packed class hair used to be gender-default (m_spiky / f_twintails) for every class.
-	-- Web defaultHair is by party slot: knight spiky, mage swept, cleric slick, barbarian curtain.
-	-- Overlay the slot/class style when it is not the gender film default so MenuDoll (customHair=false) still differs.
-	local genderName = if opts.feminine == true then "Female" else "Male"
-	local hairStyle = opts.hair
-	if type(hairStyle) ~= "string" or hairStyle == "" then
-		hairStyle = Looks.defaultHair(genderName, Looks.classSlot[who] or 0)
-	end
-	local overlayHair = opts.customHair == true
-		or hairStyle ~= (Looks.hairDefault[genderName] or "m_spiky")
-	if overlayHair then
-		local hairPic = Looks.pic("hair", hairStyle, headView)
+	-- Packed class hair is filmed with that class's web slot default (tools/roblox-doll.js CLASS_HAIR).
+	-- Looks.pic overlays sit on idle-film feet origins and do not belong on the head matrix.
+	if opts.customHair ~= true then
+		addM("hair", headView, M_head)
+	else
+		local hairPic = Looks.pic("hair", opts.hair or "", headView)
 		if hairPic then
 			addM("hair", headView, M_head, hairPic)
-		elseif opts.customHair ~= true then
-			addM("hair", headView, M_head)
 		end
-	else
-		addM("hair", headView, M_head)
 	end
 
 	-- Web drawBlade: render the weapon, then Dolls.hand on top of the grip (gauntlet covers the hilt).
