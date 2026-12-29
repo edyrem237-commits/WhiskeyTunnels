@@ -92,6 +92,13 @@ for _, part in { Enum.CoreGuiType.Health, Enum.CoreGuiType.Backpack, Enum.CoreGu
 		StarterGui:SetCoreGuiEnabled(part, false)
 	end)
 end
+-- Keep Roblox chat; pin it bottom-left so it sits under the belt and away from party rows (top).
+pcall(function()
+	local chat = game:GetService("TextChatService")
+	local win = chat:FindFirstChildOfClass("ChatWindowConfiguration") or chat.ChatWindowConfiguration
+	win.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	win.VerticalAlignment = Enum.VerticalAlignment.Bottom
+end)
 
 local function box(parent: Instance, x: UDim2, size: UDim2, anchor: Vector2): Frame
 	local f = Instance.new("Frame")

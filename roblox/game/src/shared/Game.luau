@@ -3167,6 +3167,7 @@ function Game.startDelve(self: Game, seed: number?): boolean
 	end
 	self.begun = true
 	self.mode = "delve"
+	table.clear(Fort.pieces)
 	self.delveSeed = seed or math.random(1, 2147483646)
 	self.delveFloor = 1
 	self.delveKills, self.delveBosses = 0, 0
@@ -3368,6 +3369,7 @@ function Game.setMap(self: Game, id: string): boolean
 	Field.load(data)
 	self.mapId = Field.id
 	self.flow, self.flowRun = nil, nil
+	table.clear(Fort.pieces)
 	for _, m in self.members do
 		m.x, m.y = Field.home[1] + 0.5, Field.home[2] + 0.5
 		m.lastX, m.lastY = m.x, m.y

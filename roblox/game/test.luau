@@ -338,6 +338,7 @@ do
 	assert(HudView.partyTop(0) >= 66, "party cards sit below the Roblox top-bar buttons")
 	assert(HudView.partyTop(36) >= 66)
 	assert(HudView.partyTop(58) == 66)
+	assert(HudView.partyTop(0) < 200, "party rows stay in the top band, away from Roblox chat")
 	assert(HudView.waveLabel(3) == "Wave 3", "wave label never a zombie count")
 	assert(not string.find(HudView.waveLabel(12), "zombie", 1, true), "wave text has no zombie count")
 
@@ -1038,7 +1039,7 @@ do
 		local w, h = Inv.dims("iron_sword", 0)
 		assert(w == 2 and h == 5, "sword footprint from defaults")
 		bag.eq.body = "knight_gear"
-		assert(Inv.armor(bag) >= 0.45, "eq.body knight gear stacks on class armor")
+		assert(math.abs(Inv.armor(bag) - 0.25) < 1e-9, "T1 clothing is the class outfit, not a second plate")
 		assert(#Falls.names() == 8, "eight ship-drop FALLS")
 		local turn, squash = Falls.pose("tumble", 0.5, 0.5)
 		assert(math.abs(turn - 3.14) < 0.2 and squash == 1)
@@ -3336,6 +3337,27 @@ do
 	assert(math.abs(m.x - (86.5)) < 0.01 and math.abs(m.y - 39.5) < 0.01, "party starts at Islands home")
 	assert(g:setMap("field"))
 	assert(Field.id == "field" and Field.size == 144)
+	do
+		local Fort = require("./src/shared/Fort")
+		g.phase = "rest"
+		assert(g:setMap("islands"))
+		local placed = false
+		for dx = 0, 6 do
+			if Fort.place("wall", m.x + dx, m.y, "wood", 1) then
+				placed = true
+				break
+			end
+		end
+		assert(placed, "a wall stands on The Islands")
+		assert(g:setMap("field"))
+		assert(#Fort.pieces == 0, "map change drops leftover walls and rope-bridge forts")
+		assert(Field.id == "field")
+		g.phase = "rest"
+		assert(g:startDelve(7))
+		assert(Field.id == "delve")
+		assert(#Fort.pieces == 0, "Dungeons start without the last map's forts")
+		g:restart()
+	end
 	Vision.reset()
 	assert(g.phase == "rest")
 	g.phase = "fight"

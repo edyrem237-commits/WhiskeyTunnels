@@ -196,13 +196,19 @@ end
 
 function Inv.armor(m: Bag): number
 	local body = 0
+	local it: any = nil
 	if m.eq and m.eq.body then
-		local it = Inv.item(m.eq.body)
+		it = Inv.item(m.eq.body)
 		if it and type(it.armor) == "number" then
 			body = it.armor
 		end
 	end
 	local fromStats = m.stats.armor or 0
+	-- Web: bodyBonus.armor + skill mul.armor. Knight.armor was the old baked T1 kit.
+	if it and it.type == "armor" and type(it.armorClass) == "string" then
+		local baked = ((Numbers :: any).knight and Numbers.knight.armor) or 0.25
+		fromStats = math.max(0, fromStats - baked)
+	end
 	local crouch = if m.crouch then (m.stats.crouchArmor or 0) else 0
 	return math.min(0.9, body + fromStats + crouch)
 end

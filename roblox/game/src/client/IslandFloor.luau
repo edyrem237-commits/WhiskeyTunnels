@@ -96,8 +96,14 @@ local function dress(part: BasePart, content: Content)
 	texture.Parent = part
 end
 
+function IslandFloor.clear()
+	table.clear(painted)
+	albedo, albedoId = nil, nil
+end
+
 function IslandFloor.paint(ground: Instance)
 	if Field.id ~= "islands" then
+		IslandFloor.clear()
 		return
 	end
 	task.spawn(function()

@@ -1001,6 +1001,11 @@ local function sendJump()
 end
 
 UserInputService.InputBegan:Connect(function(input, taken)
+	-- Roblox chat / any text box: typing must not walk, attack, or jump (web chat layout).
+	local typing = UserInputService:GetFocusedTextBox() ~= nil
+	if typing then
+		return
+	end
 	-- Space is often GameProcessed by the Humanoid; still tell the sim so coyote and jump-buffer match the web game.
 	if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
 		sendJump()
@@ -1555,12 +1560,16 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Trees.clear()
 		Effects.clear()
 		Props.clearDecor()
+		pcall(function()
+			require(script.IslandFloor).clear()
+		end)
 		Props.boot()
 		Ships.reset(Ships.forMap(id))
 		task.spawn(function()
-			pcall(Panels.loadMode, "waves")
 			if id == "islands" then
 				pcall(Panels.loadMode, "ships")
+			else
+				pcall(Panels.loadMode, "waves")
 			end
 		end)
 		Hud.say(Maps.label(id), "Zombie Waves map", 2)
@@ -1576,6 +1585,9 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Fog.clear()
 		Trees.clear()
 		Effects.clear()
+		pcall(function()
+			require(script.IslandFloor).clear()
+		end)
 		local rng = Delve.rng(seed * 31 + floor * 7919)
 		local hx, hy = Delve.hatchAt(f)
 		local decor = Delve.furnish(f, rng)

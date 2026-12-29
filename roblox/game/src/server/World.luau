@@ -72,7 +72,7 @@ local function wall(parent: Instance, from: Vector3, to: Vector3)
 end
 
 local function wipe()
-	for _, name in { "Ground", "Walls", "IslandProps" } do
+	for _, name in { "Ground", "Walls", "IslandProps", "Decor" } do
 		local old = workspace:FindFirstChild(name)
 		if old then
 			old:Destroy()
