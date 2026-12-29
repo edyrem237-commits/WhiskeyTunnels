@@ -2311,13 +2311,33 @@ local function drawParty(dt: number, people: { Vector3 })
 				sliding = slidingNow,
 				crouch = if crouchingNow then 1 else 0,
 				blocking = blockNow,
+				guardT = if blockNow then 1 else 0,
 				bobWalk = movingNow,
 				leftStep = (f.walked // Move.stepDistance) % 2 == 1,
 				cid = f.class,
 				still = not movingNow and poseSwing.n == 0,
+				roll = roll,
+				radius = Numbers.knight.size,
 			}
+			local heldW = facts:GetAttribute("Weapon")
+			if type(heldW) ~= "string" or heldW == "" then
+				heldW = facts:GetAttribute("PilotWeapon")
+			end
+			if type(heldW) == "string" then
+				dollIn.weaponId = heldW
+			end
+			if player == me then
+				local cam = workspace.CurrentCamera
+				if cam then
+					local sp, onScreen = cam:WorldToViewportPoint(at)
+					if onScreen then
+						local mouse = UserInputService:GetMouseLocation()
+						dollIn.gaze = math.atan2((mouse.Y - sp.Y + 32) / 22, (mouse.X - sp.X) / 44) - math.pi / 4
+					end
+				end
+			end
 			if poseSwing.n > 0 then
-				dollIn.atk = { t = poseSwing.t, wind = poseSwing.wind, strike = poseSwing.strike, rec = poseSwing.recover, fig = true }
+				dollIn.atk = { t = poseSwing.t, wind = poseSwing.wind, strike = poseSwing.strike, rec = poseSwing.recover, fig = true, n = poseSwing.n }
 				dollIn.still = false
 			end
 			dollPlan = DollDraw.body(f, dollIn, at, flash, look, bodyId, subclass)
@@ -2340,17 +2360,25 @@ local function drawParty(dt: number, people: { Vector3 })
 		local _, spriteH = Panels.size(name)
 		MageOrbs.draw(one.id, kind, f.face, f.x, f.y, at.Y, spriteH, f.clock, dt)
 		local dir = f.octant or Pose.facing(f.face)
-		local overlayOn = (not useDoll) and Clothes.usesPlateLayer(f.class, bodyId)
-		local armorPic = if overlayOn then Looks.pic("armor", bodyId, dir) else nil
-		showLayer(f, "armor", armorPic, at, roll, flash)
-		local idle = Looks.idlePic(f.art, dir)
-		local headAt = at + Vector3.new(0, Looks.poseLiftStuds(name, idle, TILE), 0)
-		local hairPic = if Looks.hairOnFilm(look) then nil else Looks.pic("hair", look.hair, dir)
-		showLayer(f, "hair", hairPic, headAt, roll, flash)
-		showLayer(f, "beard", Looks.pic("beard", look.beard or "none", dir), headAt, roll, flash)
-		local blinkNow = dollPlan ~= nil and dollPlan.blink == true
-		showLayer(f, "eyes", if blinkNow then nil else Looks.pic("eyes", look.eyes or "", dir), headAt, roll, flash)
-		showLayer(f, "mouth", Looks.pic("mouth", look.mouth or "", dir), headAt, roll, flash)
+		if useDoll then
+			-- Eyes, mouth, hair and beard are Doll.plan layers on the head affine, not idle-film lifts.
+			showLayer(f, "armor", nil, at, roll, flash)
+			showLayer(f, "hair", nil, at, roll, flash)
+			showLayer(f, "beard", nil, at, roll, flash)
+			showLayer(f, "eyes", nil, at, roll, flash)
+			showLayer(f, "mouth", nil, at, roll, flash)
+		else
+			local overlayOn = Clothes.usesPlateLayer(f.class, bodyId)
+			local armorPic = if overlayOn then Looks.pic("armor", bodyId, dir) else nil
+			showLayer(f, "armor", armorPic, at, roll, flash)
+			local idle = Looks.idlePic(f.art, dir)
+			local headAt = at + Vector3.new(0, Looks.poseLiftStuds(name, idle, TILE), 0)
+			local hairPic = if Looks.hairOnFilm(look) then nil else Looks.pic("hair", look.hair, dir)
+			showLayer(f, "hair", hairPic, headAt, roll, flash)
+			showLayer(f, "beard", Looks.pic("beard", look.beard or "none", dir), headAt, roll, flash)
+			showLayer(f, "eyes", Looks.pic("eyes", look.eyes or "", dir), headAt, roll, flash)
+			showLayer(f, "mouth", Looks.pic("mouth", look.mouth or "", dir), headAt, roll, flash)
+		end
 		if slidingNow then
 			local sp = goingTiles / math.max(dt, 1e-4)
 			f.trailT -= dt

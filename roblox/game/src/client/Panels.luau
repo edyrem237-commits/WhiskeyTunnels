@@ -542,7 +542,9 @@ function Panels.showDoll(
 	wide: number,
 	tall: number,
 	flash: number?,
-	zNudge: number?
+	zNudge: number?,
+	originX: number?,
+	originY: number?
 )
 	local p = pictures[name]
 	if not p then
@@ -552,6 +554,14 @@ function Panels.showDoll(
 	local hy = tall
 	local size = Vector3.new(p.size.X * wx, p.size.Y * hy, 0.05)
 	local shift = Vector3.new(p.shift.X * wx, p.shift.Y * hy, p.shift.Z - (zNudge or 0))
+	if originX ~= nil and originY ~= nil then
+		local packed = Atlas.pics[name]
+		if packed then
+			local w, h = packed[4], packed[5]
+			local scale = STUDS_PER_PIXEL / (packed[8] or 1)
+			shift = Vector3.new(-(w / 2 - originX) * scale * wx, (originY - h / 2) * scale * hy, p.shift.Z - (zNudge or 0))
+		end
+	end
 	if panel.name ~= name then
 		panel.name = name
 		panel.part.Size = size

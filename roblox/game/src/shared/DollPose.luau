@@ -158,6 +158,8 @@ export type PoseIn = {
 		strike: number,
 		rec: number,
 		fig: boolean?,
+		n: number?, -- combo step, 1-based like Swing.n
+		dir: string?,
 		move: { foot: number }?,
 	}?,
 	firedAt: number?,
@@ -167,6 +169,10 @@ export type PoseIn = {
 	bayonetMeleeDur: number?,
 	recoilT: number?,
 	musket: boolean?,
+	gaze: number?, -- screen aim; companions omit this and look along face
+	roll: number?, -- downed tilt, web Move.downRoll around (64, 170)
+	weaponId: string?,
+	radius: number?,
 }
 
 -- js/24-characters.js movementPose. `clock` is web `time`.

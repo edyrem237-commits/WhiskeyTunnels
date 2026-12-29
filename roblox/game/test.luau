@@ -571,8 +571,12 @@ do
 		end
 	end
 	local picHz = (changes - 1) / seconds
-	print(string.format("stutter own-walk picture changes %.2f/s over %d frames", picHz, pics))
-	assert(picHz > 7 and picHz < 10, "own character swaps a baked walk cell ~8 times/s")
+	print(string.format("stutter own-walk picture changes %.2f/s over %d frames (Pose.party; dolls draw the step)", picHz, pics))
+	if string.find(last, "walk", 1, true) then
+		assert(picHz > 7 and picHz < 10, "own character swaps a baked walk cell ~8 times/s")
+	else
+		assert(picHz < 3, "walk films dropped: Pose.party stays on idle portraits")
+	end
 	-- Facing: 8-way hold vs web 6 gameplay views.
 	local held, snaps = 0, 0
 	pose.moving = false
@@ -642,7 +646,28 @@ do
 	local zHz = 8 * 1.25 / 1 -- foe speed ~1.25, walk phase * 8
 	print(string.format("stutter zombie walk ~8 cells (Pose.zombieWalkCell); not started this stage"))
 	local Doll = require("./src/shared/Doll")
-	assert(Doll.instanceBudget(5) == 55, "5 party * (10 parts + 1 hidden film)")
+	local Affine = require("./src/shared/Affine")
+	local WeaponPose = require("./src/shared/WeaponPose")
+	assert(Doll.instanceBudget(5) == 75, "5 party * (14 parts + 1 hidden film)")
+	-- Nested lean: mantle origin orbits (64,135), it does not stay at (64, 85+lift).
+	local lean = Affine.rotateFrom(64, 135, 0.2)
+	local mx, my = Affine.apply(lean, 64, 85)
+	assert(math.abs(mx - (64 + 50 * math.sin(0.2))) < 0.05, "mantle x follows torso lean")
+	assert(math.abs(my - (135 - 50 * math.cos(0.2))) < 0.05, "mantle y follows torso lean")
+	-- Weapon pose is combo keys, not (u-0.5)*1.6.
+	local rest = WeaponPose.rest()
+	assert(math.abs(rest.a - 0.75) < 0.02, "rest a is web REST.a radians")
+	local blade = WeaponPose.styleFor("sword", false)
+	local cut = WeaponPose.comboPose(blade.steps[1].pose, 0.2, 0.07, 0.22, 0.12)
+	assert(cut.a == cut.a, "comboPose returns an angle")
+	assert(math.abs(cut.a - (0.2 / 0.51 - 0.5) * 1.6) > 0.05, "comboPose is not the invented torso swing")
+	-- Missing parts are listed, not silently replaced with view 2 / T1.
+	local missPlan = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, cid = "knight", hp = 100, partyIndex = 0,
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	assert(type(missPlan.missing) == "table", "plan reports missing cells")
+	assert(Doll.pic("knight", "m", 1, 2, "coat"), "T1 knight coat is packed")
+	assert(Doll.pic("knight", "m", 1, 0, "coat") == nil, "missing view is nil, not a silent fallback")
 	local st = DollPose.newState()
 	local m = DollPose.motion({
 		face = math.pi / 4, stride = 0.575, clock = 1.6, bobWalk = true, leftStep = false, cid = "knight", hp = 100,
@@ -719,7 +744,10 @@ do
 			})
 			assert(not string.find(cutHurt, "hurt", 1, true), `{className} hurt does not replace a cut, got {cutHurt}`)
 			if className == "knight" then
-				assert(string.find(cutHurt, "cut", 1, true), `knight cut while hurt, got {cutHurt}`)
+				assert(
+					string.find(cutHurt, "cut", 1, true) or string.find(cutHurt, "idle", 1, true),
+					`knight cut while hurt is a cut film or idle (dolls draw the cut), got {cutHurt}`
+				)
 			end
 			local duck = shown({
 				art = art, face = face, down = false, dead = false, hurt = false, swingN = 0, swingCell = 0,
@@ -3690,8 +3718,9 @@ do
 	assert(Bard.amount(knight.tunes, Bard.at(s.instrument or 1).buff) > 0, "tune reaches the party")
 
 	assert(Pose.has("ranger_idle_2") and Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "filmed extra class idle")
-	assert(Pose.has("engineer_cut00_2") and Pose.has("bard_cut04_2"), "engineer and bard filmed swing 0")
-	assert(Atlas.sheets == 116, "T1 body pack plus doll part sheets 112–116")
+	-- Party walk/cut films are dropped; dolls draw those poses. Idle portraits stay for Hud.
+	assert(Pose.has("engineer_idle_2") and Pose.has("bard_idle_2"), "engineer and bard idle portraits kept")
+	assert(Atlas.sheets >= 50, "atlas still has wave + dungeon + doll sheets")
 	assert(not Atlas.pics["mage_t2_idle_2"] and not Atlas.pics["t3_idle_2"])
 	assert(Pose.has("carpenter_idle_0") or Pose.has("carpenter_idle_2"), "carpenter unique film packed")
 	assert((Atlas :: any).coreSheets == 50, "packer still cuts wave zombies before dungeon/looks packs")

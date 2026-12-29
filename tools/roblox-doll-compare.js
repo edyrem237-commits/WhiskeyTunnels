@@ -1,0 +1,243 @@
+/** Stamp atlas cells with Panels.showDoll math from a real Doll.plan TSV dump. */
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const { deflate, decodeDeflate } = require('./roblox-pixels.js');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = path.join(ROOT, 'roblox/game/src/shared/data');
+const ART = '/opt/cursor/artifacts';
+const FIGURE = 2;
+const NOTE = "--!strict\n-- Written by tools/roblox-doll.js from the web game. Don't edit by hand.\n";
+
+function luau(v, tab = '') {
+  if (v === undefined) return 'nil';
+  if (Array.isArray(v))
+    return v.every(x => typeof x !== 'object')
+      ? `{ ${v.map(x => luau(x)).join(', ')} }`
+      : `{\n${v.map(x => `${tab}\t${luau(x, tab + '\t')},\n`).join('')}${tab}}`;
+  if (v && typeof v === 'object')
+    return `{\n${Object.entries(v)
+      .filter(([, x]) => x !== undefined)
+      .map(([k, x]) => `${tab}\t${/^[a-z]\w*$/i.test(k) ? k : `[${JSON.stringify(k)}]`} = ${luau(x, tab + '\t')},\n`)
+      .join('')}${tab}}`;
+  return typeof v === 'number' ? String(Math.round(v * 1e4) / 1e4) : JSON.stringify(v);
+}
+
+function parseAtlas() {
+  const text = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+  const pics = {};
+  for (const m of text.matchAll(/\["([^"]+)"\] = \{ ([^}]+) \}/g)) {
+    pics[m[1]] = m[2].split(',').map(s => Number(s.trim()));
+  }
+  return pics;
+}
+
+const sheetCache = new Map();
+function loadSheetRgba(n) {
+  if (sheetCache.has(n)) return sheetCache.get(n);
+  const head = fs.readFileSync(path.join(OUT, `Sheet${n}.luau`), 'utf8');
+  const w = +/width = (\d+)/.exec(head)[1];
+  const h = +/height = (\d+)/.exec(head)[1];
+  const parts = +/parts = (\d+)/.exec(head)[1];
+  let b64 = '';
+  for (let k = 1; k <= parts; k++) {
+    const t = fs.readFileSync(path.join(OUT, `Sheet${n}Part${k}.luau`), 'utf8');
+    for (const m of t.matchAll(/"([^"]+)"/g)) b64 += m[1];
+  }
+  const rgba = decodeDeflate(b64, w, h);
+  const rec = { w, h, rgba: Buffer.from(rgba) };
+  sheetCache.set(n, rec);
+  return rec;
+}
+
+function cellOf(pics, name) {
+  const p = pics[name];
+  if (!p) return null;
+  const sheet = loadSheetRgba(p[0]);
+  const [, x, y, w, h, ox, oy] = p;
+  const k = p[7] || 1;
+  const px = Buffer.alloc(w * h * 4);
+  for (let r = 0; r < h; r++) {
+    const src = ((y + r) * sheet.w + x) * 4;
+    px.set(sheet.rgba.subarray(src, src + w * 4), r * w * 4);
+  }
+  return { px, w, h, ox, oy, k };
+}
+
+function stampPlan(plan, pics, destW, destH) {
+  const dest = Buffer.alloc(destW * destH * 4);
+  for (const layer of plan.layers) {
+    const cell = cellOf(pics, layer.pic);
+    if (!cell) continue;
+    const k = cell.k || 2;
+    const ox = layer.ox !== '' && layer.ox != null ? Number(layer.ox) : cell.ox;
+    const oy = layer.oy !== '' && layer.oy != null ? Number(layer.oy) : cell.oy;
+    const cos = Math.cos(layer.angle);
+    const sin = Math.sin(layer.angle);
+    for (let cy = 0; cy < cell.h; cy++) {
+      for (let cx = 0; cx < cell.w; cx++) {
+        const i = (cy * cell.w + cx) * 4;
+        const a = cell.px[i + 3];
+        if (a < 8) continue;
+        const lx = ((cx + 0.5 - ox) / k) * layer.sx;
+        const ly = ((cy + 0.5 - oy) / k) * layer.sy;
+        const dx = Math.floor((layer.px + lx * cos - ly * sin) * FIGURE);
+        const dy = Math.floor((layer.py + lx * sin + ly * cos) * FIGURE);
+        if (dx < 0 || dy < 0 || dx >= destW || dy >= destH) continue;
+        const j = (dy * destW + dx) * 4;
+        const da = dest[j + 3];
+        const na = a + (da * (255 - a)) / 255;
+        if (na <= 0) continue;
+        const u = a / na;
+        dest[j] = cell.px[i] * u + dest[j] * (1 - u);
+        dest[j + 1] = cell.px[i + 1] * u + dest[j + 1] * (1 - u);
+        dest[j + 2] = cell.px[i + 2] * u + dest[j + 2] * (1 - u);
+        dest[j + 3] = na;
+      }
+    }
+  }
+  return dest;
+}
+
+function parseDump(text) {
+  const jobs = [];
+  let cur = null;
+  for (const line of text.split('\n')) {
+    const p = line.split('\t');
+    if (p[0] === 'JOB') {
+      cur = { name: p[1], layers: [], missing: [], bodyView: 0, headView: 0, blink: false };
+      jobs.push(cur);
+    } else if (p[0] === 'count' && cur) {
+      cur.count = +p[1];
+      cur.bodyView = +p[3];
+      cur.headView = +p[5];
+      cur.blink = p[7] === '1';
+    } else if (p[0] === 'missing' && cur) {
+      cur.missing.push(p[1]);
+    } else if (p[0] === 'layer' && cur) {
+      cur.layers.push({
+        kind: p[1],
+        pic: p[2],
+        px: +p[3],
+        py: +p[4],
+        angle: +p[5],
+        sx: +p[6],
+        sy: +p[7],
+        z: +p[8],
+        ox: p[9],
+        oy: p[10],
+      });
+    }
+  }
+  return jobs;
+}
+
+function writeJobs(shots) {
+  const jobs = shots.map(s => ({
+    name: s.jobName,
+    o: s.input,
+    opts: s.opts,
+    state: s.state,
+  }));
+  fs.writeFileSync(path.join(OUT, 'DollJobs.luau'), NOTE + 'return ' + luau(jobs) + '\n');
+}
+
+function runLuau() {
+  const out = execFileSync('luau', ['--codegen', 'compose-doll.luau'], {
+    cwd: path.join(ROOT, 'roblox/game'),
+    encoding: 'utf8',
+    maxBuffer: 20 * 1024 * 1024,
+  });
+  return parseDump(out);
+}
+
+function rgbaToPng(px, w, h) {
+  const tmp = path.join('/tmp', `doll-stamp-${w}x${h}.png`);
+  const raw = path.join('/tmp', `doll-stamp-${w}x${h}.rgba`);
+  fs.writeFileSync(raw, px);
+  execFileSync('python3', [
+    '-c',
+    `from PIL import Image; im=Image.frombytes("RGBA",(${w},${h}),open(${JSON.stringify(raw)},"rb").read()); im.save(${JSON.stringify(tmp)})`,
+  ]);
+  return fs.readFileSync(tmp);
+}
+
+function isPartyBodyFilm(name) {
+  if (name.startsWith('doll_')) return false;
+  if (/(^|_)idle_/.test(name) && !/crouchidle/.test(name)) return false;
+  if (/^(walk|run|cut|crouch|slide|block|cast|down|getup|hurt)/.test(name)) return true;
+  if (/^(f)?(knight|mage|cleric|barbarian|ranger|engineer|bard|bowman|nun|musketeer|carpenter|glyph)/.test(name)) {
+    return /(walk|run|cut\d|crouch|slide|block|cast|down|getup|hurt)/.test(name);
+  }
+  if (/^Diff_/i.test(name) || /^OutfitDiff/i.test(name)) return true;
+  return false;
+}
+
+function keptFilms(pics) {
+  const keep = [];
+  const drop = [];
+  for (const name of Object.keys(pics)) {
+    if (isPartyBodyFilm(name)) drop.push(name);
+    else keep.push(name);
+  }
+  return { keep, drop };
+}
+
+function stripPartyFilms(packFn, writeNamedSheet) {
+  const atlasPath = path.join(OUT, 'Atlas.luau');
+  const atlas = fs.readFileSync(atlasPath, 'utf8');
+  const pics = parseAtlas();
+  const coreN = +(atlas.match(/coreSheets = (\d+)/) || [0, 50])[1];
+  const { keep, drop } = keptFilms(pics);
+  const cell = name => {
+    const c = cellOf(pics, name);
+    if (!c) return null;
+    return { name, w: c.w, h: c.h, x: c.ox, y: c.oy, k: c.k, px: c.px };
+  };
+  const wave = keep.filter(n => pics[n][0] <= coreN).map(cell).filter(Boolean);
+  const rest = keep.filter(n => pics[n][0] > coreN).map(cell).filter(Boolean);
+  fs.readdirSync(OUT)
+    .filter(f => /^Sheet\d/.test(f))
+    .forEach(f => fs.unlinkSync(path.join(OUT, f)));
+  const waveSheets = packFn(wave);
+  const restSheets = packFn(rest);
+  waveSheets.forEach((s, i) => writeNamedSheet('Sheet', i + 1, s));
+  restSheets.forEach((s, i) => writeNamedSheet('Sheet', waveSheets.length + i + 1, s));
+  for (const p of rest) p.at[0] += waveSheets.length;
+  const packed = wave.concat(rest);
+  const picStart = atlas.indexOf('pics = {');
+  const picEnd = atlas.indexOf('} :: { [string]: { number } }');
+  const after = atlas.slice(picEnd);
+  const lines = packed
+    .map(p => `\t\t["${p.name}"] = { ${p.at.map((v, i) => (i < 7 ? Math.round(v) : v)).join(', ')} },`)
+    .join('\n');
+  let head = atlas.slice(0, picStart);
+  head = head.replace(/sheets = \d+/, `sheets = ${waveSheets.length + restSheets.length}`);
+  head = head.replace(/coreSheets = \d+/, `coreSheets = ${waveSheets.length}`);
+  fs.writeFileSync(atlasPath, `${head}pics = {\n${lines}\n\t${after}`);
+  sheetCache.clear();
+  return {
+    kept: keep.length,
+    dropped: drop.length,
+    sheets: waveSheets.length + restSheets.length,
+    coreSheets: waveSheets.length,
+    bytes: waveSheets.concat(restSheets).reduce((n, s) => n + s.px.length, 0),
+    dropSample: drop.slice(0, 12),
+    keepIdle: keep.filter(n => /idle/.test(n)).slice(0, 8),
+  };
+}
+
+module.exports = {
+  parseAtlas,
+  cellOf,
+  stampPlan,
+  writeJobs,
+  runLuau,
+  rgbaToPng,
+  stripPartyFilms,
+  keptFilms,
+  luau,
+  ART,
+  FIGURE,
+};
