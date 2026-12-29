@@ -171,7 +171,7 @@ function Panels.modeNeed(mode: string): { number }
 			return string.find(name, "^carpenter_") ~= nil
 		end)
 	elseif mode == "clothes" then
-		-- Compact T2–T5 films are not packed; Dye recolors the T1 body sheets.
+		-- T2–T5 difference layers load on demand in DyeRun, not as atlas sheets.
 		return {}
 	end
 	return {}
@@ -189,7 +189,7 @@ function Panels.loadMode(mode: string, progress: ((number) -> ())?)
 	end
 end
 
--- Kept so PlayStart/tests still compile. T2–T5 films are not packed; DyeRun holds the recolor.
+-- Kept so PlayStart/tests still compile. T2–T5 difference layers load in DyeRun.
 function Panels.loadClothes(_art: string, progress: ((number) -> ())?)
 	if progress then
 		progress(1)
@@ -394,7 +394,7 @@ end
 -- Stands the named picture with its feet at a spot. `clear` is 0 for solid to 1 for unseen; `roll` tips it over its feet.
 -- `flash` 0..1 is the web hurt overlay (a red tint, not a different body). `squash` scales height (ship-drop FALLS).
 -- `tint` is an optional death/armor colour on the decal.
-function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?, squash: number?, tint: Color3?, dye: Content?)
+function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?, squash: number?, tint: Color3?, dye: Content?, dyeArt: { w: number, h: number, ox: number, oy: number }?)
 	local p = pictures[name]
 	if not p then
 		p = pictures["idle_0"]
@@ -404,6 +404,13 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 		return
 	end
 	local tall = p.size * Vector3.new(1, squash or 1, 1)
+	local shift = p.shift
+	if dye ~= nil and dyeArt then
+		local atlas = Atlas.pics[name]
+		local k = STUDS_PER_PIXEL / ((atlas and atlas[8]) or 1)
+		tall = Vector3.new(dyeArt.w * k, dyeArt.h * k * (squash or 1), 0.05)
+		shift = Vector3.new(-(dyeArt.w / 2 - dyeArt.ox) * k, (dyeArt.oy - dyeArt.h / 2) * k, p.shift.Z)
+	end
 	local useDye = dye ~= nil
 	if panel.name ~= name or panel.dye ~= dye then
 		panel.name = name
@@ -468,7 +475,7 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 		panel.part.Size = tall
 	end
 	local stand = if roll and roll ~= 0 then turn * CFrame.Angles(0, 0, roll) else turn
-	local frame = (stand + feet) * CFrame.new(p.shift)
+	local frame = (stand + feet) * CFrame.new(shift)
 	if frame ~= panel.frame then
 		panel.frame = frame
 		table.insert(moved, panel.part)

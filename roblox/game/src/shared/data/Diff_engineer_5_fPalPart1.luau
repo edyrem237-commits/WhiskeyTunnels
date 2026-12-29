@@ -1,0 +1,5 @@
+--!strict
+-- Written by tools/roblox-game.js from the web game. Don't edit by hand.
+return table.concat({
+	"JcFfTMwBAMDxB148eHArfzLN1VklR+du7dTpLEf//LuuuFIak7tNl7j2486uOFfRidiltrqiuzSr6DycMqvWzESIRZpj0y5s/rVp2qi+Hnw+uWY70oRkFMkZbMnMJzXPiMFRx/FaD9LE7SwNjyQsIprVazci2aBEvnUPynQ9U4EGrCU7cZbr6Ww2MdBtgdnbQD+jwR8UlVqwOqpp8HZwy9/HL/7LLrYRq1QjU6eyeXcuGv1hDpZd5mi1G+HKdVRpWjRZeWQZzRwoPUPVzR5c/iECX6YoEayUVzppbu+ku3eAWWC9KoVl4RLCImIQx8qRxClRbNOyKSOHRQsXhKUlJ81nHjHTdtVA110/Rm0ChZYKopeHjD969pLh++c4tT8J4VIjhcaiufHgV6RRUTNd9ccQTpipKs1GLZfO2M5Wzlc0ePG4T9LzcJihtx9Rp+v4/rSRPq9AZMgSX3GehukXHdTZ83nQYkMWseL3+VYfbR4PzwOf2BEfxevee9isAj5vG/qUeFz1TYx+mGSk3YHNtIvpP3/R6fbOu/xPmAxOkJooo8a2D6ezBkmIqL+lLJ/aChPvBp1IQkWfG2+0o45ZiTg09MIq8ZqApSCN1sfvEYsWn16nUOFttvNmbIxvY9f4+WoQbUIc7ouHuDMygaEgZ+4f",
+})

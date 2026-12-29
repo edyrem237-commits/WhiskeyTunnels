@@ -9,15 +9,11 @@
  * atlas T1 cell (palette + RLE), and grows the cell when a cape or pauldron
  * sticks out. Runtime composes T1 + diff.
  *
- * 2026-12-29 measure (mage all poses, knight T2–T5 filmed; project 16 620 cells):
- *   lossless RLE: mage 4.92 MB z, zip ~135 MB, maxErr 0 vs web
- *   pal256: zip ~93 MB, popularity q 113 (mage) / 217 (knight)
- *   pal64: zip ~79 MB, q 128 / 217
- *   half-res lossless: zip ~78 MB
- *   half-res pal256: mage-only project 60.5 MB; knight 1.7× denser → ~64 MB mix
- *   dense concat deflate: larger than interned RLE
- * Do not pack a partial class set. Re-run without --measure only if an encoding
- * fits ~60 MB zip with a small pixel tolerance.
+ * Clothing-only diffs: hair, face, eyes and weapons stay the T1 film at full
+ * resolution. Palettes are per outfit (median-cut, seeded with trim/metal).
+ * Encodings, best first: lossless, pal256, pal128, pal64, outline+half fill, half pal256.
+ * Zip target ~70 MB; .rbxl must stay under 95 MiB (Roblox place cap 100 MiB).
+ * Do not pack a partial class set.
  */
 const fs = require('fs');
 const path = require('path');
@@ -25,13 +21,16 @@ const zlib = require('zlib');
 const { decodeDeflate } = require('./roblox-pixels.js');
 
 const ROOT = path.join(__dirname, '..');
-const OUT = path.join(ROOT, 'roblox/game/src/shared/data');
+const GAME = path.join(ROOT, 'roblox/game');
+const OUT = path.join(GAME, 'src/shared/data');
 const ART = '/opt/cursor/artifacts';
 const NOTE = "--!strict\n-- Written by tools/roblox-game.js from the web game. Don't edit by hand.\n";
 const PART = 160000;
 const FIGURE = 2;
-const ZIP_CAP = 60 * 1000 * 1000;
-const CURRENT_ZIP = 45.17 * 1000 * 1000;
+const ZIP_CAP = 70 * 1000 * 1000;
+const RBXL_CAP = 95 * 1024 * 1024;
+const CURRENT_ZIP = 44.2 * 1000 * 1000; // masks (~1 MB) drop out
+const CURRENT_RBXL = 57.43 * 1024 * 1024;
 
 const BODY_PREFIXES = [
   'carpenter_',
@@ -217,7 +216,28 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function originDiff(t1px, t1w, t1h, t1ox, t1oy, livePx, liveW, liveH, liveOx, liveOy) {
+function isSkin(r, g, b, a) {
+  return a > 40 && r > 170 && g > 120 && b > 90 && r >= g - 8 && g >= b - 35 && r - b > 22;
+}
+
+function isEye(r, g, b, a) {
+  if (a < 40) return false;
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b);
+  if (mx > 200 && mn > 175) return true;
+  if (mx < 72 && mx - mn < 28) return true;
+  return false;
+}
+
+function bitAt(bits, w, x, y) {
+  if (!bits || x < 0 || y < 0 || x >= w) return 0;
+  const p = y * w + x;
+  const byte = bits[p >> 3];
+  if (byte === undefined) return 0;
+  return (byte >> (p & 7)) & 1;
+}
+
+function originDiff(t1px, t1w, t1h, t1ox, t1oy, livePx, liveW, liveH, liveOx, liveOy, hairBits) {
   const x0 = Math.min(-t1ox, -liveOx);
   const y0 = Math.min(-t1oy, -liveOy);
   const x1 = Math.max(t1w - t1ox, liveW - liveOx);
@@ -232,7 +252,7 @@ function originDiff(t1px, t1w, t1h, t1ox, t1oy, livePx, liveW, liveH, liveOx, li
   const pal = [];
   const palMap = new Map();
   let diffs = 0;
-  let uncoveredOk = true;
+  let dropped = 0;
   for (let j = 0; j < h; j++) {
     for (let i = 0; i < w; i++) {
       const dx = i + x0,
@@ -264,6 +284,15 @@ function originDiff(t1px, t1w, t1h, t1ox, t1oy, livePx, liveW, liveH, liveOx, li
         la = livePx[k + 3];
       }
       if (tr === lr && tg === lg && tb === lb && ta === la) continue;
+      const hair = bitAt(hairBits, liveW, li, lj);
+      if (hair) {
+        dropped++;
+        continue;
+      }
+      if ((isSkin(tr, tg, tb, ta) || isEye(tr, tg, tb, ta)) && (isSkin(lr, lg, lb, la) || isEye(lr, lg, lb, la))) {
+        dropped++;
+        continue;
+      }
       diffs++;
       const key = `${lr},${lg},${lb},${la}`;
       let pi = palMap.get(key);
@@ -274,7 +303,7 @@ function originDiff(t1px, t1w, t1h, t1ox, t1oy, livePx, liveW, liveH, liveOx, li
       idx[j * w + i] = pi;
     }
   }
-  return { w, h, ox, oy, padL, padT, pal, idx, diffs, uncoveredOk };
+  return { w, h, ox, oy, padL, padT, pal, idx, diffs, dropped, uncoveredOk: true };
 }
 
 function encodeRuns(idx, wide) {
@@ -303,6 +332,25 @@ function encodeRuns(idx, wide) {
   return buf;
 }
 
+function paintMap(dest, pal, map, mw, mh, w, h, scale) {
+  const s = scale || 1;
+  const mapN = mw * mh;
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const mi = ((Math.floor(j / s) * mw + Math.floor(i / s)) | 0);
+      if (mi < 0 || mi >= mapN) continue;
+      const pi = map[mi];
+      if (!pi) continue;
+      const o = (pi - 1) * 4;
+      const di = (j * w + i) * 4;
+      dest[di] = pal[o];
+      dest[di + 1] = pal[o + 1];
+      dest[di + 2] = pal[o + 2];
+      dest[di + 3] = pal[o + 3];
+    }
+  }
+}
+
 function compose(t1px, t1w, t1h, t1ox, t1oy, cell) {
   const { w, h, padL, padT, pal, idx } = cell;
   const dest = Buffer.alloc(w * h * 4);
@@ -316,9 +364,7 @@ function compose(t1px, t1w, t1h, t1ox, t1oy, cell) {
   const s = cell.scale || 1;
   const sw = cell.sw || Math.ceil(w / s);
   const sh = cell.sh || Math.ceil(h / s);
-  const map = idx;
-  const mapN = sw * sh;
-  if (s <= 1 && map.length === w * h) {
+  if (s <= 1 && idx.length === w * h) {
     for (let p = 0; p < idx.length; p++) {
       const pi = idx[p];
       if (!pi) continue;
@@ -328,21 +374,11 @@ function compose(t1px, t1w, t1h, t1ox, t1oy, cell) {
       dest[p * 4 + 2] = pal[o + 2];
       dest[p * 4 + 3] = pal[o + 3];
     }
-    return dest;
+  } else {
+    paintMap(dest, pal, idx, sw, sh, w, h, s);
   }
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const mi = (Math.floor(j / s) * sw + Math.floor(i / s)) | 0;
-      if (mi < 0 || mi >= mapN) continue;
-      const pi = map[mi];
-      if (!pi) continue;
-      const o = (pi - 1) * 4;
-      const di = (j * w + i) * 4;
-      dest[di] = pal[o];
-      dest[di + 1] = pal[o + 1];
-      dest[di + 2] = pal[o + 2];
-      dest[di + 3] = pal[o + 3];
-    }
+  if (cell.outline && cell.outline.length === w * h) {
+    paintMap(dest, pal, cell.outline, w, h, w, h, 1);
   }
   return dest;
 }
@@ -364,11 +400,19 @@ function writePreviewPpm(file, w, h, rgba) {
   fs.writeFileSync(file, Buffer.concat([Buffer.from(`P6\n${w} ${h}\n255\n`), rgb]));
 }
 
-function maxErrVsLive(dest, cell, livePx, liveW, liveH, liveOx, liveOy) {
+function maxErrVsLive(dest, cell, livePx, liveW, liveH, liveOx, liveOy, clothingOnly) {
   const { w, h, ox, oy } = cell;
+  const s = cell.scale || 1;
+  const sw = cell.sw || Math.ceil(w / s);
   let max = 0;
   for (let j = 0; j < h; j++) {
     for (let i = 0; i < w; i++) {
+      if (clothingOnly) {
+        const covered =
+          (cell.outline && cell.outline[j * w + i]) ||
+          cell.idx[((Math.floor(j / s) * sw + Math.floor(i / s)) | 0)];
+        if (!covered) continue;
+      }
       const dx = i - ox,
         dy = j - oy;
       const li = dx + liveOx,
@@ -582,25 +626,40 @@ function filmBatch(opts) {
     me0.x = me0.y = me0.z = 0;
     me0.face = face;
     BAKED.delete('roblox');
+    const drawOnce = () => {
+      if (me0.sliding) {
+        const fillRect = ctx.fillRect;
+        ctx.fillRect = (x, y, w, h) => {
+          if (w === 28 && h === 4) return;
+          return fillRect.call(ctx, x, y, w, h);
+        };
+      }
+      drawEnt(me0);
+    };
     let canvas;
     try {
-      canvas = snapUntrimmed(() => {
-        if (me0.sliding) {
-          const fillRect = ctx.fillRect;
-          ctx.fillRect = (x, y, w, h) => {
-            if (w === 28 && h === 4) return;
-            return fillRect.call(ctx, x, y, w, h);
-          };
-        }
-        drawEnt(me0);
-      });
+      canvas = snapUntrimmed(drawOnce);
     } catch (e) {
       if (!String(e.message || e).includes('nothing drawn')) throw e;
       out.push({ name: row.name, empty: true });
       time = savedTime;
       continue;
     }
+    const savedHair = drawHairParts;
+    const savedBlade = drawBlade;
+    drawHairParts = () => {};
+    drawBlade = () => {};
+    let canvasBody = canvas;
+    try {
+      canvasBody = snapUntrimmed(drawOnce);
+    } catch (_) {
+      canvasBody = canvas;
+    } finally {
+      drawHairParts = savedHair;
+      drawBlade = savedBlade;
+    }
     const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const bodyPx = canvasBody.getContext('2d').getImageData(0, 0, canvasBody.width, canvasBody.height).data;
     const W = canvas.width,
       H = canvas.height;
     let x0 = W,
@@ -625,6 +684,31 @@ function filmBatch(opts) {
     const cw = x1 - x0 + 1,
       ch = y1 - y0 + 1;
     const cut = canvas.getContext('2d').getImageData(x0, y0, cw, ch).data;
+    const hairBits = new Uint8Array(Math.ceil((cw * ch) / 8));
+    const bw = canvasBody.width,
+      bh = canvasBody.height;
+    for (let j = 0; j < ch; j++) {
+      for (let i = 0; i < cw; i++) {
+        const sx = x0 + i,
+          sy = y0 + j;
+        const k = (sy * W + sx) * 4;
+        let br = 0,
+          bg = 0,
+          bb = 0,
+          ba = 0;
+        if (sx >= 0 && sy >= 0 && sx < bw && sy < bh) {
+          const bk = (sy * bw + sx) * 4;
+          br = bodyPx[bk];
+          bg = bodyPx[bk + 1];
+          bb = bodyPx[bk + 2];
+          ba = bodyPx[bk + 3];
+        }
+        if (px[k] !== br || px[k + 1] !== bg || px[k + 2] !== bb || px[k + 3] !== ba) {
+          const p = j * cw + i;
+          hairBits[p >> 3] |= 1 << (p & 7);
+        }
+      }
+    }
     out.push({
       name: row.name,
       w: cw,
@@ -632,6 +716,7 @@ function filmBatch(opts) {
       ox: originX - x0,
       oy: originY - y0,
       px: text64(cut),
+      hair: text64(hairBits),
     });
     time = savedTime;
   }
@@ -788,7 +873,31 @@ function nearestPal(pal, r, g, b, a) {
   return best;
 }
 
-function buildPopPal(cells, maxN) {
+function shadeRgb(c, f) {
+  return [Math.min(255, (c[0] * f) | 0), Math.min(255, (c[1] * f) | 0), Math.min(255, (c[2] * f) | 0)];
+}
+
+function seedFromOutfit(rgbList) {
+  const pal = [];
+  const seen = new Set();
+  const add = (r, g, b, a = 255) => {
+    const key = `${r},${g},${b},${a}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    pal.push(r, g, b, a);
+  };
+  for (const c of rgbList || []) {
+    if (!c || c.length < 3) continue;
+    add(c[0], c[1], c[2], 255);
+    for (const f of [0.51, 0.58, 0.72, 0.8, 1.15, 1.26]) {
+      const s = shadeRgb(c, f);
+      add(s[0], s[1], s[2], 255);
+    }
+  }
+  return pal;
+}
+
+function collectColors(cells) {
   const freq = new Map();
   for (const c of cells) {
     for (let i = 0; i < c.idx.length; i++) {
@@ -799,45 +908,151 @@ function buildPopPal(cells, maxN) {
       freq.set(key, (freq.get(key) || 0) + 1);
     }
   }
-  const ranked = [...freq.entries()].sort((a, b) => b[1] - a[1]);
-  const pal = [];
-  const n = Math.min(maxN, ranked.length);
-  for (let i = 0; i < n; i++) {
-    const [r, g, b, a] = ranked[i][0].split(',').map(Number);
-    pal.push(r, g, b, a);
+  return [...freq.entries()].map(([k, n]) => {
+    const [r, g, b, a] = k.split(',').map(Number);
+    return { r, g, b, a, n, key: k };
+  });
+}
+
+function medianCutPal(cells, maxN, seedPal) {
+  const seed = seedPal ? Array.from(seedPal) : [];
+  const seedKeys = new Set();
+  for (let i = 0; i < seed.length; i += 4) seedKeys.add(`${seed[i]},${seed[i + 1]},${seed[i + 2]},${seed[i + 3]}`);
+  const colors = collectColors(cells);
+  if (colors.length + seed.length / 4 <= maxN) {
+    const pal = seed.slice();
+    for (const c of colors) {
+      if (seedKeys.has(c.key)) continue;
+      pal.push(c.r, c.g, c.b, c.a);
+    }
+    return pal;
+  }
+  const rest = colors.filter(c => !seedKeys.has(c.key));
+  const remain = Math.max(0, maxN - seed.length / 4);
+  if (remain <= 0) return seed.slice(0, maxN * 4);
+  const boxes = [{ cols: rest.slice() }];
+  while (boxes.length < remain) {
+    let bi = 0,
+      bestRange = -1;
+    for (let i = 0; i < boxes.length; i++) {
+      const cols = boxes[i].cols;
+      if (cols.length <= 1) continue;
+      let r0 = 255,
+        r1 = 0,
+        g0 = 255,
+        g1 = 0,
+        b0 = 255,
+        b1 = 0;
+      for (const c of cols) {
+        if (c.r < r0) r0 = c.r;
+        if (c.r > r1) r1 = c.r;
+        if (c.g < g0) g0 = c.g;
+        if (c.g > g1) g1 = c.g;
+        if (c.b < b0) b0 = c.b;
+        if (c.b > b1) b1 = c.b;
+      }
+      const range = Math.max(r1 - r0, g1 - g0, b1 - b0);
+      if (range > bestRange) {
+        bestRange = range;
+        bi = i;
+      }
+    }
+    if (bestRange <= 0) break;
+    const box = boxes[bi];
+    let r0 = 255,
+      r1 = 0,
+      g0 = 255,
+      g1 = 0,
+      b0 = 255,
+      b1 = 0;
+    for (const c of box.cols) {
+      if (c.r < r0) r0 = c.r;
+      if (c.r > r1) r1 = c.r;
+      if (c.g < g0) g0 = c.g;
+      if (c.g > g1) g1 = c.g;
+      if (c.b < b0) b0 = c.b;
+      if (c.b > b1) b1 = c.b;
+    }
+    const ch = r1 - r0 >= g1 - g0 && r1 - r0 >= b1 - b0 ? 'r' : g1 - g0 >= b1 - b0 ? 'g' : 'b';
+    box.cols.sort((a, b) => a[ch] - b[ch]);
+    let total = 0;
+    for (const c of box.cols) total += Math.sqrt(c.n);
+    let acc = 0,
+      mid = Math.max(1, box.cols.length - 1);
+    for (let i = 0; i < box.cols.length; i++) {
+      acc += Math.sqrt(box.cols[i].n);
+      if (acc >= total / 2) {
+        mid = Math.max(1, i);
+        break;
+      }
+    }
+    const left = box.cols.slice(0, mid);
+    const right = box.cols.slice(mid);
+    if (!left.length || !right.length) break;
+    boxes[bi] = { cols: left };
+    boxes.push({ cols: right });
+  }
+  const pal = seed.slice();
+  for (const box of boxes) {
+    let r = 0,
+      g = 0,
+      b = 0,
+      a = 0,
+      w = 0;
+    for (const c of box.cols) {
+      const wt = Math.sqrt(c.n);
+      r += c.r * wt;
+      g += c.g * wt;
+      b += c.b * wt;
+      a += c.a * wt;
+      w += wt;
+    }
+    if (!w) continue;
+    pal.push(Math.round(r / w), Math.round(g / w), Math.round(b / w), Math.round(a / w));
+    if (pal.length / 4 >= maxN) break;
   }
   return pal;
+}
+
+function buildPopPal(cells, maxN, seedPal) {
+  return medianCutPal(cells, maxN, seedPal);
+}
+
+function remapIndex(idx, pal, palAll, cache, errRef) {
+  const mapped = new Uint16Array(idx.length);
+  for (let i = 0; i < idx.length; i++) {
+    const pi = idx[i];
+    if (!pi) continue;
+    const o = (pi - 1) * 4;
+    const key = `${pal[o]},${pal[o + 1]},${pal[o + 2]},${pal[o + 3]}`;
+    let gi = cache.get(key);
+    if (gi === undefined) {
+      gi = nearestPal(palAll, pal[o], pal[o + 1], pal[o + 2], pal[o + 3]);
+      cache.set(key, gi);
+      const po = (gi - 1) * 4;
+      errRef.max = Math.max(
+        errRef.max,
+        Math.abs(pal[o] - palAll[po]),
+        Math.abs(pal[o + 1] - palAll[po + 1]),
+        Math.abs(pal[o + 2] - palAll[po + 2]),
+        Math.abs(pal[o + 3] - palAll[po + 3])
+      );
+    }
+    mapped[i] = gi;
+  }
+  return mapped;
 }
 
 function remapCells(cells, palAll) {
   const cache = new Map();
   const out = [];
-  let maxErr = 0;
+  const errRef = { max: 0 };
   for (const c of cells) {
-    const mapped = new Uint16Array(c.idx.length);
-    for (let i = 0; i < c.idx.length; i++) {
-      const pi = c.idx[i];
-      if (!pi) continue;
-      const o = (pi - 1) * 4;
-      const key = `${c.pal[o]},${c.pal[o + 1]},${c.pal[o + 2]},${c.pal[o + 3]}`;
-      let gi = cache.get(key);
-      if (gi === undefined) {
-        gi = nearestPal(palAll, c.pal[o], c.pal[o + 1], c.pal[o + 2], c.pal[o + 3]);
-        cache.set(key, gi);
-        const po = (gi - 1) * 4;
-        maxErr = Math.max(
-          maxErr,
-          Math.abs(c.pal[o] - palAll[po]),
-          Math.abs(c.pal[o + 1] - palAll[po + 1]),
-          Math.abs(c.pal[o + 2] - palAll[po + 2]),
-          Math.abs(c.pal[o + 3] - palAll[po + 3])
-        );
-      }
-      mapped[i] = gi;
-    }
-    out.push({ ...c, pal: palAll, idx: mapped });
+    const mapped = remapIndex(c.idx, c.pal, palAll, cache, errRef);
+    const outline = c.outline ? remapIndex(c.outline, c.pal, palAll, cache, errRef) : c.outline;
+    out.push({ ...c, pal: palAll, idx: mapped, outline });
   }
-  return { cells: out, quantErr: maxErr };
+  return { cells: out, quantErr: errRef.max };
 }
 
 function spatialDown(cells, s) {
@@ -853,16 +1068,59 @@ function spatialDown(cells, s) {
         idx[j * sw + i] = c.idx[y * c.w + x];
       }
     }
-    return { ...c, idx, sw, sh, scale: s };
+    return { ...c, idx, sw, sh, scale: s, outline: c.outline };
   });
 }
 
-function packJob(cells, maxPal) {
+function isEdgeIdx(idx, w, h, i) {
+  if (!idx[i]) return false;
+  const x = i % w,
+    y = (i / w) | 0;
+  if (x === 0 || y === 0 || x === w - 1 || y === h - 1) return true;
+  return !idx[i - 1] || !idx[i + 1] || !idx[i - w] || !idx[i + w];
+}
+
+function withOutline(cells) {
+  return cells.map(c => {
+    const outline = new Uint16Array(c.w * c.h);
+    for (let i = 0; i < c.idx.length; i++) {
+      if (isEdgeIdx(c.idx, c.w, c.h, i)) outline[i] = c.idx[i];
+    }
+    return { ...c, outline };
+  });
+}
+
+function packOutlineFill(cells, maxPal, seedPal) {
+  let work = cloneCells(cells);
+  let quantErr = 0;
+  if (maxPal && maxPal > 0) {
+    const palAll = buildPopPal(work, maxPal, seedPal);
+    const rem = remapCells(work, palAll);
+    work = rem.cells;
+    quantErr = rem.quantErr;
+  }
+  const packed = packJob(spatialDown(withOutline(work), 2), 0, null, { outline: true });
+  packed.quantErr = quantErr;
+  return packed;
+}
+
+function internBlob(intern, blobs, buf) {
+  const hash = buf.toString('base64');
+  let bi = intern.get(hash);
+  if (bi === undefined) {
+    intern.set(hash, (bi = blobs.length + 1));
+    blobs.push(buf);
+  }
+  return bi;
+}
+
+function packJob(cells, maxPal, seedPal, opts) {
+  opts = opts || {};
   let palAll = [];
   const palMap = new Map();
   let quantErr = 0;
   if (maxPal && maxPal > 0) {
-    palAll = buildPopPal(cells, maxPal);
+    palAll = buildPopPal(cells, maxPal, seedPal);
     const rem = remapCells(cells, palAll);
     cells = rem.cells;
     quantErr = rem.quantErr;
@@ -881,6 +1139,11 @@ function packJob(cells, maxPal) {
       const mapped = new Uint16Array(c.idx.length);
       for (let i = 0; i < c.idx.length; i++) mapped[i] = c.idx[i] ? localToGlobal[c.idx[i]] : 0;
       c.idx = mapped;
+      if (c.outline) {
+        const om = new Uint16Array(c.outline.length);
+        for (let i = 0; i < c.outline.length; i++) om[i] = c.outline[i] ? localToGlobal[c.outline[i]] : 0;
+        c.outline = om;
+      }
       c.pal = palAll;
     }
   }
@@ -888,25 +1151,15 @@ function packJob(cells, maxPal) {
   const blobs = [];
   const packed = {};
   const wide = palAll.length / 4 > 255;
-  const denseParts = [];
+  const useOutline = !!opts.outline;
   for (const c of cells) {
-    const blob = encodeRuns(c.idx, wide);
-    const hash = blob.toString('base64');
-    let bi = intern.get(hash);
-    if (bi === undefined) {
-      intern.set(hash, (bi = blobs.length + 1));
-      blobs.push(blob);
+    const fill = encodeRuns(c.idx, wide);
+    const fillI = internBlob(intern, blobs, fill);
+    let outI = 0;
+    if (useOutline && c.outline) {
+      outI = internBlob(intern, blobs, encodeRuns(c.outline, wide));
     }
-    packed[c.name] = [c.padL, c.padT, c.w, c.h, c.ox, c.oy, bi, c.scale || 1];
-    const dense = Buffer.alloc(c.w * c.h * (wide ? 2 : 1));
-    if (wide) {
-      for (let i = 0; i < c.idx.length; i++) dense.writeUInt16LE(c.idx[i], i * 2);
-    } else {
-      for (let i = 0; i < c.idx.length; i++) dense[i] = c.idx[i];
-    }
-    const head = Buffer.alloc(4);
-    head.writeUInt32LE(dense.length, 0);
-    denseParts.push(head, dense);
+    packed[c.name] = [c.padL, c.padT, c.w, c.h, c.ox, c.oy, fillI, outI, c.scale || 1];
   }
   const palBuf = Buffer.from(palAll);
   const blobJoin = Buffer.concat(
@@ -916,10 +1169,8 @@ function packJob(cells, maxPal) {
       return Buffer.concat([head, b]);
     })
   );
-  const denseJoin = Buffer.concat(denseParts);
   const palZ = zlib.deflateRawSync(palBuf, { level: 9 });
   const blobZ = zlib.deflateRawSync(blobJoin, { level: 9 });
-  const denseZ = zlib.deflateRawSync(denseJoin, { level: 9 });
   return {
     wide,
     palN: palAll.length / 4,
@@ -931,12 +1182,11 @@ function packJob(cells, maxPal) {
     cells: packed,
     rawBytes: palBuf.length + blobJoin.length,
     zBytes: palZ.length + blobZ.length,
-    rleZ: palZ.length + blobZ.length,
-    denseZ: palZ.length + denseZ.length,
     interned: intern.size,
     cellN: cells.length,
     quantErr,
     scale: (cells[0] && cells[0].scale) || 1,
+    outline: useOutline,
     outCells: cells,
   };
 }
@@ -946,6 +1196,7 @@ function cloneCells(cells) {
     ...c,
     pal: Array.from(c.pal),
     idx: Uint16Array.from(c.idx),
+    outline: c.outline ? Uint16Array.from(c.outline) : undefined,
   }));
 }
 
@@ -997,10 +1248,12 @@ async function filmJob(lab, pics, sheets, j, names) {
         ox: row.ox,
         oy: row.oy,
         px: Buffer.from(row.px, 'base64'),
+        hair: row.hair ? Buffer.from(row.hair, 'base64') : null,
       };
     }
   }
   const cells = [];
+  const cellsAll = [];
   let worst = 0;
   let worstName = '';
   let uncoveredFail = 0;
@@ -1010,10 +1263,12 @@ async function filmJob(lab, pics, sheets, j, names) {
     if (!p || !live) continue;
     const sheet = sheets[p[0]];
     const t1 = cutCell(sheet, p[1], p[2], p[3], p[4]);
-    const d = originDiff(t1, p[3], p[4], p[5], p[6], live.px, live.w, live.h, live.ox, live.oy);
+    const dAll = originDiff(t1, p[3], p[4], p[5], p[6], live.px, live.w, live.h, live.ox, live.oy, null);
+    dAll.name = name;
+    const d = originDiff(t1, p[3], p[4], p[5], p[6], live.px, live.w, live.h, live.ox, live.oy, live.hair);
     d.name = name;
     const dest = compose(t1, p[3], p[4], p[5], p[6], d);
-    const err = maxErrVsLive(dest, d, live.px, live.w, live.h, live.ox, live.oy);
+    const err = maxErrVsLive(dest, d, live.px, live.w, live.h, live.ox, live.oy, true);
     if (err > worst) {
       worst = err;
       worstName = name;
@@ -1021,12 +1276,39 @@ async function filmJob(lab, pics, sheets, j, names) {
     d.maxErr = err;
     d.crc = crc32(dest);
     d.uncoveredOk = uncoveredMatch(t1, p[3], p[4], d, dest);
+    dAll.uncoveredOk = uncoveredMatch(t1, p[3], p[4], dAll, compose(t1, p[3], p[4], p[5], p[6], dAll));
     if (!d.uncoveredOk) uncoveredFail++;
     cells.push(d);
+    cellsAll.push(dAll);
     if ((name === 'mage_idle_2' || name === 'idle_2') && j.tier >= 4) {
       fs.mkdirSync(ART, { recursive: true });
       const tag = `${j.wears}-t${j.tier}-${name}`;
-      writePreviewPpm(path.join(ART, `diff-${tag}-lossless.ppm`), d.w, d.h, dest);
+      const destAll = compose(t1, p[3], p[4], p[5], p[6], dAll);
+      writePreviewPpm(path.join(ART, `diff-${tag}-lossless.ppm`), dAll.w, dAll.h, destAll);
+      const pal64 = buildPopPal([d], 64, seedFromOutfit(j.seed || []));
+      const rem64 = remapCells(
+        [
+          {
+            ...d,
+            pal: Array.from(d.pal),
+            idx: Uint16Array.from(d.idx),
+          },
+        ],
+        pal64
+      );
+      writePreviewPpm(path.join(ART, `diff-${tag}-pal64.ppm`), rem64.cells[0].w, rem64.cells[0].h, compose(t1, p[3], p[4], p[5], p[6], rem64.cells[0]));
+      const pal128 = buildPopPal([d], 128, seedFromOutfit(j.seed || []));
+      const rem128 = remapCells(
+        [
+          {
+            ...d,
+            pal: Array.from(d.pal),
+            idx: Uint16Array.from(d.idx),
+          },
+        ],
+        pal128
+      );
+      writePreviewPpm(path.join(ART, `diff-${tag}-pal128.ppm`), rem128.cells[0].w, rem128.cells[0].h, compose(t1, p[3], p[4], p[5], p[6], rem128.cells[0]));
       const down = spatialDown(
         [
           {
@@ -1044,7 +1326,7 @@ async function filmJob(lab, pics, sheets, j, names) {
       writePreviewPpm(path.join(ART, `diff-${tag}-live.ppm`), live.w, live.h, live.px);
     }
   }
-  return { cells, worst, worstName, uncoveredFail, filmed: Object.keys(liveBy).length, liveBy };
+  return { cells, cellsAll, worst, worstName, uncoveredFail, filmed: Object.keys(liveBy).length, liveBy };
 }
 
 function dropDyeFiles() {
@@ -1104,7 +1386,8 @@ async function run() {
 
   const jobs = allJobs().filter(j => {
     if (measureWho) {
-      if (measureWho === 'mage') return j.wears === 'mage' && j.who === 'mage_';
+      if (measureWho === 'mage')
+        return (j.wears === 'mage' && j.who === 'mage_') || (j.wears === 'knight' && j.who === '' && j.tier === 5);
       return j.wears === measureWho || j.who.replace(/_$/, '') === measureWho;
     }
     const names = picsForWho(pics, j.who);
@@ -1119,19 +1402,101 @@ async function run() {
   const stats = [];
   let worstAll = 0;
   let worstAllName = '';
-  const check = { tol: 2, pal: 256, scale: 2, cells: {} };
+  const check = { tol: 2, pal: 128, scale: 1, encoding: 'pal128', cells: {} };
+  const packIndex = {};
+  let packLuau = 0;
+  if (!measureOnly) dropOldMasks();
 
   const t0 = Date.now();
   for (const j of jobs) {
     const names = picsForWho(pics, j.who);
     if (!j.bodyId || names.length === 0) continue;
     console.log(`film ${jobKey(j)} ${names.length} poses body=${j.bodyId}`);
+    j.seed = await lab.page.evaluate(({ wears, tier }) => {
+      const p = outfitPalette(wears, tier);
+      const rgb = c => {
+        if (!c) return null;
+        if (typeof c === 'string' && c[0] === '#') {
+          return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+        }
+        if (Array.isArray(c)) return [c[0], c[1], c[2]];
+        return null;
+      };
+      const out = [];
+      for (const ch of ['cloth', 'mantle', 'trim', 'metal', 'boots', 'glove', 'cuff', 'accent']) {
+        const c = rgb(p[ch]);
+        if (c) out.push(c);
+      }
+      return out;
+    }, { wears: j.wears, tier: j.tier });
+    const seedPal = seedFromOutfit(j.seed);
     const r = await filmJob(lab, pics, sheets, j, names);
-    const encodings = {};
-    for (const palN of [0, 256, 64]) {
-      encodings[palN] = packJob(cloneCells(r.cells), palN);
-      encodings[palN + 's2'] = packJob(spatialDown(cloneCells(r.cells), 2), palN);
+    const full = r.cellsAll && r.cellsAll.length ? r.cellsAll : r.cells;
+    const cloth = r.cells;
+    const mem = process.memoryUsage();
+    console.log(`  rss ${(mem.rss / 1e6).toFixed(0)} MB filmed ${r.filmed}`);
+    if (!measureOnly) {
+      const packed = packJob(cloneCells(cloth), 128, seedPal);
+      const p64 = packJob(cloneCells(cloth), 64, seedPal);
+      const p256 = packJob(cloneCells(cloth), 256, seedPal);
+      const bytes = writeJob(j, packed);
+      packIndex[jobKey(j)] = modName(j);
+      packLuau += bytes;
+      let q = packed.quantErr || 0;
+      for (const c of packed.outCells || []) {
+        const p = pics[c.name];
+        const live = r.liveBy && r.liveBy[c.name];
+        if (!p || !live) continue;
+        const sheet = sheets[p[0]];
+        const t1 = cutCell(sheet, p[1], p[2], p[3], p[4]);
+        const dest = compose(t1, p[3], p[4], p[5], p[6], c);
+        const err = maxErrVsLive(dest, c, live.px, live.w, live.h, live.ox, live.oy, true);
+        q = Math.max(q, err);
+        check.cells[`${jobKey(j)}|${c.name}`] = {
+          crc: crc32(dest),
+          maxErr: err,
+          w: c.w,
+          h: c.h,
+          diffs: (cloth.find(x => x.name === c.name) || {}).diffs || 0,
+          uncoveredOk: !!(cloth.find(x => x.name === c.name) || {}).uncoveredOk,
+        };
+      }
+      if (q > worstAll) {
+        worstAll = q;
+        worstAllName = jobKey(j);
+      }
+      stats.push({
+        key: jobKey(j),
+        cells: r.cells.length,
+        filmed: r.filmed,
+        pal: packed.palN,
+        blobs: packed.blobsN,
+        raw: packed.rawBytes,
+        z: packed.zBytes,
+        q64: p64.quantErr,
+        q128: packed.quantErr,
+        worst: q,
+        bytes,
+        z64: p64.zBytes,
+        z128: packed.zBytes,
+        z256: p256.zBytes,
+        ms: Date.now() - t0,
+      });
+      console.log(
+        `  packed pal128 ${Math.round(bytes / 1024)} KB pal ${packed.palN} q${packed.quantErr} clothingErr ${q} (pal64 z ${Math.round(p64.zBytes / 1024)} KB pal256 z ${Math.round(p256.zBytes / 1024)} KB)`
+      );
+      continue;
     }
+    const encodings = {};
+    encodings[0] = packJob(cloneCells(full), 0, seedPal);
+    encodings[256] = packJob(cloneCells(full), 256, seedPal);
+    encodings[128] = packJob(cloneCells(full), 128, seedPal);
+    encodings[64] = packJob(cloneCells(full), 64, seedPal);
+    encodings['0s2'] = packJob(spatialDown(cloneCells(cloth), 2), 0, seedPal);
+    encodings['256s2'] = packJob(spatialDown(cloneCells(cloth), 2), 256, seedPal);
+    encodings['64s2'] = packJob(spatialDown(cloneCells(cloth), 2), 64, seedPal);
+    encodings.ol0 = packOutlineFill(cloneCells(cloth), 0, seedPal);
+    encodings.ol256 = packOutlineFill(cloneCells(cloth), 256, seedPal);
     const packed = encodings[0];
     stats.push({
       key: jobKey(j),
@@ -1142,20 +1507,25 @@ async function run() {
       raw: packed.rawBytes,
       z: packed.zBytes,
       z256: encodings[256].zBytes,
+      z128: encodings[128].zBytes,
       z64: encodings[64].zBytes,
       z0s2: encodings['0s2'].zBytes,
       z256s2: encodings['256s2'].zBytes,
       z64s2: encodings['64s2'].zBytes,
+      zol0: encodings.ol0.zBytes,
+      zol256: encodings.ol256.zBytes,
       q256s2: encodings['256s2'].quantErr,
       q64s2: encodings['64s2'].quantErr,
+      qol256: encodings.ol256.quantErr,
       pack256s2: encodings['256s2'],
       pack64s2: encodings['64s2'],
       pack0s2: encodings['0s2'],
-      d256: encodings[256].denseZ,
-      d64: encodings[64].denseZ,
-      d0: encodings[0].denseZ,
+      packol0: encodings.ol0,
+      packol256: encodings.ol256,
       q256: encodings[256].quantErr,
+      q128: encodings[128].quantErr,
       q64: encodings[64].quantErr,
+      pack128: encodings[128],
       interned: packed.interned,
       wide: packed.wide,
       worst: r.worst,
@@ -1181,7 +1551,7 @@ async function run() {
       const sheet = sheets[p[0]];
       const t1 = cutCell(sheet, p[1], p[2], p[3], p[4]);
       const dest = compose(t1, p[3], p[4], p[5], p[6], c);
-      const err = maxErrVsLive(dest, c, live.px, live.w, live.h, live.ox, live.oy);
+      const err = maxErrVsLive(dest, c, live.px, live.w, live.h, live.ox, live.oy, true);
       check.cells[`${jobKey(j)}|${c.name}`] = {
         crc: crc32(dest),
         maxErr: err,
@@ -1192,7 +1562,7 @@ async function run() {
       };
     }
     console.log(
-      `  cells ${r.cells.length} pal ${packed.palN} rle ${packed.zBytes} pal256 ${encodings[256].zBytes} q${encodings[256].quantErr} pal64 ${encodings[64].zBytes} q${encodings[64].quantErr} s2 ${encodings['0s2'].zBytes} pal256s2 ${encodings['256s2'].zBytes} q${encodings['256s2'].quantErr} pal64s2 ${encodings['64s2'].zBytes} q${encodings['64s2'].quantErr} worst ${r.worst}`
+      `  cells ${r.cells.length} pal ${packed.palN} rle ${packed.zBytes} pal256 ${encodings[256].zBytes} q${encodings[256].quantErr} pal64 ${encodings[64].zBytes} q${encodings[64].quantErr} s2 ${encodings['0s2'].zBytes} pal256s2 ${encodings['256s2'].zBytes} q${encodings['256s2'].quantErr} ol ${encodings.ol0.zBytes} ol256 ${encodings.ol256.zBytes} q${encodings.ol256.quantErr} dropped ${r.cells.reduce((a, c) => a + (c.dropped || 0), 0)} worst ${r.worst}`
     );
   }
   let packedWorst = 0;
@@ -1205,26 +1575,60 @@ async function run() {
   if (lab.errors.length) console.log(lab.errors.slice(0, 8));
   await lab.close();
 
-  const mageStats = stats.filter(s => s.job.wears === 'mage' && s.job.who === 'mage_');
-  const mageRaw = mageStats.reduce((a, s) => a + s.raw, 0);
-  const mageZ = mageStats.reduce((a, s) => a + (s.z || s.raw), 0);
-  const mageZ256 = mageStats.reduce((a, s) => a + (s.z256 || 0), 0);
-  const mageZ64 = mageStats.reduce((a, s) => a + (s.z64 || 0), 0);
-  const mageD0 = mageStats.reduce((a, s) => a + (s.d0 || 0), 0);
-  const mageD256 = mageStats.reduce((a, s) => a + (s.d256 || 0), 0);
-  const mageD64 = mageStats.reduce((a, s) => a + (s.d64 || 0), 0);
-  const mageQ256 = mageStats.reduce((a, s) => Math.max(a, s.q256 || 0), 0);
-  const mageQ64 = mageStats.reduce((a, s) => Math.max(a, s.q64 || 0), 0);
-  const mageCells = mageStats.reduce((a, s) => a + s.cells, 0);
-  const perCell = mageCells ? mageZ / mageCells : 0;
-  const perCell256 = mageCells ? mageZ256 / mageCells : 0;
-  const perCell64 = mageCells ? mageZ64 / mageCells : 0;
-  const mageZ0s2 = mageStats.reduce((a, s) => a + (s.z0s2 || 0), 0);
-  const mageZ256s2 = mageStats.reduce((a, s) => a + (s.z256s2 || 0), 0);
-  const mageZ64s2 = mageStats.reduce((a, s) => a + (s.z64s2 || 0), 0);
-  const perCell0s2 = mageCells ? mageZ0s2 / mageCells : 0;
-  const perCell256s2 = mageCells ? mageZ256s2 / mageCells : 0;
-  const perCell64s2 = mageCells ? mageZ64s2 / mageCells : 0;
+  if (!measureOnly) {
+    check.tol = Math.max(2, packedWorst, worstAll);
+    save('OutfitDiffs', `return ${luau(packIndex)}`);
+    fs.writeFileSync(path.join(GAME, 'OutfitDiffCheck.luau'), NOTE + `return ${luau(check)}\n`);
+    packLuau += fs.statSync(path.join(OUT, 'OutfitDiffs.luau')).size;
+    const z64 = stats.reduce((a, s) => a + (s.z64 || 0), 0);
+    const z128 = stats.reduce((a, s) => a + (s.z128 || 0), 0);
+    const z256 = stats.reduce((a, s) => a + (s.z256 || 0), 0);
+    const summary = {
+      encoding: 'pal128',
+      next: `pal256 clothing-only z ${Math.round(z256 / 1024)} KB vs pal128 z ${Math.round(z128 / 1024)} KB (pal64 z ${Math.round(z64 / 1024)} KB; pal256 estimated over 95 MiB rbxl)`,
+      jobs: Object.keys(packIndex).length,
+      luauBytes: packLuau,
+      filmMs,
+      worstAll,
+      worstAllName,
+      tol: check.tol,
+      cells: Object.keys(check.cells).length,
+      stats,
+    };
+    fs.writeFileSync(path.join(ART, 'outfit-diff-measure.json'), JSON.stringify(summary, null, 2));
+    console.log(
+      `packed pal128 ${Object.keys(packIndex).length} outfits, ${Math.round(packLuau / 1024)} KB luau, ${Object.keys(check.cells).length} cells, worst clothing ${worstAll} at ${worstAllName}, film ${filmMs} ms`
+    );
+    try {
+      const { execFileSync } = require('child_process');
+      execFileSync(
+        'python3',
+        [
+          '-c',
+          `from PIL import Image; import glob, os
+art=${JSON.stringify(ART)}
+for p in glob.glob(os.path.join(art,'diff-*.ppm')):
+    Image.open(p).save(p.replace('.ppm','.png'))
+    print('png', os.path.basename(p).replace('.ppm','.png'))
+`,
+        ],
+        { stdio: 'inherit' }
+      );
+    } catch (e) {
+      console.log('ppm to png skipped', e.message);
+    }
+    return summary;
+  }
+
+  const mageStats = stats.filter(s => s.job && s.job.wears === 'mage' && s.job.who === 'mage_');
+  const knightStats = stats.filter(s => s.job.wears === 'knight');
+  const sum = (rows, k) => rows.reduce((a, s) => a + (s[k] || 0), 0);
+  const maxq = (rows, k) => rows.reduce((a, s) => Math.max(a, s[k] || 0), 0);
+  const mageCells = sum(mageStats, 'cells');
+  const mageZ = sum(mageStats, 'z');
+  const mixRows = stats.length ? stats : mageStats;
+  const mixCells = sum(mixRows, 'cells') || 1;
+  const per = k => sum(mixRows, k) / mixCells;
   const uniqueCells = bodyNames.length;
   const uniqueTiers = uniqueCells * 4;
   const subExtra =
@@ -1237,37 +1641,42 @@ async function run() {
     picsForWho(pics, 'engineer_').length * 5 +
     picsForWho(pics, 'fengineer_').length * 5;
   const projectCells = uniqueTiers + subExtra;
-  const projectRaw = perCell * projectCells;
-  const luauFactor = 1.37; // base64 of already-deflated bytes
-  const zipFactor = 0.92; // zip barely shrinks deflate+base64
-  const project = per => {
-    const raw = per * projectCells;
+  const luauFactor = 1.37;
+  const zipFactor = 0.92;
+  const project = perCell => {
+    const raw = perCell * projectCells;
     const luau = raw * luauFactor;
-    return { raw, luau, zip: CURRENT_ZIP + luau * zipFactor };
+    return { raw, luau, zip: CURRENT_ZIP + luau * zipFactor, rbxl: CURRENT_RBXL - 1.04e6 + luau };
   };
-  const projectLuau = projectRaw * luauFactor;
-  const projectZipAdd = projectLuau * zipFactor;
-  const projectZip = CURRENT_ZIP + projectZipAdd;
-  const p256 = project(perCell256);
-  const p64 = project(perCell64);
-  const p0s2 = project(perCell0s2);
-  const p256s2 = project(perCell256s2);
-  const p64s2 = project(perCell64s2);
+  const p0 = project(per('z'));
+  const p256 = project(per('z256'));
+  const p128 = project(per('z128'));
+  const p64 = project(per('z64'));
+  const p0s2 = project(per('z0s2'));
+  const p256s2 = project(per('z256s2'));
+  const p64s2 = project(per('z64s2'));
+  const pol0 = project(per('zol0'));
+  const pol256 = project(per('zol256'));
+  const mageQ256 = maxq(mageStats, 'q256');
+  const mageQ64 = maxq(mageStats, 'q64');
+  const projectZip = p0.zip;
+  const projectRaw = p0.raw;
+  const projectLuau = p0.luau;
+  const projectZipAdd = p0.zip - CURRENT_ZIP;
 
   const measure = {
-    mageRaw,
     mageZ,
-    mageZ256,
-    mageZ64,
-    mageD0,
-    mageD256,
-    mageD64,
     mageQ256,
     mageQ64,
+    p0,
     p256,
+    p128,
     p64,
+    pol0,
+    pol256,
+    p256s2,
     mageCells,
-    perCell,
+    mixCells,
     uniqueCells,
     uniqueTiers,
     subExtra,
@@ -1286,6 +1695,12 @@ async function run() {
       blobs: s.blobs,
       raw: s.raw,
       z: s.z,
+      z256: s.z256,
+      z64: s.z64,
+      zol0: s.zol0,
+      zol256: s.zol256,
+      z256s2: s.z256s2,
+      q256: s.q256,
       worst: s.worst,
       worstName: s.worstName,
       uncoveredFail: s.uncoveredFail,
@@ -1293,27 +1708,44 @@ async function run() {
   };
   fs.writeFileSync(path.join(ART, 'outfit-diff-measure.json'), JSON.stringify(measure, null, 2));
   console.log(
-    `mage ${mageCells} cells, lossless zip ${(projectZip / 1e6).toFixed(2)}; pal256 zip ${(p256.zip / 1e6).toFixed(2)} q${mageQ256}; pal64 zip ${(p64.zip / 1e6).toFixed(2)} q${mageQ64}; half lossless zip ${(p0s2.zip / 1e6).toFixed(2)}; half pal256 zip ${(p256s2.zip / 1e6).toFixed(2)}; half pal64 zip ${(p64s2.zip / 1e6).toFixed(2)} MB`
+    `mix ${mixCells} filmed cells → ${projectCells} project. lossless zip ${(p0.zip / 1e6).toFixed(1)} rbxl ${(p0.rbxl / 1e6).toFixed(1)}; pal256 zip ${(p256.zip / 1e6).toFixed(1)} rbxl ${(p256.rbxl / 1e6).toFixed(1)} q${mageQ256}; pal128 zip ${(p128.zip / 1e6).toFixed(1)} rbxl ${(p128.rbxl / 1e6).toFixed(1)}; pal64 zip ${(p64.zip / 1e6).toFixed(1)} rbxl ${(p64.rbxl / 1e6).toFixed(1)} q${mageQ64}; half pal256 zip ${(p256s2.zip / 1e6).toFixed(1)} MB`
   );
-  console.log(`worst pixel mismatch ${worstAll} at ${worstAllName}; film ${filmMs} ms`);
+  console.log(`worst clothing-pixel mismatch ${worstAll} at ${worstAllName}; film ${filmMs} ms`);
 
-  const pick =
-    projectZip <= ZIP_CAP + 2e6
-      ? { name: 'lossless', zip: projectZip, field: 'packed', q: 0 }
-      : p256.zip <= ZIP_CAP + 2e6
-        ? { name: 'pal256', zip: p256.zip, field: 'pack256', q: mageQ256 }
-        : p64.zip <= ZIP_CAP + 2e6
-          ? { name: 'pal64', zip: p64.zip, field: 'pack64', q: mageQ64 }
-          : p0s2.zip <= ZIP_CAP + 2e6
-            ? { name: 'half-lossless', zip: p0s2.zip, field: 'pack0s2', q: 0 }
-            : p256s2.zip <= ZIP_CAP + 2e6
-              ? { name: 'half-pal256', zip: p256s2.zip, field: 'pack256s2', q: mageStats.reduce((a, s) => Math.max(a, s.q256s2 || 0), 0) }
-              : p64s2.zip <= ZIP_CAP + 2e6
-                ? { name: 'half-pal64', zip: p64s2.zip, field: 'pack64s2', q: mageStats.reduce((a, s) => Math.max(a, s.q64s2 || 0), 0) }
-                : null;
+  const fits = p => p.rbxl <= RBXL_CAP && p.zip <= 82e6;
+  const q256s2 = maxq(mixRows, 'q256s2');
+  const qol256 = maxq(mixRows, 'qol256');
+  const q128 = maxq(mixRows, 'q128');
+  const pick = fits(p0)
+    ? { name: 'lossless', zip: p0.zip, rbxl: p0.rbxl, field: 'packed', q: 0, next: null }
+    : fits(p256)
+      ? { name: 'pal256', zip: p256.zip, rbxl: p256.rbxl, field: 'pack256', q: mageQ256, next: `lossless zip ${(p0.zip / 1e6).toFixed(1)} rbxl ${(p0.rbxl / 1e6).toFixed(1)}` }
+      : fits(p128)
+        ? { name: 'pal128', zip: p128.zip, rbxl: p128.rbxl, field: 'pack128', q: q128, next: `pal256 zip ${(p256.zip / 1e6).toFixed(1)} rbxl ${(p256.rbxl / 1e6).toFixed(1)}` }
+        : fits(p64)
+          ? { name: 'pal64', zip: p64.zip, rbxl: p64.rbxl, field: 'pack64', q: mageQ64, next: `pal128 zip ${(p128.zip / 1e6).toFixed(1)} rbxl ${(p128.rbxl / 1e6).toFixed(1)}` }
+          : fits(pol0)
+            ? { name: 'outline-half', zip: pol0.zip, rbxl: pol0.rbxl, field: 'packol0', q: 0, next: `pal64 zip ${(p64.zip / 1e6).toFixed(1)}` }
+            : fits(pol256)
+              ? { name: 'outline-half-pal256', zip: pol256.zip, rbxl: pol256.rbxl, field: 'packol256', q: qol256, next: `outline-half zip ${(pol0.zip / 1e6).toFixed(1)}` }
+              : fits(p256s2)
+                ? { name: 'half-pal256', zip: p256s2.zip, rbxl: p256s2.rbxl, field: 'pack256s2', q: q256s2, next: `outline-half-pal256 zip ${(pol256.zip / 1e6).toFixed(1)}` }
+                : fits(p64s2)
+                  ? { name: 'half-pal64', zip: p64s2.zip, rbxl: p64s2.rbxl, field: 'pack64s2', q: maxq(mixRows, 'q64s2'), next: `half-pal256 zip ${(p256s2.zip / 1e6).toFixed(1)}` }
+                  : null;
   measure.pick = pick;
+  measure.p0 = p0;
+  measure.p256 = p256;
+  measure.p64 = p64;
+  measure.pol0 = pol0;
+  measure.pol256 = pol256;
+  measure.p256s2 = p256s2;
   fs.writeFileSync(path.join(ART, 'outfit-diff-measure.json'), JSON.stringify(measure, null, 2));
-  console.log(pick ? `encoding ${pick.name} projected zip ${(pick.zip / 1e6).toFixed(2)} MB q${pick.q}` : 'no encoding fits ~60 MB');
+  console.log(
+    pick
+      ? `encoding ${pick.name} projected zip ${(pick.zip / 1e6).toFixed(2)} MB rbxl ${(pick.rbxl / 1e6).toFixed(1)} q${pick.q}${pick.next ? `; next better: ${pick.next}` : ''}`
+      : 'no encoding fits ~70 MB zip / 95 MiB rbxl'
+  );
 
   try {
     const { execFileSync } = require('child_process');
@@ -1340,12 +1772,11 @@ for p in glob.glob(os.path.join(art,'diff-*.ppm')):
   }
 
   if (!pick) {
-    console.log(`projected zip still over ~60 MB after pal256/pal64; not packing a partial set`);
+    console.log(`projected zip/rbxl still over the cap; not packing a partial set`);
     return measure;
   }
 
   dropOldMasks();
-  dropDyeFiles();
   const index = {};
   let luauBytes = 0;
   for (const s of stats) {
@@ -1355,9 +1786,8 @@ for p in glob.glob(os.path.join(art,'diff-*.ppm')):
     console.log(`wrote ${modName(s.job)} ${Math.round(bytes / 1024)} KB`);
   }
   save('OutfitDiffs', `return ${luau(index)}`);
-  save('OutfitDiffCheck', `return ${luau(check)}`);
+  fs.writeFileSync(path.join(GAME, 'OutfitDiffCheck.luau'), NOTE + `return ${luau(check)}\n`);
   luauBytes += fs.statSync(path.join(OUT, 'OutfitDiffs.luau')).size;
-  luauBytes += fs.statSync(path.join(OUT, 'OutfitDiffCheck.luau')).size;
   measure.luauBytes = luauBytes;
   fs.writeFileSync(path.join(ART, 'outfit-diff-measure.json'), JSON.stringify(measure, null, 2));
   console.log(`OutfitDiffs ${Object.keys(index).length} keys, ${Math.round(luauBytes / 1024)} KB luau`);

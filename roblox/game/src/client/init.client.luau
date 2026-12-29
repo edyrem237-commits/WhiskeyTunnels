@@ -2205,7 +2205,7 @@ local function drawParty(dt: number, people: { Vector3 })
 				DyeRun.hold(dyeKey)
 			end
 		end
-		Panels.show(f.panel, name, at, 0, roll, flash, nil, nil, DyeRun.pic(dyeKey, name))
+		Panels.show(f.panel, name, at, 0, roll, flash, nil, nil, DyeRun.pic(dyeKey, name), DyeRun.art(dyeKey, name))
 		local orbKind = facts:GetAttribute("OrbKind")
 		local kind = if type(orbKind) == "string" and orbKind ~= "" then orbKind elseif facts:GetAttribute("Orb") == true then "white" else nil
 		local _, spriteH = Panels.size(name)

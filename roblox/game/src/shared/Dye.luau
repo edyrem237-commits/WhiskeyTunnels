@@ -1,6 +1,6 @@
 --!strict
--- Recolor a T1 body film to a worn outfit's OUTFIT_TIERS palette. Only masked
--- clothing pixels move; skin, hair, eyes and weapons stay. js/02-core.js shade().
+-- Outfit palettes from OUTFIT_TIERS. Worn T2–T5 pictures are difference layers
+-- (OutfitDiff), not a lookup recolor. shade() matches js/02-core.js.
 local OutfitTiers = require("./data/OutfitTiers")
 
 local Dye = {}

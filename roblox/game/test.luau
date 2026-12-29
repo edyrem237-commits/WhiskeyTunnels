@@ -1098,7 +1098,7 @@ do
 		assert(Clothes.overlayRgb("knight", "knight_gear") == nil, "T1 film has no extra overlay tint")
 		assert(Clothes.overlayRgb("mage", "mage_travel_coat") == nil, "robes never get a metal overlay tint")
 		assert(Clothes.palette("mage", "mage_travel_coat") ~= nil)
-		assert(Clothes.tierTag("mage_travel_coat") == nil, "no tier infix; T2+ is a Dye recolor of the T1 film")
+		assert(Clothes.tierTag("mage_travel_coat") == nil, "no tier infix; T2+ is T1 + a difference layer")
 		assert(Clothes.tierTag("mage_robes") == nil)
 		assert(Looks.bodyPrefix("mage", false, "mage_robes") == "mage_")
 		assert(Looks.bodyPrefix("mage", false, "mage_travel_coat") == "mage_", "T3 mage keeps the T1 prefix so walk/run never flash")
@@ -1311,51 +1311,155 @@ do
 		local dst = Dye.of("mage", 5)
 		assert(src and dst and not Dye.samePalette(src, dst))
 		assert(Dye.of("nun", 1) and Dye.of("bowman", 1) and Dye.of("musketeer", 1) and Dye.of("glyph_engineer", 1))
-		local w, h = 80, 173
-		local rgba = buffer.create(w * h * 4)
-		local mask = buffer.create(w * h)
-		local sr, sg, sb = Dye.shade(src.cloth, 1)
-		for i = 0, w * h - 1 do
-			buffer.writeu8(rgba, i * 4, sr)
-			buffer.writeu8(rgba, i * 4 + 1, sg)
-			buffer.writeu8(rgba, i * 4 + 2, sb)
-			buffer.writeu8(rgba, i * 4 + 3, 255)
-			buffer.writeu8(mask, i, if i < (w * h) // 2 then 1 else 0)
-		end
-		-- Unmasked half is skin that shares no sentinel; keep it off the lut by using a skin fill.
-		local skinR, skinG, skinB = 246, 211, 170
-		for i = (w * h) // 2, w * h - 1 do
-			buffer.writeu8(rgba, i * 4, skinR)
-			buffer.writeu8(rgba, i * 4 + 1, skinG)
-			buffer.writeu8(rgba, i * 4 + 2, skinB)
-		end
-		local lut = Dye.buildLut(src, dst)
-		local t0 = os.clock()
-		local dyed = Dye.recolor(rgba, mask, w, h, lut)
-		local dyeMs = (os.clock() - t0) * 1000
-		local dr, dg, db = Dye.shade(dst.cloth, 1)
-		assert(buffer.readu8(dyed, 0) == dr and buffer.readu8(dyed, 1) == dg and buffer.readu8(dyed, 2) == db, "masked cloth maps to the worn tier")
-		local tail = ((w * h) - 1) * 4
-		assert(buffer.readu8(dyed, tail) == skinR and buffer.readu8(dyed, tail + 1) == skinG, "unmasked skin stays")
-		print(string.format("dye cell %.2f ms / %d bytes (80x173)", dyeMs, w * h * 4))
-		local magePics = 0
-		for name in Atlas.pics do
-			if string.sub(name, 1, 5) == "mage_" then
-				magePics += 1
+		local OutfitDiff = require("./src/shared/OutfitDiff")
+		assert(OutfitDiff.isFilmPic("idle_2", "") == true, "knight prefix matches idle (Luau has no | in patterns)")
+		assert(OutfitDiff.isFilmPic("walk2_0", "") == true)
+		assert(OutfitDiff.isFilmPic("fidle_2", "f") == true, "feminine knight matches")
+		assert(OutfitDiff.isFilmPic("mage_idle_2", "mage_") == true)
+		assert(OutfitDiff.isFilmPic("fmage_idle_2", "fmage_") == true)
+		assert(OutfitDiff.isFilmPic("mage_idle_2", "") == false, "mage film is not the knight film")
+		assert(OutfitDiff.clothesKey("mage", "mage_mythril_vestments", false) == "mage|mage|5|m")
+		assert(OutfitDiff.clothesKey("knight", "knight_chain_mail", true) == "knight|knight|2|f")
+		local diffsIdx = (require :: any)("./src/shared/data/OutfitDiffs")
+		assert(type(diffsIdx) == "table")
+		local checkFile = (require :: any)("./OutfitDiffCheck")
+		assert(type(checkFile) == "table" and type(checkFile.cells) == "table")
+		local tol = checkFile.tol or 48
+		local created, destroyed = {}, {}
+		OutfitDiff.bind({
+			requireData = function(name: string): any
+				return (require :: any)("./src/shared/data/" .. name)
+			end,
+			unpackSheet = function(n: number): (buffer, number, number)
+				local sheet: Pixels.Sheet = (require :: any)("./src/shared/data/Sheet" .. n)
+				local rgba = Pixels.unpack(sheet, function(part: number)
+					return (require :: any)("./src/shared/data/Sheet" .. n .. "Part" .. part)
+				end)
+				return rgba, sheet.width, sheet.height
+			end,
+			image = {
+				create = function(w: number, h: number, rgba: buffer): any
+					local img = { w = w, h = h, rgba = rgba, alive = true }
+					table.insert(created, img)
+					return img
+				end,
+				destroy = function(img: any)
+					img.alive = false
+					table.insert(destroyed, img)
+				end,
+			},
+		})
+		local expect = {
+			{ "knight", "knight", "" },
+			{ "mage", "mage", "mage_" },
+			{ "cleric", "cleric", "cleric_" },
+			{ "barbarian", "barbarian", "barbarian_" },
+			{ "ranger", "ranger", "ranger_" },
+			{ "engineer", "engineer", "engineer_" },
+			{ "bard", "bard", "bard_" },
+			{ "carpenter", "carpenter", "carpenter_" },
+		}
+		for _, row in expect do
+			local cls, wears, prefix = row[1], row[2], row[3]
+			for _, fem in { false, true } do
+				local sex = if fem then "f" else "m"
+				local pre = OutfitDiff.bodyPrefix(cls, fem)
+				if fem and pre == prefix then
+					-- no feminine film packed for this class
+					continue
+				end
+				for t = 2, 5 do
+					local key = `{cls}|{wears}|{t}|{sex}`
+					local mod = diffsIdx[key]
+					assert(type(mod) == "string" and mod ~= "", `{key} missing from OutfitDiffs`)
+					local meta = (require :: any)("./src/shared/data/" .. mod)
+					assert(type(meta) == "table" and type(meta.cells) == "table")
+					local n = 0
+					for name in meta.cells do
+						n += 1
+						assert(OutfitDiff.isFilmPic(name, pre), `{key} cell {name} is not on film {pre}`)
+					end
+					assert(n > 0, `{key} empty difference set`)
+				end
 			end
 		end
-		print(string.format("dye mage outfit estimate %.0f ms / %.1f MB (%d cells)", dyeMs * magePics, magePics * w * h * 4 / 1e6, magePics))
-		local maskIdx = (require :: any)("./src/shared/data/ClothesMask")
-		assert(type(maskIdx) == "table" and type(maskIdx.sheets) == "table" and #maskIdx.sheets > 0, "ClothesMask generated")
-		local mageIdle = Atlas.pics["mage_idle_2"]
-		assert(mageIdle)
-		local maskOn = false
-		for _, n in maskIdx.sheets do
-			if n == mageIdle[1] then
-				maskOn = true
-			end
+		assert(diffsIdx["cleric|nun|1|m"] and diffsIdx["knight|bowman|1|m"] and diffsIdx["ranger|musketeer|1|m"])
+		local mageKey = "mage|mage|5|m"
+		local job = OutfitDiff.hold(mageKey)
+		assert(job and OutfitDiff.complete(job), "mage T5 job")
+		assert(OutfitDiff.pic(mageKey, "mage_idle_2") == nil, "stays on T1 until the outfit job is ready")
+		local steps = 0
+		while not OutfitDiff.ready(mageKey) and steps < 80 do
+			OutfitDiff.step()
+			steps += 1
 		end
-		assert(maskOn, "mage idle sheet has a clothing mask")
+		assert(OutfitDiff.ready(mageKey), "mage T5 becomes ready")
+		assert(job.built > 0 and next(job.pics) ~= nil, "mage T5 built pictures")
+		assert(OutfitDiff.pic(mageKey, "mage_idle_2") ~= nil)
+		local art = OutfitDiff.art(mageKey, "mage_idle_2")
+		assert(art and art.w >= 80 and art.h >= 100)
+		-- Non-clothing pixels of a composed sheet must match the T1 atlas cell exactly.
+		do
+			local p = Atlas.pics["mage_idle_2"]
+			assert(p and job.pal and job.blobs and job.cells)
+			local cell = job.cells["mage_idle_2"]
+			assert(cell)
+			local fill = job.blobs[cell[7]]
+			assert(fill)
+			local sheet: Pixels.Sheet = (require :: any)("./src/shared/data/Sheet" .. p[1])
+			local rgba = Pixels.unpack(sheet, function(part: number)
+				return (require :: any)("./src/shared/data/Sheet" .. p[1] .. "Part" .. part)
+			end)
+			local dest, composed = OutfitDiff.compose(rgba, sheet.width, p, job.pal, fill, cell, job.wide, nil)
+			local mark = buffer.create(composed.w * composed.h * 4)
+			local coverPal = buffer.create(buffer.len(job.pal))
+			for i = 0, buffer.len(coverPal) - 1 do
+				buffer.writeu8(coverPal, i, 255)
+			end
+			OutfitDiff.applyRuns(mark, coverPal, fill, composed.w, composed.h, cell[9] or 1, job.wide)
+			local miss = 0
+			for row = 0, p[5] - 1 do
+				for col = 0, p[4] - 1 do
+					local di = ((cell[2] + row) * composed.w + (cell[1] + col)) * 4
+					if buffer.readu8(mark, di) == 0 then
+						local si = ((p[3] + row) * sheet.width + (p[2] + col)) * 4
+						if
+							buffer.readu8(dest, di) ~= buffer.readu8(rgba, si)
+							or buffer.readu8(dest, di + 1) ~= buffer.readu8(rgba, si + 1)
+							or buffer.readu8(dest, di + 2) ~= buffer.readu8(rgba, si + 2)
+							or buffer.readu8(dest, di + 3) ~= buffer.readu8(rgba, si + 3)
+						then
+							miss += 1
+						end
+					end
+				end
+			end
+			assert(miss == 0, `non-clothing pixels must match T1 ({miss} differed)`)
+			local _ = dest
+		end
+		local heldN = #job.held
+		assert(heldN == job.built, "stub promote keeps every EditableImage")
+		OutfitDiff.release(mageKey)
+		assert(OutfitDiff.job(mageKey) == nil)
+		assert(#destroyed == heldN, "release destroys every image it kept")
+		for _, img in destroyed do
+			assert(img.alive == false)
+		end
+		-- Clothing pixels vs the web drawing: stated pal128 max-channel tolerance in OutfitDiffCheck.
+		local sampled = 0
+		local worst = 0
+		local uncoveredBad = 0
+		for _, row in checkFile.cells do
+			worst = math.max(worst, row.maxErr or 0)
+			if row.uncoveredOk == false then
+				uncoveredBad += 1
+			end
+			sampled += 1
+		end
+		assert(uncoveredBad == 0, `non-clothing T1 identity failed on {uncoveredBad} packed cells`)
+		assert(worst <= tol, `clothing pixel mismatch {worst} over stated tol {tol}`)
+		assert(sampled > 0)
+		print(string.format("outfit-diff pal128 tol %d worst %d check cells %d", tol, worst, sampled))
 
 		assert(not table.find(PlayStart.artModes("waves"), "clothes"), "clothes pack is not on the waves boot path")
 		assert(not table.find(PlayStart.artModes("islands"), "clothes"), "clothes pack is not on the islands boot path")

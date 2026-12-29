@@ -162,16 +162,16 @@ for k, im in man["images"].items():
     if k.startswith("film-"):
         films.append((k, im))
 films.sort(key=lambda p: p[0])
-# Grid: class × visual tier × pose, Dye recolor of T1 film next to web drawEnt. SIMULATION.
+# Grid: class × visual tier × pose, T1+diff compose next to web drawEnt. SIMULATION. Double size.
 classes = ["knight", "mage", "cleric", "ranger"]
 poses = ["idle", "walk", "run", "atk"]
-cell_w, cell_h = 200, 190
-cols = 10  # 5 tiers × (dye|web)
+cell_w, cell_h = 400, 380
+cols = 10  # 5 tiers × (roblox|web)
 rows = len(classes) * len(poses)
 grid = Image.new("RGB", (cell_w * cols + 24, cell_h * rows + 72), (20, 22, 28))
 gd = ImageDraw.Draw(grid)
-gd.text((16, 10), "Clothing visual tiers — SIMULATION (Dye recolor of T1 film | web drawEnt)", fill=(207, 214, 196), font=font)
-gd.text((16, 30), "Dir 2. Recolor keeps T1 poses and hair. Geometry extras (cape, pauldrons) are missing. Not Studio.", fill=(139, 144, 152), font=font)
+gd.text((16, 10), "Clothing visual tiers — SIMULATION (T1 + difference | web drawEnt)  2×", fill=(207, 214, 196), font=font)
+gd.text((16, 30), "Dir 2. Matching T1 hair both sides. Pal128 full-res clothing diffs. Not Studio.", fill=(139, 144, 152), font=font)
 for ci, cls in enumerate(classes):
     for pi, pose in enumerate(poses):
         row = ci * len(poses) + pi
@@ -182,25 +182,27 @@ for ci, cls in enumerate(classes):
             key = f"film-{cls}-t{t}-{pose}"
             if key in man["images"]:
                 pic = crop_content(load(man["images"][key]["file"]))
-                pic.thumbnail((cell_w - 16, cell_h - 28))
+                pic = pic.resize((pic.width * 2, pic.height * 2), Image.NEAREST)
+                pic.thumbnail((cell_w - 16, cell_h - 28), Image.NEAREST)
                 grid.paste(pic, (x + 4, y))
-            gd.text((x, y + cell_h - 16), f"{cls} T{t} {pose} dye", fill=(216, 212, 200), font=font)
+            gd.text((x, y + cell_h - 16), f"{cls} T{t} {pose} roblox", fill=(216, 212, 200), font=font)
             web = os.path.join(out, f"web-{cls}-t{t}-{pose}.png")
             if not os.path.exists(web):
                 web = f"/opt/cursor/artifacts/web-{cls}-t{t}-{pose}.png"
             x2 = 12 + (col + 1) * cell_w
             if os.path.exists(web):
                 wpic = crop_content(load(web))
-                wpic.thumbnail((cell_w - 16, cell_h - 28))
+                wpic = wpic.resize((wpic.width * 2, wpic.height * 2), Image.NEAREST)
+                wpic.thumbnail((cell_w - 16, cell_h - 28), Image.NEAREST)
                 grid.paste(wpic, (x2 + 4, y))
             gd.text((x2, y + cell_h - 16), f"{cls} T{t} {pose} web", fill=(180, 196, 216), font=font)
 save(grid, "clothing-tiers-t1-t9.png")
 if "film-mage-t1-idle" in man["images"]:
     save(label(load(man["images"]["film-mage-t1-idle"]["file"]), "Mage T1 idle — SIMULATION", "mage_idle_2 T1 film. Not Studio."), "mage-t1-idle.png")
 if "film-mage-t5-idle" in man["images"]:
-    save(label(load(man["images"]["film-mage-t5-idle"]["file"]), "Mage T5 idle — SIMULATION", "Dye recolor of mage_idle_2. Hair stays. Not Studio."), "mage-t5-idle-dye.png")
+    save(label(load(man["images"]["film-mage-t5-idle"]["file"]), "Mage T5 idle — SIMULATION", "T1 + pal128 clothing diff of mage_idle_2. Hair stays T1. Not Studio."), "mage-t5-idle-dye.png")
 if "film-knight-t5-idle" in man["images"]:
-    save(label(load(man["images"]["film-knight-t5-idle"]["file"]), "Knight T5 idle — SIMULATION", "Dye recolor of idle_2. Not Studio."), "knight-t5-idle-dye.png")
+    save(label(load(man["images"]["film-knight-t5-idle"]["file"]), "Knight T5 idle — SIMULATION", "T1 + pal128 clothing diff of idle_2. Hair stays T1. Not Studio."), "knight-t5-idle-dye.png")
 
 def collect(prefix):
     keys = sorted(k for k in man["images"] if k.startswith(prefix))
@@ -230,15 +232,17 @@ for pose, n in (("idle", 4), ("walk", 6), ("run", 6), ("atk", 2)):
     for i in range(n):
         k = f"gif-mage-{pose}-{i}"
         if k in man["images"]:
-            mage_gif.append(crop_content(load(man["images"][k]["file"])))
+            fr = crop_content(load(man["images"][k]["file"]))
+            mage_gif.append(fr.resize((fr.width * 2, fr.height * 2), Image.NEAREST))
 knight_gif = []
 for pose, n in (("idle", 4), ("walk", 6), ("run", 6), ("atk", 5)):
     for i in range(n):
         k = f"gif-knight-{pose}-{i}"
         if k in man["images"]:
-            knight_gif.append(crop_content(load(man["images"][k]["file"])))
-save_gif(pad(mage_gif, "T5 mage Dye — SIMULATION, not Studio"), "clothing-t5-mage.gif")
-save_gif(pad(knight_gif, "T5 knight Dye — SIMULATION, not Studio"), "clothing-t5-knight.gif")
+            fr = crop_content(load(man["images"][k]["file"]))
+            knight_gif.append(fr.resize((fr.width * 2, fr.height * 2), Image.NEAREST))
+save_gif(pad(mage_gif, "T5 mage OutfitDiff — SIMULATION, not Studio"), "clothing-t5-mage.gif")
+save_gif(pad(knight_gif, "T5 knight OutfitDiff — SIMULATION, not Studio"), "clothing-t5-knight.gif")
 
 def web_still(cls, pose):
     p = os.path.join(out, f"web-{cls}-t5-{pose}.png")
@@ -261,7 +265,7 @@ for cls, frames, poses in [("mage", mage_gif, ["idle"]*4+["walk"]*6+["run"]*6+["
         d = ImageDraw.Draw(c)
         c.paste(fr, (8, 24))
         c.paste(wpic, (fr.width + 24, 24))
-        d.text((8, 4), f"T5 {cls} {pose}  dye | web  — SIMULATION, not Studio", fill=(207, 214, 196), font=font)
+        d.text((8, 4), f"T5 {cls} {pose}  roblox | web  — SIMULATION, not Studio", fill=(207, 214, 196), font=font)
         strip.append(c)
 save_gif(strip, "clothing-t5-mage-knight-vs-web.gif", 160)
 

@@ -3,7 +3,6 @@
 -- Not Studio. tools/roblox-review-previews.js turns stdout into labeled PNGs.
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
-local Dye = require("./src/shared/Dye")
 local Field = require("./src/shared/Field")
 local Maps = require("./src/shared/Maps")
 local IslandPaint = require("./src/shared/IslandPaint")
@@ -390,40 +389,43 @@ do
 	end
 end
 
--- Recolor T1 body cells with Dye + clothing mask. Real pipeline. Simulation, not Studio.
+-- Compose T1 + difference layer. Real OutfitDiff pipeline. Simulation, not Studio.
 do
-	local maskSheets: { [number]: boolean } = {}
-	local maskPx: { [number]: buffer } = {}
-	local okMask, idx = pcall(function()
-		return (require :: any)("./src/shared/data/ClothesMask")
-	end)
-	if okMask and type(idx) == "table" and type(idx.sheets) == "table" then
-		for _, n in idx.sheets do
-			maskSheets[n] = true
+	local OutfitDiff = require("./src/shared/OutfitDiff")
+	local packed: { [string]: { pal: buffer, blobs: { buffer }, cells: { [string]: { number } }, wide: boolean } } = {}
+	local function loadDiff(wears: string, tier: number, sex: string)
+		local key = `{wears}|{tier}|{sex}`
+		if packed[key] then
+			return packed[key]
 		end
-	end
-	local function maskBits(n: number): buffer?
-		if not maskSheets[n] then
+		local name = OutfitDiff.modName(wears, tier, sex)
+		local ok, meta = pcall(function()
+			return (require :: any)("./src/shared/data/" .. name)
+		end)
+		if not ok or type(meta) ~= "table" then
 			return nil
 		end
-		if maskPx[n] then
-			return maskPx[n]
+		local function concat(prefix: string, parts: number): string
+			local chunks = table.create(parts)
+			for k = 1, parts do
+				chunks[k] = (require :: any)("./src/shared/data/" .. prefix .. "Part" .. k)
+			end
+			return table.concat(chunks)
 		end
-		local ok, sheet = pcall(function()
-			return (require :: any)("./src/shared/data/Mask" .. n)
-		end)
-		if not ok or type(sheet) ~= "table" then
-			return nil
+		local pal = Pixels.inflate(Pixels.decode64(concat(name .. "Pal", meta.palParts)), meta.palRaw)
+		local store = Pixels.inflate(Pixels.decode64(concat(name .. "Blob", meta.blobParts)), meta.blobRaw)
+		local blobs = {}
+		local i = 0
+		while i + 4 <= buffer.len(store) do
+			local size = buffer.readu32(store, i)
+			i += 4
+			local b = buffer.create(size)
+			buffer.copy(b, 0, store, i, size)
+			table.insert(blobs, b)
+			i += size
 		end
-		local rgba = Pixels.unpack(sheet, function(part: number)
-			return (require :: any)("./src/shared/data/Mask" .. n .. "Part" .. part)
-		end)
-		local bits = buffer.create(sheet.width * sheet.height)
-		for i = 0, sheet.width * sheet.height - 1 do
-			buffer.writeu8(bits, i, if buffer.readu8(rgba, i * 4) > 128 then 1 else 0)
-		end
-		maskPx[n] = bits
-		return bits
+		packed[key] = { pal = pal, blobs = blobs, cells = meta.cells, wide = meta.wide == true }
+		return packed[key]
 	end
 	local function emitDyed(label: string, picName: string, film: string, wears: string, tier: number)
 		local p = Atlas.pics[picName]
@@ -431,9 +433,10 @@ do
 			return
 		end
 		local sheet, px = sheetOf(p[1])
+		local dest: buffer
 		local w, h = p[4], p[5]
-		local dest = buffer.create(w * h * 4)
 		if tier <= 1 then
+			dest = buffer.create(w * h * 4)
 			for row = 0, h - 1 do
 				for col = 0, w - 1 do
 					local si = ((p[3] + row) * sheet.width + (p[2] + col)) * 4
@@ -445,14 +448,23 @@ do
 				end
 			end
 		else
-			local src = Dye.of(film, 1)
-			local dst = Dye.of(wears, tier)
-			local bits = maskBits(p[1])
-			if src and dst and bits then
-				Dye.recolorCell(px, bits, sheet.width, p[2], p[3], w, h, Dye.buildLut(src, dst), dest)
-			else
+			local sex = if string.sub(picName, 1, 1) == "f" and not string.find(picName, "^f[a-z]+_") then "f" else "m"
+			if string.sub(picName, 1, 1) == "f" and string.find(picName, "^f[a-z]+_") then
+				sex = "f"
+			end
+			local pack = loadDiff(wears, tier, sex)
+			if not pack or not pack.cells[picName] then
 				return
 			end
+			local cell = pack.cells[picName]
+			local fill = pack.blobs[cell[7]]
+			if not fill then
+				return
+			end
+			local outline = if (cell[8] or 0) > 0 then pack.blobs[cell[8]] else nil
+			local composed, art = OutfitDiff.compose(px, sheet.width, p, pack.pal, fill, cell, pack.wide, outline)
+			dest = composed
+			w, h = art.w, art.h
 		end
 		local rgb = buffer.create(w * h * 3)
 		for i = 0, w * h - 1 do
@@ -484,7 +496,7 @@ do
 			emitDyed(`film-{cls}-t{t}-atk`, `{prefix}{atk}`, film, cls, t)
 		end
 	end
-	-- GIF frames: T5 mage + knight stand/walk/run/attack, real Dye pipeline.
+	-- GIF frames: T5 mage + knight stand/walk/run/attack, real OutfitDiff pipeline.
 	for i = 0, 3 do
 		emitDyed(`gif-mage-idle-{i}`, `mage_idle{i}_2`, "mage", "mage", 5)
 		emitDyed(`gif-knight-idle-{i}`, `idle{i}_2`, "knight", "knight", 5)
@@ -502,15 +514,16 @@ do
 	end
 	do
 		local p = Atlas.pics["mage_idle_2"]
-		if p then
+		local pack = loadDiff("mage", 5, "m")
+		if p and pack and pack.cells["mage_idle_2"] then
 			local sheet, px = sheetOf(p[1])
-			local bits = maskBits(p[1])
-			local src, dst = Dye.of("mage", 1), Dye.of("mage", 5)
-			if bits and src and dst then
-				local dest = buffer.create(p[4] * p[5] * 4)
+			local cell = pack.cells["mage_idle_2"]
+			local fill = pack.blobs[cell[7]]
+			if fill then
 				local t0 = os.clock()
-				Dye.recolorCell(px, bits, sheet.width, p[2], p[3], p[4], p[5], Dye.buildLut(src, dst), dest)
-				print(string.format("dye real mage_idle_2 %.2f ms / %d bytes", (os.clock() - t0) * 1000, p[4] * p[5] * 4))
+				local dest, art = OutfitDiff.compose(px, sheet.width, p, pack.pal, fill, cell, pack.wide, nil)
+				print(string.format("diff real mage_idle_2 %.2f ms / %d bytes", (os.clock() - t0) * 1000, art.w * art.h * 4))
+				local _ = dest
 			end
 		end
 	end

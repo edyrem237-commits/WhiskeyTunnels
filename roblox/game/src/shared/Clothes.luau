@@ -1,10 +1,10 @@
 --!strict
 -- Class outfits from js/24-clothes.js. Web rendering is not palette-only: classClothes()
 -- draws unique shapes per class using each outfit's cloth/mantle/trim/boots/glove.
--- Filmed party sprites are the Tier 1 drawing. Higher visual tiers recolor that
--- film with OUTFIT_TIERS (Dye + clothing mask). Shape extras (hem, pauldrons, cape)
--- are not in the recolor. Campaign Venor/Beatrice stay excluded. The Waves supply
--- post does not sell clothing.
+-- Filmed party sprites are the Tier 1 drawing. Higher visual tiers compose that
+-- film with a packed difference layer (OutfitDiff) filmed from web classClothes.
+-- No steel plate overlay on class outfits. Campaign Venor/Beatrice stay excluded.
+-- The Waves supply post does not sell clothing.
 local Classes = require("./data/Classes")
 local Numbers = require("./data/Numbers")
 local Dye = require("./Dye")
@@ -90,7 +90,7 @@ local PARENT: { [string]: string } = {
 
 local ZERO = { armor = 0, stamina = 0, staminaRegen = 0, manaRegen = 0, manaCost = 0, speed = 0 }
 
--- js/24-clothes.js OUTFIT_TIERS. T2–T5 recolor the T1 film (Dye); no partial pose films.
+-- js/24-clothes.js OUTFIT_TIERS. T2–T5 compose T1 + difference layers; no partial pose films.
 local TIERS: { [string]: { { cloth: { number }, metal: { number }, trim: { number } } } } = {
 	knight = {
 		{ cloth = { 155, 64, 58 }, metal = { 161, 169, 175 }, trim = { 219, 187, 122 } },

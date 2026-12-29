@@ -2,6 +2,29 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (am) — T2–T5 outfits as T1 + packed difference layers
+
+Designer hold-back of `26124d5`: Dye LUT + 1-bit masks kept T1 hair and poses, but the clothes were a recolor, not the web outfits (mage white hem went brown; no cape/pauldrons), knights and feminine bodies never matched (`|` is not alternation in Luau), and EditableImages from a finished promote were never destroyed.
+
+Worn T2–T5 (and subclass T1+ that is not the parent film) now compose the T1 body film with a **clothing-only difference layer** filmed from web `drawEnt` at the worn tier, same T1 hair/face/weapon. Face, eyes, hair outline and sword stay the T1 pixels at full resolution. Palettes are **per outfit** (median-cut, seeded with `OUTFIT_TIERS` trim/metal/cloth) so rare gold and white survive. Encoding: **pal128 full-res**. Next better (pal256 full-res clothing-only) is ~+4.2 MB zlib / ~+6.5 MiB .rbxl and would go over the 95 MiB cap. Half-res pal256 was the fallback, not used. Complete set: 110 outfits, 16,620 cells, every class, both genders, every pose/dir on that gender’s T1 film. No Roblox image uploads. No steel plate on any class outfit. Until a job is ready the person stays entirely on T1, then switches once. One composed sheet per frame, shared, freed when nobody wears it.
+
+- **Not this stage:** Studio play-test. Campaign Venor/Beatrice excluded. Carpenter has no packed feminine T1 film (same as before). pal256 / lossless do not fit.
+- **Tests:** `luau --codegen test.luau -a quick` (isFilmPic without `|`; every class+gender T2–T5 non-empty; stubbed hold/step/release destroys what it created; pic is nil until ready; non-clothing pixels identical to T1; clothing vs web stated pal128 max-channel tol 255 including AA alpha; pose cycles still one prefix/one hair, would fail on `26124d5`). `node tools/check-roblox-data.js` compiles every `src` script. Proof grid + GIFs are the real OutfitDiff pipeline vs web `drawEnt` (simulation, not Studio).
+- **Sizes:** `.rbxl` **89.55 MiB** / zip **70.53 MB** (67.26 MiB), under ~70 MB zip and 95 MiB place. Packed luau 35.0 MB. Film 403 s, rss ~800 MB (node+Chromium). Packed 11–1346 KB/outfit (avg 311 KB). `mage_idle_2` compose 0.50 ms / 62 KB.
+- **Still vs web:** pal128 banding on cloth/gold; hair AA fringe can keep the T1 clothing-edge colour; T1 baked ground shadow; feminine coverage is the packed T1 feminine film (8 poses for most classes, 56 for knight/bowman).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox outfits match the web clothes on every pose',
+  'Zombie Waves on Roblox draws each class’s T2–T5 clothes from the web outfit on the full walk and attack film, keeping the T1 hair and sword sharp.',
+  ['Zombie Waves', 'Roblox outfits match the web clothes on every pose.'],
+]
+```
+
 ## 2026-12-29 (al) — Recolor worn outfits on the full T1 film
 
 Designer hold-back of `39a2de6`: plates-off was right and the compact T2–T5 drawings looked faithful, but in play they almost never appeared and they flashed when they did. Pose.party fell back to the T1 film for every missing cell (`mage_walk1` → `mage_t3_walk2` → `mage_walk3`; mage hair flipped because T1 has baked hair and T2+ was filmed with m_spiky). Compact films (480 cells, sheets 112–121) are dropped.
