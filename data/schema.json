@@ -23534,9 +23534,22 @@
           },
           "required": ["staPerSecond", "tick", "damageMul", "arc", "reach"],
           "additionalProperties": false
+        },
+        "swordFlurry": {
+          "type": "object",
+          "properties": {
+            "hits": { "type": "number", "minimum": 1 },
+            "duration": { "type": "number", "minimum": 0 },
+            "damageMul": { "type": "number", "minimum": 0 },
+            "cooldown": { "type": "number", "minimum": 0 },
+            "parryExtendSeconds": { "type": "number", "minimum": 0 },
+            "parryBonusHits": { "type": "number", "minimum": 0 }
+          },
+          "required": ["hits", "duration", "damageMul", "cooldown", "parryExtendSeconds", "parryBonusHits"],
+          "additionalProperties": false
         }
       },
-      "required": ["cover", "arrowParry", "lastStand", "sweepingEnder", "parryShock", "wheelStrike"],
+      "required": ["cover", "arrowParry", "lastStand", "sweepingEnder", "parryShock", "wheelStrike", "swordFlurry"],
       "additionalProperties": false
     },
     "combatIntensity": {

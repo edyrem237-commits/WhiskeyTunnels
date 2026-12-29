@@ -5,8 +5,20 @@ module.exports = async ({ browser, base, check }) => {
   await page.waitForFunction(() => window.WT_DEV && D.combatIntensity, null, { timeout: 30000 });
   await page.evaluate(() => {
     window.__game.paused = true;
-    window.WT_DEV.load('waves-1', { cls: 'knight', level: 5, seed: 11 });
+    window.WT_DEV.load('waves-1', { cls: 'knight', level: 20, seed: 11 });
     window.__game.paused = true;
+    const tree = classSkillTree('knight');
+    ctrl.points = 4;
+    buyTreeNode(
+      ctrl,
+      tree,
+      tree.nodes.find(n => n.id === 1)
+    );
+    buyTreeNode(
+      ctrl,
+      tree,
+      tree.nodes.find(n => n.id === 30)
+    );
     window.fresh = () => {
       ents = [];
       party = [ctrl];
@@ -123,6 +135,17 @@ module.exports = async ({ browser, base, check }) => {
     s.ripOpen && s.guestCueT > 0 && s.flags >= 2 && s.guestFig,
     'co-op snap carries riposte cue and counter anim ' + JSON.stringify(s)
   );
+
+  s = await page.evaluate(() => {
+    window.WT_DEV.load('waves-1', { cls: 'knight', level: 5, seed: 12 });
+    window.__game.paused = true;
+    fresh();
+    const z = foe();
+    markRiposte(ctrl, z);
+    startSwing(ctrl, 'right');
+    return { knightRip: !!(ctrl.atk && ctrl.atk.knightRip) };
+  });
+  check(!s.knightRip, 'knight without Duelist riposte uses the generic riposte swing ' + JSON.stringify(s));
 
   await page.close();
 };

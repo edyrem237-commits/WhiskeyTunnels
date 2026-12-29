@@ -1,0 +1,73 @@
+/** Galvanian Knight Duelist path: Riposte/Execution flags, Dual Wield, Sword Flurry capstone. */
+module.exports = async ({ browser, base, check, watch }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(page, 'knight duelist');
+  await page.goto(base + 'index.html?noaudio=1');
+  await page.waitForFunction(() => window.WT_DEV && classSkillTree, null, { timeout: 30000 });
+
+  const treeMeta = await page.evaluate(() => {
+    const t = classSkillTree('knight');
+    return {
+      soon: t.nodes.filter(nd => nd.soon).length,
+      duelist: t.nodes.filter(nd => nd.key && nd.key.startsWith('duelist.')).map(nd => nd.key),
+    };
+  });
+  check(
+    treeMeta.soon === 0 && treeMeta.duelist.length === 4,
+    'Duelist nodes are live on the Knight tree ' + JSON.stringify(treeMeta)
+  );
+
+  await page.evaluate(() => {
+    window.__game.paused = true;
+    WT_DEV.load('gym', { cls: 'knight', level: 20, seed: 3 });
+    __game.paused = true;
+    ctrl.points = 14;
+    const tree = classSkillTree('knight');
+    for (const id of [1, 30, 33, 31, 32])
+      buyTreeNode(
+        ctrl,
+        tree,
+        tree.nodes.find(n => n.id === id)
+      );
+  });
+
+  const skills = await page.evaluate(() => ({
+    rip: knightHasRiposteUpgrade(ctrl),
+    exe: knightHasExecution(ctrl),
+    flurry: hasKnightSkill(ctrl, 'swordFlurry'),
+    dw: ctrl.abilities.dualWield,
+    sf: ctrl.abilities.swordFlurry,
+    lockedBefore: !ctrl.abilities.swordFlurry,
+  }));
+  check(
+    skills.rip && skills.exe && skills.flurry && skills.dw && skills.sf,
+    'Duelist nodes unlock riposte, execution, dual wield and sword flurry ' + JSON.stringify(skills)
+  );
+
+  const flurry = await page.evaluate(() => {
+    equipAbility(ctrl, 'swordFlurry');
+    ctrl.sta = maxSta(ctrl);
+    ctrl.face = 0;
+    const cfg = knightFlurryCfg();
+    const ok = triggerAbility(ctrl);
+    const time0 = ctrl.flurry ? ctrl.flurry.timeLeft : 0;
+    knightFlurryParryExtend(ctrl);
+    const after = ctrl.flurry ? { left: ctrl.flurry.left, timeLeft: ctrl.flurry.timeLeft } : null;
+    return { ok, cfgDuration: cfg.duration, time0, after };
+  });
+  check(
+    flurry.ok && flurry.time0 > 1.9 && flurry.after && flurry.after.left > 10 && flurry.after.timeLeft > flurry.time0,
+    'Sword Flurry runs on a timed burst and parries extend it ' + JSON.stringify(flurry)
+  );
+
+  const denied = await page.evaluate(() => {
+    WT_DEV.load('gym', { cls: 'knight', level: 20, seed: 4 });
+    __game.paused = true;
+    ctrl.abilities.swordFlurry = false;
+    ctrl.abilities.dualWield = false;
+    return triggerAbility(ctrl);
+  });
+  check(!denied, 'V does nothing until Duelist abilities are unlocked');
+
+  await page.close();
+};

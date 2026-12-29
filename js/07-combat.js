@@ -649,6 +649,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
       guardCaught(def, dir, SW.guard.parryHold);
       if (def === ctrl) partyQuip('parry', def);
       if (typeof knightParryShock === 'function') knightParryShock(def);
+      if (typeof knightFlurryParryExtend === 'function') knightFlurryParryExtend(def);
       {
         const mx = (att.x + def.x) / 2,
           my = (att.y + def.y) / 2;
@@ -899,24 +900,35 @@ function buySkill(m, sk) {
   else if (sk.stat in m.add) m.add[sk.stat] += sk.amt;
   return true;
 }
-// ---------- class abilities (Sword Flurry) ----------
-const SWORD_FLURRY_HITS = 15;
-const SWORD_FLURRY_INTERVAL = 1 / 15; // 15 thrusts at 0, 1/15 ... 14/15s (all start within 1.0s)
-const SWORD_FLURRY_DMG_MULT = 0.35;
-const SWORD_FLURRY_COOLDOWN = 17;
+// ---------- class abilities (Sword Flurry — Duelist capstone; numbers in defaults.json knightSkills.swordFlurry) ----------
+function knightFlurryCfg() {
+  const F = /** @type {any} */ ((D.knightSkills && D.knightSkills.swordFlurry) || {});
+  const hits = F.hits != null ? F.hits : 15;
+  const duration = F.duration != null ? F.duration : 2;
+  return {
+    hits,
+    duration,
+    interval: duration / Math.max(1, hits),
+    damageMul: F.damageMul != null ? F.damageMul : 0.35,
+    cooldown: F.cooldown != null ? F.cooldown : 17,
+    parryExtend: F.parryExtendSeconds != null ? F.parryExtendSeconds : 0.65,
+    parryHits: F.parryBonusHits != null ? F.parryBonusHits : 4,
+  };
+}
 
 function startFlurryThrust(m) {
   const v = velocity(m),
     w = weapon(m);
   if (w.shape !== 'sword') return;
   const swordBonus = m.mul ? m.mul.swordDamage || 0 : 0;
+  const { damageMul } = knightFlurryCfg();
   m.atk = {
     dir: 'thrust',
     t: 0,
     wind: 0.04,
     strike: 0.1,
     rec: 0.04,
-    dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * SWORD_FLURRY_DMG_MULT,
+    dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * damageMul,
     reach: w.reach * armReach(m),
     face: m.face,
     hit: new Set(),
@@ -993,6 +1005,7 @@ function triggerAbility(m) {
   if (ability === 'wheelStrike' && typeof startWheelStrike === 'function') return startWheelStrike(m);
   if (ability === 'turnUndead') return castTurnUndeadAbility(m);
   if (ABIL[ability]) return useClassAbility(m, ability);
+  if (!m.abilities || !m.abilities.swordFlurry) return false;
   if (m.flurry) return false;
   const cd = m.abilityCd ? m.abilityCd.swordFlurry || 0 : 0;
   if (cd > 0) {
@@ -1012,9 +1025,10 @@ function triggerAbility(m) {
   m.blocking = false;
   m.parryT = 0;
   m.aimTime = null;
-  const hits = SWORD_FLURRY_HITS + ((m.add && m.add.flurryHits) || 0);
-  m.abilityCd.swordFlurry = Math.max(3, SWORD_FLURRY_COOLDOWN - ((m.add && m.add.flurryCd) || 0));
-  m.flurry = { left: hits - 1, timer: 1 / hits, interval: 1 / hits };
+  const F = knightFlurryCfg();
+  const hits = F.hits + ((m.add && m.add.flurryHits) || 0);
+  m.abilityCd.swordFlurry = Math.max(3, F.cooldown - ((m.add && m.add.flurryCd) || 0));
+  m.flurry = { left: hits - 1, timer: F.interval, interval: F.interval, timeLeft: F.duration };
   startFlurryThrust(m);
   if (m === ctrl) say(m, 'Sword Flurry!', '#f0ede4', 0.9);
   return true;
@@ -1028,6 +1042,13 @@ function updateFlurry(m, dt) {
   if (m.stunT > 0 || weapon(m).shape !== 'sword') {
     m.flurry = null;
     return;
+  }
+  if (m.flurry.timeLeft != null) {
+    m.flurry.timeLeft -= dt;
+    if (m.flurry.timeLeft <= 0) {
+      m.flurry = null;
+      return;
+    }
   }
   m.flurry.timer -= dt;
   if (m.flurry.timer <= 0) {
@@ -1130,7 +1151,12 @@ function buyTreeNode(m, tree, n) {
   return true;
 }
 let skillsOpen = false;
-let skillTab = 'class'; // 'class', 'general' or 'tree' (the dot tree, js/50-skilltree.js)
+let skillTab = 'class'; // 'class', 'general', 'paths' (authored class tree), or 'tree' (dot tree, js/50-skilltree.js)
+function normalizeSkillTab() {
+  if (!ctrl) return;
+  if (skillTab === 'tree' && !usesTree()) skillTab = 'class';
+  if (skillTab === 'paths' && !classSkillTree(ctrl.cid)) skillTab = 'class';
+}
 /** The upgrades every class shares (`levels.generalSkills`), bought with the same skill points; mana only for casters. */
 const generalSkills = m =>
   parseSkills(LV.generalSkills)
@@ -1138,12 +1164,14 @@ const generalSkills = m =>
     .map(sk => ({ ...sk, id: 'gen_' + sk.id }));
 /** The tabs at the top right of the skill screen (the dot tree is not part of the campaign). */
 function skillTabs(L) {
-  const ids = usesTree() ? ['class', 'general', 'tree'] : ['class', 'general'];
+  const ids = ['class', 'general'];
+  if (classSkillTree(ctrl.cid)) ids.push('paths');
+  if (usesTree()) ids.push('tree');
   return ids.map((id, i) => ({ id, x: L.x + L.w - 14 - (ids.length - i) * 104, y: L.y + 36, w: 98, h: 22 }));
 }
 function skillLayout() {
   const general = skillTab === 'general',
-    tree = general ? null : classSkillTree(ctrl.cid);
+    tree = skillTab === 'paths' ? classSkillTree(ctrl.cid) : null;
   if (tree) {
     const w = Math.min(780, VW - 32),
       h = Math.min(560, VH - 32);
@@ -1187,12 +1215,25 @@ function skillNodes() {
     return { sk, col, x: L.x + 40 + col * cw, y: L.y + 110 + row * 62, w: cw - 40, h: 46 };
   });
 }
+const skillCloseBtn = L => ({ x: L.x + L.w - 112, y: L.y + 16, w: 96, h: 28 });
 function skillClick(button) {
   if (treeOpen()) {
     treeClick(button);
     return;
   }
   const L = skillLayout();
+  const close = skillCloseBtn(L);
+  if (
+    button === 0 &&
+    mouse.sx >= close.x &&
+    mouse.sx < close.x + close.w &&
+    mouse.sy >= close.y &&
+    mouse.sy < close.y + close.h
+  ) {
+    skillsOpen = false;
+    sfx('ui_click');
+    return;
+  }
   if (button === 2 || mouse.sx < L.x || mouse.sx > L.x + L.w || mouse.sy < L.y || mouse.sy > L.y + L.h) {
     skillsOpen = false;
     return;
@@ -1275,6 +1316,20 @@ function drawSkills() {
   ctx.fillStyle = '#f0ede4';
   ctx.font = uiDisplay(23);
   ctx.fillText('SKILLS: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
+  const skillClose = skillCloseBtn(L),
+    skillCloseHot =
+      mouse.sx >= skillClose.x &&
+      mouse.sx < skillClose.x + skillClose.w &&
+      mouse.sy >= skillClose.y &&
+      mouse.sy < skillClose.y + skillClose.h;
+  if (!touchOn) {
+    drawUiTile(skillClose.x, skillClose.y, skillClose.w, skillClose.h, { on: skillCloseHot });
+    ctx.textAlign = 'center';
+    ctx.fillStyle = uiTileInk({ on: skillCloseHot });
+    ctx.font = 'bold 12px system-ui';
+    ctx.fillText('CLOSE', skillClose.x + skillClose.w / 2, skillClose.y + 18);
+    ctx.textAlign = 'left';
+  }
   drawAbilitySwitch(L.x + L.w - 320, L.y + 8);
   ctx.fillStyle = '#e9e4d4';
   ctx.font = 'bold 13px system-ui';

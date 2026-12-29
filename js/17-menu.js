@@ -1462,6 +1462,11 @@ const versionNotes = [
     'After a parry or block stagger, Knights see a brief RIPOSTE WINDOW tag, then a short two-handed hilt counter-thrust that deals 50% more damage and throws zombies back harder, with its own Riposte! callout and sound. Other classes keep the existing riposte timing; co-op syncs the cue and counter animation from the host.',
     ['Combat', 'Knights get a clearer riposte counter after a successful block or parry.'],
   ],
+  [
+    'Knight Duelist skills',
+    'The Duelist path unlocks Riposte (upgraded counter after a block stagger), Execution (a finisher on low stunned foes), Dual Wield on V (+35% attack speed while toggled) and Sword Flurry as the capstone (a 2s burst of quick thrusts; parries extend the burst). Riposte and Execution require their tree nodes — they no longer apply to every Knight by default.',
+    ['Classes', 'The Knight Duelist path adds Riposte, Execution, Dual Wield and Sword Flurry from the skill tree.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

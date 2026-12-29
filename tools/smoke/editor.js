@@ -269,10 +269,11 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     skillsFile.nodes.length === 11 &&
       skillsFile.nodes.some(n => n.key === 'warden.cover') &&
       skillsFile.nodes.some(n => n.key === 'warden.lastStand') &&
-      skillsFile.nodes.filter(n => n.soon).length === 4 &&
+      skillsFile.nodes.filter(n => n.soon).length === 0 &&
+      skillsFile.nodes.filter(n => n.key && n.key.startsWith('duelist.')).length === 4 &&
       skillsFile.nodes.every(n => n.entry && !/\(\s*(add\b|press v\b)/i.test(n.entry)) &&
       skillsFile.nodes.find(n => n.id === 1).name === 'Knightly Oath',
-    'data/skills.json has the three-path Knight tree with Warden skills and coming-soon Duelist/Vanguard nodes'
+    'data/skills.json has the three-path Knight tree with Warden, Vanguard and Duelist nodes'
   );
 
   // Level up Knight to level 4 (3 skill points) and check level gates on Node 2 (LV 2) and Node 14 (LV 3)
@@ -284,12 +285,12 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     ctrl.points = 5;
     const buy1 = buyTreeNode(ctrl, tree, n1);
     const earlyCover = buyTreeNode(ctrl, tree, cover); // level 1 < 3
-    const blockedSoon = buyTreeNode(
+    const earlyRiposte = buyTreeNode(
       ctrl,
       tree,
       tree.nodes.find(n => n.id === 30)
     );
-    return { buy1, earlyCover, blockedSoon, level: ctrl.level };
+    return { buy1, earlyCover, earlyRiposte, level: ctrl.level };
   });
   await godKnight.click('#levelNext');
   await godKnight.click('#levelNext');
@@ -315,8 +316,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     };
   });
   check(
-    levelGate.buy1 && !levelGate.earlyCover && !levelGate.blockedSoon && levelGate.level === 1,
-    'Cover (level 3) and coming-soon Duelist nodes cannot be learned at character level 1'
+    levelGate.buy1 && !levelGate.earlyCover && !levelGate.earlyRiposte && levelGate.level === 1,
+    'Cover and Riposte (level 3) cannot be learned at character level 1'
   );
   check(
     knightTreeResult.buyCover &&

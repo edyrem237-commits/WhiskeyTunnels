@@ -238,6 +238,18 @@ declare function knightRechargeLastStand(reason: string): void;
 declare function knightReflectProjectile(def: any, p: any): any;
 declare function tickKnightSkills(m: any, dt: number): void;
 declare function knightParryShock(def: any): void;
+declare function knightFlurryParryExtend(m: any): void;
+declare function knightFlurryCfg(): {
+  hits: number;
+  duration: number;
+  interval: number;
+  damageMul: number;
+  cooldown: number;
+  parryExtend: number;
+  parryHits: number;
+};
+declare function knightHasRiposteUpgrade(m: any): boolean;
+declare function knightHasExecution(m: any): boolean;
 declare function knightFinisherArc(m: any, a: any): any;
 declare function startWheelStrike(m: any): boolean;
 declare function updateWheelStrike(m: any, dt: number): void;
