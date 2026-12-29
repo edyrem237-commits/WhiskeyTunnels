@@ -1399,6 +1399,11 @@ const versionNotes = [
     'The dialogue writing page marks the scenes new games never show and says when conditional scenes play.',
     ['Tools', 'Improved a tool for working on the words.'],
   ],
+  [
+    'Cutscenes',
+    'Campaign story beats can play as in-engine cutscenes on the real map: letterbox, portrait dialogue, Esc to skip (everyone in co-op must skip). Venor agreeing at village start is the first scene. Watched scenes replay from the Scenes entry on the home menu. Agents draft placeholder JSON under data/cutscenes/ and preview with node tools/cutscene-preview.js; the editor Cutscenes tab polishes blocking.',
+    ['Story', 'Some story moments now play as short scenes on the map.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -2165,6 +2170,12 @@ function buildMenu() {
   partyEdit = Math.min(partyEdit, partySize - 1);
   if (!storyPick) buildRoster();
   buildCard();
+  const scenesBtn = document.getElementById('scenesButton');
+  if (scenesBtn && typeof cutsceneListWatched === 'function') {
+    const list = storyPick && saved && typeof cutsceneListWatched === 'function' ? cutsceneListWatched() : [];
+    scenesBtn.hidden = !list.length;
+    scenesBtn.textContent = list.length ? 'Scenes · ' + list.length : 'Scenes';
+  }
 }
 /** Shows the member being edited. */
 function buildCard() {

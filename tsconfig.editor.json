@@ -22,6 +22,7 @@
     "js/editor/10-stage.js",
     "js/editor/11-melee.js",
     "js/editor/12-files.js",
+    "js/editor/13-cutscenes.js",
     "js/editor/dialogue.js"
   ]
 }

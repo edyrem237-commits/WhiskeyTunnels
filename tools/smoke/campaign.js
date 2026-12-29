@@ -21,8 +21,16 @@ module.exports = async ({ browser, base, check, failures }) => {
   await sPage.click('#go');
   await sPage.waitForFunction(() => window.__game.state === 'play');
   const agreed = await sPage.evaluate(() => {
-    const first = dialogue && dialogue.lines[0].speaker;
-    while (dialogue) dialogueKey(' ');
+    let first = null;
+    const tick = () => {
+      if (cutscene) cutsceneTick(1 / 20);
+    };
+    for (let i = 0; i < 8000 && (cutscene || dialogue); i++) {
+      if (dialogue && dialogue.lines?.length && !first) first = dialogue.lines[0].speaker;
+      if (dialogue) dialogueKey(' ');
+      else tick();
+    }
+    tick();
     return first === 'player' && !!story.done.venor_agrees && hexNeighbors(HOME_HEX).every(h => h.t === 'f');
   });
   check(agreed, 'a new campaign opens with Venor agreeing to go, and every hex next to home is forest');
