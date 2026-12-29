@@ -14,8 +14,9 @@
 //   node tools/roblox-game.js foes [DIR]     film wave zombies + dungeon foes unclipped at 2×, plus furniture art
 //   node tools/roblox-game.js looks [DIR]    feminine bodies, hair/beard overlays, armor, extra fall cells, airships
 //   node tools/roblox-game.js faces [DIR]    eyes/mouth overlays (pixel-diff vs the gender default)
-//   node tools/roblox-game.js clothes-mask   1-bit clothing masks + OutfitTiers for Dye recolor (Playwright)
-//   node tools/roblox-game.js clothes        alias of clothes-mask (compact T2–T5 films are not packed)
+//   node tools/roblox-game.js clothes-diff   T2–T5 (+ subclass) difference layers vs the T1 film (Playwright)
+//   node tools/roblox-game.js clothes        alias of clothes-diff
+//   node tools/roblox-game.js clothes-mask   alias of clothes-diff (old recolor masks are not packed)
 // Playwright is needed for a full run: npm i --no-save playwright
 // Atlas.sheets may exceed 64: Panels loads coreSheets at boot and the rest on demand.
 const fs = require('fs');
@@ -2405,8 +2406,8 @@ function readClothesArt(opts) {
   return out.length;
 }
 
-if (process.argv[2] === 'clothes' || process.argv[2] === 'clothes-mask') {
-  require('./roblox-clothes-mask.js')
+if (process.argv[2] === 'clothes' || process.argv[2] === 'clothes-mask' || process.argv[2] === 'clothes-diff') {
+  require('./roblox-outfit-diff.js')
     .run()
     .catch(err => {
       console.error(err);
