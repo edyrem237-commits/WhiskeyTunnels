@@ -5,7 +5,7 @@ if (WT_EDITION.startsWith('__')) WT_EDITION = 'local';
 
 var WT_HOME_ONLY = {
   modes: ['story', 'devtest'], // data-mode of the menu's buttons: story, dungeon, waves, devtest
-  links: ['dev', 'moment', 'watch', 'stage', 'godmode', 'characterPreview'], // test links (?dev=gym)
+  links: ['dev', 'moment', 'watch', 'stage', 'godmode', 'characterPreview', 'cutscenePreview'], // test links (?dev=gym)
   // the same in words
   names: ['Campaign', 'Dev Test and test links', 'editor and edit mode', 'character creator', 'full version notes'],
   parts: [

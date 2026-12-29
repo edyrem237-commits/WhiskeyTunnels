@@ -26,6 +26,52 @@ function cutMerge() {
   for (const [id, v] of Object.entries(saved))
     if (v && v.format === 'whiskeytunnels-cutscene-v1') cutDefs[id] = WT_fitCutscene(v, cutDefs[id]) || cutDefs[id];
 }
+/** Push in-memory edits (including the selected scene) into localStorage before an in-game preview iframe loads. */
+function cutsceneSyncPreviewStorage() {
+  const saved = cutLoadSaved();
+  for (const [id, v] of Object.entries(cutEdits())) saved[id] = v;
+  if (cutSel && cutDefs[cutSel]) saved[cutSel] = cutDefs[cutSel];
+  keep(CUT_KEY, Object.keys(saved).length ? saved : null);
+}
+let cutPreviewOverlay = null;
+function cutsceneClosePreview() {
+  if (!cutPreviewOverlay) return;
+  cutPreviewOverlay.remove();
+  cutPreviewOverlay = null;
+  cutPlay = false;
+  cutUI();
+}
+function cutsceneOpenPreview() {
+  if (!cutSel || !cutDefs[cutSel]) return;
+  cutsceneSyncPreviewStorage();
+  cutPlay = false;
+  const at = cutT > 0 ? '&cutsceneAt=' + encodeURIComponent(String(cutT)) : '';
+  const src = 'index.html?noattract=1&cutscenePreview=' + encodeURIComponent(cutSel) + at;
+  cutPreviewOverlay = el('div', { id: 'cutPreviewOverlay', role: 'dialog', 'aria-modal': 'true' });
+  const frame = el('iframe', { title: 'Cutscene preview', src, width: '100%', height: '100%' });
+  const bar = el('div', { className: 'cutPreviewBar' });
+  bar.append(
+    el('span', { textContent: cutDefs[cutSel].title || cutSel }),
+    el('button', {
+      type: 'button',
+      className: 'quiet',
+      textContent: 'Close (Esc)',
+      onclick: () => cutsceneClosePreview(),
+    })
+  );
+  cutPreviewOverlay.append(frame, bar);
+  document.body.append(cutPreviewOverlay);
+}
+addEventListener('message', e => {
+  if (e.origin !== location.origin || e.data?.t !== 'wt-cutscene-preview-done') return;
+  cutsceneClosePreview();
+});
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && cutPreviewOverlay) {
+    e.preventDefault();
+    cutsceneClosePreview();
+  }
+});
 function WT_fitCutscene(v, base) {
   const s = typeof cutsceneFitScene === 'function' ? cutsceneFitScene(v) : null;
   return s || (base ? WT_copy(base) : null);
@@ -197,12 +243,11 @@ function cutTimeline(E, scene) {
         cutUI();
       },
     }),
-    el('a', {
-      className: 'btn quiet',
-      href: 'index.html?nocutscene=1&noattract=1',
-      target: '_blank',
-      rel: 'noopener',
-      textContent: 'Preview in game ↗',
+    el('button', {
+      type: 'button',
+      className: 'quiet',
+      textContent: 'Preview scene',
+      onclick: () => cutsceneOpenPreview(),
     })
   );
   E.append(bar);
@@ -295,20 +340,12 @@ function cutPanel() {
   );
   E.append(tools);
   cutTimeline(E, s);
-  const prev = el('iframe', {
-    title: 'Scene preview',
-    src: 'index.html?noattract=1&stage=devtest',
-    width: 1040,
-    height: 200,
-    style: 'border:1px solid #3a3530;margin-top:8px',
-  });
   E.append(
     el('p', {
       className: 'note',
       textContent:
-        'Full blocking plays on the home village in a campaign run. Use tools/cutscene-preview.js for video.',
-    }),
-    prev
+        'Preview scene plays your edits on the home village map (letterbox, dialogue, camera). The playhead time is where playback starts. Export saves JSON; agents can also use tools/cutscene-preview.js.',
+    })
   );
 }
 function cutUI() {
@@ -335,3 +372,4 @@ function cutNewScene() {
   cutUI();
 }
 $('cutNew') && ($('cutNew').onclick = cutNewScene);
+if (typeof openTab === 'function') openTab(location.hash.slice(1) || 'stats');

@@ -259,6 +259,5 @@ addEventListener('storage', e => {
   toast('The editor was saved in another tab. Reload this one before you save, or it overwrites that work.', true);
   $('toasts').lastChild.id = 'otherTab';
 });
-openTab(location.hash.slice(1));
 showStatus();
 requestAnimationFrame(stageLoop);

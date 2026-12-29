@@ -1522,6 +1522,11 @@ const versionNotes = [
     'The home screen no longer flashes the old still picture inside the gothic window before the live menu fight draws; you see a dark plate until the real Islands scene fades in, and the still window art for reduced-motion and “off” modes is regenerated from the current game (run npm run theme-art).',
     ['Interface', 'The main menu window loads more cleanly.'],
   ],
+  [
+    'Cutscene editor preview',
+    'The Cutscenes tab’s Preview scene button plays unsaved timeline edits on the home village in a full-screen letterboxed player (no play HUD). Esc or Close returns to the editor; in-game cutscenes also hide the HUD. The headless cutscene-preview tool captures real frames again.',
+    ['Tools', 'Cutscene previews in the editor now match in-game playback.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -2537,6 +2542,7 @@ state = 'menu';
   menu.style.display = 'none';
   startRun();
 })();
+if (typeof cutscenePreviewBootFromUrl === 'function') cutscenePreviewBootFromUrl();
 
 let last = performance.now(),
   noted = -1e9,

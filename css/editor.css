@@ -847,3 +847,25 @@ section h2 {
   display: flex;
   align-items: center;
 }
+#cutPreviewOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  background: #000;
+}
+#cutPreviewOverlay iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.cutPreviewBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
