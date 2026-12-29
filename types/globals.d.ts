@@ -237,6 +237,8 @@ declare function knightTryLastStand(m: any, dmg: number): number;
 declare function knightRechargeLastStand(reason: string): void;
 declare function knightReflectProjectile(def: any, p: any): any;
 declare function tickKnightSkills(m: any, dt: number): void;
+declare function normalizeSkillTab(): void;
+declare function skillCloseBtn(L: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number };
 declare function knightParryShock(def: any): void;
 declare function knightFinisherArc(m: any, a: any): any;
 declare function startWheelStrike(m: any): boolean;
