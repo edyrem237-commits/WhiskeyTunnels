@@ -173,6 +173,13 @@
   };
   /** What a new game has to do to see it, where the event's own conditions say. */
   function whenPlays(s) {
+    const [group, section, mission, variant] = s.key.split('/');
+    if (group === 'ventureTalk') {
+      const phase = section === 'beatrice' ? mission : section;
+      const type = section === 'beatrice' ? variant : mission;
+      if (story.ventureTalk.byCast?.[phase]?.[type])
+        return 'Fallback scene. The current game uses the party-specific dialogue for this mission and phase.';
+    }
     if (oldOnly(s)) return 'New games never show this scene, only older saves. No need to rewrite it.';
     const e = eventOf(s),
       out = [];

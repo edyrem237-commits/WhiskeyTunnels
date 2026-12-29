@@ -1419,6 +1419,11 @@ const versionNotes = [
     'Updated the burned-village return scene when spotted on the first venture to match the designer’s rewrite of the unseen scene while keeping the player’s guilt about being seen.',
     ['Story', 'A conversation has been updated.'],
   ],
+  [
+    'Voices on the trail',
+    'Solo venture remarks and exchanges with Venor now vary with the job and who is there. Villagers and companions have new reactions to familiar sounds.',
+    ['Campaign', 'New dialogue on the road and at home.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

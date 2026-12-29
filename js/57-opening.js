@@ -192,9 +192,9 @@ function strikeLines(v, able) {
   if (able.has('venor'))
     lines.push(
       openingLine('venor', 'Get out of there, kid! Run! Out the back, past the tower.'),
-      openingLine('venor', 'They’re too busy ducking stones to come looking for me. I’ll keep them off you.')
+      openingLine('venor', 'I can see the way out from here. Go on, I’ve got you!')
     );
-  else lines.push(openingLine('player', 'I have the sword. I need to get out of here.'));
+  else lines.push(openingLine('player', 'Got the sword. Now where’s the way out?'));
   return lines;
 }
 const COUNT_WORDS = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
