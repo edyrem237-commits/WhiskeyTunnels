@@ -1557,6 +1557,11 @@ const versionNotes = [
     'On the levels screen, the Class paths and Spell tree buttons above the dot tree were drawn lower than the spot that answered a tap or click, so a Galvanian Knight who opened the empty Spell tree could not get back to their paths.',
     ['Interface', 'The buttons that switch between skill trees answer where they are drawn.'],
   ],
+  [
+    'Companions jump barricades',
+    'Zombie Waves: party members no longer get stuck on the low one-tile barricades. They jump over them, and their paths now cross them instead of going the long way round. Walls and gates work as before, and zombies still have to break through.',
+    ['Over the barricade', 'Your party can now hop the low barricades.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
