@@ -5679,7 +5679,7 @@
           }
         ]
       },
-      "loopSeconds": 12
+      "loopSeconds": 18
     },
     "weather_wind": {
       "label": "Weather: wind (loop)",

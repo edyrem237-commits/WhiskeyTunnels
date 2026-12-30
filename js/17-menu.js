@@ -1538,9 +1538,15 @@ const versionNotes = [
     ['Tools', 'Cutscene previews in the editor now match in-game gameplay.'],
   ],
   [
+<<<<<<< HEAD
     'Main menu window mask',
     'The live fight in the main menu window is masked to the glass opening on `.menu-live-scene` and the loading plate, with the original `-frame` overlay unmasked on top and plain wood outside the arch; the full-screen game canvas stays hidden in window mode. Glass masks are regenerated with npm run theme-art.',
     ['Interface', 'The menu window fight stays inside the arch.'],
+=======
+    'Recorded rain ambience',
+    'Replaced the procedural weather_rain loop with a soft, filtered 18-second padded MP3 loop cut, equal-power crossfaded, and loudness-matched (-22 dBFS RMS) from the CC0 field recording "Soft rain" by barkenov on Freesound (640655). Removed tools/gen-weather-rain.js and credited the source in data/origins.json.',
+    ['Sound', 'Improved rain ambience audio.'],
+>>>>>>> origin/main
   ],
 ];
 const versionButton = document.getElementById('versionButton');
