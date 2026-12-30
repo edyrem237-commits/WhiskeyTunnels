@@ -48,6 +48,7 @@ local function loadSheet(n: number): Content
 end
 
 local sheets: { Content } = {}
+local inflight: { [number]: boolean } = {}
 
 -- Boot loads HUD / idle / grounds only. Play loads waves or delve. Looks, ships, and
 -- carpenter unpack during those screens. Roblox caps concurrent EditableImages at 64;
@@ -65,10 +66,49 @@ function Panels.ensure(n: number): Content?
 	if n < 1 or n > Atlas.sheets then
 		return nil
 	end
-	if not sheets[n] then
-		sheets[n] = loadSheet(n)
+	if sheets[n] then
+		return sheets[n]
+	end
+	-- Rapid Play / map / creator clicks used to unpack the same sheet twice
+	-- (two EditableImages, two hitches). Wait on the in-flight load instead.
+	while inflight[n] do
+		task.wait()
+	end
+	if sheets[n] then
+		return sheets[n]
+	end
+	inflight[n] = true
+	local ok, result = pcall(loadSheet, n)
+	inflight[n] = false
+	if ok then
+		sheets[n] = result
 	end
 	return sheets[n]
+end
+
+function Panels.ready(n: number): boolean
+	return sheets[n] ~= nil
+end
+
+-- Atlas cells one Play party needs. Not the full looks catalog.
+function Panels.sheetsForPics(names: { string }): { number }
+	local used: { [number]: boolean } = {}
+	for _, name in names do
+		local p = Atlas.pics[name]
+		if p then
+			used[p[1]] = true
+		end
+	end
+	local list = {}
+	for n in used do
+		table.insert(list, n)
+	end
+	table.sort(list)
+	return list
+end
+
+function Panels.loadSheets(list: { number }, progress: ((number) -> ())?)
+	loadList(list, progress)
 end
 
 -- Decode a range in the background (dungeon pack when a run starts).
@@ -410,6 +450,32 @@ function Panels.give(panel: Panel)
 	table.insert(spare, panel)
 end
 
+-- Hide a doll/overlay panel without swapping it to idle_0 (that sized leftover
+-- eye decals to the knight body and left giant cartoon eyes on N/NW/NE turns).
+function Panels.park(panel: Panel)
+	if panel.smear then
+		panel.smear = false
+		panel.part.Transparency = 1
+		panel.part.Color = Color3.new(1, 1, 1)
+	end
+	if panel.frame ~= AWAY then
+		panel.frame = AWAY
+		table.insert(moved, panel.part)
+		table.insert(frames, AWAY)
+	end
+	if panel.sheet ~= 0 then
+		local old = panel.decals[panel.sheet]
+		if old then
+			old.Transparency = 1
+		end
+	end
+	if panel.dyeDecal then
+		panel.dyeDecal.Transparency = 1
+	end
+	panel.name = ""
+	panel.clear = 1
+end
+
 function Panels.size(name: string): (number, number)
 	local p = pictures[name]
 	return p.wide, p.tall
@@ -584,22 +650,7 @@ function Panels.showDoll(
 	if not p then
 		-- Missing / not-yet-loaded cell: park this layer. Leaving the last picture
 		-- at the last CFrame is how custom hair floated at the held Humanoid after ~.
-		if panel.frame ~= AWAY then
-			panel.frame = AWAY
-			table.insert(moved, panel.part)
-			table.insert(frames, AWAY)
-		end
-		if panel.sheet ~= 0 then
-			local old = panel.decals[panel.sheet]
-			if old then
-				old.Transparency = 1
-			end
-		end
-		if panel.dyeDecal then
-			panel.dyeDecal.Transparency = 1
-		end
-		panel.name = ""
-		panel.clear = 1
+		Panels.park(panel)
 		return
 	end
 	local world = ArtScale.dollWorld()

@@ -22,6 +22,42 @@ PlayStart.needsShips = Boot.needsShips
 PlayStart.artModes = Boot.artModes
 PlayStart.label = Boot.label
 
+-- Carpenter film is its own pack. Only the active party's carpenter needs it at Play.
+function PlayStart.needsCarpenter(party: string?): boolean
+	local spec = if type(party) == "string" then MenuParty.decode(party) else nil
+	if not spec then
+		return false
+	end
+	for _, m in spec.members do
+		if m.subclass == "carpenter" or m.class == "carpenter" then
+			return true
+		end
+	end
+	return false
+end
+
+function PlayStart.memberLooks(party: string?): { string }
+	local spec = if type(party) == "string" then MenuParty.decode(party) else nil
+	if not spec then
+		return {}
+	end
+	local out: { string } = {}
+	for _, m in spec.members do
+		table.insert(out, m.looks)
+	end
+	return out
+end
+
+-- Sheet packs to finish behind the loading overlay before Wave 1. Never includes
+-- the full 150-hairstyle `looks` catalog (that unpacks when Character Creator opens).
+function PlayStart.warmModes(mode: string, party: string?): { string }
+	local list = table.clone(Boot.artModes(mode))
+	if PlayStart.needsCarpenter(party) then
+		table.insert(list, "carpenter")
+	end
+	return list
+end
+
 export type Run = {
 	hostIdOf: (any, any?) -> number?,
 	beginPlay: (any, string, number?) -> boolean,

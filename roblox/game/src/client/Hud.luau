@@ -1305,6 +1305,8 @@ local perfOn = false
 local perfLabel: TextLabel? = nil
 local perfAccum, perfFrames, perfHitch = 0.0, 0, 0
 local perfKeep, perfLerp, perfHard = 0, 0, 0
+local perfSecSum: { [string]: number } = {}
+local perfSecOrder: { string } = {}
 
 local function perfBox(): TextLabel
 	if perfLabel then
@@ -1321,7 +1323,7 @@ local function perfBox(): TextLabel
 	label.BackgroundTransparency = 0.2
 	label.BorderSizePixel = 0
 	label.Position = UDim2.new(1, -16, 0, 72)
-	label.Size = UDim2.fromOffset(280, 132)
+	label.Size = UDim2.fromOffset(340, 176)
 	label.AnchorPoint = Vector2.new(1, 0)
 	label.Font = Enum.Font.Code
 	label.TextSize = 14
@@ -1345,9 +1347,22 @@ function Hud.perfToggle(): boolean
 	if perfOn then
 		perfAccum, perfFrames, perfHitch = 0, 0, 0
 		perfKeep, perfLerp, perfHard = 0, 0, 0
+		table.clear(perfSecSum)
+		table.clear(perfSecOrder)
 		perfBox().Text = "PERF  measuring…\nF3 hide"
 	end
 	return perfOn
+end
+
+function Hud.perfAdd(name: string, seconds: number)
+	if not perfOn then
+		return
+	end
+	if perfSecSum[name] == nil then
+		table.insert(perfSecOrder, name)
+		perfSecSum[name] = 0
+	end
+	perfSecSum[name] += seconds
 end
 
 function Hud.perfSample(dt: number, mode: string, err: number)
@@ -1371,9 +1386,15 @@ function Hud.perfSample(dt: number, mode: string, err: number)
 	end
 	local fps = perfFrames / perfAccum
 	local ms = perfAccum / perfFrames * 1000
+	local bits = {}
+	for _, name in perfSecOrder do
+		local avg = (perfSecSum[name] or 0) / math.max(1, perfFrames) * 1000
+		table.insert(bits, string.format("%s %.1f", name, avg))
+	end
+	local secLine = if #bits > 0 then table.concat(bits, "  ") else "—"
 	perfBox().Text =
 		string.format(
-			"PERF  %.0f fps  %.1f ms\nhitch %d in %.1fs  = dropped frames\nSNAP  keep %d  lerp %d  hard %d\nerr %.2f tiles  = server tug\nlerp/hard while walking = motion hitch\nhitch with keep = GPU/CPU spike\nF3 hide",
+			"PERF  %.0f fps  %.1f ms\nhitch %d in %.1fs  = dropped frames\nSNAP  keep %d  lerp %d  hard %d\nerr %.2f tiles  = server tug\nms/frame  %s\nlerp/hard while walking = motion hitch\nhitch with keep = GPU/CPU spike\nF3 hide",
 			fps,
 			ms,
 			perfHitch,
@@ -1381,10 +1402,13 @@ function Hud.perfSample(dt: number, mode: string, err: number)
 			perfKeep,
 			perfLerp,
 			perfHard,
-			err
+			err,
+			secLine
 		)
 	perfAccum, perfFrames, perfHitch = 0, 0, 0
 	perfKeep, perfLerp, perfHard = 0, 0, 0
+	table.clear(perfSecSum)
+	table.clear(perfSecOrder)
 end
 
 ---------- F4 DEV kit (web js/52-devlab.js). Visible god toggle + All spells. Does not write saves. ----------

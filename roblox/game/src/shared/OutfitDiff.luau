@@ -353,6 +353,15 @@ function OutfitDiff.jobs(): { [string]: Job }
 	return jobs
 end
 
+function OutfitDiff.busy(): boolean
+	for _, job in jobs do
+		if not job.ready then
+			return true
+		end
+	end
+	return false
+end
+
 local function ensurePacked(job: Job)
 	if job.pal and job.blobs then
 		return

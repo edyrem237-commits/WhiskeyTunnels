@@ -8,6 +8,7 @@ local DollPose = {}
 local STEP = math.pi / 4
 local CROUCH_DROP = 33 -- art px the torso drops at a full crouch
 local GAMEPLAY_VIEWS = { 1, 2, 3, 5, 6, 7 }
+local BACK_VIEWS = { 5, 6, 7 }
 
 DollPose.step = STEP
 DollPose.crouchDrop = CROUCH_DROP
@@ -287,6 +288,35 @@ end
 
 function DollPose.backView(headView: number): boolean
 	return headView > 4
+end
+
+-- Body faces N/NW/NE but gaze toward the camera can snap headView to SE (1).
+-- Front-eye cells on a back silhouette are the giant stretched cartoon eyes.
+function DollPose.nearestBack(angle: number, last: number?): number
+	local slot = (((angle / STEP + 1) % 8) + 8) % 8
+	local function dist(view: number): number
+		local d = math.abs(slot - view)
+		return math.min(d, 8 - d)
+	end
+	local best = BACK_VIEWS[1]
+	for _, view in BACK_VIEWS do
+		if dist(view) < dist(best) then
+			best = view
+		end
+	end
+	if last ~= nil then
+		local ok = false
+		for _, view in BACK_VIEWS do
+			if view == last then
+				ok = true
+				break
+			end
+		end
+		if ok and dist(last) <= dist(best) + 0.2 then
+			return last
+		end
+	end
+	return best
 end
 
 function DollPose.newState(): ViewState

@@ -82,7 +82,14 @@ function DyeRun.job(key: string): OutfitDiff.Job?
 	return OutfitDiff.job(key)
 end
 
+function DyeRun.busy(): boolean
+	return OutfitDiff.busy()
+end
+
 function DyeRun.step()
+	if not OutfitDiff.busy() then
+		return
+	end
 	bind()
 	OutfitDiff.step()
 end

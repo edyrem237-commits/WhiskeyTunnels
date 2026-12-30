@@ -15,8 +15,6 @@ local Panels = require(script.Parent.Panels)
 
 local DollDraw = {}
 
-local AWAY = Vector3.new(0, -1000, 0)
-
 export type Figure = {
 	dolls: { Panels.Panel }?,
 	dollState: DollPose.ViewState?,
@@ -49,7 +47,7 @@ function DollDraw.resetCount()
 end
 
 local function hide(p: Panels.Panel)
-	Panels.show(p, "idle_0", AWAY, 1)
+	Panels.park(p)
 end
 
 function DollDraw.body(

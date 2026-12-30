@@ -1967,6 +1967,7 @@ do
 	local Doll = require("./src/shared/Doll")
 	local Affine = require("./src/shared/Affine")
 	local WeaponPose = require("./src/shared/WeaponPose")
+	local Looks = require("./src/shared/Looks")
 	assert(Doll.instanceBudget(5) == 90, "5 party * (17 parts + 1 hidden film)")
 	print(string.format(
 		"frame parts: 5 party * %d kinds = %d doll layers; + 60 zombie films = %d visible; budget %d + 60",
@@ -2697,6 +2698,7 @@ do
 
 		local Doll = require("./src/shared/Doll")
 		local DollPose = require("./src/shared/DollPose")
+		local Looks = require("./src/shared/Looks")
 		local Cexec = (Numbers :: any).knightExecution
 		local wind, strike, rec = Cexec.wind, Cexec.strike, Cexec.recover
 		local tStrike = wind + strike * 0.5
@@ -2948,6 +2950,45 @@ do
 	end
 	assert(eyeL, "resting plan keeps an eyes layer")
 	assert(math.abs(eyeL.sy) > 0.5, "resting eyes are not blink-squashed")
+	local function faceKinds(plan: any): { string }
+		local found = {}
+		for _, L in plan.layers do
+			if L.kind == "eyes" or L.kind == "brows" or L.kind == "mouth" then
+				table.insert(found, `{L.kind}:{L.pic}`)
+			end
+		end
+		return found
+	end
+	-- Web face() `if (i > 4) return`. Gaze toward the camera must not pull a
+	-- front-eye cell onto a N/NW/NE body (Studio giant stretched cartoon eyes).
+	local southGaze = math.pi / 2
+	local backFaces = {
+		{ name = "N", face = 5 * math.pi / 4 },
+		{ name = "NW", face = math.pi },
+		{ name = "NE", face = 3 * math.pi / 2 },
+	}
+	for _, row in backFaces do
+		local plan = Doll.plan({
+			face = row.face, gaze = southGaze, stride = 0, clock = 1.6, still = true, partyIndex = 0,
+		}, DollPose.newState(), { className = "mage", feminine = false, tier = 1 })
+		local kinds = faceKinds(plan)
+		assert(#kinds == 0, `mage facing {row.name} has no eyes/brows/mouth, got {table.concat(kinds, ",")}`)
+		plan = Doll.plan({
+			face = row.face, gaze = southGaze, stride = 0, clock = 1.6, still = true, partyIndex = 0,
+		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1, headView = 6, bodyView = 6 })
+		kinds = faceKinds(plan)
+		assert(#kinds == 0, `forced headView 6 has no face layers, got {table.concat(kinds, ",")}`)
+	end
+	for _, view in { 5, 6, 7 } do
+		assert(Looks.pic("eyes", "m_sharp", view) == nil, `eyes pic does not fall back to view 0 on dir {view}`)
+		assert(Looks.lookPic("eyes", "m_sharp", view) == nil, `lookPic eyes is nil on back dir {view}`)
+	end
+	assert(Looks.pic("eyes", "m_sharp", 2) ~= nil or Atlas.pics["eyes_m_sharp_2"] or Atlas.pics["doll_look_eyes_m_sharp_2"] or Atlas.pics["eyes_m_sharp_0"], "front eyes still resolve")
+	assert(DollPose.backView(6) and DollPose.nearestBack(5 * math.pi / 4) == 6, "nearestBack of north angle is view 6")
+	local pulled = Doll.plan({
+		face = 5 * math.pi / 4, gaze = southGaze, stride = 0, clock = 1.6, still = true, partyIndex = 0,
+	}, DollPose.newState(), { className = "mage", feminine = false, tier = 1 })
+	assert(DollPose.backView(pulled.headView), "gaze-south on a north body keeps a back headView")
 	local function hairPicOf(className: string): string?
 		local p = Doll.plan({
 			face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, partyIndex = 0,
@@ -7054,6 +7095,37 @@ do
 	assert(HudView.menuPlayRect(2, 1280, 720).y < HudView.menuPlayRect(3, 1280, 720).y)
 	assert(PlayStart.label("delve") == "Dungeons" and PlayStart.label("islands") == "The Islands")
 	assert(PlayStart.packFor("delve") == "delve" and PlayStart.packFor("islands") == "waves")
+	local MenuView = require("./src/shared/MenuView")
+	local MenuParty = require("./src/shared/MenuParty")
+	local defaultParty = MenuView.partyEncode(MenuView.blank())
+	local warmWaves = PlayStart.warmModes("waves", defaultParty)
+	assert(table.find(warmWaves, "waves"), "Play warms the active mode pack")
+	assert(not table.find(warmWaves, "looks"), "Play does not unpack the 150-hairstyle catalog")
+	assert(not PlayStart.needsCarpenter(defaultParty), "default party has no carpenter pack")
+	local carpParty = MenuParty.encode({
+		mode = "waves",
+		map = "field",
+		members = {
+			MenuParty.blankMember("knight"),
+			MenuParty.blankMember("carpenter"),
+		},
+	})
+	assert(PlayStart.needsCarpenter(carpParty))
+	assert(table.find(PlayStart.warmModes("waves", carpParty), "carpenter"), "carpenter film warms only when in the party")
+	assert(#PlayStart.memberLooks(defaultParty) >= 1)
+	local partyPicN = 0
+	local LooksWarm = require("./src/shared/Looks")
+	for _, coded in PlayStart.memberLooks(defaultParty) do
+		partyPicN += #LooksWarm.picNamesFor(LooksWarm.decode(coded))
+	end
+	local catalogN = 0
+	for name in Atlas.pics do
+		if string.find(name, "^hair_") or string.find(name, "^doll_look_hair_") then
+			catalogN += 1
+		end
+	end
+	assert(partyPicN < catalogN / 4, "four party looks are a slice of the hair catalog")
+	assert(table.find(PlayStart.warmModes("islands", defaultParty), "ships"), "islands warms ships with waves")
 	assert(PlayStart.needsShips("islands") and not PlayStart.needsShips("delve"))
 	local islandModes = PlayStart.artModes("islands")
 	assert(islandModes[1] == "waves" and islandModes[2] == "ships", "Islands loads waves then ships")

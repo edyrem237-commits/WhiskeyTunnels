@@ -2,6 +2,19 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (cn) — Back-facing eyes, Play pre-warm, F3 hitch sections
+
+Anthony's Studio play of `09b7778` showed gigantic stretched cartoon eyes on N/NW/NE, match-start stutters under 10 FPS, and F3 `hitch 8 in 0.5s` with SNAP keep (pure client CPU/GPU, no movement tug).
+
+Gaze toward the mouse (often the camera) pulled `headView` onto SE while the body stayed N/NW/NE. Front-eye cells then stamped across the back of the hair. Head stays on a back cell whenever the body faces away; web `face()` `i > 4` also skips eyes/brows/mouth; `Looks.pic` no longer falls back to view 0 for those parts on dirs 5–7. Overlay layers park instead of resizing to `idle_0`. Packed N/NE skins that reuse the S/SE face cell are not drawn on back views.
+
+Play no longer `task.spawn`s the 150-hairstyle `looks` catalog (or carpenter) after Wave 1 starts. The Load button stays boot/menu only. Clicking Play waits behind the overlay — with stage % and `task.wait()` — until the active mode's sheets plus the four party members' looks (and carpenter only if that class is in the party) are ready. Sheet `ensure` has an in-flight lock so rapid clicks cannot double-unpack. The full hair catalog unpacks when Character Creator opens. DyeRun no longer steps once outfits are ready; zombie HP bars skip redundant Size writes. F3 prints per-section ms/frame (`sim dye party vis zom fx flush hud`). Movement feel unchanged.
+
+- **Tests:** `luau --codegen test.luau -a quick` (no eyes/brows/mouth on N/NW/NE even with south gaze; lookPic nil on back dirs; warmModes skips `looks`; carpenter pack only when in party). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` movement.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (cm) — Studio floor, party scale, topbar inset
 
 Anthony's Studio play of `35a2e3f` showed outfit mosaics on every grass tile and pine, party dolls 2–3× the zombies with bald back-facing heads, and the party list under Roblox's menu/chat buttons. Local 2D dump-review never bound `Texture` or measured Billboard studs, so none of that fired.

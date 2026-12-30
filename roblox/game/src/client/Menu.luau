@@ -721,6 +721,9 @@ function Menu.go(dest: string)
 		loaded = true
 		pcall(Sounds.playMusic, "music_menu")
 	end
+	if state.screen == "creator" then
+		ensureLooksCatalog()
+	end
 	local actEv = ReplicatedStorage:FindFirstChild("Act")
 	local function fireAct(what: string, a: any, b: any?)
 		if actEv and actEv:IsA("RemoteEvent") then
@@ -848,6 +851,21 @@ local function setChatVisible(on: boolean)
 end
 
 local loaded = false
+local looksCatalog = false
+
+-- Full 150-hairstyle pack. Boot Load stays fast; Play warms only the active party.
+local function ensureLooksCatalog()
+	if looksCatalog then
+		return
+	end
+	looksCatalog = true
+	task.spawn(function()
+		pcall(Panels.loadMode, "looks")
+		if open then
+			Menu.paint()
+		end
+	end)
+end
 
 function Menu.show()
 	open = true
@@ -860,14 +878,6 @@ function Menu.show()
 		pcall(Sounds.playMusic, "music_menu")
 	end
 	Menu.paint()
-	pcall(function()
-		task.spawn(function()
-			pcall(Panels.loadMode, "looks")
-			if open then
-				Menu.paint()
-			end
-		end)
-	end)
 end
 
 function Menu.hide()

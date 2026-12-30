@@ -243,8 +243,16 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	if opts.headView ~= nil then
 		headView = opts.headView
 	end
+	-- Gaze toward the mouse (often the camera) can pull headView onto SE/S while
+	-- the body stays N/NW/NE. Web face() uses that head index; on Roblox the
+	-- front-eye cell then stamps across the back of the hair. Keep the head on a
+	-- back cell whenever the body is facing away.
+	if opts.headView == nil and DollPose.backView(bodyView) and not DollPose.backView(headView) then
+		local keep = if state.head and DollPose.backView(state.head) then state.head else nil
+		headView = DollPose.nearestBack(headAng, keep)
+	end
 	state.head = headView
-	local back = DollPose.backView(headView)
+	local back = DollPose.backView(headView) or DollPose.backView(bodyView)
 	-- Web mood() uses hp/maxhp. init.client passes 0..1; compare jobs used to pass 0..100.
 	local hpFrac = o.hp or 1
 	if hpFrac > 1 then
@@ -481,7 +489,26 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		local M_mantle = Affine.mul(M_lean, Affine.rotateFrom(64, 85, motion.follow))
 		addM("mantle", bodyView, M_mantle)
 	end
-	addM("skin", headView, M_head)
+	do
+		-- Packed N/NE skins reuse the S/SE face cell. Drawing that on a back view
+		-- is a front face (and its eye sockets) on the back of the hair.
+		local skinPic = pickExact(who, gender, tier, headView, "skin")
+		local skipSkin = false
+		if skinPic and back then
+			local a = Atlas.pics[skinPic]
+			for _, fv in { 1, 2, 3 } do
+				local front = pickExact(who, gender, tier, fv, "skin")
+				local b = if front then Atlas.pics[front] else nil
+				if a and b and a[1] == b[1] and a[2] == b[2] and a[3] == b[3] then
+					skipSkin = true
+					break
+				end
+			end
+		end
+		if not skipSkin then
+			addM("skin", headView, M_head, skinPic)
+		end
+	end
 
 	-- Eyes / brows / mouth follow the new head, not the old film idle lift.
 	-- Blink is web's squash at y=54 (closed lids), not missing eyes.

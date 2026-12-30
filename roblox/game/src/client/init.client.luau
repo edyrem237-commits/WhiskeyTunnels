@@ -176,6 +176,7 @@ type Zombie = {
 	hp: number,
 	air: number,
 	bar: BillboardGui?,
+	barHp: number?,
 	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?, shownLit: boolean?,
 	flip: number?, back: number?, ringT: number?, wet: boolean?,
 	fallKind: Falls.Kind?,
@@ -444,7 +445,7 @@ local function showLayer(f: Figure, key: string, picName: string?, at: Vector3, 
 	local p = f.layers[key]
 	if not picName then
 		if p then
-			Panels.show(p, "idle_0", Vector3.new(0, -1000, 0), 1)
+			Panels.park(p)
 		end
 		return
 	end
@@ -692,29 +693,37 @@ Hud.onInv(function(op, a, b)
 end)
 Hud.onPlay(function(mode, party)
 	Hud.loading("Loading")
-	local pack = PlayStart.packFor(mode)
-	local ok, problem = pcall(Panels.loadMode, pack, function(share: number)
-		Hud.loading(`Loading {math.floor(share * 100)}%`)
+	local coded = party or Hud.partyEncode()
+	local packs = PlayStart.warmModes(mode, coded)
+	local ok, problem = pcall(function()
+		local lookNames: { string } = {}
+		for _, s in PlayStart.memberLooks(coded) do
+			for _, name in Looks.picNamesFor(Looks.decode(s)) do
+				table.insert(lookNames, name)
+			end
+		end
+		local lookSheets = Panels.sheetsForPics(lookNames)
+		local stages = math.max(1, #packs + 1)
+		for i, pack in packs do
+			Panels.loadMode(pack, function(share: number)
+				Hud.loading(`Loading {math.floor((i - 1 + share) / stages * 100)}%`)
+			end)
+			task.wait()
+		end
+		Panels.loadSheets(lookSheets, function(share: number)
+			Hud.loading(`Loading {math.floor((#packs + share) / stages * 100)}%`)
+		end)
+		task.wait()
 	end)
 	if not ok then
 		Hud.loading("The art could not load. (" .. tostring(problem) .. ")")
 		return
 	end
-	if PlayStart.needsShips(mode) then
-		pcall(Panels.loadMode, "ships")
-	end
 	Hud.loading(nil)
 	act:FireServer("looks", Hud.looksEncode())
-	act:FireServer("play", mode, party or Hud.partyEncode())
+	act:FireServer("play", mode, coded)
 	Hud.hideMenu()
 	Hud.say(Config.title, PlayStart.label(mode), 3)
-	-- Hair, carpenter, and leftover packs during the transition, not on the loading screen.
-	task.spawn(function()
-		pcall(Panels.loadMode, "looks")
-		if pack == "waves" then
-			pcall(Panels.loadMode, "carpenter")
-		end
-	end)
 end)
 Hud.onMap(function(id)
 	local pack = PlayStart.packFor(id)
@@ -2267,16 +2276,15 @@ end
 
 local FLOORS: { [string]: string } = { ["*"] = "snow", ["="] = "stone", ["w"] = "wood", ["~"] = "water" }
 local function drawParty(dt: number, people: { Vector3 })
-	DyeRun.step()
 	local friendDown = false
 	local liftShare = 0
 	for _, one in everyone() do
 		local f, facts, player = one.figure, one.facts, one.player
 		local root = player and rootOf(player)
 		if facts:GetAttribute("Dead") or (player and not root) then
-			Panels.show(f.panel, "idle_0", Vector3.new(0, -1000, 0), 1)
+			Panels.park(f.panel)
 			for _, p in f.layers do
-				Panels.show(p, "idle_0", Vector3.new(0, -1000, 0), 1)
+				Panels.park(p)
 			end
 			DollDraw.hide(f)
 			Hud.name(one.id, nil)
@@ -2579,6 +2587,7 @@ local function drawParty(dt: number, people: { Vector3 })
 		local _, spriteH = Panels.size(name)
 		MageOrbs.draw(one.id, kind, f.face, f.x, f.y, at.Y, spriteH, f.clock, dt)
 		local dir = f.octant or Pose.facing(f.face)
+		local faceOn = dir <= 4
 		if useDoll then
 			-- Eyes, mouth, hair and beard are Doll.plan layers on the head affine, not idle-film lifts.
 			showLayer(f, "armor", nil, at, roll, flash)
@@ -2594,9 +2603,9 @@ local function drawParty(dt: number, people: { Vector3 })
 			local headAt = at + Vector3.new(0, Looks.poseLiftStuds(name, idle, TILE), 0)
 			local hairPic = if Looks.hairOnFilm(look) then nil else Looks.pic("hair", look.hair, dir)
 			showLayer(f, "hair", hairPic, headAt, roll, flash)
-			showLayer(f, "beard", Looks.pic("beard", look.beard or "none", dir), headAt, roll, flash)
-			showLayer(f, "eyes", Looks.pic("eyes", look.eyes or "", dir), headAt, roll, flash)
-			showLayer(f, "mouth", Looks.pic("mouth", look.mouth or "", dir), headAt, roll, flash)
+			showLayer(f, "beard", if faceOn then Looks.pic("beard", look.beard or "none", dir) else nil, headAt, roll, flash)
+			showLayer(f, "eyes", if faceOn then Looks.pic("eyes", look.eyes or "", dir) else nil, headAt, roll, flash)
+			showLayer(f, "mouth", if faceOn then Looks.pic("mouth", look.mouth or "", dir) else nil, headAt, roll, flash)
 		end
 		if slidingNow then
 			local sp = goingTiles / math.max(dt, 1e-4)
@@ -2722,8 +2731,10 @@ local function drawZombies(dt: number, people: { Vector3 })
 				z.bar = bar
 			end
 			local fill = bar:FindFirstChild("Fill", true)
-			if fill and fill:IsA("Frame") then
-				fill.Size = UDim2.fromScale(math.clamp(z.hp, 0, 1), 1)
+			local hpNow = math.clamp(z.hp, 0, 1)
+			if fill and fill:IsA("Frame") and z.barHp ~= hpNow then
+				z.barHp = hpNow
+				fill.Size = UDim2.fromScale(hpNow, 1)
 			end
 			bar.Enabled = not hidden
 		elseif z.bar then
@@ -2893,8 +2904,12 @@ local function updateVision(dt: number)
 	end
 	return dim, nightTint
 end
+local function perfStamp(name: string, t0: number)
+	Hud.perfAdd(name, os.clock() - t0)
+end
 RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	dt = math.min(dt, 0.1)
+	local t0 = os.clock()
 	readMouse()
 	control(dt)
 	-- the camera stays with you, or with a friend once you are out
@@ -2914,12 +2929,23 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	end
 	follow(dt)
 	SpellRadial.frame()
+	perfStamp("sim", t0)
 	local people: { Vector3 } = {}
+	t0 = os.clock()
+	DyeRun.step()
+	perfStamp("dye", t0)
+	t0 = os.clock()
 	drawParty(dt, people)
+	perfStamp("party", t0)
+	t0 = os.clock()
 	local fogDim, fogTint = updateVision(dt)
+	perfStamp("vis", t0)
+	t0 = os.clock()
 	drawZombies(dt, people)
 	drawShips()
 	Forts.frame(fogDim, fogTint)
+	perfStamp("zom", t0)
+	t0 = os.clock()
 	Weather.frame(spot, DISTANCE)
 	do
 		local w = workspace:GetAttribute("Weather")
@@ -2928,7 +2954,11 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	Sounds.listen(spot)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people, fogDim, fogTint)
 	Effects.frame(dt, spot)
+	perfStamp("fx", t0)
+	t0 = os.clock()
 	Panels.flush()
+	perfStamp("flush", t0)
+	t0 = os.clock()
 	do
 		local hud = bodyFacts()
 		local cls = hud:GetAttribute("Class") or me:GetAttribute("PilotClass") or "knight"
@@ -2951,6 +2981,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	if SkillTree.isOpen() then
 		SkillTree.sync()
 	end
+	perfStamp("hud", t0)
 	Hud.perfSample(dt, snapMode, snapErr)
 	sinceHud += dt
 	if sinceHud > 0.1 then

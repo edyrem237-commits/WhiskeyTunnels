@@ -585,6 +585,11 @@ function Looks.poseLiftStuds(poseName: string, idleName: string, tile: number): 
 end
 
 -- Head-space overlays packed by tools/roblox-doll.js (origin 64,84), then idle-film cells.
+-- Face parts never fall back to view 0 on N/NW/NE (web face() `if (i > 4) return`).
+function Looks.faceKind(kind: string): boolean
+	return kind == "eyes" or kind == "mouth" or kind == "brows" or kind == "beard"
+end
+
 function Looks.lookPic(kind: string, id: string, dir: number): string?
 	if id == "" or id == "none" then
 		return nil
@@ -594,6 +599,9 @@ function Looks.lookPic(kind: string, id: string, dir: number): string?
 		if Atlas.pics[name] then
 			return name
 		end
+	end
+	if d > 4 and Looks.faceKind(kind) then
+		return nil
 	end
 	return Looks.pic(kind, id, dir)
 end
@@ -608,10 +616,12 @@ function Looks.pic(kind: string, id: string, dir: number): string?
 	local names = {
 		`{kind}_{id}_{d}`,
 		`{kind}_{id}_{d - d % 2}`,
-		`{kind}_{id}_0`,
-		`doll_look_{kind}_{id}_{d}`,
-		`doll_look_{kind}_{id}_{d - d % 2}`,
 	}
+	if not Looks.faceKind(kind) or d <= 4 then
+		table.insert(names, `{kind}_{id}_0`)
+	end
+	table.insert(names, `doll_look_{kind}_{id}_{d}`)
+	table.insert(names, `doll_look_{kind}_{id}_{d - d % 2}`)
 	if kind == "armor" then
 		table.insert(names, `armor_{d}`)
 		table.insert(names, `armor_{d - d % 2}`)
@@ -622,6 +632,39 @@ function Looks.pic(kind: string, id: string, dir: number): string?
 		end
 	end
 	return nil
+end
+
+local HAIR_PARTS = { "", "_fill", "_shade", "_hi", "_outline", "_rear", "_rear_fill", "_rear_shade", "_rear_hi", "_rear_outline" }
+
+-- Atlas cells one party member needs. Play pre-warms these sheets, not the 150-style catalog.
+function Looks.picNamesFor(look: Look): { string }
+	local names: { string } = {}
+	local seen: { [string]: boolean } = {}
+	local function take(name: string)
+		if name ~= "" and not seen[name] and Atlas.pics[name] then
+			seen[name] = true
+			table.insert(names, name)
+		end
+	end
+	local function allViews(kind: string, id: string)
+		if id == "" or id == "none" or id == "m_default" or id == "f_default" then
+			return
+		end
+		for d = 0, 7 do
+			take(`doll_look_{kind}_{id}_{d}`)
+			take(`{kind}_{id}_{d}`)
+			if kind == "hair" then
+				for _, part in HAIR_PARTS do
+					take(`hair_{id}_{d}{part}`)
+				end
+			end
+		end
+	end
+	allViews("hair", look.hair or "")
+	allViews("eyes", look.eyes or "")
+	allViews("mouth", look.mouth or "")
+	allViews("beard", look.beard or "")
+	return names
 end
 
 function Looks.encode(o: Look): string
