@@ -84,6 +84,9 @@ function stampPlan(plan, pics, destW, destH) {
       y: p.iy * FIGURE + FRAME_PAD,
     }));
     fillPoly(dest, destW, destH, edge.concat(inner.slice().reverse()), 217, 221, 224, a);
+    // Web drawSmear: white stroke along the outer edge, α 0.85×fade, lineWidth 1.2 (art px × FIGURE).
+    const edgeA = Math.round(0.85 * fade * 255);
+    if (edgeA >= 8) strokePoly(dest, destW, destH, edge, 255, 255, 255, edgeA, 1.2 * FIGURE);
   };
   let smeared = false;
   for (const layer of plan.layers) {
@@ -163,6 +166,37 @@ function stampPlan(plan, pics, destW, destH) {
   }
   if (!smeared) smearRibbon();
   return dest;
+}
+
+function strokePoly(dest, w, h, pts, r, g, b, a, width) {
+  if (!pts || pts.length < 2) return;
+  const hw = Math.max(0.6, width / 2);
+  for (let i = 1; i < pts.length; i++) {
+    const x0 = pts[i - 1].x,
+      y0 = pts[i - 1].y,
+      x1 = pts[i].x,
+      y1 = pts[i].y;
+    const dx = x1 - x0,
+      dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len,
+      ny = dx / len;
+    fillPoly(
+      dest,
+      w,
+      h,
+      [
+        { x: x0 + nx * hw, y: y0 + ny * hw },
+        { x: x1 + nx * hw, y: y1 + ny * hw },
+        { x: x1 - nx * hw, y: y1 - ny * hw },
+        { x: x0 - nx * hw, y: y0 - ny * hw },
+      ],
+      r,
+      g,
+      b,
+      a
+    );
+  }
 }
 
 function fillPoly(dest, w, h, poly, r, g, b, a) {

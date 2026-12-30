@@ -2,6 +2,10 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bj) — Attack-step feet, smear outer edge, action blends
+
+Web lifts and turns the feet on the attack stride (`movementPose`: `attack.move.foot * sin(π t / (wind+strike))` while `t < wind+strike`). Live and GIF input now pass `atk.move.foot` from combo `n` the same way web `aimSwing` does (`n%2 ? -1 : 1`, Roblox `n` 1-based), so every melee class that has an attack step does the web leg/hip. Ranger and gun stay planted when `move` is missing. Web smear strokes a thin white line along the wedge’s outer edge (`#ffffff`, α 0.85×fade, 1.2px); compositor and live both draw that after the gray fill. Walk→attack, attack→walk, walk→block, hit during walk, and turn-while-walk keep the last view per GIF clip instead of resetting each job. Draw of 8 party + 40 foes is not slower (walk 0.2149→0.2146 ms, attack+smear 0.7877→0.7599 ms) after reusing smear sample tables.
+
 ## 2026-12-30 (bi) — Blade smear wedge, musket raise, open mouths, undead frames
 
 Fixes from the GIFs at `4ccc73bd`. Strike smear is a flat gray wedge between the last and current outer blade edge (web `#d9dde0`, α 0.42×fade, strike through rec+0.16) — never a see-through copy of the whole sword, never the handle. Two-handed mid-strike lean matches web (`still` was left true from earlier GIF jobs; web `movementPose` lean is 0 when still). Musket reload pose follows web `o.reloads?.[weaponId]` (live `Reload` still maps to `reloadLeft`); a raise that is not reloading stays low-ready instead of snapping level. Attack / hurt pack web’s real open-cavity mouth (teeth) per mouth style instead of scaling the closed line. The six undead extra-dir cells that clipped at FIGURE (`foe22_00/01` rec1 right, wind1 thrust, rec1 thrust) recapture on a larger scratch and pack on sheet 156.
