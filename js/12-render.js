@@ -1478,8 +1478,8 @@ function render() {
     drawScores();
     drawSkills();
   }
-  drawDialogue();
   if (typeof cutsceneLetterbox === 'function') cutsceneLetterbox(ctx);
+  drawDialogue(); // over the bars, which would cut off the bottom of the box
   if (typeof cutsceneDrawSkipHud === 'function') cutsceneDrawSkipHud();
   if (typeof cutscenePreviewDrawEndCard === 'function') cutscenePreviewDrawEndCard();
   if (!cutscene && typeof drawOriginLine === 'function') drawOriginLine();

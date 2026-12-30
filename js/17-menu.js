@@ -1548,6 +1548,26 @@ const versionNotes = [
     ['Combat', 'Enemies in a crowd take turns attacking instead of all swinging at once.'],
   ],
   [
+    'Phone health and hotbar back',
+    'On phones, and anywhere the render scale was lowered, health, stamina, mana and the hotbar were missing: the cutscene preview’s “Scene finished · Esc to close” card showed during normal play and wiped the rest of the screen text. The card now shows only in the editor’s preview, and dialogue in cutscenes is no longer wiped either.',
+    ['Interface', 'The bottom bars show again on phones.'],
+  ],
+  [
+    'Leave the Spell tree again',
+    'On the levels screen, the Class paths and Spell tree buttons above the dot tree were drawn lower than the spot that answered a tap or click, so a Galvanian Knight who opened the empty Spell tree could not get back to their paths.',
+    ['Interface', 'The buttons that switch between skill trees answer where they are drawn.'],
+  ],
+  [
+    'Companions jump barricades',
+    'Zombie Waves: party members no longer get stuck on the low one-tile barricades. They jump over them, and their paths now cross them instead of going the long way round. Walls and gates work as before, and zombies still have to break through.',
+    ['Over the barricade', 'Your party can now hop the low barricades.'],
+  ],
+  [
+    'Procedural wave biomes',
+    'Seeded fields mix two compatible biomes, rarely three. Mountains turn in any direction, with a walkable river crossing and woodland only where the climate supports it.',
+    ['Zombie Waves', 'Procedural battlefields have more varied landscapes.'],
+  ],
+  [
     'Gathering on The Islands',
     'Counted wave clears wash driftwood ashore. Chop the piles for wood, or hold interact at the active wreck for iron and a little wood.',
     ['Zombie Waves', 'Gather supplies along the shore.'],

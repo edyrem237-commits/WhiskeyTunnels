@@ -53,6 +53,8 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
 
   // walking, sprinting, and doing two things at once
   await load('arena', { cls: 'knight' });
+  const hotbar = () => uiCtx.getImageData((beltLeft() + beltWidth() / 2) * uiRes, (beltTop() + 10) * uiRes, 1, 1).data[3] > 0; // prettier-ignore
+  check(await until(hotbar), 'health and the hotbar are drawn at the bottom');
   const from = await is(() => [ctrl.x, ctrl.y]);
   await finger(1, [130, 420]);
   await finger(1, [180, 420]);
