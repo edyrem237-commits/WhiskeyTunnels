@@ -7051,6 +7051,9 @@ do
 			end
 		end
 		local z = zed(g, hx + 1.4, hy, 80)
+		-- Tickets shuffle a live walker onto the ring (~1.9); this check is only that
+		-- the parked Knight does not close further when already inside keep.
+		z.stun, z.state, z.t = 9, "stun", 9
 		g.zombies = { z }
 		local d0 = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
 		for _ = 1, math.floor(0.4 / DT) do
@@ -7063,6 +7066,7 @@ do
 		knight.x, knight.y = hx, hy
 		knight.swing:stop()
 		z.x, z.y = hx + 2.4, hy
+		z.stun, z.state, z.t = 9, "stun", 9
 		g.zombies = { z }
 		local dFar = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
 		for _ = 1, math.floor(0.5 / DT) do
