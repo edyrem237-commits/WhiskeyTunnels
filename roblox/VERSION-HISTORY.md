@@ -2,6 +2,18 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bj) — Party knight size, hair tiles, behind chrome, Color3 0–1
+
+Party portrait uses web’s `characterCanvas` zoom (`height/73` × Dolls.scale) and the CSS slot (`margin-top: 44%` minus canvas `−23%`), so the knight stands in the arch instead of filling it. Overlay hair cells keep a feet origin below the crop; attaching that to the head with the 1.15 scale clipped the crown off the 192 frame — the leftover is pulled back so the packed spikes sit on the scalp. Theme “Behind the whole menu” no longer paints wood or the window mask; the attract is the page, like web.
+
+Hair/beard cells are a light-neutral albedo rewritten in place (no extra atlas cells). ImageColor3 is the web hair hex, channels 0–1. Clothing still uses filmed mixed coat layers; multipliers above 1 are clamped (ivory cannot brighten metal+cloth).
+
+- **Not this stage:** Studio play-test. Clothing ivory on mixed knight coats. ViewportFrame attract (proof is IslandPaint 2D). Packed overlay is a filmed crown, not web’s vector outline.
+- **Tests:** `luau --codegen test.luau -a quick` (portrait sits down in the arch, behind has no wood, every default hair tint is Color3 0–1, ivory cloth ≤1). `node tools/roblox-hair-tint.js` (in-place lift).
+- **Sizes:** extra atlas cells **0** (1919 hair/beard cells rewritten in place). Place **71.58 MiB** (`rojo build`, 75054805 bytes), under 90 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bi) — Blade smear wedge, musket raise, open mouths, undead frames
 
 Fixes from the GIFs at `4ccc73bd`. Strike smear is a flat gray wedge between the last and current outer blade edge (web `#d9dde0`, α 0.42×fade, strike through rec+0.16) — never a see-through copy of the whole sword, never the handle. Two-handed mid-strike lean matches web (`still` was left true from earlier GIF jobs; web `movementPose` lean is 0 when still). Musket reload pose follows web `o.reloads?.[weaponId]` (live `Reload` still maps to `reloadLeft`); a raise that is not reloading stays low-ready instead of snapping level. Attack / hurt pack web’s real open-cavity mouth (teeth) per mouth style instead of scaling the closed line. The six undead extra-dir cells that clipped at FIGURE (`foe22_00/01` rec1 right, wind1 thrust, rec1 thrust) recapture on a larger scratch and pack on sheet 156.

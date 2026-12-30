@@ -246,17 +246,26 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 			im.ImageColor3 = Color3.new(1, 1, 1)
 		end
 		local k = math.max(1e-6, pic[8] or 1)
-		local ox = pic[6] or pic[4] / 2
-		local oy = pic[7] or pic[5]
+		local ox = L.ox or pic[6] or pic[4] / 2
+		local oy = L.oy or pic[7] or pic[5]
 		-- Untrimmed doll_look_hair_* aliases subtracted 108k from oy for idle-film
 		-- feet. Trimmed cells keep a small negative oy (head-space); only the huge
 		-- alias needs the +108*k lift, or the overlay parks on the chest.
 		if oy < -1000 and string.sub(L.pic, 1, 15) == "doll_look_hair_" then
 			oy = oy + 108 * k
 		end
-		im.AnchorPoint = Vector2.new(ox / math.max(1, pic[4]), oy / math.max(1, pic[5]))
-		im.Position = UDim2.fromOffset(args.feetX + (L.px - 64) * args.scale, args.feetY + (L.py - DollPose.artH) * args.scale)
-		im.Size = UDim2.fromOffset((pic[4] / k) * args.scale * math.abs(L.sx), (pic[5] / k) * args.scale * math.abs(L.sy))
+		-- AnchorPoint is 0–1; overlay feet origins sit below the crop (oy > h).
+		-- Place from the origin pixel so spikes are not clamped onto the scalp.
+		local dispW = (pic[4] / k) * args.scale * math.abs(L.sx)
+		local dispH = (pic[5] / k) * args.scale * math.abs(L.sy)
+		local originX = ox / math.max(1, pic[4]) * dispW
+		local originY = oy / math.max(1, pic[5]) * dispH
+		im.AnchorPoint = Vector2.new(0, 0)
+		im.Position = UDim2.fromOffset(
+			args.feetX + (L.px - 64) * args.scale - originX,
+			args.feetY + (L.py - DollPose.artH) * args.scale - originY
+		)
+		im.Size = UDim2.fromOffset(dispW, dispH)
 		im.Rotation = math.deg(L.angle)
 	end
 	for _, ch in box:GetChildren() do

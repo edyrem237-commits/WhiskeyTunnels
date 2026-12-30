@@ -595,7 +595,7 @@ do
 	assert(masterPct == "100%", "Master label stays 100%")
 	assert(sfxFill and math.abs(sfxFill - 0.95) < 1e-9, "Effects slider fill follows the bus")
 
-	-- Hair colour encode so other players see it; ImageColor3 multiply from filmed dark_brown.
+	-- Hair colour encode so other players see it; ImageColor3 is the hair hex (0–1) on light-neutral cells.
 	local Looks = require("./src/shared/Looks")
 	local blonde = Looks.blank("Male", 0)
 	blonde.hairColor = "blonde"
@@ -606,9 +606,18 @@ do
 	local old = Looks.decode("Male,m_spiky,m_default,m_default,none,none,default,none,none")
 	assert(old.hairColor == "dark_brown", "9-field looks still decode")
 	local mul = Looks.hairMul(blonde, "knight", 0)
-	assert(mul.G > 1, "blonde brightens packed dark_brown (Color3 > 1)")
+	assert(mul.R <= 1 and mul.G <= 1 and mul.B <= 1, "blonde ImageColor3 stays in 0–1")
+	assert(mul.G > 0.5, "blonde still reads as a light tint on the neutral cell")
+	for _, id in { "dark_brown", "blonde", "black", "auburn", "silver", "ginger" } do
+		local look = Looks.blank("Male", 0)
+		look.hairColor = id
+		local t = Looks.hairMul(look, "knight", 0)
+		assert(t.R >= 0 and t.R <= 1 and t.G >= 0 and t.G <= 1 and t.B >= 0 and t.B <= 1, id .. " hair tint is Color3 0–1")
+	end
+	local ivory = Looks.clothMul("knight", "ivory")
+	assert(ivory and ivory.R <= 1 and ivory.G <= 1 and ivory.B <= 1, "ivory cloth tint is Color3 0–1")
 	local same = Looks.hairMul(Looks.blank("Male", 0), "knight", 0)
-	assert(math.abs(same.R - 1) < 1e-6 and math.abs(same.G - 1) < 1e-6, "default dark_brown is an identity tint")
+	assert(same.R < 0.35 and same.G < 0.25, "default dark_brown tint is the brown hex, not white")
 	local looksHair = MenuView.apply(MenuView.apply(party, "tab:looks"), "lookcolor:ginger")
 	assert(Looks.decode(looksHair.party[1].looks).hairColor == "ginger", "hair swatch writes the slot")
 	local lookColorNodes = MenuView.layout(1920, 1080, looksHair)
@@ -645,6 +654,14 @@ do
 	assert(attract, "behind still has the fight")
 	assert(attract.w >= 1900 and attract.h >= 1000, "behind fills the screen, not the window")
 	assert(not frame and not sill, "behind hides the window frame like web")
+	local behindBack
+	for _, n in behindNodes do
+		if n.id == "backdrop" then
+			behindBack = n
+		end
+	end
+	assert(behindBack and (behindBack.themeArt == "" or behindBack.themeArt == nil), "behind hides the wood backdrop")
+	assert(behindBack.fill == 0, "behind backdrop does not fill with wood colour")
 	local windowed = MenuView.layout(1920, 1080, MenuView.blank())
 	local winAttract
 	for _, n in windowed do
@@ -774,6 +791,11 @@ do
 		assert(n and nav and MenuView.inside(n, nav, 2), "phone home: " .. id .. " stays inside the panel")
 	end
 	assert(not MenuView.namedOverlap(partyDesk, "whoName", "portraitArt"), "party: name must sit below the character")
+	local arch = MenuView.find(partyDesk, "portrait")
+	local art = MenuView.find(partyDesk, "portraitArt")
+	assert(arch and art, "party arch and portrait art exist")
+	assert(art.y >= arch.y + arch.w * 0.15, "portrait sits down in the arch like web margin-top 44% − 23%")
+	assert(art.h <= arch.h * 0.72, "portrait canvas is not the whole arch")
 	assert(not MenuView.namedOverlap(partyDesk, "setupTitle", "roster1"), "party: heading must not run into ally tabs")
 	local sawWeapon
 	for _, n in partyDesk do
@@ -898,7 +920,7 @@ do
 	local tabs = MenuView.find(partyDesk, "tabClass")
 	assert(arch and art and art.y >= arch.y - 1, "laptop character stays inside the arch")
 	assert(tabs and math.abs(arch.y - tabs.y) <= 2, "laptop arch starts at the Class/Appearance tabs, not in a gap below")
-	assert(art.h >= arch.h * 0.42, "laptop character fills the arch opening")
+	assert(art.h >= arch.h * 0.32, "laptop character stands in the arch opening")
 	assert(string.find(party.party[1].looks or "", "m_spiky", 1, true), "knight default hair is the same spiky id as web")
 	local FoePose = require("./src/shared/FoePose")
 	local foePic = FoePose.pic({
