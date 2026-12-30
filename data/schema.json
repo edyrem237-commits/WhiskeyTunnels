@@ -25004,6 +25004,20 @@
           "type": "number",
           "minimum": 0
         },
+        "skip": {
+          "type": "object",
+          "properties": {
+            "holdSeconds": { "type": "number", "minimum": 0 },
+            "fightAliveMax": { "type": "integer", "minimum": 0 },
+            "bossRule": { "type": "string", "enum": ["stretchEnd"] },
+            "bossWaves": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1 }
+            }
+          },
+          "required": ["holdSeconds", "fightAliveMax", "bossRule"],
+          "additionalProperties": false
+        },
         "unlockEvery": {
           "type": "number",
           "minimum": 0
@@ -25459,6 +25473,7 @@
         "stuckSeconds",
         "lonelySeconds",
         "decaySeconds",
+        "skip",
         "unlockEvery",
         "unlockTiers",
         "featuredShare",

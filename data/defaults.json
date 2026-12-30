@@ -6593,6 +6593,11 @@
         "xpGrowth": 1.05
       }
     },
+    "skip": {
+      "holdSeconds": 0.55,
+      "fightAliveMax": 3,
+      "bossRule": "stretchEnd"
+    },
     "stuckSeconds": 12,
     "lonelySeconds": 90,
     "decaySeconds": 4,

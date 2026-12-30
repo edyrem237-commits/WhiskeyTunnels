@@ -412,12 +412,13 @@ function rotateIslandWreck() {
   const [x, y] = cfg.wreckSites[(wave - 1) % cfg.wreckSites.length];
   islandGather.wreck = { x, y, progress: 0, done: false };
 }
-function washIslandPiles() {
+function washIslandPiles(clearedWave) {
+  const w = clearedWave ?? wave;
   const cfg = islandGatherConfig();
-  if (!cfg || !islandGather || MP.role === 'guest' || islandGather.clear === wave) return;
-  islandGather.clear = wave;
+  if (!cfg || !islandGather || MP.role === 'guest' || islandGather.clear === w) return;
+  islandGather.clear = w;
   islandGather.piles = Array.from({ length: Math.min(cfg.piles, cfg.pileSites.length) }, (_, i) => {
-    const [x, y] = cfg.pileSites[((wave - 1) * cfg.piles + i) % cfg.pileSites.length];
+    const [x, y] = cfg.pileSites[((w - 1) * cfg.piles + i) % cfg.pileSites.length];
     return { x, y, hits: cfg.hits };
   });
 }

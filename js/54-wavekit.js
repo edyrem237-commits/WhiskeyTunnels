@@ -34,6 +34,7 @@ function resetWaveKit() {
   waveDead = [];
   runnerDue = 0.5;
   resetIntensity();
+  if (typeof resetWaveSkip === 'function') resetWaveSkip();
 }
 const waveRevivePrice = () => 300 * (1 << waveReviveCount);
 /** The post by the start and the first gamble chest. Optional kit.supply is [tx, ty] on dry ground. */

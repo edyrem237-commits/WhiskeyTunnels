@@ -1577,6 +1577,11 @@ const versionNotes = [
     'Counted wave clears wash driftwood ashore. Chop the piles for wood, or hold interact at the active wreck for iron and a little wood.',
     ['Zombie Waves', 'Gather supplies along the shore.'],
   ],
+  [
+    'Skip wave safeguards',
+    'In Zombie Waves, N only works when the HUD allows it: during the break, or mid-fight once every zombie for this wave has arrived and at most three are still up (including carry). Hold N to confirm; the bar shows your hold and, in co-op, how many players agree. One skip at a time until the next wave has fully spawned. Skipping never counts as clearing: no wave XP, unlocks, best-wave bump, Last Stand recharge, or Island shipwreck payout credit for that wave. Wood, iron, heal, driftwood and salvage still pay once every zombie from that wave is dead. Boss waves (stretch ends) cannot be skipped, nor can you skip into a boss while zombies remain. Disabled while someone is down or dead, at the supply post, or in dialogue or a cutscene.',
+    ['Zombie Waves', 'Skip wave is gated, hold-to-confirm, and never counts as a clear.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
