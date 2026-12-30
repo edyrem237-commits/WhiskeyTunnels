@@ -23,6 +23,12 @@ canvas {
   height: 100vh;
   cursor: crosshair;
 }
+html.cutscene-preview #menu {
+  display: none !important;
+}
+html.cutscene-preview #devlab {
+  display: none !important;
+}
 #ui {
   position: fixed;
   top: 0;

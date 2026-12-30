@@ -21,29 +21,24 @@ fs.mkdirSync(outDir, { recursive: true });
 (async () => {
   const { server, base } = await serve();
   const browser = await chromium.launch();
-  const context = await browser.newContext({ recordVideo: { dir: outDir, size: { width: 1280, height: 720 } } });
+  const context = await browser.newContext({
+    recordVideo: { dir: outDir, size: { width: 1280, height: 720 } },
+    viewport: { width: 1280, height: 720 },
+  });
   const page = await context.newPage();
-  await page.goto(base + '/index.html?noattract=1', { waitUntil: 'networkidle' });
-  await page.click('#play');
-  await page.click('#modes button[data-mode="story"]');
-  await page.fill('#slots input[name=name]', 'Preview');
-  await page.click('#go');
-  await page.waitForFunction(() => window.__game.state === 'play');
-  await page.evaluate(sceneId => {
-    window.__game.paused = true;
-    if (story) story.done = {};
-    playCutscene(sceneId, () => {
-      window.__cutscenePreviewDone = true;
-    });
-  }, id);
+  await page.goto(
+    base + '/index.html?noattract=1&cutscenePreview=' + encodeURIComponent(id) + '&cutscenePreviewCli=1',
+    { waitUntil: 'networkidle' }
+  );
+  await page.waitForFunction(() => window.__game?.state === 'play', { timeout: 60000 });
+  await page.waitForFunction(() => cutscene || window.__cutscenePreviewDone, { timeout: 60000 });
   const shots = [];
-  for (let i = 0; i < 600 && !(await page.evaluate(() => window.__cutscenePreviewDone)); i++) {
+  for (let i = 0; i < 8000 && !(await page.evaluate(() => window.__cutscenePreviewDone)); i++) {
     await page.evaluate(() => {
-      cutsceneTick(1 / 30);
-      if (dialogue) dialogueKey(' ');
-      render();
+      if (dialogue?.cutscene) dialogueKey(' ');
     });
     if (i % 6 === 0) shots.push(await page.screenshot({ type: 'png' }));
+    await page.waitForTimeout(33);
   }
   const sheetPath = path.join(outDir, id + '-contact.png');
   if (shots.length) {
