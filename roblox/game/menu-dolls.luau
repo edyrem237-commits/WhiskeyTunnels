@@ -141,7 +141,8 @@ for _, job in jobs do
 	local view = DollPose.newState()
 	local menu = job.stride <= 0.02
 	local plan = Doll.plan({
-		face = math.pi * 0.5,
+		-- Party portraits use web drawPortrait face π/4 and the match overlay hair cell.
+		face = if menu then math.pi / 4 else math.pi * 0.5,
 		stride = job.stride,
 		clock = CLOCK,
 		partyIndex = job.index,
@@ -153,7 +154,7 @@ for _, job in jobs do
 		subclass = job.subclass,
 		feminine = Looks.feminine(look),
 		tier = 1,
-		customHair = not Looks.hairOnFilm(look, job.class),
+		customHair = menu or not Looks.hairOnFilm(look, job.class),
 		hair = look.hair,
 		eyes = look.eyes,
 		mouth = look.mouth,

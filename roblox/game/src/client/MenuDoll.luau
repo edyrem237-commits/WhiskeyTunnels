@@ -29,7 +29,8 @@ function MenuDoll.drawOne(
 	scale: number,
 	prefix: string,
 	forceHair: boolean?,
-	menuPose: boolean?
+	menuPose: boolean?,
+	face: number?
 )
 	local wear = className
 	if wear == "villager" then
@@ -53,6 +54,7 @@ function MenuDoll.drawOne(
 		forceHair = overlay,
 		menuPose = menuPose == true,
 		weaponId = if menuPose == true or className == "villager" then "none" else nil,
+		face = face,
 	})
 end
 
@@ -69,7 +71,9 @@ function MenuDoll.portrait(
 	if w < 8 or h < 8 then
 		return
 	end
-	local scale = math.min(w / ART_W, h / ART_H) * 0.92
+	-- Web drawPortrait: zoom height/73, feet 0.91, face π/4. Overlay `hair_{id}`
+	-- is the same packed cell the match uses for chosen (and default-spike) hair.
+	local scale = math.min(w / ART_W, h / ART_H) * 0.85
 	MenuDoll.drawOne(
 		box,
 		className,
@@ -79,11 +83,12 @@ function MenuDoll.portrait(
 		partyIndex or 0,
 		0,
 		w * 0.5,
-		h * 0.96,
+		h * 0.91,
 		scale,
 		"d",
-		false,
-		true
+		true,
+		true,
+		math.pi / 4
 	)
 end
 

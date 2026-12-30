@@ -548,7 +548,8 @@ function Panels.showDoll(
 	flash: number?,
 	zNudge: number?,
 	originX: number?,
-	originY: number?
+	originY: number?,
+	tint: Color3?
 )
 	local p = pictures[name]
 	if not p then
@@ -614,11 +615,16 @@ function Panels.showDoll(
 	end
 	local face = panel.decals[panel.sheet]
 	local hurt = flash or 0
-	if face and panel.flash ~= hurt then
-		panel.flash = hurt
-		-- web flashing() lighter 0.55 → src * (1 + 0.55)
+	if face then
 		local b = 1 + hurt * 0.55
-		face.Color3 = Color3.new(b, b, b)
+		if tint then
+			panel.flash = -1
+			face.Color3 = Color3.new(tint.R * b, tint.G * b, tint.B * b)
+		elseif panel.flash ~= hurt then
+			panel.flash = hurt
+			-- web flashing() lighter 0.55 → src * (1 + 0.55)
+			face.Color3 = Color3.new(b, b, b)
+		end
 	end
 	local ox = -(px - 64) * STUDS_PER_PIXEL
 	local oy = (192 - py) * STUDS_PER_PIXEL
