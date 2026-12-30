@@ -1573,6 +1573,11 @@ const versionNotes = [
     ['Interface', 'The menu window fight stays inside the arch.'],
   ],
   [
+    'Gathering on The Islands',
+    'Counted wave clears wash driftwood ashore. Chop the piles for wood, or hold interact at the active wreck for iron and a little wood.',
+    ['Zombie Waves', 'Gather supplies along the shore.'],
+  ],
+  [
     'Clean edge on the menu window',
     'The Mahogany window on the main menu no longer shows slivers of the old still picture along the outside of its iron frame while the live fight plays.',
     ['Menus', 'A window on the main menu has a cleaner edge.'],
