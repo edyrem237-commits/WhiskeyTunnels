@@ -43,11 +43,15 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
         })
       );
     wave = 1;
+    wphase = 'fight';
+    toSpawn = 1;
     waveLedgerPaid.clear();
     waveSkipped.clear();
     islandGather.clear = 0;
+    rotateIslandWreck();
     tickWaveLedger();
     const empty = !islandGather.piles.length;
+    toSpawn = 0;
     waveLedgerPay(1);
     const piles = islandGather.piles,
       p = piles[0],
@@ -99,6 +103,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     const kept = islandGather.piles.length === cfg.piles - 1 && islandGather.wreck.x !== wreckBefore;
     waveLedgerPaid.delete(wave - 1);
     waveSkipped.delete(wave - 1);
+    islandGather.clear = 0;
     waveLedgerPay(wave - 1);
     const replaced = islandGather.piles.length === cfg.piles && islandGather.piles.every(q => !piles.includes(q));
     const snapshot = JSON.parse(JSON.stringify(buildHostSnap().islandGather));

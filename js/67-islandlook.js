@@ -417,8 +417,10 @@ function washIslandPiles(clearedWave) {
   const cfg = islandGatherConfig();
   if (!cfg || !islandGather || MP.role === 'guest' || islandGather.clear === w) return;
   islandGather.clear = w;
-  islandGather.piles = Array.from({ length: Math.min(cfg.piles, cfg.pileSites.length) }, (_, i) => {
-    const [x, y] = cfg.pileSites[((w - 1) * cfg.piles + i) % cfg.pileSites.length];
+  const nSites = cfg.pileSites.length;
+  islandGather.piles = Array.from({ length: Math.min(cfg.piles, nSites) }, (_, i) => {
+    const idx = ((((w - 1) * cfg.piles + i) % nSites) + nSites) % nSites;
+    const [x, y] = cfg.pileSites[idx];
     return { x, y, hits: cfg.hits };
   });
 }

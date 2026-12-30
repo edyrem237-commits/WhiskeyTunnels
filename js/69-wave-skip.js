@@ -210,7 +210,7 @@ function waveSkipMpApply(msg) {
 }
 
 function waveLedgerPay(w) {
-  if (waveLedgerPaid.has(w) || waveRemainingFor(w) > 0) return;
+  if (w < 1 || waveLedgerPaid.has(w) || waveRemainingFor(w) > 0) return;
   if (typeof MP !== 'undefined' && MP.role === 'guest') return;
   waveLedgerPaid.add(w);
   const skipped = waveSkipped.has(w);
