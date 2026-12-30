@@ -1562,6 +1562,11 @@ const versionNotes = [
     'Zombie Waves: party members no longer get stuck on the low one-tile barricades. They jump over them, and their paths now cross them instead of going the long way round. Walls and gates work as before, and zombies still have to break through.',
     ['Over the barricade', 'Your party can now hop the low barricades.'],
   ],
+  [
+    'Procedural wave biomes',
+    'Seeded fields mix two compatible biomes, rarely three. Mountains turn in any direction, with a walkable river crossing and woodland only where the climate supports it.',
+    ['Zombie Waves', 'Procedural battlefields have more varied landscapes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

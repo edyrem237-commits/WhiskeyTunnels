@@ -6511,6 +6511,30 @@
     "coinMergeTiles": 1.5
   },
   "waves": {
+    "procedural": {
+      "pairs": [
+        ["forest", "snow"],
+        ["forest", "field"],
+        ["field", "desert"],
+        ["desert", "ash"],
+        ["ash", "snow"]
+      ],
+      "triples": [
+        ["snow", "forest", "field"],
+        ["forest", "field", "desert"]
+      ],
+      "tripleChance": 0.025,
+      "temperatureScale": 54,
+      "moistureScale": 40,
+      "temperatureWeight": 0.44,
+      "moistureWeight": 0.26,
+      "pairBoundary": 0,
+      "tripleBand": 0.3,
+      "secondMountainChance": 0.35,
+      "tallPeakChance": 0.5,
+      "riverBend": 28,
+      "trees": { "forest": 1, "snow": 0.7, "desert": 0, "ash": 0, "field": 0.16 }
+    },
     "prelim": {
       "waves": 3,
       "counts": [100, 150, 200],

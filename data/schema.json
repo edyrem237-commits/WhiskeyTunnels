@@ -24624,6 +24624,112 @@
       "description": "Zombie waves mode. Wave n has n x (perWave + perWavePerMember for each party member after the first) zombies; at most maxPerWave come and at most maxAlive stand on the map at once. Zombie health grows by hpPerWave each wave, compounding.",
       "type": "object",
       "properties": {
+        "procedural": {
+          "type": "object",
+          "properties": {
+            "pairs": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "triples": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "tripleChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "temperatureScale": {
+              "type": "number",
+              "minimum": 0
+            },
+            "moistureScale": {
+              "type": "number",
+              "minimum": 0
+            },
+            "temperatureWeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "moistureWeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pairBoundary": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tripleBand": {
+              "type": "number",
+              "minimum": 0
+            },
+            "secondMountainChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tallPeakChance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "riverBend": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trees": {
+              "type": "object",
+              "properties": {
+                "forest": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "desert": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "ash": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "field": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["forest", "snow", "desert", "ash", "field"],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "pairs",
+            "triples",
+            "tripleChance",
+            "temperatureScale",
+            "moistureScale",
+            "temperatureWeight",
+            "moistureWeight",
+            "pairBoundary",
+            "tripleBand",
+            "secondMountainChance",
+            "tallPeakChance",
+            "riverBend",
+            "trees"
+          ],
+          "additionalProperties": false
+        },
         "prelim": {
           "type": "object",
           "properties": {
@@ -25329,6 +25435,7 @@
         }
       },
       "required": [
+        "procedural",
         "prelim",
         "xpFloor",
         "mapSize",
