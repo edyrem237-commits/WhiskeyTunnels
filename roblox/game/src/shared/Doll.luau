@@ -608,6 +608,26 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
+	-- Back views with a chosen style that has no packed back cell used to leave
+	-- only the skin layer: a giant bald polygon (Studio head-06s). Fall back to
+	-- the class hair / rear-tail so the silhouette still has hair.
+	if back then
+		local hasHair = false
+		for _, L in layers do
+			if string.find(L.kind, "hair", 1, true) or string.find(L.kind, "rear-tail", 1, true) or L.kind == "tail" then
+				hasHair = true
+				break
+			end
+		end
+		if not hasHair then
+			addM("hair", headView, M_head)
+			local rear = pickExact(who, gender, tier, headView, "rear-tail")
+			if rear then
+				addM("rear-tail", headView, M_tail, rear)
+			end
+		end
+	end
+
 	-- Web drawBladeSmear / drawPowerSmear (js/07-melee.js, js/64-power.js).
 	local smearFade = if showWeapon then WeaponPose.smearFade(o, shape, twoHanded) else nil
 	local smearPts: { SmearPt }? = nil

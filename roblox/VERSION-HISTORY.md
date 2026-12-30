@@ -2,6 +2,21 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (cm) — Studio floor, party scale, topbar inset
+
+Anthony's Studio play of `35a2e3f` showed outfit mosaics on every grass tile and pine, party dolls 2–3× the zombies with bald back-facing heads, and the party list under Roblox's menu/chat buttons. Local 2D dump-review never bound `Texture` or measured Billboard studs, so none of that fired.
+
+`Atlas.grounds` 13–16 were ~1000×800 sprite sheets (squeeze copied the wrong pixels after boot pack grew). `paintGround` tiles the whole image at 8 world-tiles, so each tile showed one outfit. Grounds are 256×256 Wang sheets again; Texture is refused if the sheet is not 256×256 or holds `Atlas.pics`. Trees no longer fall back to `idle_0`.
+
+Paper dolls used film `STUDS_PER_PIXEL` on the 192-px canvas (head at art y=86 → ~11 studs) while zombies are ~5.5. `ArtScale.dollWorld` maps that canvas to 30/24 of a zombie. Back views with a missing custom-hair cell fall back to class hair. HideAvatar also covers SpecialMesh / clothing.
+
+Party cards used `GetGuiInset` in pre-`UIScale` pixels (`0.65×66 = 43` px under the 58 px topbar). `HudView.partyTop(inset, guiScale)` divides by scale. The `<` `v` `^` squares are the web wind-up / cursor DIRSYM boxes, not debug.
+
+- **Tests:** `luau --codegen test.luau -a quick` (ground 256×256, no pics on those sheets, doll coat vs zombie studs, back hair, partyTop at UIScale 0.65). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` movement.
+- **Sizes:** four 256×256 ground sheets replaced the corrupt sprite-sheet copies.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (cl) — Hill spawns stand on the floor so the horde arrives
 
 Web `placeZombieEdge` sets `z.z = elevAt(x, y)`. Roblox `spawnAt` used `z = 0`, so a spawn on a hill sat inside the floor (`Field.collides`: `fz > z + WALK_STEP`), never walked, and stuck-rotted after 12s. Seed 1 before the fix: wave sizes matched web (190/285/380/285/523, 28+54+23 runners), but 364 of 1663 stuck-rotted (~22%), 1299 kills vs web 1660, dieWave 4.40 vs 2.70, retreats 1.30 vs 3.60. Spawn height is now `Field.floorZ`; `moveBody` also snaps a body up if it is already 0.05 below the floor. Soak `startRun` loads `WaveLand(seed)` like web `waves-1`. Movement traces unchanged.

@@ -43,6 +43,10 @@ function HideAvatar.kind(thing: any): string?
 		return "wrap"
 	elseif isa(thing, "Humanoid") then
 		return "humanoid"
+	elseif isa(thing, "SpecialMesh") or isa(thing, "CharacterMesh") or isa(thing, "Mesh") then
+		return "mesh"
+	elseif isa(thing, "Shirt") or isa(thing, "Pants") or isa(thing, "ShirtGraphic") or isa(thing, "BodyColors") then
+		return "clothes"
 	end
 	return nil
 end
@@ -80,6 +84,16 @@ function HideAvatar.hide(thing: any)
 			thing.DisplayDistanceType = E.HumanoidDisplayDistanceType.None
 			thing.HealthDisplayType = E.HumanoidHealthDisplayType.AlwaysOff
 		end)
+	elseif k == "mesh" then
+		pcall(function()
+			thing.Offset = Vector3.zero
+			thing.Scale = Vector3.zero
+			thing.VertexColor = Vector3.zero
+		end)
+	elseif k == "clothes" then
+		pcall(function()
+			thing.Parent = nil
+		end)
 	end
 end
 
@@ -113,6 +127,16 @@ function HideAvatar.isVisible(thing: any): boolean
 		return type(t) ~= "number" or t < 1
 	elseif k == "fx" or k == "highlight" or k == "gui" or k == "wrap" then
 		return thing.Enabled ~= false
+	elseif k == "mesh" then
+		local sc = thing.Scale
+		if type(sc) == "vector" then
+			return sc.Magnitude > 0.02
+		elseif type(sc) == "table" and type(sc.X) == "number" then
+			return math.abs(sc.X) + math.abs(sc.Y) + math.abs(sc.Z) > 0.02
+		end
+		return sc ~= nil
+	elseif k == "clothes" then
+		return thing.Parent ~= nil
 	end
 	return false
 end
@@ -121,6 +145,13 @@ function HideAvatar.sweep(character: any)
 	if not character then
 		return
 	end
+	-- Default R15 Head is a bald polygon from behind when dolls hide hair.
+	-- Shrink the avatar; paper dolls live in Pictures, not on this model.
+	pcall(function()
+		if type((character :: any).ScaleTo) == "function" then
+			(character :: any):ScaleTo(0.05)
+		end
+	end)
 	local list = (character :: any).GetDescendants
 	if type(list) == "function" then
 		for _, thing in list(character) do

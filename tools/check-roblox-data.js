@@ -166,5 +166,42 @@ if (!distM) {
   }
 }
 
+// Ground Texture repeats the whole sheet. Outfit atlases on Atlas.grounds tile
+// mage robes across every grass tile (Studio 35a2e3f). Sheets must be 256×256
+// with no named pics on them.
+{
+  const atlas = fs.readFileSync(path.join(DIR, 'Atlas.luau'), 'utf8');
+  const gm = atlas.match(/grounds = \{ ([^}]+) \}/);
+  if (!gm) {
+    console.error('ERROR Atlas.luau missing grounds');
+    errors += 1;
+  } else {
+    const picSheets = new Set();
+    for (const m of atlas.matchAll(/\["[^"]+"\] = \{ (\d+),/g)) picSheets.add(+m[1]);
+    for (const p of gm[1].split(',')) {
+      const [k, v] = p.split('=').map(s => s.trim());
+      const n = +v;
+      if (!k || !n) continue;
+      const metaPath = path.join(DIR, `Sheet${n}.luau`);
+      if (!fs.existsSync(metaPath)) {
+        console.error('ERROR missing ground Sheet' + n + '.luau for ' + k);
+        errors += 1;
+        continue;
+      }
+      const meta = fs.readFileSync(metaPath, 'utf8');
+      const w = +(/width = (\d+)/.exec(meta) || [])[1];
+      const h = +(/height = (\d+)/.exec(meta) || [])[1];
+      if (w !== 256 || h !== 256) {
+        console.error(`ERROR ground ${k} Sheet${n} is ${w}x${h}, need 256x256 (not an outfit sheet)`);
+        errors += 1;
+      }
+      if (picSheets.has(n)) {
+        console.error(`ERROR ground ${k} Sheet${n} also holds Atlas.pics — Texture would tile outfits`);
+        errors += 1;
+      }
+    }
+  }
+}
+
 if (errors) process.exit(1);
 console.log('roblox data: ok');

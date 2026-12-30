@@ -2210,11 +2210,19 @@ function squeezeAtlas() {
     .forEach(f => fs.unlinkSync(path.join(OUT, f)));
   const bootPics = uniqueOf(boot);
   const nBoot = writePackedSheets(bootPics, 1);
-  // Ground textures stay whole sheets: a Texture uses the entire image.
+  // Ground textures stay whole 256×256 sheets: a Texture uses the entire image.
+  // Never copy a packed sprite sheet (that tiled outfits onto every grass tile).
+  const { makeGrounds } = require('./roblox-grounds.js');
+  const freshGrounds = makeGrounds();
   const groundStart = nBoot + 1;
-  const groundNames = Object.keys(grounds);
+  const groundNames = Object.keys(grounds).length ? Object.keys(grounds) : Object.keys(freshGrounds);
   groundNames.forEach((name, i) => {
-    const s = sheetOf(grounds[name]);
+    const oldN = grounds[name];
+    let s = oldN != null && cache.has(oldN) ? sheetOf(oldN) : null;
+    const picsOn = oldN != null && Object.values(pics).some(at => at[0] === oldN);
+    if (!s || s.w !== 256 || s.h !== 256 || picsOn) {
+      s = freshGrounds[name] || freshGrounds.grass;
+    }
     writeOneSheet(groundStart + i, { px: s.px, w: s.w, h: s.h });
     grounds[name] = groundStart + i;
   });

@@ -736,6 +736,8 @@ function Hud.word(words: string, at: Vector3, color: Color3)
 end
 
 ---------- where blows come from ----------
+-- Web js/12-actors.js red 22×20 DIRSYM on a zombie wind-up, js/14-hud.js ivory/blue
+-- box at the cursor. These are the combat tells, not debug gizmos.
 -- 0 left, 1 right, 2 over, 3 low, as they look on the screen
 local SIDES = { "<", ">", "^", "v" }
 type Sign = { box: Frame, label: TextLabel }
@@ -886,7 +888,7 @@ end
 
 -- Compact web-like rows. Faces stay readable. A hit flashes that card; low HP keeps a red edge.
 function Hud.party(friends: { Friend })
-	local y = HudView.partyTop(insetY())
+	local y = HudView.partyTop(insetY(), uiScale.Scale)
 	for i, friend in friends do
 		local own = friend.selected == true
 		local low = friend.health < 0.25 and not friend.dead

@@ -594,6 +594,9 @@ do
 	assert(HudView.partyTop(36) >= 66)
 	assert(HudView.partyTop(58) == 66)
 	assert(HudView.partyTop(0) < 200, "party rows stay in the top band, away from Roblox chat")
+	-- UIScale 0.65 on a 1400×800 clamp: 66 layout px is 43 screen px, under CoreGui.
+	assert(HudView.partyTop(58, 0.65) * 0.65 + 0.05 >= 58, "inset/scale still clears the 58px topbar")
+	assert(HudView.partyTop(58, 0.65) > HudView.partyTop(58, 1), "smaller UIScale pushes cards down in layout px")
 	assert(HudView.waveLabel(3) == "Wave 3", "wave label never a zombie count")
 	assert(not string.find(HudView.waveLabel(12), "zombie", 1, true), "wave text has no zombie count")
 
@@ -3637,6 +3640,76 @@ do
 	assert(math.abs(Numbers.combo.steps[1].damage - 8.526) < 1e-6)
 	assert(crouch.slideCooldown == 1 and crouch.slideCost == 14)
 	assert(math.abs(Waves.xp(1) - 89.6) < 0.05, "warmup round is two levels of XP (web levelsPerRound)")
+end
+
+---------- Studio visual: ground sheets, party vs zombie studs, HUD inset ----------
+do
+	local ArtScale = require("./src/shared/ArtScale")
+	local Doll = require("./src/shared/Doll")
+	local DollPose = require("./src/shared/DollPose")
+	local grounds = (Atlas :: any).grounds
+	assert(type(grounds) == "table", "Atlas.grounds")
+	local used: { [number]: boolean } = {}
+	for _, p in Atlas.pics do
+		used[p[1]] = true
+	end
+	for name, n in grounds do
+		local sheet = require(`./src/shared/data/Sheet{n}`)
+		assert(
+			ArtScale.groundSheetOk(sheet.width, sheet.height, used[n] == true),
+			`ground {name} Sheet{n} is {sheet.width}x{sheet.height} pics={if used[n] then "yes" else "no"}`
+		)
+		assert(not used[n], `outfit pic on ground sheet {n} ({name})`)
+	end
+	for _, treeName in { "tree0_0", "tree1_0", "tree2_0", "tree3_0" } do
+		local p = Atlas.pics[treeName]
+		assert(p, treeName)
+		for gname, gn in grounds do
+			assert(p[1] ~= gn, `{treeName} must not live on ground sheet {gname}`)
+		end
+	end
+
+	local z = ArtScale.zombiePic()
+	assert(z, "zombie idle for scale")
+	local zH = ArtScale.packedStuds(z)
+	local coat = Atlas.pics["doll_mage_m_1_1_coat"] or Atlas.pics["doll_knight_m_1_1_coat"]
+	assert(coat, "party coat cell")
+	local coatH = ArtScale.dollStuds(coat)
+	assert(coatH < zH * 1.45, `party coat {coatH} studs vs zombie {zH} (Studio was 2–3×)`)
+	assert(coatH > zH * 0.35, `party coat {coatH} vanished vs zombie {zH}`)
+	local skin = Atlas.pics["doll_mage_m_1_1_skin"]
+	if skin then
+		assert(ArtScale.dollStuds(skin) < zH * 1.25, "head skin not a giant bobblehead vs zombies")
+	end
+	assert(ArtScale.dollWorld() < 0.8 and ArtScale.dollWorld() > 0.35, "doll world scale shrinks the 192 canvas onto film size")
+
+	local backPlan = Doll.plan({
+		face = math.pi,
+		stride = 0,
+		clock = 1.6,
+		partyIndex = 0,
+		still = true,
+		weaponId = "none",
+	}, DollPose.newState(), {
+		className = "mage",
+		feminine = false,
+		tier = 1,
+		customHair = true,
+		hair = "m_ponytail",
+		headView = 6,
+		bodyView = 6,
+	})
+	local hairBack = false
+	for _, L in backPlan.layers do
+		if string.find(L.kind, "hair", 1, true) or string.find(L.kind, "rear-tail", 1, true) then
+			hairBack = true
+			break
+		end
+	end
+	assert(hairBack, "back-facing party keeps hair (Studio bald polygon)")
+
+	assert(ArtScale.dirSym(0) == "<" and ArtScale.dirSym(1) == ">" and ArtScale.dirSym(2) == "^" and ArtScale.dirSym(3) == "v")
+	assert(HudView.partyTop(58, 0.65) > 90, "top-left party Y accounts for UIScale")
 end
 
 ---------- sprite sheets: 2x capture, original colours, loading ----------

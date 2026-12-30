@@ -11,6 +11,7 @@ local Data = Shared:WaitForChild("data")
 local Atlas = require(Data.Atlas)
 local Pixels = require(Shared.Pixels)
 local Ships = require(Shared.Ships)
+local ArtScale = require(Shared.ArtScale)
 
 local Panels = {}
 
@@ -207,7 +208,23 @@ function Panels.load(progress: (number) -> ())
 	Panels.loadMode("boot", progress)
 end
 
+local groundOk: { [number]: boolean } = {}
+local function groundSheetOk(n: number): boolean
+	if groundOk[n] ~= nil then
+		return groundOk[n]
+	end
+	local okSheet, sheet = pcall(function()
+		return (require :: any)(Data:WaitForChild(`Sheet{n}`)) :: Pixels.Sheet
+	end)
+	local ok = okSheet
+		and ArtScale.groundSheetOk(sheet.width, sheet.height, ArtScale.sheetHasPics(n))
+	groundOk[n] = ok == true
+	return groundOk[n]
+end
+
 -- Lays the painted ground over the boxes the server built.
+-- Only 256×256 sheets with no sprite cells: a Texture repeats the whole image,
+-- so an outfit atlas on grass tiles the party across the field and trees.
 function Panels.paintGround(ground: Instance)
 	local Field = require(Shared.Field)
 	local IslandFloor = require(script.Parent:WaitForChild("IslandFloor"))
@@ -216,7 +233,7 @@ function Panels.paintGround(ground: Instance)
 		if part.Name == "sand" then
 			n = (Atlas.grounds :: { [string]: number }).road or n
 		end
-		if n and part:IsA("BasePart") then
+		if n and part:IsA("BasePart") and groundSheetOk(n) then
 			local texture = Instance.new("Texture")
 			texture.Face = Enum.NormalId.Top
 			texture.TextureContent = Panels.ensure(n)
@@ -405,6 +422,11 @@ end
 function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?, squash: number?, tint: Color3?, dye: Content?, dyeArt: { w: number, h: number, ox: number, oy: number }?)
 	local p = pictures[name]
 	if not p then
+		-- Trees share sheets with idle films. Falling back to idle_0 stamps a
+		-- knight (or a UV mosaic of outfits) onto every pine. Hide instead.
+		if ArtScale.treeName(name) then
+			return
+		end
 		p = pictures["idle_0"]
 		name = "idle_0"
 	end
@@ -580,16 +602,17 @@ function Panels.showDoll(
 		panel.clear = 1
 		return
 	end
-	local wx = wide
-	local hy = tall
+	local world = ArtScale.dollWorld()
+	local wx = wide * world
+	local hy = tall * world
 	local size = Vector3.new(p.size.X * wx, p.size.Y * hy, 0.05)
 	local shift = Vector3.new(p.shift.X * wx, p.shift.Y * hy, p.shift.Z - (zNudge or 0))
 	if originX ~= nil and originY ~= nil then
 		local packed = Atlas.pics[name]
 		if packed then
 			local w, h = packed[4], packed[5]
-			local scale = STUDS_PER_PIXEL / (packed[8] or 1)
-			shift = Vector3.new(-(w / 2 - originX) * scale * wx, (originY - h / 2) * scale * hy, p.shift.Z - (zNudge or 0))
+			local scale = STUDS_PER_PIXEL / (packed[8] or 1) * world
+			shift = Vector3.new(-(w / 2 - originX) * scale * wide, (originY - h / 2) * scale * tall, p.shift.Z - (zNudge or 0))
 		end
 	end
 	if panel.name ~= name then
@@ -634,8 +657,8 @@ function Panels.showDoll(
 		end
 		face.Transparency = 1 - see
 	end
-	local ox = -(px - 64) * STUDS_PER_PIXEL
-	local oy = (192 - py) * STUDS_PER_PIXEL
+	local ox = -(px - 64) * STUDS_PER_PIXEL * world
+	local oy = (192 - py) * STUDS_PER_PIXEL * world
 	local pivot = (turn + charFeet) * Vector3.new(ox, oy, 0)
 	local stand = if angle ~= 0 then turn * CFrame.Angles(0, 0, angle) else turn
 	local frame = (stand + pivot) * CFrame.new(shift)
@@ -674,7 +697,7 @@ function Panels.showSmear(
 		else Color3.fromRGB(217, 221, 224)
 	panel.part.Material = Enum.Material.SmoothPlastic
 	panel.part.Transparency = 1 - see
-	local spp = STUDS_PER_PIXEL
+	local spp = STUDS_PER_PIXEL * ArtScale.dollWorld()
 	panel.part.Size = Vector3.new(math.max(0.02, wide * spp), math.max(0.02, tall * spp), 0.05)
 	local ox = -(px - 64) * spp
 	local oy = (192 - py) * spp

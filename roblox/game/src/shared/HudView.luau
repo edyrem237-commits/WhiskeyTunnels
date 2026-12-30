@@ -225,9 +225,15 @@ end
 -- Gold XP on a party card: inset from the bottom edge, left-aligned with Health/Stamina.
 export type CardXpLayout = { x: number, y: number, right: number, h: number, pad: number }
 
--- ScreenGui uses IgnoreGuiInset, so y=0 is under the Roblox menu/chat buttons. Sit below that band.
-function HudView.partyTop(insetY: number): number
-	return math.max(insetY, 58) + 8
+-- ScreenGui uses IgnoreGuiInset, so y=0 is the top of the screen (under CoreGui).
+-- GetGuiInset is screen pixels; Hud applies UIScale, so divide by guiScale or the
+-- cards sit under the menu/chat buttons (Studio: scale 0.65 × 66px = 43px).
+function HudView.partyTop(insetY: number, guiScale: number?): number
+	local s = guiScale or 1
+	if s < 0.05 then
+		s = 1
+	end
+	return math.max(insetY, 58) / s + 8
 end
 
 function HudView.cardXpLayout(tall: number): CardXpLayout
