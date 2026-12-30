@@ -637,25 +637,28 @@ async function draw({ theme, view, up }) {
     if (theme !== 'brass') gem(g, 304, { gothic: 26, runes: 30, embers: 62 }[theme], 10, C('accent'));
     return g.canvas;
   }
-  /** White fill of the glass opening only — masks the live menu fight (index.html). */
-  function windowGlass() {
-    const top = theme === 'gothic' || theme === 'brass' ? 16 : 8,
-      g = sheet(608, 843),
-      p = new Path2D(outline(608, top, 330, 8));
-    p.lineTo(600, 843);
-    p.lineTo(8, 843);
-    p.closePath();
-    g.fillStyle = '#ffffff';
-    g.fill(p);
+  /** White wherever the frame art is transparent — matches the real opening (index.html). */
+  function glassFromFrame(frameCanvas) {
+    const g = sheet(608, 843);
+    g.drawImage(frameCanvas, 0, 0);
+    const src = g.getImageData(0, 0, 608, 843),
+      out = g.createImageData(608, 843);
+    for (let i = 0; i < src.data.length; i += 4) {
+      const on = src.data[i + 3] < 32 ? 255 : 0;
+      out.data[i] = out.data[i + 1] = out.data[i + 2] = 255;
+      out.data[i + 3] = on;
+    }
+    g.putImageData(out, 0, 0);
     return g.canvas;
   }
   const url = c => c.toDataURL('image/webp', 0.86);
+  const frameCanvas = await windowArt(false);
   return {
     arch: url(arch()),
     back: url(back()),
     window: url(await windowArt()),
-    frame: url(await windowArt(false)),
-    glass: url(windowGlass()),
+    frame: url(frameCanvas),
+    glass: url(glassFromFrame(frameCanvas)),
   };
 }
 
@@ -698,16 +701,29 @@ async function compositeClassicWindow(page, viewUrl) {
   }, viewUrl);
 }
 
-/** Runs in the page: the classic window's glass opening alone, for masking the live fight. */
-function classicWindowGlass() {
-  const c = document.createElement('canvas');
-  c.width = 608;
-  c.height = 843;
-  const g = c.getContext('2d'),
-    glass = new Path2D('M33 843V290Q36 250 60 211Q95 160 140 124Q210 74 304 36Q398 74 468 124Q513 160 548 211Q572 250 575 290V843Z'); // prettier-ignore
-  g.fillStyle = '#ffffff';
-  g.fill(glass);
-  return c.toDataURL('image/webp', 0.9);
+/** Runs in the page: white wherever the frame is transparent. */
+function glassFromFrameUrl(frameUrl) {
+  return new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 608;
+      c.height = 843;
+      const g = c.getContext('2d');
+      g.drawImage(i, 0, 0);
+      const src = g.getImageData(0, 0, 608, 843),
+        out = g.createImageData(608, 843);
+      for (let j = 0; j < src.data.length; j += 4) {
+        const on = src.data[j + 3] < 32 ? 255 : 0;
+        out.data[j] = out.data[j + 1] = out.data[j + 2] = 255;
+        out.data[j + 3] = on;
+      }
+      g.putImageData(out, 0, 0);
+      resolve(c.toDataURL('image/webp', 0.9));
+    };
+    i.onerror = () => reject(new Error('frame for glass mask'));
+    i.src = frameUrl;
+  });
 }
 
 /** Runs in the page: the usual window (ui/window.webp, not drawn here) with its glass cut out. */
@@ -781,7 +797,9 @@ async function openWindow() {
     const url = await lab.page.evaluate(openWindow);
     fs.writeFileSync(path.join(out, '..', 'window-frame.webp'), Buffer.from(url.split(',')[1], 'base64'));
   }
-  const classicGlass = await lab.page.evaluate(classicWindowGlass);
+  const frameForGlass =
+    'data:image/webp;base64,' + fs.readFileSync(path.join(out, '..', 'window-frame.webp')).toString('base64');
+  const classicGlass = await lab.page.evaluate(glassFromFrameUrl, frameForGlass);
   fs.writeFileSync(path.join(out, '..', 'window-glass.webp'), Buffer.from(classicGlass.split(',')[1], 'base64'));
   await lab.close();
   if (lab.errors.length) {

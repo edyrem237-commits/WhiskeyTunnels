@@ -80,12 +80,19 @@
       #menu.menu-still-window:not([data-screen='party']) .menu-shell:before {
         background-image: var(--art-window, url('ui/window.webp?v=__BUILD__'));
       }
-      .menu-shell .menu-live {
-        -webkit-mask-image: var(--art-window-glass);
-        mask-image: var(--art-window-glass);
-      }
       .menu-shell .menu-live:after {
         background-image: var(--art-frame);
+      }
+      #menu:not(.menu-still-window):not([data-screen='party']) .menu-shell:before,
+      .menu-shell .menu-live canvas {
+        -webkit-mask-image: var(--art-window-glass);
+        mask-image: var(--art-window-glass);
+        -webkit-mask-position: center;
+        mask-position: center;
+        -webkit-mask-size: 100% 100%;
+        mask-size: 100% 100%;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
       }
       .arch:before,
       .menu-nav:before {

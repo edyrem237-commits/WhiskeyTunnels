@@ -18,11 +18,18 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
   );
   check(
     await page.evaluate(() => {
-      const live = attractPane.parentElement;
-      const mask = getComputedStyle(live).maskImage || getComputedStyle(live).webkitMaskImage || '';
+      const mask = getComputedStyle(attractPane).maskImage || getComputedStyle(attractPane).webkitMaskImage || '';
       return /window-glass\.webp/.test(mask);
     }),
-    'the live fight pane is masked to the glass opening, not the full window rectangle'
+    'the attract canvas is masked to the glass opening, not the full window rectangle'
+  );
+  check(
+    await page.evaluate(() => {
+      const live = attractPane.parentElement,
+        frame = getComputedStyle(live, ':after').maskImage || getComputedStyle(live, ':after').webkitMaskImage;
+      return !frame || frame === 'none';
+    }),
+    'the frame overlay on the menu window is not masked'
   );
   check(
     await page.evaluate(() => getComputedStyle(document.getElementById('c')).visibility === 'hidden'),

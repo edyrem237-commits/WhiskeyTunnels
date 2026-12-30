@@ -430,14 +430,6 @@ input[type='range'] {
 html:has(#menu.fight-window[data-screen='home']) #c {
   visibility: hidden;
 }
-.menu-live {
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
 .menu-live canvas {
   width: 100%;
   height: 100%;

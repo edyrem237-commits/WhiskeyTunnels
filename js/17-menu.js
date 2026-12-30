@@ -1534,7 +1534,7 @@ const versionNotes = [
   ],
   [
     'Main menu window mask',
-    'The live fight in the main menu window is clipped to the pointed arch opening only: the menu pane uses each theme’s glass mask and the full-screen game canvas stays hidden in window mode while the fight copies across, so the scene no longer bleeds through the corners above the arch or outside the pillars. Regenerate masks with npm run theme-art.',
+    'The live fight in the main menu window is clipped to the same opening as each theme’s frame art (glass masks are cut from the frame webps), only on the attract canvas and loading plate, with the iron frame drawn unmasked on top and the full-screen game canvas hidden in window mode. Regenerate with npm run theme-art.',
     ['Interface', 'The menu window fight stays inside the arch.'],
   ],
 ];
