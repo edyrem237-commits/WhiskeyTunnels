@@ -2,6 +2,18 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (cg) — Ticket ring wait; wave props stop arrows
+
+Web #343: a zombie without a ticket walks to `zombieRing+r` (~1.97) and shuffles there (`ticketHold` in `js/41-tickets.js`: inward to the ring at full step, then `zombiePace` 0.45 shuffle and `tktSide` spread; `st` unchanged). Web `updateZombie` holds only inside `approach` 2.5 and only *queues* (`ticketFor`) there; farther away they `stepFlow`. Roblox already had that gate; this ports spawn `idle` (web), keeps idle while waiting, and takes the ring numbers from `sword.tickets` through the data tool. Ticketed walkers lurch in (`zombieLurch` 1.6).
+
+Web `buildWaves` `addProp` stamps a chest (`cx-3,cy-3`), crate (`cx+3,cy-3`) and supply post (`cx+6,cy`) as map tile 6: `solidT` for arrows (top elev+1) but not `opaqueT` for vision. Soak seed 4 inflight miss: tile (69,69), t=6, topZ=1, arrow z=0.534 / z0=0.55 / arc=0. WaveLand.land never emits 6, and packed Field.json soak does not run `beginPlay`, so Roblox had floor there (arrows sailed through). Field.load now marks those three tiles `blocksShot` so `terrainHit` kills the arrow; they stay out of `solid[]` so companion `los` (web `opaqueT`) still takes the shot. Launch height already matched.
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat. Potion/retreat timing and 3D perch still differ.
+- **Tests:** `luau --codegen test.luau -a quick` (12 waiters sit on the ring; chest tile wall-misses an arrow at z=0.53). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` walk/slide/slideJump. 20-seed `--stand` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (cf) — Arrow terrain before body; one overlap pass
 
 Web `projLoop` (`js/11-update.js`) kills a shot with `projectileTerrainHit` (solidT / tree top, not `blocked`) on the new sub-step point **before** the body loop. Terrain now wins that sub-step and the bolt stays on the blocking tile (web only rewinds AoE). Bow/crossbow/musket spawn on the shooter like `js/07-combat.js`, including companion `shootMissile` (that path still used a 0.4 muzzle). Overlap is one hash of party + horde, `A.r+B.r`, both halves queued, one `moveBody` each — z-z LOD-gated, party always `sepBodyActive`. A biting zombie is still outside the body sum (`td - r < reach - 0.1`). Walking, sliding and the slide jump are unchanged.

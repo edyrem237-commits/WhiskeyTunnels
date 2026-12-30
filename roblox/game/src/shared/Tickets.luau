@@ -1,19 +1,21 @@
 --!strict
 -- Attack tickets (web js/41-tickets.js, numbers sword.tickets). A melee enemy needs a free ticket
--- on a party member before it may close in. The rest wait on a ring and circle until one comes free.
+-- on a party member before it may close in. The rest walk to a ring and circle until one comes free.
 -- Ranged attacks, blows at buildings, and bombers need none. Bosses are never kept waiting.
 local Common = require("./Common")
+local Numbers = require("./data/Numbers")
 
 type Member = Common.Member
 type Zombie = Common.Zombie
 
--- data/defaults.json sword.tickets on web 593edb72 / #343.
-local RULES = {
+-- data/defaults.json sword.tickets via tools/roblox-game.js (web 593edb72 / #343).
+local FALLBACK = {
 	foes = 3,
 	zombies = 6,
 	zombiesMax = 12,
 	zombiesMaxWave = 20,
 	heavyCost = 2,
+	heavyTypes = { "zombie_armored" },
 	gap = 0.15,
 	approach = 2.5,
 	zombieLurch = 1.6,
@@ -29,6 +31,7 @@ local RULES = {
 	pace = 0.5,
 	zombiePace = 0.45,
 }
+local RULES = (Numbers :: any).tickets or FALLBACK
 
 type Desk = { used: number, held: number, gone: number, rush: number, next: Zombie?, score: number, at: number }
 
@@ -66,7 +69,17 @@ end
 
 local function costOf(z: Zombie): number
 	local any = z :: any
-	if any.sturdy or any.elite or z.name == "armored" then
+	if any.sturdy or any.elite then
+		return RULES.heavyCost
+	end
+	local heavies = RULES.heavyTypes
+	if type(heavies) == "table" then
+		for _, t in heavies do
+			if t == z.name or t == "zombie_" .. z.name then
+				return RULES.heavyCost
+			end
+		end
+	elseif z.name == "armored" then
 		return RULES.heavyCost
 	end
 	return 1
@@ -206,11 +219,18 @@ function Tickets.pace(z: Zombie, clock: number): number
 	return 1
 end
 
+-- Web ticketHold ring: (zombieRing or ring) + body radius. Waiters stand here, not on the target.
+function Tickets.ringOf(z: Zombie): number
+	local r = z.kind.size or 0.27
+	return (if Tickets.horde(z) then RULES.zombieRing else RULES.ring) + r
+end
+
 -- Waiting: keep ring tiles off the target and drift round it. sp is this frame's full step.
 -- Returns the moveBody delta (web ticketHold). Circle side is tktSide, not z.side (swing dir).
+-- off>0 walks in at full step until the ring; on the ring they shuffle at zombiePace and spread.
 function Tickets.hold(z: Zombie, tgt: Member, d: number, a: number, sp: number, dt: number): (number, number)
 	local any = z :: any
-	local ring = (if Tickets.horde(z) then RULES.zombieRing else RULES.ring) + (z.kind.size or 0.27)
+	local ring = Tickets.ringOf(z)
 	if not any.tktSide then
 		any.tktSide = if math.random() < 0.5 then -1 else 1
 	end

@@ -41,6 +41,8 @@ local groundRows: { string } = Data.ground
 local plantRows: { string } = Data.plants
 local shore: { number }? = nil
 local propSolid: { [number]: boolean } = {}
+-- Web tile 6 (chest/crate/supply): solidT for arrows, not opaqueT for vision / companion los.
+local shotSolid = table.create(SIZE * SIZE, false)
 
 local function index(x: number, y: number): number
 	return math.clamp(y // 1, 0, SIZE - 1) * SIZE + math.clamp(x // 1, 0, SIZE - 1) + 1
@@ -107,6 +109,24 @@ function Field.load(data: MapData)
 			water[i] = ground == "~"
 			solid[i] = ground == "#" or (plant >= 97 and plant <= 122)
 		end
+	end
+	-- js/04-world.js buildWaves addProp chest/crate + js/54-wavekit.js supply_post:
+	-- those stamp map tile 6: solidT for arrows (top elev+1), not opaqueT for vision.
+	-- land.map never holds 6. Do not put them in solid[]: Field.clear/companion los
+	-- would hide the shot (web los is opaqueT, then the arrow dies on solidT).
+	shotSolid = table.create(SIZE * SIZE, false)
+	if Field.id == "field" then
+		local hx, hy = Field.home[1], Field.home[2]
+		local function stampShot(tx: number, ty: number)
+			if tx < 0 or ty < 0 or tx >= SIZE or ty >= SIZE then
+				return
+			end
+			shotSolid[ty * SIZE + tx + 1] = true
+		end
+		stampShot(hx - 3, hy - 3)
+		stampShot(hx + 3, hy - 3)
+		local sup = Field.supply
+		stampShot(sup[1], sup[2])
 	end
 	fillShore()
 	table.clear(propSolid)
@@ -175,6 +195,11 @@ end
 
 function Field.baseSolid(x: number, y: number): boolean
 	return solid[index(x, y)]
+end
+
+-- Web tile 6 props: projectileTerrainHit solidT, not opaqueT / los.
+function Field.blocksShot(x: number, y: number): boolean
+	return shotSolid[index(x, y)] == true
 end
 
 -- Crack a dungeon wall: that tile becomes open floor (js/62-delve.js breakSecret).

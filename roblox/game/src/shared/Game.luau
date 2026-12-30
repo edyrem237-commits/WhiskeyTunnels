@@ -3010,7 +3010,7 @@ spawnAt = function(self: Game, name: string, x: number, y: number, atWave: numbe
 		x = x, y = y, face = 0, hp = hp, maxHp = hp,
 		level = if self.mode == "delve" then Delve.floorLevel(self.delveFloor) else Waves.level(atWave, lead(self)),
 		bite = Waves.bite(atWave),
-		state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+		state = "idle", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
 		pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
 		stillX = x, stillY = y, still = 0, strayX = x, strayY = y, stillT = 0, lonely = 0,
 		markT = 0,
@@ -3241,8 +3241,10 @@ local function stepZombies(self: Game, dt: number)
 					end
 				end
 			end
-		elseif z.state == "chase" or z.t <= 0 then
-			z.state = "chase"
+		elseif z.state == "chase" or z.state == "idle" or z.t <= 0 then
+			if z.state ~= "idle" then
+				z.state = "chase"
+			end
 			if (z :: any).boss then
 				local share = z.hp / math.max(1, z.maxHp)
 				if not (z :: any).angry and share < 1 / 3 then
@@ -3359,7 +3361,9 @@ local function stepZombies(self: Game, dt: number)
 				-- clear is forts, not LoS. above is perched. Soak has neither.
 				-- Windup: td - r < reach - 0.1. Walk at the body if td < 2, else
 				-- stepFlow; if follow returns nil, walk at the body.
-				-- #343 tickets: near enough needs a ticket, or it waits on the ring.
+				-- #343 tickets: web updateZombie holds at td<approach (2.5) via ticketHold
+				-- (ring zombieRing+r ~1.97, shuffle, spread). ticketFor only queues inside
+				-- 2.5. Farther than 2.5 they chase / stepFlow, then hold once they arrive.
 				local above = ((target.z or 0) - (z.z or 0) > 0.7) and ((target.z or 0) > 0.9)
 				local midFort = Fort.at((z.x + target.x) / 2, (z.y + target.y) / 2)
 				local clear = not wall and not midFort
@@ -3380,6 +3384,7 @@ local function stepZombies(self: Game, dt: number)
 					local dx, dy = Tickets.hold(z, target, best, a, pace * ldt, ldt)
 					moveX += dx
 					moveY += dy
+					-- web ticketHold does not change st: spawn idle stays idle; a cut-off swing stays chase.
 					-- waiting is not being stuck
 					z.stillX, z.stillY = z.x, z.y
 					z.stuckT = 0.6
@@ -3389,6 +3394,7 @@ local function stepZombies(self: Game, dt: number)
 					z.state, z.t, z.target, z.side = "wind", kind.windup, target, math.random(0, 3)
 					z.face = math.atan2(target.y - z.y, target.x - z.x)
 				else
+					z.state = "chase"
 					local toX, toY = target.x, target.y
 					if best >= 2 then
 						local fx, fy = Field.follow(flow, z.x, z.y)

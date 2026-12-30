@@ -64,6 +64,8 @@ do
 	assert(Tickets.limit(foe :: any, 10) == 3, "dungeon foe tickets")
 	assert(Tickets.NEAR == 2.5)
 	assert(Tickets.horde(horde :: any) and not Tickets.horde(foe :: any))
+	assert(math.abs(Tickets.ringOf(horde :: any) - 1.97) < 1e-9, "zombie ring is zombieRing+r")
+	assert(math.abs(Tickets.ringOf(foe :: any) - 2.25) < 1e-9, "dungeon ring is ring+r")
 end
 
 do
@@ -3448,35 +3450,56 @@ do
 	assert(stuck.hp <= 0 or #g.zombies == 0, "a stuck zombie is gone after decaySeconds")
 
 	-- #343 tickets: eight walkers on the knight cannot all take a ticket at wave 1 (cap 6).
+	-- Waiters without a ticket walk to zombieRing+r (~1.97) and stay idle.
+	-- Spawn just inside approach (2.5) so they hold at once, and stay off the plaza chest/crate/supply.
 	do
+		local Tickets = require("./src/shared/Tickets")
 		local g = Game.new()
 		local m = g:join(1)
 		m.x, m.y = Field.size / 2, Field.size / 2
 		g.phase = "fight"
 		g.wave = 1
-		g.toCome = 8
+		g.toCome = 0
 		g.total = 20
-		for i = 1, 8 do
-			local a = ((i - 1) / 8) * math.pi * 2
+		local ring = Tickets.ringOf({ name = "zombie", kind = Numbers.zombie } :: any)
+		for i = 1, 12 do
+			local a = ((i - 1) / 12) * math.pi * 2
 			table.insert(g.zombies, {
 				slot = i, name = "zombie", kind = Numbers.zombie, look = 0,
-				x = m.x + math.cos(a) * 1.8, y = m.y + math.sin(a) * 1.8, face = a + math.pi, hp = 40, maxHp = 40, level = 1, bite = 1,
-				state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+				x = m.x + math.cos(a) * 2.4, y = m.y + math.sin(a) * 2.4, face = a + math.pi, hp = 40, maxHp = 40, level = 1, bite = 1,
+				state = "idle", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
 				pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
 				stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
-				tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
+				tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6, z = 0,
 			})
 		end
-		for _ = 1, math.floor(1.2 / DT) do
+		for _ = 1, math.floor(2.6 / DT) do
 			g:step(DT)
 		end
-		local held = 0
+		local held, waiting, far, sumD = 0, 0, 0, 0
 		for _, z in g.zombies do
+			if z.hp <= 0 then
+				continue
+			end
+			local d = math.sqrt((z.x - m.x) ^ 2 + (z.y - m.y) ^ 2)
 			if (z :: any).tkt then
 				held += 1
+			elseif z.state == "wind" or z.state == "recover" then
+				-- just had its go; ticket is back, rec is not ring-wait
+			else
+				waiting += 1
+				sumD += d
+				-- The soak bug was chase at 3–7. Overlap can squeeze one waiter inward.
+				if d > 3.2 then
+					far += 1
+				end
+				assert(z.state == "idle" or z.state == "chase", `waiter state {z.state}, want idle or chase`)
 			end
 		end
 		assert(held >= 1 and held <= 6, `wave 1 tickets held {held}, want 1–6`)
+		assert(waiting >= 1, "some zombies wait without a ticket")
+		assert(far == 0, `{far} waiters still chasing past 3.2 (ring {ring})`)
+		assert(math.abs(sumD / waiting - ring) < 0.55, `mean waiter d {sumD / waiting}, want ~{ring}`)
 	end
 
 	-- Combo damage, slide cooldown and wave XP are the web numbers.
@@ -7623,6 +7646,24 @@ do
 		assert(Magic.hitsHeight(shot, zedBody) == true, "chest-height arrow hits a standing body")
 		shot.z = 3
 		assert(Magic.hitsHeight(shot, zedBody) == false, "high miss does not hit")
+	end
+
+	-- Web buildWaves addProp chest (cx-3,cy-3) is tile 6: solidT (not opaqueT), top elev+1.
+	-- Soak seed 4 inflight miss: (69,69) t=6 topZ=1 arrow z=0.534.
+	do
+		local hx, hy = Field.home[1], Field.home[2]
+		local cx, cy = hx - 3 + 0.5, hy - 3 + 0.5
+		assert(Field.blocksShot(cx, cy), "starter chest is shot-solid like web tile 6")
+		assert(not Field.baseSolid(cx, cy), "tile 6 is not a vision/walk wall")
+		assert(Field.ground(cx, cy) ~= "#", "tile 6 is solidT, not opaqueT")
+		local top = Field.solidTopZ(cx, cy)
+		assert(math.abs(top - (Field.elev(cx, cy) + 1.0)) < 1e-9, "tile 6 top is elev+1.0")
+		local shot: any = { x = cx, y = cy, z = 0.534, aim3d = true }
+		assert(Magic.terrainHit(shot) == "wall", "arrow z=0.53 below chest top is a wall")
+		shot.z = top + 0.05
+		assert(Magic.terrainHit(shot) == nil, "arrow above the chest is not a wall")
+		assert(Field.blocksShot(hx + 6 + 0.5, hy + 0.5), "supply post tile is shot-solid")
+		assert(Field.los(hx + 0.5, hy + 0.5, hx + 10.5, hy + 0.5), "tile 6 does not block day-cone LoS")
 	end
 
 	-- Close melee walks in to weapon reach*0.9 (web). Combo steps stop at keep (web #330), so 1.4 (already

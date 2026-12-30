@@ -1331,13 +1331,25 @@ function patchNumbersFromWebDefaults() {
   text = patchKnightExecution(text, D);
   text = patchPerkScreen(text, D);
   text = patchMeleeCombat(text, D);
+  text = patchTickets(text, D);
   fs.writeFileSync(file, text);
   writeSkillsFromJson();
   patchAssistSpacingFile(path.join(__dirname, '../roblox/game/src/shared/data/Classes.luau'), D);
   writeDungeonFurniture();
   writeSounds();
   require('./roblox-clothes-mask.js').generateOutfitTiers();
-  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory, knight combo reach, melee safety, knightSkills)');
+  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory, knight combo reach, melee safety, knightSkills, tickets)');
+}
+
+/** Web #343 js/41-tickets.js: sword.tickets. Never hand-edit Numbers.luau. */
+function patchTickets(text, D) {
+  const T = D.sword && D.sword.tickets;
+  if (!T) return text;
+  const block = `\n\ttickets = ${luau(T, '\t')},`;
+  if (/\n\ttickets = \{/.test(text)) {
+    return text.replace(/\n\ttickets = \{[\s\S]*?\n\t\},/, block);
+  }
+  return text.replace(/(\n\tknight = \{)/, `${block}$1`);
 }
 
 /** Web #330: sword.flinch, assist.spacing, and enemy sturdy flags. Never hand-edit Numbers.luau. */
