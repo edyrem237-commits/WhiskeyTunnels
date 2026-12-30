@@ -138,6 +138,7 @@ function dpush(d) {
   o.darch = null;
   o.pbox = null;
   o.pinst = null;
+  o.islandResource = null;
   o.ship = null;
   o.post = null;
   o.dress = null;
@@ -688,6 +689,7 @@ function render() {
   FLOOR_VIEW.near = pickups.length && ctrl && ctrl.hp > 0 ? (invOpen ? floorItemAtMouse() : nearFloorItem(ctrl)) : null;
   for (const p of pickups)
     if (vis[Math.floor(p.y) * MW + Math.floor(p.x)] && onScreen(p.x, p.y, 60)) dpush(p.x + p.y + p.z * 0.35).pick = p;
+  queueIslandResources();
   queueHeld();
   for (const s of airships) if (!s.z) dpush(s.x + s.y).ship = s;
   if (gate && !story && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
@@ -699,6 +701,10 @@ function render() {
   const pd = ctrl.x + ctrl.y,
     ps = toScreen(ctrl.x, ctrl.y);
   for (const o of draws) {
+    if (o.islandResource) {
+      drawIslandResource(o.islandResource);
+      continue;
+    }
     if (o.cliff) {
       const tidx = o.y * MW + o.x;
       const mt = map[tidx];
