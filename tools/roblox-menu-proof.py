@@ -45,6 +45,7 @@ ART = {
 CACHE = {}
 DOLLS = {}
 CELLS = {}
+PLANS = {}
 DOLL_DIR = Path("/tmp/menu-dolls")
 ART_W, ART_H = 128, 192
 SIZES = [(1366, 768, "laptop"), (1920, 1080, "desktop"), (2560, 1080, "wide"), (844, 390, "phone")]
@@ -294,9 +295,21 @@ def load_doll(name):
     return None
 
 
+# js/01-config.js HW=44; js/24-characters.js Dolls.scale = 40*ZS/172.
+BODY_SCALE = 40 * (44 / 32) / 172
+PORTRAIT_ZOOM = 73
+PORTRAIT_FEET = 0.91
+HAIR_ZOOM = 34
+HAIR_FEET = 1.84
+
+
 def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None):
+    img = None
+    if pic_name and str(pic_name).startswith("plan_hair_"):
+        img = load_doll(pic_name)
     img = (
-        load_doll("plan_" + (who or ""))
+        img
+        or load_doll("plan_" + (who or ""))
         or load_doll(pic_name)
         or load_doll(IDLE_ALIAS.get(who or "", ""))
         or load_doll("idle_0")
@@ -308,30 +321,52 @@ def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None):
         return False
     src_w, src_h = img.size
     if bust:
-        # Same as MenuDoll.bust: art y=8 (hair) near the top, 100 px through the chin.
-        span = 100
-        hair = 0.06
-        pin = 8
-        scale = min(w, h) / span
+        # Same as MenuDoll.bust: web hair-tile zoom 1/34, feet 1.84.
+        scale = min(w, h) / HAIR_ZOOM * BODY_SCALE
         nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
         im = img.resize((nw, nh), Image.Resampling.NEAREST)
         ox = int(x + w * 0.5 - 64 * scale)
-        oy = int(y + h * hair - pin * scale)
-        paste_clip(dst, im, ox, oy, box)
+        oy = int(y + h * HAIR_FEET - ART_H * scale)
+        paste_clip(dst, im, ox, oy, clip_box or box)
         return True
-    # Same as MenuDoll.portrait: web drawPortrait zoom height/73, feet 0.91, scale 0.85.
-    scale = min(w / ART_W, h / ART_H) * 0.85
+    # Same as MenuDoll.portrait: web characterCanvas height/73, feet 0.91.
+    scale = h / PORTRAIT_ZOOM * BODY_SCALE
     nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
     im = img.resize((nw, nh), Image.Resampling.NEAREST)
     ox = int(x + w * 0.5 - 64 * scale)
-    oy = int(y + h * 0.91 - ART_H * scale)
+    oy = int(y + h * PORTRAIT_FEET - ART_H * scale)
     paste_clip(dst, im, ox, oy, clip_box or box)
     return True
 
 
-def compose_plan(layers):
+HAIR_HEX = {
+    "black": (0x1D, 0x1B, 0x1A),
+    "dark_brown": (0x3B, 0x27, 0x18),
+    "brown": (0x6B, 0x44, 0x23),
+    "auburn": (0x8E, 0x3B, 0x22),
+    "ginger": (0xC4, 0x62, 0x2D),
+    "blonde": (0xD9, 0xB4, 0x5A),
+    "silver": (0xBD, 0xB8, 0xAD),
+}
+
+
+def tint_rgba(im, rgb):
+    tr, tg, tb = rgb
+    px = im.load()
+    w, h = im.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a < 8:
+                continue
+            px[x, y] = ((r * tr) // 255, (g * tg) // 255, (b * tb) // 255, a)
+    return im
+
+
+def compose_plan(layers, hair_color="dark_brown"):
     canvas = Image.new("RGBA", (ART_W, ART_H), (0, 0, 0, 0))
     feet_x, feet_y, scale = 64, ART_H, 1
+    hair_rgb = HAIR_HEX.get(hair_color) or HAIR_HEX["dark_brown"]
     for L in layers:
         cell = CELLS.get(L["pic"])
         if not cell:
@@ -343,6 +378,8 @@ def compose_plan(layers):
         dw = max(1, int(round(w / k * scale * abs(sx))))
         dh = max(1, int(round(h / k * scale * abs(sy))))
         part = im.resize((dw, dh), Image.Resampling.NEAREST)
+        if L.get("kind") in ("hair", "rear-tail", "beard"):
+            part = tint_rgba(part, hair_rgb)
         if sx < 0:
             part = part.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         if sy < 0:
@@ -414,6 +451,7 @@ def dump_dolls():
                     )
                 i += 1
             plans[name] = layers
+            PLANS[name] = layers
         i += 1
     for name, layers in plans.items():
         im = compose_plan(layers)
@@ -424,7 +462,8 @@ def dump_dolls():
 
 def render(pack):
     w, h = int(pack["w"]), int(pack["h"])
-    img = Image.new("RGBA", (w, h), rgb(pack["backdrop"]) + (255,))
+    behind = str(pack.get("name") or "") == "home-behind"
+    img = Image.new("RGBA", (w, h), rgb(pack["backdrop"]) + (255 if not behind else 0,))
     draw = ImageDraw.Draw(img)
     paper = rgb(pack["paper"])
     face = rgb(pack["face"])
@@ -500,7 +539,10 @@ def render(pack):
         if kind == "image":
             key = n.get("themeArt") or ""
             if role == "backdrop":
-                key = pack.get("artBack") or "wood"
+                if behind or n.get("fill") == 0:
+                    key = ""
+                else:
+                    key = pack.get("artBack") or "wood"
             elif key == "arch":
                 key = pack.get("artArch") or "arch"
             elif key == "window":
@@ -554,12 +596,13 @@ def render(pack):
                         zimg = foes[i % len(foes)]
                         zim = zimg.resize((int(zw), int(zh)), Image.Resampling.NEAREST)
                         paste_clip(img, zim, int(x + nw * sx - zw / 2), int(y + nh * sy - zh), (x, y, nw, nh))
-                # Web masks the fight to window.webp's outline; keep wood outside the arch.
-                win_art = load_art(pack.get("artWindow") or "window")
-                if win_art is not None and iw > 4 and ih > 4:
-                    mask = win_art.resize((iw, ih), Image.Resampling.NEAREST).split()[-1]
-                    over = img.crop((ix, iy, ix + iw, iy + ih)).convert("RGBA")
-                    img.paste(Image.composite(over, under, mask), (ix, iy))
+                # Web fight-in-the-window masks to window.webp. Behind is the whole page.
+                if not behind and iw < w * 0.9:
+                    win_art = load_art(pack.get("artWindow") or "window")
+                    if win_art is not None and iw > 4 and ih > 4:
+                        mask = win_art.resize((iw, ih), Image.Resampling.NEAREST).split()[-1]
+                        over = img.crop((ix, iy, ix + iw, iy + ih)).convert("RGBA")
+                        img.paste(Image.composite(over, under, mask), (ix, iy))
             elif role == "mapPreview":
                 paint_map(img, box, n.get("who") or "field", seed=n.get("seed") or 7)
             elif role == "class" or (n.get("id") or "").startswith("class_"):
@@ -821,6 +864,14 @@ def web_shots():
                     ready(page)
                     page.wait_for_timeout(4500)
                     shot(page, "home", name)
+                    try:
+                        page.evaluate("() => { SET.menuFight = 'behind'; }")
+                        page.wait_for_timeout(900)
+                        shot(page, "home-behind", name)
+                        page.evaluate("() => { SET.menuFight = 'window'; }")
+                        page.wait_for_timeout(200)
+                    except Exception as e:
+                        sys.stderr.write(f"web behind {name}: {e}\n")
                     page.evaluate("() => { window.WT_STILL_MENU = true; }")
                     click(page, "#play")
                     shot(page, "modes", name)

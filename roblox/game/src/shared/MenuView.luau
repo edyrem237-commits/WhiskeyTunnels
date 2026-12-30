@@ -1159,11 +1159,13 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 	local footH = 30 + (if hasSub then 32 else 0) + (if hasWeapon then 34 else 0)
 	local nameY = archY + archH - footH
 	local artW = portraitW - 28
-	-- Cap art is ~40% of width at the top; start the doll in that opening so
-	-- the head fills the point the way web's canvas margin-top: -23% does.
-	local capH = math.floor(portraitW * 197 / 490)
-	local artY = archY + math.max(8, math.floor(capH * 0.28))
-	local artH = nameY - 8 - artY
+	-- Web #menu .slot .portrait { margin-top: 44% } and .portrait canvas { margin-top: -23%;
+	-- width: 100%; height: auto } on a 128×192 picture. Net top is 21% of column width;
+	-- height follows the 3:2 art unless the name bar is closer.
+	local artY = archY + math.max(0, math.floor(portraitW * 0.21))
+	local maxH = nameY - 8 - artY
+	-- Web flex-shrinks the 128×192 canvas in the remaining column; 1.5×width overfills.
+	local artH = math.min(math.max(80, math.floor(maxH * 0.62)), math.floor(artW * 192 / 128))
 	if artH < 80 then
 		artH = math.max(80, nameY - 8 - archY)
 		artY = nameY - 8 - artH
@@ -1501,11 +1503,16 @@ local function creatorLayout(vw: number, vh: number, state: State): { Node }
 			themeArt = "arch",
 		})
 	)
-	local artW = portW - 20
-	local artY = archY + 8
+	local artW = portW - 28
+	local artY = archY + math.max(8, math.floor(portW * 0.21))
+	local maxH = archY + archH - 8 - artY
+	local artH = math.min(math.max(80, math.floor(maxH * 0.62)), math.floor(artW * 192 / 128))
+	if artH < 80 then
+		artH = math.max(80, archY + archH - 16 - artY)
+	end
 	table.insert(
 		nodes,
-		node("creatorArt", "image", MenuView.rect(portX + 10, artY, artW, archY + archH - artY - 8), {
+		node("creatorArt", "image", MenuView.rect(portX + 14, artY, artW, artH), {
 			role = "character",
 			who = who,
 			looks = looks,
@@ -2190,19 +2197,22 @@ end
 
 function MenuView.layout(vw: number, vh: number, state: State): { Node }
 	local nodes: { Node } = {}
-	table.insert(
-		nodes,
-		node("backdrop", "image", MenuView.rect(0, 0, vw, vh), {
-			themeArt = if state.theme == "plain" then "" else "back",
-			role = "backdrop",
-		})
-	)
 	local screen = state.screen
 	if state.guest and screen ~= "party" then
 		screen = "home"
 	end
+	local fight = state.fight or "window"
+	local behind = screen == "home" and fight == "behind"
+	-- Web fight-behind: the attract is the page; wood/window chrome is hidden.
+	table.insert(
+		nodes,
+		node("backdrop", "image", MenuView.rect(0, 0, vw, vh), {
+			themeArt = if behind or state.theme == "plain" then "" else "back",
+			role = "backdrop",
+			fill = if behind then 0 else nil,
+		})
+	)
 	if screen == "home" or screen == "modes" then
-		local fight = state.fight or "window"
 		-- Web `behind`: the fight is the whole page background; the window frame is hidden.
 		if screen == "home" and fight == "behind" then
 			table.insert(

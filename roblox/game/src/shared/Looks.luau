@@ -180,7 +180,7 @@ Looks.mouthDefault = { Male = "m_default", Female = "f_default" }
 Looks.eyesDefault = { Male = "m_default", Female = "f_default" }
 -- js/19-hair.js HAIR_DEFAULT_COLORS, indexed by party slot.
 Looks.hairDefaultColors = { "dark_brown", "blonde", "black", "auburn", "silver", "ginger" }
--- Overlay `hair_{id}` cells were filmed at dark_brown. Class idle hair uses the slot default.
+-- Packed hair/beard cells are light-neutral (lifted from filmed dark_brown). Class idle hair uses the slot default colour as ImageColor3.
 Looks.hairBaked = "dark_brown"
 -- Creator clothes-color cycle (web villager `o.color`; class outfits keep their filmed palette).
 Looks.clothColors = { "default", "ivory", "wine", "forest", "navy", "soot" }
@@ -301,8 +301,8 @@ local function hexRgb(hex: string): (number, number, number)
 	return ((n // 65536) % 256) / 255, ((n // 256) % 256) / 255, (n % 256) / 255
 end
 
--- Packed cell is filmed at `baked`. ImageColor3 / Decal.Color3 multiply; values above 1
--- brighten (Panels.show documents this for hurt flash). One shared cell + tint, no extra art.
+-- Packed hair/beard cells are a light-neutral albedo (tools/roblox-hair-tint.js --lift).
+-- ImageColor3 is Color3 0–1, so the tint IS the hair hex, never a multiplier above 1.
 -- Table, not Color3, so CLI tests (no Roblox APIs) can check the numbers.
 export type Tint = { R: number, G: number, B: number }
 
@@ -310,29 +310,24 @@ function Looks.colorMul(bakedHex: string, targetHex: string): Tint
 	local br, bg, bb = hexRgb(bakedHex)
 	local tr, tg, tb = hexRgb(targetHex)
 	return {
-		R = tr / math.max(br, 1 / 255),
-		G = tg / math.max(bg, 1 / 255),
-		B = tb / math.max(bb, 1 / 255),
+		R = math.clamp(tr / math.max(br, 1 / 255), 0, 1),
+		G = math.clamp(tg / math.max(bg, 1 / 255), 0, 1),
+		B = math.clamp(tb / math.max(bb, 1 / 255), 0, 1),
+	}
+end
+
+local function hexTint(hex: string): Tint
+	local r, g, b = hexRgb(hex)
+	return {
+		R = math.clamp(r, 0, 1),
+		G = math.clamp(g, 0, 1),
+		B = math.clamp(b, 0, 1),
 	}
 end
 
 function Looks.hairMul(look: Look, className: string?, index: number?): Tint
-	local target = Looks.hairHex(Looks.hairColorOf(look, index))
-	local bakedId = Looks.hairBaked
-	if Looks.hairOnFilm(look, className) then
-		local slot = 0
-		if className and Looks.classSlot[className] ~= nil then
-			slot = Looks.classSlot[className] :: number
-		elseif index then
-			slot = index
-		end
-		bakedId = Looks.defaultHairColor(slot)
-	end
-	local baked = Looks.hairHex(bakedId)
-	if string.lower(target) == string.lower(baked) then
-		return { R = 1, G = 1, B = 1 }
-	end
-	return Looks.colorMul(baked, target)
+	-- Light-neutral packed cells × the web hair hex (already 0–1).
+	return hexTint(Looks.hairHex(Looks.hairColorOf(look, index)))
 end
 
 function Looks.clothMul(className: string?, clothColor: string?): Tint?
@@ -348,6 +343,8 @@ function Looks.clothMul(className: string?, clothColor: string?): Tint?
 			return nil
 		end
 	end
+	-- Coat cells stay filmed (mixed metal+cloth). Color3 is 0–1, so a lighter pick
+	-- such as ivory cannot brighten the filmed red; channels above 1 clamp.
 	local Clothes = require("./Clothes") :: any
 	local pal = Clothes.of(className or "knight")
 	local baked = if pal and type(pal.cloth) == "string" then pal.cloth else "#9b403a"

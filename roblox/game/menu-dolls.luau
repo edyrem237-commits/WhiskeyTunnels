@@ -177,7 +177,8 @@ for i, hairId in hairs do
 	local look = Looks.blank("Male", 0)
 	look.hair = hairId
 	local plan = Doll.plan({
-		face = math.pi * 0.5,
+		-- Web look tiles use drawSlotLook face π/4, the same 3/4 view as the portrait.
+		face = math.pi / 4,
 		stride = 0,
 		clock = CLOCK,
 		partyIndex = 0,

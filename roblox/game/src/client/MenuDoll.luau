@@ -11,10 +11,16 @@ local DollDraw = require(script.Parent.DollDraw)
 
 local MenuDoll = {}
 
-local ART_W = DollPose.artW
 local ART_H = DollPose.artH
 -- blinkClosed(1.6, 0) is open (t%3.9 = 1.6). Heartbeat clocks land in the 0.12s lid.
 MenuDoll.OPEN_CLOCK = 1.6
+-- js/01-config.js HW=44, ZS=HW/32; js/24-characters.js Dolls.scale = 40*ZS/172.
+-- characterCanvas then ctx.scale(height * zoom): portrait zoom=1/73, hair tiles 1/34.
+MenuDoll.BODY_SCALE = 40 * (44 / 32) / 172
+MenuDoll.PORTRAIT_ZOOM = 73
+MenuDoll.PORTRAIT_FEET = 0.91
+MenuDoll.HAIR_ZOOM = 34
+MenuDoll.HAIR_FEET = 1.84
 
 function MenuDoll.drawOne(
 	box: GuiObject,
@@ -71,9 +77,9 @@ function MenuDoll.portrait(
 	if w < 8 or h < 8 then
 		return
 	end
-	-- Web drawPortrait: zoom height/73, feet 0.91, face π/4. Overlay `hair_{id}`
-	-- is the same packed cell the match uses for chosen (and default-spike) hair.
-	local scale = math.min(w / ART_W, h / ART_H) * 0.85
+	-- Web drawPortrait: characterCanvas(canvas, o, height/73, height*0.91). Combined
+	-- art scale is (h/73)*Dolls.scale, not "fill the arch". Overlay `hair_{id}`.
+	local scale = (h / MenuDoll.PORTRAIT_ZOOM) * MenuDoll.BODY_SCALE
 	MenuDoll.drawOne(
 		box,
 		className,
@@ -92,8 +98,8 @@ function MenuDoll.portrait(
 	)
 end
 
--- Head-and-shoulders: pin art y=8 (hair) near the top so overlays and class hair
--- sit inside the tile. Span 100 art px reaches the chin. Same numbers as the proof.
+-- Web LOOK_TABS hair head: zoom 1/34, feet 1.84 of the 96px tile. That puts the
+-- head near the top and leaves room for spikes above it (ClipsDescendants = canvas).
 MenuDoll.BUST_SPAN = 100
 MenuDoll.BUST_HAIR = 0.06
 MenuDoll.BUST_PIN = 8
@@ -105,7 +111,7 @@ function MenuDoll.bust(
 	look: Looks.Look,
 	_clock: number,
 	partyIndex: number?,
-	forceOverlay: boolean?
+	_forceOverlay: boolean?
 )
 	local w = box.AbsoluteSize.X
 	local h = box.AbsoluteSize.Y
@@ -113,9 +119,10 @@ function MenuDoll.bust(
 		return
 	end
 	box.ClipsDescendants = true
-	local scale = math.min(w, h) / MenuDoll.BUST_SPAN
+	-- Always draw this look's overlay hair. Pinning art y=8 clipped spikes off.
+	local scale = (math.min(w, h) / MenuDoll.HAIR_ZOOM) * MenuDoll.BODY_SCALE
 	local feetX = w * 0.5
-	local feetY = h * MenuDoll.BUST_HAIR + (ART_H - MenuDoll.BUST_PIN) * scale
+	local feetY = h * MenuDoll.HAIR_FEET
 	MenuDoll.drawOne(
 		box,
 		className,
@@ -128,8 +135,9 @@ function MenuDoll.bust(
 		feetY,
 		scale,
 		"b",
-		forceOverlay == true,
-		true
+		true,
+		true,
+		math.pi / 4
 	)
 end
 

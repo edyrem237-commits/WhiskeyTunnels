@@ -553,8 +553,12 @@ function Menu.paint()
 			im.BorderSizePixel = 0
 			im.BackgroundTransparency = 1
 			if n.role == "backdrop" then
-				im.BackgroundColor3 = p.backdrop
-				im.BackgroundTransparency = 0
+				if n.fill == 0 then
+					im.BackgroundTransparency = 1
+				else
+					im.BackgroundColor3 = p.backdrop
+					im.BackgroundTransparency = 0
+				end
 			end
 			im.Parent = root
 			if inLookPane(n) then

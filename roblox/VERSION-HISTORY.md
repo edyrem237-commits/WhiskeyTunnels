@@ -2,6 +2,18 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bi) — Party knight size, hair tiles, behind chrome, Color3 0–1
+
+Party portrait uses web’s `characterCanvas` zoom (`height/73` × Dolls.scale) and the CSS slot (`margin-top: 44%` minus canvas `−23%`), so the knight stands in the arch instead of filling it. Appearance tiles each stamp that style’s overlay hair with web’s hair-tile framing (`1/34`, feet `1.84`) so spikes above the head are not clipped. Theme “Behind the whole menu” no longer paints wood or the window mask; the attract is the page, like web.
+
+Hair/beard cells are a light-neutral albedo rewritten in place (no extra atlas cells). ImageColor3 is the web hair hex, channels 0–1. Clothing still uses filmed mixed coat layers; multipliers above 1 are clamped (ivory cannot brighten metal+cloth).
+
+- **Not this stage:** Studio play-test. Clothing ivory on mixed knight coats. ViewportFrame attract.
+- **Tests:** `luau --codegen test.luau -a quick` (portrait sits down in the arch, behind has no wood, every default hair tint is Color3 0–1, ivory cloth ≤1). `node tools/roblox-hair-tint.js` (in-place lift).
+- **Sizes:** extra atlas cells **0** (1919 hair/beard cells rewritten in place; part files slightly smaller). Place **71.44 MiB** (`rojo build`, 74911233 bytes), under 90 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bh) — Arrow height, carpenter axe, soak formation
 
 Bows, crossbows, muskets and spell bolts now use web `aimProjectile3D` for hits and misses: launch 0.55, chest 0.5, clear 0.3, tree top 1.8, body height feet−0.15..+1.2. A carpenter only throws at a ranged foe in the 4–8 band (web `aiClassAbility`), not at melee walkers. Companion target pick skips the dead. Party spawn matches web `placeParty` (0.8-tile grid from the home tile, knight at i=0). Held bodies get `rts` from web `makeMember`. Party overlap pushes the held body too (web `moveBody` on both). Soak stand pins the web cursor on the knight (`steerFacing` 0.15 deadzone) so formation uses spawn face 0, not Playwright’s corner mouse. `tools/roblox-parity.js` finds luau with `--help` (0.751 has no `-e`).
