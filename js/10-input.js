@@ -428,6 +428,7 @@ addEventListener('keydown', e => {
   if (k === KB.interact) {
     if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(8);
     if (!invOpen && nearDowned(ctrl)) return; // held, not pressed: reviving (js/43-downed.js)
+    if (!invOpen && nearIslandWreck(ctrl)) return;
     if (!invOpen && pianoInteract(ctrl)) return;
     if (!invOpen && story && storyInteract()) return;
     const lying = !invOpen && nearFloorItem(ctrl);

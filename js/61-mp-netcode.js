@@ -244,6 +244,7 @@ function applyGuestSnap(snap) {
   if (Number.isFinite(snap.waveTotal)) waveTotal = snap.waveTotal;
   if (snap.waveCarryBatches) waveCarryBatches = snap.waveCarryBatches.map(b => ({ ...b }));
   time = snap.time ?? time;
+  if (snap.islandGather && islandGatherConfig()) islandGather = snap.islandGather;
   if (snap.res) Object.assign(res, snap.res);
   if (snap.waveKit) applyWaveKitSnap(snap.waveKit);
   if (snap.intensity && typeof applyIntensitySnap === 'function') applyIntensitySnap(snap.intensity);
@@ -333,6 +334,7 @@ function buildHostSnap() {
     waveCarryBatches,
     time,
     res: { wood: res.wood, iron: res.iron, seeds: res.seeds },
+    ...(islandGatherConfig() && { islandGather }),
     waveKit: waveKitSnap(),
     intensity: typeof intensitySnapExtra === 'function' ? intensitySnapExtra() : null,
     forts: forts.length ? forts.map(packFort) : null,
@@ -532,7 +534,7 @@ function processNetEdges(m) {
   if (!edge) return;
   if (edge & 1) mouse.l = true;
   if (edge & 4) m.jumpBufT = MOVE.jumpBuf;
-  if (edge & 8) tryInteract(m);
+  if (edge & 8 && !nearIslandWreck(m)) tryInteract(m);
   if (edge & 32 && typeof triggerAbility === 'function') triggerAbility(m);
   else if (edge & 32 && typeof useClassAbility === 'function') useClassAbility(m);
   if (edge & 64 && typeof startBurst === 'function') startBurst();
@@ -560,6 +562,7 @@ function collectLocalInput() {
     my = d.y;
   }
   let flags = 0;
+  if (keys[KB.interact] && !invOpen && islandGatherConfig()) flags |= 16;
   if (keys[KB.sprint]) flags |= 1;
   if (keys[KB.block]) flags |= 2;
   if (crouchHeld()) flags |= 4;

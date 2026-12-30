@@ -99,6 +99,7 @@ let wmCrystalN = 0,
   wmBasinCy = 46;
 
 function applyAuthoredWaveScene(m) {
+  islandGather = m.gathering ? { piles: [], wreck: null, clear: -1 } : null;
   if (m.look) furnishIslands(m.look);
   wmPalette = m.palette || wavesMapId || '';
   if (m.weather) {

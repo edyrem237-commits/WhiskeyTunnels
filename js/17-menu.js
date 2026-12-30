@@ -1542,6 +1542,11 @@ const versionNotes = [
     'Replaced the procedural weather_rain loop with a soft, filtered 18-second padded MP3 loop cut, equal-power crossfaded, and loudness-matched (-22 dBFS RMS) from the CC0 field recording "Soft rain" by barkenov on Freesound (640655). Removed tools/gen-weather-rain.js and credited the source in data/origins.json.',
     ['Sound', 'Improved rain ambience audio.'],
   ],
+  [
+    'Gathering on The Islands',
+    'Counted wave clears wash driftwood ashore. Chop the piles for wood, or hold interact at the active wreck for iron and a little wood.',
+    ['Zombie Waves', 'Gather supplies along the shore.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

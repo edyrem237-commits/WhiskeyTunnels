@@ -584,6 +584,10 @@ function updateSwing(m, dt, foes) {
         const tx = Math.floor(m.x + Math.cos(a.face) * d),
           ty = Math.floor(m.y + Math.sin(a.face) * d),
           t = tileAt(tx, ty);
+        if (chopIslandPile(tx, ty)) {
+          a.chop = true;
+          break;
+        }
         if (t === 2) {
           a.chop = true;
           chopSwing(m, weapon(m), a.dmg, tx, ty);
