@@ -2178,14 +2178,18 @@ local function killed(self: Game, z: Zombie, away: number, damage: number, how: 
 	table.insert(self.news, { "die", z.slot, damage, away, if z.lastBy then z.lastBy.id else 0, how })
 	remove(self, z)
 	local by = z.lastBy
-	if by and standing(by) then
+	-- js/23-progress.js onPartyKill: addTally(kills) even when the killer is down (hp<=0);
+	-- hp/stamina/rage only apply while they still stand.
+	if by then
 		by.kills += 1
-		by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
-		by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
-		Companion.enrage(self, by)
 		local rw = if z.carry then z.carryWave else self.wave
 		local rt = if z.carry then z.carryTotal else self.total
 		WaveKit.onKill(self.kit, rw :: number, rt :: number, z.name, by.id, self.news)
+		if standing(by) then
+			by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
+			by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
+			Companion.enrage(self, by)
+		end
 	end
 	if z.name == "bomber" then
 		table.insert(self.fuses, { x = z.x, y = z.y, t = W.bomber.deathFuse, by = by, bite = z.bite, level = z.level })

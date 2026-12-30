@@ -2,6 +2,20 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (ck) — Wave 1–5 kite soak; downed lastBy still scores; corpses do not block a lift
+
+Stand and all-AI both wiped on wave 1, so waves 2–5 were never compared. The held Knight now uses the same kite script on both sides (hold ~4 tiles from the nearest zombie, orbit the pack, cut in reach), no 45s warmup, 60 Hz. 10 seeds vs web `593edb72` reach later waves on both sides.
+
+Revive counting is the lifter tally (`addTally(by,'revives')` / `helper.revives`), not “someone left the party” vs “someone stood up”. A corpse next to the helper no longer blocks `aiRevive` (web `ents` `hp>0`). A downed lastBy still gets the kill (`onPartyKill` tallies before the hp≤0 return). Movement feel unchanged.
+
+10-seed mean±SE (web then rbx): dieWave 2.70±0.63 vs 4.40±0.43; kills 777±228 vs 1068±136; potions 0.60±0.16 vs 0.40±0.16 (inside 1 SE); revives 0 vs 0.30±0.21; retreats 3.60±0.88 vs 1.30±0.52; seconds 621±110 vs 585±64 (inside 1 SE). TRACE seed 1: web potion 16 vs rbx 1 was party-index counting when downed left `party`; identity-stable inv shrink is 1 vs 0 on that seed. Remaining dieWave/kills/retreats/revives gaps are who lives long enough to fight, not a second counting bug.
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat. Small knight crowding from (ci) left as-is.
+- **Tests:** `luau --codegen test.luau -a quick` (corpse does not block a lift; downed lastBy still scores). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` walk/slide/slideJump. 10-seed `--waves5` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (cj) — Platforms lift the floor; bowman is a crossbow
 
 Web platforms and steps (`build.platform.rise` 1, `steps.rise` 0.5) raise `floorZAt`, so anyone on a finished platform is `perched` (z > 0.9 and rise ≥ 1). Shooters and casters climb with you by the steps (`formZ` 0.55), hold their place, and come down the same way; shots pass over a wall (`shotOver`: z > base+1.3, or z0 ≥ base+1.4 from within 2.5 tiles); zombies cannot reach (`heightGap` 0.7). Roblox `Field.elev` was terrain only, so z never rose and none of that ran. Floor is now terrain plus `Fort.rise`, numbers from `build.perch` through the data tool.

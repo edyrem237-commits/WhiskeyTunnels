@@ -449,9 +449,9 @@ local function lift(run: Run, m: Member, mind: Mind, far: number): boolean
 			end
 		end
 		if free then
-			-- fight off anyone on top of us first
+			-- js/43-downed.js: ents with hp>0 within 1.8. A corpse must not block the lift.
 			for _, z in run.zombies do
-				if apart(z, m) < 1.8 then
+				if z.hp > 0 and apart(z, m) < 1.8 then
 					return false
 				end
 			end

@@ -167,6 +167,42 @@ local function drive(g: Game.Game, body: Game.Member, behavior: string, clock: n
 		local a = math.atan2(wy - body.y, wx - body.x)
 		return { dx = math.cos(a), dy = math.sin(a), attack = false, face = a }
 	end
+	if behavior == "kite" then
+		-- Same script both sides: hold ~4 tiles from the nearest zombie, orbit the pack, cut in reach.
+		-- Front and all-AI both wipe wave 1 before waves 2–5.
+		local near, nx, ny = 40.0, body.x, body.y
+		local sx, sy, n = 0.0, 0.0, 0
+		for _, z in g.zombies do
+			if z.hp > 0 then
+				local d = math.sqrt((z.x - body.x) ^ 2 + (z.y - body.y) ^ 2)
+				if d < near then
+					near, nx, ny = d, z.x, z.y
+				end
+				if d < 10 then
+					sx += z.x
+					sy += z.y
+					n += 1
+				end
+			end
+		end
+		if near >= 40 then
+			return { dx = 0, dy = 0, attack = false, face = body.face }
+		end
+		local face = math.atan2(ny - body.y, nx - body.x)
+		local ax = if n > 2 then sx / n else nx
+		local ay = if n > 2 then sy / n else ny
+		local away = math.atan2(body.y - ay, body.x - ax)
+		local want = 4.0
+		local dx, dy
+		if near < want then
+			dx, dy = math.cos(away), math.sin(away)
+		elseif near > want + 1.5 then
+			dx, dy = math.cos(face), math.sin(face)
+		else
+			dx, dy = math.cos(away + math.pi / 2), math.sin(away + math.pi / 2)
+		end
+		return { dx = dx, dy = dy, attack = near < 2.1, face = face }
+	end
 	-- front: walk toward the nearest living zombie (web __drive searches 40) and cut when close.
 	local near, nx, ny = 40.0, body.x, body.y
 	for _, z in g.zombies do
@@ -277,6 +313,7 @@ type Acc = {
 	targeted: number,
 	ties: number,
 	tieWins: number,
+	hpMin: number,
 }
 
 local function accOf(m: Game.Member, ctrlId: number): Acc
@@ -334,6 +371,7 @@ local function accOf(m: Game.Member, ctrlId: number): Acc
 		targeted = 0,
 		ties = 0,
 		tieWins = 0,
+		hpMin = m.hp,
 	}
 end
 
@@ -406,6 +444,9 @@ local function tickAcc(g: Game.Game, accs: { Acc }, leader: Game.Member, dt: num
 			a.heals += 1
 		end
 		a.hp = m.hp
+		if m.hp > 0 and m.hp < a.hpMin then
+			a.hpMin = m.hp
+		end
 		a.dealt = m.damage - a.dealt0
 		a.kills = m.kills - a.kills0
 		a.xp = m.xp - a.xp0
@@ -1035,31 +1076,108 @@ if TRACE then
 end
 
 if WAVES5 then
+	-- Same kite script on the held Knight both sides. All-AI and front both wipe wave 1
+	-- (seed 1: 104/113 kills, dieWave 1). No warmup so the trickle is fought from t=0.
+	local TRACE5 = false
+	for _, a in argv do
+		if a == "trace" then
+			TRACE5 = true
+		end
+	end
 	local nSeeds = math.floor(tonumber(argv[2]) or 10)
 	local cap = tonumber(argv[3]) or 900
+	local HOLD = "knight"
+	local SCRIPT = "kite"
 	for seed = 1, nSeeds do
 		local g, knight = startRun(seed)
-		local body = switchToClass(g, knight, "knight")
-		warmup(g, knight, body)
+		local body = switchToClass(g, knight, HOLD)
 		body = g:pilotOf(knight.id) or knight
 		local accs: { Acc } = {}
 		for _, m in g.members do
 			table.insert(accs, accOf(m, body.id))
 		end
+		local lastPot: { [number]: number } = {}
+		local lastRet: { [number]: number } = {}
+		local lastDown: { [number]: boolean } = {}
+		local lastWave = g.wave
+		if TRACE5 then
+			local pots = {}
+			for _, a in accs do
+				table.insert(pots, { who = a.class, n = a.potionN })
+				lastPot[a.id] = a.potions
+				lastRet[a.id] = a.retreats
+				lastDown[a.id] = false
+			end
+			emit("trace", { t = 0, kind = "start", pots = pots, knightAuto = knight.auto == true })
+		end
 		local clock = 0
 		local dieWave: number? = nil
-		local maxWave = g.wave
+		local nTrace = 1
 		while clock < cap do
 			clock += DT
 			body = g:pilotOf(knight.id) or knight
-			local d = drive(g, body, "stand", clock)
-			applyDrive(g, body, d)
+			applyDrive(g, body, drive(g, body, SCRIPT, clock))
 			g:step(DT)
 			tickAcc(g, accs, body, DT)
-			table.clear(g.news)
-			if g.wave > maxWave then
-				maxWave = g.wave
+			if TRACE5 and nTrace < 240 then
+				if g.wave ~= lastWave then
+					emit("trace", { t = tonumber(string.format("%.2f", clock)), kind = "wave", wave = g.wave, phase = g.phase })
+					nTrace += 1
+					lastWave = g.wave
+				end
+				for _, a in accs do
+					if nTrace >= 240 then
+						break
+					end
+					if a.potions > (lastPot[a.id] or 0) then
+						local m = nil
+						for _, mem in g.members do
+							if mem.id == a.id then
+								m = mem
+								break
+							end
+						end
+						emit("trace", {
+							t = tonumber(string.format("%.2f", clock)),
+							kind = "potion",
+							who = a.class,
+							n = a.potions - (lastPot[a.id] or 0),
+							hp = if m then math.round(m.hp) else nil,
+							max = if m then m.maxHp else nil,
+						})
+						nTrace += 1
+					end
+					if a.retreats > (lastRet[a.id] or 0) then
+						local m = nil
+						for _, mem in g.members do
+							if mem.id == a.id then
+								m = mem
+								break
+							end
+						end
+						emit("trace", {
+							t = tonumber(string.format("%.2f", clock)),
+							kind = "retreat",
+							who = a.class,
+							hp = if m then math.round(m.hp) else nil,
+							max = if m then m.maxHp else nil,
+						})
+						nTrace += 1
+					end
+					local nowDown = a.downAt == 1
+					if nowDown and not lastDown[a.id] then
+						emit("trace", { t = tonumber(string.format("%.2f", clock)), kind = "down", who = a.class })
+						nTrace += 1
+					elseif lastDown[a.id] and not nowDown then
+						emit("trace", { t = tonumber(string.format("%.2f", clock)), kind = "up", who = a.class })
+						nTrace += 1
+					end
+					lastPot[a.id] = a.potions
+					lastRet[a.id] = a.retreats
+					lastDown[a.id] = nowDown
+				end
 			end
+			table.clear(g.news)
 			if g.phase == "lost" or g.phase == "offer" then
 				dieWave = g.wave
 				break
@@ -1068,12 +1186,20 @@ if WAVES5 then
 				break
 			end
 		end
-		local kills, potions, revives, retreats = 0, 0, 0, 0
+		local kills, potions, retreats = 0, 0, 0
 		for _, a in accs do
 			kills += a.kills
 			potions += a.potions
-			revives += a.revives
 			retreats += a.retreats
+		end
+		-- Lifter tally (js/43-downed.js addTally(by, 'revives')), not "someone got up".
+		local revives = 0
+		for _, m in g.members do
+			revives += m.revives
+		end
+		local hpMin = {}
+		for _, a in accs do
+			table.insert(hpMin, { who = a.class, min = tonumber(string.format("%.1f", a.hpMin)), kills = a.kills })
 		end
 		emit("waves", {
 			seed = seed,
@@ -1085,6 +1211,9 @@ if WAVES5 then
 			potions = potions,
 			revives = revives,
 			retreats = retreats,
+			hpMin = hpMin,
+			ctrl = HOLD,
+			knightAuto = (g:pilotOf(knight.id) or knight).auto == true,
 			standing = (function()
 				local n = 0
 				for _, m in g.members do

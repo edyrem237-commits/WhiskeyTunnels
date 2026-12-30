@@ -5795,6 +5795,86 @@ do
 		return m.hp > 0
 	end), "nobody lifts the player")
 	assert(mage.revives + barbarian.revives == 1 and cleric.revives == 0)
+	-- js/43-downed.js: only living ents block a lift. A hp=0 corpse in reach must not.
+	m.hp, m.down, m.dead, m.help = 0, Numbers.down.time, false, 0
+	g.timer = 60
+	g.toCome = 0
+	local corpse: Game.Zombie = {
+		slot = 99,
+		name = "zombie",
+		kind = Numbers.zombie,
+		look = 0,
+		x = mage.x,
+		y = mage.y,
+		face = 0,
+		hp = 0,
+		maxHp = 20,
+		level = 1,
+		bite = 1,
+		state = "chase",
+		side = 0,
+		t = 0,
+		stun = 0,
+		dazed = 0,
+		slow = 0,
+		hurt = 0,
+		pushX = 0,
+		pushY = 0,
+		target = nil,
+		lastBy = nil,
+		burn = 0,
+		burnTick = 0,
+		stillX = mage.x,
+		stillY = mage.y,
+		still = 0,
+		lonely = 0,
+	} :: any
+	assert(until_(g, 12, function()
+		g.zombies = { corpse }
+		g.toCome = 0
+		return m.hp > 0
+	end), "a corpse next to the helper blocked the lift")
+	-- js/23-progress.js onPartyKill: addTally(kills) even when the killer's hp is 0.
+	barbarian.hp, barbarian.down, barbarian.dead = 0, Numbers.down.time, false
+	local k0 = barbarian.kills
+	local ember: Game.Zombie = {
+		slot = 98,
+		name = "zombie",
+		kind = Numbers.zombie,
+		look = 0,
+		x = m.x + 10,
+		y = m.y,
+		face = 0,
+		hp = 8,
+		maxHp = 20,
+		level = 1,
+		bite = 1,
+		state = "chase",
+		side = 0,
+		t = 0,
+		stun = 0,
+		dazed = 0,
+		slow = 0,
+		hurt = 0,
+		pushX = 0,
+		pushY = 0,
+		target = nil,
+		lastBy = barbarian,
+		burn = 4,
+		burnTick = 0,
+		stillX = m.x + 10,
+		stillY = m.y,
+		still = 0,
+		lonely = 0,
+	} :: any
+	assert(until_(g, 4, function()
+		g.zombies = { ember }
+		g.toCome = 0
+		return barbarian.kills > k0
+	end), "a downed lastBy got no kill credit")
+	for _, one in g.members do
+		one.hp, one.down, one.dead, one.help, one.infection = one.maxHp, 0, false, 0, 0
+	end
 	-- they win the first wave with somebody who only stands there; nobody can fall, or it would be down to luck
 	g.timer = 0
 	assert(until_(g, 200, function()

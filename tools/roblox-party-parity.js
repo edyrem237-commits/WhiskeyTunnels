@@ -24,6 +24,7 @@ const STAND = process.argv.includes('--stand');
 const NOCLASS = process.argv.includes('--noclass');
 const TRACE_BOWMAN = process.argv.includes('--trace-bowman');
 const WAVES5 = process.argv.includes('--waves5');
+const TRACE = process.argv.includes('--trace');
 const WEB_HZ = process.argv.includes('--web30') ? 30 : Number(process.env.PARTY_WEB_HZ) || 60;
 const RBX_HZ = process.argv.includes('--rbx60') ? 60 : Number(process.env.PARTY_RBX_HZ) || 30;
 const SEEDS = Number(process.env.PARTY_SEEDS) || (QUICK ? 2 : 20);
@@ -117,13 +118,13 @@ function col(rows, key) {
 }
 
 function parseLuau(out) {
-  const bags = { share: [], class: [], order: [], scene: [], waves: [], menu: null, menuPhone: null, hud: null, defs: null, switch: null };
+  const bags = { share: [], class: [], order: [], scene: [], waves: [], trace: [], menu: null, menuPhone: null, hud: null, defs: null, switch: null };
   for (const line of out.split('\n')) {
     if (!line.startsWith('JSON ')) continue;
     const sp = line.indexOf(' ', 5);
     const kind = line.slice(5, sp);
     const payload = JSON.parse(line.slice(sp + 1));
-    if (kind === 'share' || kind === 'class' || kind === 'order' || kind === 'scene' || kind === 'waves') bags[kind].push(payload);
+    if (kind === 'share' || kind === 'class' || kind === 'order' || kind === 'scene' || kind === 'waves' || kind === 'trace') bags[kind].push(payload);
     else bags[kind] = payload;
   }
   return bags;
@@ -221,6 +222,34 @@ const WEB_BOOT = `
       if (d < near) { near = d; nx = e.x; ny = e.y; }
     }
     const a = Math.atan2(ny - body.y, nx - body.x);
+    if (behavior === 'kite') {
+      let near = 40, nx = body.x, ny = body.y, sx = 0, sy = 0, n = 0;
+      for (const e of ents) {
+        if (!e.zombie || e.hp <= 0) continue;
+        const d = Math.hypot(e.x - body.x, e.y - body.y);
+        if (d < near) { near = d; nx = e.x; ny = e.y; }
+        if (d < 10) { sx += e.x; sy += e.y; n += 1; }
+      }
+      if (near >= 40) {
+        window.__worldSteer = { dx: 0, dy: 0, attack: false, face: body.face };
+        return;
+      }
+      const face = Math.atan2(ny - body.y, nx - body.x);
+      const ax = n > 2 ? sx / n : nx;
+      const ay = n > 2 ? sy / n : ny;
+      const away = Math.atan2(body.y - ay, body.x - ax);
+      const want = 4;
+      let dx, dy;
+      if (near < want) {
+        dx = Math.cos(away); dy = Math.sin(away);
+      } else if (near > want + 1.5) {
+        dx = Math.cos(face); dy = Math.sin(face);
+      } else {
+        dx = Math.cos(away + Math.PI / 2); dy = Math.sin(away + Math.PI / 2);
+      }
+      window.__worldSteer = { dx, dy, attack: near < 2.1, face };
+      return;
+    }
     if (near >= 40) {
       window.__worldSteer = { dx: 0, dy: 0, attack: false, face: body.face };
       return;
@@ -257,13 +286,17 @@ const WEB_BOOT = `
     const accs = window.__accs;
     const dt = window.__dt;
     const body = ctrl;
-    window.__drive(window.__behavior, window.__clock);
-    const st = window.__worldSteer;
-    if (st.attack && !body.atk) {
-      body.face = st.face;
-      startSwing(body, 'thrust');
-    } else if (st.dx || st.dy) {
-      body.face = st.face;
+    if (window.__aiCtrl) {
+      window.__worldSteer = { dx: 0, dy: 0, attack: false, face: body ? body.face : 0 };
+    } else {
+      window.__drive(window.__behavior, window.__clock);
+      const st = window.__worldSteer;
+      if (st.attack && !body.atk) {
+        body.face = st.face;
+        startSwing(body, 'thrust');
+      } else if (st.dx || st.dy) {
+        body.face = st.face;
+      }
     }
     window.__pinLook();
     const atk0 = party.map(m => !!m.atk);
@@ -325,6 +358,41 @@ const WEB_BOOT = `
       accs[i].missWhy = accs[i].missWhy || {};
       accs[i].missWhy[why] = (accs[i].missWhy[why] || 0) + 1;
     }
+    if (window.__idCount && accs && accs.length) {
+      const all = window.__everyone ? window.__everyone() : party;
+      for (const a of accs) {
+        const m = all.find(p => p === a.member) || all.find(p => (p.subclass || p.cid) === a.class);
+        if (!m) continue;
+        a.member = m;
+        const pots = (m.inv || []).filter(x => x.id === 'health_potion').length;
+        if (pots < (a.potionN || 0)) {
+          const n = a.potionN - pots;
+          a.potions += n;
+          if (window.__trace && window.__events && window.__events.length < 240) {
+            window.__events.push({ t: +window.__clock.toFixed(2), kind: 'potion', who: a.class, n, hp: Math.round(m.hp), max: m.maxhp });
+          }
+        }
+        a.potionN = pots;
+        const low = m.hp > 0 && m.hp < m.maxhp * 0.25;
+        if (low && !a.wasLow) {
+          a.retreats += 1;
+          if (window.__trace && window.__events && window.__events.length < 240) {
+            window.__events.push({ t: +window.__clock.toFixed(2), kind: 'retreat', who: a.class, hp: Math.round(m.hp), max: m.maxhp });
+          }
+        }
+        if (low) a.retreat = (a.retreat || 0) + dt;
+        a.wasLow = low;
+        a.kills = (m.tally && m.tally.kills) || 0;
+        a.reviveTally = (m.tally && m.tally.revives) || 0;
+        if (m.hp > 0 && (a.hpMin == null || m.hp < a.hpMin)) a.hpMin = m.hp;
+        const down = m.hp <= 0;
+        if (window.__trace && window.__events && window.__events.length < 240) {
+          if (down && !a.wasDown) window.__events.push({ t: +window.__clock.toFixed(2), kind: 'down', who: a.class });
+          if (a.wasDown && !down) window.__events.push({ t: +window.__clock.toFixed(2), kind: 'up', who: a.class, hp: Math.round(m.hp) });
+        }
+        a.wasDown = down;
+      }
+    }
     for (let i = 0; i < party.length; i++) {
       const m = party[i];
       const a = accs[i];
@@ -339,26 +407,28 @@ const WEB_BOOT = `
       }
       a.hp = m.hp;
       a.dealt = ((m.tally && m.tally.damage) || 0) - a.dealt0;
-      const pots = (m.inv || []).filter(x => x.id === 'health_potion').length;
-      const bands = (m.inv || []).filter(x => x.id === 'bandage').length;
-      if (pots < (a.potionN || 0)) {
-        const n = a.potionN - pots;
-        a.potions += n;
-        a.items += n;
+      if (!window.__idCount) {
+        const pots = (m.inv || []).filter(x => x.id === 'health_potion').length;
+        const bands = (m.inv || []).filter(x => x.id === 'bandage').length;
+        if (pots < (a.potionN || 0)) {
+          const n = a.potionN - pots;
+          a.potions += n;
+          a.items += n;
+        }
+        if (bands < (a.bandN || 0)) a.items += a.bandN - bands;
+        a.potionN = pots;
+        a.bandN = bands;
+        const low = m.hp > 0 && m.hp < m.maxhp * 0.25;
+        if (low) {
+          a.retreat += dt;
+          if (!a.wasLow) a.retreats += 1;
+        }
+        a.wasLow = low;
+        const down = m.hp <= 0;
+        if (down) a.reviveWait += dt;
+        if (a.wasDown && !down) a.revives += 1;
+        a.wasDown = down;
       }
-      if (bands < (a.bandN || 0)) a.items += a.bandN - bands;
-      a.potionN = pots;
-      a.bandN = bands;
-      const low = m.hp > 0 && m.hp < m.maxhp * 0.25;
-      if (low) {
-        a.retreat += dt;
-        if (!a.wasLow) a.retreats += 1;
-      }
-      a.wasLow = low;
-      const down = m.hp <= 0;
-      if (down) a.reviveWait += dt;
-      if (a.wasDown && !down) a.revives += 1;
-      a.wasDown = down;
       a.dLead += Math.hypot(m.x - ctrl.x, m.y - ctrl.y);
       a.dLeadN += 1;
       let nZ = 1e9, crowd = 0;
@@ -386,8 +456,10 @@ const WEB_BOOT = `
       if (!atk0[i] && m.atk) a.swings += 1;
       if (m.firedAt === time) a.shots += 1;
       if ((m.castT || 0) > 0 && cast0[i] <= 0) a.casts += 1;
-      a.kills = ((m.tally && m.tally.kills) || 0) - a.kills0;
-      a.xp = (m.xp || 0) - a.xp0;
+      if (!window.__idCount) {
+        a.kills = ((m.tally && m.tally.kills) || 0) - a.kills0;
+        a.xp = (m.xp || 0) - a.xp0;
+      }
       const fortsNow = typeof forts !== 'undefined' ? forts.length : 0;
       if (fortsNow > a.fortsWas) a.builds += fortsNow - a.fortsWas;
       a.fortsWas = fortsNow;
@@ -1183,102 +1255,128 @@ async function runWebBowmanTrace(page, seed, seconds) {
 
 async function runWebWaves5(page, seed, capSeconds) {
   await page.evaluate(
-    ({ seed, boot }) => {
+    ({ seed, boot, trace }) => {
       eval(boot);
       window.__bootFight(seed, 'knight,mage,cleric,barbarian');
       window.__switchToClass('knight');
-      window.__behavior = 'stand';
+      // Same kite script as Roblox; companions stay AI. All-AI and front wipe wave 1.
+      ctrl.ai = false;
+      window.__aiCtrl = false;
+      window.__idCount = true;
+      window.__trace = !!trace;
+      window.__events = [];
+      window.__behavior = 'kite';
       window.__clock = 0;
-      window.__warmup();
-      window.__accs = party.map(m => {
+      // No warmup: standing 45s lets the whole wave pile up; fight the trickle from t=0.
+      window.__everyone = function () {
+        const seen = new Set();
+        const out = [];
+        const bags = [party];
+        if (typeof downed !== 'undefined') bags.push(downed.map(d => d && d.m).filter(Boolean));
+        if (typeof waveDead !== 'undefined') bags.push(waveDead);
+        for (const bag of bags) {
+          for (const m of bag || []) {
+            if (!m || seen.has(m)) continue;
+            seen.add(m);
+            out.push(m);
+          }
+        }
+        return out;
+      };
+      window.__accs = window.__everyone().map(m => {
         return {
+          id: m.storyId || (m.c && m.c.name) || m.subclass || m.cid,
           class: m.subclass || m.cid,
-          kills0: (m.tally && m.tally.kills) || 0,
-          kills: 0,
           potions: 0,
           potionN: (m.inv || []).filter(x => x.id === 'health_potion').length,
-          bandN: (m.inv || []).filter(x => x.id === 'bandage').length,
-          revives: 0,
           retreats: 0,
           wasLow: false,
-          wasDown: false,
-          hp: m.hp,
+          wasDown: m.hp <= 0,
+          kills: 0,
+          kills0: (m.tally && m.tally.kills) || 0,
+          reviveTally: (m.tally && m.tally.revives) || 0,
+          hpMin: m.hp,
+          member: m,
         };
       });
+      if (trace) {
+        window.__events.push({
+          t: 0,
+          kind: 'start',
+          pots: window.__accs.map(a => ({ who: a.class, n: a.potionN })),
+          ctrlAi: !!(ctrl && ctrl.ai),
+        });
+      }
     },
-    { seed, boot: WEB_BOOT }
+    { seed, boot: WEB_BOOT, trace: TRACE }
   );
   const capFrames = Math.round(capSeconds * WEB_HZ);
   const chunk = 60;
-  let clock = 0;
-  let dieWave = null;
-  let waveNow = 1;
-  let phase = 'fight';
-  let standing = 4;
+  let last = { seed, dieWave: null, wave: 1, phase: 'fight', seconds: 0, kills: 0, potions: 0, revives: 0, retreats: 0, standing: 4 };
+  let lastWave = 1;
   for (let i = 0; i < capFrames; i += chunk) {
-    const snap = await page.evaluate(n => {
-      window.__behavior = 'stand';
-      for (let k = 0; k < n; k++) {
-        if (typeof state !== 'undefined' && state === 'dead') break;
-        window.__stepOnce();
-      }
-      const accs = window.__accs || [];
-      for (let i = 0; i < party.length; i++) {
-        const m = party[i];
-        const a = accs.find(x => x.class === (m.subclass || m.cid)) || accs[i];
-        if (!a) continue;
-        a.kills = ((m.tally && m.tally.kills) || 0) - a.kills0;
-        const pots = (m.inv || []).filter(x => x.id === 'health_potion').length;
-        if (pots < a.potionN) a.potions += a.potionN - pots;
-        a.potionN = pots;
-        const low = m.hp > 0 && m.hp < m.maxhp * 0.25;
-        if (low && !a.wasLow) a.retreats += 1;
-        a.wasLow = low;
-        const down = m.hp <= 0 || m.downT > 0;
-        if (a.wasDown && !down) a.revives += 1;
-        a.wasDown = down;
-      }
-      const standing = party.filter(p => p.hp > 0).length;
-      return {
-        clock: window.__clock,
-        wave,
-        wphase,
-        state,
-        standing,
-        kills: accs.reduce((s, a) => s + (a.kills || 0), 0),
-        potions: accs.reduce((s, a) => s + (a.potions || 0), 0),
-        revives: accs.reduce((s, a) => s + (a.revives || 0), 0),
-        retreats: accs.reduce((s, a) => s + (a.retreats || 0), 0),
-      };
-    }, Math.min(chunk, capFrames - i));
-    clock = snap.clock;
-    waveNow = snap.wave;
-    phase = snap.wphase;
-    standing = snap.standing;
-    if (snap.state === 'dead') {
-      dieWave = snap.wave;
-      return { seed, dieWave, wave: snap.wave, phase: snap.wphase, seconds: clock, kills: snap.kills, potions: snap.potions, revives: snap.revives, retreats: snap.retreats, standing: snap.standing };
-    }
-    if (snap.wphase === 'build' && snap.wave >= 5) {
-      return { seed, dieWave: null, wave: snap.wave, phase: snap.wphase, seconds: clock, kills: snap.kills, potions: snap.potions, revives: snap.revives, retreats: snap.retreats, standing: snap.standing };
-    }
+    const snap = await page.evaluate(
+      ({ n, lastWave }) => {
+        for (let k = 0; k < n; k++) {
+          if (typeof state !== 'undefined' && state === 'dead') break;
+          window.__stepOnce();
+        }
+        if (window.__trace && window.__events && wave !== lastWave && window.__events.length < 240) {
+          window.__events.push({ t: +window.__clock.toFixed(2), kind: 'wave', wave, wphase });
+        }
+        const accs = window.__accs || [];
+        return {
+          clock: window.__clock,
+          wave,
+          wphase,
+          state,
+          standing: party.filter(p => p.hp > 0).length,
+          kills: accs.reduce((s, a) => s + (a.kills || 0), 0),
+          potions: accs.reduce((s, a) => s + (a.potions || 0), 0),
+          revives: accs.reduce((s, a) => s + (a.reviveTally || 0), 0),
+          retreats: accs.reduce((s, a) => s + (a.retreats || 0), 0),
+          hpMin: accs.map(a => ({ who: a.class, min: a.hpMin, kills: a.kills })),
+          ctrlAi: !!(ctrl && ctrl.ai),
+          events: window.__trace ? window.__events : undefined,
+        };
+      },
+      { n: Math.min(chunk, capFrames - i), lastWave }
+    );
+    lastWave = snap.wave;
+    last = {
+      seed,
+      dieWave: snap.state === 'dead' ? snap.wave : null,
+      wave: snap.wave,
+      phase: snap.wphase,
+      seconds: snap.clock,
+      kills: snap.kills,
+      potions: snap.potions,
+      revives: snap.revives,
+      retreats: snap.retreats,
+      standing: snap.standing,
+      hpMin: snap.hpMin,
+      events: snap.events,
+    };
+    if (snap.state === 'dead') return last;
+    if (snap.wphase === 'build' && snap.wave >= 5) return last;
   }
-  return { seed, dieWave, wave: waveNow, phase, seconds: clock, kills: 0, potions: 0, revives: 0, retreats: 0, standing, cap: true };
+  last.cap = true;
+  return last;
 }
 
 function printWavesTable(web, rbx) {
   const keys = ['dieWave', 'kills', 'potions', 'revives', 'retreats', 'seconds'];
-  console.log('\n## Wave 1–5 (10 seeds, stand, knight held)  mean ± SE — flag if |Δ| > 1 SE of the difference\n');
+  console.log('\n## Wave 1–5 (knight kite script both sides, no warmup)  mean ± SE — flag if |Δ| > 1 SE of the difference\n');
   console.log('metric | web | rbx | Δ | 1 SE | outside?');
   console.log('---|---|---|---|---|---');
   for (const k of keys) {
-    const wv = web.map(r => (k === 'dieWave' ? r.dieWave || r.wave : r[k])).filter(v => typeof v === 'number');
-    const rv = rbx.map(r => (k === 'dieWave' ? r.dieWave || r.wave : r[k])).filter(v => typeof v === 'number');
+    const wv = web.map(r => (k === 'dieWave' ? (r.dieWave == null ? r.wave : r.dieWave) : r[k])).filter(v => typeof v === 'number');
+    const rv = rbx.map(r => (k === 'dieWave' ? (r.dieWave == null ? r.wave : r.dieWave) : r[k])).filter(v => typeof v === 'number');
     const wm = mean(wv),
       rm = mean(rv);
     const d = (rm || 0) - (wm || 0);
     const dse = Math.sqrt(se(wv) ** 2 + se(rv) ** 2);
-    const out = Math.abs(d) > dse && dse > 0;
+    const out = Math.abs(d) > dse + 1e-9;
     console.log(`${k} | ${meanSe(wv, 2)} | ${meanSe(rv, 2)} | ${fmt(d, 2)} | ${fmt(dse, 2)} | ${out ? 'YES' : 'no'}`);
   }
   console.log('\nseed | web die | rbx die | web kills | rbx kills | web pot | rbx pot | web rev | rbx rev | web ret | rbx ret');
@@ -1295,11 +1393,21 @@ function printWavesTable(web, rbx) {
 
 (async () => {
   if (TRACE_BOWMAN || WAVES5) {
-    const mode = TRACE_BOWMAN ? 'trace-bowman' : 'waves5';
-    console.log(`party parity  ${mode}  seeds=${WAVES5 ? SEEDS : 1}  webHz=${WEB_HZ}  rbxHz=${RBX_HZ}`);
+    const nSeeds = TRACE ? 1 : WAVES5 ? Number(process.env.PARTY_SEEDS) || 10 : 1;
+    const mode = TRACE_BOWMAN ? 'trace-bowman' : TRACE ? 'waves5-trace' : 'waves5';
+    console.log(`party parity  ${mode}  seeds=${nSeeds}  webHz=${WEB_HZ}  rbxHz=${WAVES5 && !TRACE_BOWMAN ? 60 : RBX_HZ}`);
     const luauArgs = TRACE_BOWMAN
       ? ['--codegen', 'parity-party.luau', '-a', 'trace', '1', String(SECONDS || 20), 'bowman', RBX_HZ === 60 ? 'hz60' : 'hz30']
-      : ['--codegen', 'parity-party.luau', '-a', 'waves5', String(SEEDS), '900', RBX_HZ === 60 ? 'hz60' : 'hz30'];
+      : [
+          '--codegen',
+          'parity-party.luau',
+          '-a',
+          'waves5',
+          String(nSeeds),
+          '900',
+          // Same 60 Hz as web so kite/AI ticks match (30 Hz left the barbarian dead on seed 1).
+          'hz60',
+        ].concat(TRACE ? ['trace'] : []);
     const luauOut = execFileSync(luauBin(), luauArgs, {
       cwd: path.join(root, 'roblox/game'),
       encoding: 'utf8',
@@ -1335,10 +1443,28 @@ function printWavesTable(web, rbx) {
         console.log('web shapes', [...new Set(webBow.map(s => s.shape))].join(','));
       } else {
         const web = [];
-        for (let seed = 1; seed <= SEEDS; seed++) {
+        for (let seed = 1; seed <= nSeeds; seed++) {
           console.log(`web seed ${seed}...`);
           web.push(await runWebWaves5(page, seed, 900));
-          console.log(web[web.length - 1]);
+          const row = web[web.length - 1];
+          console.log({
+            seed: row.seed,
+            dieWave: row.dieWave,
+            wave: row.wave,
+            seconds: row.seconds,
+            kills: row.kills,
+            potions: row.potions,
+            revives: row.revives,
+            retreats: row.retreats,
+            standing: row.standing,
+            hpMin: row.hpMin,
+          });
+        }
+        if (TRACE) {
+          console.log('\n## Web events (seed 1)\n');
+          for (const e of (web[0] && web[0].events) || []) console.log(JSON.stringify(e));
+          console.log('\n## Roblox events (seed 1)\n');
+          for (const e of rbx.trace || []) console.log(JSON.stringify(e));
         }
         printWavesTable(web, rbx.waves);
       }
