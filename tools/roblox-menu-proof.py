@@ -155,7 +155,7 @@ def text_size(draw, text, fnt):
     return box[2] - box[0], box[3] - box[1]
 
 
-def draw_centered(draw, box, text, fill, size, align="center", serif=False, wrap=False):
+def draw_centered(draw, box, text, fill, size, align="center", serif=False, wrap=False, top=False):
     x, y, w, h = box
     if not text:
         return
@@ -184,8 +184,8 @@ def draw_centered(draw, box, text, fill, size, align="center", serif=False, wrap
         tw, th = text_size(draw, line, fnt)
         widths.append(tw)
         heights.append(th)
-    total_h = sum(heights) + max(0, len(lines) - 1) * 2
-    cy = y + (h - total_h) / 2
+    total_h = sum(heights) + max(0, len(lines) - 1) * 4
+    cy = y + 2 if top else y + (h - total_h) / 2
     for i, line in enumerate(lines):
         tw = widths[i]
         if align == "left":
@@ -195,7 +195,7 @@ def draw_centered(draw, box, text, fill, size, align="center", serif=False, wrap
         else:
             tx = x + (w - tw) / 2
         draw.text((tx, cy), line, fill=fill, font=fnt)
-        cy += heights[i] + 2
+        cy += heights[i] + (4 if top else 2)
 
 
 MAP_CACHE = {}
@@ -218,21 +218,33 @@ def paint_map(dst, box, who, attract=False, seed=7):
     cells = MAP_CACHE.get(key)
     if cells is None:
         script = GAME / "dump-map-preview.luau"
-        script.write_text(
-            "\n".join(
-                [
-                    "--!strict",
-                    'local MapPreview = require("./src/shared/MapPreview")',
-                    f'local cols, rows = MapPreview.gridSize({w}, {h}, {str(bool(attract)).lower()})',
-                    f'local cells = MapPreview.raster("{who or "field"}", cols, rows, {seed}, {str(bool(attract)).lower()})',
-                    'print(string.format("GRID %d %d", cols, rows))',
-                    "for _, c in cells do",
-                    '  print(string.format("%d %d %.3f %.3f %.3f", c.x, c.y, c.r, c.g, c.b))',
-                    "end",
-                    "",
-                ]
-            )
-        )
+        if attract:
+            src = [
+                "--!strict",
+                'local IslandDock = require("./src/shared/IslandDock")',
+                'local MapPreview = require("./src/shared/MapPreview")',
+                f"local cols = math.max(32, math.min(140, math.floor({w} / 4)))",
+                f"local rows = math.max(24, math.min(110, math.floor({h} / 4)))",
+                "local cells = IslandDock.preview(cols, rows)",
+                'print(string.format("GRID %d %d", cols, rows))',
+                "for _, c in cells do",
+                '  print(string.format("%d %d %.3f %.3f %.3f", c.x, c.y, c.r, c.g, c.b))',
+                "end",
+                "",
+            ]
+        else:
+            src = [
+                "--!strict",
+                'local MapPreview = require("./src/shared/MapPreview")',
+                f'local cols, rows = MapPreview.gridSize({w}, {h}, false)',
+                f'local cells = MapPreview.raster("{who or "field"}", cols, rows, {seed}, false)',
+                'print(string.format("GRID %d %d", cols, rows))',
+                "for _, c in cells do",
+                '  print(string.format("%d %d %.3f %.3f %.3f", c.x, c.y, c.r, c.g, c.b))',
+                "end",
+                "",
+            ]
+        script.write_text("\n".join(src))
         env = os.environ.copy()
         env["PATH"] = "/tmp/luau:" + env.get("PATH", "")
         r = subprocess.run(
@@ -296,19 +308,19 @@ def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None):
         return False
     src_w, src_h = img.size
     if bust:
-        # Same as MenuDoll.bust: crop the top 42% of the 128×192 film (hair through
-        # shoulders) and pin hair 10% down the tab. Web's 1/34 is a 3D world zoom.
-        crop = 0.42
-        hair = 0.10
-        scale = min(w, h) / (ART_H * crop)
+        # Same as MenuDoll.bust: art y=8 (hair) near the top, 100 px through the chin.
+        span = 100
+        hair = 0.06
+        pin = 8
+        scale = min(w, h) / span
         nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
         im = img.resize((nw, nh), Image.Resampling.NEAREST)
         ox = int(x + w * 0.5 - 64 * scale)
-        oy = int(y + h * hair + ART_H * scale - src_h * scale)
+        oy = int(y + h * hair - pin * scale)
         paste_clip(dst, im, ox, oy, box)
         return True
-    # Same as MenuDoll.portrait: scale 0.88 of fit, feet at 0.96 of the box.
-    scale = min(w / ART_W, h / ART_H) * 0.88
+    # Same as MenuDoll.portrait: 0.70 of fit so the head stays in the arch opening.
+    scale = min(w / ART_W, h / ART_H) * 0.70
     nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
     im = img.resize((nw, nh), Image.Resampling.NEAREST)
     ox = int(x + w * 0.5 - 64 * scale)
@@ -434,10 +446,36 @@ def render(pack):
         px, py, pw, ph = look_pane
         return n["y"] + 2 >= py and n["y"] < py + ph
 
+    def pane_child(n):
+        if not look_pane:
+            return False
+        px, py, pw, ph = look_pane
+        nid = n.get("id") or ""
+        role = n.get("role") or ""
+        if nid in ("mapPick", "mapArt", "start") or role in ("primary", "attract", "window", "frame", "backdrop"):
+            return False
+        return n["y"] + 2 >= py
+
+    def skip_below_pane(n):
+        if not look_pane or not pane_child(n):
+            return False
+        px, py, pw, ph = look_pane
+        return n["y"] >= py + ph - 2
+
     for n in pack["nodes"]:
         x, y, nw, nh = n["x"], n["y"], n["w"], n["h"]
         box = (x, y, nw, nh)
         kind, role = n["kind"], n.get("role") or ""
+        if skip_below_pane(n):
+            if kind == "panel" and (n.get("themeArt") or "") == "arch" and look_pane:
+                cap = load_art(pack.get("artArch") or "arch")
+                if cap:
+                    px, py, pw, ph = look_pane
+                    cw, ch = nw * 1.08, nw * (197 / 490)
+                    # Live cap: AnchorPoint bottom, so it hangs above the portrait into the pane.
+                    cap_box = (x - nw * 0.04, y + 2 - ch, cw, ch)
+                    paste_fit(img, cap, cap_box)
+            continue
         align = n.get("align") or ""
         if kind == "image":
             key = n.get("themeArt") or ""
@@ -462,11 +500,14 @@ def render(pack):
             elif role == "bust":
                 paste_doll(img, box, n.get("pic") or "", n.get("who") or "", bust=True)
             elif role == "attract":
+                ix, iy, iw, ih = int(x), int(y), int(nw), int(nh)
+                under = img.crop((ix, iy, ix + iw, iy + ih)).convert("RGBA")
                 paint_map(img, box, "islands", attract=True)
                 party = ["plan_attract_1", "plan_attract_2", "plan_attract_3", "plan_attract_4"]
                 spots = [(0.42, 0.58), (0.55, 0.52), (0.36, 0.70), (0.64, 0.66)]
-                # Same as MenuDoll.attract: close dock 18 tiles, person ~1.7 tiles.
-                scale = min(nw, nh) / 18 / ART_H * 1.7
+                # Web ATTRACT_ZOOM: ~12.5 iso-widths across the window, person ~2.2 tiles.
+                tile = min(nw, nh) / 12.5
+                scale = tile * 2.2 / ART_H
                 dw = max(8, 128 * scale)
                 dh = max(12, 192 * scale)
                 for i, name in enumerate(party):
@@ -487,6 +528,12 @@ def render(pack):
                         zimg = foes[i % len(foes)]
                         zim = zimg.resize((int(zw), int(zh)), Image.Resampling.NEAREST)
                         paste_clip(img, zim, int(x + nw * sx - zw / 2), int(y + nh * sy - zh), (x, y, nw, nh))
+                # Web masks the fight to window.webp's outline; keep wood outside the arch.
+                win_art = load_art(pack.get("artWindow") or "window")
+                if win_art is not None and iw > 4 and ih > 4:
+                    mask = win_art.resize((iw, ih), Image.Resampling.NEAREST).split()[-1]
+                    over = img.crop((ix, iy, ix + iw, iy + ih)).convert("RGBA")
+                    img.paste(Image.composite(over, under, mask), (ix, iy))
             elif role == "mapPreview":
                 paint_map(img, box, n.get("who") or "field", seed=n.get("seed") or 7)
             elif role == "class" or (n.get("id") or "").startswith("class_"):
@@ -512,7 +559,13 @@ def render(pack):
                     if cap:
                         cw, ch = nw * 1.08, nw * (197 / 490)
                         # Overlap the box so the arch frames the character, not a cap floating above it.
-                        paste_fit(img, cap, (x - nw * 0.04, y - ch * 0.32, cw, ch))
+                        cap_box = (x - nw * 0.04, y - ch * 0.32, cw, ch)
+                        paste_fit(img, cap, cap_box, crop=False)
+                        if look_pane and pane_child(n):
+                            # Cover any cap that spilled onto the reserved Start bar.
+                            px, py, pw, ph = look_pane
+                            if y + nh > py + ph:
+                                draw.rectangle((x, py + ph, x + nw, y + nh + 4), fill=slate)
         elif kind == "button":
             fill = on if n.get("on") or role == "primary" else face
             tc = ink if n.get("on") or role == "primary" else paper
@@ -526,7 +579,7 @@ def render(pack):
                     draw.rectangle((x, y, x + nw, y + nh), fill=fill, outline=edge)
                 al = align or ("left" if role in ("class", "roster") else "center")
                 label = n.get("text") or ""
-                pad_x = 8
+                pad_x = 12 if n.get("id") == "mapPick" else 8
                 serif_btn = role not in ("keycap", "link")
                 if role == "class":
                     cid = (n.get("id") or "").replace("class_", "")
@@ -598,7 +651,20 @@ def render(pack):
                 continue
             col = textc if role == "body" else paper
             al = align or ("center" if role == "center" else "left")
-            if role == "body":
+            nid = str(n.get("id") or "")
+            if nid == "kit" or nid.startswith("swatchLab"):
+                draw_centered(
+                    draw,
+                    box,
+                    n.get("text") or "",
+                    col,
+                    n.get("size") or 14,
+                    al,
+                    wrap=False,
+                    serif=nid.startswith("swatchLab"),
+                    top=nid == "kit",
+                )
+            elif role == "body":
                 draw_centered(draw, box, n.get("text") or "", col, n.get("size") or 16, al, wrap=True)
             else:
                 draw_centered(draw, box, n.get("text") or "", col, n.get("size") or 14, al, serif=True)

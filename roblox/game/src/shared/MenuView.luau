@@ -719,7 +719,7 @@ local function addLookPicker(
 	-- Web .look-grid: auto-fill minmax(72px). Only stamp rows that fit; ScrollingFrame holds the rest.
 	cols = math.max(1, math.floor((w + 5) / 77))
 	cell = math.max(56, math.min(88, (w - (cols - 1) * 5) / cols))
-	local rowH = cell + 16
+	local rowH = cell + 26
 	local visRows = math.max(1, math.floor((bottom - gy) / rowH))
 	local filtered = {}
 	for _, id in ids do
@@ -762,9 +762,9 @@ local function addLookPicker(
 		)
 		table.insert(
 			nodes,
-			node("swatchLab_" .. tab .. "_" .. id, "label", MenuView.rect(x + col * (cell + 5), sy + cell, cell, 14), {
+			node("swatchLab_" .. tab .. "_" .. id, "label", MenuView.rect(x + col * (cell + 5), sy + cell + 1, cell, 22), {
 				text = if tab == "Hair" then Looks.hairLabel(id) else Looks.lookLabel(id),
-				size = 10,
+				size = 12,
 				role = "body",
 				align = "center",
 			})
@@ -906,30 +906,24 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 	local pic = MenuView.bodyPic(who, looks)
 
 	if phone or MenuView.narrow(vw) then
-		-- Web scrolls the portrait, stats and kit. A ScrollingFrame (lookPane-style partyBody) holds them.
+		-- Web: classes first, then portrait, then stats/kit. Map and Start sit on a
+		-- reserved bar; partyBody ends above it so nothing paints under them.
 		local innerRight = shellX + shellW - pad
 		local classW = innerRight - x
 		local classCols = math.max(1, math.floor((classW + 6) / 150))
 		local classRows = math.ceil(#MenuCopy.openClasses / classCols)
 		local rowH = if phone then 32 else 34
 		local classH = math.max(52, classRows * rowH + 8)
-		local classBottom = barY - 4
+		local classBottom = barY - 8
 		local portW = math.min(220, classW)
 		local portX = x + math.max(0, (classW - portW) / 2)
-		local portH = if phone then 96 else 180
+		-- Web .portrait margin-top is 44% of width (room for the arch cap). Keep
+		-- that gap so the cap cannot cover Ranger/Bard; the body clips at the bar.
+		local capH = math.floor(portW * 197 / 490)
+		local portH = if phone then 160 else 200
 		local bodyH = classBottom - y
 		table.insert(nodes, node("partyBody", "panel", MenuView.rect(x, y, classW, math.max(80, bodyH)), { role = "lookPane" }))
-		table.insert(nodes, node("portrait", "panel", MenuView.rect(portX, y, portW, portH), { role = "arch", themeArt = "arch" }))
-		table.insert(
-			nodes,
-			node("portraitArt", "image", MenuView.rect(portX + 10, y + 8, portW - 20, portH - 16), {
-				role = "character",
-				who = who,
-				looks = looks,
-				pic = pic,
-			})
-		)
-		local classY = y + portH + 6
+		local classY = y
 		if classW > 8 then
 			table.insert(nodes, node("classPane", "panel", MenuView.rect(x, classY, classW, classH), { role = "pane" }))
 		end
@@ -950,9 +944,20 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 				})
 			)
 		end
+		local portY = classY + classH + 8 + capH
+		table.insert(nodes, node("portrait", "panel", MenuView.rect(portX, portY, portW, portH), { role = "arch", themeArt = "arch" }))
+		table.insert(
+			nodes,
+			node("portraitArt", "image", MenuView.rect(portX + 10, portY + 8, portW - 20, portH - 16), {
+				role = "character",
+				who = who,
+				looks = looks,
+				pic = pic,
+			})
+		)
 		local cPhone = MenuCopy.classes[if slot then slot.class else "knight"]
 		if cPhone then
-			local statsY = classY + classH + 8
+			local statsY = portY + portH + 8
 			local after = addStatBars(nodes, x + 8, statsY, classW - 16, cPhone)
 			local kitText = MenuView.kitLines(cPhone.items, cPhone.id)
 			local kitN = 1
@@ -969,7 +974,7 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 			)
 			table.insert(
 				nodes,
-				node("kit", "label", MenuView.rect(x + 8, after + 30, classW - 16, kitN * 18 + 4), {
+				node("kit", "label", MenuView.rect(x + 8, after + 30, classW - 16, kitN * 24 + 8), {
 					text = kitText,
 					size = 13,
 					role = "body",
@@ -1068,14 +1073,17 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 	local footH = 30 + (if hasSub then 32 else 0) + (if hasWeapon then 34 else 0)
 	local nameY = archY + archH - footH
 	local artW = portraitW - 28
-	local artY = archY - artW * 0.23
-	if artY < y then
-		artY = y
-	end
+	-- Web overflow-visible pulls the doll up through the arch; on Roblox the
+	-- parent clips, so keep feet and head inside the arch opening.
+	local artY = archY + math.max(16, math.floor(archH * 0.10))
 	local artH = nameY - 8 - artY
 	if artH < 80 then
-		artH = 80
+		artH = math.max(80, nameY - 8 - archY)
 		artY = nameY - 8 - artH
+		if artY < archY then
+			artY = archY + 4
+			artH = nameY - 8 - artY
+		end
 	end
 	table.insert(
 		nodes,
@@ -1192,7 +1200,7 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 			)
 			table.insert(
 				nodes,
-				node("kit", "label", MenuView.rect(aboutX + 16, after + 34, aboutW - 32, kitLinesN * 20 + 4), {
+				node("kit", "label", MenuView.rect(aboutX + 16, after + 34, aboutW - 32, kitLinesN * 28 + 12), {
 					text = kitText,
 					size = 15,
 					role = "body",
@@ -1218,7 +1226,8 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 		end
 		local thumbW = 96
 		local startX = shellX + shellW - pad - 280
-		local mapW = math.max(160, math.min(320, startX - mapX - 16))
+		local gap = 10
+		local pickW = math.max(140, math.min(240, startX - mapX - thumbW - gap * 2))
 		table.insert(
 			nodes,
 			node("mapArt", "image", MenuView.rect(mapX, barY, thumbW, barH2), {
@@ -1229,7 +1238,7 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 		)
 		table.insert(
 			nodes,
-			node("mapPick", "button", MenuView.rect(mapX + thumbW + 8, barY, math.max(120, mapW - thumbW - 8), barH2), {
+			node("mapPick", "button", MenuView.rect(mapX + thumbW + gap, barY, pickW, barH2), {
 				text = (if state.mapId == "islands" then "The Islands" else "Procedural")
 					.. "\nSeed "
 					.. tostring(state.seed or 7)
@@ -1283,7 +1292,9 @@ local function creatorLayout(vw: number, vh: number, state: State): { Node }
 	local clothesId = state.clothClass or "villager"
 	local who = if clothesId == "villager" then "villager" else clothesId
 	local looks = if slot then slot.looks else nil
-	local clothesLabel = if clothesId == "villager" then "Plain clothes" else classTitle(slot or { class = clothesId })
+	-- Villager coat is not packed (would add more than 1 MB). The option still
+	-- wears knight T1, so the label must not say "Plain clothes".
+	local clothesLabel = if clothesId == "villager" then "Class clothes" else classTitle(slot or { class = clothesId })
 	local paneH = vh - y - (if phone then 8 else 24)
 	-- Web creator: left name/gender/clothes/turn/randomize, centre arch, right grid.
 	local leftW = if phone then math.min(160, vw * 0.34) else 260
@@ -1380,10 +1391,7 @@ local function creatorLayout(vw: number, vh: number, state: State): { Node }
 		})
 	)
 	local artW = portW - 20
-	local artY = archY - artW * 0.18
-	if artY < y then
-		artY = y
-	end
+	local artY = archY + 8
 	table.insert(
 		nodes,
 		node("creatorArt", "image", MenuView.rect(portX + 10, artY, artW, archY + archH - artY - 8), {
@@ -2085,18 +2093,21 @@ function MenuView.layout(vw: number, vh: number, state: State): { Node }
 		local win = MenuView.windowRect(vw, vh)
 		if win then
 			if screen == "home" and (state.fight or "window") ~= "off" then
-				-- Scene sits in the arch opening so the dark map rectangle cannot stick out.
-				local inner = MenuView.rect(win.x + win.w * 0.12, win.y + win.h * 0.16, win.w * 0.76, win.h * 0.70)
+				-- Fill the window; window-frame.webp (transparent glass) sits on top.
 				table.insert(
 					nodes,
-					node("attract", "image", inner, {
+					node("attract", "image", win, {
 						role = "attract",
 						who = "party",
 						pic = "idle_0",
 					})
 				)
+				-- ui/window.webp is a baked Field screenshot. Web uses it as a CSS
+				-- mask and hides it behind the live canvas; drawing it here covers
+				-- the dock. The tracery is window-frame.webp (transparent glass).
+			else
+				table.insert(nodes, node("window", "image", win, { themeArt = "window", role = "window" }))
 			end
-			table.insert(nodes, node("window", "image", win, { themeArt = "window", role = "window" }))
 			table.insert(nodes, node("frame", "image", win, { themeArt = "frame", role = "frame" }))
 			local sillW = win.h * 0.745
 			table.insert(

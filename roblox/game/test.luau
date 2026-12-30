@@ -466,7 +466,9 @@ do
 	for _, n in home do
 		ids[n.id] = true
 	end
-	assert(ids.play and ids.multiplayer and ids.settings and ids.creator and ids.news and ids.credits and ids.window)
+	assert(ids.play and ids.multiplayer and ids.settings and ids.creator and ids.news and ids.credits and ids.frame)
+	assert(ids.attract, "home fight sits in the arch")
+	assert(not ids.window, "baked window.webp dungeon must not cover the live dock")
 	assert(not ids.campaign and not ids.editor)
 	local phone = MenuView.layout(844, 390, MenuView.blank())
 	for _, n in phone do
@@ -725,7 +727,7 @@ do
 			assert(n.text == "", "look heads never print f_bob / m_spiky")
 		end
 		if n.id == "clothes" then
-			assert(n.text and string.find(n.text, "Plain clothes", 1, true), "creator starts in plain clothes like web")
+			assert(n.text and string.find(n.text, "Class clothes", 1, true), "creator clothes are class clothes when villager art is not packed")
 		end
 	end
 	assert(lookTiles >= 4, "creator shows a grid of look faces")
@@ -738,6 +740,51 @@ do
 		end
 	end
 	assert(phoneLook >= 4, "phone creator still shows look tiles, got " .. phoneLook)
+	local phoneClassY, phonePortY, phoneBody, phoneStart, phoneBardBtn
+	for _, n in phoneParty do
+		if n.id == "class_knight" then
+			phoneClassY = n.y
+		elseif n.id == "portraitArt" then
+			phonePortY = n.y
+		elseif n.id == "partyBody" then
+			phoneBody = n
+		elseif n.id == "start" then
+			phoneStart = n
+		elseif n.id == "class_bard" then
+			phoneBardBtn = n
+		end
+	end
+	assert(phoneClassY and phonePortY and phoneClassY < phonePortY, "phone party: classes sit above the character like web")
+	assert(phoneBody and phoneStart and phoneBody.y + phoneBody.h <= phoneStart.y + 2, "phone party: body ends above the Start bar")
+	if phoneBardBtn and phoneStart then
+		assert(phoneBardBtn.y + phoneBardBtn.h <= phoneStart.y + 1, "phone party: Bard is not under Start")
+	end
+	local phoneClassPane = MenuView.find(phoneParty, "classPane")
+	local phonePort = MenuView.find(phoneParty, "portrait")
+	if phoneClassPane and phonePort then
+		local capH = math.floor(phonePort.w * 197 / 490)
+		assert(phonePort.y >= phoneClassPane.y + phoneClassPane.h + capH, "phone party: arch cap has room above the portrait, not over the classes")
+	end
+	if phoneBardBtn and phonePort then
+		assert(phoneBardBtn.y + phoneBardBtn.h <= phonePort.y - 4, "phone party: Bard sits above the arch, not under it")
+	end
+	local lab = MenuView.find(creatorGrid, "swatchLab_Hair_m_spiky")
+	assert(lab and lab.h >= 18, "creator tile labels have a full line of height")
+	local mapArt = MenuView.find(partyDesk, "mapArt")
+	local mapPick = MenuView.find(partyDesk, "mapPick")
+	assert(mapArt and mapPick and mapPick.x >= mapArt.x + mapArt.w - 1, "laptop map label sits beside the picture, not on it")
+	local kit = MenuView.find(partyDesk, "kit")
+	assert(kit and kit.h >= 48, "laptop kit box is tall enough for Iron sword and Torch")
+	local kitText = kit.text or ""
+	local kitN = 1
+	for _ in string.gmatch(kitText, "\n") do
+		kitN += 1
+	end
+	assert(kitN >= 2, "laptop kit is one item per line")
+	assert(kit.h >= kitN * 22, "laptop kit lines do not share a row")
+	local arch = MenuView.find(partyDesk, "portrait")
+	local art = MenuView.find(partyDesk, "portraitArt")
+	assert(arch and art and art.y >= arch.y - 1, "laptop character stays inside the arch")
 	local FoePose = require("./src/shared/FoePose")
 	local foePic = FoePose.pic({
 		look = 0,
@@ -867,6 +914,136 @@ do
 	assert(Field.ground(10, 39) == string.sub(seven.ground[40], 11, 11), "changing the seed reloads the land")
 	assert(Field.spawns[1][1] == seven.spawns[1][1] and Field.spawns[1][2] == seven.spawns[1][2])
 	Field.load(Maps.field)
+end
+
+---------- IslandDock attract snapshot restores Field; hair overlays sit on the head ----------
+do
+	local IslandDock = require("./src/shared/IslandDock")
+	local Doll = require("./src/shared/Doll")
+	local DollPose = require("./src/shared/DollPose")
+	local Looks = require("./src/shared/Looks")
+	local before = Field.id
+	local tileN = 0
+	IslandDock.withIslands(function()
+		assert(Field.id == "islands", "attract builds from The Islands")
+		tileN = #IslandDock.tiles()
+		assert(tileN > 80, "dock crop has ground tiles")
+		assert(#IslandDock.pieces() > 0, "dock crop has prefabs")
+	end)
+	assert(Field.id == before, "attract restore leaves Field as the boot map, not islands")
+	assert(Field.id ~= "islands", "menu attract must not leave the client's Field as islands")
+	local dock = IslandDock.preview(48, 36)
+	assert(#dock == 48 * 36, "dock preview fills the window")
+	local mid = dock[18 * 48 + 24]
+	assert(mid, "dock preview has a centre pixel")
+	assert(mid.r + mid.g > 0.55, "dock preview is warm wood/sand, not gray stone (got " .. string.format("%.2f %.2f %.2f", mid.r, mid.g, mid.b) .. ")")
+	assert(mid.b < mid.r + 0.08, "dock preview is not a blue-gray dungeon floor")
+	local plankN = 0
+	for _, p in dock do
+		if p.r > 0.35 and p.r < 0.62 and p.g > 0.28 and p.g < p.r and p.b < p.g then
+			plankN += 1
+		end
+	end
+	assert(plankN > 80, "dock preview paints plank-coloured road tiles, got " .. plankN)
+
+	local function hairLayer(plan): any
+		for _, L in plan.layers do
+			if L.kind == "hair" then
+				return L
+			end
+		end
+		return nil
+	end
+	local function hairOverlapsHead(L): boolean
+		local pic = Atlas.pics[L.pic]
+		assert(pic, "hair pic is packed: " .. tostring(L.pic))
+		local k = pic[8] or 1
+		local top = L.py - (pic[7] / k)
+		local bot = top + pic[5] / k
+		return not (bot < 20 or top > 110)
+	end
+	local defaultLook = Looks.blank("Male", 0)
+	local portrait = Doll.plan({
+		face = math.pi * 0.5,
+		stride = 0,
+		clock = 1.6,
+		partyIndex = 0,
+		still = true,
+		menuPose = true,
+		weaponId = "none",
+	}, DollPose.newState(), {
+		className = "knight",
+		subclass = "knight",
+		feminine = false,
+		tier = 1,
+		customHair = not Looks.hairOnFilm(defaultLook, "knight"),
+		hair = defaultLook.hair,
+		eyes = defaultLook.eyes,
+		mouth = defaultLook.mouth,
+	})
+	local pHair = hairLayer(portrait)
+	assert(pHair, "party portrait has a hair layer")
+	assert(hairOverlapsHead(pHair), "portrait hair sits inside the head tile, not on the chest")
+	assert(portrait.blink ~= true, "menu pose uses open resting eyes")
+	local hasWeapon = false
+	for _, L in portrait.layers do
+		if L.kind == "weapon" or L.kind == "weapon-back" then
+			hasWeapon = true
+		end
+	end
+	assert(not hasWeapon, "menu pose draws no weapon")
+	local nHair = 0
+	for _, hairId in Looks.hairs("Male") do
+		local look = Looks.blank("Male", 0)
+		look.hair = hairId
+		local plan = Doll.plan({
+			face = math.pi * 0.5,
+			stride = 0,
+			clock = 1.6,
+			partyIndex = 0,
+			still = true,
+			menuPose = true,
+			weaponId = "none",
+		}, DollPose.newState(), {
+			className = "knight",
+			subclass = "knight",
+			feminine = false,
+			tier = 1,
+			customHair = true,
+			hair = hairId,
+			eyes = look.eyes,
+			mouth = look.mouth,
+		})
+		local H = hairLayer(plan)
+		assert(H, "hairstyle " .. hairId .. " draws a hair layer")
+		assert(hairOverlapsHead(H), "hairstyle " .. hairId .. " hair is inside the head tile")
+		nHair += 1
+	end
+	assert(nHair >= 20, "tested every packed male hairstyle, got " .. nHair)
+	local femN = 0
+	for _, hairId in Looks.hairs("Female") do
+		local plan = Doll.plan({
+			face = math.pi * 0.5,
+			stride = 0,
+			clock = 1.6,
+			partyIndex = 0,
+			still = true,
+			menuPose = true,
+			weaponId = "none",
+		}, DollPose.newState(), {
+			className = "knight",
+			subclass = "knight",
+			feminine = true,
+			tier = 1,
+			customHair = true,
+			hair = hairId,
+		})
+		local H = hairLayer(plan)
+		assert(H, "female hairstyle " .. hairId .. " draws a hair layer")
+		assert(hairOverlapsHead(H), "female hairstyle " .. hairId .. " hair is inside the head tile")
+		femN += 1
+	end
+	assert(femN >= 10, "tested female hairstyles, got " .. femN)
 end
 
 ---------- party of 7 vs 4 doll plan cost (before the cap was 7) ----------

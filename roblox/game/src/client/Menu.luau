@@ -17,6 +17,7 @@ local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
 local UiArt = require(script.Parent.UiArt)
 local MenuDoll = require(script.Parent.MenuDoll)
+local MenuAttract = require(script.Parent.MenuAttract)
 local MapPreview = require(Shared.MapPreview)
 
 local Menu = {}
@@ -128,6 +129,12 @@ local function styleButton(b: TextButton, n: MenuView.Node, p: any)
 		then Enum.TextXAlignment.Left
 		else Enum.TextXAlignment.Center
 	b.TextYAlignment = Enum.TextYAlignment.Center
+	if n.id == "mapPick" then
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 10)
+		pad.PaddingRight = UDim.new(0, 8)
+		pad.Parent = b
+	end
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Thickness = 1
@@ -221,7 +228,7 @@ local function stampLookHead(b: TextButton)
 	local face = if type(coded) == "string" and coded ~= "" then Looks.decode(coded) else look
 	face.gender = state.gender
 	b:SetAttribute("stamped", true)
-	pcall(MenuDoll.bust, b, MenuParty.parentOf(who), who, face, 0, 0)
+	pcall(MenuDoll.bust, b, MenuParty.parentOf(who), who, face, 0, 0, true)
 end
 
 local function stampVisibleHeads(pane: ScrollingFrame)
@@ -243,6 +250,7 @@ local function stampVisibleHeads(pane: ScrollingFrame)
 end
 
 function Menu.paint()
+	pcall(MenuAttract.stop)
 	local vw, vh = viewport()
 	local nodes = MenuView.layout(vw, vh, state)
 	clearKids()
@@ -356,7 +364,7 @@ function Menu.paint()
 			t.TextSize = n.size or 14
 			t.TextColor3 = if n.role == "body" then p.text else p.paper
 			t.Text = n.text or ""
-			t.TextWrapped = true
+			t.TextWrapped = n.id ~= "kit" and string.sub(n.id, 1, 9) ~= "swatchLab"
 			t.TextTruncate = Enum.TextTruncate.AtEnd
 			t.TextXAlignment = if n.role == "center" then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 			t.TextYAlignment = if n.role == "body" then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
@@ -489,14 +497,18 @@ function Menu.paint()
 			end
 			if n.role == "themeThumb" and n.who then
 				applyArt(im, UiArt.themePic(n.who, "window"))
-			elseif n.role == "mapPreview" or n.role == "attract" then
-				local mapId = if n.role == "attract" then "islands" else (n.who or "field")
+			elseif n.role == "attract" then
+				im.BackgroundColor3 = Color3.fromRGB(33, 63, 78)
+				im.BackgroundTransparency = 0
+				im.ClipsDescendants = true
+			elseif n.role == "mapPreview" then
+				local mapId = n.who or "field"
 				local br, bg, bb = MapPreview.back(mapId)
 				im.BackgroundColor3 = Color3.new(br, bg, bb)
 				im.BackgroundTransparency = 0
 				im.ClipsDescendants = true
-				local cols, rows = MapPreview.gridSize(n.w, n.h, n.role == "attract")
-				local cells = MapPreview.raster(mapId, cols, rows, n.seed or state.seed, n.role == "attract")
+				local cols, rows = MapPreview.gridSize(n.w, n.h, false)
+				local cells = MapPreview.raster(mapId, cols, rows, n.seed or state.seed, false)
 				local cw, ch = n.w / cols, n.h / rows
 				for _, cell in cells do
 					local px = Instance.new("Frame")
@@ -538,7 +550,10 @@ function Menu.paint()
 			elseif n.role == "attract" then
 				task.defer(function()
 					if im.Parent then
-						pcall(MenuDoll.attract, im, idleClock)
+						local ok = pcall(MenuAttract.mount, im)
+						if not ok then
+							pcall(MenuDoll.attract, im, idleClock)
+						end
 					end
 				end)
 			end
@@ -733,6 +748,7 @@ function Menu.hide()
 	state.overlay = nil
 	root.Visible = false
 	waitingAction = nil
+	pcall(MenuAttract.stop)
 	setChatVisible(true)
 	pcall(function()
 		GuiService.SelectedObject = nil
@@ -891,22 +907,8 @@ RunService.Heartbeat:Connect(function(dt)
 		if not ch:IsA("GuiObject") then
 			continue
 		end
-		if ch.Name == "attract" then
+		if ch.Name == "attract" and not MenuAttract.shown() then
 			pcall(MenuDoll.attract, ch, idleClock)
-		elseif ch.Name == "portraitArt" or ch.Name == "creatorArt" then
-			local slot = state.party[if state.screen == "creator" then 1 else state.edit + 1]
-			local who = if slot then (slot.subclass or slot.class) else "knight"
-			local face = if slot and slot.looks then Looks.decode(slot.looks) else look
-			local idx = if state.screen == "creator" then 0 else state.edit
-			pcall(MenuDoll.portrait, ch, MenuParty.parentOf(who), who, face, idleClock, idx)
-		elseif string.sub(ch.Name, 1, 9) == "rosterArt" then
-			local i = tonumber(string.sub(ch.Name, 10))
-			local member = i and state.party[i]
-			if member then
-				local who = member.subclass or member.class
-				local face = if member.looks then Looks.decode(member.looks) else look
-				pcall(MenuDoll.bust, ch, MenuParty.parentOf(who), who, face, idleClock, i - 1)
-			end
 		end
 	end
 end)

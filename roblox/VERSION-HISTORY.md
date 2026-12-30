@@ -2,6 +2,26 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bc) — Menu hair, pose, phone bar, Islands dock window
+
+`forceHair` was dropping packed class hair then placing `doll_look_hair_*` (oy shifted −108k for idle-film feet) on `M_head`, so the overlay sat on the chest and every portrait looked bald. Overlays now use `hair_{id}` (unshifted). Default slot hair is the packed class layer. Bust crop pins art y=8 through the chin so tiles show the style. Every male and female hairstyle has a hair layer inside the head tile (luau). Menu / creator pass `menuPose` to DollDraw: open eyes (`clock` 1.6), no weapon, hands on hips. Phone party: classes first, arch cap sits below the class row, `partyBody` clips above the map/Start bar. Laptop: kit one item per line, map label padded beside the thumb, character scaled inside the arch. Creator tile labels are a full line; clothes read **Class clothes** (villager coat is not packed). Home window is a client-only ViewportFrame of the Islands dock at web ATTRACT_ZOOM; 2D fallback/`IslandDock.preview` uses IslandPaint (Islands `=` roads are web’s plank boards) plus prefabs, party and zombies. Field is restored; it stops when the menu closes. No server / Game.luau.
+
+- **Not this stage:** Studio play-test. Hair/clothing tints (packed cells are already coloured). Villager coat sheet. Web attract’s live Game sim (spells, campfire FX). Proof PNGs cannot show ViewportFrame (they show the same IslandDock.preview the live fallback uses).
+- **Tests:** `luau --codegen test.luau -a quick` (hair-in-head-tile, menuPose, IslandDock restores Field and paints plank-coloured dock, phone class-then-portrait with arch below Bard, map beside thumb, kit line height).
+- **Sizes:** place **90.43 MiB** (`rojo build`, 94824935 bytes). No new packed pictures. Hard limit 100 MB; this stage under 95 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu hair, pose and Islands dock window',
+  'Spirit Tunnels on Roblox now draws the chosen hairstyle on menu portraits and creator tiles, uses web’s unarmed menu pose, and shows The Islands dock in the home window without touching the run.',
+  ['Zombie Waves', 'The Roblox menu portraits and home window match the web menu more closely.'],
+]
+```
+
 ## 2026-12-29 (bb) — Menu seed is the run; creator heads; home dock fight
 
 The Zombie Field seed on the menu is the land you play. `waveLand` from web `js/04-world.js` is now `WaveLand.luau` (same mulberry32, hash2D, fbm2D, trees, river, spawn ring). Changing the seed, New random map, or Start sends that seed through `MenuParty.encode` → `PlayStart.begin` → `Game.setMap` → `Field.load(Maps.get("field", seed))` → news `map(id, seed)` so every client loads the same land. The preview is `MapPreview.raster` of that generator. Ten seeds (7, 1, 42, 99, 12345, 481516, 999999, 2024, 314159, 65536) match web tiles, heights and spawns (`mapSum` / `spawnN` / cell samples). Packed `Field.json` is no longer the run. Islands keep their authored map; seed controls hide there.

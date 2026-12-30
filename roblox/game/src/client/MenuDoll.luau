@@ -13,6 +13,8 @@ local MenuDoll = {}
 
 local ART_W = DollPose.artW
 local ART_H = DollPose.artH
+-- blinkClosed(1.6, 0) is open (t%3.9 = 1.6). Heartbeat clocks land in the 0.12s lid.
+MenuDoll.OPEN_CLOCK = 1.6
 
 function MenuDoll.drawOne(
 	box: GuiObject,
@@ -25,7 +27,9 @@ function MenuDoll.drawOne(
 	feetX: number,
 	feetY: number,
 	scale: number,
-	prefix: string
+	prefix: string,
+	forceHair: boolean?,
+	menuPose: boolean?
 )
 	local wear = className
 	if wear == "villager" then
@@ -34,6 +38,7 @@ function MenuDoll.drawOne(
 		wear = "knight"
 		subclass = "knight"
 	end
+	local overlay = forceHair == true or not Looks.hairOnFilm(look, wear)
 	DollDraw.stampGui(box, {
 		className = wear,
 		subclass = subclass,
@@ -45,8 +50,9 @@ function MenuDoll.drawOne(
 		feetY = feetY,
 		scale = scale,
 		prefix = prefix,
-		forceHair = true,
-		weaponId = if className == "villager" then "none" else nil,
+		forceHair = overlay,
+		menuPose = menuPose == true,
+		weaponId = if menuPose == true or className == "villager" then "none" else nil,
 	})
 end
 
@@ -55,7 +61,7 @@ function MenuDoll.portrait(
 	className: string,
 	subclass: string?,
 	look: Looks.Look,
-	clock: number,
+	_clock: number,
 	partyIndex: number?
 )
 	local w = box.AbsoluteSize.X
@@ -63,25 +69,38 @@ function MenuDoll.portrait(
 	if w < 8 or h < 8 then
 		return
 	end
-	local scale = math.min(w / ART_W, h / ART_H) * 0.88
-	-- clock 0: resting open eyes (stampGui default). Party slot hair via partyIndex.
-	MenuDoll.drawOne(box, className, subclass, look, 0, partyIndex or 0, 0, w * 0.5, h * 0.96, scale, "d")
+	local scale = math.min(w / ART_W, h / ART_H) * 0.70
+	MenuDoll.drawOne(
+		box,
+		className,
+		subclass,
+		look,
+		MenuDoll.OPEN_CLOCK,
+		partyIndex or 0,
+		0,
+		w * 0.5,
+		h * 0.96,
+		scale,
+		"d",
+		false,
+		true
+	)
 end
 
--- Web drawRosterTile uses characterCanvas(h/34, h*1.84) on a ~2 m 3D doll, so the
--- 48×48 tab is a large head and shoulders. 2D film is 128×192 with hair at y=0;
--- that same 1/34 window lands on the chest. Crop the top ~42% (hair through
--- shoulders) and pin hair near the top of the tab. Same numbers as the proof.
-MenuDoll.BUST_CROP = 0.42
-MenuDoll.BUST_HAIR = 0.10
+-- Head-and-shoulders: pin art y=8 (hair) near the top so overlays and class hair
+-- sit inside the tile. Span 100 art px reaches the chin. Same numbers as the proof.
+MenuDoll.BUST_SPAN = 100
+MenuDoll.BUST_HAIR = 0.06
+MenuDoll.BUST_PIN = 8
 
 function MenuDoll.bust(
 	box: GuiObject,
 	className: string,
 	subclass: string?,
 	look: Looks.Look,
-	clock: number,
-	partyIndex: number?
+	_clock: number,
+	partyIndex: number?,
+	forceOverlay: boolean?
 )
 	local w = box.AbsoluteSize.X
 	local h = box.AbsoluteSize.Y
@@ -89,10 +108,24 @@ function MenuDoll.bust(
 		return
 	end
 	box.ClipsDescendants = true
-	local scale = math.min(w, h) / (ART_H * MenuDoll.BUST_CROP)
+	local scale = math.min(w, h) / MenuDoll.BUST_SPAN
 	local feetX = w * 0.5
-	local feetY = h * MenuDoll.BUST_HAIR + ART_H * scale
-	MenuDoll.drawOne(box, className, subclass, look, 0, partyIndex or 0, 0, feetX, feetY, scale, "b")
+	local feetY = h * MenuDoll.BUST_HAIR + (ART_H - MenuDoll.BUST_PIN) * scale
+	MenuDoll.drawOne(
+		box,
+		className,
+		subclass,
+		look,
+		MenuDoll.OPEN_CLOCK,
+		partyIndex or 0,
+		0,
+		feetX,
+		feetY,
+		scale,
+		"b",
+		forceOverlay == true,
+		true
+	)
 end
 
 local ATTRACT = {
@@ -132,8 +165,8 @@ function MenuDoll.attract(box: GuiObject, clock: number)
 		return
 	end
 	box.ClipsDescendants = true
-	-- Close dock: MapPreview crops 18 tiles around home; a person is about 1.7 tiles tall.
-	local scale = math.min(w, h) / 18 / ART_H * 1.7
+	-- Web ATTRACT_ZOOM 16/22: ~12.5 iso-widths in the window, a person ~2.2 tiles.
+	local scale = math.min(w, h) / 12.5 / ART_H * 2.2
 	for i, who in ATTRACT do
 		local look = Looks.blank(who.gender, i - 1)
 		local phase = clock * 1.4 + i * 1.1
@@ -152,7 +185,7 @@ function MenuDoll.attract(box: GuiObject, clock: number)
 			f.Parent = box
 			holder = f
 		end
-		MenuDoll.drawOne(holder, who.class, who.subclass, look, clock, i - 1, stride, fx, fy, scale, "d")
+		MenuDoll.drawOne(holder, who.class, who.subclass, look, clock, i - 1, stride, fx, fy, scale, "d", false, false)
 	end
 	for i, foe in ATTRACT_FOES do
 		local picName = FoePose.pic({

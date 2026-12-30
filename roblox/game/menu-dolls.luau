@@ -117,9 +117,10 @@ for look = 0, 4 do
 	end
 end
 
--- MenuDoll.drawOne: Doll.plan with running clock, party slot, packed px / k.
+-- MenuDoll.drawOne: Doll.plan with open eyes, menu pose, packed px / k.
 local CLOCK = 1.6
 local jobs = {
+	{ name = "plan_villager", class = "knight", subclass = "knight", gender = "Male", index = 0, stride = 0 },
 	{ name = "plan_knight", class = "knight", subclass = "knight", gender = "Male", index = 0, stride = 0 },
 	{ name = "plan_mage", class = "mage", subclass = "mage", gender = "Female", index = 1, stride = 0 },
 	{ name = "plan_cleric", class = "cleric", subclass = "cleric", gender = "Male", index = 2, stride = 0 },
@@ -138,18 +139,21 @@ local jobs = {
 for _, job in jobs do
 	local look = Looks.blank(job.gender, job.index)
 	local view = DollPose.newState()
+	local menu = job.stride <= 0.02
 	local plan = Doll.plan({
 		face = math.pi * 0.5,
 		stride = job.stride,
 		clock = CLOCK,
 		partyIndex = job.index,
 		still = job.stride <= 0.02,
+		menuPose = menu,
+		weaponId = if menu then "none" else nil,
 	}, view, {
 		className = job.class,
 		subclass = job.subclass,
 		feminine = Looks.feminine(look),
 		tier = 1,
-		customHair = true, -- MenuDoll.forceHair: menu portraits always overlay hair
+		customHair = not Looks.hairOnFilm(look, job.class),
 		hair = look.hair,
 		eyes = look.eyes,
 		mouth = look.mouth,
@@ -174,9 +178,11 @@ for i, hairId in hairs do
 	local plan = Doll.plan({
 		face = math.pi * 0.5,
 		stride = 0,
-		clock = 0,
+		clock = CLOCK,
 		partyIndex = 0,
 		still = true,
+		menuPose = true,
+		weaponId = "none",
 	}, DollPose.newState(), {
 		className = "knight",
 		subclass = "knight",
