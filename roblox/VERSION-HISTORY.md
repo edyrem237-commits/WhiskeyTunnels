@@ -2,6 +2,17 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (cc) — U screen Overchannel, Knightly Oath line, serif title
+
+Web Overchannel row title is `OVERCHANNEL: 2 HP PER MISSING MANA` (`js/07-combat.js` `skillLabel`). Knightly Oath’s detail body is `Choose a path below.` The U title uses the theme display serif (`uiDisplay` → Garamond); row titles are bold system-ui → GothamBold. Roblox keeps stored rank amounts on HEALTH and percent blurbs (web `shown()` and `skillDesc` `amt*100` stay web bugs). Archived wave maps stay off Roblox: web players cannot pick them on the Battlefield list.
+
+- **Not this stage:** Studio. DEV F4 and Scene finished stay web-only.
+- **Tests:** `luau --codegen test.luau -a quick` (Overchannel HP line, Knightly Oath blurb, HEALTH +10, pct `+10% manaRegen`).
+- **Sizes:** no new packed pictures. Place still **80.60 MiB**.
+- **GIFs:** `/opt/cursor/artifacts/item8-u-class.png`, `item8-u-general.png`, `item8-u-paths.png`, `item8-u-screen.gif`.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (ca) — U screen RANK UP / LEARN, wood arch, HEALTH +10
 
 Web `js/07-skills-screen.js`: the detail box always shows the selected perk or node. RANK UP (class/general) and LEARN (paths) appear when `state === 'available'` (points left, not maxed, level met, prior node owned) and cost 1 skill point; a confirm BUY/CANCEL follows. First tap on touch selects, second tap buys. CLOSE hides when touch is on. Wood backdrop + arch cap from `drawArchPanel` / `woodBackdrop`. Roblox HEALTH is **+10 per rank** / **+10 hp** — web `skillLabel` still runs `shown(sk.amt)` (`js/07-combat.js` line 848) so Waves level 20 reads HEALTH +35,000.

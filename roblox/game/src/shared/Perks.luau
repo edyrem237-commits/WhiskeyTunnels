@@ -109,14 +109,22 @@ function Perks.traitKey(id: string): string
 	return "trait:" .. id
 end
 
+function Perks.overchannelHp(): number
+	local n = (Numbers.levels :: any).overchannelHpPerMana
+	return if type(n) == "number" then n else 2
+end
+
 function Perks.skillLabel(sk: Skill): string
+	if sk.stat == "overchannel" then
+		-- Web js/07-combat.js skillLabel: OVERCHANNEL: N HP PER MISSING MANA
+		return "OVERCHANNEL: " .. tostring(Perks.overchannelHp()) .. " HP PER MISSING MANA"
+	end
 	local name = (SKILL_NAME[sk.stat] or sk.stat):upper()
-	-- Web skillLabel (js/07-combat.js) uses shown(sk.amt) for hp, which inflates Waves
-	-- HEALTH to +35,000. Rank amounts stay the stored values (hp +10).
+	-- Web skillLabel uses shown(sk.amt) for hp (Waves HEALTH +35,000). Rank amounts stay stored.
 	return name .. "  +" .. tostring(sk.amt) .. (if sk.pct then "%" else "") .. " per rank"
 end
 
--- Web skillDesc: the small row blurb under the title.
+-- Stored rank blurb. Web skillDesc multiplies pct amt by 100 (`+1000% manaRegen`).
 function Perks.skillDesc(sk: Skill): string
 	if sk.pct then
 		return "+" .. tostring(sk.amt) .. "% " .. sk.stat

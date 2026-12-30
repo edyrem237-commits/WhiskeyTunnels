@@ -81,13 +81,14 @@ local function tile(parent: Instance, x: number, y: number, w: number, h: number
 	return b
 end
 
-local function label(parent: Instance, x: number, y: number, w: number, h: number, words: string, size: number, color: Color3?, center: boolean?)
+-- Web: titles uiDisplay (Cormorant/Georgia → Garamond); labels bold/regular system-ui → Gotham.
+local function label(parent: Instance, x: number, y: number, w: number, h: number, words: string, size: number, color: Color3?, center: boolean?, font: Enum.Font?)
 	local p = pal()
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.Position = UDim2.fromOffset(x, y)
 	t.Size = UDim2.fromOffset(w, h)
-	t.Font = Enum.Font.SourceSansSemibold
+	t.Font = font or Enum.Font.Gotham
 	t.TextSize = size
 	t.TextColor3 = color or p.paper
 	t.TextXAlignment = if center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
@@ -149,7 +150,7 @@ local function paint()
 		bar.BorderSizePixel = 0
 		bar.ZIndex = 51
 		bar.Parent = gui
-		label(bar, 14, 8, 400, 26, "LEVELS · " .. string.upper(SkillsView.classTitle(cid)), 22)
+		label(bar, 14, 8, 400, 26, "LEVELS · " .. string.upper(SkillsView.classTitle(cid)), 22, nil, false, Enum.Font.Garamond)
 		label(bar, 14, 36, 300, 18, "Tree points: " .. tostring(snap.treePts or 0), 11, p.bright)
 		if SkillsView.closeVisible(touch) then
 			local close = tile(bar, vw - 16 - 92, 10, 80, 26, false)
@@ -289,7 +290,7 @@ local function paint()
 		arch.Parent = panel
 		applyArt(arch, UiArt.themePic(Themes.id, "arch"))
 	end
-	label(panel, 16, 6, L.w - 140, 28, "LEVELS · " .. string.upper(SkillsView.classTitle(cid)), if L.mobile then 20 else 24)
+	label(panel, 16, 6, L.w - 140, 28, "LEVELS · " .. string.upper(SkillsView.classTitle(cid)), if L.mobile then 20 else 24, nil, false, Enum.Font.Garamond)
 	label(panel, 16, 32, 200, 16, "Level " .. tostring(snap.level or 1), 11, p.bright)
 	if SkillsView.closeVisible(touch) then
 		local closeL = SkillsView.closeBtn(L)
@@ -303,7 +304,7 @@ local function paint()
 		local on = tab == t.id
 		local b = tile(panel, t.x - L.x, t.y - L.y, t.w, t.h, on, if on then p.on else p.edge)
 		local sect = SkillsView.section(t.id, pane)
-		label(b, 0, 2, t.w, 14, string.upper(sect.title), 10, p.paper, true)
+		label(b, 0, 2, t.w, 14, string.upper(sect.title), 10, p.paper, true, Enum.Font.GothamBold)
 		local pts = if t.id == "tree" and pane == "dots" then tostring(snap.treePts or 0) .. " tree pts" else tostring(snap.points or 0) .. " skill pts"
 		label(b, 0, 14, t.w, 14, pts, 9, p.bright, true)
 		b.Activated:Connect(function()
@@ -427,7 +428,7 @@ local function paint()
 			local b = tile(panel, row.x - L.x, row.y - L.y, row.w, row.h, navIdx == row.idx, accent)
 			local title = if perk then perk.name else Perks.skillLabel(row.entry)
 			local blurb = if perk then perk.desc else Perks.skillDesc(row.entry)
-			label(b, 10, 4, row.w - 100, 20, title, if L.mobile then 14 else 13)
+			label(b, 10, 4, row.w - 100, 20, title, if L.mobile then 14 else 13, nil, false, Enum.Font.GothamBold)
 			label(b, 10, 24, row.w - 20, 16, blurb, if L.mobile then 12 else 11, p.bright)
 			label(b, row.w - 80, 4, 70, 20, if st.state == "maxed" then "MAXED" elseif st.state == "locked" then "LOCKED" else `{r}/{sk.max}`, 12, p.bright)
 			local idx, buyId, can = row.idx, sk.id, d.canBuy
@@ -462,12 +463,13 @@ local function paint()
 		local cur = if tab == "tree" and pane == "dots" then "TREE POINTS: " .. tostring(snap.treePts or 0) else "SKILL POINTS: " .. tostring(snap.points or 0)
 		label(slate, 12, 4, D.w - 24, 16, cur, 10, Color3.fromRGB(140, 133, 120))
 		if detail then
-			label(slate, 12, 22, D.w - 24, 20, detail.title, if L.mobile then 15 else 14)
+			label(slate, 12, 22, D.w - 24, 20, detail.title, if L.mobile then 15 else 14, nil, false, Enum.Font.GothamBold)
 			label(slate, 12, 42, D.w - 24, 16, detail.why, 12, p.bright)
-			label(slate, 12, 60, D.w - 140, 22, detail.body, 12, p.text)
+			local bodyLbl = label(slate, 12, 60, D.w - 140, 22, detail.body, 12, p.text)
+			bodyLbl.TextWrapped = true
 			if detail.canBuy and detail.buyId and not confirm then
 				local buy = tile(slate, D.w - 116, D.h - 34, 100, 28, false)
-				label(buy, 0, 0, 100, 28, detail.buyLabel or "BUY", 12, p.paper, true)
+				label(buy, 0, 0, 100, 28, detail.buyLabel or "BUY", 12, p.paper, true, Enum.Font.GothamBold)
 				local buyId = detail.buyId
 				local buyLabel = detail.buyLabel or "BUY"
 				local buyTitle = detail.title
@@ -498,7 +500,7 @@ local function paint()
 		local cStroke = Instance.new("UIStroke")
 		cStroke.Color = p.line
 		cStroke.Parent = box
-		label(box, 16, 8, 300, 20, "Confirm purchase", 13)
+		label(box, 16, 8, 300, 20, "Confirm purchase", 13, nil, false, Enum.Font.GothamBold)
 		label(box, 16, 32, cw - 32, 20, confirm.label, 12, p.text)
 		local yes = tile(box, cw - 168, ch - 36, 72, 26, false)
 		label(yes, 0, 0, 72, 26, "BUY", 11, p.paper, true)
