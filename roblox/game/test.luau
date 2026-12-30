@@ -576,10 +576,10 @@ do
 		guestIds[n.id] = true
 		if n.kind == "button" then
 			assert(n.dest and n.dest ~= "", "guest button " .. n.id .. " must lead somewhere")
-			assert(n.dest ~= "start" and n.dest ~= "party:waves" and n.dest ~= "party:delve", "guests do not pick the map")
+			assert(n.dest ~= "start" and n.dest ~= "party:delve", "guests do not pick the map")
 		end
 	end
-	assert(guestIds.waiting and not guestIds.play)
+	assert(guestIds.waiting and guestIds.looks and not guestIds.play)
 	local MenuParty = require("./src/shared/MenuParty")
 	local spec = MenuParty.fromMenu("waves", "islands", youMage.party)
 	assert(spec.mode == "islands" and spec.members[1].class == "mage")
@@ -762,17 +762,27 @@ do
 	local phoneClassPane = MenuView.find(phoneParty, "classPane")
 	local phonePort = MenuView.find(phoneParty, "portrait")
 	if phoneClassPane and phonePort then
-		local capH = math.floor(phonePort.w * 197 / 490)
-		assert(phonePort.y >= phoneClassPane.y + phoneClassPane.h + capH, "phone party: arch cap has room above the portrait, not over the classes")
+		assert(phonePort.y >= phoneClassPane.y + phoneClassPane.h + 4, "phone party: arch sits below the classes; cap is inside the portrait")
 	end
 	if phoneBardBtn and phonePort then
 		assert(phoneBardBtn.y + phoneBardBtn.h <= phonePort.y - 4, "phone party: Bard sits above the arch, not under it")
 	end
+	local phoneSet = MenuView.find(phoneParty, "settings")
+	local phoneBack = MenuView.find(phoneParty, "back")
+	local phoneR3 = MenuView.find(phoneParty, "roster4") or MenuView.find(phoneParty, "roster3")
+	assert(phoneSet and phoneBack and phoneR3, "phone party has Settings, Back and ally tabs")
+	assert(phoneSet.y + phoneSet.h <= phoneR3.y + 1, "phone Settings/Back sit on their own row above the roster")
+	assert(not MenuView.overlap(phoneSet, phoneR3) and not MenuView.overlap(phoneBack, phoneR3), "phone Settings/Back do not cover ally tabs")
 	local lab = MenuView.find(creatorGrid, "swatchLab_Hair_m_spiky")
-	assert(lab and lab.h >= 18, "creator tile labels have a full line of height")
+	assert(lab and lab.h >= 26, "creator tile labels have two lines of height inside the tile")
+	assert(lab.w <= 88, "creator labels stay inside the tile width")
+	local lookSearch = MenuView.find(creatorGrid, "lookSearch")
+	assert(lookSearch and lookSearch.kind == "input", "creator has web's search box")
 	local mapArt = MenuView.find(partyDesk, "mapArt")
 	local mapPick = MenuView.find(partyDesk, "mapPick")
-	assert(mapArt and mapPick and mapPick.x >= mapArt.x + mapArt.w - 1, "laptop map label sits beside the picture, not on it")
+	assert(mapArt and mapPick and mapPick.x >= mapArt.x + mapArt.w + 8, "laptop map label sits beside the picture with a gap")
+	assert(mapArt.w >= 120 and mapArt.w > mapArt.h, "laptop map thumb is a wide landscape picture")
+	assert(mapPick.w >= 180, "laptop map label is roomy")
 	local kit = MenuView.find(partyDesk, "kit")
 	assert(kit and kit.h >= 48, "laptop kit box is tall enough for Iron sword and Torch")
 	local kitText = kit.text or ""
@@ -784,7 +794,11 @@ do
 	assert(kit.h >= kitN * 22, "laptop kit lines do not share a row")
 	local arch = MenuView.find(partyDesk, "portrait")
 	local art = MenuView.find(partyDesk, "portraitArt")
+	local tabs = MenuView.find(partyDesk, "tabClass")
 	assert(arch and art and art.y >= arch.y - 1, "laptop character stays inside the arch")
+	assert(tabs and math.abs(arch.y - tabs.y) <= 2, "laptop arch starts at the Class/Appearance tabs, not in a gap below")
+	assert(art.h >= arch.h * 0.42, "laptop character fills the arch opening")
+	assert(string.find(party.party[1].looks or "", "m_spiky", 1, true), "knight default hair is the same spiky id as web")
 	local FoePose = require("./src/shared/FoePose")
 	local foePic = FoePose.pic({
 		look = 0,
@@ -829,6 +843,33 @@ do
 	assert(kPic and (kPic[8] or 1) >= 2, "atlas k is usually 2; MenuDoll sizes packed px / k like Panels.showDoll")
 	assert(DollPose.blinkClosed(0.05, 0) == true, "partyIndex 0 at t=0.05 is the blink window — portraits pass a running clock and the real slot")
 	assert(DollPose.blinkClosed(1.6, 1) == false, "slot 1 at 1.6s is open")
+	local guestLobby, _ = MenuView.apply(guest, "party:waves")
+	assert(guestLobby.screen == "party" and guestLobby.guest)
+	local guestNodes = MenuView.layout(1920, 1080, guestLobby)
+	local guestPartyIds = {}
+	for _, n in guestNodes do
+		guestPartyIds[n.id] = true
+		if n.kind == "button" then
+			assert(n.dest and n.dest ~= "", "guest party button " .. n.id .. " must lead somewhere")
+			assert(n.dest ~= "start" and n.dest ~= "overlay:maps" and n.dest ~= "party:add", "guest party does not start or change the host map")
+		end
+	end
+	assert(guestPartyIds.waitingBar and not guestPartyIds.start and not guestPartyIds.partyAdd)
+	assert(guestPartyIds.roster2, "guest sees the host's party slots")
+	local hostTab = MenuView.find(guestNodes, "roster1")
+	assert(hostTab and hostTab.kind ~= "button", "guest cannot click the host's slot")
+	local _, startAct = MenuView.apply(guestLobby, "start")
+	assert(startAct == nil, "a guest cannot start the run from the menu")
+	local picked = MenuView.apply(guestLobby, "edit:2")
+	assert(picked.edit == 1, "guest picks their own slot")
+	local blocked = MenuView.apply(picked, "edit:1")
+	assert(blocked.edit == 1, "guest cannot take the host's slot")
+	local hostCoded = MenuParty.encode(MenuParty.fromMenu("waves", "islands", youMage.party, 42))
+	local synced = MenuView.applyHostParty(guest, hostCoded)
+	assert(synced.party[1].class == "mage" and synced.mapId == "islands" and synced.seed == 42, "guest sees the host's choices")
+	assert(synced.edit >= 1)
+	local lookPick = MenuView.apply(picked, "lookset:hair:m_ponytail")
+	assert(string.find(lookPick.party[lookPick.edit + 1].looks or "", "m_ponytail", 1, true), "guest picks their own looks")
 end
 
 ---------- map preview timing (live WaveLand, same as the run) ----------
@@ -5180,6 +5221,17 @@ do
 	assert(table.find(bots, "cleric") and table.find(bots, "engineer"), "chosen companions start the run")
 	assert(#g.members == 3, "party size follows the menu")
 	assert(MenuParty.decode("waves field 1\ndragon dragon Male,x") == nil, "unknown classes are refused")
+
+	local g2 = Game.new(true)
+	g2.begun = false
+	local host2 = g2:join(7)
+	local guest2 = g2:join(9)
+	assert(g2:pickSlot(guest2.id, 2, "Female,f_twintails,f_default,f_default,none,none"))
+	assert(not g2:pickSlot(host2.id, 2), "the host cannot pick a guest slot")
+	assert(PlayStart.begin(g2, host2.id, "waves", coded))
+	assert(guest2.subclass == "cleric", "guest starts in the slot they picked")
+	assert(not guest2.mind, "the guest stays in control of their slot")
+	assert(guest2.looks and string.find(guest2.looks, "f_twintails", 1, true), "guest starts with the looks they picked")
 end
 
 ---------- button-to-gameplay path (menu + map bar + revive) ----------

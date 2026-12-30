@@ -293,11 +293,17 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		end
 	elseif what == "looks" then
 		if type(a) == "string" then
-			for _, mem in run.members do
-				if not mem.mind or mem.id == m.id then
-					run:setLooks(mem, a)
-				end
-			end
+			run:setLooks(knight, a)
+			run.guestLooks[player.UserId] = a
+		end
+	elseif what == "party" then
+		if type(a) == "string" and PlayStart.hostAllows(run, knight.id) then
+			workspace:SetAttribute("HostParty", a)
+		end
+	elseif what == "pick" then
+		if type(a) == "number" then
+			run:pickSlot(player.UserId, a // 1, if type(b) == "string" then b else nil)
+			player:SetAttribute("PickSlot", run.guestPick[player.UserId])
 		end
 	elseif what == "dev" then
 		-- F4 kit. Server-authoritative. Does not write saves.

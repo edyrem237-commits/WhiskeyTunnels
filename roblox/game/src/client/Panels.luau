@@ -626,12 +626,30 @@ function Panels.showDoll(
 	end
 end
 
+function Panels.home(): Folder
+	return folder
+end
+
 function Panels.flush()
-	if #moved > 0 then
-		workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
-		table.clear(moved)
-		table.clear(frames)
+	if #moved == 0 then
+		return
 	end
+	-- BulkMoveTo only moves parts in Workspace. ViewportFrame WorldModel
+	-- dolls must set CFrame directly or they stay at AWAY.
+	local inWorld: { BasePart }, inWorldCf: { CFrame } = {}, {}
+	for i, p in moved do
+		if p:IsDescendantOf(workspace) then
+			table.insert(inWorld, p)
+			table.insert(inWorldCf, frames[i])
+		else
+			p.CFrame = frames[i]
+		end
+	end
+	if #inWorld > 0 then
+		workspace:BulkMoveTo(inWorld, inWorldCf, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	table.clear(moved)
+	table.clear(frames)
 end
 
 return Panels

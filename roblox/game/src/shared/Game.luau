@@ -147,6 +147,8 @@ function Game.new(friends: boolean?)
 		glyphPick = "light",
 		delve = nil :: any,
 		devGod = false,
+		guestPick = {} :: { [number]: number },
+		guestLooks = {} :: { [number]: string },
 	}, Game)
 end
 export type Game = typeof(Game.new())
@@ -1528,7 +1530,20 @@ function Game.cycleClass(self: Game, id: number): string?
 	return applyOutfit(self, who, CYCLE[at % #CYCLE + 1], true)
 end
 
+function Game.pickSlot(self: Game, userId: number, slot: number, looks: string?): boolean
+	local host = self:hostIdOf()
+	if host == userId then
+		return false
+	end
+	self.guestPick[userId] = math.clamp(math.floor(slot), 2, MenuParty.MAX)
+	if type(looks) == "string" and looks ~= "" then
+		self.guestLooks[userId] = looks
+	end
+	return true
+end
+
 -- Boot menu: the host's chosen classes, subclasses and looks, checked against the allowed list.
+-- Guests keep their own slot pick and looks; remaining slots are companions.
 function Game.applyMenuParty(self: Game, coded: string): boolean
 	local spec = MenuParty.decode(coded)
 	if not spec then
@@ -1537,12 +1552,15 @@ function Game.applyMenuParty(self: Game, coded: string): boolean
 	self.partySlots = #spec.members
 	fill(self)
 	local player: Member? = nil
+	local guests: { Member } = {}
 	local bots: { Member } = {}
 	for _, m in self.members do
 		if m.mind then
 			table.insert(bots, m)
 		elseif not player then
 			player = m
+		else
+			table.insert(guests, m)
 		end
 	end
 	if not player then
@@ -1553,11 +1571,37 @@ function Game.applyMenuParty(self: Game, coded: string): boolean
 	end
 	self.waveSeed = spec.seed or 7
 	self:setLooks(player, spec.members[1].looks)
-	for i = 2, #spec.members do
-		local bot = bots[i - 1]
-		if bot and applyOutfit(self, bot, spec.members[i].subclass, true) then
-			self:setLooks(bot, spec.members[i].looks)
+	local claimed: { [number]: boolean } = { [1] = true }
+	for _, g in guests do
+		local want = self.guestPick[g.id]
+		if not want or claimed[want] or want < 2 or want > #spec.members then
+			want = nil
+			for i = 2, #spec.members do
+				if not claimed[i] then
+					want = i
+					break
+				end
+			end
 		end
+		if want and spec.members[want] then
+			claimed[want] = true
+			if applyOutfit(self, g, spec.members[want].subclass, false) then
+				self:setLooks(g, self.guestLooks[g.id] or spec.members[want].looks)
+			end
+		end
+	end
+	local botI = 1
+	for i = 2, #spec.members do
+		if not claimed[i] then
+			local bot = bots[botI]
+			botI += 1
+			if bot and applyOutfit(self, bot, spec.members[i].subclass, true) then
+				self:setLooks(bot, spec.members[i].looks)
+			end
+		end
+	end
+	for i = botI, #bots do
+		dismiss(self, bots[i])
 	end
 	return true
 end
