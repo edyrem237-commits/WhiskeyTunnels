@@ -2078,6 +2078,73 @@ do
 		assert(#C.pose == 5 and C.pose[1][2] == 8 and C.pose[3][4] == 1.05)
 		assert(HudView.executionPrompt(";", false) == "[;] EXECUTION")
 		assert(HudView.executionPrompt(";", true) == "[EXECUTE] EXECUTION")
+		assert(HudView.executePadLabel() == "EXECUTE")
+		assert(HudView.executeTouchVisible(true, "knight") == true, "touch Execute pad is up for the Knight")
+		assert(HudView.executeTouchVisible(true, "mage") == false)
+		assert(HudView.executeTouchVisible(false, "knight") == false)
+		assert(Play.ability({
+			pilotId = 1,
+			bodies = { { id = 1, class = "mage" } },
+		} :: any) == "wheel", "E still opens the spell wheel for Mage")
+		assert(Play.ability({
+			pilotId = 1,
+			bodies = { { id = 1, class = "cleric" } },
+		} :: any) == "wheel", "E still opens the spell wheel for Cleric")
+		assert(Play.ability({
+			pilotId = 1,
+			bodies = { { id = 1, class = "knight" } },
+		} :: any) ~= "wheel", "Knight E is not the spell wheel")
+
+		local WeaponPose = require("./src/shared/WeaponPose")
+		assert(WeaponPose.powerLook(20, "dungeon") == 1, "Dungeons keep the plain smear")
+		assert(WeaponPose.powerLook(5, nil) == 1)
+		local look20 = WeaponPose.powerLook(20, "waves")
+		assert(look20 > 3.8 and look20 < 3.85, "waves level 20 is tier 3 + 5/6")
+		assert(math.abs(WeaponPose.cutReach(2) - 0.5) < 1e-9)
+		assert(math.abs(WeaponPose.cutReach(3) - 1.1) < 1e-9)
+
+		local Doll = require("./src/shared/Doll")
+		local DollPose = require("./src/shared/DollPose")
+		local Cexec = (Numbers :: any).knightExecution
+		local wind, strike, rec = Cexec.wind, Cexec.strike, Cexec.recover
+		local tStrike = wind + strike * 0.5
+		local planPow = Doll.plan({
+			face = math.pi / 4,
+			stride = 0,
+			clock = 0.05,
+			partyIndex = 0,
+			hp = 1,
+			cid = "knight",
+			weaponId = "iron_sword",
+			radius = 0.3,
+			powerLook = look20,
+			mode = "waves",
+			level = 20,
+			atk = {
+				t = tStrike,
+				wind = wind,
+				strike = strike,
+				rec = rec,
+				fig = true,
+				n = 1,
+				dir = "thrust",
+				hiltGrip = true,
+				crouch = 0.28,
+				smear = 1.2,
+				keys = Cexec.pose,
+			},
+		} :: any, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+		assert(planPow.powerLook == look20)
+		assert(planPow.smearFade and planPow.smearFade > 1, "Execution smear 1.2 during the strike")
+		local blue = 0
+		for _, layer in planPow.layers do
+			if layer.kind == "smear" and layer.tint and layer.tint[3] > layer.tint[1] then
+				blue += 1
+			end
+		end
+		assert(blue >= 3, "waves Execution draws the blue-white power arc, not only the gray smear")
+		assert(planPow.blink == true, "clock 0.05 is web's blink window — attack face squints")
+		assert(DollPose.mood({ atk = { t = 0.1, wind = 0.3, strike = 0.2, rec = 0.2, fig = true } } :: any) == "attack")
 
 		local g = Game.new()
 		local m = g:join(1)

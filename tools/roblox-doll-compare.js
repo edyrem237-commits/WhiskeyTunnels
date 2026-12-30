@@ -68,11 +68,72 @@ function cellOf(pics, name) {
   return { px, w, h, ox, oy, k };
 }
 
+function cutReach(look) {
+  return look >= 3 ? 1.1 + 0.3 * (look - 3) : 0.5 + 0.35 * (look - 2);
+}
+
+function fillGlow(dest, w, h, cx, cy, r, cr, cg, cb, alpha) {
+  const a0 = Math.round(alpha * 255);
+  if (a0 < 4 || r < 1) return;
+  const x0 = Math.max(0, Math.floor(cx - r));
+  const y0 = Math.max(0, Math.floor(cy - r));
+  const x1 = Math.min(w - 1, Math.ceil(cx + r));
+  const y1 = Math.min(h - 1, Math.ceil(cy + r));
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const d = Math.hypot(x - cx, y - cy) / r;
+      if (d >= 1) continue;
+      const a = Math.round(a0 * (1 - d) * (1 - d));
+      if (a < 4) continue;
+      const k = (y * w + x) * 4;
+      const da = dest[k + 3];
+      const na = a + (da * (255 - a)) / 255;
+      if (na <= 0) continue;
+      const u = a / na;
+      dest[k] = cr * u + dest[k] * (1 - u);
+      dest[k + 1] = cg * u + dest[k + 1] * (1 - u);
+      dest[k + 2] = cb * u + dest[k + 2] * (1 - u);
+      dest[k + 3] = na;
+    }
+  }
+}
+
 function stampPlan(plan, pics, destW, destH) {
   const dest = Buffer.alloc(destW * destH * 4);
   const smearRibbon = () => {
     if (!plan.smear || plan.smear.length < 2) return;
     const fade = plan.smearFade != null ? plan.smearFade : 1;
+    const look = plan.powerLook != null ? plan.powerLook : 1;
+    if (look >= 2) {
+      // js/64-power.js drawPowerSmear. smear pts are tip (ex,ey) + hand (ix,iy).
+      const top = look >= 3;
+      const out = cutReach(look);
+      const rows = plan.smear;
+      const n = rows.length - 1;
+      const at = (g, k) => ({
+        x: (g.ex + (g.ix - g.ex) * k) * FIGURE + FRAME_PAD,
+        y: (g.ey + (g.iy - g.ey) * k) * FIGURE + FRAME_PAD,
+      });
+      const band = (from, depth, r, g, b, alpha) => {
+        const poly = [];
+        for (let i = 0; i <= n; i++) poly.push(at(rows[i], -from * (1 - i / n)));
+        for (let i = n; i >= 0; i--) poly.push(at(rows[i], (depth - from) * (1 - i / n)));
+        fillPoly(dest, destW, destH, poly, r, g, b, Math.round(alpha * fade * 255));
+      };
+      if (top) {
+        band(out + 0.45, out + 1.25, 47, 109, 156, 0.5);
+        band(out, 1.2, 140, 200, 238, 0.6);
+        band(out, 0.72, 223, 242, 255, 0.85);
+        band(out, 0.34, 255, 255, 255, 1);
+      } else {
+        band(out, out + 0.7, 125, 180, 216, 0.5);
+        band(out, 0.6, 211, 233, 246, 0.8);
+        band(out, 0.24, 255, 255, 255, 1);
+      }
+      const tip = at(rows[n], -out);
+      fillGlow(dest, destW, destH, tip.x, tip.y, (top ? 58 : 30 + 14 * (look - 2)) * FIGURE, 169, 220, 255, (top ? 0.55 : 0.4) * fade);
+      return;
+    }
     const a = Math.round(0.42 * fade * 255);
     if (a < 8) return;
     const edge = plan.smear.map(p => ({
@@ -266,6 +327,8 @@ function parseDump(text) {
       cur.ang = p[8] === '' || p[8] == null ? null : +p[8];
       cur.hand1X = p[9] === '' || p[9] == null ? null : +p[9];
       cur.hand1Y = p[10] === '' || p[10] == null ? null : +p[10];
+    } else if (p[0] === 'powerLook' && cur) {
+      cur.powerLook = +p[1];
     } else if (p[0] === 'smear' && cur) {
       cur.smearFade = +p[1];
       cur.smear = [];

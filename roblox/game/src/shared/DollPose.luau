@@ -196,6 +196,10 @@ export type PoseIn = {
 	radius: number?,
 	-- Web characterCanvas(..., armed=false): no blade, both gloves at the hips.
 	menuPose: boolean?,
+	-- Web powerLook(m): 1 in Dungeons, 1–3.99 in Waves/campaign (js/54-scale.js).
+	powerLook: number?,
+	level: number?,
+	mode: string?,
 }
 
 -- js/24-characters.js movementPose. `clock` is web `time`.

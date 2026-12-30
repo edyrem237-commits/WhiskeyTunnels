@@ -2478,6 +2478,8 @@ local function drawParty(dt: number, people: { Vector3 })
 				still = not movingNow and poseSwing.n == 0,
 				roll = roll,
 				radius = Numbers.knight.size,
+				level = fact(facts, "Level", 1),
+				mode = if type(workspace:GetAttribute("Mode")) == "string" then workspace:GetAttribute("Mode") :: string else nil,
 				hurt = f.hurtT > 0,
 				winded = fact(facts, "Stamina", 1) < 0.1,
 				aimBlend = (function()
@@ -2935,7 +2937,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			Hud.execution(nil)
 		end
 		if Hud.touch then
-			Hud.execute.Visible = execSlot > 0
+			Hud.execute.Visible = HudView.executeTouchVisible(true, if type(cls) == "string" then cls else nil)
 		end
 	end
 	Hud.frame(dt)

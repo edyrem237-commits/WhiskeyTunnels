@@ -442,6 +442,34 @@ function WeaponPose.smearFade(o: DollPose.PoseIn, shape: string?, twoHanded: boo
 	return smear * fade
 end
 
+-- js/54-scale.js powerLook: Dungeons stay 1; Waves/campaign use scaling.powerTiers.from.
+function WeaponPose.powerLook(level: number, mode: string?): number
+	if mode ~= "waves" and mode ~= "story" then
+		return 1
+	end
+	local PT = (Numbers :: any).tiers
+	local from = if PT and PT.from then PT.from else { 1, 8, 15 }
+	local lv = math.max(1, level)
+	local tier = 1
+	for i = #from, 1, -1 do
+		if lv >= from[i] then
+			tier = i
+			break
+		end
+	end
+	local start = from[tier] or 1
+	local last = if from[tier + 1] then from[tier + 1] - 1 else ((Numbers.levels :: any).max or 20)
+	return tier + math.min(0.99, (lv - start) / math.max(1, last - start + 1))
+end
+
+-- js/64-power.js cutReach: how far past the tip the cut is drawn, in blade lengths.
+function WeaponPose.cutReach(look: number): number
+	if look >= 3 then
+		return 1.1 + 0.3 * (look - 3)
+	end
+	return 0.5 + 0.35 * (look - 2)
+end
+
 -- One-handed off glove (js/13-anim.js drawWeapon free-hand loop, side -1).
 function WeaponPose.freeHand(o: DollPose.PoseIn, motion: DollPose.Motion, lift: number, h: number?, side: number?): (number, number)
 	local height = h or WeaponPose.artH

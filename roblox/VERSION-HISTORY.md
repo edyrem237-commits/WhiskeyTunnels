@@ -2,6 +2,19 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bv) — Execution face, strike arc, touch EXECUTE
+
+Web Execution face is the attack mood in `js/24-characters.js` `face()`: fierce brows, open mouth, lids closed when `t % 3.9 < 0.12` (same blink as riposte, Wheel, Flurry, Dual Wield). Roblox already had that formula; compare GIFs had used clock 1.6 (open) against a frozen web blink. Strike smear at Waves powerLook ≥ 2 is `js/64-power.js` `drawPowerSmear` (cutReach past the tip, steel-blue bands, `#a9dcff` glow) times Execution `smear: 1.2`. Dungeons stay the gray blade wedge. Touch pad from `js/60-touch.js` is up for the Knight with label EXECUTE; Mage/Cleric E is still the spell wheel.
+
+**Web skin-circle bug (not ported):** `js/64-knight-execution.js` `drawKnightHiltGrip` lines 196–210. Condition: `o.atk.hiltGrip` and `o.atk.t >= o.atk.wind * 0.2` and `back` where `back = (pass === 'back') === behind(o, o.face, 1)`. It fills a `#d4a88c` ellipse 5.5×6.5 at `toScreen(o.x + cos(o.face+grip)*o.r*0.35, o.y + sin(...))` plus `Dolls.offset` — world screen mixed with doll-local pixels, so a large skin disc sits near the feet while mailed gauntlets are on. Called from `js/13-anim.js` ~448. Roblox still skips mailed hands during the hilt-grip and does not draw that ellipse.
+
+- **Not this stage:** Studio play-test. U screen, Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (powerLook 20 waves ≈ 3.83 / dungeon 1, cutReach, blue smear layers, blink at 0.05, EXECUTE pad, Mage/Cleric E = wheel).
+- **Sizes:** no new packed pictures.
+- **GIFs:** `/opt/cursor/artifacts/item5-knight-execution-arc.gif` (web left, Roblox right; lids closed; blue-white arc at the strike; web still shows the skin disc).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bu) — Knight Execution finisher (#324)
 
 Web `js/64-knight-execution.js`: Galvanian Knights with the Duelist Execution node finish a stunned foe below 30% health with `;` (rebindable). A short two-handed thrust kills ordinary enemies and restores 35% max stamina; heavies, trolls, brutes, elites and bosses take a 45% weapon hit and knockback 4. On-screen `[;] EXECUTION` in `#e14b4b` over the target. Server owns pick and resolve; the client sends the key. Numbers from `sword.knightExecution`. Not the Executioner perk.
@@ -22,7 +35,7 @@ Web `js/64-knight-execution.js`: Galvanian Knights with the Duelist Execution no
 
 - **Roblox-only:** Prompt slot is server `ExecSlot` (client packets have no stun flag). Mailed gauntlets are omitted during the hilt-grip (web draws a skin ellipse). U Paths layout is #326/#329/#333.
 - **Not this stage:** Studio play-test. U screen, Teto/Miku.
-- **Tests:** `luau --codegen test.luau -a quick` (data, gate, orc kill + 35% sta, troll heavy hit, mid-anim death, no skill, no mailed hands, `;` bind).
+- **Tests:** `luau --codegen test.luau -a quick` (data, gate, orc kill + 35% sta, troll heavy hit, mid-anim death, no skill, no mailed hands, `;` bind). Face/arc/touch: (bv).
 - **Sizes:** no new packed pictures. Place still **71.69 MiB**.
 - **GIFs:** `/opt/cursor/artifacts/item5-knight-execution.gif` (web left, Roblox right, `[;] EXECUTION`). Hair brown with outlines (crop mean ~89,69,54).
 
