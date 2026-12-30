@@ -6,6 +6,7 @@ local Affine = require("./Affine")
 local Atlas = require("./data/Atlas")
 local Clothes = require("./Clothes")
 local DollPose = require("./DollPose")
+local FallPose = require("./FallPose")
 local Gear = require("./Gear")
 local Looks = require("./Looks")
 local Move = require("./Move")
@@ -58,6 +59,12 @@ export type Plan = {
 	blink: boolean,
 	count: number,
 	missing: { string },
+	gripX: number?,
+	gripY: number?,
+	tipX: number?,
+	tipY: number?,
+	hand2X: number?,
+	hand2Y: number?,
 }
 
 local function picName(who: string, gender: string, tier: number, view: number, kind: string): string
@@ -169,15 +176,46 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	-- MenuDoll and Panels.showDoll both size by packed px / atlas k (p[8], usually 2).
 	local headMul = opts.headScale or 1.15
 	local time = o.clock
-	local bodyView = DollPose.prepare(o.face, state, time, { ai = false, party = true, atk = o.atk ~= nil })
+	-- Web js/12-actors.js: swingBody twist is added to the drawn face, crouch is max'd, then the body is posed.
+	local weaponId0 = o.weaponId
+	if type(weaponId0) ~= "string" or weaponId0 == "" then
+		weaponId0 = Gear.defaultWeapon({ mind = { class = opts.subclass or opts.className or who } })
+	end
+	local item0 = Gear.item(weaponId0)
+	local shape0 = if item0 then item0.shape else nil
+	local two0 = if item0 then item0.twoHanded == true else false
+	if o.atk and o.atk.fig and o.atk.crouch == nil then
+		local st = WeaponPose.styleFor(shape0, two0)
+		local step = st.steps[o.atk.n or 1] or st.steps[1]
+		if step and type(step.crouch) == "number" then
+			o.atk.crouch = step.crouch
+		end
+	end
+	local prePose = WeaponPose.current(o, shape0, two0)
+	local bodyDraw = DollPose.drawBody(o, prePose.a)
+	local faceDraw = o.face + bodyDraw.twist
+	local crouch = math.max(o.crouch or 0, bodyDraw.crouch)
+	-- Body uses the twisted facing (web mutates o.face). Attack steel uses swingFace; guard subtracts twist.
+	local bodyO = table.clone(o)
+	bodyO.face = faceDraw
+	bodyO.crouch = crouch
+	local weaponO = table.clone(o)
+	weaponO.crouch = crouch
+	if o.atk and o.atk.fig then
+		weaponO.face = DollPose.swingFace(o)
+	else
+		weaponO.face = faceDraw
+	end
+	local bodyView = DollPose.prepare(bodyO.face, state, time, { ai = false, party = true, atk = o.atk ~= nil })
 	if opts.bodyView ~= nil then
 		bodyView = opts.bodyView
 		state.body = bodyView
 	end
-	local motion = DollPose.motion(o, state)
+	local motion = DollPose.motion(bodyO, state)
 	local target = o.gaze or o.face
-	local delta = math.atan2(math.sin(target - o.face), math.cos(target - o.face))
-	local headAng = o.face + DollPose.clamp(delta, -DollPose.step, DollPose.step)
+	-- Web mutates o.face by twist first, then the same delta is from gaze to that drawn face.
+	local delta = math.atan2(math.sin(target - faceDraw), math.cos(target - faceDraw))
+	local headAng = faceDraw + DollPose.clamp(delta, -DollPose.step, DollPose.step)
 	local headView = DollPose.steadyView(headAng, state, "head", { time = time })
 	if opts.headView ~= nil then
 		headView = opts.headView
@@ -189,8 +227,22 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	if hpFrac > 1 then
 		hpFrac = hpFrac / 100
 	end
+	local mood = DollPose.mood(o)
 	local lift = if hpFrac <= 0 then 0 else DollPose.liftPx(time, o.partyIndex or 0, o.winded)
-	local crouch = o.crouch or 0
+	local fall: FallPose.Pose? = nil
+	if hpFrac <= 0 then
+		local knocked = FallPose.knocked(o.fallT or 2)
+		fall = if (o.help or 0) > 0 then FallPose.lifted(knocked, o.help or 0) else knocked
+		if (o.roll or 0) == 0 then
+			bodyO.roll = fall.roll
+		end
+		crouch = math.max(crouch, fall.crouch)
+		bodyO.crouch = crouch
+		lift = fall.hop
+		if fall.mood then
+			mood = fall.mood
+		end
+	end
 	local sxv = DollPose.viewCos(bodyView)
 	local w = DollPose.bodyW(bodyView)
 	local blink = DollPose.blinkClosed(time, o.partyIndex or 0)
@@ -212,6 +264,10 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 			pivY = oy0
 		end
 		local px, py, angle, sx, sy = Affine.place(m, pivX, pivY)
+		-- showDoll / stampPlan need the packed cell origin (atlas ox,oy), not the 128×192 art pivot.
+		local at = Atlas.pics[name]
+		local cellOx = if at then at[6] else pivX
+		local cellOy = if at then at[7] else pivY
 		z += 1
 		table.insert(layers, {
 			kind = kind,
@@ -222,31 +278,30 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 			sx = sx,
 			sy = sy,
 			z = z * 0.012,
+			ox = cellOx,
+			oy = cellOy,
 		})
 	end
 
 	-- Canvas order in drawBody (js/24-characters.js): down-roll, bodyScale around feet, legs, lift, lean, head.
 	local M = Affine.id()
-	local roll = o.roll or 0
+	local roll = bodyO.roll or o.roll or 0
 	if hpFrac <= 0 and roll == 0 then
-		roll = Move.downRoll
+		roll = if fall then fall.roll else Move.downRoll
 	end
 	if roll ~= 0 then
 		M = Affine.mul(M, Affine.rotateFrom(64, 170, roll))
 	end
 	M = Affine.mul(M, Affine.scaleFrom(64, 192, bodyScale, bodyScale))
 
-	local weaponId = o.weaponId
-	if type(weaponId) ~= "string" or weaponId == "" then
-		weaponId = Gear.defaultWeapon({ mind = { class = opts.subclass or opts.className or who } })
-	end
-	local item = Gear.item(weaponId)
-	local shape = if item then item.shape else nil
-	local twoHanded = if item then item.twoHanded == true else false
+	local weaponId = weaponId0
+	local item = item0
+	local shape = shape0
+	local twoHanded = two0
 	local reach = if item then item.reach else 1.35
-	local pose = WeaponPose.current(o, shape, twoHanded)
-	local grip = WeaponPose.artGrip(o, pose, motion, lift, shape, reach, o.radius, WeaponPose.artH)
-	local weaponBack = WeaponPose.behind(o.face, pose.a)
+	local pose = prePose
+	local grip = WeaponPose.artGrip(weaponO, pose, motion, lift, shape, reach, o.radius, WeaponPose.artH)
+	local weaponBack = WeaponPose.behind(weaponO.face, pose.a)
 	local weaponPic = WeaponPose.resolvePic(shape, o.bowDraw, weaponId)
 	local menuPose = o.menuPose == true
 	local showWeapon = hpFrac > 0 and item ~= nil and not menuPose
@@ -264,7 +319,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		secItem = { shape = "dagger", reach = 0.9, twoHanded = false }
 	end
 	local showStow = hpFrac > 0 and secItem ~= nil and twoHanded ~= true
-	local bodyBack = math.cos(o.face) + math.sin(o.face) < 0
+	local bodyBack = math.cos(weaponO.face) + math.sin(weaponO.face) < 0
 	-- Picture space has the grip at (PIC_X, PIC_Y). Map that point onto the art grip.
 	local wScale = if grip.span > 1e-3 then grip.span / WeaponPose.canonLen(shape, twoHanded) else 1
 	local wFlip = grip.flip or 1
@@ -305,7 +360,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		local secReach = secItem.reach
 		local stowed = WeaponPose.stowedPose(WeaponPose.artH)
 		local stowFace = WeaponPose.stowedFace(-1)
-		local sgrip = WeaponPose.artGrip(o, stowed, motion, lift, secShape, secReach, o.radius, WeaponPose.artH, -1, stowFace)
+		local sgrip = WeaponPose.artGrip(weaponO, stowed, motion, lift, secShape, secReach, o.radius, WeaponPose.artH, -1, stowFace)
 		local sp = WeaponPose.resolvePic(secShape, 0, secondaryId)
 		local sScale = if sgrip.span > 1e-3 then sgrip.span / WeaponPose.canonLen(secShape, false) else 1
 		local M_stow = Affine.mul(
@@ -393,11 +448,11 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 	-- Web face(): closed 0.15 (blink/hurt/death), tired 0.54, aim 0.72 at y=54.
-	local hurtClosed = (o.hurt == true) or hpFrac <= 0
+	local hurtClosed = mood == "hurt" or mood == "death" or hpFrac <= 0
 	local eyeSquash = if blink or hurtClosed
 		then 0.15
-		elseif hpFrac < 0.3 or o.winded then 0.54
-		elseif o.bowDrawing or o.blocking then 0.72
+		elseif mood == "low health" or mood == "winded" then 0.54
+		elseif mood == "aim" then 0.72
 		else 1
 	local M_eyes = if eyeSquash < 1 then Affine.mul(M_head, Affine.scaleFrom(64, 54, 1, eyeSquash)) else M_head
 	if eyesPic and not back then
@@ -418,7 +473,9 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		mouthPic = Looks.lookPic("mouth", opts.mouth, headView) or mouthPic
 	end
 	if mouthPic and not back then
-		addM("mouth", headView, M_head, mouthPic)
+		local mouthSy = DollPose.mouthScale(mood)
+		local M_mouth = if mouthSy ~= 1 then Affine.mul(M_head, Affine.scaleFrom(64, 70, 1, mouthSy)) else M_head
+		addM("mouth", headView, M_mouth, mouthPic)
 	elseif not back then
 		table.insert(missing, `mouth v{headView}`)
 	end
@@ -439,10 +496,8 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	-- Packed class hair is the party-slot default. Player-chosen styles use the
-	-- idle-film `hair_{id}_{d}` cell (feet origin). `doll_look_hair_*` is the same
-	-- pixels with oy shifted by -108k for idle-film feet placement; on M_head that
-	-- shift puts the overlay on the chest and forceHair looks bald.
+	-- Packed class hair is the party-slot default. Player-chosen styles overlay
+	-- `hair_{id}` when packed, else trimmed `doll_look_hair_*` (cell origin).
 	if opts.customHair ~= true then
 		addM("hair", headView, M_head)
 	else
@@ -471,19 +526,24 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 			else Affine.t(hx - 64, hy - 96)
 		addM(kind, bodyView, M_hand, handPic)
 	end
+	local hand2X: number? = nil
+	local hand2Y: number? = nil
 	if hpFrac > 0 then
 		if menuPose then
 			-- Web menu / creator: characterCanvas armed=false, fists on hips.
 			addHand("hand", 80, 142, 1)
 			addHand("hand-2", 48, 142, -1)
+			hand2X, hand2Y = 48, 142
 		else
 			addHand("hand", grip.x, grip.y, 1)
 			if twoHanded then
-				local sx, sy = WeaponPose.supportHand(grip, shape)
+				local sx, sy = WeaponPose.supportHand(grip, shape, o)
 				addHand("hand-2", sx, sy, -1)
+				hand2X, hand2Y = sx, sy
 			else
-				local fx, fy = WeaponPose.freeHand(o, motion, lift, WeaponPose.artH, -1)
+				local fx, fy = WeaponPose.freeHand(weaponO, motion, lift, WeaponPose.artH, -1)
 				addHand("hand-2", fx, fy, -1)
+				hand2X, hand2Y = fx, fy
 			end
 		end
 	end
@@ -497,6 +557,12 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		blink = blink,
 		count = #layers,
 		missing = missing,
+		gripX = grip.x,
+		gripY = grip.y,
+		tipX = grip.tx,
+		tipY = grip.ty,
+		hand2X = hand2X,
+		hand2Y = hand2Y,
 	}
 end
 
@@ -529,6 +595,12 @@ end
 -- Dump one plan as TSV for the Node compositor (same numbers Panels.showDoll uses).
 function Doll.dump(plan: Plan): string
 	local lines = { `count\t{plan.count}\tbody\t{plan.bodyView}\thead\t{plan.headView}\tblink\t{if plan.blink then 1 else 0}` }
+	if plan.gripX ~= nil then
+		table.insert(
+			lines,
+			`grip\t{plan.gripX}\t{plan.gripY}\t{plan.tipX}\t{plan.tipY}\t{plan.hand2X or ""}\t{plan.hand2Y or ""}`
+		)
+	end
 	for _, m in plan.missing do
 		table.insert(lines, `missing\t{m}`)
 	end

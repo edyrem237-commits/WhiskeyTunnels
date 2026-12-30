@@ -1,3 +1,3 @@
 --!strict
--- Written by tools/roblox-doll.js from the web game. Don't edit by hand.
-return { width = 941, height = 1013, parts = 2 }
+-- Written by tools/roblox-game.js from the web game. Don't edit by hand.
+return { width = 993, height = 1012, parts = 2 }

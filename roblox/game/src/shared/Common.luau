@@ -111,6 +111,8 @@ export type Member = {
 	moveQueue: { any }?, -- unprocessed move samples; Game.step takes one per tick
 	moveInbox: number?, -- samples processed this sim step (at most one)
 	aimTime: number?,
+	aimBlend: number?, -- musket/crossbow pose 0 low-ready → 1 shouldered (js/07-combat.js)
+	firedAt: number?, -- sim clock of the last shot, for recoil (js/13-anim.js)
 	helping: boolean,
 	stun: number,
 	hurt: number,

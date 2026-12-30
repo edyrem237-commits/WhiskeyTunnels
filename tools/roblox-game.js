@@ -1917,26 +1917,68 @@ function squeezeAtlas() {
   }
   for (const row of boot.concat(rest)) sheetOf(row.at[0]);
   for (const n of Object.values(grounds)) sheetOf(n);
+  const crypto = require('crypto');
+  const hashPx = px => crypto.createHash('sha1').update(px).digest('hex');
+  const trimCell = (px, w, h, ox, oy) => {
+    let x0 = w,
+      y0 = h,
+      x1 = -1,
+      y1 = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (px[(y * w + x) * 4 + 3] < 8) continue;
+        if (x < x0) x0 = x;
+        if (y < y0) y0 = y;
+        if (x > x1) x1 = x;
+        if (y > y1) y1 = y;
+      }
+    }
+    if (x1 < 0) return { px, w, h, x: ox, y: oy, x0: 0, y0: 0 };
+    const nw = x1 - x0 + 1,
+      nh = y1 - y0 + 1;
+    if (nw === w && nh === h) return { px, w, h, x: ox, y: oy, x0: 0, y0: 0 };
+    const out = Buffer.alloc(nw * nh * 4);
+    for (let r = 0; r < nh; r++) px.copy(out, r * nw * 4, ((y0 + r) * w + x0) * 4, ((y0 + r) * w + x0 + nw) * 4);
+    return { px: out, w: nw, h: nh, x: ox - x0, y: oy - y0, x0, y0 };
+  };
   const uniqueOf = rows => {
     const out = [];
-    const had = new Map();
+    const hadKey = new Map();
+    const hadPx = new Map();
     for (const row of rows) {
-      if (had.has(row.key)) {
-        row.same = had.get(row.key);
+      if (hadKey.has(row.key)) {
+        const src = hadKey.get(row.key);
+        row.same = src;
+        row.trimX0 = src.trimX0;
+        row.trimY0 = src.trimY0;
         continue;
       }
-      had.set(row.key, row);
       const s = sheetOf(row.at[0]);
       row.px = cutCell(s, row.at[1], row.at[2], row.at[3], row.at[4]);
+      const trimmed = trimCell(row.px, row.at[3], row.at[4], row.at[5], row.at[6]);
+      row.px = trimmed.px;
+      row.trimX0 = trimmed.x0;
+      row.trimY0 = trimmed.y0;
+      const h = hashPx(row.px);
+      if (hadPx.has(h)) {
+        const src = hadPx.get(h);
+        row.same = src;
+        hadKey.set(row.key, src);
+        continue;
+      }
+      hadKey.set(row.key, row);
+      hadPx.set(h, row);
       out.push({
         name: row.name,
-        w: row.at[3],
-        h: row.at[4],
-        x: row.at[5],
-        y: row.at[6],
+        w: trimmed.w,
+        h: trimmed.h,
+        x: trimmed.x,
+        y: trimmed.y,
         k: row.at[7] == null ? 1 : row.at[7],
         px: row.px,
         src: row,
+        trimX0: trimmed.x0,
+        trimY0: trimmed.y0,
       });
     }
     return out;
@@ -1968,7 +2010,12 @@ function squeezeAtlas() {
     for (const row of rows) {
       const from = row.same ? byName.get(row.same.name) : byName.get(row.name);
       if (!from || !from.at) throw new Error('squeeze missed ' + row.name);
-      row.at = [...from.at];
+      const at = [...from.at];
+      const x0 = row.trimX0 || 0;
+      const y0 = row.trimY0 || 0;
+      at[5] = Math.round(row.at[5] - x0);
+      at[6] = Math.round(row.at[6] - y0);
+      row.at = at;
     }
   };
   apply(boot, bootPics);
@@ -1986,9 +2033,41 @@ function squeezeAtlas() {
       .join('\n')}\n\t} :: { [string]: { number } }`
   );
   fs.writeFileSync(atlasPath, atlas);
+  const nAlias = emitLookAliases();
   console.log(
-    `squeeze: ${Object.keys(pics).length} pics, dropped unused among ${oldSheets} sheets → ${total} (core ${core} → ${newCore}), bzip2`
+    `squeeze: ${Object.keys(pics).length} pics, dropped unused among ${oldSheets} sheets → ${total} (core ${core} → ${newCore}), bzip2; look aliases ${nAlias}`
   );
+}
+
+// Idle-film overlay names (`hair_{id}`) share pixels with `doll_look_hair_*`.
+// Only the origin differs: feet = head + 108 art px (canvas 192−84). Menu Looks.pic
+// prefers the unshifted names so custom hair sits on the head, not the chest.
+function emitLookAliases() {
+  const HEAD_TO_FEET = 108;
+  const atlasPath = path.join(OUT, 'Atlas.luau');
+  let atlas = fs.readFileSync(atlasPath, 'utf8');
+  const pics = {};
+  for (const m of atlas.matchAll(/\["([^"]+)"\] = \{ ([^}]+) \}/g)) {
+    pics[m[1]] = m[2];
+  }
+  const extra = [];
+  for (const [name, body] of Object.entries(pics)) {
+    const m = name.match(/^doll_look_(hair|eyes|mouth|beard)_(.+)$/);
+    if (!m) continue;
+    const alias = `${m[1]}_${m[2]}`;
+    if (pics[alias]) continue;
+    const at = body.split(',').map(s => +s.trim());
+    const k = at[7] == null ? 1 : at[7];
+    at[6] = Math.round(at[6] + HEAD_TO_FEET * k);
+    extra.push(`\t\t["${alias}"] = { ${at.join(', ')} },`);
+  }
+  if (!extra.length) return 0;
+  atlas = atlas.replace(
+    /\n\t\} :: \{ \[string\]: \{ number \} \}/,
+    `\n${extra.join('\n')}\n\t} :: { [string]: { number } }`
+  );
+  fs.writeFileSync(atlasPath, atlas);
+  return extra.length;
 }
 
 function dropAtlasPrefixes(prefixes) {
@@ -2656,6 +2735,18 @@ if (process.argv[2] === 'squeeze') {
   process.exit(0);
 }
 
+if (process.argv[2] === 'look-aliases') {
+  console.log('look aliases', emitLookAliases());
+  process.exit(0);
+}
+
+if (process.argv[2] === 'drop-unused') {
+  const prefixes = process.argv.slice(3);
+  dropAtlasPrefixes(prefixes.length ? prefixes : ['hair_']);
+  squeezeAtlas();
+  process.exit(0);
+}
+
 if (process.argv[2] === 'recompress') {
   recompressSheets();
   process.exit(0);
@@ -2754,8 +2845,8 @@ if (process.argv[2] === 'looks') {
     }
     const dump = process.argv[3] || '/tmp/roblox-looks';
     fs.mkdirSync(dump, { recursive: true });
-    const want = new Set(['fidle_0', 'fidle_2', 'fmage_idle_0', 'fcleric_idle_0', 'hair_f_twintails_0', 'hair_m_spiky_0', 'armor_0', 'armor_2', 'ship_small_4', 'foe0_00_f1']);
-    await dumpPreviewPngs(lab, pics, dump, n => want.has(n) || n.startsWith('fidle_') || n.startsWith('hair_f_twintails') || n.startsWith('ship_'));
+    const want = new Set(['fidle_0', 'fidle_2', 'fmage_idle_0', 'fcleric_idle_0', 'doll_look_hair_f_twintails_0', 'doll_look_hair_m_spiky_0', 'armor_0', 'armor_2', 'ship_small_4', 'foe0_00_f1']);
+    await dumpPreviewPngs(lab, pics, dump, n => want.has(n) || n.startsWith('fidle_') || n.startsWith('doll_look_hair_f_twintails') || n.startsWith('ship_'));
     dropAtlasPrefixes([
       'hair_',
       'beard_',

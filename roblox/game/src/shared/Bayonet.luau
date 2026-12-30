@@ -11,6 +11,7 @@ local T = {
 	damage = 0.16,
 	reachBonus = 0.6,
 	staCost = 8,
+	aimRaise = 0.16, -- js/07-combat.js BAYONET.aimRaise: ready → aimed pose blend
 	closeIn = 3.0,
 	chargeIn = 6.0,
 	chargeSlack = 1.5,

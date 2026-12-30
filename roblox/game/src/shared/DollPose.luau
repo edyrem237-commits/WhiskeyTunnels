@@ -161,17 +161,33 @@ export type PoseIn = {
 		fig: boolean?,
 		n: number?, -- combo step, 1-based like Swing.n
 		dir: string?,
+		face: number?,
+		turn: number?,
+		fromEffort: number?,
+		fromCrouch: number?,
+		crouch: number?, -- fig.crouch of the current step
 		move: { foot: number }?,
+		from: { a: number, z: number, ext: number }?,
+		keys: { { number } }?, -- web an.pose keyframes; else style.steps[n].pose
 	}?,
 	firedAt: number?,
 	bowDrawing: boolean?,
 	bowDraw: number?,
 	bayonetMeleeT: number?,
 	bayonetMeleeDur: number?,
+	bayonetAction: string?,
+	bayonetFixed: boolean?,
 	recoilT: number?,
 	musket: boolean?,
+	aimBlend: number?,
+	expression: string?,
+	reloading: boolean?,
+	reloadLeft: number?,
+	loadPose: { a: number, z: number, handZ: number, w: number }?,
 	gaze: number?, -- screen aim; companions omit this and look along face
 	roll: number?, -- downed tilt, web Move.downRoll around (64, 170)
+	help: number?, -- 0..1 lift while someone holds a downed body
+	fallT: number?, -- seconds into the knock/lie from js/59-falls.js
 	weaponId: string?,
 	secondaryId: string?,
 	radius: number?,
@@ -195,29 +211,7 @@ function DollPose.motion(o: PoseIn, state: ViewState): Motion
 	local cid = o.cid or "knight"
 	local weight = if cid == "knight" or cid == "barbarian" then 0.8 else 1
 	local attack = o.atk
-	local effort = 0
-	if attack then
-		if attack.fig then
-			-- swingEffort is a fig-specific curve; the 0.34 lean scale below is what the body uses.
-			local age = attack.t
-			if age < attack.wind then
-				effort = -0.65 * DollPose.clamp(age / math.max(0.01, attack.wind), 0, 1)
-			elseif age < attack.wind + attack.strike then
-				effort = -0.65 + 1.65 * DollPose.clamp((age - attack.wind) / math.max(0.01, attack.strike), 0, 1)
-			else
-				effort = 1 - DollPose.clamp((age - attack.wind - attack.strike) / math.max(0.01, attack.rec), 0, 1)
-			end
-		else
-			local age = attack.t
-			if age < attack.wind then
-				effort = -0.65 * DollPose.clamp(age / math.max(0.01, attack.wind), 0, 1)
-			elseif age < attack.wind + attack.strike then
-				effort = -0.65 + 1.65 * DollPose.clamp((age - attack.wind) / math.max(0.01, attack.strike), 0, 1)
-			else
-				effort = 1 - DollPose.clamp((age - attack.wind - attack.strike) / math.max(0.01, attack.rec), 0, 1)
-			end
-		end
-	end
+	local effort = DollPose.swingEffort(o)
 	local thrust = 0
 	if (o.bayonetMeleeT or 0) > 0 then
 		thrust = math.sin(math.pi * DollPose.clamp((o.bayonetMeleeT or 0) / (o.bayonetMeleeDur or 0.45), 0, 1))
@@ -242,6 +236,7 @@ function DollPose.motion(o: PoseIn, state: ViewState): Motion
 			- kick * 0.2
 			- draw * 0.06
 			- (if o.blocking then 0.06 else 0)
+			- (if (o.recoilT or 0) > 0 then 0.4 * math.sin((math.pi * (o.recoilT or 0)) / 0.4) else 0)
 			+ (if o.sliding then 0.24 else 0)
 			+ crouch * 0.14
 		)
@@ -290,4 +285,148 @@ function DollPose.newState(): ViewState
 	return { turn = 0, turnAt = 0 }
 end
 
+local function ease(t: number): number
+	if t < 0.5 then
+		return 2 * t * t
+	end
+	local u = -2 * t + 2
+	return 1 - (u * u) / 2
+end
+
+function DollPose.ease(t: number): number
+	return ease(t)
+end
+
+-- js/07-melee.js swingEffort. Combo steps go on from fromEffort.
+function DollPose.swingEffort(o: PoseIn): number
+	local an = o.atk
+	if not an then
+		return 0
+	end
+	if an.fig then
+		local back = DollPose.clamp(an.t / math.max(1e-4, an.wind), 0, 1)
+		local rec = DollPose.clamp((an.t - an.wind - an.strike) / math.max(1e-4, an.rec), 0, 1)
+		if back < 1 then
+			return (an.fromEffort or 0) + (-0.5 - (an.fromEffort or 0)) * ease(back)
+		end
+		if rec > 0 then
+			return 1 - ease(rec)
+		end
+		local strike = DollPose.clamp((an.t - an.wind) / math.max(1e-4, an.strike), 0, 1)
+		return -0.5 + 1.5 * ease(strike)
+	end
+	local age = an.t
+	if age < an.wind then
+		return -0.65 * DollPose.clamp(age / math.max(0.01, an.wind), 0, 1)
+	elseif age < an.wind + an.strike then
+		return -0.65 + 1.65 * DollPose.clamp((age - an.wind) / math.max(0.01, an.strike), 0, 1)
+	end
+	return 1 - DollPose.clamp((age - an.wind - an.strike) / math.max(0.01, an.rec), 0, 1)
+end
+
+-- js/07-melee.js swingCrouch.
+function DollPose.swingCrouch(o: PoseIn): number
+	local an = o.atk
+	if not an or not an.fig then
+		return 0
+	end
+	if an.t < an.wind then
+		return (an.fromCrouch or 0) * (1 - ease(an.t / math.max(1e-4, an.wind)))
+	end
+	local rec = DollPose.clamp((an.t - an.wind - an.strike) / math.max(1e-4, an.rec), 0, 1)
+	local strike = DollPose.clamp((an.t - an.wind) / math.max(1e-4, an.strike), 0, 1)
+	local figCrouch = an.crouch or 0.35
+	return figCrouch * ease(DollPose.clamp(strike / 0.6, 0, 1)) * (1 - ease(rec))
+end
+
+function DollPose.guardAmount(o: PoseIn): number
+	if (o.hp or 1) <= 0 or not o.blocking then
+		return 0
+	end
+	local t = o.guardT or 0
+	if t <= 0 then
+		return 0
+	end
+	return ease(DollPose.clamp(t, 0, 1))
+end
+
+-- js/07-melee.js swingBody / js/07-guard.js guardBody. Twist added to the drawn body facing.
+function DollPose.drawBody(o: PoseIn, poseA: number?): { twist: number, crouch: number }
+	local an = o.atk
+	if an and an.fig then
+		local a = poseA or 0
+		local face0 = an.face or o.face
+		local turn = an.turn or 0
+		local swingFace = if turn ~= 0 then face0 + turn * (1 - ease(DollPose.clamp(an.t / math.max(1e-4, an.wind), 0, 1))) else face0
+		return { twist = 0.6 * math.sin(a) + swingFace - face0, crouch = DollPose.swingCrouch(o) }
+	end
+	local k = DollPose.guardAmount(o)
+	if k <= 0 then
+		return { twist = 0, crouch = 0 }
+	end
+	-- WeaponAnims.guard.stance: twist 0.55, crouch 0.3
+	return { twist = 0.55 * k, crouch = 0.3 * k }
+end
+
+function DollPose.swingFace(o: PoseIn): number
+	local an = o.atk
+	if not an or not an.fig then
+		return o.face
+	end
+	local face0 = an.face or o.face
+	local turn = an.turn or 0
+	if turn == 0 then
+		return face0
+	end
+	return face0 + turn * (1 - ease(DollPose.clamp(an.t / math.max(1e-4, an.wind), 0, 1)))
+end
+
+-- js/24-characters.js mood().
+function DollPose.mood(o: PoseIn): string
+	if o.expression and o.expression ~= "" then
+		return o.expression
+	end
+	local hp = o.hp or 1
+	if hp > 1 then
+		hp = hp / 100
+	end
+	if hp <= 0 then
+		return "death"
+	end
+	if o.hurt == true then
+		return "hurt"
+	end
+	if o.atk or (o.bayonetMeleeT or 0) > 0 or (o.clock - (o.firedAt or -100)) < 0.2 then
+		return "attack"
+	end
+	if (o.aimBlend or 0) > 0.2 or o.bowDrawing or o.blocking then
+		return "aim"
+	end
+	if o.winded then
+		return "winded"
+	end
+	if hp < 0.3 then
+		return "low health"
+	end
+	if o.sprint then
+		return "sprint"
+	end
+	return "neutral"
+end
+
+-- js/24-characters.js face() mouth scale at y=70.
+function DollPose.mouthScale(mood: string): number
+	if mood == "sprint" then
+		return 1.25
+	end
+	if mood == "attack" then
+		return 2.8
+	end
+	if mood == "hurt" or mood == "winded" or mood == "talk" then
+		return 2
+	end
+	return 1
+end
+
 return DollPose
+

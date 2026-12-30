@@ -4,7 +4,7 @@
 local Doll = require("./src/shared/Doll")
 local DollPose = require("./src/shared/DollPose")
 
-local jobs = (require :: any)("./src/shared/data/DollJobs")
+local jobs = (require :: any)("./DollJobs")
 if type(jobs) ~= "table" then
 	error("DollJobs.luau did not return a table")
 end

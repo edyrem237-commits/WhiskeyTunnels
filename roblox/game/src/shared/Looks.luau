@@ -430,17 +430,21 @@ function Looks.pic(kind: string, id: string, dir: number): string?
 		return nil
 	end
 	local d = dir // 1 % 8
+	-- Unshifted idle-film overlays (`hair_{id}`) first when packed. After the
+	-- squeeze those cells are gone; fall through to trimmed `doll_look_*`.
 	local names = {
 		`{kind}_{id}_{d}`,
 		`{kind}_{id}_{d - d % 2}`,
 		`{kind}_{id}_0`,
+		`doll_look_{kind}_{id}_{d}`,
+		`doll_look_{kind}_{id}_{d - d % 2}`,
 	}
 	if kind == "armor" then
 		table.insert(names, `armor_{d}`)
 		table.insert(names, `armor_{d - d % 2}`)
 	end
 	for _, name in names do
-		if Pose.has(name) then
+		if Pose.has(name) or Atlas.pics[name] then
 			return name
 		end
 	end

@@ -981,6 +981,7 @@ local function shootMusket(run: Run, m: Member, mind: Mind, foe: Zombie)
 		table.insert(run.shots, shot)
 	end
 	m.reload = Musket.autoReload(m)
+	m.firedAt = run.clock
 	-- One news per pellet so volley counts like web firedAt.
 	for _ = 1, n do
 		table.insert(run.news, { "shot", run.shotId, "musket", m.x, m.y, c * speed, s * speed, m.id })
@@ -1040,6 +1041,7 @@ local function shootMissile(run: Run, rules: Rules, m: Member, foe: Zombie): boo
 		seen = {},
 	})
 	m.reload = reload / haste
+	m.firedAt = run.clock
 	table.insert(run.news, { "bolt", m.id, m.face })
 	return true
 end

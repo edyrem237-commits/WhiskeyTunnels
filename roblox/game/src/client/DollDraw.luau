@@ -7,7 +7,9 @@ local Atlas = require(Shared.data.Atlas)
 local Clothes = require(Shared.Clothes)
 local Doll = require(Shared.Doll)
 local DollPose = require(Shared.DollPose)
+local Gear = require(Shared.Gear)
 local Looks = require(Shared.Looks)
+local WeaponPose = require(Shared.WeaponPose)
 
 local Panels = require(script.Parent.Panels)
 
@@ -20,6 +22,9 @@ export type Figure = {
 	dollState: DollPose.ViewState?,
 	dollCreated: number?,
 	class: string?,
+	swingFrom: WeaponPose.Pose?,
+	swingN: number?,
+	comboFrom: WeaponPose.Pose?,
 }
 
 local created = 0
@@ -51,6 +56,21 @@ function DollDraw.body(
 )
 	if f.dollState == nil then
 		f.dollState = DollPose.newState()
+	end
+	if o.atk then
+		local n = o.atk.n or 1
+		if n > 1 then
+			if f.swingN ~= n then
+				f.comboFrom = f.swingFrom
+			end
+			if o.atk.from == nil then
+				o.atk.from = f.comboFrom
+			end
+		end
+		f.swingN = n
+	else
+		f.swingN = 0
+		f.comboFrom = nil
 	end
 	local feminine = Looks.feminine(look)
 	local tier = Clothes.visualTier(bodyId)
@@ -95,6 +115,10 @@ function DollDraw.body(
 	end
 	for i = #plan.layers + 1, #dolls do
 		hide(dolls[i])
+	end
+	if o.atk then
+		local item = if type(o.weaponId) == "string" then Gear.item(o.weaponId) else nil
+		f.swingFrom = WeaponPose.current(o, if item then item.shape else "sword", item ~= nil and item.twoHanded == true)
 	end
 	return plan
 end
@@ -196,9 +220,10 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 		local k = math.max(1e-6, pic[8] or 1)
 		local ox = pic[6] or pic[4] / 2
 		local oy = pic[7] or pic[5]
-		-- doll_look_hair_* aliases subtract 108k from oy for idle-film feet. M_head
-		-- already sits at the head, so that shift parks the overlay on the chest.
-		if oy < 0 and string.sub(L.pic, 1, 15) == "doll_look_hair_" then
+		-- Untrimmed doll_look_hair_* aliases subtracted 108k from oy for idle-film
+		-- feet. Trimmed cells keep a small negative oy (head-space); only the huge
+		-- alias needs the +108*k lift, or the overlay parks on the chest.
+		if oy < -1000 and string.sub(L.pic, 1, 15) == "doll_look_hair_" then
 			oy = oy + 108 * k
 		end
 		im.AnchorPoint = Vector2.new(ox / math.max(1, pic[4]), oy / math.max(1, pic[5]))
