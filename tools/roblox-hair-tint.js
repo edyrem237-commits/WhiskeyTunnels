@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-// Prove packed hair recolor vs web's fill + shade/highlight for 6 colours.
-// Web (js/19-hair.js drawHairParts): fill hex, clip shadow rgba(24,10,15,.58),
-// highlight rgba(255,207,147,.33), stroke #231410. Packed cells are already
-// filmed at dark_brown. Roblox uses one shared cell × Color3 (target/baked).
+// Light-neutral packed hair + Color3 0–1 tints (the web hair hex).
+// --lift rewrites hair/beard/rear-tail cells in place (0 extra atlas cells).
+// Web comparison against live drawHairParts is tools/roblox-menu-visuals.py.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const { decodeDeflate } = require('./roblox-pixels.js');
+const { decodeDeflate, deflate } = require('./roblox-pixels.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'roblox/game/src/shared/data');
@@ -57,17 +56,127 @@ function cutCell(sheet, x, y, w, h) {
   return px;
 }
 
-function tintPacked(src, w, h, baked, target) {
-  const [br, bg, bb] = hexRgb(baked);
+function tintPacked(src, w, h, _baked, target) {
   const [tr, tg, tb] = hexRgb(target);
   const out = Buffer.from(src);
   for (let i = 0; i < w * h; i++) {
     const o = i * 4;
     if (src[o + 3] < 8) continue;
-    out[o] = Math.min(255, Math.round((src[o] * tr) / Math.max(1, br)));
-    out[o + 1] = Math.min(255, Math.round((src[o + 1] * tg) / Math.max(1, bg)));
-    out[o + 2] = Math.min(255, Math.round((src[o + 2] * tb) / Math.max(1, bb)));
+    out[o] = Math.min(255, Math.round((src[o] * tr) / 255));
+    out[o + 1] = Math.min(255, Math.round((src[o + 1] * tg) / 255));
+    out[o + 2] = Math.min(255, Math.round((src[o + 2] * tb) / 255));
   }
+  return out;
+}
+
+function isTintHair(name) {
+  return (
+    name.startsWith('hair_') ||
+    name.startsWith('doll_look_hair_') ||
+    name.startsWith('beard_') ||
+    name.includes('_beard_') ||
+    name.endsWith('_hair') ||
+    /_hair_\d+$/.test(name) ||
+    name.endsWith('_rear-tail') ||
+    name.includes('_rear-tail')
+  );
+}
+
+function liftNeutral(src, baked) {
+  const [br, bg, bb] = hexRgb(baked);
+  const out = Buffer.from(src);
+  for (let i = 0; i < src.length; i += 4) {
+    if (src[i + 3] < 8) continue;
+    out[i] = Math.min(255, Math.round((src[i] * 255) / Math.max(1, br)));
+    out[i + 1] = Math.min(255, Math.round((src[i + 1] * 255) / Math.max(1, bg)));
+    out[i + 2] = Math.min(255, Math.round((src[i + 2] * 255) / Math.max(1, bb)));
+  }
+  return out;
+}
+
+function atlasPics() {
+  const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+  const pics = {};
+  for (const m of atlas.matchAll(/\["([^"]+)"\] = \{ ([^}]+) \}/g)) {
+    pics[m[1]] = m[2].split(',').map(s => +s.trim());
+  }
+  return pics;
+}
+
+function cellMedianR(px, w, h) {
+  const rs = [];
+  for (let i = 0; i < w * h; i++) {
+    const o = i * 4;
+    if (px[o + 3] < 32) continue;
+    rs.push(px[o]);
+  }
+  if (!rs.length) return 0;
+  rs.sort((a, b) => a - b);
+  return rs[(rs.length * 0.6) | 0];
+}
+
+function writeOneSheet(n, s, oldParts) {
+  const NOTE = "--!strict\n-- Written by tools/roblox-game.js from the web game. Don't edit by hand.\n";
+  const PART = 160000;
+  const { text } = deflate(s.px, s.w, s.h);
+  const parts = text.match(new RegExp(`.{1,${PART}}`, 'g')) || [text];
+  const save = (name, body) => fs.writeFileSync(path.join(OUT, name + '.luau'), NOTE + body + '\n');
+  save(`Sheet${n}`, `return { width = ${s.w}, height = ${s.h}, parts = ${parts.length} }`);
+  parts.forEach((t, k) => {
+    const lines = t.match(/.{1,4000}/g) || [t];
+    save(`Sheet${n}Part${k + 1}`, `return table.concat({\n${lines.map(l => `\t"${l}",`).join('\n')}\n})`);
+  });
+  for (let k = parts.length + 1; k <= oldParts; k++) {
+    const extra = path.join(OUT, `Sheet${n}Part${k}.luau`);
+    if (fs.existsSync(extra)) fs.unlinkSync(extra);
+  }
+  return { before: oldParts, after: parts.length, bytes: Buffer.byteLength(text, 'utf8') };
+}
+
+function liftHairCells() {
+  const pics = atlasPics();
+  const names = Object.keys(pics).filter(isTintHair);
+  const bySheet = new Map();
+  for (const name of names) {
+    const p = pics[name];
+    const n = p[0];
+    if (!bySheet.has(n)) bySheet.set(n, []);
+    bySheet.get(n).push({ name, p });
+  }
+  let cells = 0,
+    sheets = 0,
+    skipped = 0,
+    bytesDelta = 0;
+  const sample = pics['hair_m_spiky_2'] || pics['doll_look_hair_m_spiky_2'];
+  if (sample) {
+    const sh = loadSheetPixels(sample[0]);
+    const cell = cutCell(sh, sample[1], sample[2], sample[3], sample[4]);
+    if (cellMedianR(cell, sample[3], sample[4]) > 160) {
+      console.log(JSON.stringify({ lift: 'already light-neutral', cells: names.length }));
+      return { cells: 0, already: true };
+    }
+  }
+  for (const [n, list] of bySheet) {
+    const meta = fs.readFileSync(path.join(OUT, `Sheet${n}.luau`), 'utf8');
+    const oldParts = +/parts = (\d+)/.exec(meta)[1];
+    const before = fs.statSync(path.join(OUT, `Sheet${n}Part1.luau`)).size;
+    const sheet = loadSheetPixels(n);
+    for (const { p } of list) {
+      const [, x, y, w, h] = p;
+      const src = cutCell(sheet, x, y, w, h);
+      const lifted = liftNeutral(src, BAKED);
+      for (let r = 0; r < h; r++) {
+        lifted.copy(sheet.px, ((y + r) * sheet.w + x) * 4, r * w * 4, (r + 1) * w * 4);
+      }
+      cells++;
+    }
+    writeOneSheet(n, sheet, oldParts);
+    const after = fs.statSync(path.join(OUT, `Sheet${n}Part1.luau`)).size;
+    bytesDelta += after - before;
+    sheets++;
+  }
+  const out = { lift: 'light-neutral', cells, sheets, skipped, extraAtlasCells: 0, part1BytesDelta: bytesDelta };
+  console.log(JSON.stringify(out));
   return out;
 }
 
@@ -189,6 +298,8 @@ function fillRect(dst, dw, x, y, w, h, r, g, b) {
   }
 }
 
+const liftInfo = liftHairCells();
+
 const pic = atlasPic('hair_m_spiky_2') || atlasPic('hair_m_spiky_0');
 if (!pic) {
   console.error('hair_m_spiky not in atlas');
@@ -203,7 +314,7 @@ const labelH = 22;
 const colW = cw * scale + pad;
 const rowH = ch * scale + pad + labelH;
 const gridW = colW * SIX.length + pad;
-const gridH = rowH * 2 + pad + 28;
+const gridH = rowH + pad + 28;
 const grid = Buffer.alloc(gridW * gridH * 4);
 fillRect(grid, gridW, 0, 0, gridW, gridH, 36, 32, 30);
 
@@ -211,13 +322,13 @@ const report = [];
 for (let i = 0; i < SIX.length; i++) {
   const id = SIX[i];
   const tinted = tintPacked(cell, cw, ch, BAKED, HAIR_COLORS[id]);
-  const webish = webApprox(cell, cw, ch, HAIR_COLORS[id]);
-  const err = meanErr(tinted, webish, cw, ch);
-  const ident = id === 'dark_brown' ? meanErr(tinted, cell, cw, ch) : null;
-  report.push({ id, err: +err.toFixed(2), ident });
+  report.push({
+    id,
+    tint: HAIR_COLORS[id],
+    channels: hexRgb(HAIR_COLORS[id]).map(v => +(v / 255).toFixed(3)),
+  });
   const x = pad + i * colW;
   blit(grid, gridW, x, pad + 24, tinted, cw, ch, scale);
-  blit(grid, gridW, x, pad + 24 + rowH, webish, cw, ch, scale);
 }
 
 fs.mkdirSync(ART, { recursive: true });
@@ -232,11 +343,10 @@ console.log(
     {
       cell: `hair_m_spiky_2 ${cw}×${ch}`,
       packedBytes: bytes,
-      approach: 'one shared packed cell + Color3 multiply (target/baked dark_brown)',
-      extraAtlasBytes: 0,
+      approach: 'light-neutral packed cell × Color3 0–1 (web hair hex)',
+      lift: liftInfo,
+      extraAtlasCells: 0,
       extraImages: 0,
-      runtimeIfBakedPerColor: bytes * SIX.length,
-      runtimeIfNeutralPerStyleFacing: bytes * styles * facings,
       six: report,
       out: outFile,
     },

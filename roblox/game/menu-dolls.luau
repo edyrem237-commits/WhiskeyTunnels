@@ -169,15 +169,35 @@ for _, job in jobs do
 end
 
 -- Creator look-grid: one bust plan per visible hair (web display names, live Doll.plan).
-local hairs = Looks.hairs("Male")
+-- Proof 12-style close-up needs these ids first so dump_dolls always has them.
+local hairs = {
+	"m_spiky",
+	"m_swept",
+	"m_slick",
+	"m_curtain",
+	"m_ponytail",
+	"m_crest",
+	"m_quiff",
+	"m_brush_up",
+	"m_heavy_part",
+	"m_top_knot",
+	"m_raven",
+	"m_nape",
+}
+for _, id in Looks.hairs("Male") do
+	if not table.find(hairs, id) then
+		table.insert(hairs, id)
+	end
+end
 for i, hairId in hairs do
-	if i > 24 then
+	if i > 36 then
 		break
 	end
 	local look = Looks.blank("Male", 0)
 	look.hair = hairId
 	local plan = Doll.plan({
-		face = math.pi * 0.5,
+		-- Web look tiles use drawSlotLook face π/4, the same 3/4 view as the portrait.
+		face = math.pi / 4,
 		stride = 0,
 		clock = CLOCK,
 		partyIndex = 0,

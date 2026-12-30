@@ -2,9 +2,28 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-30 (bj) — Attack-step feet, smear outer edge, action blends
+## 2026-12-30 (bk) — Attack-step feet, smear outer edge, action blends
 
-Web lifts and turns the feet on the attack stride (`movementPose`: `attack.move.foot * sin(π t / (wind+strike))` while `t < wind+strike`). Live and GIF input now pass `atk.move.foot` from combo `n` the same way web `aimSwing` does (`n%2 ? -1 : 1`, Roblox `n` 1-based), so every melee class that has an attack step does the web leg/hip. Ranger and gun stay planted when `move` is missing. Web smear strokes a thin white line along the wedge’s outer edge (`#ffffff`, α 0.85×fade, 1.2px); compositor and live both draw that after the gray fill. Walk→attack, attack→walk, walk→block, hit during walk, and turn-while-walk keep the last view per GIF clip instead of resetting each job. Draw of 8 party + 40 foes is not slower (walk 0.2149→0.2146 ms, attack+smear 0.7877→0.7599 ms) after reusing smear sample tables.
+Web lifts and turns the feet on the attack stride (`movementPose`: `attack.move.foot * sin(π t / (wind+strike))` while `t < wind+strike`). Live and GIF input now pass `atk.move.foot` from combo `n` the same way web `aimSwing` does (`n%2 ? -1 : 1`, Roblox `n` 1-based), so every melee class that has an attack step does the web leg/hip. Ranger and gun stay planted when `move` is missing. Web smear strokes a thin white line along the wedge’s outer edge (`#ffffff`, α 0.85×fade, 1.2px); compositor and live both draw that after the gray fill. Walk→attack, attack→walk, walk→block, hit during walk, and turn-while-walk keep the last view per GIF clip instead of resetting each job. Draw of 8 party + 40 foes is not slower (walk 0.2149→0.2092 ms, attack+smear 0.7877→0.7531 ms) after reusing smear sample tables.
+
+- **Not this stage:** Studio play-test. Packed 2D weapons vs 3D `Weapons2D` span.
+- **Tests:** `luau --codegen test.luau -a quick` (white smear edge, combo step |step|>0.4 for knight/mage/cleric/barbarian/bard/carpenter, no-move attack planted, 8+40 bench).
+- **Sizes:** atlas **157** sheets. Place **71.66 MiB** (`rojo build`, 75136821 bytes). Hard limit 100 MB; this stage under 95 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bj) — Party knight size, hair tiles, behind chrome, Color3 0–1
+
+Party portrait uses web’s `characterCanvas` zoom (`height/73` × Dolls.scale) and the CSS slot (`margin-top: 44%` minus canvas `−23%`), so the knight stands in the arch instead of filling it. Overlay hair cells keep a feet origin below the crop; attaching that to the head with the 1.15 scale clipped the crown off the 192 frame — the leftover is pulled back so the packed spikes sit on the scalp. Theme “Behind the whole menu” no longer paints wood or the window mask; the attract is the page, like web.
+
+Hair/beard cells are a light-neutral albedo rewritten in place (no extra atlas cells). ImageColor3 is the web hair hex, channels 0–1. Clothing still uses filmed mixed coat layers; multipliers above 1 are clamped (ivory cannot brighten metal+cloth).
+
+- **Not this stage:** Studio play-test. Clothing ivory on mixed knight coats. ViewportFrame attract (proof is IslandPaint 2D). Packed overlay is a filmed crown, not web’s vector outline.
+- **Tests:** `luau --codegen test.luau -a quick` (portrait sits down in the arch, behind has no wood, every default hair tint is Color3 0–1, ivory cloth ≤1). `node tools/roblox-hair-tint.js` (in-place lift).
+- **Sizes:** extra atlas cells **0** (1919 hair/beard cells rewritten in place). Place **71.58 MiB** (`rojo build`, 75054805 bytes), under 90 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+>>>>>>> origin/roblox
 
 ## 2026-12-30 (bi) — Blade smear wedge, musket raise, open mouths, undead frames
 
