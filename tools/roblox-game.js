@@ -1655,22 +1655,27 @@ function readFoePoseExtra({ FIGURE, rows }) {
       for (const flip of [false, true]) {
         const vf = `${back ? 1 : 0}${flip ? 1 : 0}`;
         const stamp = (act, n, dir) => {
-          const f = frameOf(type, color, back, act, n, variant, flip, dir || '\0hires');
+          let f;
+          try {
+            f = frameOf(type, color, back, act, n, variant, flip, dir || '\0hires');
+          } catch (e) {
+            // Extra side/thrust swings that clip at FIGURE stay on the over cell (FoePose.pic).
+            if (dir && dir !== 'over' && /clipped/.test(String(e && e.message))) return;
+            throw e;
+          }
           const tag = dir && dir !== 'over' ? dir : '';
           add(`foe${look}_${vf}_${act}${n}${tag}`, f.image, f.ox, f.oy);
         };
-        for (let n = 0; n < 4; n++) stamp('idle', n);
-        for (let n = 0; n < 4; n++) stamp('wind', n);
-        for (let n = 0; n < 3; n++) stamp('strike', n);
-        for (let n = 0; n < 3; n++) stamp('rec', n);
-        stamp('hurt', 0);
         if (L.claws) {
-          stamp('land', 0);
-          stamp('fall', 1);
-          stamp('fall', 3);
-        } else stamp('block', 0);
-        // Armed DIRS left/right/thrust are web frames; skip on this pass so the place stays under 80 MB.
-        // Pose.pic falls back to the over cell. Remaining: those three swings look like over.
+          // idle/wind/strike/rec/hurt/land/odd-fall already packed.
+        } else {
+          // Web FoeArt DIRS. Packed now that Diff_* film layers are gone.
+          for (const dir of ['left', 'right', 'thrust']) {
+            for (let n = 0; n < 4; n++) stamp('wind', n, dir);
+            for (let n = 0; n < 3; n++) stamp('strike', n, dir);
+            for (let n = 0; n < 3; n++) stamp('rec', n, dir);
+          }
+        }
       }
   }
   return out;

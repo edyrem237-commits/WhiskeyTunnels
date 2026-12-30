@@ -9,6 +9,14 @@ local ExtraItems = (Classes :: any).items or {}
 local ExtraStart = (Classes :: any).start or {}
 local ExtraWeapons = (Classes :: any).weapons or {}
 
+-- Classes.luau ExtraItems omit twoHanded; web defaults.json always flags these shapes.
+local SHAPE_TWO: { [string]: boolean } = { bow = true, crossbow = true, musket = true, staff = true }
+for _, it in ExtraItems :: any do
+	if type(it) == "table" and it.twoHanded == nil and type(it.shape) == "string" and SHAPE_TWO[it.shape] then
+		it.twoHanded = true
+	end
+end
+
 local MenuParty = require("./MenuParty")
 
 local Gear = {}
@@ -54,6 +62,20 @@ function Gear.item(id: string): {
 	twoHanded: boolean?,
 }?
 	return (Items :: any)[id] or ExtraItems[id]
+end
+
+-- Web defaults.json: every bow/crossbow/musket/staff is two-handed; blades/axes/maces only when flagged.
+function Gear.twoHanded(it: { twoHanded: boolean?, shape: string? }?): boolean
+	if not it then
+		return false
+	end
+	if it.twoHanded == true then
+		return true
+	end
+	if it.twoHanded == false then
+		return false
+	end
+	return it.shape ~= nil and SHAPE_TWO[it.shape] == true
 end
 
 function Gear.displayName(id: string): string

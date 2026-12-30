@@ -1,5 +1,0 @@
---!strict
--- Written by tools/roblox-game.js from the web game. Don't edit by hand.
-return table.concat({
-	"BcFNSJMBAIDhS50qlqvh2NiyrblNZX6iuXDTmjba1G0VbJWs5aAWMVdz4rQ2MrAmWJog1qbDBE0x+xFnUWJdWkKHiF3CQ9APRkFFWNol5O15Gmo6KdxVTbHaSmWJB3NZM55Dvfict9EorYhFaiR5OmSSMhRSI0UqFwaNh/S3dVzROE2JfsJTs8SfZckAWSC9+A7XqRBNoTjhnmHit2bILP8l+wMEvQPpTi3y/BJUCiOFBdUYS49jLvdz0BxEpaxEq6pBKHZQKbhxWmO4GxJ4AzcxVNjYazpKrT2A/UiEc+0TtF2ZRymtQrRVQd623Ujy9Eh3GFDJa9Eo7WzZvKlCkIu/V5X6CfSNEn24gEnQr8WfvqQz8wLf/iISSzlWX99hcHmFi04v7+euk/z4k2SHD6f/LG1350mtrDL85TcjX9f48+EtEbtAZPw+sbkFDGoTlzPPCacnWHoQZE++/NdMT4AOn43uw366Ql5OBPqZ7m3lWqQZtaycuK+OC8kx9pU5NpqvDtB9pp5AoxlB6+DzwhADEQcWy2lejVxiuq+VRzdaeZKKUW+JYtTIcJ+P0X7sACqxKFWorMNia9yY7HIzFG3hZPsgFQXSf+u5e1h0cpxGHbnZPh6PjjHa3cKnxSnUku1vgqlJ/gM=",
-})

@@ -107,11 +107,11 @@ function DollDraw.body(
 			created += 1
 			f.dollCreated = (f.dollCreated or 0) + 1
 		end
-		local tint: Color3? = nil
+		local layerTint = layer.tint
 		if layer.kind == "hair" or layer.kind == "rear-tail" or layer.kind == "beard" then
-			tint = tint3(hairTint)
+			layerTint = { hairTint.R, hairTint.G, hairTint.B }
 		elseif clothTint and (layer.kind == "coat" or layer.kind == "mantle") then
-			tint = tint3(clothTint)
+			layerTint = { clothTint.R, clothTint.G, clothTint.B }
 		end
 		Panels.showDoll(
 			p,
@@ -126,7 +126,8 @@ function DollDraw.body(
 			layer.z,
 			layer.ox,
 			layer.oy,
-			tint
+			layer.alpha,
+			layerTint
 		)
 	end
 	for i = #plan.layers + 1, #dolls do
@@ -134,7 +135,7 @@ function DollDraw.body(
 	end
 	if o.atk then
 		local item = if type(o.weaponId) == "string" then Gear.item(o.weaponId) else nil
-		f.swingFrom = WeaponPose.current(o, if item then item.shape else "sword", item ~= nil and item.twoHanded == true)
+		f.swingFrom = WeaponPose.current(o, if item then item.shape else "sword", Gear.twoHanded(item))
 	end
 	return plan
 end

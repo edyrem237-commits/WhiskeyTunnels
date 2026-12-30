@@ -380,11 +380,39 @@ function WeaponPose.bowStringPoint(o: DollPose.PoseIn): number
 	return -0.02 - 0.38 * frac
 end
 
+-- Web localPt(rig, f, 0, 0): modelScale * f along fwd = (f / L) of grip→tip.
+function WeaponPose.along(grip: ArtGrip, f: number): (number, number)
+	local frac = if grip.L > 1e-6 then f / grip.L else 0
+	return grip.x + (grip.tx - grip.x) * frac, grip.y + (grip.ty - grip.y) * frac
+end
+
+-- Web drawBlade primary glove: localPt(bow ? 0.09 : 0).
+function WeaponPose.primaryHand(grip: ArtGrip, shape: string?): (number, number)
+	return WeaponPose.along(grip, if shape == "bow" then 0.09 else 0)
+end
+
 -- Support glove on a two-handed weapon (localPt along fwd * grip2). Bow uses the string.
 function WeaponPose.supportHand(grip: ArtGrip, shape: string?, o: DollPose.PoseIn?): (number, number)
 	local f = if shape == "bow" and o then WeaponPose.bowStringPoint(o) else WeaponPose.grip2(shape, grip.L)
-	local frac = if grip.L > 1e-6 then f / grip.L else 0
-	return grip.x + (grip.tx - grip.x) * frac, grip.y + (grip.ty - grip.y) * frac
+	return WeaponPose.along(grip, f)
+end
+
+-- js/07-melee.js: style.smear * fade during strike through rec+0.16.
+function WeaponPose.smearFade(o: DollPose.PoseIn, shape: string?, twoHanded: boolean?): number?
+	local attack = o.atk
+	if not attack or attack.fig == false then
+		return nil
+	end
+	local t = attack.t
+	local wind = attack.wind
+	local strike = attack.strike
+	if t <= wind or t > wind + strike + 0.16 then
+		return nil
+	end
+	local fade = if t > wind + strike then 1 - (t - wind - strike) / 0.16 else 1
+	local style = WeaponPose.styleFor(shape, twoHanded)
+	local smear = if type(style) == "table" and type(style.smear) == "number" then style.smear else 1
+	return smear * fade
 end
 
 -- One-handed off glove (js/13-anim.js drawWeapon free-hand loop, side -1).
@@ -408,23 +436,36 @@ function WeaponPose.behind(face: number, poseA: number): boolean
 end
 
 -- Packed bow cells use floor(frac * 16) where frac is draw seconds / BOW_DRAW.fullDraw (0.55).
+-- Atlas only keeps filmed frames 0/4/8/12/16 (web Math.round(st.draw*16)/16, then those five).
+local BOW_DRAW_STEPS = { 0, 4, 8, 12, 16 }
+
 function WeaponPose.bowDrawFrac(bowDraw: number?): number
 	return DollPose.clamp((bowDraw or 0) / 0.55, 0, 1)
+end
+
+function WeaponPose.bowDrawStep(bowDraw: number?): number
+	local d = math.floor(WeaponPose.bowDrawFrac(bowDraw) * 16 + 0.5)
+	local best, dist = 0, 99
+	for _, s in BOW_DRAW_STEPS do
+		local e = math.abs(s - d)
+		if e < dist then
+			best, dist = s, e
+		end
+	end
+	return best
 end
 
 function WeaponPose.weaponPic(shape: string?, bowDraw: number?, itemId: string?): string
 	if type(itemId) == "string" and itemId ~= "" then
 		local byId = `doll_weapon_{itemId}`
 		if shape == "bow" then
-			local d = math.floor(WeaponPose.bowDrawFrac(bowDraw) * 16 + 0.5)
-			return `doll_weapon_{itemId}_{d}`
+			return `doll_weapon_{itemId}_{WeaponPose.bowDrawStep(bowDraw)}`
 		end
 		return byId
 	end
 	local sh = shape or "sword"
 	if sh == "bow" then
-		local d = math.floor(WeaponPose.bowDrawFrac(bowDraw) * 16 + 0.5)
-		return `doll_weapon_bow_{d}`
+		return `doll_weapon_bow_{WeaponPose.bowDrawStep(bowDraw)}`
 	end
 	return `doll_weapon_{sh}`
 end
