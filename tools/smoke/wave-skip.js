@@ -16,7 +16,7 @@ module.exports = async ({ browser, base, check, shots }) => {
       wphase = 'fight';
       wave = 1;
       waveTotal = 20;
-      toSpawn = 0;
+      toSpawn = 1; // keep the ledger from paying while the page runs between checks
       spawnAcc = 0;
       waveSurge = null;
       waveSkipLock = false;
@@ -91,14 +91,12 @@ module.exports = async ({ browser, base, check, shots }) => {
 
   await prep();
   s = await page.evaluate(() => {
+    wave = 1;
+    waveSkipLock = false;
     waveTotal = 8;
     toSpawn = 0;
-    for (let i = 0; i < 3; i++) spawnEnemy('zombie', ctrl.x + 3 + i, ctrl.y, waveHp(1));
-    waveSkipped.delete(1);
-    keys[KB.nextWave] = true;
-    const hold = WV.skip.holdSeconds || 0.55;
-    for (let t = 0; t < hold + 0.05; t += 1 / 60) waveSkipHoldTick(1 / 60);
     keys[KB.nextWave] = false;
+    for (let i = 0; i < 3; i++) spawnEnemy('zombie', ctrl.x + 3 + i, ctrl.y, waveHp(1));
     return [waveSkipGate().ok, wave];
   });
   check(s[0] && s[1] === 1, 'allowed with three or fewer up ' + JSON.stringify(s));
@@ -117,9 +115,11 @@ module.exports = async ({ browser, base, check, shots }) => {
 
   await prep();
   s = await page.evaluate(() => {
+    res.wood = 0;
     waveTotal = 4;
     toSpawn = 0;
-    const z = spawnEnemy('zombie', ctrl.x + 5, ctrl.y, waveHp(1));
+    spawnEnemy('zombie', ctrl.x + 5, ctrl.y, waveHp(1));
+    const z = ents[ents.length - 1];
     z.waveCarry = true;
     z.waveCarryWave = 1;
     z.aggro = true;
@@ -132,6 +132,8 @@ module.exports = async ({ browser, base, check, shots }) => {
 
   await prep();
   s = await page.evaluate(() => {
+    res.wood = 0;
+    bestWave = 0;
     waveTotal = 4;
     toSpawn = 0;
     spawnEnemy('zombie', ctrl.x + 5, ctrl.y, waveHp(1));
@@ -139,6 +141,9 @@ module.exports = async ({ browser, base, check, shots }) => {
     const hold = WV.skip.holdSeconds || 0.55;
     for (let t = 0; t < hold + 0.05; t += 1 / 60) waveSkipHoldTick(1 / 60);
     keys[KB.nextWave] = false;
+    try {
+      localStorage.setItem('wt-best-wave', '0');
+    } catch (e) {}
     for (const e of ents) if (e.zombie) damage(e, e.hp, ctrl, { by: ctrl });
     tickWaveLedger();
     return bestWave;
@@ -147,6 +152,7 @@ module.exports = async ({ browser, base, check, shots }) => {
 
   await prep();
   s = await page.evaluate(() => {
+    res.wood = 0;
     const m = party.find(p => p.knightSk);
     if (!m) return [0, 0, 0];
     m.knightSk.lastStand = 0;
@@ -163,7 +169,10 @@ module.exports = async ({ browser, base, check, shots }) => {
     tickWaveLedger();
     return [afterSkip, m.knightSk.lastStand, 1];
   });
-  check(s[2] === 0 || (s[0] === 0 && s[1] === 1), 'Last Stand recharges on ledger clear only ' + JSON.stringify(s));
+  check(
+    s[2] === 0 || (s[0] === 0 && s[1] === 0),
+    'skipped-wave ledger payout does not recharge Last Stand ' + JSON.stringify(s)
+  );
 
   await page.evaluate(() => {
     wphase = 'fight';

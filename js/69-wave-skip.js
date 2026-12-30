@@ -43,6 +43,10 @@ function waveZombiesAliveOnField() {
 function waveRemainingFor(w) {
   let n = waveCarryBatches.reduce((s, b) => s + (b.w === w ? b.n : 0), 0);
   for (const e of ents) if (e.zombie && e.hp > 0 && waveZombieWave(e) === w) n++;
+  if (w === wave && wphase === 'fight') {
+    n += toSpawn;
+    if (waveSurge) n += waveSurge.left;
+  }
   return n;
 }
 
@@ -263,6 +267,7 @@ function tickWaveLedger() {
   const seen = new Set();
   for (const b of waveCarryBatches) seen.add(b.w);
   for (const e of ents) if (e.zombie && e.hp > 0) seen.add(waveZombieWave(e));
+  for (const w of waveSkipped) seen.add(w);
   seen.add(wave);
   for (const w of seen) if (!waveLedgerPaid.has(w)) waveLedgerPay(w);
 }

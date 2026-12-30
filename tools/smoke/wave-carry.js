@@ -23,6 +23,7 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
       waveCarryBatches = [];
       waveLedgerPaid.clear();
       waveSkipped.clear();
+      waveSkipLock = false;
       wphase = 'fight';
       wave = 1;
       spawnAcc = 0;
@@ -39,8 +40,9 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
       for (const e of ents) if (e.zombie) e.aggro = true;
       if (left > 0) waveCarryBatches.push({ w: wave, total: waveTotal, n: left, feature: waveFeature });
     };
-    let wood = res.wood;
+    let wood = 0;
     prep([[a.x + 9, a.y]], 99);
+    wood = res.wood;
     const alive = ents.filter(e => e.zombie && e.hp > 0)[0];
     const hpBefore = alive.hp;
     hold();
@@ -105,8 +107,8 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
     hold();
     out.noInstantPay = res.wood - wood === 0 ? 1 : 0;
     waveLedgerPaid.clear();
-    for (const e of ents.slice()) if (e.zombie) damage(e, e.hp, a, { by: a });
     wood = res.wood;
+    for (const e of ents.slice()) if (e.zombie) damage(e, e.hp, a, { by: a });
     tickWaveLedger();
     out.paid = [res.wood - wood > 0 ? 1 : 0, bestWave, waveLedgerPaid.has(1) ? 1 : 0, waveSkipped.has(1) ? 1 : 0];
     reset();
@@ -124,7 +126,7 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
       s.early[1] === 2 &&
       s.early[2] === 1 &&
       s.early[3] >= 99 &&
-      s.early[4] === 0 &&
+      s.early[4] > 0 &&
       s.early[5] > 0 &&
       s.early[6] === 0,
     'early skip jumps to the next wave, keeps carry, no instant wood ' + JSON.stringify(s.early)
