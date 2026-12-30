@@ -258,6 +258,7 @@ export type Zombie = {
 	stuckT: number,
 	drop: any?,
 	z: number?,
+	markT: number?,
 }
 export type Fuse = { x: number, y: number, t: number, by: Member?, bite: number, level: number }
 export type Shot = {
@@ -273,6 +274,7 @@ export type Shot = {
 	pierce: number?,
 	hurt: number?,
 	seen: { [number]: boolean }?,
+	heavy: boolean?,
 	-- js/05-physics.js aimProjectile3D / applyAim3D (hits and misses).
 	aim3d: boolean?,
 	z: number?,

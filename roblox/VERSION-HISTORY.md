@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bk) — Wave walk, barricade los, ranger mark and plate
+
+A 20-seed Hz swap (web 30 / Roblox 60) left knight crowd at 1.08 vs 0.32, so 30 vs 60 Hz is not the pile-on gap. Wave chase is web `updateZombie` (`td < 2` walk at the body, else FLOW_E, no LoS), not dungeon `updateEnemy` (`td < 4 && sees`). Carpenter `quickBarricade` uses web `los` (eye 0.85, opaque trees/walls) instead of ground `Field.clear`. Ranger AI `markTarget` writes `markT` on the zombie (clears others, vis[], 8s / 12s cd) and `damage()` applies +15% from that; crossbow shots skip plate (`o.heavy`), bows do not; pierce 0 stops after the first hit.
+
+- **Not this stage:** Studio play. Tuning crowd, builds, or ranger numbers. Knight crowd 0.89 vs 0.29 and cleric taken 1.8% vs 15.2% remain (target% matches; Hz and the dungeon `td<4` rule are not the cause). Bard switches stay 5.8 vs 3.1 at both 30 Hz and 60 Hz.
+- **Tests:** `luau --codegen test.luau -a quick` (zombie within 2 tiles walks at the knight; carpenter three-tile barricade; `Field.los` on open ground). `node tools/check-roblox-data.js`. `node tools/roblox-party-parity.js --stand` (20 seeds, 20s). Bard class run also at Roblox 60 Hz.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bj) — Party knight size, hair tiles, behind chrome, Color3 0–1
 
 Party portrait uses web’s `characterCanvas` zoom (`height/73` × Dolls.scale) and the CSS slot (`margin-top: 44%` minus canvas `−23%`), so the knight stands in the arch instead of filling it. Overlay hair cells keep a feet origin below the crop; attaching that to the head with the 1.15 scale clipped the crown off the 192 frame — the leftover is pulled back so the packed spikes sit on the scalp. Theme “Behind the whole menu” no longer paints wood or the window mask; the attract is the page, like web.

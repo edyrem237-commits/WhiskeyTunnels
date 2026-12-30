@@ -297,6 +297,30 @@ function Field.clear(x: number, y: number, toX: number, toY: number): boolean
 	return true
 end
 
+-- js/05-physics.js los / losZ: eye-height 0.85, opaque walls/trees, cliffs.
+-- opaqueT is t===1|2|7|8|16; on the field that is ground "#" and plant trees.
+function Field.los(ax: number, ay: number, bx: number, by: number): boolean
+	local az = Field.elev(ax, ay) + 0.85
+	local bz = Field.elev(bx, by) + 0.85
+	local dx, dy, dz = bx - ax, by - ay, bz - az
+	local d = math.sqrt(dx * dx + dy * dy)
+	local n = math.max(1, math.ceil(d / 0.25))
+	for i = 1, n - 1 do
+		local f = i / n
+		local rx, ry, rz = ax + dx * f, ay + dy * f, az + dz * f
+		local ez = Field.elev(rx, ry)
+		local tree = Field.isTree(rx, ry)
+		local wall = Field.ground(rx, ry) == "#"
+		if (tree or wall) and ez + (if tree then 1.8 else 1.0) > rz then
+			return false
+		end
+		if ez >= rz + 0.15 then
+			return false
+		end
+	end
+	return true
+end
+
 export type Flow = { [number]: number }
 local AROUND = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
 local INF = 1e9

@@ -11,6 +11,8 @@ local OrdersMenu = require("./src/shared/OrdersMenu")
 local Numbers = require("./src/shared/data/Numbers")
 local HudView = require("./src/shared/HudView")
 local Bard = require("./src/shared/Bard")
+local Fort = require("./src/shared/Fort")
+local Gear = require("./src/shared/Gear")
 
 local DT = 1 / Config.simRate
 
@@ -18,6 +20,16 @@ local argv = { ... }
 local QUICK = argv[1] == "quick"
 local TRACE = argv[1] == "trace"
 local STAND = argv[1] == "stand"
+local NOCLASS = false
+for _, a in argv do
+	if a == "hz60" then
+		DT = 1 / 60
+	elseif a == "hz30" then
+		DT = 1 / 30
+	elseif a == "noclass" then
+		NOCLASS = true
+	end
+end
 local SEEDS = math.floor(tonumber(argv[2]) or (if QUICK then 2 else 20))
 local SECONDS = tonumber(argv[3]) or (if QUICK then 12 else 20)
 local BEHAVIORS: { string } = if STAND then { "stand" } elseif QUICK then { "stand", "front" } else { "stand", "front", "wander" }
@@ -224,6 +236,13 @@ type Acc = {
 	revives: number,
 	items: number,
 	builds: number,
+	fortsWas: number,
+	shotHits: number,
+	shotMiss: number,
+	wShape: string,
+	wDmg: number,
+	wReload: number,
+	wRange: number,
 	axes: number,
 	retreat: number,
 	switches: number,
@@ -251,6 +270,7 @@ type Acc = {
 }
 
 local function accOf(m: Game.Member, ctrlId: number): Acc
+	local it = Gear.item(Gear.weaponOf(m))
 	return {
 		id = m.id,
 		class = classOf(m),
@@ -266,6 +286,13 @@ local function accOf(m: Game.Member, ctrlId: number): Acc
 		revives = 0,
 		items = 0,
 		builds = 0,
+		fortsWas = -1,
+		shotHits = 0,
+		shotMiss = 0,
+		wShape = if it then (it.shape or "") else "",
+		wDmg = if it then (it.damage or 0) else 0,
+		wReload = if it then ((it :: any).reload or 0) else 0,
+		wRange = if it then ((it :: any).range or 0) else 0,
 		axes = 0,
 		retreat = 0,
 		switches = 0,
@@ -328,13 +355,26 @@ local function tickAcc(g: Game.Game, accs: { Acc }, leader: Game.Member, dt: num
 			if a then
 				a.items += 1
 			end
-		elseif kind == "turret" and a then
-			a.builds += 1
-		elseif kind == "build" and a then
-			a.builds += 1
+		elseif kind == "arrowHit" and a then
+			a.shotHits += 1
+		elseif kind == "arrowMiss" and a then
+			a.shotMiss += 1
 		elseif kind == "axe" and a then
 			a.axes += 1
 		end
+	end
+	-- Web Acc.builds: forts.length rising edge, including field barricades (js/44-engineer.js makeField).
+	local nForts = #Fort.pieces
+	if type((g :: any).guns) == "table" then
+		nForts += #(g :: any).guns
+	end
+	for _, a in accs do
+		if a.fortsWas < 0 then
+			a.fortsWas = nForts
+		elseif nForts > a.fortsWas then
+			a.builds += nForts - a.fortsWas
+		end
+		a.fortsWas = nForts
 	end
 	for _, m in g.members do
 		local a = byId[m.id]
@@ -462,6 +502,13 @@ local function finishAcc(accs: { Acc }, seconds: number): { any }
 			swingsPm = a.swings / seconds * 60,
 			shotsPm = a.shots / seconds * 60,
 			castsPm = a.casts / seconds * 60,
+			shotHits = a.shotHits,
+			shotMiss = a.shotMiss,
+			hitRate = if a.shots > 0 then a.shotHits / a.shots else 0,
+			wShape = a.wShape,
+			wDmg = a.wDmg,
+			wReload = a.wReload,
+			wRange = a.wRange,
 			heals = a.heals,
 			revives = a.revives,
 			reviveWait = a.reviveWait,
@@ -613,13 +660,32 @@ local function dumpTick(g: Game.Game, knight: Game.Member, clock: number)
 	end
 	local zT: { [string]: number } = {}
 	local zN = 0
+	local knightCrowd = 0
+	local nearList: { any } = {}
 	for _, z in g.zombies do
 		if z.hp > 0 then
 			zN += 1
 			local t = z.target
 			local cls = if t then classOf(t) else "?"
 			zT[cls] = (zT[cls] or 0) + 1
+			local dK = math.sqrt((z.x - body.x) ^ 2 + (z.y - body.y) ^ 2)
+			if dK < 2 then
+				knightCrowd += 1
+			end
+			table.insert(nearList, { d = dK, st = z.state, tgt = cls, x = z.x, y = z.y })
 		end
+	end
+	table.sort(nearList, function(a, b)
+		return a.d < b.d
+	end)
+	local near5 = {}
+	for i = 1, math.min(5, #nearList) do
+		local n = nearList[i]
+		table.insert(near5, {
+			d = tonumber(string.format("%.2f", n.d)),
+			st = n.st,
+			tgt = n.tgt,
+		})
 	end
 	emit("tick", {
 		t = tonumber(string.format("%.3f", clock)),
@@ -627,9 +693,12 @@ local function dumpTick(g: Game.Game, knight: Game.Member, clock: number)
 		members = members,
 		zN = zN,
 		zT = zT,
+		knightCrowd = knightCrowd,
+		near5 = near5,
 	})
 end
 
+print("ok hz=" .. tostring(1 / DT) .. " noclass=" .. tostring(NOCLASS))
 if TRACE then
 	local seed = math.floor(tonumber(argv[2]) or 1)
 	local seconds = tonumber(argv[3]) or 8
@@ -675,6 +744,7 @@ if TRACE then
 end
 
 -- Item 2: damage share, three behaviors × knight / companion.
+emit("meta", { hz = 1 / DT, seeds = SEEDS, seconds = SECONDS, stand = STAND, noclass = NOCLASS })
 for seed = 1, SEEDS do
 	for _, behavior in BEHAVIORS do
 		for _, ctrl in CTRLS do
@@ -685,7 +755,7 @@ end
 
 -- Item 3: every playable class as the first companion, stand still, knight controlled.
 -- Quick: mage/cleric/barbarian already in the default party of the share runs.
-if not QUICK then
+if not QUICK and not NOCLASS then
 	local CLASSES = if STAND
 		then { "ranger", "bowman", "carpenter", "bard" }
 		else { "mage", "cleric", "nun", "barbarian", "ranger", "bowman", "musketeer", "mage_musketeer", "engineer", "glyph_engineer", "carpenter", "bard" }

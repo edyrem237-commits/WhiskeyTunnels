@@ -131,23 +131,47 @@ function Fort.place(kind: string, x: number, y: number, mat: string, level: numb
 	return f
 end
 
-function Fort.work(who: { x: number, y: number, level: number }, dt: number): boolean
-	local changed = false
+function Fort.work(who: { x: number, y: number, level: number, subclass: string?, mind: any? }, dt: number): boolean
+	-- js/06-build.js workOn: carpenter 1.5× build / 2× repair, engineer 1.25×, reach 2.1.
+	local carpenter = who.subclass == "carpenter"
+	local engineer = who.mind and who.mind.class == "engineer" and not carpenter
+	local best: Piece? = nil
+	local bd = 2.1
 	for _, f in Fort.pieces do
-		if f.built then
+		local need = not f.built or f.hp < f.maxHp - 0.5
+		if not need then
 			continue
 		end
-		local dx, dy = f.x - who.x, f.y - who.y
-		if dx * dx + dy * dy > 2.5 then
-			continue
-		end
-		f.effort = math.min(f.effortMax, f.effort + dt)
-		if f.effort >= f.effortMax then
-			f.built = true
-			changed = true
+		local d = math.sqrt((f.x - who.x) ^ 2 + (f.y - who.y) ^ 2)
+		if d <= bd then
+			best, bd = f, d
 		end
 	end
-	return changed
+	if not best then
+		return false
+	end
+	local job = if not best.built then "build" else "repair"
+	local mul = 1
+	if job == "repair" and carpenter then
+		mul = 2
+	elseif carpenter then
+		mul = 1.5
+	elseif engineer then
+		mul = 1.25
+	end
+	dt *= mul
+	if job == "repair" then
+		local per = (best.maxHp / ((B :: any).repairSeconds or 8)) * dt
+		best.hp = math.min(best.maxHp, best.hp + per)
+		return true
+	end
+	best.effort = math.min(best.effortMax, best.effort + dt)
+	if best.effort >= best.effortMax then
+		best.built = true
+		best.hp = best.maxHp
+		return true
+	end
+	return true
 end
 
 function Fort.cost(kind: string, mat: string): (number, number)
