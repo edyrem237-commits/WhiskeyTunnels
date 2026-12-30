@@ -181,17 +181,58 @@ function Inv.useItem(m: Bag, entry: Entry): boolean
 		end
 		m.hp = math.min(m.maxHp, m.hp + heal)
 		if m.infection > 0 then
-			m.infection = math.max(0, m.infection - 0.2)
+			-- data/defaults.json waves.infection.itemPush (js/03-party.js useItem).
+			local push = (((Numbers :: any).waves and Numbers.waves.infection and Numbers.waves.infection.itemPush) or 0.1) :: number
+			m.infection = math.max(0, m.infection - push)
 		end
 		if entry.id == "bandage" then
 			m.bandages = math.max(0, (m.bandages or 0) - 1)
 		elseif entry.id == "health_potion" then
 			m.potions = math.max(0, (m.potions or 0) - 1)
+			if m.mind then
+				m.mind.potions = math.max(0, (m.mind.potions or 0) - 1)
+			end
 		end
 		Inv.take(m, entry)
 		return true
 	end
 	return Inv.equipFromGrid(m, entry)
+end
+
+-- js/03-party.js quickUse: first inv entry with this id.
+function Inv.quickUse(m: Bag, id: string): boolean
+	Inv.ensure(m)
+	for _, e in m.inv do
+		if e.id == id then
+			return Inv.useItem(m, e)
+		end
+	end
+	return false
+end
+
+function Inv.countId(m: Bag, id: string): number
+	local n = 0
+	for _, e in m.inv do
+		if e.id == id then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- js/03-party.js startingItems → autoPlace for bandage / health_potion.
+function Inv.stockConsumables(m: Bag)
+	Inv.ensure(m)
+	for _ = 1, (m.bandages or 0) - Inv.countId(m, "bandage") do
+		if not Inv.autoPlace(m, "bandage") then
+			break
+		end
+	end
+	for _ = 1, (m.potions or 0) - Inv.countId(m, "health_potion") do
+		if not Inv.autoPlace(m, "health_potion") then
+			break
+		end
+	end
 end
 
 function Inv.armor(m: Bag): number

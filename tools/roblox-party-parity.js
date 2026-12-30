@@ -337,7 +337,22 @@ const WEB_BOOT = `
       }
       a.hp = m.hp;
       a.dealt = ((m.tally && m.tally.damage) || 0) - a.dealt0;
-      if (m.hp > 0 && m.hp < m.maxhp * 0.25) a.retreat += dt;
+      const pots = (m.inv || []).filter(x => x.id === 'health_potion').length;
+      const bands = (m.inv || []).filter(x => x.id === 'bandage').length;
+      if (pots < (a.potionN || 0)) {
+        const n = a.potionN - pots;
+        a.potions += n;
+        a.items += n;
+      }
+      if (bands < (a.bandN || 0)) a.items += a.bandN - bands;
+      a.potionN = pots;
+      a.bandN = bands;
+      const low = m.hp > 0 && m.hp < m.maxhp * 0.25;
+      if (low) {
+        a.retreat += dt;
+        if (!a.wasLow) a.retreats += 1;
+      }
+      a.wasLow = low;
       const down = m.hp <= 0;
       if (down) a.reviveWait += dt;
       if (a.wasDown && !down) a.revives += 1;
@@ -433,6 +448,11 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
           heals: 0,
           revives: 0,
           items: 0,
+          potions: 0,
+          potionN: (m.inv || []).filter(x => x.id === 'health_potion').length,
+          bandN: (m.inv || []).filter(x => x.id === 'bandage').length,
+          retreats: 0,
+          wasLow: false,
           builds: 0,
           axes: 0,
           shotHits: 0,
@@ -511,6 +531,8 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
       revives: a.revives,
       reviveWait: a.reviveWait,
       items: a.items,
+      potions: a.potions || 0,
+      retreats: a.retreats || 0,
       builds: a.builds,
       axes: a.axes || 0,
       retreat: a.retreat,
@@ -724,6 +746,22 @@ function printPathTable(web, rbx) {
   }
 }
 
+function printPotionTable(web, rbx) {
+  console.log('\n## Potion drinks and retreats (stand, knight held, mean ± SE)\n');
+  console.log('class | web potions | rbx potions | web items | rbx items | web retreat(s) | rbx retreat(s) | web starts | rbx starts');
+  console.log('---|---|---|---|---|---|---|---|---');
+  const w = groupShare(web, 'stand', 'knight');
+  const r = groupShare(rbx, 'stand', 'knight');
+  for (const cls of ['knight', 'mage', 'cleric', 'barbarian']) {
+    const wm = w.map(run => memberByClass(run, cls)).filter(Boolean);
+    const rm = r.map(run => memberByClass(run, cls)).filter(Boolean);
+    console.log(
+      `${cls} | ${meanSe(col(wm, 'potions'), 2)} | ${meanSe(col(rm, 'potions'), 2)} | ${meanSe(col(wm, 'items'), 2)} | ${meanSe(col(rm, 'items'), 2)} | ${meanSe(col(wm, 'retreat'), 2)} | ${meanSe(col(rm, 'retreat'), 2)} | ${meanSe(col(wm, 'retreats'), 2)} | ${meanSe(col(rm, 'retreats'), 2)}`
+    );
+  }
+  console.log('');
+}
+
 function printCreditTable(web, rbx) {
   console.log('\n## Credit (complaint A, other side) — damage dealt, kills, XP, healing received, when each class is held\n');
   const keys = [
@@ -777,8 +815,10 @@ function printClassTable(web, rbx) {
     ['revives', 'revives'],
     ['reviveWait', 'time to revive (s)'],
     ['items', 'item use'],
+    ['potions', 'potion drinks'],
     ['builds', 'builds'],
     ['retreat', 'retreat time (s)'],
+    ['retreats', 'retreat starts'],
   ];
   const misses = [];
   for (const cls of classes.sort()) {
@@ -857,6 +897,15 @@ function printFixedOrNot(webClass, rbxClass, webShare, rbxShare) {
   row('bard target switches', pick(wC, 'bard', 'switches'), pick(rC, 'bard', 'switches'), '');
   row('engineer builds', pick(wC, 'engineer', 'builds'), pick(rC, 'engineer', 'builds'), '');
   row('glyph engineer builds', pick(wC, 'glyph_engineer', 'builds'), pick(rC, 'glyph_engineer', 'builds'), '');
+  row('mage potion drinks', stand(webShare, 'mage', 'potions'), stand(rbxShare, 'mage', 'potions'), 'health_potion from inv');
+  row('mage item use', stand(webShare, 'mage', 'items'), stand(rbxShare, 'mage', 'items'), 'potion + bandage');
+  row('mage retreat time', stand(webShare, 'mage', 'retreat'), stand(rbxShare, 'mage', 'retreat'), 'seconds below 25% hp');
+  row('mage retreat starts', stand(webShare, 'mage', 'retreats'), stand(rbxShare, 'mage', 'retreats'), 'rising edge of low hp');
+  row('barbarian potion drinks', stand(webShare, 'barbarian', 'potions'), stand(rbxShare, 'barbarian', 'potions'), '');
+  row('barbarian item use', stand(webShare, 'barbarian', 'items'), stand(rbxShare, 'barbarian', 'items'), '');
+  row('barbarian retreat time', stand(webShare, 'barbarian', 'retreat'), stand(rbxShare, 'barbarian', 'retreat'), '');
+  row('barbarian retreat starts', stand(webShare, 'barbarian', 'retreats'), stand(rbxShare, 'barbarian', 'retreats'), '');
+  row('knight crowd', stand(webShare, 'knight', 'crowd'), stand(rbxShare, 'knight', 'crowd'), 'zombies within 2');
 }
 
 function printOrderTable(web, rbx) {
@@ -1128,7 +1177,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
           update(window.__dt);
           const t = (i + 1) / window.__webHz;
           if (body.hp > hp0 + 0.5 && !heal) heal = t;
-          if ((body.itemT > 0 || (body.hp > hp0 && body.hp < body.maxhp * 0.5)) && !item && name === 'potion') item = t;
+          if (name === 'potion' && body.itemT >= 2.9 && !item) item = t;
           if (name === 'downed' && body.hp > 0 && !revive) revive = t;
           if (name === 'retreat' && Math.hypot(body.x - hx, body.y - hy) > 1 && !retreat) retreat = t;
         }
@@ -1143,13 +1192,27 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
       }));
       out.push(run('potion', () => {
         const b = party.find(p => p.cid === 'barbarian');
-        if (b) { b.hp = b.maxhp * 0.2; b.inv = b.inv || []; b.inv.push({ id: 'health_potion' }); window.__sceneBody = b; }
-        else window.__sceneBody = ctrl;
+        const c = party.find(p => p.cid === 'cleric');
+        if (c) c.mana = 0;
+        if (b) {
+          b.hp = b.maxhp * 0.32;
+          b.inv = b.inv || [];
+          b.inv.push({ id: 'health_potion' });
+          b.itemT = 0;
+          window.__sceneBody = b;
+        } else window.__sceneBody = ctrl;
       }));
       out.push(run('retreat', () => {
         const m = party.find(p => p.cid === 'mage');
-        if (m) { m.hp = m.maxhp * 0.18; window.__sceneBody = m; }
-        else window.__sceneBody = ctrl;
+        const c = party.find(p => p.cid === 'cleric');
+        if (c) c.mana = 0;
+        if (m) {
+          ctrl.face = 0;
+          m.x = ctrl.x;
+          m.y = ctrl.y;
+          m.hp = m.maxhp * 0.18;
+          window.__sceneBody = m;
+        } else window.__sceneBody = ctrl;
       }));
       out.push(run('downed', () => {
         const m = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
@@ -1186,6 +1249,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
 
   const shareRows = printShareTable(webShare, rbx.share);
   printPathTable(webShare, rbx.share);
+  printPotionTable(webShare, rbx.share);
   printCreditTable(webShare, rbx.share);
   const classDefault = [];
   // Default-party class metrics from the share/stand/knight runs (item 3 for mage/cleric/barbarian).

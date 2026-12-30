@@ -7,6 +7,7 @@ local Gear = require("./Gear")
 local Loot = require("./Loot")
 local Numbers = require("./data/Numbers")
 local Waves = require("./Waves")
+local Inv = require("./Inv")
 
 local W = Numbers.waves
 local P = W.points
@@ -299,11 +300,15 @@ function WaveKit.buy(state: State, index: number, buyer: Member, news: { { any }
 		state.iron += P.iron
 	elseif index == 1 then
 		buyer.bandages += P.bandages
+		for _ = 1, P.bandages do
+			Inv.autoPlace(buyer :: any, "bandage")
+		end
 	elseif index == 2 then
 		buyer.potions += 1
 		if buyer.mind then
 			buyer.mind.potions = (buyer.mind.potions or 0) + 1
 		end
+		Inv.autoPlace(buyer :: any, "health_potion")
 	end
 	table.insert(news, { "shop", buyer.id, row.name, row.note })
 	return true
@@ -365,11 +370,13 @@ end
 local function giveItem(m: Member, id: string)
 	if id == "bandage" then
 		m.bandages += 1
+		Inv.autoPlace(m :: any, "bandage")
 	elseif id == "health_potion" then
 		m.potions += 1
 		if m.mind then
 			m.mind.potions = (m.mind.potions or 0) + 1
 		end
+		Inv.autoPlace(m :: any, "health_potion")
 	end
 end
 

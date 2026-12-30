@@ -252,4 +252,9 @@ end
 
 Tickets.RULES = RULES
 
+function Tickets.of(m: Member): { used: number, held: number, rush: number }
+	local d = deskOf(m)
+	return { used = d.used, held = d.held, rush = d.rush }
+end
+
 return Tickets

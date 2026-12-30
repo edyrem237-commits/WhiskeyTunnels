@@ -13,6 +13,8 @@ local HudView = require("./src/shared/HudView")
 local Bard = require("./src/shared/Bard")
 local Fort = require("./src/shared/Fort")
 local Gear = require("./src/shared/Gear")
+local Inv = require("./src/shared/Inv")
+local Tickets = require("./src/shared/Tickets")
 
 local DT = 1 / Config.simRate
 
@@ -235,6 +237,11 @@ type Acc = {
 	heals: number,
 	revives: number,
 	items: number,
+	potions: number,
+	potionN: number,
+	bandN: number,
+	retreats: number,
+	wasLow: boolean,
 	builds: number,
 	fortsWas: number,
 	shotHits: number,
@@ -287,6 +294,11 @@ local function accOf(m: Game.Member, ctrlId: number): Acc
 		heals = 0,
 		revives = 0,
 		items = 0,
+		potions = 0,
+		potionN = Inv.countId(m :: any, "health_potion"),
+		bandN = Inv.countId(m :: any, "bandage"),
+		retreats = 0,
+		wasLow = false,
 		builds = 0,
 		fortsWas = -1,
 		shotHits = 0,
@@ -355,10 +367,6 @@ local function tickAcc(g: Game.Game, accs: { Acc }, leader: Game.Member, dt: num
 			a.casts += 1
 		elseif kind == "heal" and a then
 			a.heals += 1
-		elseif kind == "bandage" or kind == "potion" then
-			if a then
-				a.items += 1
-			end
 		elseif kind == "arrowHit" and a then
 			a.shotHits += 1
 		elseif kind == "arrowMiss" and a then
@@ -400,9 +408,27 @@ local function tickAcc(g: Game.Game, accs: { Acc }, leader: Game.Member, dt: num
 		a.dealt = m.damage - a.dealt0
 		a.kills = m.kills - a.kills0
 		a.xp = m.xp - a.xp0
-		if m.hp > 0 and m.hp < m.maxHp * 0.25 then
-			a.retreat += dt
+		-- web Acc: inv shrink of health_potion / bandage (js/03-party.js quickUse)
+		local pots = Inv.countId(m :: any, "health_potion")
+		local bands = Inv.countId(m :: any, "bandage")
+		if pots < a.potionN then
+			local n = a.potionN - pots
+			a.potions += n
+			a.items += n
 		end
+		if bands < a.bandN then
+			a.items += a.bandN - bands
+		end
+		a.potionN = pots
+		a.bandN = bands
+		local low = m.hp > 0 and m.hp < m.maxHp * 0.25
+		if low then
+			a.retreat += dt
+			if not a.wasLow then
+				a.retreats += 1
+			end
+		end
+		a.wasLow = low
 		if m.down > 0 then
 			if a.downAt == 0 then
 				a.downAt = 1
@@ -525,6 +551,8 @@ local function finishAcc(accs: { Acc }, seconds: number): { any }
 			revives = a.revives,
 			reviveWait = a.reviveWait,
 			items = a.items,
+			potions = a.potions,
+			retreats = a.retreats,
 			builds = a.builds,
 			axes = a.axes,
 			retreat = a.retreat,
@@ -610,6 +638,23 @@ local function runFight(seed: number, behavior: string, ctrlKind: string, second
 	}
 end
 
+-- Don't empty the horde: phase=fight with zero zombies pays healBetweenWaves and skips drink/retreat.
+local function parkHorde(g: Game.Game, x: number, y: number)
+	g.toCome = 0
+	g.owed = 0
+	for _, z in g.zombies do
+		if z.hp > 0 then
+			z.x, z.y = x + 40, y
+			z.state = "idle"
+			z.target = nil
+			;(z :: any).tkt = nil
+		end
+	end
+	if #g.zombies == 0 then
+		g.toCome = 1
+	end
+end
+
 local function dumpTick(g: Game.Game, knight: Game.Member, clock: number)
 	local body = g:pilotOf(knight.id) or knight
 	local members = {}
@@ -674,6 +719,9 @@ local function dumpTick(g: Game.Game, knight: Game.Member, clock: number)
 	local zN = 0
 	local knightCrowd = 0
 	local nearList: { any } = {}
+	local tktOnKnight = 0
+	local closestD = 1e9
+	local closest: any = nil
 	for _, z in g.zombies do
 		if z.hp > 0 then
 			zN += 1
@@ -681,24 +729,52 @@ local function dumpTick(g: Game.Game, knight: Game.Member, clock: number)
 			local cls = if t then classOf(t) else "?"
 			zT[cls] = (zT[cls] or 0) + 1
 			local dK = math.sqrt((z.x - body.x) ^ 2 + (z.y - body.y) ^ 2)
+			if dK < closestD then
+				closestD = dK
+				closest = z
+			end
 			if dK < 2 then
 				knightCrowd += 1
 			end
-			table.insert(nearList, { d = dK, st = z.state, tgt = cls, x = z.x, y = z.y })
+			local tkt = (z :: any).tkt
+			local tktClass = if tkt then classOf(tkt) else nil
+			if tktClass == "knight" then
+				tktOnKnight += 1
+			end
+			if dK < 2.5 then
+				table.insert(nearList, {
+					d = dK,
+					st = z.state,
+					tgt = cls,
+					x = z.x,
+					y = z.y,
+					slot = z.slot,
+					tkt = tktClass,
+					wait = (z :: any).tktWait or 0,
+					swung = (z :: any).tktSwung == true,
+					rush = clock < ((z :: any).tktRush or 0),
+				})
+			end
 		end
 	end
 	table.sort(nearList, function(a, b)
 		return a.d < b.d
 	end)
-	local near5 = {}
-	for i = 1, math.min(5, #nearList) do
+	local near = {}
+	for i = 1, #nearList do
 		local n = nearList[i]
-		table.insert(near5, {
+		table.insert(near, {
 			d = tonumber(string.format("%.2f", n.d)),
 			st = n.st,
 			tgt = n.tgt,
+			slot = n.slot,
+			tkt = n.tkt,
+			wait = tonumber(string.format("%.3f", n.wait)),
+			swung = n.swung,
+			rush = n.rush,
 		})
 	end
+	local desk = Tickets.of(body)
 	emit("tick", {
 		t = tonumber(string.format("%.3f", clock)),
 		ctrlFace = tonumber(string.format("%.3f", body.face)),
@@ -706,7 +782,16 @@ local function dumpTick(g: Game.Game, knight: Game.Member, clock: number)
 		zN = zN,
 		zT = zT,
 		knightCrowd = knightCrowd,
-		near5 = near5,
+		near5 = near,
+		near = near,
+		tktUsed = desk.used,
+		tktHeld = desk.held,
+		tktRush = desk.rush,
+		tktOnKnight = tktOnKnight,
+		closestD = if closest then tonumber(string.format("%.2f", closestD)) else nil,
+		closestSt = if closest then closest.state else nil,
+		closestTkt = if closest and (closest :: any).tkt then classOf((closest :: any).tkt) else nil,
+		closestTgt = if closest and closest.target then classOf(closest.target) else nil,
 	})
 end
 
@@ -891,11 +976,11 @@ do
 			g:steer(knight, 0, 0)
 			g:step(DT)
 			for _, n in g.news do
-				if n[1] == "heal" and not firstHeal then
+				if n[1] == "heal" and n[2] == body.id and not firstHeal then
 					firstHeal = t
-				elseif (n[1] == "bandage" or n[1] == "potion") and not firstItem then
+				elseif (n[1] == "bandage" or n[1] == "potion") and n[2] == body.id and not firstItem then
 					firstItem = t
-				elseif n[1] == "up" and not firstRevive then
+				elseif n[1] == "up" and n[2] == body.id and not firstRevive then
 					firstRevive = t
 				end
 			end
@@ -935,23 +1020,38 @@ do
 			emit("scene", { name = "downed", class = "mage", result = after(g, knight, 10, mage) })
 		end
 	end
-	-- Under 25% with a potion.
+	-- 32% hp: above retreat (25%), below drink (40%). Potion from inv like web quickUse.
 	do
 		local g, knight = startRun(1)
 		local barb = memberNamed(g, "barbarian")
+		local cleric = memberNamed(g, "cleric")
+		if cleric then
+			cleric.mana = 0
+		end
 		if barb and barb.mind then
-			barb.hp = barb.maxHp * 0.2
-			barb.mind.potions = 1
+			barb.hp = barb.maxHp * 0.32
+			Inv.autoPlace(barb :: any, "health_potion")
 			barb.potions = 1
+			barb.mind.potions = 1
+			barb.mind.item = 0
+			parkHorde(g, knight.x, knight.y)
 			emit("scene", { name = "potion", class = "barbarian", result = after(g, knight, 6, barb) })
 		end
 	end
-	-- Retreat: someone under 25% should fall back.
+	-- Under 25% they fall back and skip the drink (js/11-update.js). Start on the knight so the walk is >1 tile.
 	do
 		local g, knight = startRun(1)
 		local mage = memberNamed(g, "mage")
+		local cleric = memberNamed(g, "cleric")
+		if cleric then
+			cleric.mana = 0
+		end
 		if mage then
+			local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+			knight.x, knight.y, knight.face = hx, hy, 0
+			mage.x, mage.y = hx, hy
 			mage.hp = mage.maxHp * 0.18
+			parkHorde(g, hx, hy)
 			emit("scene", { name = "retreat", class = "mage", result = after(g, knight, 6, mage) })
 		end
 	end

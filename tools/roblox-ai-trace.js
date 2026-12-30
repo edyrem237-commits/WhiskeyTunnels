@@ -137,9 +137,12 @@ const WEB_BOOT = `
     const zT = {};
     let zN = 0;
     let knightCrowd = 0;
-    const near5 = [];
+    const near = [];
     const living = party.filter(p => p.hp > 0);
     const knight = living.find(p => window.__memberClass(p) === 'knight') || ctrl;
+    let tktOnKnight = 0;
+    let closestD = 1e9;
+    let closest = null;
     for (const e of ents) {
       if (!e.zombie || e.hp <= 0) continue;
       zN += 1;
@@ -151,11 +154,42 @@ const WEB_BOOT = `
       const cls = best ? window.__memberClass(best) : '?';
       zT[cls] = (zT[cls] || 0) + 1;
       const dK = Math.hypot(e.x - knight.x, e.y - knight.y);
+      if (dK < closestD) {
+        closestD = dK;
+        closest = e;
+      }
       if (dK < 2) knightCrowd += 1;
-      near5.push({ d: +dK.toFixed(2), st: e.st, tgt: cls });
+      const tkt = e.tkt ? window.__memberClass(e.tkt) : null;
+      if (tkt === 'knight') tktOnKnight += 1;
+      if (dK < 2.5) {
+        near.push({
+          d: +dK.toFixed(2),
+          st: e.st,
+          tgt: cls,
+          slot: e.slot != null ? e.slot : ents.indexOf(e),
+          tkt,
+          wait: +(e.tktWait || 0).toFixed(3),
+          swung: !!e.tktSwung,
+          rush: clock < (e.tktRush || 0),
+        });
+      }
     }
-    near5.sort((a, b) => a.d - b.d);
-    return { t: +clock.toFixed(3), ctrlFace: +ctrl.face.toFixed(3), members, zN, zT, knightCrowd, near5: near5.slice(0, 5) };
+    near.sort((a, b) => a.d - b.d);
+    return {
+      t: +clock.toFixed(3),
+      ctrlFace: +ctrl.face.toFixed(3),
+      members,
+      zN,
+      zT,
+      knightCrowd,
+      near5: near,
+      near,
+      tktOnKnight,
+      closestD: closest ? +closestD.toFixed(2) : null,
+      closestSt: closest ? closest.st : null,
+      closestTkt: closest && closest.tkt ? window.__memberClass(closest.tkt) : null,
+      closestTgt: closest && closest.target ? window.__memberClass(closest.target) : null,
+    };
   };
 `;
 
@@ -234,6 +268,84 @@ function firstDiff(webTicks, rbxTicks) {
   return diffs;
 }
 
+function fmtNear(n) {
+  if (!n) return '';
+  return `${n.d}/${n.st}/tgt=${n.tgt}/tkt=${n.tkt || '-'} wait=${n.wait} ${n.swung ? 'swung' : ''}${n.rush ? ' rush' : ''}`;
+}
+
+function firstTicketDiff(webTicks, rbxTicks) {
+  let wi = 0;
+  let started = false;
+  for (const rt of rbxTicks) {
+    while (wi + 1 < webTicks.length && Math.abs(webTicks[wi + 1].t - rt.t) < Math.abs(webTicks[wi].t - rt.t)) {
+      wi += 1;
+    }
+    const wt = webTicks[wi];
+    if (!wt) continue;
+    const wNear = wt.near || wt.near5 || [];
+    const rNear = rt.near || rt.near5 || [];
+    const wIn = wNear.length > 0;
+    const rIn = rNear.length > 0;
+    if (!started) {
+      if (!wIn && !rIn) continue;
+      started = true;
+      return {
+        t: rt.t,
+        first: true,
+        webN: wNear.length,
+        rbxN: rNear.length,
+        webTkt: wt.tktOnKnight || 0,
+        rbxTkt: rt.tktOnKnight != null ? rt.tktOnKnight : rt.tktHeld,
+        webHeld: wt.tktHeld,
+        rbxHeld: rt.tktHeld,
+        webUsed: wt.tktUsed,
+        rbxUsed: rt.tktUsed,
+        wNear: wNear.map(fmtNear),
+        rNear: rNear.map(fmtNear),
+      };
+    }
+  }
+  return null;
+}
+
+function nextTicketMismatch(webTicks, rbxTicks) {
+  let wi = 0;
+  let started = false;
+  for (const rt of rbxTicks) {
+    while (wi + 1 < webTicks.length && Math.abs(webTicks[wi + 1].t - rt.t) < Math.abs(webTicks[wi].t - rt.t)) {
+      wi += 1;
+    }
+    const wt = webTicks[wi];
+    if (!wt) continue;
+    const wNear = wt.near || wt.near5 || [];
+    const rNear = rt.near || rt.near5 || [];
+    if (!started) {
+      if (!wNear.length && !rNear.length) continue;
+      started = true;
+    }
+    const wTkt = wt.tktOnKnight || 0;
+    const rTkt = rt.tktOnKnight != null ? rt.tktOnKnight : rt.tktHeld || 0;
+    const wHold = wNear.filter(n => !n.tkt && n.st !== 'wind' && n.st !== 'rec' && n.st !== 'recover').length;
+    const rHold = rNear.filter(n => !n.tkt && n.st !== 'wind' && n.st !== 'rec' && n.st !== 'recover').length;
+    const wLurch = wNear.filter(n => n.tkt === 'knight' && (n.st === 'chase' || n.st === 'idle')).length;
+    const rLurch = rNear.filter(n => n.tkt === 'knight' && (n.st === 'chase' || n.st === 'idle')).length;
+    if (wTkt !== rTkt || Math.abs(wHold - rHold) >= 2 || Math.abs(wLurch - rLurch) >= 2) {
+      return {
+        t: rt.t,
+        webTkt: wTkt,
+        rbxTkt: rTkt,
+        webHold: wHold,
+        rbxHold: rHold,
+        webLurch: wLurch,
+        rbxLurch: rLurch,
+        wNear: wNear.map(fmtNear),
+        rNear: rNear.map(fmtNear),
+      };
+    }
+  }
+  return null;
+}
+
 const RULE = {
   goal: 'js/11-update.js after aiCleric/aiRetreat: mid band 2.2–4.0, close walks to reach*0.9, no foe → formation formOffset',
   dist: 'js/03-party.js rts.dist = c.aiDist || AI_CLASS_DEFAULTS',
@@ -302,6 +414,64 @@ const RULE = {
     );
     console.log(`web ticks=${web.ticks.length}`);
     const diffs = firstDiff(web.ticks, rbx.ticks);
+    const firstIn = firstTicketDiff(web.ticks, rbx.ticks);
+    const tktMis = nextTicketMismatch(web.ticks, rbx.ticks);
+    console.log('\n## Tickets: first zombie within 2.5 of the Knight\n');
+    if (!firstIn) {
+      console.log('no zombie entered 2.5 of the knight in this window');
+    } else {
+      console.log(`t=${firstIn.t.toFixed(3)}s  near web=${firstIn.webN} rbx=${firstIn.rbxN}  tktOnKnight web=${firstIn.webTkt} rbx=${firstIn.rbxTkt}  deskHeld web=${firstIn.webHeld} rbx=${firstIn.rbxHeld}`);
+      console.log('  web near ' + (firstIn.wNear || []).join(' | '));
+      console.log('  rbx near ' + (firstIn.rNear || []).join(' | '));
+    }
+    console.log('\n## Tickets: first mismatch (count on knight / waiters / lurched holders)\n');
+    if (!tktMis) {
+      console.log('none (ticket counts, waiter counts, lurch counts stay within 1)');
+    } else {
+      console.log(`t=${tktMis.t.toFixed(3)}s  tktOnKnight web=${tktMis.webTkt} rbx=${tktMis.rbxTkt}  waiters web=${tktMis.webHold} rbx=${tktMis.rbxHold}  lurch web=${tktMis.webLurch} rbx=${tktMis.rbxLurch}`);
+      console.log('  web near ' + (tktMis.wNear || []).join(' | '));
+      console.log('  rbx near ' + (tktMis.rNear || []).join(' | '));
+    }
+    if (firstIn) {
+      let wiM = 0;
+      while (wiM + 1 < web.ticks.length && Math.abs(web.ticks[wiM + 1].t - firstIn.t) < Math.abs(web.ticks[wiM].t - firstIn.t)) {
+        wiM += 1;
+      }
+      const wtM = web.ticks[wiM];
+      const rtM = rbx.ticks.find(t => Math.abs(t.t - firstIn.t) < 0.02) || rbx.ticks[0];
+      console.log('\n## Party at first knight contact\n');
+      console.log('class | web x,y dLead dNear goal | rbx x,y dLead dNear goal');
+      const wPM = byClass(wtM || { members: [] });
+      const rPM = byClass(rtM || { members: [] });
+      for (const c of ['knight', 'mage', 'cleric', 'barbarian']) {
+        const w = wPM[c], r = rPM[c];
+        if (!w && !r) continue;
+        console.log(
+          `${c} | ${w ? w.x.toFixed(2) + ',' + w.y.toFixed(2) + ' lead=' + w.dLead + ' near=' + w.dNear + ' ' + w.goal : '-'} | ${r ? r.x.toFixed(2) + ',' + r.y.toFixed(2) + ' lead=' + r.dLead + ' near=' + r.dNear + ' ' + r.goal : '-'}`
+        );
+      }
+    }
+    console.log('\n## Closest-to-knight around first contact (2s window)\n');
+    console.log('t | web d | rbx d | web st/tkt/tgt | rbx st/tkt/tgt | web crowd | rbx crowd | web tktN | rbx tktN');
+    if (firstIn) {
+      const t0 = firstIn.t;
+      let wi2 = 0;
+      let n = 0;
+      for (const rt of rbx.ticks) {
+        if (rt.t < t0 - 0.2) continue;
+        if (rt.t > t0 + 2.2) break;
+        while (wi2 + 1 < web.ticks.length && Math.abs(web.ticks[wi2 + 1].t - rt.t) < Math.abs(web.ticks[wi2].t - rt.t)) {
+          wi2 += 1;
+        }
+        const wt = web.ticks[wi2];
+        if (!wt) continue;
+        n += 1;
+        if (n % 2 !== 1 && rt.t > t0 + 0.15) continue;
+        console.log(
+          `${rt.t.toFixed(3)} | ${wt.closestD} | ${rt.closestD} | ${wt.closestSt}/${wt.closestTkt || '-'}/${wt.closestTgt || '-'} | ${rt.closestSt}/${rt.closestTkt || '-'}/${rt.closestTgt || '-'} | ${wt.knightCrowd} | ${rt.knightCrowd} | ${wt.tktOnKnight || 0} | ${rt.tktOnKnight || 0}`
+        );
+      }
+    }
     console.log('\n## First differences (matched to Roblox 30 Hz clock)\n');
     if (!diffs.length) {
       console.log('none within the window (goal/dist/heal equal; foeD/dNear within 1.5; zombie class counts within 2)');

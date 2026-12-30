@@ -20,6 +20,7 @@ local Bayonet = require("./Bayonet")
 local Fort = require("./Fort")
 local Runes = require("./Runes")
 local Vision = require("./Vision")
+local Inv = require("./Inv")
 
 local C, W = Numbers.companions, Numbers.waves
 local Blast, Steady, Healer, Charge, Rage = C.blast, C.steady, C.cleric, C.charge, C.rage
@@ -856,6 +857,8 @@ local function guard(run: Run, m: Member, mind: Mind)
 	end
 end
 
+-- js/11-update.js: itemT cooldown 3s on a drink / 1s on a miss; potion then bandage from inv
+-- (js/03-party.js quickUse). Non-clerics never reach this while aiRetreat is true.
 local function useItem(run: Run, m: Member, mind: Mind)
 	if not Orders.allowsItems(m) then
 		return
@@ -863,21 +866,16 @@ local function useItem(run: Run, m: Member, mind: Mind)
 	if mind.item > 0 or m.hp >= m.maxHp * 0.4 then
 		return
 	end
-	mind.item = 1
-	local heal = 0
-	if mind.potions > 0 then
-		mind.potions -= 1
-		m.potions = math.max(0, m.potions - 1)
-		heal = C.magic.potion
-	elseif m.bandages > 0 then
-		m.bandages -= 1
-		heal = Numbers.bandage.heal
-	end
-	if heal > 0 then
+	local bag = m :: any
+	if Inv.quickUse(bag, "health_potion") then
 		mind.item = 3
-		m.hp = math.min(m.maxHp, m.hp + heal)
-		m.infection = math.max(0, m.infection - W.infection.itemPush)
+		mind.potions = m.potions
+		table.insert(run.news, { "potion", m.id })
+	elseif Inv.quickUse(bag, "bandage") then
+		mind.item = 3
 		table.insert(run.news, { "bandage", m.id })
+	else
+		mind.item = 1
 	end
 end
 
@@ -1521,9 +1519,6 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	if dodge(run, m, mind, leader, far) or lift(run, m, mind, far) then
 		return
 	end
-	if classAbility(run, rules, m, mind, ctrl) then
-		return
-	end
 	if Orders.runTask(run, rules, m, ctrl, pace, dt) then
 		return
 	end
@@ -1549,10 +1544,16 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	-- backs off behind ctrl.face, not last-walk heading.
 	local back = fallback(run, rules, m, mind, ctrl, far)
 	if back and not healer then
+		-- web updateClassAbility still runs while they fall back (js/44-abilities.js).
+		classAbility(run, rules, m, mind, ctrl)
 		return
 	end
 	guard(run, m, mind)
 	useItem(run, m, mind)
+	-- web updateClassAbility is a separate pass after items, and does not skip the drink.
+	if classAbility(run, rules, m, mind, ctrl) then
+		return
+	end
 	local foe = pick(run, m, mind, leader, ctrl)
 	if healer then
 		local t: Turn = { run = run, rules = rules, m = m, mind = mind, leader = leader, far = far, dt = dt }

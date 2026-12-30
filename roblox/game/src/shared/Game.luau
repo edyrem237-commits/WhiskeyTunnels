@@ -331,6 +331,8 @@ local function fresh(m: Member)
 	m.gw, m.gh = Inv.WIDTH, Inv.HEIGHT
 	m.held = nil
 	Inv.ensure(m)
+	-- js/03-party.js startingItems: bandages and health_potion go in inv, not only counters.
+	Inv.stockConsumables(m)
 	m.maxStamina += Clothes.bodyBonus(m).stamina
 	m.stamina = m.maxStamina
 	m.swing:stop()
@@ -1992,7 +1994,14 @@ function Game.stepCrouch(self: Game, m: Member, dt: number)
 end
 
 function Game.bandage(self: Game, m: Member)
-	if not standing(m) or m.bandages <= 0 or (m.hp >= m.maxHp and m.infection <= 0) then
+	if not standing(m) or (m.hp >= m.maxHp and m.infection <= 0) then
+		return
+	end
+	if Inv.quickUse(m :: any, "bandage") then
+		table.insert(self.news, { "bandage", m.id })
+		return
+	end
+	if m.bandages <= 0 then
 		return
 	end
 	m.bandages -= 1
@@ -2002,7 +2011,7 @@ function Game.bandage(self: Game, m: Member)
 end
 
 function Game.heal(self: Game, m: Member)
-	if m.potions > 0 then
+	if m.potions > 0 or Inv.countId(m :: any, "health_potion") > 0 then
 		self:potion(m)
 	else
 		self:bandage(m)
@@ -2010,7 +2019,15 @@ function Game.heal(self: Game, m: Member)
 end
 
 function Game.potion(self: Game, m: Member)
-	if not standing(m) or m.potions <= 0 or (m.hp >= m.maxHp and m.infection <= 0) then
+	if not standing(m) or (m.hp >= m.maxHp and m.infection <= 0) then
+		return
+	end
+	local hp0 = m.hp
+	if Inv.quickUse(m :: any, "health_potion") then
+		table.insert(self.news, { "potion", m.id, shown(m.hp - hp0, fightLevel(self, m)) })
+		return
+	end
+	if m.potions <= 0 then
 		return
 	end
 	m.potions -= 1
@@ -3394,7 +3411,9 @@ local function stepZombies(self: Game, dt: number)
 					z.state, z.t, z.target, z.side = "wind", kind.windup, target, math.random(0, 3)
 					z.face = math.atan2(target.y - z.y, target.x - z.x)
 				else
-					z.state = "chase"
+					-- web updateZombie does not set st=chase when walking or ticket-holding;
+					-- spawn idle stays idle until wind (js/11-update.js). Recover already
+					-- became chase at the top of this branch when t ran out.
 					local toX, toY = target.x, target.y
 					if best >= 2 then
 						local fx, fy = Field.follow(flow, z.x, z.y)

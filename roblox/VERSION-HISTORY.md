@@ -2,6 +2,18 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (ch) — Companions drink and fall back as on web
+
+Web companions drink from the pack (`quickUse` health_potion then bandage) when below 40% health, wait 3s after a drink or 1s after a miss, and skip the drink while they are falling back (below 25%). They walk to three tiles behind your facing and come back when they are no longer low. Roblox had potion *counters* and an empty pack, so a Mage’s starting health potion never sat in inventory, and a drink always posted as a bandage. Starting kits now place those items in the pack the way `startingItems` does (`data/defaults.json` class `items` / `companions.kits` potions and bandages, heal 40 / 15, `DOWN.low` 0.25). AI uses the same `quickUse` path. Class abilities still tick while they fall back, but no longer skip the drink pass.
+
+Web `updateZombie` leaves spawn `st:'idle'` until a wind-up. Roblox was forcing `chase` on every walk, so a ticketed lurcher was already chasing before it had a ticket. Walk and ticket-hold no longer change state.
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat. 3D perch still differs. Knight crowding vs web is still mostly who the horde nearest-targets (companions intercept on web).
+- **Tests:** `luau --codegen test.luau -a quick` (mage kit potion in inv; drink at 32%; no drink while retreating; first frame inside 2.5 only queues, second grants one; waiters stay idle). `node tools/check-roblox-data.js`. 40-seed `--stand` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (cg) — Ticket ring wait; wave props stop arrows
 
 Web #343: a zombie without a ticket walks to `zombieRing+r` (~1.97) and shuffles there (`ticketHold` in `js/41-tickets.js`: inward to the ring at full step, then `zombiePace` 0.45 shuffle and `tktSide` spread; `st` unchanged). Web `updateZombie` holds only inside `approach` 2.5 and only *queues* (`ticketFor`) there; farther away they `stepFlow`. Roblox already had that gate; this ports spawn `idle` (web), keeps idle while waiting, and takes the ring numbers from `sword.tickets` through the data tool. Ticketed walkers lurch in (`zombieLurch` 1.6).

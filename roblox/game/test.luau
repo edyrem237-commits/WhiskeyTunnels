@@ -3502,6 +3502,54 @@ do
 		assert(math.abs(sumD / waiting - ring) < 0.55, `mean waiter d {sumD / waiting}, want ~{ring}`)
 	end
 
+	-- js/41-tickets.js: tickTickets runs before updateZombie, so the first frame inside 2.5
+	-- only queues (ticketFor). The next frame hands out one ticket (gap 0.15).
+	do
+		local Tickets = require("./src/shared/Tickets")
+		Tickets.reset()
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y = Field.size / 2, Field.size / 2
+		g.phase = "fight"
+		g.wave = 1
+		g.toCome = 0
+		g.total = 20
+		for i = 1, 8 do
+			local a = ((i - 1) / 8) * math.pi * 2
+			table.insert(g.zombies, {
+				slot = i, name = "zombie", kind = Numbers.zombie, look = 0,
+				x = m.x + math.cos(a) * 2.4, y = m.y + math.sin(a) * 2.4, face = a + math.pi, hp = 40, maxHp = 40, level = 1, bite = 1,
+				state = "idle", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+				pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+				stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+				tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6, z = 0,
+			})
+		end
+		g:step(DT)
+		local held0 = 0
+		for _, z in g.zombies do
+			if (z :: any).tkt then
+				held0 += 1
+			end
+		end
+		assert(held0 == 0, `first frame inside 2.5 only queues, held {held0}`)
+		g:step(DT)
+		local held1 = 0
+		for _, z in g.zombies do
+			if (z :: any).tkt then
+				held1 += 1
+			end
+		end
+		assert(held1 == 1, `second frame grants one ticket, held {held1}`)
+		local desk = Tickets.of(m)
+		assert(desk.held == 1, `knight desk.held {desk.held} after first grant`)
+		for _, z in g.zombies do
+			if z.hp > 0 and z.state ~= "wind" then
+				assert(z.state == "idle", `web leaves spawn idle until wind, got {z.state}`)
+			end
+		end
+	end
+
 	-- Combo damage, slide cooldown and wave XP are the web numbers.
 	assert(math.abs(Numbers.combo.steps[1].damage - 8.526) < 1e-6)
 	assert(crouch.slideCooldown == 1 and crouch.slideCost == 14)
@@ -7895,6 +7943,105 @@ do
 		assert(who.stamina < sta0, "web startSwing pays stamina for a ranged shot")
 		assert((who.reload or 0) > 0, "reload is set from the weapon, not mind.cast")
 		assert((who.mind :: any).cast <= 0, "AI bow/crossbow does not invent a 0.8s cast")
+	end
+
+	-- js/03-party.js startingItems + js/11-update.js itemT / aiRetreat.
+	-- Emptying zombies while phase=fight pays the wave (healBetweenWaves 0.5) and lifts them
+	-- past the 40% drink / 25% retreat lines. Keep the wave alive with toCome and no owed spawn.
+	do
+		local Inv = require("./src/shared/Inv")
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		g.toCome = 1
+		g.owed = 0
+		g.zombies = {}
+		g.blasts = {}
+		g.fuses = {}
+		local mage = memberOf(g, "mage")
+		local barb = memberOf(g, "barbarian")
+		local cleric = memberOf(g, "cleric")
+		assert(mage and barb)
+		assert(Inv.countId(mage :: any, "health_potion") == 1, "mage starting kit has a health potion in inv")
+		assert(Inv.countId(mage :: any, "bandage") == 2, "mage starting kit has two bandages")
+		assert(Inv.countId(knight :: any, "bandage") == 3, "knight starting kit has three bandages")
+		assert(Inv.countId(barb :: any, "health_potion") == 0, "barbarian starts with no potion")
+		if cleric then
+			cleric.mana = 0
+			cleric.mind = nil
+		end
+		mage.mind = nil
+
+		barb.hp = barb.maxHp * 0.32
+		assert(Inv.autoPlace(barb :: any, "health_potion"))
+		barb.potions = 1
+		if barb.mind then
+			barb.mind.potions = 1
+			barb.mind.item = 0
+		end
+		local drank = false
+		for _ = 1, 12 do
+			g:steer(knight, 0, 0)
+			g:step(DT)
+			for _, n in g.news do
+				if n[1] == "potion" and n[2] == barb.id then
+					drank = true
+				end
+			end
+			table.clear(g.news)
+		end
+		assert(drank, "at 32% they drink the potion from inv")
+		assert(Inv.countId(barb :: any, "health_potion") == 0, "quickUse took the potion")
+		assert(barb.hp > barb.maxHp * 0.4, "potion heal from IT.health_potion.heal")
+		assert(barb.hp < barb.maxHp * 0.32 + 45, "heal is IT.health_potion.heal (40), not wave payout")
+
+		barb.hp = barb.maxHp * 0.2
+		assert(Inv.autoPlace(barb :: any, "health_potion"))
+		barb.potions = 1
+		if barb.mind then
+			barb.mind.potions = 1
+			barb.mind.item = 0
+		end
+		local pots = Inv.countId(barb :: any, "health_potion")
+		local x0, y0 = barb.x, barb.y
+		for _ = 1, 8 do
+			g:steer(knight, 0, 0)
+			g:step(DT)
+			table.clear(g.news)
+		end
+		assert(Inv.countId(barb :: any, "health_potion") == pots, "non-cleric does not drink while retreating")
+		assert(math.sqrt((barb.x - x0) ^ 2 + (barb.y - y0) ^ 2) > 0.15, "below 25% they start walking back")
+	end
+
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		g.toCome = 1
+		g.owed = 0
+		g.zombies = {}
+		g.blasts = {}
+		g.fuses = {}
+		local mage = memberOf(g, "mage")
+		local cleric = memberOf(g, "cleric")
+		assert(mage)
+		if cleric then
+			cleric.mana = 0
+			cleric.mind = nil
+		end
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		knight.x, knight.y, knight.lastX, knight.lastY, knight.face = hx, hy, hx, hy, 0
+		mage.x, mage.y, mage.lastX, mage.lastY = hx, hy, hx, hy
+		mage.hp = mage.maxHp * 0.18
+		local gone = 0
+		for _ = 1, math.floor(1.5 / DT) do
+			g:steer(knight, 0, 0)
+			g:step(DT)
+			table.clear(g.news)
+			gone = math.max(gone, math.sqrt((mage.x - hx) ^ 2 + (mage.y - hy) ^ 2))
+		end
+		assert(gone > 1, "mage walks to three tiles behind ctrl.face")
+		assert(mage.x < hx - 0.5, "retreat is behind face 0 (−x), not last walk heading")
 	end
 
 	-- Mid-fight switch: health, credit, reload, orders stay on that body.
