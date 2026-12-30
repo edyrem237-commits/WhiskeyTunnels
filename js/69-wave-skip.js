@@ -1,6 +1,7 @@
 // Zombie Waves: when N may skip, hold-to-confirm, co-op votes, and per-wave payout once all that wave's zombies are dead.
 
-const WV_SKIP = () => WV.skip || {};
+/** @returns {WTData['waves']['skip']} */
+const WV_SKIP = () => WV.skip;
 let waveSkipLock = false; // until the current wave has fully spawned
 /** @type {Set<number>} waves ended by skip (no clear credit when they pay out) */
 let waveSkipped = new Set();

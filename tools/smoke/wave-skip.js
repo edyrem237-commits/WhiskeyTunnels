@@ -36,14 +36,6 @@ module.exports = async ({ browser, base, check, shots }) => {
       return a;
     });
 
-  const holdInPage = () =>
-    page.evaluate(() => {
-      keys[KB.nextWave] = true;
-      const hold = WV.skip.holdSeconds || 0.55;
-      for (let t = 0; t < hold + 0.05; t += 1 / 60) waveSkipHoldTick(1 / 60);
-      keys[KB.nextWave] = false;
-    });
-
   await prep();
   let s = await page.evaluate(() => {
     wphase = 'fight';
