@@ -222,8 +222,8 @@ function Magic.terrainHit(shot: Common.Shot): string?
 	if tx < 0 or ty < 0 or tx >= SIZE or ty >= SIZE then
 		return "wall"
 	end
-	-- web solidAt / solidT: walls, trees (plants a–z), keep. Not Field.solid forts.
-	local tileSolid = Field.baseSolid(shot.x, shot.y) or Field.isTree(shot.x, shot.y)
+	-- web solidAt / solidT: walls, trees (plants a–z), keep, tile 6 props. Not Field.solid forts.
+	local tileSolid = Field.baseSolid(shot.x, shot.y) or Field.isTree(shot.x, shot.y) or Field.blocksShot(shot.x, shot.y)
 	if not shot.aim3d then
 		return if tileSolid then "wall" else nil
 	end

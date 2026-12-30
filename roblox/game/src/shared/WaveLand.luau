@@ -344,6 +344,7 @@ function WaveLand.toMap(seed: number): MapData
 	end
 	local land = WaveLand.land(s)
 	local S = WaveLand.SIZE
+	-- Tile 6 chest/crate/supply are solidT not opaqueT; Field.load marks solid[] when id=="field".
 	local ground, height, plants = {}, {}, {}
 	for y = 0, S - 1 do
 		local g, h, p = table.create(S), table.create(S), table.create(S)
@@ -362,6 +363,7 @@ function WaveLand.toMap(seed: number): MapData
 			else
 				ch = "."
 			end
+			-- Tile 6 props are solidT, not opaqueT: Field.load marks solid[] without "#".
 			g[x + 1] = ch
 			h[x + 1] = digit(land.elev[i])
 			p[x + 1] = if t == 2 then "a" else "."

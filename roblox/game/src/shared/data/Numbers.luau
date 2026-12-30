@@ -1,6 +1,28 @@
 --!strict
 -- Written by tools/roblox-game.js from the web game. Don't edit by hand.
 return {
+	tickets = {
+		foes = 3,
+		zombies = 6,
+		zombiesMax = 12,
+		zombiesMaxWave = 20,
+		heavyCost = 2,
+		heavyTypes = { "zombie_armored" },
+		gap = 0.15,
+		approach = 2.5,
+		zombieLurch = 1.6,
+		rushPace = 2,
+		rushSeconds = 0.6,
+		behindTiles = 1,
+		rest = 1.5,
+		zombieRestTiles = 0.4,
+		patience = 0.5,
+		zombiePatience = 0.05,
+		ring = 1.9,
+		zombieRing = 1.7,
+		pace = 0.5,
+		zombiePace = 0.45,
+	},
 	knight = {
 		hp = 120,
 		stamina = 143,
