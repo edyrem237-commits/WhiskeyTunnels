@@ -16859,6 +16859,116 @@
           "required": ["seconds", "immunity", "immuneAi", "immuneTypes", "immuneFlags"],
           "additionalProperties": false
         },
+        "tickets": {
+          "type": "object",
+          "properties": {
+            "foes": {
+              "type": "number",
+              "minimum": 0
+            },
+            "zombies": {
+              "type": "number",
+              "minimum": 0
+            },
+            "zombiesMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "zombiesMaxWave": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heavyCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heavyTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0
+            },
+            "approach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "zombieLurch": {
+              "type": "number",
+              "minimum": 0
+            },
+            "rushPace": {
+              "type": "number",
+              "minimum": 0
+            },
+            "rushSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "behindTiles": {
+              "type": "number",
+              "minimum": 0
+            },
+            "rest": {
+              "type": "number",
+              "minimum": 0
+            },
+            "zombieRestTiles": {
+              "type": "number",
+              "minimum": 0
+            },
+            "patience": {
+              "type": "number",
+              "minimum": 0
+            },
+            "zombiePatience": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ring": {
+              "type": "number",
+              "minimum": 0
+            },
+            "zombieRing": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pace": {
+              "type": "number",
+              "minimum": 0
+            },
+            "zombiePace": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "foes",
+            "zombies",
+            "zombiesMax",
+            "zombiesMaxWave",
+            "heavyCost",
+            "heavyTypes",
+            "gap",
+            "approach",
+            "zombieLurch",
+            "rushPace",
+            "rushSeconds",
+            "behindTiles",
+            "rest",
+            "zombieRestTiles",
+            "patience",
+            "zombiePatience",
+            "ring",
+            "zombieRing",
+            "pace",
+            "zombiePace"
+          ],
+          "additionalProperties": false
+        },
         "recoil": {
           "type": "object",
           "properties": {
@@ -18634,6 +18744,7 @@
         "blockStunLead",
         "knightExecution",
         "flinch",
+        "tickets",
         "recoil",
         "guard",
         "styles"
