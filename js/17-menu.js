@@ -1612,6 +1612,11 @@ const versionNotes = [
     'Every class now has three or four unique class traits that change how you play — not plain stat boards. Knight unchanged; Rangers get kiting traits separate from the shortbow path tree. Barbarian Rage and charge, Mage burn chains, Cleric triage heals, Dark Priest void tricks, Engineer fort play, Bard performance tricks. Old plain-stat class lines moved to General perks; spent points on removed traits refund once on load (perkSplitMig 3 for Ranger).',
     ['Progression', 'Class perks are distinct playstyles; boring stat bumps live under General perks.'],
   ],
+  [
+    'Last zombie markers fixed at night',
+    'The last tenth of a Zombie Waves horde now shows as a flat red silhouette (with matching edge arrows when off-screen) drawn after the night tint, without glow or canvas shadows, so dusk and soft lighting no longer stutter, gray out the screen or scramble draw order.',
+    ['Zombie Waves', 'Last zombies stay visible at night without warping the picture.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

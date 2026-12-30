@@ -1454,6 +1454,7 @@ function render() {
     if (!dialogue) idleOverview();
     drawOrderMarks();
     drawQuips(); // over the night and weather tint, under the HUD
+    drawWaveLastHighlights();
   }
   beginUi();
   if (!cutscene) {
@@ -1467,7 +1468,6 @@ function render() {
     drawGamblePointer();
     drawSurgeBanner();
     drawWaveBreaches();
-    drawWaveLastHighlights();
     drawResidentPointers();
     drawQuestPointer();
     drawBook();
