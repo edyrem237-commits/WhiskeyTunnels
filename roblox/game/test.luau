@@ -2002,6 +2002,77 @@ do
 		assert(KS.wheelStrike.staPerSecond == 24 and KS.wheelStrike.tick == 0.2)
 		assert(KS.swordFlurry.hits == 15 and KS.swordFlurry.duration == 2 and KS.swordFlurry.damageMul == 0.35)
 
+		local Perks = require("./src/shared/Perks")
+		local SkillsView = require("./src/shared/SkillsView")
+		assert(SkillsView.tabIds("knight")[1] == "class" and SkillsView.tabIds("knight")[2] == "general" and SkillsView.tabIds("knight")[3] == "tree")
+		assert(SkillsView.paneOptions("knight")[1] == "paths" and SkillsView.paneOptions("knight")[2] == "dots")
+		local L = SkillsView.layout(1280, 800, "tree", "paths", "knight", 4)
+		assert(L.w == 940 and L.h == 640 and L.x == 170 and L.y == 80, "web skillLayout paths at 1280×800")
+		assert(L.board and L.board.x == 182 and L.board.y == 236 and L.board.w == 916 and L.board.h == 336)
+		assert(L.detailH == 136 and L.header == 156)
+		local close = SkillsView.closeBtn(L)
+		assert(close.x == 1010 and close.y == 90 and close.w == 92 and close.h == 28)
+		local tabs = SkillsView.tabs(L, "knight")
+		assert(#tabs == 3 and tabs[1].id == "class" and tabs[3].id == "tree" and tabs[1].y == 124 and tabs[1].h == 30)
+		assert(SkillsView.knightPaths()[1].label == "Warden" and SkillsView.knightPaths()[1].cx == 0.5)
+		assert(SkillsView.knightPaths()[2].cx == 0.12 and SkillsView.knightPaths()[3].cx == 0.88)
+		assert(SkillsView.knightPathOf(1) == "core" and SkillsView.knightPathOf(10) == "warden" and SkillsView.knightPathOf(21) == "vanguard" and SkillsView.knightPathOf(31) == "duelist")
+		local sect = SkillsView.section("class")
+		assert(sect.title == "Class perks")
+		assert(SkillsView.section("tree", "paths").title == "Paths")
+		assert(SkillsView.section("tree", "dots").title == "Skill tree")
+		assert(#Perks.classOf("knight") == 4 and Perks.classOf("knight")[1].id == "shield_drill")
+		local gen = Perks.general({ cid = "knight", maxMana = 0, ink = 0 })
+		assert(#gen >= 5 and gen[1].id == "gen_hp" and gen[1].amt == 10 and gen[1].max == 5)
+		local armor, mana, ink = nil, nil, nil
+		for _, sk in gen do
+			if sk.id == "gen_armor%" then
+				armor = sk
+			end
+			if sk.stat == "mana" then
+				mana = sk
+			end
+			if sk.stat == "ink" then
+				ink = sk
+			end
+		end
+		assert(armor and armor.pct and armor.amt == 2 and armor.max == 5)
+		assert(mana and mana.id == "gen_mana", "knight class mana 20 keeps the mana row")
+		assert(ink == nil, "knight ink 0 hides ink")
+		local barb = Perks.general({ cid = "barbarian", maxMana = 0, ink = 0 })
+		local barbMana = false
+		for _, sk in barb do
+			if sk.stat == "mana" then
+				barbMana = true
+			end
+		end
+		assert(not barbMana, "barbarian mana 0 hides mana")
+		local mageGen = Perks.general({ maxMana = 40, ink = 8 })
+		assert(mageGen[1].id == "gen_hp")
+		local mageMana = false
+		for _, sk in mageGen do
+			if sk.id == "gen_mana" then
+				mageMana = true
+			end
+		end
+		assert(mageMana)
+		local TL = SkillsView.treeLayout(1280, 800, SkillsView.chromeH())
+		assert(TL.x == 16 and TL.y == 148 and TL.w == 1248 and TL.h == 636)
+		assert(TL.cx == 640 and TL.cy == 486)
+		local kTree = Skills.treeFor("knight")
+		assert(kTree.nodes[1].x == 0 and kTree.nodes[1].y == 0 and kTree.radius > 0)
+		assert(SkillsView.treeFit(TL, kTree.radius) >= 0.75)
+		local gPerk = Game.new()
+		local pk = gPerk:join(1)
+		pk.level, pk.points = 5, 2
+		assert(gPerk:buySkill(pk, "trait:shield_drill"))
+		assert(pk.points == 1 and pk.ranks["trait:shield_drill"] == 1)
+		assert(gPerk:buySkill(pk, "gen_hp"))
+		assert(pk.points == 0 and pk.ranks["gen_hp"] == 1)
+		assert(not gPerk:buySkill(pk, "gen_hp"), "no points left")
+		assert(Perks.encodeRanks({ hp = 1, ["trait:shield_drill"] = 1 }) ~= "")
+		assert(Perks.decodeRanks("hp=2;node:1=1").hp == 2)
+
 		local old = { cid = "knight", mind = { class = "knight" }, level = 12, points = 1, ranks = { ["node:14"] = 1, ["node:27"] = 1 }, mul = { swordDamage = 0.25 } }
 		local refund = KnightSkills.migrate(old)
 		assert(refund == 2 and old.points == 3 and old.knightTreeMig == 2 and old.ranks["node:14"] == nil)

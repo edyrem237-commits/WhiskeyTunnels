@@ -138,6 +138,67 @@ local function chain(parent: any, branch: any, n: number, tech: any, nodes: { an
 	return leaf
 end
 
+-- Web js/50-skilltree.js layoutTree: STEP 50, root at 0, leaves share the circle.
+local STEP = 50
+local function countLeaves(n: any): number
+	if not n.kids or #n.kids == 0 then
+		return 1
+	end
+	local s = 0
+	for _, k in n.kids do
+		s += countLeaves(k)
+	end
+	return s
+end
+
+local function layoutTree(tree: any)
+	tree.radius = 0
+	local function place(n: any, a0: number, a1: number, depth: number)
+		local a = (a0 + a1) / 2
+		local r = if depth > 0 then 34 + depth * STEP else 0
+		n.x = math.cos(a) * r
+		n.y = math.sin(a) * r
+		tree.radius = math.max(tree.radius, r)
+		local total = countLeaves(n)
+		local at = a0
+		for _, k in n.kids do
+			local w = ((a1 - a0) * countLeaves(k)) / total
+			place(k, at, at + w, depth + 1)
+			at += w
+		end
+	end
+	if tree.nodes[1] then
+		place(tree.nodes[1], -math.pi / 2, math.pi * 1.5, 0)
+	end
+end
+
+function Skills.encodeOwned(tree: { [string]: any }?): string
+	if not tree then
+		return ""
+	end
+	local bits = {}
+	for k, v in tree do
+		if v and v ~= 0 then
+			table.insert(bits, k)
+		end
+	end
+	table.sort(bits)
+	return table.concat(bits, ";")
+end
+
+function Skills.decodeOwned(s: string?): { [string]: number }
+	local r: { [string]: number } = {}
+	if type(s) ~= "string" or s == "" then
+		return r
+	end
+	for _, id in string.split(s, ";") do
+		if id ~= "" then
+			r[id] = 1
+		end
+	end
+	return r
+end
+
 function Skills.treeFor(className: string): any
 	if cache[className] then
 		return cache[className]
@@ -241,7 +302,8 @@ function Skills.treeFor(className: string): any
 	for _, n in nodes do
 		byId[n.id] = n
 	end
-	local tree = { nodes = nodes, byId = byId }
+	local tree = { nodes = nodes, byId = byId, radius = 0 }
+	layoutTree(tree)
 	cache[className] = tree
 	return tree
 end

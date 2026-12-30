@@ -1234,14 +1234,19 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	elseif named == "light" then
 		act:FireServer("light")
 	elseif named == "skills" then
-		SkillTree.toggle(
-			me:GetAttribute("PilotClass") :: string or "knight",
-			fact(me, "Level", 1),
-			fact(me, "SkillPoints", 0),
-			function(nodeId)
-				act:FireServer("skill", nodeId)
-			end
-		)
+		local cls = me:GetAttribute("PilotClass") :: string or "knight"
+		local facts = bodyFacts()
+		SkillTree.toggle(cls, fact(facts, "Level", fact(me, "Level", 1)), fact(facts, "SkillPoints", fact(me, "SkillPoints", 0)), function(nodeId)
+			act:FireServer("skill", nodeId)
+		end, {
+			cid = cls,
+			level = fact(facts, "Level", fact(me, "Level", 1)),
+			points = fact(facts, "SkillPoints", fact(me, "SkillPoints", 0)),
+			treePts = fact(facts, "TreePoints", fact(me, "TreePoints", 0)),
+			maxMana = fact(facts, "MaxMana", fact(me, "MaxMana", 0)),
+			ranks = require(Shared.Perks).decodeRanks((facts:GetAttribute("SkillRanks") or me:GetAttribute("SkillRanks")) :: string?),
+			tree = Skills.decodeOwned((facts:GetAttribute("TreeOwned") or me:GetAttribute("TreeOwned")) :: string?),
+		})
 	elseif named == "build" then
 		buildOn = not buildOn
 		Hud.build(buildOn, buildKind, buildMat)

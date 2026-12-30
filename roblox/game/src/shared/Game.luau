@@ -18,6 +18,7 @@ local Melee = require("./Melee")
 local KnightSkills = require("./KnightSkills")
 local KnightExec = require("./KnightExec")
 local ClassTree = require("./ClassTree")
+local Perks = require("./Perks")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
@@ -1061,6 +1062,10 @@ end
 
 function Game.buySkill(self: Game, m: Member, nodeId: any)
 	if ClassTree.buy(m, nodeId) then
+		table.insert(self.news, { "skill", m.id, nodeId })
+		return true
+	end
+	if Perks.buy(m, nodeId) then
 		table.insert(self.news, { "skill", m.id, nodeId })
 		return true
 	end

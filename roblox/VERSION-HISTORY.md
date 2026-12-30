@@ -2,6 +2,29 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bw) — U screen #326/#329/#333
+
+Web `js/07-skills-screen.js` (#333): U opens Class perks / General perks / Skill tree. Tree pane toggles Class paths and Spell tree. Knight paths sit at Warden cx 0.5, Vanguard 0.12, Duelist 0.88. Skill points are `m.points`; tree points are `m.treePts`. General ids are `gen_` plus the parsed stat; mana rows follow class mana (knight 20, barbarian 0), ink only for mage. Class perks are `levels.classPerks` (Shield Drill, Reflex Guard, Blade Rhythm, Steadfast Guard). Confirm BUY/CANCEL is centred. Dots pane uses `js/50-skilltree.js` layoutTree (STEP 50) under a 132px chrome bar, not the old orders list.
+
+**Compare (web `origin/main` `js/07-skills-screen.js` vs Roblox `SkillsView` at 1280×800):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| tabs | class / general / tree | same |
+| paths panel | 940×640 at 170,80 | same |
+| board | 182,236 916×336 | same |
+| close | 1010,90 92×28 | same |
+| path cx | 0.5 / 0.12 / 0.88 | same |
+| dots chrome | 132 | same |
+| treeLayout | 16,148 1248×636 cx 640 cy 486 | same |
+
+- **Not this stage:** Studio play-test. #332 hair (`drawHairParts` generator is not on `roblox`). Wood-arch chrome and Waves `shown()` HP labels (web HEALTH +35,000 at look 3.83).
+- **Tests:** `luau --codegen test.luau -a quick` (tabs, 1280×800 paths geometry, gen_hp / gen_mana on knight, no ink, barbarian hides mana, buy trait:shield_drill and gen_hp). `node tools/check-roblox-data.js`.
+- **Sizes:** no new packed pictures. Place still **71.69 MiB**.
+- **GIFs:** `/opt/cursor/artifacts/item6-u-screen.gif` (web left, Roblox right; class → general → paths).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bv) — Execution face, strike arc, touch EXECUTE
 
 Web Execution face is the attack mood in `js/24-characters.js` `face()`: fierce brows, open mouth, lids closed when `t % 3.9 < 0.12` (same blink as riposte, Wheel, Flurry, Dual Wield). Roblox already had that formula; compare GIFs had used clock 1.6 (open) against a frozen web blink. Strike smear at Waves powerLook ≥ 2 is `js/64-power.js` `drawPowerSmear` (cutReach past the tip, steel-blue bands, `#a9dcff` glow) times Execution `smear: 1.2`. Dungeons stay the gray blade wedge. Touch pad from `js/60-touch.js` is up for the Knight with label EXECUTE; Mage/Cleric E is still the spell wheel.

@@ -1328,6 +1328,7 @@ function patchNumbersFromWebDefaults() {
   text = patchKnightRiposte(text, D);
   text = patchKnightSkills(text, D);
   text = patchKnightExecution(text, D);
+  text = patchPerkScreen(text, D);
   fs.writeFileSync(file, text);
   writeSkillsFromJson();
   patchAssistSpacingFile(path.join(__dirname, '../roblox/game/src/shared/data/Classes.luau'), D);
@@ -1362,6 +1363,17 @@ function patchAssistSpacingText(text, D) {
     0.85;
   if (/assistSpacing = /.test(text)) return text;
   return text.replace(/(\t+)assistGap = ([0-9.]+),/g, (_, tabs, n) => `${tabs}assistGap = ${n},\n${tabs}assistSpacing = ${luau(spacing)},`);
+}
+
+/** Web #326/#329/#333: classPerks, perkSections, generalSkills on the U screen. Never hand-edit Numbers.luau. */
+function patchPerkScreen(text, D) {
+  const L = D.levels || {};
+  if (!L.classPerks || /\n\t\tclassPerks = \{/.test(text)) return text;
+  const chunk =
+    `\t\tgeneralSkills = ${luau(L.generalSkills)},\n` +
+    `\t\tperkSections = ${luau(L.perkSections, '\t\t')},\n` +
+    `\t\tclassPerks = ${luau(L.classPerks, '\t\t')},\n`;
+  return text.replace(/(\t\tpointsPerLevel = \d+,\n)/, `$1${chunk}`);
 }
 
 /** Web #322/#325/#327: knightSkills block from defaults.json. Never hand-edit Numbers.luau. */
