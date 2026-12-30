@@ -261,6 +261,7 @@ function demonSpecial(e, move, T) {
         sp = b.boltSpeed || 8,
         p = { x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, team: 'enemy', kind: 'void', dmg: b.damage, life: 1.4, r: 0.14, src: e }; // prettier-ignore
       applyAim3D(p, aimProjectile3D(e, e.x + Math.cos(a) * 7, e.y + Math.sin(a) * 7, sp, { hintZ: tgt ? tgt.z || 0 : e.z, angle: a })); // prettier-ignore
+      placeProjectileSpawn(e, a, PROJ.spawnForward, p);
       projs.push(p);
     }
   } else if (move === 'pools') {

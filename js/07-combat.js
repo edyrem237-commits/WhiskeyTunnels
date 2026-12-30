@@ -452,7 +452,15 @@ function startSwing(m, dir) {
     }
     if (musket && isMageMusketeer(m)) fireRunes(m, wid, shot, angle);
     const fan = bow && typeof rangerExpandBowShot === 'function' ? rangerExpandBowShot(m, shot, angle) : [shot];
-    for (const s of fan) projs.push(s);
+    for (let i = 0; i < fan.length; i++) {
+      const s = fan[i];
+      placeProjectileSpawn(m, angle, PROJ.spawnForward, s);
+      if (i === 0 && fx.length && fx[fx.length - 1].kind === 'tracer') {
+        fx[fx.length - 1].x0 = s.x;
+        fx[fx.length - 1].y0 = s.y;
+      }
+      projs.push(s);
+    }
     return;
   }
   const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;
@@ -822,6 +830,7 @@ function damage(t, dmg, src, o = {}) {
       if (t.b && (t.b.ai === 'heavy' || t.type === 'troll' || t.type === 'brute' || t.boss || t.elite))
         partyQuip('big_kill', t.lastBy || ctrl);
       enemyDrops(t);
+      if (t.zombie && typeof tickWaveLedger === 'function') tickWaveLedger();
     }
   }
 }

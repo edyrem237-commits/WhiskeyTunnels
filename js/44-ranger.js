@@ -423,3 +423,33 @@ function tickRangerWorld(dt) {
     if (e.burn <= 0) e.rangerBurn = 0;
   }
 }
+
+/** Companions use Kick Off when crowded and Heartseeker on weak foes in view. */
+function aiRangerTree(m) {
+  if (!m.ai || !rangerShortbow(m) || m.stunT > 0 || m.hp <= 0) return;
+  const r = rangerSkillData(m);
+  if (hasRangerSkill(m, 'kickOff') && !(r.kickCd > 0)) {
+    const near = ents.find(
+      e => e.hp > 0 && e.team === 'enemy' && dist(e, m) < 1.5 && los(m.x, m.y, e.x, e.y)
+    );
+    if (near) {
+      m.face = Math.atan2(near.y - m.y, near.x - m.x);
+      rangerKickOff(m);
+      return;
+    }
+  }
+  if (hasRangerSkill(m, 'heartseeker') && !(r.heartCd > 0) && !(r.chargeT > 0)) {
+    const H = RSK().heartseeker || {};
+    const thr = H.executeThreshold != null ? H.executeThreshold : 0.35;
+    let pick = null;
+    for (const e of ents) {
+      if (e.hp <= 0 || e.team !== 'enemy' || rangerExecutionResists(e)) continue;
+      if (e.hp / e.maxhp >= thr || !los(m.x, m.y, e.x, e.y) || dist(e, m) > (H.range || 14)) continue;
+      if (!pick || e.hp < pick.hp) pick = e;
+    }
+    if (pick) {
+      m.gazeAt = { x: pick.x, y: pick.y };
+      rangerTryStartHeartseeker(m);
+    }
+  }
+}

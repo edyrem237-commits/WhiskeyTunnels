@@ -948,18 +948,931 @@ function stepFlow(o, next, sp) {
   return n;
 }
 
-// ---------- unified 3D elevation-aware projectile aiming (spells, glyphs, bow arrows, musket balls, ballista bolts) ----------
+// ---------- unified 3D elevation-aware projectile aiming & swept collision ----------
 // Shots fly in true 3D from the shooter's launch height to a point PROJECTILE_TARGET_Z_OFFSET above the floor the
 // cursor (or target) is on, so a shot from downstairs climbs over the stairs to an upstairs cursor and vice versa.
-const PROJECTILE_TARGET_Z_OFFSET = 0.5; // tiles above the target floor (chest height of anyone standing there)
-const PROJECTILE_LAUNCH_Z = 0.55; // tiles above the shooter's feet
-const PROJECTILE_CLEAR_Z = 0.3; // minimum clearance kept over intermediate steps / ledges along the flight path
-const PROJECTILE_SUBSTEP = 0.2; // max tiles per collision sub-step (anti-tunnelling at 40 tiles/s)
+const PROJECTILE_TARGET_Z_OFFSET = PROJ.targetZOffset ?? 0.5;
+const PROJECTILE_LAUNCH_Z = PROJ.launchZ ?? 0.55;
+const PROJECTILE_CLEAR_Z = PROJ.clearZ ?? 0.3;
+const PROJECTILE_SUBSTEP = 0.2; // kept for compatibility; straight shots use exact continuous sweeps
+
+const PROJ_DEBUG = {
+  on: typeof location !== 'undefined' && new URLSearchParams(location.search).has('projdebug'),
+  traces: [],
+  maxTraces: 80,
+  ttl: 6,
+};
+
+function projDebugRecord(p, x0, y0, z0, x1, y1, z1, extra) {
+  if (!PROJ_DEBUG.on && !(extra && extra.force)) return;
+  const id = (p && p.id) || 0;
+  let tr = id ? PROJ_DEBUG.traces.find(t => t.id === id) : null;
+  if (!tr) {
+    tr = {
+      id,
+      team: (p && p.team) || 'party',
+      kind: (p && p.kind) || 'arrow',
+      pts: [[x0, y0, z0]],
+      slips: [],
+      stop: null,
+      ttl: PROJ_DEBUG.ttl,
+    };
+    PROJ_DEBUG.traces.push(tr);
+    if (PROJ_DEBUG.traces.length > PROJ_DEBUG.maxTraces) PROJ_DEBUG.traces.shift();
+  }
+  tr.ttl = PROJ_DEBUG.ttl;
+  if (extra && extra.slip) {
+    tr.slips.push([extra.slip.fromX, extra.slip.fromY, extra.slip.toX, extra.slip.toY, extra.slip.z]);
+    tr.pts.push([extra.slip.toX, extra.slip.toY, extra.slip.z]);
+  }
+  const last = tr.pts[tr.pts.length - 1];
+  if (!last || Math.hypot(x1 - last[0], y1 - last[1]) > 0.01 || Math.abs(z1 - last[2]) > 0.01) {
+    tr.pts.push([x1, y1, z1]);
+  }
+  if (extra && extra.stop) tr.stop = extra.stop;
+}
+
+function projDebugTick(dt) {
+  if (!PROJ_DEBUG.traces.length) return;
+  for (let i = PROJ_DEBUG.traces.length - 1; i >= 0; i--) {
+    PROJ_DEBUG.traces[i].ttl -= dt;
+    if (PROJ_DEBUG.traces[i].ttl <= 0) PROJ_DEBUG.traces.splice(i, 1);
+  }
+}
+
+/** Small radius used for wall/prop collision, separate from the forgiving enemy hit radius. */
+function projectileWorldRadius(p) {
+  return p && p.worldR != null ? p.worldR : (PROJ.worldRadius ?? 0.04);
+}
+
+/** Forgiving radius used when testing hits against enemies/targets. */
+function projectileEnemyRadius(p) {
+  if (p && p.hitR != null) return p.hitR;
+  const mapR = /** @type {Record<string, number>} */ (PROJ.enemyHitRadius || {});
+  const key = p && p.team === 'enemy' ? 'enemy' : (p && p.kind) || 'default';
+  const defR = mapR[key] ?? mapR.default ?? 0.22;
+  return Math.max(p && p.r != null ? p.r : 0, defR);
+}
+
+/** Does tile id `t` block projectiles according to data/defaults.json (`projectiles.blockingTiles`)? */
+function projectileTileBlocks(t) {
+  return Array.isArray(PROJ.blockingTiles) ? PROJ.blockingTiles.includes(t) : t === 1 || t === 2 || t === 7 || t === 8;
+}
+
+/** Trunk base radius of a tree on tile (tx, ty), matching its rendered trunk width rather than the full 1x1 tile. */
+function projectileTreeTrunkRadius(tx, ty) {
+  const kind = typeof treeKindAt === 'function' ? treeKindAt(ty * MW + tx) : null;
+  if (kind && kind.trunkWidth > 0) return clamp(kind.trunkWidth * 0.5, 0.1, 0.26);
+  return PROJ.defaultTreeTrunkRadius ?? 0.18;
+}
+
+/** Transform a local prefab base shape into world coordinates honoring prefab rotation (0..3). */
+function transformPrefabLocalBox(inst, x0, y0, x1, y1) {
+  const def = PREFABS && PREFABS[inst.id];
+  const w = (def && def.w) || inst.w || 1;
+  const d = (def && def.d) || inst.d || 1;
+  const bw = x1 - x0;
+  const bd = y1 - y0;
+  let bx = x0,
+    by = y0,
+    rw = bw,
+    rd = bd;
+  const r = (((inst.rot || 0) % 4) + 4) % 4;
+  if (r === 1) {
+    bx = d - y0 - bd;
+    by = x0;
+    rw = bd;
+    rd = bw;
+  } else if (r === 2) {
+    bx = w - x0 - bw;
+    by = d - y0 - bd;
+  } else if (r === 3) {
+    bx = y0;
+    by = w - x0 - bw;
+    rw = bd;
+    rd = bw;
+  }
+  return { x0: inst.x + bx, y0: inst.y + by, x1: inst.x + bx + rw, y1: inst.y + by + rd };
+}
+
+function transformPrefabLocalPoint(inst, px, py) {
+  const def = PREFABS && PREFABS[inst.id];
+  const w = (def && def.w) || inst.w || 1;
+  const d = (def && def.d) || inst.d || 1;
+  const r = (((inst.rot || 0) % 4) + 4) % 4;
+  let rx = px,
+    ry = py;
+  if (r === 1) {
+    rx = d - py;
+    ry = px;
+  } else if (r === 2) {
+    rx = w - px;
+    ry = d - py;
+  } else if (r === 3) {
+    rx = py;
+    ry = w - px;
+  }
+  return { x: inst.x + rx, y: inst.y + ry };
+}
+
+/**
+ * Collect projectile-blocking shapes touching tile (tx, ty).
+ * When `opts.includePassThrough` is true (debug view), low non-blocking props/tiles are also emitted with `passThrough: true`.
+ */
+function projectileBlockerShapesInTile(tx, ty, opts = {}) {
+  const out = [];
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return out;
+  const i = ty * MW + tx;
+  const t = tileAt(tx, ty);
+  const ez = elevAt(tx, ty);
+  const p = opts.proj || null;
+  const nonBlock = PROJ.nonBlockingPrefabs || [];
+  const tallBases = PROJ.tallPropBase || {};
+  const lowMax = PROJ.lowPropMaxHeight ?? 1.05;
+  const baseMaxZ = PROJ.baseSliceMaxZ ?? 0.4;
+
+  // Tile walls, keep walls, gate towers, and tree trunk bases
+  if (projectileTileBlocks(t)) {
+    if (t === 2) {
+      out.push({
+        kind: 'tree',
+        shape: 'circle',
+        cx: tx + 0.5,
+        cy: ty + 0.5,
+        r: projectileTreeTrunkRadius(tx, ty),
+        z0: ez,
+        z1: solidTopZ(tx, ty),
+        tx,
+        ty,
+        ref: 't:' + i,
+      });
+    } else {
+      out.push({
+        kind: 'wall',
+        shape: 'aabb',
+        x0: tx,
+        y0: ty,
+        x1: tx + 1,
+        y1: ty + 1,
+        z0: ez,
+        z1: solidTopZ(tx, ty),
+        tx,
+        ty,
+        ref: 'w:' + i,
+      });
+    }
+  } else if (opts.includePassThrough && (t === 6 || t === 11 || t === 12 || t === 13 || t === 17)) {
+    out.push({
+      kind: 'low',
+      passThrough: true,
+      shape: 'aabb',
+      x0: tx + 0.08,
+      y0: ty + 0.08,
+      x1: tx + 0.92,
+      y1: ty + 0.92,
+      z0: ez,
+      z1: ez + 0.5,
+      tx,
+      ty,
+      ref: 'lowt:' + i,
+    });
+  }
+
+  // Elevated terrain (cliffs) & bridge decks
+  if (ez > 0) {
+    out.push({
+      kind: 'cliff',
+      shape: 'aabb',
+      x0: tx,
+      y0: ty,
+      x1: tx + 1,
+      y1: ty + 1,
+      z0: -10,
+      z1: ez,
+      tx,
+      ty,
+      ref: 'c:' + i,
+    });
+  }
+  const dk = deckAt(tx, ty);
+  if (dk) {
+    out.push({
+      kind: 'cliff',
+      shape: 'aabb',
+      x0: tx,
+      y0: ty,
+      x1: tx + 1,
+      y1: ty + 1,
+      z0: dk.z - 0.22,
+      z1: dk.z,
+      tx,
+      ty,
+      isDeck: true,
+      ref: 'd:' + i,
+    });
+  }
+
+  // Prefabs & standing structures
+  const boxes = prefabSolidCells && prefabSolidCells[i];
+  if (boxes) {
+    for (const b of boxes) {
+      if (b.owner) {
+        const own = b.owner;
+        const isLow = own.low || own.state === 'ruin' || b.z1 - b.z0 <= lowMax || (own.id && nonBlock.includes(own.id));
+        if (isLow) {
+          if (opts.includePassThrough)
+            out.push({
+              kind: 'low',
+              passThrough: true,
+              shape: b.edges ? 'poly' : 'aabb',
+              x0: b.x0,
+              y0: b.y0,
+              x1: b.x1,
+              y1: b.y1,
+              edges: b.edges,
+              z0: b.z0,
+              z1: b.z1,
+              ref: b,
+            });
+          continue;
+        }
+        out.push({
+          kind: 'prefab',
+          shape: b.edges ? 'poly' : 'aabb',
+          x0: b.x0,
+          y0: b.y0,
+          x1: b.x1,
+          y1: b.y1,
+          edges: b.edges,
+          z0: b.z0,
+          z1: b.z1,
+          ref: b,
+        });
+      } else if (b.inst) {
+        const pid = b.prefabId || b.inst.id;
+        if (nonBlock.includes(pid)) {
+          if (opts.includePassThrough)
+            out.push({
+              kind: 'low',
+              passThrough: true,
+              shape: 'aabb',
+              x0: b.x0,
+              y0: b.y0,
+              x1: b.x1,
+              y1: b.y1,
+              z0: b.z0,
+              z1: b.z1,
+              ref: b,
+            });
+          continue;
+        }
+        const tb = tallBases[pid];
+        if (tb) {
+          const z0 = b.inst.z || 0;
+          if (tb.kind === 'circle') {
+            const c = transformPrefabLocalPoint(b.inst, tb.cx, tb.cy);
+            out.push({
+              kind: 'prefab',
+              shape: 'circle',
+              cx: c.x,
+              cy: c.y,
+              r: tb.r,
+              z0,
+              z1: z0 + tb.h,
+              prefabId: pid,
+              ref: b.inst,
+            });
+          } else if (tb.kind === 'box') {
+            const wb = transformPrefabLocalBox(b.inst, tb.x0, tb.y0, tb.x1, tb.y1);
+            out.push({
+              kind: 'prefab',
+              shape: 'aabb',
+              x0: wb.x0,
+              y0: wb.y0,
+              x1: wb.x1,
+              y1: wb.y1,
+              z0,
+              z1: z0 + tb.h,
+              prefabId: pid,
+              ref: b.inst,
+            });
+          } else if (tb.kind === 'boxes' && Array.isArray(tb.boxes)) {
+            tb.boxes.forEach((sb, bi) => {
+              const wb = transformPrefabLocalBox(b.inst, sb.x0, sb.y0, sb.x1, sb.y1);
+              out.push({
+                kind: 'prefab',
+                shape: 'aabb',
+                x0: wb.x0,
+                y0: wb.y0,
+                x1: wb.x1,
+                y1: wb.y1,
+                z0,
+                z1: z0 + sb.h,
+                prefabId: pid,
+                ref: b.inst.id + '@' + b.inst.x + ',' + b.inst.y + '#' + bi,
+              });
+            });
+          }
+          continue;
+        }
+        const maxH = b.maxH != null ? b.maxH : b.z1 - (b.baseZ || 0);
+        if (maxH <= lowMax) {
+          if (opts.includePassThrough)
+            out.push({
+              kind: 'low',
+              passThrough: true,
+              shape: 'aabb',
+              x0: b.x0,
+              y0: b.y0,
+              x1: b.x1,
+              y1: b.y1,
+              z0: b.z0,
+              z1: b.z1,
+              ref: b,
+            });
+          continue;
+        }
+        if (b.z0 <= (b.baseZ || 0) + baseMaxZ) {
+          out.push({
+            kind: 'prefab',
+            shape: 'aabb',
+            x0: b.x0,
+            y0: b.y0,
+            x1: b.x1,
+            y1: b.y1,
+            z0: b.z0,
+            z1: Math.max(b.z1, (b.baseZ || 0) + maxH),
+            prefabId: pid,
+            ref: b,
+          });
+        }
+      } else if (b.z1 - b.z0 > lowMax) {
+        out.push({
+          kind: 'prefab',
+          shape: b.edges ? 'poly' : 'aabb',
+          x0: b.x0,
+          y0: b.y0,
+          x1: b.x1,
+          y1: b.y1,
+          edges: b.edges,
+          z0: b.z0,
+          z1: b.z1,
+          ref: b,
+        });
+      }
+    }
+  }
+
+  // Built fortifications that block shots
+  const fl = typeof fortCells !== 'undefined' && fortCells[i];
+  if (fl && !opts.ignoreForts) {
+    for (const f of fl) {
+      if (!f.built || !f.d.blocksShots) {
+        if (opts.includePassThrough && f.built && !f.d.floor)
+          out.push({
+            kind: 'low',
+            passThrough: true,
+            shape: 'capsule',
+            fx: f.x,
+            fy: f.y,
+            arms: f.arms,
+            r: (f.d.thickness || 0.3) * 0.5,
+            z0: fortBase(f),
+            z1: fortBase(f) + 0.8,
+            fort: f,
+            ref: f,
+          });
+        continue;
+      }
+      if (p && (p.kind === 'ballista' || p.over || shotOver(p, f))) continue;
+      out.push({
+        kind: 'fort',
+        shape: 'capsule',
+        fx: f.x,
+        fy: f.y,
+        arms: f.arms,
+        r: (f.d.thickness || 0.3) * 0.5,
+        z0: fortBase(f),
+        z1: fortBase(f) + 1.3,
+        fort: f,
+        ref: f,
+      });
+    }
+  }
+
+  return out;
+}
+
+/** Exact 3D slab sweep of segment (x0,y0,z0)->(x1,y1,z1) against expanded AABB. */
+function sweepSegAABB(x0, y0, z0, x1, y1, z1, bx0, by0, bx1, by1, bz0, bz1, r, rZ) {
+  const minX = bx0 - r,
+    maxX = bx1 + r,
+    minY = by0 - r,
+    maxY = by1 + r,
+    minZ = bz0 - rZ,
+    maxZ = bz1 + rZ;
+  const dx = x1 - x0,
+    dy = y1 - y0,
+    dz = z1 - z0;
+  let t0 = 0,
+    t1 = 1,
+    nx = 0,
+    ny = 0,
+    nz = 0;
+
+  if (Math.abs(dx) < 1e-9) {
+    if (x0 < minX || x0 > maxX) return null;
+  } else {
+    let a = (minX - x0) / dx,
+      b = (maxX - x0) / dx,
+      snx = -1;
+    if (a > b) {
+      const tmp = a;
+      a = b;
+      b = tmp;
+      snx = 1;
+    }
+    if (a > t0) {
+      t0 = a;
+      nx = snx;
+      ny = 0;
+      nz = 0;
+    }
+    t1 = Math.min(t1, b);
+    if (t0 > t1) return null;
+  }
+
+  if (Math.abs(dy) < 1e-9) {
+    if (y0 < minY || y0 > maxY) return null;
+  } else {
+    let a = (minY - y0) / dy,
+      b = (maxY - y0) / dy,
+      sny = -1;
+    if (a > b) {
+      const tmp = a;
+      a = b;
+      b = tmp;
+      sny = 1;
+    }
+    if (a > t0) {
+      t0 = a;
+      nx = 0;
+      ny = sny;
+      nz = 0;
+    }
+    t1 = Math.min(t1, b);
+    if (t0 > t1) return null;
+  }
+
+  if (Math.abs(dz) < 1e-9) {
+    if (z0 < minZ || z0 > maxZ) return null;
+  } else {
+    let a = (minZ - z0) / dz,
+      b = (maxZ - z0) / dz,
+      snz = -1;
+    if (a > b) {
+      const tmp = a;
+      a = b;
+      b = tmp;
+      snz = 1;
+    }
+    if (a > t0) {
+      t0 = a;
+      nx = 0;
+      ny = 0;
+      nz = snz;
+    }
+    t1 = Math.min(t1, b);
+    if (t0 > t1) return null;
+  }
+
+  if (t0 === 0 && nx === 0 && ny === 0 && nz === 0) {
+    const dl = x0 - minX,
+      dr = maxX - x0,
+      dt = y0 - minY,
+      db = maxY - y0;
+    const m = Math.min(dl, dr, dt, db);
+    if (m === dl) nx = -1;
+    else if (m === dr) nx = 1;
+    else if (m === dt) ny = -1;
+    else ny = 1;
+  }
+  return { t: t0, nx, ny, nz };
+}
+
+/** Exact sweep of segment against a vertical cylinder in XY and [bz0-rZ, bz1+rZ] in Z. */
+function sweepSegCircle(x0, y0, z0, x1, y1, z1, cx, cy, cr, bz0, bz1, r, rZ) {
+  const rad = cr + r;
+  const dx = x1 - x0,
+    dy = y1 - y0,
+    dz = z1 - z0;
+  const fx = x0 - cx,
+    fy = y0 - cy;
+  let ct0 = 0,
+    ct1 = 1;
+  const a = dx * dx + dy * dy;
+  if (a < 1e-12) {
+    if (fx * fx + fy * fy > rad * rad) return null;
+  } else {
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - rad * rad;
+    if (c > 0) {
+      const disc = b * b - 4 * a * c;
+      if (disc < 0) return null;
+      const sq = Math.sqrt(disc);
+      ct0 = (-b - sq) / (2 * a);
+      ct1 = (-b + sq) / (2 * a);
+      if (ct1 < 0 || ct0 > 1) return null;
+      ct0 = Math.max(0, ct0);
+      ct1 = Math.min(1, ct1);
+    } else {
+      const disc = Math.max(0, b * b - 4 * a * c);
+      ct0 = 0;
+      ct1 = Math.min(1, (-b + Math.sqrt(disc)) / (2 * a));
+    }
+  }
+  const minZ = bz0 - rZ,
+    maxZ = bz1 + rZ;
+  let zt0 = 0,
+    zt1 = 1;
+  if (Math.abs(dz) < 1e-9) {
+    if (z0 < minZ || z0 > maxZ) return null;
+  } else {
+    let za = (minZ - z0) / dz,
+      zb = (maxZ - z0) / dz;
+    if (za > zb) {
+      const tmp = za;
+      za = zb;
+      zb = tmp;
+    }
+    zt0 = Math.max(0, za);
+    zt1 = Math.min(1, zb);
+  }
+  const t0 = Math.max(ct0, zt0),
+    t1 = Math.min(ct1, zt1);
+  if (t0 > t1) return null;
+  const hx = x0 + dx * t0 - cx,
+    hy = y0 + dy * t0 - cy,
+    hl = Math.hypot(hx, hy) || 1;
+  return { t: t0, nx: hx / hl, ny: hy / hl, nz: 0 };
+}
+
+/** Exact Cyrus-Beck sweep against a convex polygon defined by outward unit-normal `edges` from polyEdges(). */
+function sweepSegPoly(x0, y0, z0, x1, y1, z1, edges, bz0, bz1, r, rZ) {
+  const dx = x1 - x0,
+    dy = y1 - y0,
+    dz = z1 - z0;
+  let t0 = 0,
+    t1 = 1,
+    nx = 0,
+    ny = 0,
+    nz = 0;
+  for (let i = 0; i < edges.length; i += 3) {
+    const ex = edges[i],
+      ey = edges[i + 1],
+      ed = edges[i + 2] + r;
+    const num = ed - (ex * x0 + ey * y0);
+    const den = ex * dx + ey * dy;
+    if (Math.abs(den) < 1e-9) {
+      if (num < 0) return null;
+    } else {
+      const t = num / den;
+      if (den < 0) {
+        if (t > t0) {
+          t0 = t;
+          nx = ex;
+          ny = ey;
+          nz = 0;
+        }
+      } else {
+        t1 = Math.min(t1, t);
+      }
+      if (t0 > t1) return null;
+    }
+  }
+  const minZ = bz0 - rZ,
+    maxZ = bz1 + rZ;
+  if (Math.abs(dz) < 1e-9) {
+    if (z0 < minZ || z0 > maxZ) return null;
+  } else {
+    let za = (minZ - z0) / dz,
+      zb = (maxZ - z0) / dz,
+      snz = -1;
+    if (za > zb) {
+      const tmp = za;
+      za = zb;
+      zb = tmp;
+      snz = 1;
+    }
+    if (za > t0) {
+      t0 = za;
+      nx = 0;
+      ny = 0;
+      nz = snz;
+    }
+    t1 = Math.min(t1, zb);
+    if (t0 > t1) return null;
+  }
+  return { t: t0, nx, ny, nz };
+}
+
+/** Exact sweep against a fort wall capsule (center post + arm segments). */
+function sweepSegCapsule(x0, y0, z0, x1, y1, z1, f, r, rZ) {
+  let best = sweepSegCircle(x0, y0, z0, x1, y1, z1, f.fx, f.fy, f.r, f.z0, f.z1, r, rZ);
+  for (const [adx, ady] of f.arms || []) {
+    const bx = f.fx + adx * 0.5,
+      by = f.fy + ady * 0.5;
+    const endH = sweepSegCircle(x0, y0, z0, x1, y1, z1, bx, by, f.r, f.z0, f.z1, r, rZ);
+    if (endH && (!best || endH.t < best.t)) best = endH;
+    // Oriented rectangle body of the capsule arm
+    const al = Math.hypot(bx - f.fx, by - f.fy);
+    if (al < 1e-6) continue;
+    const ux = (bx - f.fx) / al,
+      uy = (by - f.fy) / al;
+    const px = -uy,
+      py = ux;
+    const edges = [
+      px,
+      py,
+      px * f.fx + py * f.fy + f.r,
+      -px,
+      -py,
+      -px * f.fx - py * f.fy + f.r,
+      ux,
+      uy,
+      ux * bx + uy * by,
+      -ux,
+      -uy,
+      -ux * f.fx - uy * f.fy,
+    ];
+    const bodyH = sweepSegPoly(x0, y0, z0, x1, y1, z1, edges, f.z0, f.z1, r, rZ);
+    if (bodyH && (!best || bodyH.t < best.t)) best = bodyH;
+  }
+  return best;
+}
+
+/** Exact earliest intersection t in [0,1] between segment (x0,y0)->(x1,y1) and target circle (tx,ty,rad). */
+function sweepSegEnemy(x0, y0, x1, y1, tx, ty, rad) {
+  const dx = x1 - x0,
+    dy = y1 - y0;
+  const fx = x0 - tx,
+    fy = y0 - ty;
+  const c = fx * fx + fy * fy - rad * rad;
+  if (c <= 0) return 0;
+  const a = dx * dx + dy * dy;
+  if (a < 1e-12) return null;
+  const b = 2 * (fx * dx + fy * dy);
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return null;
+  const t = (-b - Math.sqrt(disc)) / (2 * a);
+  return t >= 0 && t <= 1 ? t : null;
+}
+
+/** Probe whether a short segment is blocked by any solid projectile blocker (no corner slip). */
+function projectileProbeBlocked(x0, y0, z0, x1, y1, z1, p, r) {
+  return !!sweepProjectileWorld(x0, y0, z0, x1, y1, z1, p, { worldR: r, noSlip: true });
+}
+
+/**
+ * Continuous swept world collision for a projectile segment (x0,y0,z0) -> (x1,y1,z1).
+ * Returns earliest hit `{ t, x, y, z, nx, ny, nz, kind, shape, fort, tx, ty }`,
+ * or `{ slipped: true, t, fromX, fromY, toX, toY, z, shiftX, shiftY }` when grazing an exposed corner,
+ * or null if completely clear.
+ */
+function sweepProjectileWorld(x0, y0, z0, x1, y1, z1, p, opts = {}) {
+  const r = opts.worldR != null ? opts.worldR : projectileWorldRadius(p);
+  const rZ = PROJ.worldHalfHeight ?? 0.06;
+  const dx = x1 - x0,
+    dy = y1 - y0,
+    dz = z1 - z0;
+  let best = null;
+
+  // Map outer bounds
+  if (x0 < 0 || x0 > MW || y0 < 0 || y0 > MH) {
+    return { t: 0, x: x0, y: y0, z: z0, nx: 0, ny: 0, nz: 0, kind: 'wall', tx: Math.floor(x0), ty: Math.floor(y0) };
+  }
+  const boundTest = (lim, p0, d, nx, ny) => {
+    if (d === 0) return;
+    const t = (lim - p0) / d;
+    if (t >= 0 && t <= 1 && (!best || t < best.t)) {
+      best = {
+        t,
+        x: x0 + dx * t,
+        y: y0 + dy * t,
+        z: z0 + dz * t,
+        nx,
+        ny,
+        nz: 0,
+        kind: 'wall',
+        tx: clamp(Math.floor(x0 + dx * t), 0, MW - 1),
+        ty: clamp(Math.floor(y0 + dy * t), 0, MH - 1),
+      };
+    }
+  };
+  if (x1 < 0) boundTest(0, x0, dx, 1, 0);
+  if (x1 > MW) boundTest(MW, x0, dx, -1, 0);
+  if (y1 < 0) boundTest(0, y0, dy, 0, 1);
+  if (y1 > MH) boundTest(MH, y0, dy, 0, -1);
+
+  const tx0 = Math.max(0, Math.floor(Math.min(x0, x1) - r - 0.15));
+  const tx1 = Math.min(MW - 1, Math.floor(Math.max(x0, x1) + r + 0.15));
+  const ty0 = Math.max(0, Math.floor(Math.min(y0, y1) - r - 0.15));
+  const ty1 = Math.min(MH - 1, Math.floor(Math.max(y0, y1) + r + 0.15));
+  const seenRefs = new Set();
+
+  for (let ty = ty0; ty <= ty1; ty++) {
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const shapes = projectileBlockerShapesInTile(tx, ty, { proj: p, ignoreForts: opts.ignoreForts });
+      for (const s of shapes) {
+        if (s.ref !== undefined) {
+          if (seenRefs.has(s.ref)) continue;
+          seenRefs.add(s.ref);
+        }
+        const szR = s.kind === 'cliff' ? 0 : rZ;
+        let h = null;
+        if (s.shape === 'aabb') {
+          h = sweepSegAABB(x0, y0, z0, x1, y1, z1, s.x0, s.y0, s.x1, s.y1, s.z0, s.z1, r, szR);
+        } else if (s.shape === 'circle') {
+          h = sweepSegCircle(x0, y0, z0, x1, y1, z1, s.cx, s.cy, s.r, s.z0, s.z1, r, szR);
+        } else if (s.shape === 'poly') {
+          h = sweepSegPoly(x0, y0, z0, x1, y1, z1, s.edges, s.z0, s.z1, r, szR);
+        } else if (s.shape === 'capsule') {
+          h = sweepSegCapsule(x0, y0, z0, x1, y1, z1, s, r, szR);
+        }
+        if (h && (!best || h.t < best.t)) {
+          best = {
+            t: h.t,
+            x: x0 + dx * h.t,
+            y: y0 + dy * h.t,
+            z: z0 + dz * h.t,
+            nx: h.nx,
+            ny: h.ny,
+            nz: h.nz,
+            kind: s.kind,
+            shape: s,
+            fort: s.fort || null,
+            tx: s.tx != null ? s.tx : Math.floor(x0 + dx * h.t),
+            ty: s.ty != null ? s.ty : Math.floor(y0 + dy * h.t),
+          };
+        }
+      }
+    }
+  }
+
+  // Corner-slip forgiveness for grazing misses on exposed wall/prefab AABB corners
+  const slipDist = PROJ.cornerSlip ?? 0.16;
+  if (
+    best &&
+    !opts.noSlip &&
+    slipDist > 0 &&
+    ((p && p._slips) || 0) < 2 &&
+    best.t > 0 &&
+    best.shape &&
+    best.shape.shape === 'aabb' &&
+    (best.kind === 'wall' || best.kind === 'prefab')
+  ) {
+    const s = best.shape;
+    const pad = r + 0.015;
+    if (best.nx !== 0 && Math.abs(dx) > 1e-6) {
+      const dTop = best.y - s.y0;
+      const dBot = s.y1 - best.y;
+      const sgnX = Math.sign(dx);
+      if (dTop >= -r && dTop <= slipDist && dy <= 0.45 * Math.abs(dx)) {
+        const ny = s.y0 - pad;
+        if (!projectileProbeBlocked(best.x, ny, best.z, best.x + sgnX * 0.12, ny, best.z, p, r)) {
+          return {
+            slipped: true,
+            t: best.t,
+            fromX: best.x,
+            fromY: best.y,
+            toX: best.x,
+            toY: ny,
+            z: best.z,
+            shiftX: 0,
+            shiftY: ny - best.y,
+          };
+        }
+      }
+      if (dBot >= -r && dBot <= slipDist && dy >= -0.45 * Math.abs(dx)) {
+        const ny = s.y1 + pad;
+        if (!projectileProbeBlocked(best.x, ny, best.z, best.x + sgnX * 0.12, ny, best.z, p, r)) {
+          return {
+            slipped: true,
+            t: best.t,
+            fromX: best.x,
+            fromY: best.y,
+            toX: best.x,
+            toY: ny,
+            z: best.z,
+            shiftX: 0,
+            shiftY: ny - best.y,
+          };
+        }
+      }
+    } else if (best.ny !== 0 && Math.abs(dy) > 1e-6) {
+      const dLeft = best.x - s.x0;
+      const dRight = s.x1 - best.x;
+      const sgnY = Math.sign(dy);
+      if (dLeft >= -r && dLeft <= slipDist && dx <= 0.45 * Math.abs(dy)) {
+        const nx = s.x0 - pad;
+        if (!projectileProbeBlocked(nx, best.y, best.z, nx, best.y + sgnY * 0.12, best.z, p, r)) {
+          return {
+            slipped: true,
+            t: best.t,
+            fromX: best.x,
+            fromY: best.y,
+            toX: nx,
+            toY: best.y,
+            z: best.z,
+            shiftX: nx - best.x,
+            shiftY: 0,
+          };
+        }
+      }
+      if (dRight >= -r && dRight <= slipDist && dx >= -0.45 * Math.abs(dy)) {
+        const nx = s.x1 + pad;
+        if (!projectileProbeBlocked(nx, best.y, best.z, nx, best.y + sgnY * 0.12, best.z, p, r)) {
+          return {
+            slipped: true,
+            t: best.t,
+            fromX: best.x,
+            fromY: best.y,
+            toX: nx,
+            toY: best.y,
+            z: best.z,
+            shiftX: nx - best.x,
+            shiftY: 0,
+          };
+        }
+      }
+    }
+  }
+
+  return best;
+}
+
+/**
+ * Place a projectile's spawn safely outside walls and tall props so it never starts inside a blocker or snags beside the shooter.
+ */
+function placeProjectileSpawn(shooter, angle, forward, p) {
+  const fwd = forward != null ? forward : (PROJ.spawnForward ?? 0.26);
+  const clearance = PROJ.spawnClearance ?? 0.06;
+  const ux = Math.cos(angle),
+    uy = Math.sin(angle);
+  let sx = shooter.x,
+    sy = shooter.y;
+  const sz = p.z != null ? p.z : (shooter.z || 0) + PROJECTILE_LAUNCH_Z;
+  const r = projectileWorldRadius(p);
+
+  // If shooter center somehow overlaps a wall/tall prop, try small lateral nudges perpendicular to shot
+  if (projectileProbeBlocked(sx, sy, sz, sx, sy, sz, p, r)) {
+    const px = -uy,
+      py = ux;
+    const nudge = PROJ.cornerSlip ?? 0.16;
+    for (const d of [nudge * 0.6, -nudge * 0.6, nudge, -nudge]) {
+      const tx = sx + px * d,
+        ty = sy + py * d;
+      if (!projectileProbeBlocked(tx, ty, sz, tx, ty, sz, p, r)) {
+        sx = tx;
+        sy = ty;
+        break;
+      }
+    }
+  }
+
+  const ex = sx + ux * fwd,
+    ey = sy + uy * fwd;
+  const hit = sweepProjectileWorld(sx, sy, sz, ex, ey, sz, p, { worldR: r });
+  if (hit && hit.slipped) {
+    const nx = ex + hit.shiftX,
+      ny = ey + hit.shiftY;
+    if (!projectileProbeBlocked(nx, ny, sz, nx, ny, sz, p, r)) {
+      p.x = nx;
+      p.y = ny;
+      p.px = nx;
+      p.py = ny;
+      if (p.z == null) p.z = sz;
+      if (p.pz == null) p.pz = sz;
+      return p;
+    }
+  }
+  if (hit) {
+    const safeDist = Math.max(0, hit.t * fwd - clearance);
+    p.x = sx + ux * safeDist;
+    p.y = sy + uy * safeDist;
+  } else {
+    p.x = ex;
+    p.y = ey;
+  }
+  p.px = p.x;
+  p.py = p.y;
+  if (p.z == null) p.z = sz;
+  if (p.pz == null) p.pz = sz;
+  return p;
+}
 
 /** Height-aware cursor point: the world (x, y) and floor height z of the surface under screen point (sx, sy). */
 function cursorWorld(sx = mouse.sx, sy = mouse.sy) {
-  // The camera follows the controlled member; sync it so picking is correct even before this frame's render
-  // (update runs before render, and tests step update without rendering).
   if (ctrl) syncCamera();
   const w = pickWorld(sx, sy);
   return { x: w.x, y: w.y, z: w.z || 0, onDeck: !!w.onDeck };
@@ -991,16 +1904,18 @@ function aimProjectile3D(shooter, tx, ty, speed, opts = {}) {
   const floorZ = opts.floorZ != null ? opts.floorZ : targetFloorZAt(tx, ty, opts.hintZ);
   const targetZ = floorZ + (opts.offset != null ? opts.offset : PROJECTILE_TARGET_Z_OFFSET);
   const z0 = (shooter.z || 0) + (opts.launch != null ? opts.launch : PROJECTILE_LAUNCH_Z);
-  let dx = tx - shooter.x,
+  const dx = tx - shooter.x,
     dy = ty - shooter.y;
   let dist = Math.hypot(dx, dy);
   let angle = dist > 1e-4 ? Math.atan2(dy, dx) : shooter.face || 0;
-  if (opts.angle != null) angle = opts.angle; // spread / sway already applied by the caller
+  if (opts.angle != null) angle = opts.angle;
   if (dist < 0.5) dist = 0.5;
   const ux = Math.cos(angle),
     uy = Math.sin(angle);
-  // Straight 3D line launch -> target; add a parabolic arc if any intermediate step/ledge would be hit.
+  // Straight 3D line launch -> target; add a small arc over intermediate steps/ramps,
+  // but do NOT arc flat shots over sheer cliffs taller than both shooter and target.
   let arc = 0;
+  const maxEndZ = Math.max(z0, targetZ) + 0.05;
   const n = Math.max(2, Math.ceil(dist / 0.2));
   for (let i = 1; i < n; i++) {
     const f = i / n;
@@ -1008,6 +1923,7 @@ function aimProjectile3D(shooter, tx, ty, speed, opts = {}) {
       py = shooter.y + uy * dist * f;
     const lineZ = z0 + (targetZ - z0) * f;
     const terr = elevAt(Math.floor(px), Math.floor(py));
+    if (terr > maxEndZ) continue;
     const need = terr + PROJECTILE_CLEAR_Z - lineZ;
     if (need > 0) arc = Math.max(arc, need / (4 * f * (1 - f)));
   }
@@ -1034,15 +1950,8 @@ function applyAim3D(p, aim) {
 /** Height of a 3D-aimed projectile after travelling `traveled` tiles horizontally. */
 function aim3DHeight(p, traveled) {
   const f = Math.min(1, traveled / Math.max(0.01, p.aimDist));
-  let z = p.z0 + (p.tz - p.z0) * f + (p.arc || 0) * 4 * f * (1 - f);
-  if (traveled > p.aimDist) {
-    // Past the aim point: hold the target height, rising only to stay above higher ground ahead.
-    z = p.tz;
-    const terr = elevAt(Math.floor(p.x), Math.floor(p.y));
-    if (terr + PROJECTILE_CLEAR_Z > z && !solidT(tileAt(Math.floor(p.x), Math.floor(p.y))))
-      z = terr + PROJECTILE_CLEAR_Z;
-  }
-  return z;
+  if (traveled > p.aimDist) return p.tz;
+  return p.z0 + (p.tz - p.z0) * f + (p.arc || 0) * 4 * f * (1 - f);
 }
 
 /** Top height of a solid tile (walls, trees, props, keep walls, towers). */
@@ -1054,27 +1963,15 @@ function solidTopZ(tx, ty) {
   return ez + 1.0;
 }
 
-/**
- * 3D terrain collision for projectiles: solid walls/trees block only below their top; walkable steps, stairs and
- * ledges block only when their surface is above the projectile. Returns 'wall' | 'terrain' | null.
- */
+/** Point compatibility wrapper for projectile world collision. Returns 'wall' | 'terrain' | null. */
 function projectileTerrainHit(p) {
-  if (!p.aim3d) return solidAt(p.x, p.y) ? 'wall' : null;
-  const tx = Math.floor(p.x),
-    ty = Math.floor(p.y);
-  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return 'wall';
   const z = p.z == null ? 0 : p.z;
-  if (solidT(tileAt(tx, ty))) return z < solidTopZ(tx, ty) ? 'wall' : null;
-  if (prefabBlocksAt(p.x, p.y, z - 0.1)) return 'wall';
-  const surf = floorZAt(tx, ty, z + 0.5);
-  if (surf > z + 0.02) return 'terrain';
-  const dk = deckAt(tx, ty);
-  if (dk && p.pz != null && ((p.pz >= dk.z && z < dk.z) || (p.pz < dk.z - 0.55 && z >= dk.z - 0.55 && z < dk.z)))
-    return 'terrain';
-  return null;
+  const hit = sweepProjectileWorld(p.x, p.y, z, p.x, p.y, z, p, { noSlip: true });
+  if (!hit) return null;
+  return hit.kind === 'cliff' ? 'terrain' : 'wall';
 }
 
-/** Vertical overlap between a projectile and a target body (feet .. feet + 1.15). */
+/** Vertical overlap between a projectile and a target body (feet .. feet + 1.2). */
 function projectileHitsHeight(p, t) {
   if (!p.aim3d || p.z == null) return true;
   const bz = t.z || 0;

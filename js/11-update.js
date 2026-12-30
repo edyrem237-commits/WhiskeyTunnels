@@ -877,6 +877,7 @@ function updateBallista(f, dt) {
     src: f,
   };
   applyAim3D(bolt, aimProjectile3D(f, best.x, best.y, sp, { hintZ: best.z || 0 }));
+  placeProjectileSpawn(f, a, 0.5, bolt);
   projs.push(bolt);
 }
 // spawn somewhere inside tile (x, y) with the whole body inside it, so a spawn beside a tree or the
@@ -979,7 +980,6 @@ const waveRamp = (w, r) => waveRampIdx(waveScale(w), r);
 /** Hits a zombie of round w takes from an ordinary swing at its level. */
 const waveHits = w => (isPrelimWave(w) ? WV.prelim.hitsToKill : tierHits(waveScale(w)));
 const waveHp = w => (waveHits(Math.max(1, w)) * WV.hitDamage) / EN.zombie.hp;
-const SKIP_COUNTS = 0.9; // share of this wave's own zombies dead for a skip to count as clearing it
 /** Living zombies that count toward clearing this wave (not carried from earlier skips). */
 function waveOwnAlive() {
   return ents.reduce((n, e) => n + (e.zombie && e.hp > 0 && !e.waveCarry ? 1 : 0), 0);
@@ -988,12 +988,8 @@ function waveOwnAlive() {
 function waveOwnRemaining() {
   return toSpawn + waveOwnAlive();
 }
-/** Dead share (0–1) of this wave's own quota only. */
-function waveOwnKillShare() {
-  if (!waveTotal) return 0;
-  return clamp(1 - waveOwnRemaining() / waveTotal, 0, 1);
-}
 function beginWave() {
+  if (typeof waveSkipResetVotes === 'function') waveSkipResetVotes();
   wave++;
   rotateIslandWreck();
   const script = mode === 'devtest' && MAPS.devtest && MAPS.devtest.waves; // scripted counts, last one repeats
@@ -1009,70 +1005,13 @@ function beginWave() {
   // N held through a break must not skip the round that just started.
   keys[KB.nextWave] = false;
   for (const code in downAs) if (downAs[code] === KB.nextWave) delete downAs[code];
+  waveSkipHoldT = 0;
 }
-/** Pays for the `share` of this wave's own zombies cleared or skipped. */
-function wavePayout(share, skipped) {
-  const w = Math.floor((WV.rewardWood + WV.rewardWoodPerWave * wave) * share),
-    ir = Math.floor((WV.rewardIron + WV.rewardIronPerWave * wave) * share),
-    counts = share >= SKIP_COUNTS;
-  res.wood += w;
-  res.iron += ir;
-  growSaplings(s => s.wave <= wave);
-  if (counts) washIslandPiles();
-  const xp = counts ? payWaveClear() : 0;
-  for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves * share);
-  for (const m of party) m.infection = Math.max(0, (m.infection || 0) - WV.infection.breakPush * share);
-  if (counts && mode === 'waves' && wave > bestWave && !sandbox) {
-    bestWave = wave;
-    try {
-      localStorage.setItem('wt-best-wave', String(bestWave));
-    } catch (e) {}
-  }
-  sfx('wave_clear');
-  const pn = wavePrelimN();
-  const opened =
-    counts &&
-    mode === 'waves' &&
-    wave > pn &&
-    (wave - pn) % WV.unlockEvery === 0 &&
-    wave - pn <= WV.unlockEvery * WV.unlockTiers.length;
-  banner(
-    'WAVE ' +
-      wave +
-      (skipped ? ' SKIPPED  +' : ' CLEARED  +') +
-      w +
-      ' WOOD  +' +
-      ir +
-      ' IRON' +
-      (xp ? '  +' + xp + ' XP' : '') +
-      (opened ? '  · NEW STARTING WEAPONS' : ''),
-    '#f0ede4'
-  );
-}
-/** Ends the round after this wave's own zombies are gone. Carried zombies stay in play. */
-function clearWave(share = 1, skipped = false) {
-  wavePayout(share, skipped);
+/** Ends the round after this wave's own zombies are gone. Carried zombies stay in play. Rewards wait on the ledger. */
+function clearWave() {
   wphase = 'build';
   wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
-}
-/** The next-wave key: cuts the break short, or skips the round into the next with leftovers carried forward. */
-function skipWave() {
-  if (wphase === 'build') {
-    wT = 0;
-    return;
-  }
-  const share = waveOwnKillShare();
-  if (toSpawn > 0) waveCarryBatches.push({ w: wave, total: waveTotal, n: toSpawn, feature: waveFeature });
-  toSpawn = 0;
-  for (const e of ents) {
-    if (e.zombie && e.hp > 0 && !e.waveCarry) {
-      e.waveCarry = true;
-      e.waveCarryWave = wave;
-      e.waveCarryTotal = waveTotal;
-    }
-  }
-  wavePayout(share, true);
-  beginWave();
+  tickWaveLedger();
 }
 /** A zombie dies of nobody's doing: no XP, no kill credit. */
 function crumble(e) {
@@ -1080,6 +1019,7 @@ function crumble(e) {
   if (burstRoom('sound')) sfx('zombie_death', e);
   fx.push({ kind: 'puff', x: e.x, y: e.y, t: 0.4, c: e.b.color });
   FoeArt.fall(e);
+  tickWaveLedger();
 }
 // Strays: zombies that would hold up a round rot away over `decaySeconds`. One is stuck after `stuckSeconds` on the
 // same spot with no zombie attacking nearby (a crowd queueing at a wall or around the party is not stuck). Once the
@@ -1137,14 +1077,17 @@ function tickStrays(dt) {
   }
 }
 function updateWaves(dt) {
+  waveSkipHoldTick(dt);
   if (wphase === 'build') {
     wT -= dt;
     if (wT <= 0) beginWave();
+    tickWaveLedger();
     return;
   }
   tickWaveShare(dt);
   tickStrays(dt);
   tickHordeSurge(dt);
+  waveSkipAfterSpawnTick();
   while (waveCarryQueued() > 0 && ents.length < waveMaxAlive()) {
     if (!spawnOneCarry()) break;
   }
@@ -1161,6 +1104,7 @@ function updateWaves(dt) {
       else break;
     }
   } else if (waveOwnRemaining() <= 0) clearWave(); // carried zombies and dev-test extras don't hold up the wave
+  tickWaveLedger();
 }
 const TEXTS_MAX = 150; // floating texts kept at once
 const ZOMBIE_LOD_NEAR = 36, // tiles (largest axis distance) from the nearest party member: full rate inside
@@ -1286,6 +1230,7 @@ function updateEnemy(e, dt) {
         ebolt.vx = Math.cos(e.face) * (b.boltSpeed || 9);
         ebolt.vy = Math.sin(e.face) * (b.boltSpeed || 9);
         applyAim3D(ebolt, aimProjectile3D(e, at.x, at.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
+        placeProjectileSpawn(e, e.face, PROJ.spawnForward, ebolt);
         projs.push(ebolt);
       } else if (e.tf) {
         fortHit(e.tf, b.damage * (e.might || 1));
@@ -1423,6 +1368,7 @@ function update(dt) {
     if (typeof mpGuestAnimTick === 'function') mpGuestAnimTick(dt);
     updateAimView(dt);
     bannerT -= dt;
+    if (wavesMode()) waveSkipHoldTick(dt);
     return;
   }
   if (typeof MP !== 'undefined' && MP.role === 'host' && MP.running) {
@@ -1567,65 +1513,98 @@ function update(dt) {
     if (pushX[i] || pushY[i]) moveBody(all[i], pushX[i], pushY[i]);
   }
   keepIf(ents, e => e.hp > 0);
+  projDebugTick(dt);
   projLoop: for (const p of projs) {
+    if (!p.id) p.id = ++nextProjId;
     // Frame-start position (3D) for tracers, kept across all sub-steps of this frame.
     p.px = p.x;
     p.py = p.y;
     p.pz = p.z;
     const speed2d = Math.hypot(p.vx, p.vy);
-    const nSub = Math.max(1, Math.ceil((speed2d * dt) / PROJECTILE_SUBSTEP));
+    // Curved 3D arcs subdivide to follow the parabola; straight shots use one exact continuous sweep.
+    const nSub = p.aim3d && p.arc > 0.05 ? Math.max(1, Math.ceil((speed2d * dt) / 0.5)) : 1;
     const sdt = dt / nSub;
+    const recordStop = (reason, x, y, z) => {
+      if (typeof mpRecordProjStop === 'function') mpRecordProjStop(p, reason, x, y, z);
+    };
     for (let sub = 0; sub < nSub && p.life > 0; sub++) {
-      p.x += p.vx * sdt;
-      p.y += p.vy * sdt;
-      if (p.aim3d) {
-        p.traveled = (p.traveled || 0) + Math.hypot(p.vx, p.vy) * sdt;
-        p.z = aim3DHeight(p, p.traveled);
-      }
-      p.life -= sdt;
+      let x0 = p.x,
+        y0 = p.y;
+      const z0 = p.z != null ? p.z : (p.src && p.src.z) || 0;
+      const stepDist = speed2d * sdt;
+      let x1 = x0 + p.vx * sdt,
+        y1 = y0 + p.vy * sdt;
+      const nextTraveled = (p.traveled || 0) + stepDist;
+      const z1 = p.aim3d ? aim3DHeight(p, nextTraveled) : z0;
+
       if (sub === 0) fxTrail(p);
-      if (p.kind === 'water' && rnd() < sdt * 10) addPuddle(p.x, p.y, 0.45, 10);
-      if (p.kind === 'fire' && rnd() < sdt * 18) emitFireFx(p.x, p.y, 1);
-      if (forts.length && p.kind !== 'ballista' && !p.over) {
-        const f = fortAt(p.x, p.y, f => f.built && f.d.blocksShots && !shotOver(p, f));
-        if (f) {
-          p.life = 0;
-          if (p.team === 'enemy') fortHit(f, p.dmg * 0.5);
-          if (p.spell === 'fire_bolt') boltLands(p);
-          continue projLoop;
+      if (p.kind === 'water' && rnd() < sdt * 10) addPuddle(x0 + (x1 - x0) * 0.5, y0 + (y1 - y0) * 0.5, 0.45, 10);
+      if (p.kind === 'fire' && rnd() < sdt * 18) emitFireFx(x0 + (x1 - x0) * 0.5, y0 + (y1 - y0) * 0.5, 1);
+
+      let wallHit = sweepProjectileWorld(x0, y0, z0, x1, y1, z1, p);
+      if (wallHit && wallHit.slipped) {
+        p._slips = (p._slips || 0) + 1;
+        const slipInfo = wallHit;
+        x0 += slipInfo.shiftX;
+        y0 += slipInfo.shiftY;
+        x1 += slipInfo.shiftX;
+        y1 += slipInfo.shiftY;
+        p.x = x0;
+        p.y = y0;
+        projDebugRecord(p, x0 - slipInfo.shiftX, y0 - slipInfo.shiftY, z0, x0, y0, z0, { slip: slipInfo });
+        wallHit = sweepProjectileWorld(x0, y0, z0, x1, y1, z1, p);
+      }
+      const tLimit = wallHit ? wallHit.t : 1;
+
+      if (p.kind === 'water' && fireTiles.size) {
+        const steps = Math.max(1, Math.ceil((stepDist * tLimit) / 0.35));
+        for (let k = 0; k <= steps; k++) {
+          const tf = (tLimit * k) / steps;
+          const fx0 = x0 + (x1 - x0) * tf,
+            fy0 = y0 + (y1 - y0) * tf;
+          if (fireTiles.has(Math.floor(fy0) * MW + Math.floor(fx0))) {
+            p.x = fx0;
+            p.y = fy0;
+            p.z = z0 + (z1 - z0) * tf;
+            p.life = 0;
+            projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'fire' });
+            recordStop('fire', p.x, p.y, p.z);
+            explode(p);
+            continue projLoop;
+          }
         }
       }
-      if (p.kind === 'water' && fireTiles.has(Math.floor(p.y) * MW + Math.floor(p.x))) {
-        p.life = 0;
-        explode(p);
-        continue projLoop;
-      }
-      const terrainHit = projectileTerrainHit(p);
-      if (terrainHit) {
-        const hitTx = Math.floor(p.x),
-          hitTy = Math.floor(p.y);
-        p.life = 0;
-        if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy, false, p.src);
-        boltLands(p);
-        if (p.aoe) {
-          p.x -= p.vx * sdt;
-          p.y -= p.vy * sdt;
-          explode(p);
-          continue projLoop;
-        }
-        if (p.kind === 'earth')
-          fx.push({ kind: 'puff', x: p.x - p.vx * sdt, y: p.y - p.vy * sdt, t: 0.3, c: ELCOL.earth });
-        continue projLoop;
-      }
-      const foes = p.team === 'party' ? nearHash(all, p.x, p.y) : party;
+
+      // Swept enemy hit check clipped to [0, tLimit] so shots never hit enemies behind a wall.
+      const hitR = projectileEnemyRadius(p);
+      const foes = p.team === 'party' ? ents : party;
+      const hitList = [];
+      const minX = Math.min(x0, x0 + (x1 - x0) * tLimit) - hitR;
+      const maxX = Math.max(x0, x0 + (x1 - x0) * tLimit) + hitR;
+      const minY = Math.min(y0, y0 + (y1 - y0) * tLimit) - hitR;
+      const maxY = Math.max(y0, y0 + (y1 - y0) * tLimit) + hitR;
       for (const t of foes) {
-        if (
-          t.hp <= 0 ||
-          Math.hypot(t.x - p.x, t.y - p.y) > t.r + p.r ||
-          (p.hits && p.hits.has(t)) ||
-          !projectileHitsHeight(p, t)
-        )
-          continue;
+        if (t.hp <= 0 || (p.hits && p.hits.has(t))) continue;
+        const rad = (t.r || 0.3) + hitR;
+        if (t.x < minX - rad || t.x > maxX + rad || t.y < minY - rad || t.y > maxY + rad) continue;
+        const tHit = sweepSegEnemy(x0, y0, x1, y1, t.x, t.y, rad);
+        if (tHit == null || tHit > tLimit) continue;
+        const ix = x0 + (x1 - x0) * tHit,
+          iy = y0 + (y1 - y0) * tHit,
+          zAt = z0 + (z1 - z0) * tHit;
+        if (!projectileHitsHeight({ aim3d: p.aim3d, z: zAt }, t)) continue;
+        // Strict no-shoot-through-wall guard between impact point and target chest
+        const losZ = Math.max(zAt, (t.z || 0) + 0.25);
+        if (sweepProjectileWorld(ix, iy, losZ, t.x, t.y, (t.z || 0) + 0.5, p, { worldR: 0, noSlip: true })) continue;
+        hitList.push({ t, tHit, ix, iy, zAt });
+      }
+      if (hitList.length > 1) hitList.sort((a, b) => a.tHit - b.tHit);
+
+      for (const h of hitList) {
+        const t = h.t;
+        p.x = h.ix;
+        p.y = h.iy;
+        p.z = h.zAt;
         if (p.team === 'party' && p.src && p.src.team === 'party') {
           t.lastBy = p.src; // kill credit (mana per kill)
           // Ranger level 5 Quick Nock: an arrow hit readies an instant full-draw shot.
@@ -1641,19 +1620,25 @@ function update(dt) {
             guardCaught(t, t.blockDir, SW.guard.parryHold);
             projs.push(refl);
             p.life = 0;
-            break;
+            projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'parry' });
+            recordStop('parry', p.x, p.y, p.z);
+            continue projLoop;
           }
           t.sta -= p.dmg * gap(attackerOf(p), t) * SW.blockCostPerDamage;
           t.staT = 0.7;
           say(t, 'Block', '#9fb0c8', 0.5);
           guardCaught(t, t.blockDir);
           p.life = 0;
-          break;
+          projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'block' });
+          recordStop('block', p.x, p.y, p.z);
+          continue projLoop;
         }
         if (p.aoe) {
           explode(p);
           p.life = 0;
-          break;
+          projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'enemy' });
+          recordStop('enemy', p.x, p.y, p.z);
+          continue projLoop;
         }
         if (p.form) {
           // data-driven spell bolt (js/20-spells.js)
@@ -1666,7 +1651,9 @@ function update(dt) {
             continue;
           }
           p.life = 0;
-          break;
+          projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'enemy' });
+          recordStop('enemy', p.x, p.y, p.z);
+          continue projLoop;
         }
         const opening = openingShot(p, t);
         const dealt = p.dmg * (opening ? 1 + ML.openingShot : 1);
@@ -1709,8 +1696,49 @@ function update(dt) {
           continue;
         }
         p.life = 0;
-        break;
+        projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'enemy' });
+        recordStop('enemy', p.x, p.y, p.z);
+        continue projLoop;
       }
+
+      if (wallHit) {
+        p.x = wallHit.x;
+        p.y = wallHit.y;
+        p.z = wallHit.z;
+        p.life = 0;
+        projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: wallHit.kind });
+        recordStop(wallHit.kind, p.x, p.y, p.z);
+        if (wallHit.kind === 'fort' && wallHit.fort) {
+          if (p.team === 'enemy') fortHit(wallHit.fort, p.dmg * 0.5);
+          if (p.spell === 'fire_bolt') boltLands(p);
+          continue projLoop;
+        }
+        if (p.kind === 'fire' && !p.aoe) igniteTile(wallHit.tx, wallHit.ty, false, p.src);
+        boltLands(p);
+        if (p.aoe) {
+          p.x += (wallHit.nx || 0) * 0.06;
+          p.y += (wallHit.ny || 0) * 0.06;
+          explode(p);
+          continue projLoop;
+        }
+        if (p.kind === 'earth')
+          fx.push({
+            kind: 'puff',
+            x: p.x + (wallHit.nx || 0) * 0.06,
+            y: p.y + (wallHit.ny || 0) * 0.06,
+            t: 0.3,
+            c: ELCOL.earth,
+          });
+        continue projLoop;
+      }
+
+      p.x = x1;
+      p.y = y1;
+      p.z = z1;
+      if (p.aim3d) p.traveled = nextTraveled;
+      p.life -= sdt;
+      projDebugRecord(p, x0, y0, z0, x1, y1, z1, p.life <= 0 ? { stop: 'expire' } : null);
+      if (p.life <= 0) recordStop('expire', p.x, p.y, p.z);
     }
   }
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);

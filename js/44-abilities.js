@@ -72,6 +72,18 @@ function markPick(m) {
   for (const e of ents) if (seenNow(e) && e.aggro && dist(e, m) < 10 && (!best || e.maxhp > best.maxhp)) best = e;
   return best;
 }
+/** E for members with a level-1 class ability; everyone else uses the skill-tree ability binding. */
+function pressAbilityKey(m) {
+  if (!m || m.hp <= 0 || m.stunT > 0) return false;
+  const cas = classAbilities(m);
+  if (cas.length) return useClassAbility(m, cas[0]);
+  return triggerAbility(m);
+}
+/** V (or the path-ability binding): skill-tree abilities such as Sword Flurry or Kick Off. */
+function triggerPathAbility(m) {
+  return triggerAbility(m);
+}
+
 /** Use one of them. Returns true when it went off. */
 function useClassAbility(m, id) {
   const A = ABIL[id],
@@ -249,6 +261,7 @@ function aiClassAbility(m, id) {
   else if (id === 'swivelGun') aiSwivelGun(m);
   else if (id === 'quickBarricade') aiBarricade(m);
   else useClassAbility(m, id);
+  if (typeof aiRangerTree === 'function') aiRangerTree(m);
 }
 /** Mark timers, run down once a frame. */
 function tickMarks(dt) {

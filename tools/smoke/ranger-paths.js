@@ -87,5 +87,16 @@ module.exports = async ({ browser, base, check, watch }) => {
   });
   check(rainMark, 'Arrow Rain marks from E when capstone owned');
 
+  await page.evaluate(() => {
+    skillsOpen = true;
+    skillTab = 'paths';
+    skillsSetTreePane('paths');
+  });
+  await page.waitForTimeout(400);
+  const fs = require('fs');
+  const shotDir = '/opt/cursor/artifacts';
+  fs.mkdirSync(shotDir, { recursive: true });
+  await page.screenshot({ path: shotDir + '/ranger-skill-tree.png' });
+
   await page.close();
 };

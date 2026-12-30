@@ -293,6 +293,7 @@ const touchCastKey = action => ({
   drop: () => (touchCast = null),
 });
 touchButton('ability', touchPads, touchCastKey('ability'));
+touchButton('path', touchPads, touchCastKey('pathAbility'));
 touchButton('ultimate', touchPads, touchCastKey('ultimate'));
 touchButton('execution', touchPads, touchCastKey('execution'));
 touchButton('guard', touchPads, touchHoldKey('block'));
@@ -406,7 +407,16 @@ const TOUCH_MENU = [
   ['worldMap', () => !!story && 'World map', () => touchPress(KB.worldMap)],
   ['manage', () => localMapHere() && (depth === 0 ? 'Village' : 'Local map'), () => touchPress(KB.manage)],
   ['command', () => !!story && commandHere() && 'Command', () => touchPress(KB.command)],
-  ['nextWave', () => wavesMode() && (wphase === 'build' ? 'Next wave' : 'Skip wave'), () => touchPress(KB.nextWave)],
+  [
+    'nextWave',
+    () => {
+      if (!wavesMode()) return false;
+      const g = typeof waveSkipGate === 'function' ? waveSkipGate() : { ok: true, reason: '' };
+      const base = wphase === 'build' ? 'Next wave' : 'Skip wave';
+      return g.ok ? base + ' (hold)' : base + ' — ' + g.reason;
+    },
+    null,
+  ],
   ['orders', () => party.some(orderable) && 'Party orders', () => touchOrders()],
   ['scores', () => (scoresOpen ? 'Hide leaderboard' : 'Leaderboard'), () => touchPress(KB.scores)],
   ['switchChar', () => party.some(m => m !== ctrl && canControl(m)) && 'Switch character', () => touchPress(KB.switchChar)],
@@ -424,13 +434,34 @@ function touchMenuOpen(open) {
   for (const [id, name, act] of TOUCH_MENU) {
     const text = name();
     if (!text) continue;
-    touchButton('menu-' + id, touchMenu, {
-      up: () => {
-        touchMenuOpen(false);
-        act();
-      },
-    });
+    const skipHold = id === 'nextWave';
+    touchButton(
+      'menu-' + id,
+      touchMenu,
+      skipHold
+        ? {
+            down: () => {
+              const g = waveSkipGate();
+              if (g.ok) touchKey(KB.nextWave, true);
+            },
+            up: () => {
+              touchMenuOpen(false);
+              touchKey(KB.nextWave, false);
+            },
+            drop: () => touchKey(KB.nextWave, false),
+          }
+        : {
+            up: () => {
+              touchMenuOpen(false);
+              act();
+            },
+          }
+    );
     touchButtons['menu-' + id].label.textContent = text;
+    if (skipHold) {
+      const g = typeof waveSkipGate === 'function' ? waveSkipGate() : { ok: true };
+      touchButtons['menu-' + id].node.classList.toggle('locked', !g.ok);
+    }
   }
 }
 
@@ -770,7 +801,18 @@ function touchDraw(now) {
     magic = canOpenMagicRadial(ctrl),
     cool = id => (ctrl.abilityCd && ctrl.abilityCd[id]) || 0,
     ability = activeAbility(ctrl),
-    wait = ability && cool(ability) > 0 ? ' ' + Math.ceil(cool(ability)) : '';
+    pathWait =
+      ability === 'kickOff' && typeof rangerSkillData === 'function'
+        ? rangerSkillData(ctrl).kickCd || 0
+        : ability && cool(ability) > 0
+          ? cool(ability)
+          : 0,
+    wait = pathWait > 0 ? ' ' + Math.ceil(pathWait) : '',
+    classE = classAbilities(ctrl).length > 0,
+    pathAb = unlockedAbilities(ctrl).length > 0,
+    heartOn =
+      typeof hasRangerSkill === 'function' && rangerShortbow(ctrl) && hasRangerSkill(ctrl, 'heartseeker'),
+    heartCd = heartOn && typeof rangerSkillData === 'function' ? rangerSkillData(ctrl).heartCd || 0 : 0;
   show(
     'attack',
     play,
@@ -788,16 +830,26 @@ function touchDraw(now) {
   touchButtons.sprint.node.classList.toggle('lit', touchRun);
   show(
     'ability',
-    play && (magic || !!ability || isBard(ctrl)),
-    magic ? 'Spells' : isBard(ctrl) ? 'Music' : 'Ability' + wait
+    play && (magic || classE || isBard(ctrl)),
+    magic ? 'Spells' : isBard(ctrl) ? 'Music' : classE ? 'Mark' : 'Ability' + wait
   );
-  show('ultimate', play && (magic || !!ctrl.c.glyphs), ctrl.c.glyphs ? 'Glyph' : 'Ability' + wait);
+  show(
+    'path',
+    play && pathAb,
+    ability ? (ABILITY_NAME[ability] || 'Skill').split(' ')[0] + wait : 'Skill' + wait
+  );
+  show(
+    'ultimate',
+    play && (magic || !!ctrl.c.glyphs || heartOn),
+    ctrl.c.glyphs ? 'Glyph' : heartOn ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '') : 'Ultimate' + wait
+  );
   show(
     'execution',
     play && typeof isGalvanianKnight === 'function' && isGalvanianKnight(ctrl),
     typeof knightExecPick === 'function' && knightExecPick(ctrl) ? 'Execute' : 'Execute'
   );
-  touchButtons.ability.node.classList.toggle('wait', !!wait && !magic);
+  touchButtons.ability.node.classList.toggle('wait', false);
+  if (touchButtons.path) touchButtons.path.node.classList.toggle('wait', pathWait > 0);
   const xb = play && holdingCrossbow(ctrl) && !crossbowReady(ctrl),
     xld = xb && crossbowLoad(ctrl);
   const ld = play && holdingMusket(ctrl) && musketLoad(ctrl),

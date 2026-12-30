@@ -453,16 +453,19 @@ function hud() {
       30,
       264
     );
-    ctx.font = 'bold 13px system-ui';
-    ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
-    ctx.fillText(
-      wphase === 'fight'
-        ? (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': SKIP WAVE'
-        : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': NOW)',
-      right - 16,
-      44,
-      268
-    );
+    if (typeof drawWaveSkipHud === 'function') drawWaveSkipHud(44);
+    else {
+      ctx.font = 'bold 13px system-ui';
+      ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
+      ctx.fillText(
+        wphase === 'fight'
+          ? (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': SKIP WAVE'
+          : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': NOW)',
+        right - 16,
+        44,
+        268
+      );
+    }
   } else if (story)
     ctx.fillText(
       (depth === 0 ? 'VILLAGE / VENTURES ' : hexName(story.hex).toUpperCase() + ' / VENTURE ') + story.visits,
@@ -642,6 +645,7 @@ function hud() {
       );
     }
     const vAbility = activeAbility(ctrl);
+    const pathKey = classAbilities(ctrl).length ? 'pathAbility' : 'ability';
     if (vAbility === 'dualWield') {
       const on = !!ctrl.dualWieldOn;
       const bw = 210,
@@ -669,6 +673,27 @@ function hud() {
       ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
       ctx.fillText(
         '[' + K('ability') + '] ' + ABILITY_NAME[vAbility].toUpperCase() + (cd > 0 ? '  ' + Math.ceil(cd) + 's' : ''),
+        bx + 9,
+        by + 17
+      );
+    } else if (vAbility === 'kickOff' && typeof rangerSkillData === 'function') {
+      const cd = rangerSkillData(ctrl).kickCd || 0;
+      const kickCfg = typeof RSK === 'function' ? RSK().kickOff || {} : {};
+      const max = kickCfg.cooldown || 6;
+      const bw = 210,
+        bh = 26,
+        bx = VW - bw - 16,
+        by = VH - (VW < 990 ? 168 : 72);
+      drawUiTile(bx, by, bw, bh, { cur: cd <= 0 });
+      if (cd > 0) {
+        ctx.fillStyle = UI.lift;
+        ctx.fillRect(bx + 1, by + 1, Math.round((bw - 2) * (1 - cd / max)), bh - 2);
+      }
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 11px system-ui';
+      ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
+      ctx.fillText(
+        '[' + keyName(KB.pathAbility) + '] KICK OFF' + (cd > 0 ? '  ' + Math.ceil(cd) + 's' : ''),
         bx + 9,
         by + 17
       );

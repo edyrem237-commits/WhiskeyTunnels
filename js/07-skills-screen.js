@@ -710,7 +710,12 @@ function skillClick(button) {
     const ab = treeNodeAbility(n.node);
     if (ab && unlockedAbilities(m).length > 1) {
       equipAbility(m, ab);
-      say(m, ABILITY_NAME[ab] + ' on ' + keyName(KB.ability), '#f0ede4', 0.9);
+      say(
+        m,
+        ABILITY_NAME[ab] + ' on ' + keyName(classAbilities(m).length ? KB.pathAbility : KB.ability),
+        '#f0ede4',
+        0.9
+      );
       sfx('ui_click');
     }
     return;
