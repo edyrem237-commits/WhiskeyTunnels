@@ -41,32 +41,7 @@ async function liveMenuFramePair(page, framePath, windowPath, theme = 'classic')
       const fd = clip(g, frame);
       const wd = clip(g, win);
       const overlay = g.createImageData(w, h);
-      const keepFrame = (r, g, b, a, wr, wg, wb) => {
-        if (a < 16) return false;
-        const d = Math.hypot(r - wr, g - wg, b - wb);
-        if (d < 55) return false;
-        const l = 0.2126 * r + 0.7152 * g + 0.0722 * b,
-          sat = Math.max(r, g, b) - Math.min(r, g, b);
-        if (l > 210 || (l > 175 && sat < 35)) return true;
-        if (l < 92 || (l < 138 && sat < 52)) return true;
-        return true;
-      };
-      for (let i = 0; i < fd.data.length; i += 4) {
-        const fa = fd.data[i + 3],
-          fr = fd.data[i],
-          fg = fd.data[i + 1],
-          fb = fd.data[i + 2],
-          wr = wd.data[i],
-          wg = wd.data[i + 1],
-          wb = wd.data[i + 2];
-        if (keepFrame(fr, fg, fb, fa, wr, wg, wb)) {
-          overlay.data[i] = fr;
-          overlay.data[i + 1] = fg;
-          overlay.data[i + 2] = fb;
-          overlay.data[i + 3] = fa;
-        }
-      }
-      /** Inner glass opening only (never from frame alpha — overlay ears stay transparent). */
+      /** Inner glass opening only (path fill — never from frame alpha). */
       function menuWindowGlassPath(theme) {
         if (theme === 'classic')
           return new Path2D(
@@ -113,6 +88,62 @@ async function liveMenuFramePair(page, framePath, windowPath, theme = 'classic')
         p.lineTo(l, 843);
         p.closePath();
         return p;
+      }
+      const keepFrameThemed = (r, g, b, a, wr, wg, wb) => {
+        if (a < 16) return false;
+        const l = 0.2126 * r + 0.7152 * g + 0.0722 * b,
+          sat = Math.max(r, g, b) - Math.min(r, g, b),
+          d = Math.hypot(r - wr, g - wg, b - wb);
+        if (l > 210 || (l > 175 && sat < 35)) return true;
+        if (l < 92 || (l < 138 && sat < 52)) return true;
+        if (d > 55) return true;
+        return false;
+      };
+      if (theme === 'classic') {
+        const glassPath = menuWindowGlassPath('classic'),
+          envC = document.createElement('canvas');
+        envC.width = w;
+        envC.height = h;
+        const eg = envC.getContext('2d');
+        eg.lineJoin = 'round';
+        eg.lineWidth = 54;
+        eg.strokeStyle = '#ffffff';
+        eg.stroke(glassPath);
+        eg.beginPath();
+        eg.arc(304, 118, 64, 0, 7);
+        eg.fillStyle = '#ffffff';
+        eg.fill();
+        const env = eg.getImageData(0, 0, w, h);
+        eg.clearRect(0, 0, w, h);
+        eg.fillStyle = '#ffffff';
+        eg.fill(glassPath);
+        const inGlass = eg.getImageData(0, 0, w, h);
+        for (let i = 0; i < fd.data.length; i += 4) {
+          if (fd.data[i + 3] < 16) continue;
+          const inBand = env.data[i + 3] > 128,
+            opening = inGlass.data[i + 3] > 128;
+          if (!opening && !inBand) continue;
+          overlay.data[i] = fd.data[i];
+          overlay.data[i + 1] = fd.data[i + 1];
+          overlay.data[i + 2] = fd.data[i + 2];
+          overlay.data[i + 3] = fd.data[i + 3];
+        }
+      } else {
+        for (let i = 0; i < fd.data.length; i += 4) {
+          const fa = fd.data[i + 3],
+            fr = fd.data[i],
+            fg = fd.data[i + 1],
+            fb = fd.data[i + 2],
+            wr = wd.data[i],
+            wg = wd.data[i + 1],
+            wb = wd.data[i + 2];
+          if (keepFrameThemed(fr, fg, fb, fa, wr, wg, wb)) {
+            overlay.data[i] = fr;
+            overlay.data[i + 1] = fg;
+            overlay.data[i + 2] = fb;
+            overlay.data[i + 3] = fa;
+          }
+        }
       }
       const glassC = document.createElement('canvas');
       glassC.width = w;
