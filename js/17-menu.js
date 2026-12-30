@@ -1625,6 +1625,14 @@ const versionNotes = [
       'The Levels screen is clearer, and there are separate points for paths, perks and spells. Spent points are returned once.',
     ],
   ],
+  [
+    'Class paths',
+    'The Mage, Cleric, Barbarian, Engineer and Bard now have three paths each on the Levels screen, like the Knight and Ranger: a skill at level 3, one at 10 and an ability at 18. Mage: Elementalist (combine elements), Battlemage (fight up close), Sage (slow and hold). Cleric: Mender, Exorcist, Guardian. Barbarian: Berserker, Warbreaker, Juggernaut. Engineer, also for the Carpenter and Glyph Engineer: Gunner, Fortifier, Tinkerer. Bard: Warsong, Lullaby, Troubadour. The ability is on Y (Settings can move it), on the Skill button on phones and on Y of a controller; Turn Undead stays on Q. Companions use theirs by themselves. Bosses can’t be stunned, shoved, put to sleep or finished off by them. In co-op the host works everything out, and friends now see the effects, their own levels and cooldowns, and can spend their points. New: play with a controller, in fights and on the Levels screen.',
+    [
+      'Classes',
+      'Three new paths each for the Mage, Cleric, Barbarian, Engineer and Bard, with a new ability at level 18. You can also play with a controller.',
+    ],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -2693,6 +2701,7 @@ function frame(now) {
   try {
     tickRenderScale(raw);
     if (touch) touchFrame();
+    if (typeof updateGamepad === 'function') updateGamepad(dt);
     recFrame(dt);
     const t0 = performance.now();
     if (devGod) devTick();

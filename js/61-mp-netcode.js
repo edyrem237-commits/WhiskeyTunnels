@@ -20,6 +20,7 @@ const MP = {
   guestInterp: new Map(),
   edgeLatch: 0,
   projStops: [],
+  pathFx: /** @type {any[]} */ ([]), // js/61-mp-paths.js
   projStopSeq: 0,
   lastGuestStopSeq: 0,
   lastProjStops: [],
@@ -304,6 +305,7 @@ function applyGuestSnap(snap) {
       }
     }
   }
+  applyPaths(snap.paths);
   if (typeof cutsceneMpApplySnap === 'function') cutsceneMpApplySnap(snap);
 }
 
@@ -429,6 +431,7 @@ function buildHostSnap() {
     forts: forts.length ? forts.map(packFort) : null,
     projs: projs.length ? projs.slice(0, 120).map(packProj) : [],
     projStops: MP.projStops.length ? MP.projStops.slice() : null,
+    paths: packPaths(),
     cutscene: typeof cutsceneMpSnap === 'function' ? cutsceneMpSnap() : null,
   };
 }
@@ -589,7 +592,8 @@ function onTransportMessage(peerId, msg) {
     const m = party[slot];
     m.netIn = msg;
     if (msg.edge) m._netEdge = (m._netEdge || 0) | msg.edge;
-  } else if (msg.t === 'snap' && MP.role === 'guest') {
+  } else if (msg.t === 'spend' && MP.role === 'host') mpSpend(peerId, msg);
+  else if (msg.t === 'snap' && MP.role === 'guest') {
     applyGuestSnap(msg);
     if (msg.tick) MP.pingMs = Math.min(999, (performance.now() - (msg._rx || performance.now())) | 0);
   } else if (msg.t === 'init' && MP.role === 'guest') {
@@ -633,6 +637,7 @@ function processNetEdges(m) {
   if (edge & 32 && typeof pressAbilityKey === 'function') pressAbilityKey(m);
   if (edge & 256 && typeof triggerPathAbility === 'function') triggerPathAbility(m);
   if (edge & 64 && typeof startBurst === 'function') startBurst();
+  if (edge & 512) canOpenMagicRadial(m) ? triggerAbility(m) : triggerUltimate(m);
   if (edge & 128 && typeof triggerKnightExecution === 'function') triggerKnightExecution(m);
 }
 
@@ -746,6 +751,7 @@ function hostNetTick(dt) {
     const snap = buildHostSnap();
     MP.transport.broadcast(snap);
     MP.projStops.length = 0;
+    MP.pathFx.length = 0;
   }
 }
 
@@ -796,6 +802,7 @@ function mpDisconnectCleanup(hostLeft) {
   MP.hostDropped = false;
   MP.edgeLatch = 0;
   MP.projStops.length = 0;
+  MP.pathFx.length = 0;
   MP.projStopSeq = 0;
   MP.lastGuestStopSeq = 0;
   MP.lastProjStops.length = 0;

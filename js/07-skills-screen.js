@@ -361,13 +361,17 @@ function skillsAction(m, r) {
   if (!r) return null;
   if (r.state === 'available')
     return r.kind === 'skill'
-      ? { text: 'LEARN · 1 PATH POINT', run: () => buyTreeNode(m, classSkillTree(m.cid), r.ref) }
+      ? { text: 'LEARN · 1 PATH POINT', run: () => spendPoint(m, 'skill', r.ref.id) }
       : r.kind === 'spell'
-        ? { text: 'LEARN · 1 SPELL POINT', run: () => buyDot(m, r.ref) }
-        : { text: 'TAKE · 1 PERK POINT', run: () => (r.kind === 'perk' ? buyClassPerk(m, r.ref) : buySkill(m, r.ref)) };
+        ? { text: 'LEARN · 1 SPELL POINT', run: () => spendPoint(m, 'spell', r.ref.id) }
+        : { text: 'TAKE · 1 PERK POINT', run: () => spendPoint(m, r.kind, r.ref.id) };
   const ability = r.kind === 'skill' && r.state === 'owned' && treeNodeAbility(r.ref);
-  if (ability && pathAbilityOf(m) !== ability)
-    return { text: 'PUT ON ' + keyName(KB.pathAbility), run: () => equipAbility(m, ability) };
+  const late = ability && !!PATH_ABILITIES[ability];
+  if (ability && (late ? pathCapstone(m) : pathAbilityOf(m)) !== ability)
+    return {
+      text: 'PUT ON ' + keyName(KB.pathAbility),
+      run: () => spendPoint(m, 'equip', ability),
+    };
   return null;
 }
 function skillsActionRect(L) {
