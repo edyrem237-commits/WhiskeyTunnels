@@ -6593,6 +6593,12 @@
         "xpGrowth": 1.05
       }
     },
+    "skip": {
+      "holdSeconds": 0.55,
+      "fightAliveMax": 3,
+      "bossRule": "stretchEnd",
+      "bossWaves": []
+    },
     "lastFew": {
       "percent": 10,
       "outline": "#5ce8ff"

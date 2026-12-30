@@ -380,7 +380,6 @@ addEventListener('keydown', e => {
     if (k === KB.rotate) return turnSteps();
   }
   if (k === KB.plant) plant(ctrl);
-  if (k === KB.nextWave && wavesMode()) skipWave();
   if (k === KB.worldMap && story && !invOpen) {
     toggleWorldMap();
     return;

@@ -815,6 +815,7 @@ function damage(t, dmg, src, o = {}) {
       if (t.b && (t.b.ai === 'heavy' || t.type === 'troll' || t.type === 'brute' || t.boss || t.elite))
         partyQuip('big_kill', t.lastBy || ctrl);
       enemyDrops(t);
+      if (t.zombie && typeof tickWaveLedger === 'function') tickWaveLedger();
     }
   }
 }

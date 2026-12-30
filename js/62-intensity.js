@@ -30,7 +30,6 @@ function pickWaveLane(n) {
 }
 
 function intensityOnBeginWave() {
-  if (typeof knightRechargeLastStand === 'function') knightRechargeLastStand('wave');
   const lanes = waveLanes().length;
   if (lanes) waveLane = waveLane < 0 ? ri(0, lanes - 1) : (waveLane + ri(1, lanes - 1)) % lanes;
   surgePlan = [];

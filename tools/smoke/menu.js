@@ -963,11 +963,15 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     out.noXp = party.map(m => m.xp).join() === xp;
     // N during a fight carries leftovers forward (see smoke/wave-carry.js); crumbling skip is gone
     const press = () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN' }));
-      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'n', code: 'KeyN' }));
+      resetWaveSkip();
+      keys[KB.nextWave] = true;
+      const sec = WV.skip?.holdSeconds || 0.55;
+      for (let t = 0; t < sec + 0.05; t += 1 / 60) waveSkipHoldTick(1 / 60);
+      keys[KB.nextWave] = false;
     };
     fresh(99, [[a.x + 9, a.y]]);
     waveCarryBatches = [];
+    toSpawn = 0;
     press();
     out.carry = [wphase, wave, ents.some(e => e.zombie && e.waveCarry)];
     ents.length = 0;

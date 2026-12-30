@@ -4,6 +4,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await page.goto(base + 'index.html?stage=islands&noaudio=1');
   await page.waitForFunction(() => window.__game?.state === 'play');
   const results = await page.evaluate(() => {
+    if (!islandGather && islandGatherConfig()) islandGather = { piles: [], clear: 0 };
     window.__game.paused = true;
     const cfg = islandGatherConfig(),
       m = waveMapNow();
@@ -41,10 +42,17 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
           ]),
         })
       );
-    beginWave();
-    wavePayout(0, true);
+    wave = 1;
+    wphase = 'fight';
+    toSpawn = 1;
+    waveLedgerPaid.clear();
+    waveSkipped.clear();
+    islandGather.clear = 0;
+    rotateIslandWreck();
+    tickWaveLedger();
     const empty = !islandGather.piles.length;
-    wavePayout(1, false);
+    toSpawn = 0;
+    waveLedgerPay(1);
     const piles = islandGather.piles,
       p = piles[0],
       starting = { ...res };
@@ -88,10 +96,15 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     guest.netRemote = false;
     const paid =
       res.iron === starting.iron + cfg.wreckIron && res.wood === starting.wood + cfg.woodPerPile + cfg.wreckWood;
+    if (!islandGather.wreck) rotateIslandWreck();
+    const wreckBefore = islandGather.wreck.x;
     beginWave();
-    wavePayout(0, true);
-    const kept = islandGather.piles.length === cfg.piles - 1 && wreck.x !== islandGather.wreck.x;
-    wavePayout(SKIP_COUNTS, true);
+    waveSkipped.add(wave - 1);
+    const kept = islandGather.piles.length === cfg.piles - 1 && islandGather.wreck.x !== wreckBefore;
+    waveLedgerPaid.delete(wave - 1);
+    waveSkipped.delete(wave - 1);
+    islandGather.clear = 0;
+    waveLedgerPay(wave - 1);
     const replaced = islandGather.piles.length === cfg.piles && islandGather.piles.every(q => !piles.includes(q));
     const snapshot = JSON.parse(JSON.stringify(buildHostSnap().islandGather));
     MP.role = 'guest';

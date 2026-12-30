@@ -453,16 +453,19 @@ function hud() {
       30,
       264
     );
-    ctx.font = 'bold 13px system-ui';
-    ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
-    ctx.fillText(
-      wphase === 'fight'
-        ? (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': SKIP WAVE'
-        : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': NOW)',
-      right - 16,
-      44,
-      268
-    );
+    if (typeof drawWaveSkipHud === 'function') drawWaveSkipHud(44);
+    else {
+      ctx.font = 'bold 13px system-ui';
+      ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
+      ctx.fillText(
+        wphase === 'fight'
+          ? (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': SKIP WAVE'
+          : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': NOW)',
+        right - 16,
+        44,
+        268
+      );
+    }
   } else if (story)
     ctx.fillText(
       (depth === 0 ? 'VILLAGE / VENTURES ' : hexName(story.hex).toUpperCase() + ' / VENTURE ') + story.visits,

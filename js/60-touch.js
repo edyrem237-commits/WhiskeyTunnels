@@ -406,7 +406,16 @@ const TOUCH_MENU = [
   ['worldMap', () => !!story && 'World map', () => touchPress(KB.worldMap)],
   ['manage', () => localMapHere() && (depth === 0 ? 'Village' : 'Local map'), () => touchPress(KB.manage)],
   ['command', () => !!story && commandHere() && 'Command', () => touchPress(KB.command)],
-  ['nextWave', () => wavesMode() && (wphase === 'build' ? 'Next wave' : 'Skip wave'), () => touchPress(KB.nextWave)],
+  [
+    'nextWave',
+    () => {
+      if (!wavesMode()) return false;
+      const g = typeof waveSkipGate === 'function' ? waveSkipGate() : { ok: true, reason: '' };
+      const base = wphase === 'build' ? 'Next wave' : 'Skip wave';
+      return g.ok ? base + ' (hold)' : base + ' — ' + g.reason;
+    },
+    null,
+  ],
   ['orders', () => party.some(orderable) && 'Party orders', () => touchOrders()],
   ['scores', () => (scoresOpen ? 'Hide leaderboard' : 'Leaderboard'), () => touchPress(KB.scores)],
   ['switchChar', () => party.some(m => m !== ctrl && canControl(m)) && 'Switch character', () => touchPress(KB.switchChar)],
@@ -424,13 +433,34 @@ function touchMenuOpen(open) {
   for (const [id, name, act] of TOUCH_MENU) {
     const text = name();
     if (!text) continue;
-    touchButton('menu-' + id, touchMenu, {
-      up: () => {
-        touchMenuOpen(false);
-        act();
-      },
-    });
+    const skipHold = id === 'nextWave';
+    touchButton(
+      'menu-' + id,
+      touchMenu,
+      skipHold
+        ? {
+            down: () => {
+              const g = waveSkipGate();
+              if (g.ok) touchKey(KB.nextWave, true);
+            },
+            up: () => {
+              touchMenuOpen(false);
+              touchKey(KB.nextWave, false);
+            },
+            drop: () => touchKey(KB.nextWave, false),
+          }
+        : {
+            up: () => {
+              touchMenuOpen(false);
+              act();
+            },
+          }
+    );
     touchButtons['menu-' + id].label.textContent = text;
+    if (skipHold) {
+      const g = typeof waveSkipGate === 'function' ? waveSkipGate() : { ok: true };
+      touchButtons['menu-' + id].node.classList.toggle('locked', !g.ok);
+    }
   }
 }
 
