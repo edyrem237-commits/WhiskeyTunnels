@@ -1523,9 +1523,14 @@ const versionNotes = [
     ['Interface', 'The main menu window loads more cleanly.'],
   ],
   [
+    'Load button before the menu',
+    'The game opens on a screen with one Load button in the middle. Pressing it starts the sound, so the main menu appears with its music already playing and fading in. Links straight into a game skip it.',
+    ['Main menu', 'A Load button comes before the main menu.'],
+  ],
+  [
     'Cutscene editor preview',
     'The Cutscenes tab’s Preview scene button plays unsaved timeline edits on the home village in a full-screen letterboxed player (no play HUD). Esc or Close returns to the editor; in-game cutscenes also hide the HUD. The headless cutscene-preview tool captures real frames again.',
-    ['Tools', 'Cutscene previews in the editor now match in-game playback.'],
+    ['Tools', 'Cutscene previews in the editor now match in-game gameplay.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
@@ -2530,6 +2535,33 @@ goButton.addEventListener('click', () => {
 buildMenu();
 menuScreen('home');
 state = 'menu';
+// The Load screen: browsers allow no sound before a click, so this one comes first and the menu opens with its music.
+(function loadScreen() {
+  const gate = document.getElementById('loadGate');
+  if (!gate) return;
+  const button = gate.querySelector('button'),
+    shell = /** @type {HTMLElement} */ (menu.querySelector('.menu-shell'));
+  shell.inert = true;
+  button.disabled = false;
+  button.focus();
+  const open = () => {
+    gate.remove();
+    shell.inert = false;
+    playButton.focus();
+  };
+  button.onclick = async () => {
+    button.disabled = true;
+    button.textContent = 'Loading…';
+    const playing = () => {
+      const cur = WT_SND.music.cur;
+      return !!cur && cur.id === 'music_menu' && !cur.el.paused && cur.el.currentTime > 0;
+    };
+    await WT_SND.unlock();
+    // never keep anyone out: a browser without sound, or a failed download, opens the menu after a few seconds
+    for (let i = 0; i < 100 && WT_SND.ctx && !playing(); i++) await new Promise(done => setTimeout(done, 50));
+    open();
+  };
+})();
 // index.html?stage=… skips the menu: devtest or any authored waves map (preview / smoke tests).
 (function bootStageFromUrl() {
   const stage = new URLSearchParams(location.search).get('stage');

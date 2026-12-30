@@ -26,8 +26,7 @@ canvas {
 html.cutscene-preview #menu {
   display: none !important;
 }
-html.cutscene-preview #devTab,
-html.cutscene-preview #devPanel {
+html.cutscene-preview #devlab {
   display: none !important;
 }
 #ui {
@@ -47,6 +46,19 @@ html.cutscene-preview #devPanel {
   background: #0a0908;
   overflow: auto;
   z-index: 5;
+}
+#loadGate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: #0a0908;
+}
+#menu #loadButton {
+  min-width: 220px;
+  padding: 16px 32px;
+  font-size: 24px;
 }
 #menu [hidden] {
   display: none;

@@ -189,7 +189,7 @@ function cutscenePreviewEnterWorld(id, opts = {}) {
   if (at > 0) cutsceneFastForwardTo(at);
 }
 function cutscenePreviewDrawEndCard() {
-  if (!cutscenePreviewMode || cutscene) return;
+  if (cutscenePreviewMode || cutscene) return;
   ctx.save();
   beginUi();
   const w = Math.min(360, VW - 48),
@@ -429,20 +429,11 @@ function cutsceneCamera() {
   camSY = (camX + camY) * HH * z - elevAt(Math.floor(camX), Math.floor(camY)) * Z_PX * z;
 }
 function cutsceneDrawSkipHud() {
-  if (!cutscene) return;
+  if (!cutscene || cutscenePreviewMode) return;
   ctx.save();
   beginUi();
   const w = Math.min(320, VW - 40),
     y = VH - 42;
-  if (cutscenePreviewMode) {
-    drawSlate((VW - w) / 2, y, w, 28, UI.accent);
-    ctx.fillStyle = UI.paper;
-    ctx.font = uiText(13, true);
-    ctx.textAlign = 'center';
-    ctx.fillText('Esc to close preview', VW / 2, y + 19);
-    ctx.restore();
-    return;
-  }
   if (!cutEscT || cutEscT < 0.08) {
     ctx.restore();
     return;
