@@ -81,7 +81,7 @@
         background-image: var(--art-window, url('ui/window.webp?v=__BUILD__'));
       }
       .menu-shell .menu-live canvas {
-        mask-image: var(--art-window);
+        mask-image: var(--art-window-glass);
       }
       .menu-shell .menu-live:after {
         background-image: var(--art-frame);
@@ -96,35 +96,41 @@
       [data-theme='classic'] {
         --art-back: url('ui/wood.webp?v=__BUILD__');
         --art-window: url('ui/window.webp?v=__BUILD__');
+        --art-window-glass: url('ui/window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/window-frame.webp?v=__BUILD__');
         --art-arch: url('ui/arch.webp?v=__BUILD__');
       }
       [data-theme='plain'] {
         --art-back: none;
         --art-window: none;
+        --art-window-glass: none;
         --art-arch: none;
       }
       [data-theme='gothic'] {
         --art-back: url('ui/themes/gothic-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/gothic-window.webp?v=__BUILD__');
+        --art-window-glass: url('ui/themes/gothic-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/gothic-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/gothic-arch.webp?v=__BUILD__');
       }
       [data-theme='brass'] {
         --art-back: url('ui/themes/brass-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/brass-window.webp?v=__BUILD__');
+        --art-window-glass: url('ui/themes/brass-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/brass-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/brass-arch.webp?v=__BUILD__');
       }
       [data-theme='runes'] {
         --art-back: url('ui/themes/runes-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/runes-window.webp?v=__BUILD__');
+        --art-window-glass: url('ui/themes/runes-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/runes-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/runes-arch.webp?v=__BUILD__');
       }
       [data-theme='embers'] {
         --art-back: url('ui/themes/embers-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/embers-window.webp?v=__BUILD__');
+        --art-window-glass: url('ui/themes/embers-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/embers-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/embers-arch.webp?v=__BUILD__');
       }

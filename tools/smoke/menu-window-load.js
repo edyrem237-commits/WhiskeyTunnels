@@ -16,6 +16,10 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
     await page.evaluate(() => menu.classList.contains('fight-window')),
     'the live fight takes over the window once its first frame is drawn'
   );
+  check(
+    await page.evaluate(() => /window-glass\.webp/.test(getComputedStyle(attractPane).maskImage || '')),
+    'the live fight is masked to the glass opening, not the full window rectangle'
+  );
 
   const still = await liveMenu({ viewport: { width: 1280, height: 720 } });
   watch(still, 'menu-window-still');

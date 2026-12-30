@@ -430,7 +430,7 @@ input[type='range'] {
   width: 100%;
   height: 100%;
   cursor: inherit;
-  mask: center / 100% 100% no-repeat; /* the window's own outline, named in index.html */
+  mask: center / 100% 100% no-repeat; /* the glass opening only (--art-window-glass in index.html) */
   opacity: 0;
   transition: opacity 0.35s ease-out;
 }

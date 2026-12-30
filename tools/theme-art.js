@@ -637,8 +637,26 @@ async function draw({ theme, view, up }) {
     if (theme !== 'brass') gem(g, 304, { gothic: 26, runes: 30, embers: 62 }[theme], 10, C('accent'));
     return g.canvas;
   }
+  /** White fill of the glass opening only — masks the live menu fight (index.html). */
+  function windowGlass() {
+    const top = theme === 'gothic' || theme === 'brass' ? 16 : 8,
+      g = sheet(608, 843),
+      p = new Path2D(outline(608, top, 330, 8));
+    p.lineTo(600, 843);
+    p.lineTo(8, 843);
+    p.closePath();
+    g.fillStyle = '#ffffff';
+    g.fill(p);
+    return g.canvas;
+  }
   const url = c => c.toDataURL('image/webp', 0.86);
-  return { arch: url(arch()), back: url(back()), window: url(await windowArt()), frame: url(await windowArt(false)) };
+  return {
+    arch: url(arch()),
+    back: url(back()),
+    window: url(await windowArt()),
+    frame: url(await windowArt(false)),
+    glass: url(windowGlass()),
+  };
 }
 
 /** Live Islands menu fight, scaled to the window glass (608 x 843). */
@@ -678,6 +696,18 @@ async function compositeClassicWindow(page, viewUrl) {
     g.drawImage(frame, 0, 0, 608, 843);
     return c.toDataURL('image/webp', 0.86);
   }, viewUrl);
+}
+
+/** Runs in the page: the classic window's glass opening alone, for masking the live fight. */
+function classicWindowGlass() {
+  const c = document.createElement('canvas');
+  c.width = 608;
+  c.height = 843;
+  const g = c.getContext('2d'),
+    glass = new Path2D('M33 843V290Q36 250 60 211Q95 160 140 124Q210 74 304 36Q398 74 468 124Q513 160 548 211Q572 250 575 290V843Z'); // prettier-ignore
+  g.fillStyle = '#ffffff';
+  g.fill(glass);
+  return c.toDataURL('image/webp', 0.9);
 }
 
 /** Runs in the page: the usual window (ui/window.webp, not drawn here) with its glass cut out. */
@@ -725,7 +755,10 @@ async function openWindow() {
       : null;
     const art = await lab.page.evaluate(draw, { theme, view, up: v && v.up });
     for (const [k, url] of Object.entries(art))
-      fs.writeFileSync(path.join(out, theme + '-' + k + '.webp'), Buffer.from(url.split(',')[1], 'base64'));
+      fs.writeFileSync(
+        path.join(out, theme + '-' + (k === 'glass' ? 'window-glass' : k) + '.webp'),
+        Buffer.from(url.split(',')[1], 'base64')
+      );
   }
   let live;
   if (!process.argv[2]) {
@@ -748,6 +781,8 @@ async function openWindow() {
     const url = await lab.page.evaluate(openWindow);
     fs.writeFileSync(path.join(out, '..', 'window-frame.webp'), Buffer.from(url.split(',')[1], 'base64'));
   }
+  const classicGlass = await lab.page.evaluate(classicWindowGlass);
+  fs.writeFileSync(path.join(out, '..', 'window-glass.webp'), Buffer.from(classicGlass.split(',')[1], 'base64'));
   await lab.close();
   if (lab.errors.length) {
     console.log(lab.errors.join('\n'));

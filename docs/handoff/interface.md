@@ -93,6 +93,6 @@ On when the main pointer is a finger, or by Settings > Touch; `?touch=1` or `0` 
 
 - **Colours have names**, written once: the usual look in `:root` of `css/game.css`, each theme's differences in `css/themes.css`. `applyTheme` copies them to `UI`, so canvas code uses `UI.slate`, `UI.edge`, `UI.on` and so on. Use plain `#rrggbb`: canvas code adds an alpha to them. Panels stay dark and `--on` (chosen or hovered) stays light in every theme, because warnings are drawn on both.
 - **Fonts:** `--display`, with the `@font-face` rules in `index.html`; `size-adjust` there evens out their sizes.
-- **Pictures:** `ui/themes/<theme>-arch|back|window|frame.webp`, drawn by `node tools/theme-art.js [theme]` at the sizes of `ui/arch.webp`, `ui/wood.webp` and `ui/window.webp`, and named in `index.html`.
+- **Pictures:** `ui/themes/<theme>-arch|back|window|window-glass|frame.webp` (and `ui/window-glass.webp` for classic), drawn by `node tools/theme-art.js [theme]` at the sizes of `ui/arch.webp`, `ui/wood.webp` and `ui/window.webp`. The live menu fight is masked to `*-window-glass` only; `*-frame` is drawn over it. Named in `index.html`.
 - **Canvas trim:** `drawTrim` (every `drawSlate` panel) and `slotPath` (the hotbar slots).
 - **A new theme:** a name in `THEMES`, a block in `css/themes.css`, its art in `tools/theme-art.js` and `index.html`, and its trim. `tools/smoke/themes.js` checks them all. The editor and the character creator have no themes.
