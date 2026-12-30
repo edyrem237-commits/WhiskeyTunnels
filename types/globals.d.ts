@@ -172,6 +172,7 @@ declare function mpBindHostCtrl(): boolean;
 declare function mpGuestAnimTick(dt: number): void;
 declare function mpMemberTakenByPeer(m: any): boolean;
 declare function mpCosmeticAtk(m: any): any;
+declare function mpRecordProjStop(p: any, reason: string, x: number, y: number, z: number): void;
 declare function mpGuestSlotUiSync(slot: number): void;
 declare function mpGuestRequestSlot(slot: number): void;
 declare function mpOnDataChannelOpen(peerId: string): void;

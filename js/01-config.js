@@ -41,7 +41,39 @@ const D = /** @type {WTData} */ (EDIT_FILES.stats),
   RS = D.resources,
   TREES = D.trees,
   PLANTS = D.plants,
-  BU = D.build;
+  BU = D.build,
+  PROJ = Object.assign(
+    {
+      worldRadius: 0.04,
+      worldHalfHeight: 0.06,
+      cornerSlip: 0.16,
+      spawnForward: 0.26,
+      spawnClearance: 0.06,
+      launchZ: 0.55,
+      targetZOffset: 0.5,
+      clearZ: 0.3,
+      lowPropMaxHeight: 1.05,
+      baseSliceMaxZ: 0.4,
+      defaultTreeTrunkRadius: 0.18,
+      enemyHitRadius: {
+        default: 0.22,
+        arrow: 0.24,
+        bullet: 0.22,
+        ballista: 0.28,
+        fire: 0.26,
+        water: 0.26,
+        air: 0.26,
+        earth: 0.28,
+        ice: 0.24,
+        void: 0.22,
+        enemy: 0.2,
+      },
+      blockingTiles: [1, 2, 7, 8],
+      nonBlockingPrefabs: [],
+      tallPropBase: {},
+    },
+    D.projectiles
+  );
 const PIECES = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier'];
 /** What you can build now: a piano too, when a bard is there to play it. */
 const buildPieces = () => (party.some(isBard) ? [...PIECES, 'piano'] : PIECES);

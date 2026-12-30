@@ -26960,6 +26960,519 @@
         "piano"
       ],
       "additionalProperties": false
+    },
+    "projectiles": {
+      "type": "object",
+      "properties": {
+        "worldRadius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "worldHalfHeight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cornerSlip": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spawnForward": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spawnClearance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "launchZ": {
+          "type": "number",
+          "minimum": 0
+        },
+        "targetZOffset": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clearZ": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lowPropMaxHeight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "baseSliceMaxZ": {
+          "type": "number",
+          "minimum": 0
+        },
+        "defaultTreeTrunkRadius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "enemyHitRadius": {
+          "type": "object",
+          "properties": {
+            "default": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arrow": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bullet": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ballista": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fire": {
+              "type": "number",
+              "minimum": 0
+            },
+            "water": {
+              "type": "number",
+              "minimum": 0
+            },
+            "air": {
+              "type": "number",
+              "minimum": 0
+            },
+            "earth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ice": {
+              "type": "number",
+              "minimum": 0
+            },
+            "void": {
+              "type": "number",
+              "minimum": 0
+            },
+            "enemy": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "default",
+            "arrow",
+            "bullet",
+            "ballista",
+            "fire",
+            "water",
+            "air",
+            "earth",
+            "ice",
+            "void",
+            "enemy"
+          ],
+          "additionalProperties": false
+        },
+        "blockingTiles": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "nonBlockingPrefabs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tallPropBase": {
+          "type": "object",
+          "properties": {
+            "snow_pine": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "cx", "cy", "r", "h"],
+              "additionalProperties": false
+            },
+            "cactus": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "cx", "cy", "r", "h"],
+              "additionalProperties": false
+            },
+            "manor_topiary": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "cx", "cy", "r", "h"],
+              "additionalProperties": false
+            },
+            "manor_lamp": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "cx", "cy", "r", "h"],
+              "additionalProperties": false
+            },
+            "manor_candelabrum": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "cx", "cy", "r", "h"],
+              "additionalProperties": false
+            },
+            "stone_pillar": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "church_pillar": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "church_pillar_banded": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "church_pillar_broken": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "manor_column": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "manor_statue": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "notice_board": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "boxes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "x0": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "y0": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "x1": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "y1": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "h": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": ["x0", "y0", "x1", "y1", "h"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["kind", "boxes"],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "snow_pine",
+            "cactus",
+            "manor_topiary",
+            "manor_lamp",
+            "manor_candelabrum",
+            "stone_pillar",
+            "church_pillar",
+            "church_pillar_banded",
+            "church_pillar_broken",
+            "manor_column",
+            "manor_statue",
+            "notice_board"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "worldRadius",
+        "worldHalfHeight",
+        "cornerSlip",
+        "spawnForward",
+        "spawnClearance",
+        "launchZ",
+        "targetZOffset",
+        "clearZ",
+        "lowPropMaxHeight",
+        "baseSliceMaxZ",
+        "defaultTreeTrunkRadius",
+        "enemyHitRadius",
+        "blockingTiles",
+        "nonBlockingPrefabs",
+        "tallPropBase"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -26994,7 +27507,8 @@
     "resources",
     "trees",
     "plants",
-    "build"
+    "build",
+    "projectiles"
   ],
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
