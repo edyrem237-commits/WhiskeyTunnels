@@ -234,6 +234,11 @@ declare function drawWaveBreaches(): void;
 declare function drawWaveLastHighlights(): void;
 declare function waveLastCap(total: number): number;
 declare function waveLastGroupActive(w: number, total: number, own: boolean): boolean;
+declare function waveLastCanvasState(): {
+  world: { gco: string; alpha: number; blur: number } | null;
+  ui: { gco: string; alpha: number; blur: number } | null;
+  active: string;
+};
 declare function enemyWaveLastMarked(e: any): boolean;
 declare function breachDangerNear(f: any): boolean;
 declare function fortBreachScore(f: any): number;

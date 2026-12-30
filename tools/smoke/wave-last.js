@@ -1,4 +1,4 @@
-/** Zombie Waves last-enemy highlights: threshold, spawn gate, carry waves, death, new wave, co-op snap. */
+/** Zombie Waves last-enemy highlights: threshold, spawn gate, carry waves, death, new wave, co-op snap, night render. */
 module.exports = async ({ browser, base, check }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await page.goto(base + '?stage=devtest&noaudio=1');
@@ -20,6 +20,7 @@ module.exports = async ({ browser, base, check }) => {
     };
     out.cap25 = waveLastCap(25);
     out.cap10 = waveLastCap(10);
+    out.color = WV.lastFew.outline;
     reset();
     const spawnAt = (n, carry) => {
       for (let i = 0; i < n; i++) {
@@ -73,10 +74,46 @@ module.exports = async ({ browser, base, check }) => {
     applyGuestSnap(snap);
     const guestMark = ents.filter(enemyWaveLastMarked).length;
     out.coop = [hostMark, guestMark];
+
+    const clean = st => st && st.gco === 'source-over' && st.blur === 0 && st.alpha >= 0.99 && st.alpha <= 1.01;
+    const nightCases = [];
+    reset();
+    spawnAt(3, false);
+    const wasScale = SET.renderScale;
+    const wasSoft = SET.softLight;
+    const times = [DAY_SECONDS + 60, DAY_SECONDS - 5, CYCLE_SECONDS - 30];
+    for (const t of times) {
+      dayTime = t;
+      computeVis();
+      SET.softLight = true;
+      applyRenderScale();
+      render();
+      const st = waveLastCanvasState();
+      nightCases.push({
+        t,
+        nf: nightFactor(),
+        ok: clean(st.world) && (!st.ui || clean(st.ui)) && st.active === 'world',
+      });
+    }
+    drawWaveLastHighlights();
+    const afterHi = waveLastCanvasState();
+    out.nightCases = nightCases;
+    out.afterHiClean = clean(afterHi.world) && (!afterHi.ui || clean(afterHi.ui));
+    SET.renderScale = '16';
+    applyRenderScale();
+    dayTime = DAY_SECONDS + 60;
+    computeVis();
+    render();
+    const scaled = waveLastCanvasState();
+    out.scaledNight = clean(scaled.world) && (!scaled.ui || clean(scaled.ui));
+    SET.renderScale = wasScale;
+    SET.softLight = wasSoft;
+    applyRenderScale();
     return out;
   });
 
   check(s.cap25 === 3 && s.cap10 === 1, 'waveLastCap rounds percent up ' + JSON.stringify(s));
+  check(s.color === '#ff3838', 'highlight color is red ' + JSON.stringify(s));
   check(s.active3of25 === 1, 'highlights at or below cap after full spawn ' + JSON.stringify(s));
   check(s.spawnGate === 0, 'no highlight while wave still spawning ' + JSON.stringify(s));
   check(s.carry2of100 === 2, 'carry leftovers use their source wave total ' + JSON.stringify(s));
@@ -86,5 +123,10 @@ module.exports = async ({ browser, base, check }) => {
     'new wave waits for spawn; carry keeps its highlight ' + JSON.stringify(s)
   );
   check(s.coop[0] === s.coop[1] && s.coop[0] > 0, 'guest matches host marks ' + JSON.stringify(s));
+  check(
+    s.nightCases.every(c => c.ok),
+    'night/dusk render leaves canvas state clean ' + JSON.stringify(s.nightCases)
+  );
+  check(s.scaledNight, 'scaled night render stays clean ' + JSON.stringify(s.scaledNight));
   await page.close();
 };
