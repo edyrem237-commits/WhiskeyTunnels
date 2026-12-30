@@ -358,6 +358,7 @@ export type Panel = {
 	frame: CFrame,
 	dye: Content?,
 	dyeDecal: Decal?,
+	smear: boolean?,
 }
 
 local folder = Instance.new("Folder")
@@ -382,7 +383,7 @@ function Panels.take(): Panel
 	part.Transparency = 1
 	part.CFrame = AWAY
 	part.Parent = folder
-	return { part = part, decals = {}, name = "", sheet = 0, clear = 0, flash = 0, frame = AWAY, dye = nil, dyeDecal = nil }
+	return { part = part, decals = {}, name = "", sheet = 0, clear = 0, flash = 0, frame = AWAY, dye = nil, dyeDecal = nil, smear = false }
 end
 
 function Panels.give(panel: Panel)
@@ -552,6 +553,11 @@ function Panels.showDoll(
 	alpha: number?,
 	tint: { number }?
 )
+	if panel.smear then
+		panel.smear = false
+		panel.part.Transparency = 1
+		panel.part.Color = Color3.new(1, 1, 1)
+	end
 	local p = pictures[name]
 	if not p then
 		-- Missing / not-yet-loaded cell: park this layer. Leaving the last picture
@@ -633,6 +639,45 @@ function Panels.showDoll(
 	local pivot = (turn + charFeet) * Vector3.new(ox, oy, 0)
 	local stand = if angle ~= 0 then turn * CFrame.Angles(0, 0, angle) else turn
 	local frame = (stand + pivot) * CFrame.new(shift)
+	if frame ~= panel.frame then
+		panel.frame = frame
+		table.insert(moved, panel.part)
+		table.insert(frames, frame)
+	end
+end
+
+-- Flat gray blade-trail strip (web #d9dde0). No picture: never the handle.
+function Panels.showSmear(
+	panel: Panel,
+	charFeet: Vector3,
+	px: number,
+	py: number,
+	angle: number,
+	wide: number,
+	tall: number,
+	alpha: number?,
+	zNudge: number?
+)
+	for _, decal in panel.decals do
+		decal.Transparency = 1
+	end
+	if panel.dyeDecal then
+		panel.dyeDecal.Transparency = 1
+	end
+	panel.smear = true
+	panel.name = ""
+	panel.sheet = 0
+	local see = math.clamp(alpha or 1, 0, 1)
+	panel.part.Color = Color3.fromRGB(217, 221, 224)
+	panel.part.Material = Enum.Material.SmoothPlastic
+	panel.part.Transparency = 1 - see
+	local spp = STUDS_PER_PIXEL
+	panel.part.Size = Vector3.new(math.max(0.02, wide * spp), math.max(0.02, tall * spp), 0.05)
+	local ox = -(px - 64) * spp
+	local oy = (192 - py) * spp
+	local pivot = (turn + charFeet) * Vector3.new(ox, oy, 0)
+	local stand = if angle ~= 0 then turn * CFrame.Angles(0, 0, angle) else turn
+	local frame = (stand + pivot) * CFrame.new(0, 0, -(zNudge or 0))
 	if frame ~= panel.frame then
 		panel.frame = frame
 		table.insert(moved, panel.part)

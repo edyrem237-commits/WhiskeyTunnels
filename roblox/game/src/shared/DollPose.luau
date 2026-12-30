@@ -183,6 +183,7 @@ export type PoseIn = {
 	expression: string?,
 	reloading: boolean?,
 	reloadLeft: number?,
+	reloads: { [string]: number }?, -- web m.reloads[weaponId]
 	loadPose: { a: number, z: number, handZ: number, w: number }?,
 	gaze: number?, -- screen aim; companions omit this and look along face
 	roll: number?, -- downed tilt, web Move.downRoll around (64, 170)

@@ -2,6 +2,28 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bg) — Blade smear wedge, musket raise, open mouths, undead frames
+
+Fixes from the GIFs at `4ccc73bd`. Strike smear is a flat gray wedge between the last and current outer blade edge (web `#d9dde0`, α 0.42×fade, strike through rec+0.16) — never a see-through copy of the whole sword, never the handle. Two-handed mid-strike lean matches web (`still` was left true from earlier GIF jobs; web `movementPose` lean is 0 when still). Musket reload pose follows web `o.reloads?.[weaponId]` (live `Reload` still maps to `reloadLeft`); a raise that is not reloading stays low-ready instead of snapping level. Attack / hurt pack web’s real open-cavity mouth (teeth) per mouth style instead of scaling the closed line. The six undead extra-dir cells that clipped at FIGURE (`foe22_00/01` rec1 right, wind1 thrust, rec1 thrust) recapture on a larger scratch and pack on sheet 156.
+
+**Compare (`node tools/roblox-doll.js --quick --outfits`):** two-hand tip **0.2** / grip **0.0** / hand1 **0.0** / hand2 **0.1** / span **126.2** / ang **0.0°**. Musket hand1 **0.0** / hand2 **0.0** / span **81.5** / ang **0.0°**. Knight 1H atk tip **0.6** / grip **0.2**. T2–T5 outfit sheet (8 classes × both genders × stand/walk/attack/block, web beside Roblox): hands, faces and T5 plate present; no missing parts spotted.
+
+- **Not this stage:** Studio play-test. 3D imported weapons. Span gap on 2H blades is still packed 2D identity vs 3D `Weapons2D` length, not this fix list.
+- **Tests:** `luau --codegen test.luau -a quick` (smear pic empty, attack `_open` mouth, musket boolean without reloads stays low-ready, `reloads[weaponId]` is reload pose, six undead cells exist).
+- **Sizes:** atlas **155 → 157** sheets (156 undead 6 cells, 157 open/hurt mouths). Place **72.72 MiB** (`rojo build`, 76253795 bytes). Hard limit 100 MB; this stage under 95 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox smear, musket raise and open mouths',
+  'Spirit Tunnels on Roblox now draws the web gray blade trail, keeps the musket raise at the web angle, and uses the real shout mouth with teeth.',
+  ['Zombie Waves', 'Party swings and guns on Roblox now follow the web trail and faces more closely.'],
+]
+```
+
 ## 2026-12-30 (bf) — Two-handed grips, attack faces, smear, and enemy side swings
 
 Ranger’s second hand now reaches the bowstring (web `bowStringPoint` / `grip2`); after the shot the packed draw cell stays (`bowDrawStep` snaps to filmed 0/4/8/12/16 so a missing `_7` no longer falls through to a tiny class still). Classes ExtraItems that omitted `twoHanded` now match web defaults.json for bow, crossbow, musket and staff. Compare measures both hands plus weapon span and angle. Attack / hurt / block drop brows (web fierce +4 / tired +3) and open the mouth (scale 2.8). Strike draws a cheap gray smear (four tinted weapon stamps, web `#d9dde0` α 0.42×fade, strike through rec+0.16). Outfit `Diff_*` films (504 files, 33 MiB) dropped: live party already uses packed `doll_{class}_{gender}_{tier}_{view}_{kind}` for T1–T5. That room packed armed-dungeon `left`/`right`/`thrust` wind×4 strike×3 rec×3 (1554 cells; 6 undead frames that clip at FIGURE stay on `over`). Zombies still use `over` (claws, no DIRS).

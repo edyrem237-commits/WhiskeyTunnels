@@ -1586,7 +1586,19 @@ do
 			smearN += 1
 		end
 	end
-	assert(smearN >= 1, "strike draws cheap smear stamps")
+	assert(smearN >= 1, "strike draws blade-trail strips")
+	for _, L in strikeW.layers do
+		if L.kind == "smear" then
+			assert(L.pic == "", "smear is a gray wedge, never the weapon picture")
+		end
+	end
+	local mouthOpen = false
+	for _, L in strikeW.layers do
+		if L.kind == "mouth" and string.find(L.pic, "_open", 1, true) then
+			mouthOpen = true
+		end
+	end
+	assert(mouthOpen, "attack uses packed open-mouth cell")
 	for _, who in { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard", "carpenter" } do
 		for t = 1, 5 do
 			assert(Doll.has(who, false, t, 2), `{who} T{t} M doll coat is packed`)
@@ -1598,6 +1610,14 @@ do
 	assert(math.abs(mp.a) < 0.05 and math.abs(mp.z) < 1, "shouldered musket is level")
 	local mp0 = WeaponPose.musketPose({ face = 0, stride = 0, clock = 1.6, aimBlend = 0 })
 	assert(math.abs(mp0.a - 0.42) < 0.02, "low-ready musket a=0.42")
+	local mpReloadFlag = WeaponPose.musketPose({
+		face = 0, stride = 0, clock = 1.6, aimBlend = 0, reloading = true, weaponId = "musket",
+	})
+	assert(math.abs(mpReloadFlag.a - 0.42) < 0.02, "reloading boolean without reloads stays low-ready like web")
+	local mpReload = WeaponPose.musketPose({
+		face = 0, stride = 0, clock = 1.6, aimBlend = 0, weaponId = "musket", reloads = { musket = 0.8 },
+	})
+	assert(math.abs(mpReload.a - 0.28) < 0.02, "web reloads[weaponId] is the reload pose")
 	local restEyes = Doll.plan({
 		face = math.pi * 0.5, stride = 0, clock = 0, still = true, partyIndex = 0,
 	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
@@ -1803,6 +1823,15 @@ do
 	assert(Atlas.pics["foe10_00_wind0left"] and Atlas.pics["foe10_00_strike1right"] and Atlas.pics["foe10_00_rec0thrust"], "goblin left/right/thrust swings filmed")
 	assert(Atlas.pics["foe19_00_idle0"] and Atlas.pics["foe19_00_wind3"] and Atlas.pics["foe19_00_strike1"], "troll extra poses filmed")
 	assert(Atlas.pics["foe19_00_wind0left"] and Atlas.pics["foe19_00_strike0thrust"], "troll left/thrust swings filmed")
+	assert(
+		Atlas.pics["foe22_00_rec1right"]
+			and Atlas.pics["foe22_00_wind1thrust"]
+			and Atlas.pics["foe22_00_rec1thrust"]
+			and Atlas.pics["foe22_01_rec1right"]
+			and Atlas.pics["foe22_01_wind1thrust"]
+			and Atlas.pics["foe22_01_rec1thrust"],
+		"undead extra-dir frames that clipped now have a larger cell"
+	)
 	local goblinLeft = Pose.zombie({ look = 10, face = 0, state = 1, n = 0, side = 0, walked = 0, falling = false })
 	assert(goblinLeft == "foe10_00_wind0left", `goblin side-0 wind uses left cell, got {goblinLeft}`)
 	local goblinThrust = Pose.zombie({ look = 10, face = 0, state = 2, n = 1, side = 3, walked = 0, falling = false })

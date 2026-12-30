@@ -482,10 +482,26 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		addM("brows", headView, M_brows, browsPic)
 	end
 
-	local mouthPic = Atlas.pics[`doll_face_mouth_{gender}_{headView}`] and `doll_face_mouth_{gender}_{headView}`
+	-- Web face(): open cavity for attack/hurt/sprint/winded/talk; scale is applied on top.
+	local mouthTag: string? = if mood == "hurt" or mood == "low health"
+		then "hurt"
+		elseif mood == "attack" or mood == "winded" or mood == "sprint" or mood == "talk"
+		then "open"
+		else nil
+	local function mouthCell(base: string): string?
+		if mouthTag and Atlas.pics[`{base}_{mouthTag}`] then
+			return `{base}_{mouthTag}`
+		end
+		if Atlas.pics[base] then
+			return base
+		end
+		return nil
+	end
+	local mouthPic = mouthCell(`doll_face_mouth_{gender}_{headView}`)
 		or pickExact(who, gender, tier, headView, "mouth")
 	if opts.mouth and opts.mouth ~= "" and opts.mouth ~= "m_default" and opts.mouth ~= "f_default" then
-		mouthPic = Looks.lookPic("mouth", opts.mouth, headView) or mouthPic
+		local lookOpen = if mouthTag then mouthCell(`doll_look_mouth_{opts.mouth}_{headView}`) else nil
+		mouthPic = lookOpen or Looks.lookPic("mouth", opts.mouth, headView) or mouthPic
 	end
 	if mouthPic and not back then
 		local mouthSy = DollPose.mouthScale(mood)
@@ -527,14 +543,14 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	-- Web drawBladeSmear: gray ribbon of the outer blade, strike through rec+0.16.
+	-- Web drawBladeSmear: a gray wedge of the outer blade (tip→depth), never the handle.
 	local smearFade = if showWeapon then WeaponPose.smearFade(o, shape, twoHanded) else nil
 	local smearPts: { SmearPt }? = nil
 	if smearFade and smearFade > 0.02 and o.atk then
 		local attack = o.atk
 		local fromT = math.min(attack.t, attack.wind + attack.strike)
 		local pts: { SmearPt } = {}
-		for i = 18, 0, -3 do
+		for i = 18, 0, -1 do
 			local sampleT = math.max(attack.wind, fromT - i * 0.009)
 			local sampleO = table.clone(weaponO)
 			sampleO.atk = table.clone(attack)
@@ -545,37 +561,33 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 			local ix = sg.tx + (sg.x - sg.tx) * depth
 			local iy = sg.ty + (sg.y - sg.ty) * depth
 			table.insert(pts, { ex = sg.tx, ey = sg.ty, ix = ix, iy = iy })
-			if i % 6 == 0 then
-				local a = 0.42 * smearFade * (1 - i / 18)
-				if a > 0.04 and Atlas.pics[weaponPic] then
-					local sScale = if sg.span > 1e-3 then sg.span / WeaponPose.canonLen(shape, twoHanded) else 1
-					local M_s = Affine.mul(
-						Affine.t(sg.x, sg.y),
-						Affine.mul(
-							Affine.r(sg.ang),
-							Affine.mul(Affine.s(sScale, sScale * (sg.flip or 1)), Affine.t(-WeaponPose.picX, -WeaponPose.picY))
-						)
-					)
-					local px, py, angle, sx, sy = Affine.place(M_s, 80, 76)
-					z += 1
-					table.insert(layers, {
-						kind = "smear",
-						pic = weaponPic,
-						px = px,
-						py = py,
-						angle = angle,
-						sx = sx,
-						sy = sy,
-						z = z * 0.012,
-						ox = 80,
-						oy = 76,
-						alpha = a,
-						tint = { 0.85, 0.867, 0.878 }, -- #d9dde0
-					})
-				end
-			end
 		end
 		smearPts = pts
+		-- Live: a few gray strips along the outer blade (no weapon picture, no handle).
+		for i = 4, #pts, 3 do
+			local a, b = pts[i - 3], pts[i]
+			local mx = (a.ex + b.ex + a.ix + b.ix) * 0.25
+			local my = (a.ey + b.ey + a.iy + b.iy) * 0.25
+			local dx, dy = b.ex - a.ex, b.ey - a.ey
+			local len = math.sqrt(dx * dx + dy * dy)
+			local thick = (math.sqrt((a.ex - a.ix) ^ 2 + (a.ey - a.iy) ^ 2) + math.sqrt((b.ex - b.ix) ^ 2 + (b.ey - b.iy) ^ 2))
+				* 0.5
+			if len > 1 and thick > 0.5 then
+				z += 1
+				table.insert(layers, {
+					kind = "smear",
+					pic = "",
+					px = mx,
+					py = my,
+					angle = math.atan2(dy, dx),
+					sx = len,
+					sy = thick,
+					z = z * 0.012,
+					alpha = 0.42 * smearFade,
+					tint = { 0.85, 0.867, 0.878 }, -- #d9dde0
+				})
+			end
+		end
 	end
 
 	-- Web drawBlade: weapon, then Dolls.hand on the grip (bow 0.09), then the other glove.

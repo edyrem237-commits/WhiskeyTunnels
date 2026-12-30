@@ -1323,13 +1323,14 @@ const FoeArt = (() => {
   const scratch = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   /** One painted frame, cut to its visible pixels (a horde pays for every empty one); ox, oy is where the feet are. */
   function frame(type, c, back, act, n, dir, v, flip) {
-    const key = type + c + (back ? 'b' : 'f') + (flip ? 'l' : 'r') + act + n + dir + v;
+    const key = type + c + (back ? 'b' : 'f') + (flip ? 'l' : 'r') + act + n + dir + v + (LOOKS[type] && LOOKS[type].scratchPad ? 'p' + LOOKS[type].scratchPad : '');
     let f = frames.get(key);
     if (f) return f;
     const L = LOOKS[type],
-      w = 2 * Math.ceil(LEFT * L.size),
-      h = Math.ceil((TOP + BOTTOM) * L.size),
-      feet = Math.round(TOP * L.size);
+      pad = L.scratchPad || 1,
+      w = 2 * Math.ceil(LEFT * L.size * pad),
+      h = Math.ceil((TOP + BOTTOM) * L.size * pad),
+      feet = Math.round(TOP * L.size * pad);
     g = scratch;
     g.canvas.width = w; // setting the size also clears it
     g.canvas.height = h;

@@ -70,7 +70,28 @@ function cellOf(pics, name) {
 
 function stampPlan(plan, pics, destW, destH) {
   const dest = Buffer.alloc(destW * destH * 4);
+  const smearRibbon = () => {
+    if (!plan.smear || plan.smear.length < 2) return;
+    const fade = plan.smearFade != null ? plan.smearFade : 1;
+    const a = Math.round(0.42 * fade * 255);
+    if (a < 8) return;
+    const edge = plan.smear.map(p => ({
+      x: p.ex * FIGURE + FRAME_PAD,
+      y: p.ey * FIGURE + FRAME_PAD,
+    }));
+    const inner = plan.smear.map(p => ({
+      x: p.ix * FIGURE + FRAME_PAD,
+      y: p.iy * FIGURE + FRAME_PAD,
+    }));
+    fillPoly(dest, destW, destH, edge.concat(inner.slice().reverse()), 217, 221, 224, a);
+  };
+  let smeared = false;
   for (const layer of plan.layers) {
+    if (!smeared && (layer.kind === 'smear' || layer.kind === 'weapon' || layer.kind === 'hand' || layer.kind === 'hand-2')) {
+      smearRibbon();
+      smeared = true;
+    }
+    if (layer.kind === 'smear') continue;
     const cell = cellOf(pics, layer.pic);
     if (!cell) continue;
     const k = cell.k || 2;
@@ -140,22 +161,7 @@ function stampPlan(plan, pics, destW, destH) {
       }
     }
   }
-  if (plan.smear && plan.smear.length >= 2) {
-    const fade = plan.smearFade != null ? plan.smearFade : 1;
-    const a = Math.round(0.42 * fade * 255);
-    if (a >= 8) {
-      const edge = plan.smear.map(p => ({
-        x: p.ex * FIGURE + FRAME_PAD,
-        y: p.ey * FIGURE + FRAME_PAD,
-      }));
-      const inner = plan.smear.map(p => ({
-        x: p.ix * FIGURE + FRAME_PAD,
-        y: p.iy * FIGURE + FRAME_PAD,
-      }));
-      const poly = edge.concat(inner.slice().reverse());
-      fillPoly(dest, destW, destH, poly, 217, 221, 224, a);
-    }
-  }
+  if (!smeared) smearRibbon();
   return dest;
 }
 

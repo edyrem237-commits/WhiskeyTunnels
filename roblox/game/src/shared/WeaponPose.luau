@@ -228,9 +228,16 @@ function WeaponPose.musketPose(o: DollPose.PoseIn): Pose
 		if recoil > 0 then
 			ext -= recoil * 0.36
 			z += recoil * 7
-		elseif (o.reloading == true or (o.reloadLeft or 0) > 0) and aim < 0.2 then
-			z = 18 + 4 * math.sin(o.clock * 5)
-			a = 0.28
+		else
+			local reloadT = o.reloadLeft or 0
+			if o.reloads and o.weaponId and type(o.reloads[o.weaponId]) == "number" then
+				reloadT = o.reloads[o.weaponId]
+			end
+			-- Web: o.reloads?.[weaponId(o)] > 0 && !aim
+			if reloadT > 0 and aim < 0.01 then
+				z = 18 + 4 * math.sin(o.clock * 5)
+				a = 0.28
+			end
 		end
 	end
 	local lp = o.loadPose

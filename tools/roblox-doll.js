@@ -49,6 +49,7 @@ const CLASS_HAIR = {
 const KINDS = ['leg-1', 'leg1', 'tail', 'coat', 'mantle', 'skin', 'hair', 'rear-tail', 'hand', 'weapon', 'eyes', 'brows', 'mouth'];
 const VIEWS = [1, 2, 3, 5, 6, 7]; // gameplay views (skip E/W)
 const QUICK = process.argv.includes('--quick');
+const OUTFITS = process.argv.includes('--outfits');
 const PARTY = process.argv.includes('--party');
 const PARTY_WHO = { knight: true, mage: true, cleric: true, barbarian: true };
 
@@ -495,7 +496,7 @@ async function run() {
   });
 
   const captured = await lab.page.evaluate(
-    async ({ SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS, LOOK_REPACK }) => {
+    async ({ SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, OUTFITS, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS, LOOK_REPACK }) => {
       const parts = {};
       const lives = {};
       window.__dollGot = (id, c) => {
@@ -524,7 +525,9 @@ async function run() {
         };
         let key;
         if (window.__dollLook && (kind === 'hair' || kind === 'eyes' || kind === 'mouth' || kind === 'beard')) {
-          key = `look_${kind}_${window.__dollLook}_${window.__dollView}`;
+          const mood = window.__dollMouthMood || '';
+          const suffix = kind === 'mouth' ? (mood === 'hurt' ? '_hurt' : mood === 'attack' ? '_open' : '') : '';
+          key = `look_${kind}_${window.__dollLook}_${window.__dollView}${suffix}`;
         } else if (kind === 'eyes' || kind === 'brows' || kind === 'mouth') {
           const bits = String(id).split('|');
           const gtag = window.__dollGender || 'm';
@@ -536,7 +539,11 @@ async function run() {
           } else if (kind === 'brows') {
             key = `face_brows_${gtag}_${window.__dollView}`;
           } else {
-            key = `face_mouth_${gtag}_${window.__dollView}`;
+            const bits = String(id).split('|');
+            const state = bits[3] || '';
+            const isOpen = bits[4] === 'true';
+            const suffix = state === 'hurt' || state === 'low health' ? '_hurt' : isOpen ? '_open' : '';
+            key = `face_mouth_${gtag}_${window.__dollView}${suffix}`;
           }
         } else {
           key = window.__dollKey + '_' + kind;
@@ -853,12 +860,14 @@ async function run() {
 
       const moments = [];
       const allShots = [];
-      const specs = QUICK
-        ? SPECS.filter(s => s.who === 'knight' || s.who === 'mage' || s.who === 'ranger' || s.who === 'engineer' || s.who === 'barbarian')
-        : PARTY
-          ? SPECS.filter(s => PARTY_WHO[s.who])
-          : SPECS;
-      const genders = QUICK ? GENDERS.filter(g => g.tag === 'm') : GENDERS;
+      const specs = OUTFITS
+        ? SPECS
+        : QUICK
+          ? SPECS.filter(s => s.who === 'knight' || s.who === 'mage' || s.who === 'ranger' || s.who === 'engineer' || s.who === 'barbarian')
+          : PARTY
+            ? SPECS.filter(s => PARTY_WHO[s.who])
+            : SPECS;
+      const genders = OUTFITS || !QUICK ? GENDERS : GENDERS.filter(g => g.tag === 'm');
       for (const spec of specs) {
         const cid = spec.cid;
         const who = spec.who;
@@ -959,8 +968,9 @@ async function run() {
               help: me.help || 0,
               fallT: me.hp <= 0 ? me.fallT || 2 : undefined,
               firedAt: me.firedAt,
-              reloading: !!me.reloading,
-              reloadLeft: me.reloadLeft || me.reload || 0,
+              reloads: me.reloads || {},
+              reloading: !!(me.reloads && me.eq && me.reloads[me.eq.weapon || me.eq.hand]),
+              reloadLeft: (me.reloads && me.eq && me.reloads[me.eq.weapon || me.eq.hand]) || 0,
               loadPose: me.loadPose || undefined,
             };
             if (atk) {
@@ -1188,7 +1198,8 @@ async function run() {
               }, { tier });
             }
             me0.eq.body = ladder[1] || me0.eq.body;
-          } else if (QUICK && who === 'knight') {
+          } else if (QUICK || OUTFITS) {
+            const holdBody = me0.eq.body;
             for (let tier = 2; tier <= 5; tier++) {
               if (!ladder[tier]) continue;
               me0.eq.body = ladder[tier];
@@ -1199,8 +1210,23 @@ async function run() {
                 o.bobWalk = true;
                 o.stride = AUD.stepDistance * 0.35;
               }, { tier });
+              pose('atk_t' + tier, o => {
+                o.still = false;
+                try {
+                  startSwing(o, 'right');
+                  if (o.atk) {
+                    o.atk.t = o.atk.wind + o.atk.strike * 0.45;
+                    o.atk.fig = o.atk.fig || true;
+                  }
+                } catch (_) {}
+              }, { tier });
+              pose('block_t' + tier, o => {
+                o.blocking = true;
+                o.guardT = 1;
+                o.still = true;
+              }, { tier });
             }
-            me0.eq.body = ladder[1] || me0.eq.body;
+            me0.eq.body = holdBody;
           }
           for (let n = 0; n < (QUICK || PARTY ? 1 : 5); n++) {
             pose('cut' + n, o => {
@@ -1211,7 +1237,7 @@ async function run() {
           }
           const gif = [];
           const gifWho = { knight: true, mage: true, cleric: true, barbarian: true, ranger: true, engineer: true };
-          if (gifWho[who]) {
+          if (gifWho[who] && !(OUTFITS && g.tag !== 'm')) {
             me0.hp = me0.maxhp || 100;
             me0.sta = (me0.c && me0.c.stamina) || 1e6;
             me0.windedUntil = 0;
@@ -1345,6 +1371,7 @@ async function run() {
             if (who === 'engineer') {
               const holdGun = me0.eq.weapon;
               me0.eq.weapon = 'musket';
+              me0.reloads = me0.reloads || {};
               for (let i = 0; i < 8; i++) {
                 pushGif('gunGif', i, o => {
                   o.aimBlend = i / 7;
@@ -1352,24 +1379,28 @@ async function run() {
                   o.firedAt = -1;
                   o.reloading = false;
                   o.reloadLeft = 0;
+                  o.reloads = {};
                 });
               }
               pushGif('gunGif', 8, o => {
                 o.aimBlend = 1;
                 o.firedAt = time;
                 o.still = true;
+                o.reloads = {};
               });
               for (let i = 0; i < 7; i++) {
                 pushGif('gunGif', 9 + i, o => {
                   o.aimBlend = 0;
                   o.firedAt = -1;
-                  o.reloading = true;
-                  o.reloadLeft = 0.8;
+                  o.reloading = false;
+                  o.reloadLeft = 0;
+                  o.reloads = {};
                   o.still = true;
                 });
               }
               me0.reloading = false;
               me0.reloadLeft = 0;
+              me0.reloads = {};
               me0.aimBlend = 0;
               me0.eq.weapon = holdGun;
             }
@@ -1384,6 +1415,7 @@ async function run() {
                 });
               }
               me0.eq.weapon = 'knight_claymore';
+              me0.still = false;
               try {
                 me0.atk = null;
                 me0.combo = null;
@@ -1391,6 +1423,7 @@ async function run() {
               } catch (_) {}
               for (let i = 0; i < 16; i++) {
                 pushGif('twohandGif', i, o => {
+                  o.still = false;
                   if (o.atk) {
                     const tot = o.atk.wind + o.atk.strike + o.atk.rec;
                     o.atk.t = (i / 15) * tot;
@@ -1478,6 +1511,9 @@ async function run() {
             if (kind === 'hair') me.hair = id;
             if (kind === 'eyes') me.eyes = id;
             if (kind === 'mouth') me.mouth = id;
+            if (kind === 'mouth' && window.__dollMouthMood) {
+              /* mood suffix is applied in __dollGot */
+            }
             if (kind === 'beard') me.beard = id;
             window.__dollLook = id;
             window.__dollGender = prefix === 'f_' ? 'f' : 'm';
@@ -1501,9 +1537,62 @@ async function run() {
         captureLooks('beard', beardIds, 'Male', '');
         captureLooks('eyes', eyeIds, 'Male', '');
       }
+      // Web's real open / hurt mouths (cavity + teeth), not a scaled closed line.
+      const packMouthMoods = () => {
+        for (const g of GENDERS) {
+          const me = makeMember({ cid: 'knight', gender: g.gender, hair: CLASS_HAIR.knight[g.tag] }, true);
+          me.ai = false;
+          me.inspectAllViews = false;
+          window.__dollKey = `knight_${g.tag}_1_2`;
+          window.__dollGender = g.tag;
+          window.__dollLook = null;
+          window.__dollCid = 'knight';
+          for (const mood of ['attack', 'hurt']) {
+            me.expression = mood;
+            window.__dollMouthMood = mood;
+            for (const view of VIEWS) {
+              const fce = (view - 1) * (Math.PI / 4);
+              me.face = fce;
+              me.gaze = fce;
+              window.__dollView = view;
+              time = 1.6;
+              Dolls.prepare(me);
+              snapBody('mouthmood', me);
+            }
+          }
+          me.expression = null;
+        }
+        const mouthIds = LOOK_IDS.mouth;
+        for (const mood of ['attack', 'hurt']) {
+          window.__dollMouthMood = mood;
+          const me = makeMember({ cid: 'knight', gender: 'Male', hair: 'm_spiky' }, true);
+          me.ai = false;
+          me.expression = mood;
+          window.__dollKey = 'knight_m_1_2';
+          window.__dollCid = 'knight';
+          for (const id of mouthIds) {
+            me.mouth = id;
+            me.gender = String(id).startsWith('f_') ? 'Female' : 'Male';
+            window.__dollLook = id;
+            window.__dollGender = String(id).startsWith('f_') ? 'f' : 'm';
+            for (const view of QUICK ? [2] : VIEWS) {
+              const fce = (view - 1) * (Math.PI / 4);
+              me.face = fce;
+              me.gaze = fce;
+              window.__dollView = view;
+              time = 1.6;
+              Dolls.prepare(me);
+              snapBody('look', me);
+            }
+          }
+        }
+        window.__dollMouthMood = '';
+        window.__dollLook = null;
+      };
+      packMouthMoods();
       return { parts, moments, allShots };
     },
-    { SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS, LOOK_REPACK: process.env.DOLL_LOOK_REPACK === '1' }
+    { SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, OUTFITS, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS, LOOK_REPACK: process.env.DOLL_LOOK_REPACK === '1' }
   );
 
   writeWeaponAnims();
@@ -1515,7 +1604,7 @@ async function run() {
     if (!raw) continue;
     const ident = key.match(/^weaponid_(.+)$/);
     const face = key.match(/^face_(eyes|brows|mouth)_(.+)$/);
-    const lookCell = key.match(/^look_(hair|eyes|mouth|beard)_(.+)_(\d+)$/);
+    const lookCell = key.match(/^look_(hair|eyes|mouth|beard)_(.+)_(\d+)(_open|_hurt)?$/);
     const kind = ident ? 'weapon-id' : lookCell ? lookCell[1] : face ? face[1] : key.split('_').pop();
     const crop = cropRgba(raw, im.w, im.h, kind === 'eyes' ? 6 : 16);
     if (crop.empty) continue;
@@ -1535,7 +1624,7 @@ async function run() {
       const sh = ident[1];
       name = sh.startsWith('bow_') ? 'doll_weapon_' + sh : 'doll_weapon_' + sh;
     } else if (lookCell) {
-      name = `doll_look_${lookCell[1]}_${lookCell[2]}_${lookCell[3]}`;
+      name = `doll_look_${lookCell[1]}_${lookCell[2]}_${lookCell[3]}${lookCell[4] || ''}`;
     } else if (face) {
       name = 'doll_face_' + face[1] + '_' + face[2];
     }
@@ -1543,9 +1632,10 @@ async function run() {
   }
   const atlasNow = compare.parseAtlas();
   const haveDoll = Object.keys(atlasNow).some(n => n.startsWith('doll_knight_'));
-  const wantPack = process.argv.includes('--pack') || !haveDoll;
-  console.log(`captured ${Object.keys(captured.parts).length} unique parts, packing ${pics.length}${wantPack ? '' : ' (skip: atlas already has doll cells)'}`);
-  const packed = wantPack && pics.length ? appendDollPics(pics) : { nNew: 0, total: +(fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8').match(/sheets = (\d+)/) || [, 0])[1], first: 0, bytes: 0 };
+  const newPics = pics.filter(p => !atlasNow[p.name]);
+  const wantPack = process.argv.includes('--pack') || !haveDoll || newPics.length > 0;
+  console.log(`captured ${Object.keys(captured.parts).length} unique parts, ${newPics.length} new of ${pics.length}${wantPack ? '' : ' (skip: atlas already has doll cells)'}`);
+  const packed = wantPack && newPics.length ? appendDollPics(newPics) : { nNew: 0, total: +(fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8').match(/sheets = (\d+)/) || [, 0])[1], first: 0, bytes: 0 };
   console.log(`doll sheets ${packed.nNew} first=${packed.first} total=${packed.total} rgba ${(packed.bytes / 1e6).toFixed(2)} MB`);
   if (wantPack) {
     const aliased = aliasHeadLooks();
@@ -1743,6 +1833,11 @@ async function run() {
     console.log('writeGifs', e && e.message);
   }
   try {
+    writeOutfitSheet(captured.allShots || []);
+  } catch (e) {
+    console.log('writeOutfitSheet', e && e.message);
+  }
+  try {
     writeGrids(captured.moments);
   } catch (e) {
     console.log('writeGrids', e && e.message);
@@ -1901,6 +1996,76 @@ for name, spec in manifest.items():
   fs.writeFileSync('/tmp/doll-gifs.json', JSON.stringify(manifest));
   fs.writeFileSync('/tmp/doll-gifs.py', py);
   execFileSync('python3', ['/tmp/doll-gifs.py'], { stdio: 'inherit' });
+}
+
+function writeOutfitSheet(shots) {
+  const want = /^(stand|walk|atk|block)_t([2-5])$/;
+  const rows = shots.filter(s => want.test(s.label) && s.url && s.dollUrl);
+  if (!rows.length) {
+    console.log('outfit sheet: no T2–T5 stand/walk/atk/block shots');
+    return;
+  }
+  const py = `
+import json, os, io, base64, re
+from PIL import Image, ImageDraw, ImageFont
+art = ${JSON.stringify(ART)}
+font = ImageFont.load_default()
+shots = json.load(open("/tmp/doll-outfits.json"))
+def load(url, size):
+    im = Image.open(io.BytesIO(base64.b64decode(url.split(",",1)[1]))).convert("RGBA")
+    return im.resize(size, Image.NEAREST)
+poses = ["stand", "walk", "atk", "block"]
+classes = []
+seen = []
+for s in shots:
+    k = (s["cid"], s["gender"])
+    if k not in seen:
+        seen.append(k)
+        classes.append(k)
+dw, dh = 96, 144
+pair_w = dw * 2 + 6
+tier_w = pair_w + 10
+row_h = dh + 14
+head = 28
+label_w = 88
+im = Image.new("RGB", (label_w + tier_w * 4 + 8, head + 18 + row_h * len(classes) * 4), (20, 16, 14))
+d = ImageDraw.Draw(im)
+d.text((8, 4), "T2-T5 outfits  web | Roblox    columns T2 T3 T4 T5    rows class/gender x stand walk attack block", fill=(240,230,210), font=font)
+for ti, tier in enumerate([2,3,4,5]):
+    d.text((label_w + ti * tier_w, 16), "T" + str(tier) + " web|Roblox", fill=(200,190,170), font=font)
+by = {}
+for s in shots:
+    m = re.match(r"^(stand|walk|atk|block)_t([2-5])$", s["label"])
+    if not m: continue
+    by[(s["cid"], s["gender"], int(m.group(2)), m.group(1))] = s
+ri = 0
+for cid, gender in classes:
+    for pose in poses:
+        y = head + 18 + ri * row_h
+        d.text((4, y + dh // 2 - 6), f"{cid[:5]} {gender}", fill=(210,200,180), font=font)
+        d.text((4, y + dh // 2 + 6), pose, fill=(180,170,150), font=font)
+        for ti, tier in enumerate([2,3,4,5]):
+            s = by.get((cid, gender, tier, pose))
+            x = label_w + ti * tier_w
+            if not s: continue
+            live = load(s["url"], (dw, dh))
+            doll = load(s.get("doll") or s["url"], (dw, dh))
+            im.paste(live.convert("RGB"), (x, y), live)
+            im.paste(doll.convert("RGB"), (x + dw + 4, y), doll)
+        ri += 1
+path = os.path.join(art, "doll-t2-t5-outfits.png")
+im.save(path)
+print("outfit sheet", path, "rows", ri)
+`;
+  fs.writeFileSync('/tmp/doll-outfits.json', JSON.stringify(rows.map(s => ({
+    cid: s.cid,
+    gender: s.gender,
+    label: s.label,
+    url: s.url,
+    doll: s.dollUrl,
+  }))));
+  fs.writeFileSync('/tmp/doll-outfits.py', py);
+  execFileSync('python3', ['/tmp/doll-outfits.py'], { stdio: 'inherit' });
 }
 
 function writeGrids(moments) {

@@ -1629,23 +1629,35 @@ function readFoePoseExtra({ FIGURE, rows }) {
   const frameOf = (type, color, back, act, n, variant, flip, dir) => {
     const L = FoeArt.looks[type],
       saved = L.size;
-    L.size = saved * FIGURE;
-    let f;
-    try {
-      f = FoeArt.frame(type, color, back, act, n, dir, variant, flip);
-    } finally {
-      L.size = saved;
+    const pads = type === 'undead' ? [1, 1.5, 2, 2.5] : [1];
+    let lastErr = null;
+    for (const pad of pads) {
+      L.size = saved * FIGURE;
+      L.scratchPad = pad;
+      let f;
+      try {
+        f = FoeArt.frame(type, color, back, act, n, dir, variant, flip);
+      } catch (e) {
+        lastErr = e;
+        continue;
+      } finally {
+        L.size = saved;
+      }
+      const size = saved * FIGURE;
+      const sw = 2 * Math.ceil(FOE_LEFT * size * pad);
+      const sh = Math.ceil((FOE_TOP + FOE_BOTTOM) * size * pad);
+      const feet = Math.round(FOE_TOP * size * pad);
+      const x0 = sw / 2 - f.ox;
+      const y0 = feet - f.oy;
+      if (y0 <= 0.5 || x0 <= 0.5 || x0 + f.image.width >= sw - 0.5 || y0 + f.image.height >= sh - 0.5) {
+        lastErr = new Error(`clipped foe pose ${type} ${act}${n} ${dir} ${back ? 'back' : 'front'}${flip ? 'L' : 'R'}`);
+        continue;
+      }
+      L.scratchPad = 1;
+      return f;
     }
-    const size = saved * FIGURE;
-    const sw = 2 * Math.ceil(FOE_LEFT * size);
-    const sh = Math.ceil((FOE_TOP + FOE_BOTTOM) * size);
-    const feet = Math.round(FOE_TOP * size);
-    const x0 = sw / 2 - f.ox;
-    const y0 = feet - f.oy;
-    if (y0 <= 0.5 || x0 <= 0.5 || x0 + f.image.width >= sw - 0.5 || y0 + f.image.height >= sh - 0.5) {
-      throw new Error(`clipped foe pose ${type} ${act}${n} ${dir} ${back ? 'back' : 'front'}${flip ? 'L' : 'R'}`);
-    }
-    return f;
+    L.scratchPad = 1;
+    throw lastErr || new Error(`clipped foe pose ${type} ${act}${n}`);
   };
   for (const [look, type, variant] of rows) {
     if (!FoeArt.looks[type] || !EN[type]) continue;
@@ -1655,14 +1667,7 @@ function readFoePoseExtra({ FIGURE, rows }) {
       for (const flip of [false, true]) {
         const vf = `${back ? 1 : 0}${flip ? 1 : 0}`;
         const stamp = (act, n, dir) => {
-          let f;
-          try {
-            f = frameOf(type, color, back, act, n, variant, flip, dir || '\0hires');
-          } catch (e) {
-            // Extra side/thrust swings that clip at FIGURE stay on the over cell (FoePose.pic).
-            if (dir && dir !== 'over' && /clipped/.test(String(e && e.message))) return;
-            throw e;
-          }
+          const f = frameOf(type, color, back, act, n, variant, flip, dir || '\0hires');
           const tag = dir && dir !== 'over' ? dir : '';
           add(`foe${look}_${vf}_${act}${n}${tag}`, f.image, f.ox, f.oy);
         };
@@ -3922,9 +3927,11 @@ if (process.argv[2] === 'foe-pose') {
     const dump = process.argv[3] || '/tmp/roblox-foe-pose';
     fs.mkdirSync(dump, { recursive: true });
     const rows = [...WAVE_FOES, ...Object.entries(FOE_LOOKS).map(([type, look]) => [look, type, 0])];
+    const wantType = process.env.FOE_POSE_TYPE || '';
     const pics = [];
     for (const row of rows) {
       const [look, type] = row;
+      if (wantType && type !== wantType) continue;
       if (!(await lab.page.evaluate(t => !!(FoeArt.looks[t] && EN[t]), type))) {
         console.log(`foe-pose: skip ${type}`);
         continue;
@@ -3951,9 +3958,11 @@ if (process.argv[2] === 'foe-pose') {
     }
     const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
     const m = atlas.match(/sheets = (\d+)/);
+    const have = new Set([...atlas.matchAll(/\["([^"]+)"\]/g)].map(x => x[1]));
+    const fresh = pics.filter(p => !have.has(p.name));
     const fromSheet = (+m[1] || 111) + 1;
-    const info = appendNamedPics(pics, fromSheet);
-    console.log(`foe-pose: ${pics.length} pictures on sheets ${fromSheet}–${info.total}, Atlas.sheets=${info.total}`);
+    const info = fresh.length ? appendNamedPics(fresh, fromSheet) : { nNew: 0, total: +m[1] || 0, first: fromSheet };
+    console.log(`foe-pose: ${pics.length} captured, ${fresh.length} new on sheets ${fromSheet}–${info.total}, Atlas.sheets=${info.total}`);
     if (lab.errors.length) console.log(lab.errors.slice(0, 8));
     await lab.close();
   })().catch(err => {

@@ -98,22 +98,26 @@ function DollDraw.body(
 			created += 1
 			f.dollCreated = (f.dollCreated or 0) + 1
 		end
-		Panels.showDoll(
-			p,
-			layer.pic,
-			feet,
-			layer.px,
-			layer.py,
-			layer.angle,
-			layer.sx,
-			layer.sy,
-			flash,
-			layer.z,
-			layer.ox,
-			layer.oy,
-			layer.alpha,
-			layer.tint
-		)
+		if layer.kind == "smear" and (layer.pic == nil or layer.pic == "") then
+			Panels.showSmear(p, feet, layer.px, layer.py, layer.angle, layer.sx, layer.sy, layer.alpha, layer.z)
+		else
+			Panels.showDoll(
+				p,
+				layer.pic,
+				feet,
+				layer.px,
+				layer.py,
+				layer.angle,
+				layer.sx,
+				layer.sy,
+				flash,
+				layer.z,
+				layer.ox,
+				layer.oy,
+				layer.alpha,
+				layer.tint
+			)
+		end
 	end
 	for i = #plan.layers + 1, #dolls do
 		hide(dolls[i])
