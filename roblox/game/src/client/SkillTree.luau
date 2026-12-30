@@ -9,6 +9,7 @@ local Skills = require(Shared.Skills)
 local SkillsView = require(Shared.SkillsView)
 local Themes = require(Shared.Themes)
 local Hud = require(script.Parent.Hud)
+local UiArt = require(script.Parent.UiArt)
 
 local function rgbHex(h: string): Color3
 	local n = tonumber(string.sub(h, 2), 16) or 0
@@ -23,6 +24,33 @@ local confirm: { id: string, label: string }? = nil
 local gui: ScreenGui? = nil
 local onBuy: ((id: string) -> ())? = nil
 local snap: any = nil
+local getSnap: (() -> any)? = nil
+local navIdx = 0
+local touchPick: string? = nil
+local lastKey = ""
+
+local function applyArt(label: ImageLabel, key: string)
+	if key == "" then
+		label.Image = ""
+		return
+	end
+	local content = UiArt.content(key)
+	if content then
+		label.ImageContent = content
+	end
+	if key == "wood" or string.sub(key, -5) == "_back" then
+		label.ScaleType = Enum.ScaleType.Crop
+	else
+		label.ScaleType = Enum.ScaleType.Fit
+	end
+end
+
+local function liveSnap()
+	if getSnap then
+		snap = getSnap()
+	end
+	return snap
+end
 
 local function pal()
 	return Themes.of(Themes.id)
@@ -76,9 +104,11 @@ local function cidOf(): string
 end
 
 local function paint()
+	snap = liveSnap()
 	if not gui or not snap then
 		return
 	end
+	lastKey = tostring(snap.points or 0) .. "|" .. tostring(snap.treePts or 0) .. "|" .. Perks.encodeRanks(snap.ranks)
 	clear(gui)
 	local p = pal()
 	local cam = workspace.CurrentCamera
@@ -89,11 +119,20 @@ local function paint()
 	local genList = Perks.general(snap)
 	local nPerks = if tab == "general" then #genList else #classList
 	local L = SkillsView.layout(vw, vh, tab, pane, cid, nPerks)
+	local touch = Hud.touch == true
+	local wood = Instance.new("ImageLabel")
+	wood.Size = UDim2.fromScale(1, 1)
+	wood.BackgroundColor3 = p.backdrop
+	wood.BackgroundTransparency = 0.18
+	wood.BorderSizePixel = 0
+	wood.ImageTransparency = 0.18
+	wood.ZIndex = 50
+	wood.Parent = gui
+	applyArt(wood, UiArt.themePic(Themes.id, "back"))
 	local dim = Instance.new("TextButton")
 	dim.AutoButtonColor = false
 	dim.Size = UDim2.fromScale(1, 1)
-	dim.BackgroundColor3 = p.backdrop
-	dim.BackgroundTransparency = 0.18
+	dim.BackgroundTransparency = 1
 	dim.Text = ""
 	dim.ZIndex = 50
 	dim.Parent = gui
@@ -112,11 +151,13 @@ local function paint()
 		bar.Parent = gui
 		label(bar, 14, 8, 400, 26, "LEVELS · " .. string.upper(SkillsView.classTitle(cid)), 22)
 		label(bar, 14, 36, 300, 18, "Tree points: " .. tostring(snap.treePts or 0), 11, p.bright)
-		local close = tile(bar, vw - 16 - 92, 10, 80, 26, false)
-		label(close, 0, 0, 80, 26, "CLOSE", 11, p.paper, true)
-		close.Activated:Connect(function()
-			SkillTree.close()
-		end)
+		if SkillsView.closeVisible(touch) then
+			local close = tile(bar, vw - 16 - 92, 10, 80, 26, false)
+			label(close, 0, 0, 80, 26, "CLOSE", 11, p.paper, true)
+			close.Activated:Connect(function()
+				SkillTree.close()
+			end)
+		end
 		for _, t in SkillsView.tabs({ x = 8, y = 8, w = vw - 16, h = chrome, mobile = vw < 720, tab = tab, header = 0, detailH = 0 }, cid) do
 			local on = tab == t.id
 			local b = tile(bar, t.x - 8, t.y - 8 + 52, t.w, t.h, on, if on then p.on else p.edge)
@@ -222,19 +263,42 @@ local function paint()
 	panel.BackgroundColor3 = p.ink
 	panel.BorderSizePixel = 0
 	panel.ZIndex = 51
+	panel.ClipsDescendants = false
 	panel.Parent = gui
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = p.line
 	stroke.Thickness = 2
 	stroke.Parent = panel
+	for _, bar in SkillsView.sideBars(L) do
+		local rail = Instance.new("Frame")
+		rail.Position = UDim2.fromOffset(bar.x - L.x, bar.y - L.y)
+		rail.Size = UDim2.fromOffset(bar.w, bar.h)
+		rail.BackgroundColor3 = p.frame
+		rail.BorderSizePixel = 0
+		rail.ZIndex = 52
+		rail.Parent = panel
+	end
+	local cap = SkillsView.archCap(L)
+	if cap then
+		local arch = Instance.new("ImageLabel")
+		arch.BackgroundTransparency = 1
+		arch.BorderSizePixel = 0
+		arch.Position = UDim2.fromOffset(cap.x - L.x, cap.y - L.y)
+		arch.Size = UDim2.fromOffset(cap.w, cap.h)
+		arch.ZIndex = 53
+		arch.Parent = panel
+		applyArt(arch, UiArt.themePic(Themes.id, "arch"))
+	end
 	label(panel, 16, 6, L.w - 140, 28, "LEVELS · " .. string.upper(SkillsView.classTitle(cid)), if L.mobile then 20 else 24)
 	label(panel, 16, 32, 200, 16, "Level " .. tostring(snap.level or 1), 11, p.bright)
-	local closeL = SkillsView.closeBtn(L)
-	local close = tile(panel, closeL.x - L.x, closeL.y - L.y, closeL.w, closeL.h, false)
-	label(close, 0, 0, closeL.w, closeL.h, "CLOSE", 11, p.paper, true)
-	close.Activated:Connect(function()
-		SkillTree.close()
-	end)
+	if SkillsView.closeVisible(touch) then
+		local closeL = SkillsView.closeBtn(L)
+		local close = tile(panel, closeL.x - L.x, closeL.y - L.y, closeL.w, closeL.h, false)
+		label(close, 0, 0, closeL.w, closeL.h, "CLOSE", 11, p.paper, true)
+		close.Activated:Connect(function()
+			SkillTree.close()
+		end)
+	end
 	for _, t in SkillsView.tabs(L, cid) do
 		local on = tab == t.id
 		local b = tile(panel, t.x - L.x, t.y - L.y, t.w, t.h, on, if on then p.on else p.edge)
@@ -245,6 +309,8 @@ local function paint()
 		b.Activated:Connect(function()
 			tab = t.id
 			confirm = nil
+			navIdx = 0
+			touchPick = nil
 			paint()
 		end)
 	end
@@ -257,11 +323,13 @@ local function paint()
 		b.Activated:Connect(function()
 			pane = tog.id
 			confirm = nil
+			navIdx = 0
+			touchPick = nil
 			paint()
 		end)
 	end
 	local D = SkillsView.detail(L)
-	local detail: { title: string, why: string, body: string, buyId: string?, buyLabel: string? }? = nil
+	local detail: SkillsView.Detail? = nil
 	if L.board and cid == "knight" then
 		local B = L.board
 		local board = Instance.new("Frame")
@@ -301,64 +369,86 @@ local function paint()
 				line.Parent = panel
 			end
 		end
-		for _, n in placed do
+		local firstAvail = 0
+		local details: { SkillsView.Detail } = {}
+		for i, n in placed do
 			local owned = snap.ranks and (snap.ranks[ClassTree.rankKey(n.node.id)] or 0) > 0
 			local unlocked = ClassTree.unlocked(snap, ClassTree.forClass(cid), n.node)
-			local st = Perks.nodeState(snap, unlocked, owned, n.node.level or 1, n.node.soon, not n.node.entry or n.node.entry == "")
-			local accent = if st.state == "owned" then p.on elseif st.state == "available" then Color3.fromRGB(233, 228, 212) else p.edge
-			local b = tile(panel, n.x - L.x, n.y - L.y, n.w, n.h, false, accent)
+			local d = SkillsView.nodeDetail(snap, n.node, unlocked, owned)
+			details[i] = d
+			if firstAvail == 0 and d.canBuy then
+				firstAvail = i
+			end
+			local accent = if d.state == "owned" then p.on elseif d.state == "available" then Color3.fromRGB(233, 228, 212) else p.edge
+			local b = tile(panel, n.x - L.x, n.y - L.y, n.w, n.h, navIdx == i, accent)
 			local title = SkillsView.nodeTitle(n.node)
 			if #title > 12 then
 				title = string.sub(title, 1, 11) .. "…"
 			end
 			label(b, 6, 0, n.w - 10, n.h, title, 10)
+			local idx, nodeId, can, buyId = i, tostring(n.node.id), d.canBuy, d.buyId
 			b.Activated:Connect(function()
-				detail = {
-					title = SkillsView.nodeTitle(n.node),
-					why = st.why,
-					body = tostring(n.node.entry or ""),
-					buyId = if st.state == "available" then tostring(n.node.id) else nil,
-					buyLabel = "LEARN",
-				}
-				if st.state == "available" then
-					confirm = { id = tostring(n.node.id), label = "Learn " .. SkillsView.nodeTitle(n.node) .. " for 1 skill point?" }
+				navIdx = idx
+				if touch and touchPick ~= nodeId then
+					touchPick = nodeId
+					confirm = nil
 					paint()
+					return
 				end
+				if can and buyId then
+					confirm = { id = buyId, label = "Learn " .. SkillsView.nodeTitle(n.node) .. " for 1 skill point?" }
+				end
+				paint()
 			end)
-			if not detail and st.state == "available" then
-				detail = {
-					title = SkillsView.nodeTitle(n.node),
-					why = st.why,
-					body = tostring(n.node.entry or ""),
-					buyId = tostring(n.node.id),
-					buyLabel = "LEARN",
-				}
-			end
+		end
+		local pick = SkillsView.detailPick(#placed, navIdx, firstAvail)
+		if pick > 0 then
+			detail = details[pick]
+			navIdx = pick
 		end
 	elseif tab == "class" or tab == "general" then
 		local entries: { any } = if tab == "general" then genList else classList
-		for _, row in SkillsView.perkRows(L, entries) do
+		local rows = SkillsView.perkRows(L, entries)
+		local firstAvail = 0
+		local details: { SkillsView.Detail } = {}
+		for _, row in rows do
 			local perk = if tab == "class" then row.entry else nil
 			local sk = if tab == "general"
 				then row.entry
 				else { id = Perks.traitKey(row.entry.id), max = row.entry.max, level = row.entry.level or 1, stat = "", amt = 0, pct = false }
-			local st = Perks.entryState(snap, sk, perk)
+			local d = SkillsView.perkDetail(snap, sk, perk)
+			details[row.idx] = d
+			if firstAvail == 0 and d.canBuy then
+				firstAvail = row.idx
+			end
+			local st = { state = d.state }
 			local r = (snap.ranks and snap.ranks[sk.id]) or 0
 			local accent = if st.state == "maxed" then p.on elseif st.state == "available" then Color3.fromRGB(233, 228, 212) else p.edge
-			local b = tile(panel, row.x - L.x, row.y - L.y, row.w, row.h, false, accent)
+			local b = tile(panel, row.x - L.x, row.y - L.y, row.w, row.h, navIdx == row.idx, accent)
 			local title = if perk then perk.name else Perks.skillLabel(row.entry)
-			label(b, 10, 4, row.w - 100, 20, title, 12)
-			label(b, 10, 24, row.w - 20, 16, if perk then perk.desc else ("+" .. tostring(row.entry.amt) .. (if row.entry.pct then "%" else "") .. " " .. tostring(row.entry.stat)), 10, p.bright)
-			label(b, row.w - 80, 4, 70, 20, if st.state == "maxed" then "MAXED" elseif st.state == "locked" then "LOCKED" else `{r}/{sk.max}`, 11, p.bright)
+			local blurb = if perk then perk.desc else Perks.skillDesc(row.entry)
+			label(b, 10, 4, row.w - 100, 20, title, if L.mobile then 14 else 13)
+			label(b, 10, 24, row.w - 20, 16, blurb, if L.mobile then 12 else 11, p.bright)
+			label(b, row.w - 80, 4, 70, 20, if st.state == "maxed" then "MAXED" elseif st.state == "locked" then "LOCKED" else `{r}/{sk.max}`, 12, p.bright)
+			local idx, buyId, can = row.idx, sk.id, d.canBuy
 			b.Activated:Connect(function()
-				if st.state == "available" then
-					confirm = { id = sk.id, label = "Raise " .. title .. " for 1 skill point?" }
+				navIdx = idx
+				if touch and touchPick ~= buyId then
+					touchPick = buyId
+					confirm = nil
 					paint()
+					return
 				end
+				if can then
+					confirm = { id = buyId, label = "Raise " .. title .. " for 1 skill point?" }
+				end
+				paint()
 			end)
-			if not detail and st.state == "available" then
-				detail = { title = title .. "  (" .. r .. "/" .. sk.max .. ")", why = st.why, body = if perk then perk.desc else "", buyId = sk.id, buyLabel = "RANK UP" }
-			end
+		end
+		local pick = SkillsView.detailPick(#entries, navIdx, firstAvail)
+		if pick > 0 then
+			detail = details[pick]
+			navIdx = pick
 		end
 	end
 	if L.detailH > 0 then
@@ -372,15 +462,22 @@ local function paint()
 		local cur = if tab == "tree" and pane == "dots" then "TREE POINTS: " .. tostring(snap.treePts or 0) else "SKILL POINTS: " .. tostring(snap.points or 0)
 		label(slate, 12, 4, D.w - 24, 16, cur, 10, Color3.fromRGB(140, 133, 120))
 		if detail then
-			label(slate, 12, 22, D.w - 24, 18, detail.title, 13)
-			label(slate, 12, 40, D.w - 24, 16, detail.why, 11, p.bright)
-			label(slate, 12, 58, D.w - 140, 20, detail.body, 11, p.text)
-			if detail.buyId and not confirm then
+			label(slate, 12, 22, D.w - 24, 20, detail.title, if L.mobile then 15 else 14)
+			label(slate, 12, 42, D.w - 24, 16, detail.why, 12, p.bright)
+			label(slate, 12, 60, D.w - 140, 22, detail.body, 12, p.text)
+			if detail.canBuy and detail.buyId and not confirm then
 				local buy = tile(slate, D.w - 116, D.h - 34, 100, 28, false)
-				label(buy, 0, 0, 100, 28, detail.buyLabel or "BUY", 11, p.paper, true)
+				label(buy, 0, 0, 100, 28, detail.buyLabel or "BUY", 12, p.paper, true)
 				local buyId = detail.buyId
+				local buyLabel = detail.buyLabel or "BUY"
+				local buyTitle = detail.title
 				buy.Activated:Connect(function()
-					confirm = { id = buyId, label = (detail and detail.buyLabel or "Buy") .. "?" }
+					confirm = {
+						id = buyId,
+						label = if buyLabel == "LEARN"
+							then "Learn " .. buyTitle .. " for 1 skill point?"
+							else "Raise " .. buyTitle .. " for 1 skill point?",
+					}
 					paint()
 				end)
 			end
@@ -413,6 +510,9 @@ local function paint()
 			if onBuy then
 				onBuy(buyId)
 			end
+			task.defer(function()
+				paint()
+			end)
 			paint()
 		end)
 		no.Activated:Connect(function()
@@ -430,7 +530,17 @@ function SkillTree.toggle(class: string, level: number, points: number, buy: (id
 		return
 	end
 	onBuy = buy
-	snap = member
+	navIdx = 0
+	touchPick = nil
+	confirm = nil
+	if type(member) == "function" then
+		getSnap = member :: any
+		snap = getSnap and getSnap()
+	else
+		getSnap = nil
+		snap = member
+	end
+	snap = snap
 		or {
 			level = level,
 			points = points,
@@ -450,7 +560,9 @@ function SkillTree.toggle(class: string, level: number, points: number, buy: (id
 		}
 	snap.cid = class
 	snap.level = level
-	snap.points = points
+	if not getSnap then
+		snap.points = points
+	end
 	if SkillsView.hasAuthoredTree(class) then
 		pane = "paths"
 		tab = "class"
@@ -472,11 +584,30 @@ end
 function SkillTree.close()
 	open = false
 	confirm = nil
+	getSnap = nil
+	navIdx = 0
+	touchPick = nil
 	Hud.ordersClose()
 	if gui then
 		gui:Destroy()
 		gui = nil
 	end
+end
+
+function SkillTree.sync()
+	if not open then
+		return
+	end
+	local s = liveSnap()
+	if not s then
+		return
+	end
+	local key = tostring(s.points or 0) .. "|" .. tostring(s.treePts or 0) .. "|" .. Perks.encodeRanks(s.ranks)
+	if key == lastKey then
+		return
+	end
+	lastKey = key
+	paint()
 end
 
 function SkillTree.isOpen(): boolean

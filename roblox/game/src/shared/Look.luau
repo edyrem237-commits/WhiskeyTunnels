@@ -91,4 +91,20 @@ function Look.nightFactor(clock: number): number
 	return (span - t) / dusk
 end
 
+-- Web js/16-audio.js updateWeatherAudio peaks. Rain loop is #342 (18s padded CC0); Roblox uses a stand-in until upload.
+function Look.weatherGain(kind: string): (number, number)
+	if kind == "thunder" then
+		return 0.17, 0.045
+	elseif kind == "rainy" then
+		return 0.12, 0.015
+	elseif kind == "windy" then
+		return 0, 0.085
+	end
+	return 0, 0
+end
+
+function Look.rainLoopSeconds(): number
+	return 18
+end
+
 return Look

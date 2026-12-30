@@ -282,4 +282,111 @@ function SkillsView.chromeH(): number
 	return 132
 end
 
+-- Web js/09-panels.js drawArchPanel: arch art 490×197, cap = min(y-4, w*1.042*shape).
+function SkillsView.archCap(L: Layout): { x: number, y: number, w: number, h: number }?
+	local shape = 197 / 490
+	local cap = math.min(L.y - 4, L.w * 1.042 * shape)
+	if cap <= 20 then
+		return nil
+	end
+	local aw = cap / shape
+	return { x = L.x + (L.w - aw) / 2, y = L.y - cap + 3, w = aw, h = cap }
+end
+
+function SkillsView.sideBars(L: Layout): { { x: number, y: number, w: number, h: number } }
+	return {
+		{ x = L.x, y = L.y, w = 7, h = L.h },
+		{ x = L.x + L.w - 7, y = L.y, w = 7, h = L.h },
+	}
+end
+
+function SkillsView.closeVisible(touch: boolean): boolean
+	return not touch
+end
+
+-- Web drawSkillsDetail buy tile: dx+dw-116, dy+dh-34, 100×28.
+function SkillsView.buyBtn(D: { x: number, y: number, w: number, h: number }): { x: number, y: number, w: number, h: number }
+	return { x = D.x + D.w - 116, y = D.y + D.h - 34, w = 100, h = 28 }
+end
+
+-- Web skillsDetailTarget: hover, else nav, else first available, else first.
+function SkillsView.detailPick(n: number, navIdx: number, firstAvail: number?): number
+	if navIdx >= 1 and navIdx <= n then
+		return navIdx
+	end
+	if firstAvail and firstAvail >= 1 and firstAvail <= n then
+		return firstAvail
+	end
+	if n > 0 then
+		return 1
+	end
+	return 0
+end
+
+export type Detail = {
+	title: string,
+	why: string,
+	body: string,
+	state: string,
+	canBuy: boolean,
+	buyId: string?,
+	buyLabel: string?,
+}
+
+function SkillsView.perkDetail(m: any, sk: Perks.Skill, perk: Perks.ClassPerk?): Detail
+	local st = Perks.entryState(m, sk, perk)
+	local r = (m.ranks and m.ranks[sk.id]) or 0
+	local title = if perk then perk.name else Perks.skillLabel(sk)
+	local body = if perk then (perk.desc or "") else Perks.skillDesc(sk)
+	return {
+		title = title .. "  (" .. r .. "/" .. sk.max .. ")",
+		why = st.why,
+		body = body,
+		state = st.state,
+		canBuy = st.state == "available",
+		buyId = if st.state == "available" then sk.id else nil,
+		buyLabel = "RANK UP",
+	}
+end
+
+function SkillsView.nodeDetail(m: any, node: any, unlocked: boolean, owned: boolean): Detail
+	local st = Perks.nodeState(m, unlocked, owned, node.level or 1, node.soon, not node.entry or node.entry == "")
+	return {
+		title = SkillsView.nodeTitle(node),
+		why = st.why,
+		body = SkillsView.nodeBlurb(node),
+		state = st.state,
+		canBuy = st.state == "available",
+		buyId = if st.state == "available" then tostring(node.id) else nil,
+		buyLabel = "LEARN",
+	}
+end
+
+function SkillsView.nodeBlurb(n: any): string
+	local entry = tostring(n.entry or "")
+	entry = string.gsub(entry, "%s*%(%s*[Aa]dd[^)]*%)%s*", " ")
+	entry = string.gsub(entry, "%s*%(%s*[Pp]ress [Vv][^)]*%)%s*", " ")
+	entry = string.gsub(entry, "^[^:]+:%s*", "")
+	local line = string.match(entry, "^([^\n]+)") or entry
+	if #line > 90 then
+		return string.sub(line, 1, 88) .. "…"
+	end
+	return line
+end
+
+function SkillsView.confirmBox(L: Layout): { x: number, y: number, w: number, h: number, yes: { x: number, y: number, w: number, h: number }, no: { x: number, y: number, w: number, h: number } }
+	local w = math.min(380, L.w - 24)
+	local h = 110
+	local x = L.x + (L.w - w) / 2
+	local y = L.y + L.h - h - 10
+	return {
+		x = x,
+		y = y,
+		w = w,
+		h = h,
+		yes = { x = x + w - 168, y = y + h - 36, w = 72, h = 26 },
+		no = { x = x + w - 88, y = y + h - 36, w = 72, h = 26 },
+	}
+end
+
 return SkillsView

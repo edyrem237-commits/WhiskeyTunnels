@@ -1238,15 +1238,19 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		local facts = bodyFacts()
 		SkillTree.toggle(cls, fact(facts, "Level", fact(me, "Level", 1)), fact(facts, "SkillPoints", fact(me, "SkillPoints", 0)), function(nodeId)
 			act:FireServer("skill", nodeId)
-		end, {
-			cid = cls,
-			level = fact(facts, "Level", fact(me, "Level", 1)),
-			points = fact(facts, "SkillPoints", fact(me, "SkillPoints", 0)),
-			treePts = fact(facts, "TreePoints", fact(me, "TreePoints", 0)),
-			maxMana = fact(facts, "MaxMana", fact(me, "MaxMana", 0)),
-			ranks = require(Shared.Perks).decodeRanks((facts:GetAttribute("SkillRanks") or me:GetAttribute("SkillRanks")) :: string?),
-			tree = Skills.decodeOwned((facts:GetAttribute("TreeOwned") or me:GetAttribute("TreeOwned")) :: string?),
-		})
+		end, function()
+			local now = bodyFacts()
+			local nowClass = me:GetAttribute("PilotClass") :: string or "knight"
+			return {
+				cid = nowClass,
+				level = fact(now, "Level", fact(me, "Level", 1)),
+				points = fact(now, "SkillPoints", fact(me, "SkillPoints", 0)),
+				treePts = fact(now, "TreePoints", fact(me, "TreePoints", 0)),
+				maxMana = fact(now, "MaxMana", fact(me, "MaxMana", 0)),
+				ranks = require(Shared.Perks).decodeRanks((now:GetAttribute("SkillRanks") or me:GetAttribute("SkillRanks")) :: string?),
+				tree = Skills.decodeOwned((now:GetAttribute("TreeOwned") or me:GetAttribute("TreeOwned")) :: string?),
+			}
+		end)
 	elseif named == "build" then
 		buildOn = not buildOn
 		Hud.build(buildOn, buildKind, buildMat)
@@ -2923,6 +2927,10 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	drawShips()
 	Forts.frame(fogDim, fogTint)
 	Weather.frame(spot, DISTANCE)
+	do
+		local w = workspace:GetAttribute("Weather")
+		Sounds.weather(if type(w) == "string" then w else "sunny")
+	end
 	Sounds.listen(spot)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people, fogDim, fogTint)
 	Effects.frame(dt, spot)
@@ -2946,6 +2954,9 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 	end
 	Hud.frame(dt)
+	if SkillTree.isOpen() then
+		SkillTree.sync()
+	end
 	Hud.perfSample(dt, snapMode, snapErr)
 	sinceHud += dt
 	if sinceHud > 0.1 then

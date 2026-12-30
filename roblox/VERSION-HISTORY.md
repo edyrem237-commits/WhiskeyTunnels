@@ -2,6 +2,26 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (ca) — U screen RANK UP / LEARN, wood arch, HEALTH +10
+
+Web `js/07-skills-screen.js`: the detail box always shows the selected perk or node. RANK UP (class/general) and LEARN (paths) appear when `state === 'available'` (points left, not maxed, level met, prior node owned) and cost 1 skill point; a confirm BUY/CANCEL follows. First tap on touch selects, second tap buys. CLOSE hides when touch is on. Wood backdrop + arch cap from `drawArchPanel` / `woodBackdrop`. Roblox HEALTH is **+10 per rank** / **+10 hp** — web `skillLabel` still runs `shown(sk.amt)` (`js/07-combat.js` line 848) so Waves level 20 reads HEALTH +35,000.
+
+- **Not this stage:** Studio. DEV F4 and Scene finished stay web-only.
+- **Tests:** `luau --codegen test.luau -a quick` (RANK UP / LEARN enable, 0-points still selects, server `buySkill` Shield Drill + Knightly Oath, mobile 390, close hidden on touch, arch cap, HEALTH +10 not 35,000).
+- **Sizes:** no new packed pictures. Place still **80.60 MiB**.
+- **GIFs:** `/opt/cursor/artifacts/item8-u-class.png`, `item8-u-general.png`, `item8-u-paths.png` (web left, Roblox right, 1280×800 each side). `/opt/cursor/artifacts/item8-u-screen.gif`.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (cb) — Rain loop stand-in (#342)
+
+Web `#342` is an 18s padded CC0 rain MP3. Roblox cannot pack it into the place; `Sounds.weather` loops a water stand-in at web rainy/thunder/windy gains (0.12 / 0.17 rain, 0.015 / 0.045 / 0.085 wind). Upload `weather_rain-1` later to replace the stand-in. Loop length 18s.
+
+- **Tests:** `Look.weatherGain` rainy/thunder/windy/sunny; `Look.rainLoopSeconds() == 18`.
+- **Sizes:** no new files packed.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bz) — Teto drills and Miku twin-tails (#332)
 
 Web `js/19-hair.js` `f_teto` (Teto drills) and `f_miku` (Miku twin-tails) filmed with `tools/roblox-hair-from-web.js --ids=f_teto,f_miku` (six facings, composite + fill/shade/hi/outline). Generator still skips them on `--all`; `--ids=` packs only the named styles. Looks catalog labels match web. Place **80.60 MiB** (84509748 bytes), under 90.

@@ -111,7 +111,17 @@ end
 
 function Perks.skillLabel(sk: Skill): string
 	local name = (SKILL_NAME[sk.stat] or sk.stat):upper()
+	-- Web skillLabel (js/07-combat.js) uses shown(sk.amt) for hp, which inflates Waves
+	-- HEALTH to +35,000. Rank amounts stay the stored values (hp +10).
 	return name .. "  +" .. tostring(sk.amt) .. (if sk.pct then "%" else "") .. " per rank"
+end
+
+-- Web skillDesc: the small row blurb under the title.
+function Perks.skillDesc(sk: Skill): string
+	if sk.pct then
+		return "+" .. tostring(sk.amt) .. "% " .. sk.stat
+	end
+	return "+" .. tostring(sk.amt) .. " " .. sk.stat
 end
 
 function Perks.entryState(m: any, sk: Skill, perk: ClassPerk?): { state: string, why: string }
