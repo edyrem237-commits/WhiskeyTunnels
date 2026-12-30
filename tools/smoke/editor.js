@@ -150,10 +150,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   check((await board.locator('button').count()) === 0, 'drafts are isolated by class');
   await ed.selectOption('#draftClass', 'ranger');
   await ed.selectOption('#draftBoard', 'tree');
-  check(
-    (await board.locator('button').count()) === 13,
-    'Ranger authored tree loads from data/skills.json'
-  );
+  check((await board.locator('button').count()) === 13, 'Ranger authored tree loads from data/skills.json');
   const [god] = await Promise.all([ed.context().waitForEvent('page'), ed.click('#draftRun')]);
   watch(god, 'godmode');
   await god.waitForSelector('#godClass:not(:empty)');

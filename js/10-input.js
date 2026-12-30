@@ -395,16 +395,7 @@ addEventListener('keydown', e => {
     if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(32);
     pressAbilityKey(ctrl);
   }
-  if (
-    k === KB.pathAbility &&
-    !buildOn &&
-    !invOpen &&
-    !radial &&
-    !orderMenu &&
-    !skillsOpen &&
-    !book &&
-    ctrl
-  ) {
+  if (k === KB.pathAbility && !buildOn && !invOpen && !radial && !orderMenu && !skillsOpen && !book && ctrl) {
     if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(256);
     triggerPathAbility(ctrl);
   }

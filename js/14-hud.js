@@ -672,14 +672,13 @@ function hud() {
       ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
       ctx.fillText(
-        '[' + K('ability') + '] ' + ABILITY_NAME[vAbility].toUpperCase() + (cd > 0 ? '  ' + Math.ceil(cd) + 's' : ''),
+        '[' + K(pathKey) + '] ' + ABILITY_NAME[vAbility].toUpperCase() + (cd > 0 ? '  ' + Math.ceil(cd) + 's' : ''),
         bx + 9,
         by + 17
       );
     } else if (vAbility === 'kickOff' && typeof rangerSkillData === 'function') {
       const cd = rangerSkillData(ctrl).kickCd || 0;
-      const kickCfg = typeof RSK === 'function' ? RSK().kickOff || {} : {};
-      const max = kickCfg.cooldown || 6;
+      const max = /** @type {any} */ ((D.rangerSkills && D.rangerSkills.kickOff) || {}).cooldown || 6;
       const bw = 210,
         bh = 26,
         bx = VW - bw - 16,
@@ -711,7 +710,7 @@ function hud() {
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
-      ctx.fillText('[' + K('ability') + '] SWORD FLURRY ' + (cd > 0 ? cd.toFixed(1) + 's' : 'READY'), bx + 9, by + 17);
+      ctx.fillText('[' + K(pathKey) + '] SWORD FLURRY ' + (cd > 0 ? cd.toFixed(1) + 's' : 'READY'), bx + 9, by + 17);
     }
     ctx.fillStyle = '#f0ede4';
     ctx.textAlign = 'right';

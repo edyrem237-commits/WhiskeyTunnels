@@ -429,9 +429,7 @@ function aiRangerTree(m) {
   if (!m.ai || !rangerShortbow(m) || m.stunT > 0 || m.hp <= 0) return;
   const r = rangerSkillData(m);
   if (hasRangerSkill(m, 'kickOff') && !(r.kickCd > 0)) {
-    const near = ents.find(
-      e => e.hp > 0 && e.team === 'enemy' && dist(e, m) < 1.5 && los(m.x, m.y, e.x, e.y)
-    );
+    const near = ents.find(e => e.hp > 0 && e.team === 'enemy' && dist(e, m) < 1.5 && los(m.x, m.y, e.x, e.y));
     if (near) {
       m.face = Math.atan2(near.y - m.y, near.x - m.x);
       rangerKickOff(m);

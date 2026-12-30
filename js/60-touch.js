@@ -810,8 +810,7 @@ function touchDraw(now) {
     wait = pathWait > 0 ? ' ' + Math.ceil(pathWait) : '',
     classE = classAbilities(ctrl).length > 0,
     pathAb = unlockedAbilities(ctrl).length > 0,
-    heartOn =
-      typeof hasRangerSkill === 'function' && rangerShortbow(ctrl) && hasRangerSkill(ctrl, 'heartseeker'),
+    heartOn = typeof hasRangerSkill === 'function' && rangerShortbow(ctrl) && hasRangerSkill(ctrl, 'heartseeker'),
     heartCd = heartOn && typeof rangerSkillData === 'function' ? rangerSkillData(ctrl).heartCd || 0 : 0;
   show(
     'attack',
@@ -833,11 +832,7 @@ function touchDraw(now) {
     play && (magic || classE || isBard(ctrl)),
     magic ? 'Spells' : isBard(ctrl) ? 'Music' : classE ? 'Mark' : 'Ability' + wait
   );
-  show(
-    'path',
-    play && pathAb,
-    ability ? (ABILITY_NAME[ability] || 'Skill').split(' ')[0] + wait : 'Skill' + wait
-  );
+  show('path', play && pathAb, ability ? (ABILITY_NAME[ability] || 'Skill').split(' ')[0] + wait : 'Skill' + wait);
   show(
     'ultimate',
     play && (magic || !!ctrl.c.glyphs || heartOn),
