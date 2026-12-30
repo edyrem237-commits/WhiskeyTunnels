@@ -369,6 +369,14 @@ input[type='range'] {
     var(--backdrop) 78%
   );
 }
+#menu.fight-window:not(.menu-still-window):not([data-screen='party']):not([data-screen='multiplayer'])
+  .menu-shell:before {
+  background-image: radial-gradient(
+    ellipse 85% 75% at 50% 42%,
+    color-mix(in srgb, var(--slate) 55%, transparent),
+    var(--backdrop) 78%
+  );
+}
 /* The width follows the height too, so the arch above the menu always has room at its own proportions. */
 .menu-shell {
   --nav: min(36 * var(--vw), 510px, max(46 * var(--vh), 270px));
@@ -432,11 +440,18 @@ input[type='range'] {
 #menu.fight-window .menu-live {
   visibility: visible;
 }
+/* The full-screen canvas still renders the fight for copy; hide it so only the masked pane shows. */
+html:has(#menu.fight-window[data-screen='home']) #c {
+  visibility: hidden;
+}
+.menu-live-scene {
+  position: absolute;
+  inset: 0;
+}
 .menu-live canvas {
   width: 100%;
   height: 100%;
   cursor: inherit;
-  mask: center / 100% 100% no-repeat; /* the window's own outline, named in index.html */
   opacity: 0;
   transition: opacity 0.35s ease-out;
 }
@@ -447,7 +462,9 @@ input[type='range'] {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 1;
   background: center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 #menu.fight-behind[data-screen='home'] {
   background: linear-gradient(90deg, color-mix(in srgb, var(--backdrop) 85%, transparent), transparent 62%);
