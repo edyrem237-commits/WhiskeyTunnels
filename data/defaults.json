@@ -5889,6 +5889,7 @@
     "traitBurnSpreadSeconds": 2.5,
     "traitTriageHp": 0.4,
     "traitSmiteHealWindow": 8,
+    "traitFarShotTiles": 6,
     "traitLowHpThreshold": 0.35,
     "traitVoidHealHp": 0.5,
     "traitLowManaHp": 0.3,
@@ -6141,38 +6142,38 @@
       ],
       "ranger": [
         {
-          "id": "hunters_pace",
-          "name": "Hunter's Pace",
-          "desc": "Sprinting while kiting costs less stamina.",
-          "add": "sprintSave",
-          "amt": 0.06,
+          "id": "keen_eye",
+          "name": "Keen Eye",
+          "desc": "Bow and musket shots beyond 6 tiles hit harder per rank.",
+          "add": "farShotBonus",
+          "amt": 0.05,
           "max": 4,
           "level": 1
         },
         {
-          "id": "soft_step",
-          "name": "Soft Step",
-          "desc": "Move faster while crouched.",
-          "add": "crouchSpeed",
-          "amt": 0.08,
+          "id": "breathing_space",
+          "name": "Breathing Space",
+          "desc": "Stamina returns faster while no foe is close.",
+          "add": "safeStaRegen",
+          "amt": 0.12,
           "max": 3,
           "level": 1
         },
         {
-          "id": "quarry_sense",
-          "name": "Quarry Sense",
-          "desc": "Extra damage to injured prey.",
-          "add": "execute",
-          "amt": 0.04,
-          "max": 4,
+          "id": "prolonged_mark",
+          "name": "Prolonged Mark",
+          "desc": "Mark Target lasts longer per rank.",
+          "add": "markTime",
+          "amt": 1,
+          "max": 3,
           "level": 3
         },
         {
-          "id": "steady_aim",
-          "name": "Steady Aim",
-          "desc": "Drawing a bow or musket steadies sooner.",
-          "mul": "windup",
-          "amt": 0.04,
+          "id": "running_shot",
+          "name": "Running Shot",
+          "desc": "The first bow or musket shot while sprinting hits harder.",
+          "add": "sprintShotBonus",
+          "amt": 0.08,
           "max": 3,
           "level": 5
         }
@@ -6398,6 +6399,73 @@
       "stepEvery": 7
     }
   },
+  "rangerSkills": {
+    "steadyDraw": {
+      "walkSpeedMul": 0.42,
+      "fullDrawBonus": 0.18,
+      "overholdBonusPerFrac": 0.22
+    },
+    "weakPoint": {
+      "critDamage": 0.55
+    },
+    "pierce": {
+      "extraTargets": 1
+    },
+    "heartseeker": {
+      "chargeSeconds": 0.55,
+      "cooldown": 9,
+      "damageMul": 2.35,
+      "executeThreshold": 0.35,
+      "immuneAi": ["heavy", "prince"],
+      "immuneTypes": ["troll", "brute", "bear"]
+    },
+    "quickstep": {
+      "readySeconds": 2.2
+    },
+    "pinningShot": {
+      "duration": 3,
+      "slowSeconds": 2.4,
+      "bonusDamage": 0.22,
+      "immunity": 3.6
+    },
+    "kickOff": {
+      "range": 1.45,
+      "hopDistance": 2.15,
+      "shoveDistance": 1.05,
+      "knockback": 4.8,
+      "shoveImmune": 2.6,
+      "cooldown": 6.5
+    },
+    "untouchable": {
+      "perfectWindow": 0.28,
+      "instantShots": 2
+    },
+    "splitShot": {
+      "count": 3,
+      "spreadDeg": 7.5
+    },
+    "ricochet": {
+      "range": 4.6,
+      "damageMul": 0.72,
+      "speedMul": 0.84
+    },
+    "fireArrows": {
+      "burnSeconds": 4.2,
+      "spreadRadius": 1.12,
+      "spreadMax": 2,
+      "spreadBurnSeconds": 3,
+      "maxBurning": 8
+    },
+    "arrowRain": {
+      "markRange": 9,
+      "duration": 2.8,
+      "tick": 0.14,
+      "radius": 1.75,
+      "damageMul": 0.48,
+      "cooldown": 14,
+      "activeArrowCap": 24
+    }
+  },
   "knightSkills": {
     "cover": {
       "range": 2.5,
@@ -6600,6 +6668,16 @@
         "xp": 1.35,
         "xpGrowth": 1.05
       }
+    },
+    "skip": {
+      "holdSeconds": 0.55,
+      "fightAliveMax": 3,
+      "bossRule": "stretchEnd",
+      "bossWaves": []
+    },
+    "lastFew": {
+      "percent": 10,
+      "outline": "#5ce8ff"
     },
     "stuckSeconds": 12,
     "lonelySeconds": 90,
@@ -7009,6 +7087,100 @@
       "hp": 200,
       "blocksParty": true,
       "blocksShots": false
+    }
+  },
+  "projectiles": {
+    "worldRadius": 0.04,
+    "worldHalfHeight": 0.06,
+    "cornerSlip": 0.16,
+    "spawnForward": 0.26,
+    "spawnClearance": 0.06,
+    "launchZ": 0.55,
+    "targetZOffset": 0.5,
+    "clearZ": 0.3,
+    "lowPropMaxHeight": 1.05,
+    "baseSliceMaxZ": 0.4,
+    "defaultTreeTrunkRadius": 0.18,
+    "enemyHitRadius": {
+      "default": 0.22,
+      "arrow": 0.24,
+      "bullet": 0.22,
+      "ballista": 0.28,
+      "fire": 0.26,
+      "water": 0.26,
+      "air": 0.26,
+      "earth": 0.28,
+      "ice": 0.24,
+      "void": 0.22,
+      "enemy": 0.2
+    },
+    "blockingTiles": [1, 2, 7, 8],
+    "nonBlockingPrefabs": [
+      "crate_stack",
+      "ice_boulder",
+      "village_fence",
+      "pedestal",
+      "church_pew",
+      "church_pew_broken",
+      "church_pew_patched",
+      "church_altar",
+      "church_altar_cracked",
+      "church_candles",
+      "church_rubble",
+      "church_beam",
+      "church_cookfire",
+      "church_lectern",
+      "church_font",
+      "church_bench",
+      "church_offering",
+      "church_barrels",
+      "church_brace",
+      "manor_hedge",
+      "manor_bed",
+      "manor_table",
+      "manor_desk",
+      "manor_stairwell",
+      "manor_armchair",
+      "manor_piano",
+      "camp_tent",
+      "well",
+      "fountain",
+      "manor_fountain",
+      "market_stall",
+      "mooring_post",
+      "dock_stores",
+      "fuel_drums",
+      "net_rack",
+      "shore_rocks",
+      "sick_cots",
+      "registry_desk",
+      "wash_trough",
+      "winch",
+      "barricade",
+      "waiting_bench",
+      "queue_rail",
+      "baggage_cart",
+      "sick_cart"
+    ],
+    "tallPropBase": {
+      "snow_pine": { "kind": "circle", "cx": 0.5, "cy": 0.5, "r": 0.14, "h": 1.6 },
+      "cactus": { "kind": "circle", "cx": 0.5, "cy": 0.5, "r": 0.15, "h": 1.25 },
+      "manor_topiary": { "kind": "circle", "cx": 0.5, "cy": 0.5, "r": 0.18, "h": 2.1 },
+      "manor_lamp": { "kind": "circle", "cx": 0.5, "cy": 0.5, "r": 0.11, "h": 2.9 },
+      "manor_candelabrum": { "kind": "circle", "cx": 0.5, "cy": 0.5, "r": 0.12, "h": 1.76 },
+      "stone_pillar": { "kind": "box", "x0": 0.22, "y0": 0.22, "x1": 0.78, "y1": 0.78, "h": 1.65 },
+      "church_pillar": { "kind": "box", "x0": 0.25, "y0": 0.25, "x1": 0.75, "y1": 0.75, "h": 3.25 },
+      "church_pillar_banded": { "kind": "box", "x0": 0.25, "y0": 0.25, "x1": 0.75, "y1": 0.75, "h": 3.25 },
+      "church_pillar_broken": { "kind": "box", "x0": 0.25, "y0": 0.25, "x1": 0.75, "y1": 0.75, "h": 1.35 },
+      "manor_column": { "kind": "box", "x0": 0.25, "y0": 0.25, "x1": 0.75, "y1": 0.75, "h": 2.95 },
+      "manor_statue": { "kind": "box", "x0": 0.24, "y0": 0.24, "x1": 0.76, "y1": 0.76, "h": 2.28 },
+      "notice_board": {
+        "kind": "boxes",
+        "boxes": [
+          { "x0": 0.1, "y0": 0.4, "x1": 0.24, "y1": 0.54, "h": 1.7 },
+          { "x0": 1.76, "y0": 0.4, "x1": 1.9, "y1": 0.54, "h": 1.7 }
+        ]
+      }
     }
   }
 }

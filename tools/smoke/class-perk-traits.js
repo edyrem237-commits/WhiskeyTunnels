@@ -9,7 +9,6 @@ module.exports = async ({ browser, base, check }) => {
     const list = allClassPerkIds();
     const byClass = {};
     for (const cid of Object.keys(LV.classPerks || {})) {
-      if (cid === 'ranger') continue;
       byClass[cid] = classPerks({ cid }).map(p => p.id);
     }
     const dup = list.filter((id, i) => list.indexOf(id) !== i);
@@ -36,7 +35,7 @@ module.exports = async ({ browser, base, check }) => {
     return out;
   });
   check(
-    mig.pts === 9 && mig.mig === 2 && !mig.old,
+    mig.pts === 9 && mig.mig === 3 && !mig.old,
     'class perk rework migration refunds obsolete traits once ' + JSON.stringify(mig)
   );
 

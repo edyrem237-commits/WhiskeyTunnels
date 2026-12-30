@@ -85,10 +85,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "name",
-                "aiDist"
-              ],
+              "required": ["name", "aiDist"],
               "additionalProperties": false
             },
             "hpPerLevel": {
@@ -303,14 +300,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "name",
-                "mana",
-                "meleeDamage",
-                "clericalPower",
-                "bonusSpells",
-                "aiDist"
-              ],
+              "required": ["name", "mana", "meleeDamage", "clericalPower", "bonusSpells", "aiDist"],
               "additionalProperties": false
             },
             "items": {
@@ -712,17 +702,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "name",
-                "blurb",
-                "color",
-                "hp",
-                "meleeDamage",
-                "meleeSpeed",
-                "blockCost",
-                "aiDist",
-                "spike"
-              ],
+              "required": ["name", "blurb", "color", "hp", "meleeDamage", "meleeSpeed", "blockCost", "aiDist", "spike"],
               "additionalProperties": false
             },
             "spike": {
@@ -974,16 +954,7 @@
           "additionalProperties": false
         }
       },
-      "required": [
-        "knight",
-        "mage",
-        "cleric",
-        "darkpriest",
-        "barbarian",
-        "engineer",
-        "ranger",
-        "bard"
-      ],
+      "required": ["knight", "mage", "cleric", "darkpriest", "barbarian", "engineer", "ranger", "bard"],
       "additionalProperties": false
     },
     "items": {
@@ -10760,15 +10731,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "light",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "light", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "bandage": {
@@ -10801,15 +10764,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "heal",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "heal", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "bread": {
@@ -10842,15 +10797,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "heal",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "heal", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "health_potion": {
@@ -10883,15 +10830,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "heal",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "heal", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "knight_gear": {
@@ -10935,18 +10874,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "stamina",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "knight_chain_mail": {
@@ -10990,18 +10918,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "stamina",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "knight_half_plate": {
@@ -11045,18 +10962,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "stamina",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "knight_field_plate": {
@@ -11100,18 +11006,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "stamina",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "knight_mythril_plate": {
@@ -11155,18 +11050,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "stamina",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "mage_robes": {
@@ -12414,19 +12298,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "speed",
-            "stamina",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "speed", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "ranger_leather_coat": {
@@ -12474,19 +12346,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "speed",
-            "stamina",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "speed", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "ranger_studded_coat": {
@@ -12534,19 +12394,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "speed",
-            "stamina",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "speed", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "ranger_scale_cloak": {
@@ -12594,19 +12442,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "speed",
-            "stamina",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "speed", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "ranger_mythril_coat": {
@@ -12654,19 +12490,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "speed",
-            "stamina",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "speed", "stamina", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "eng_work_coat": {
@@ -13614,19 +13438,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "stamina",
-            "speed",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "speed", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "bowman_mail_coat": {
@@ -13674,19 +13486,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "stamina",
-            "speed",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "speed", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "bowman_brigandine_plate": {
@@ -13734,19 +13534,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "stamina",
-            "speed",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "speed", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "bowman_siege_coat": {
@@ -13794,19 +13582,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "stamina",
-            "speed",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "speed", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "bowman_mythril_brigandine": {
@@ -13854,19 +13630,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "stamina",
-            "speed",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "stamina", "speed", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "nun_habit": {
@@ -14514,19 +14278,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "manaRegen",
-            "speed",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "manaRegen", "speed", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "runegun_duster": {
@@ -14574,19 +14326,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "manaRegen",
-            "speed",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "manaRegen", "speed", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "runegun_ward_coat": {
@@ -14634,19 +14374,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "manaRegen",
-            "speed",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "manaRegen", "speed", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "runegun_gilded_coat": {
@@ -14694,19 +14422,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "manaRegen",
-            "speed",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "manaRegen", "speed", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "runegun_mythril_coat": {
@@ -14754,19 +14470,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "armorClass",
-            "tier",
-            "armor",
-            "manaRegen",
-            "speed",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "armorClass", "tier", "armor", "manaRegen", "speed", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "glyph_eng_coat": {
@@ -15369,14 +15073,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "type",
-            "w",
-            "h",
-            "color",
-            "value"
-          ],
+          "required": ["name", "type", "w", "h", "color", "value"],
           "additionalProperties": false
         },
         "bard_short_blade": {
@@ -16492,15 +16189,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "w",
-            "h",
-            "color",
-            "lootRolls",
-            "coinsMin",
-            "coinsMax"
-          ],
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
           "additionalProperties": false
         },
         "crate": {
@@ -16534,15 +16223,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "w",
-            "h",
-            "color",
-            "lootRolls",
-            "coinsMin",
-            "coinsMax"
-          ],
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
           "additionalProperties": false
         },
         "barrel": {
@@ -16576,15 +16257,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "w",
-            "h",
-            "color",
-            "lootRolls",
-            "coinsMin",
-            "coinsMax"
-          ],
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax"],
           "additionalProperties": false
         },
         "supply_post": {
@@ -16621,16 +16294,7 @@
               "type": "boolean"
             }
           },
-          "required": [
-            "name",
-            "w",
-            "h",
-            "color",
-            "lootRolls",
-            "coinsMin",
-            "coinsMax",
-            "waveProp"
-          ],
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "waveProp"],
           "additionalProperties": false
         },
         "gamble_chest": {
@@ -16667,16 +16331,7 @@
               "type": "boolean"
             }
           },
-          "required": [
-            "name",
-            "w",
-            "h",
-            "color",
-            "lootRolls",
-            "coinsMin",
-            "coinsMax",
-            "waveProp"
-          ],
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "waveProp"],
           "additionalProperties": false
         },
         "trader": {
@@ -16713,27 +16368,11 @@
               "type": "boolean"
             }
           },
-          "required": [
-            "name",
-            "w",
-            "h",
-            "color",
-            "lootRolls",
-            "coinsMin",
-            "coinsMax",
-            "shop"
-          ],
+          "required": ["name", "w", "h", "color", "lootRolls", "coinsMin", "coinsMax", "shop"],
           "additionalProperties": false
         }
       },
-      "required": [
-        "chest",
-        "crate",
-        "barrel",
-        "supply_post",
-        "gamble_chest",
-        "trader"
-      ],
+      "required": ["chest", "crate", "barrel", "supply_post", "gamble_chest", "trader"],
       "additionalProperties": false
     },
     "loot": {
@@ -16921,15 +16560,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "damage",
-        "speed",
-        "reach",
-        "staminaCost",
-        "chopHits",
-        "chopOneHitChance",
-        "chopRadius"
-      ],
+      "required": ["damage", "speed", "reach", "staminaCost", "chopHits", "chopOneHitChance", "chopRadius"],
       "additionalProperties": false
     },
     "inventory": {
@@ -16944,10 +16575,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "width",
-        "height"
-      ],
+      "required": ["width", "height"],
       "additionalProperties": false
     },
     "vision": {
@@ -17030,17 +16658,10 @@
         "altMode": {
           "description": "hold: hold the facing key to turn with the wheel. toggle: press it to switch.",
           "type": "string",
-          "enum": [
-            "hold",
-            "toggle"
-          ]
+          "enum": ["hold", "toggle"]
         }
       },
-      "required": [
-        "wheelDegreesPerNotch",
-        "turnSmoothing",
-        "altMode"
-      ],
+      "required": ["wheelDegreesPerNotch", "turnSmoothing", "altMode"],
       "additionalProperties": false
     },
     "sword": {
@@ -17075,10 +16696,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "keep",
-            "min"
-          ],
+          "required": ["keep", "min"],
           "additionalProperties": false
         },
         "recover": {
@@ -17238,13 +16856,7 @@
               }
             }
           },
-          "required": [
-            "seconds",
-            "immunity",
-            "immuneAi",
-            "immuneTypes",
-            "immuneFlags"
-          ],
+          "required": ["seconds", "immunity", "immuneAi", "immuneTypes", "immuneFlags"],
           "additionalProperties": false
         },
         "tickets": {
@@ -17381,13 +16993,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "share",
-            "push",
-            "lightPush",
-            "time",
-            "shake"
-          ],
+          "required": ["share", "push", "lightPush", "time", "shake"],
           "additionalProperties": false
         },
         "guard": {
@@ -17440,10 +17046,7 @@
                   "minimum": -180
                 }
               },
-              "required": [
-                "a",
-                "tilt"
-              ],
+              "required": ["a", "tilt"],
               "additionalProperties": false
             },
             "stance": {
@@ -17477,14 +17080,7 @@
                   "minimum": 0
                 }
               },
-              "required": [
-                "hand",
-                "a",
-                "tilt",
-                "grip",
-                "twist",
-                "crouch"
-              ],
+              "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
               "additionalProperties": false
             },
             "poses": {
@@ -17521,14 +17117,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "hand",
-                    "a",
-                    "tilt",
-                    "grip",
-                    "twist",
-                    "crouch"
-                  ],
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
                   "additionalProperties": false
                 },
                 "right": {
@@ -17562,14 +17151,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "hand",
-                    "a",
-                    "tilt",
-                    "grip",
-                    "twist",
-                    "crouch"
-                  ],
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
                   "additionalProperties": false
                 },
                 "over": {
@@ -17603,14 +17185,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "hand",
-                    "a",
-                    "tilt",
-                    "grip",
-                    "twist",
-                    "crouch"
-                  ],
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
                   "additionalProperties": false
                 },
                 "thrust": {
@@ -17644,23 +17219,11 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "hand",
-                    "a",
-                    "tilt",
-                    "grip",
-                    "twist",
-                    "crouch"
-                  ],
+                  "required": ["hand", "a", "tilt", "grip", "twist", "crouch"],
                   "additionalProperties": false
                 }
               },
-              "required": [
-                "left",
-                "right",
-                "over",
-                "thrust"
-              ],
+              "required": ["left", "right", "over", "thrust"],
               "additionalProperties": false
             }
           },
@@ -17734,14 +17297,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "spacing",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "spacing", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -17834,15 +17390,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "greatsword": {
@@ -17897,14 +17445,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "spacing",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "spacing", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -17997,15 +17538,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "axe": {
@@ -18060,14 +17593,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "spacing",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "spacing", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -18160,15 +17686,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "greataxe": {
@@ -18223,14 +17741,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "spacing",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "spacing", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -18323,15 +17834,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "mace": {
@@ -18386,14 +17889,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "spacing",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "spacing", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -18486,15 +17982,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "hammer": {
@@ -18549,14 +18037,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "spacing",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "spacing", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -18649,15 +18130,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "knife": {
@@ -18712,14 +18185,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "spacing",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "spacing", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -18812,15 +18278,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "staff": {
@@ -18872,14 +18330,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "spacing",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "spacing", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -18972,14 +18423,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "tome": {
@@ -19034,14 +18478,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "spacing",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "spacing", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -19134,15 +18571,7 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "twoHanded",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             },
             "fists": {
@@ -19194,14 +18623,7 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "range",
-                    "extra",
-                    "gap",
-                    "spacing",
-                    "height",
-                    "cursorPx"
-                  ],
+                  "required": ["range", "extra", "gap", "spacing", "height", "cursorPx"],
                   "additionalProperties": false
                 },
                 "steps": {
@@ -19298,29 +18720,11 @@
                   }
                 }
               },
-              "required": [
-                "shapes",
-                "reset",
-                "link",
-                "smear",
-                "assist",
-                "steps"
-              ],
+              "required": ["shapes", "reset", "link", "smear", "assist", "steps"],
               "additionalProperties": false
             }
           },
-          "required": [
-            "blade",
-            "greatsword",
-            "axe",
-            "greataxe",
-            "mace",
-            "hammer",
-            "knife",
-            "staff",
-            "tome",
-            "fists"
-          ],
+          "required": ["blade", "greatsword", "axe", "greataxe", "mace", "hammer", "knife", "staff", "tome", "fists"],
           "additionalProperties": false
         }
       },
@@ -19427,10 +18831,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "speedMultiplier",
-        "staminaPerSecond"
-      ],
+      "required": ["speedMultiplier", "staminaPerSecond"],
       "additionalProperties": false
     },
     "crouch": {
@@ -19773,16 +19174,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "mana",
-            "damage",
-            "radius",
-            "burnTime",
-            "speed",
-            "tier"
-          ],
+          "required": ["name", "element", "mana", "damage", "radius", "burnTime", "speed", "tier"],
           "additionalProperties": false
         },
         "firebolt": {
@@ -19957,19 +19349,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "form",
-            "mana",
-            "damage",
-            "gather",
-            "max",
-            "stun",
-            "speed",
-            "size",
-            "tier"
-          ],
+          "required": ["name", "element", "form", "mana", "damage", "gather", "max", "stun", "speed", "size", "tier"],
           "additionalProperties": false
         },
         "stream": {
@@ -20347,17 +19727,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "name",
-            "element",
-            "mana",
-            "heal",
-            "radius",
-            "holdTime",
-            "cooldown",
-            "speed",
-            "tier"
-          ],
+          "required": ["name", "element", "mana", "heal", "radius", "holdTime", "cooldown", "speed", "tier"],
           "additionalProperties": false
         },
         "fatigue_sapping": {
@@ -20533,14 +19903,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "mana",
-            "ink",
-            "damage",
-            "radius",
-            "stun",
-            "undeadMultiplier"
-          ],
+          "required": ["mana", "ink", "damage", "radius", "stun", "undeadMultiplier"],
           "additionalProperties": false
         },
         "dark": {
@@ -20571,14 +19934,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "mana",
-            "ink",
-            "damage",
-            "drain",
-            "drainHits",
-            "radius"
-          ],
+          "required": ["mana", "ink", "damage", "drain", "drainHits", "radius"],
           "additionalProperties": false
         },
         "burst": {
@@ -20601,12 +19957,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "mana",
-            "ink",
-            "damagePerHit",
-            "radius"
-          ],
+          "required": ["mana", "ink", "damagePerHit", "radius"],
           "additionalProperties": false
         },
         "minAccuracy": {
@@ -20641,11 +19992,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "max",
-            "armTime",
-            "trigger"
-          ],
+          "required": ["max", "armTime", "trigger"],
           "additionalProperties": false
         },
         "chain": {
@@ -20656,9 +20003,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "radiusMult"
-          ],
+          "required": ["radiusMult"],
           "additionalProperties": false
         },
         "mastery": {
@@ -20677,11 +20022,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "chainAt",
-            "masterAt",
-            "power"
-          ],
+          "required": ["chainAt", "masterAt", "power"],
           "additionalProperties": false
         },
         "cross_eight": {
@@ -20712,14 +20053,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "mana",
-            "ink",
-            "damage",
-            "radius",
-            "stun",
-            "undeadMultiplier"
-          ],
+          "required": ["mana", "ink", "damage", "radius", "stun", "undeadMultiplier"],
           "additionalProperties": false
         },
         "templates": {
@@ -20747,11 +20081,7 @@
                 }
               }
             },
-            "required": [
-              "el",
-              "name",
-              "strokes"
-            ],
+            "required": ["el", "name", "strokes"],
             "additionalProperties": false
           }
         }
@@ -20804,10 +20134,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "damage",
-            "delay"
-          ],
+          "required": ["damage", "delay"],
           "additionalProperties": false
         },
         "split": {
@@ -20822,10 +20149,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "damage",
-            "angle"
-          ],
+          "required": ["damage", "angle"],
           "additionalProperties": false
         },
         "storm": {
@@ -20848,12 +20172,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "damage",
-            "targets",
-            "jump",
-            "soak"
-          ],
+          "required": ["damage", "targets", "jump", "soak"],
           "additionalProperties": false
         },
         "mercy": {
@@ -20868,23 +20187,11 @@
               "minimum": 0
             }
           },
-          "required": [
-            "share",
-            "time"
-          ],
+          "required": ["share", "time"],
           "additionalProperties": false
         }
       },
-      "required": [
-        "damagePerTier",
-        "healPerTier",
-        "staffShare",
-        "otherChance",
-        "echo",
-        "split",
-        "storm",
-        "mercy"
-      ],
+      "required": ["damagePerTier", "healPerTier", "staffShare", "otherChance", "echo", "split", "storm", "mercy"],
       "additionalProperties": false
     },
     "clerical": {
@@ -20907,12 +20214,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "mana",
-        "heal",
-        "radius",
-        "undeadDamage"
-      ],
+      "required": ["mana", "heal", "radius", "undeadDamage"],
       "additionalProperties": false
     },
     "bard": {
@@ -20986,14 +20288,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "cooldown",
-            "range",
-            "push",
-            "stun",
-            "beatWindow",
-            "onBeat"
-          ],
+          "required": ["cooldown", "range", "push", "stun", "beatWindow", "onBeat"],
           "additionalProperties": false
         },
         "instruments": {
@@ -21024,14 +20319,7 @@
                   "pattern": "^#[0-9a-fA-F]{3,8}$"
                 }
               },
-              "required": [
-                "name",
-                "kind",
-                "buff",
-                "amount",
-                "walk",
-                "color"
-              ],
+              "required": ["name", "kind", "buff", "amount", "walk", "color"],
               "additionalProperties": false
             },
             "snare": {
@@ -21059,14 +20347,7 @@
                   "pattern": "^#[0-9a-fA-F]{3,8}$"
                 }
               },
-              "required": [
-                "name",
-                "kind",
-                "buff",
-                "amount",
-                "walk",
-                "color"
-              ],
+              "required": ["name", "kind", "buff", "amount", "walk", "color"],
               "additionalProperties": false
             },
             "protoguitar": {
@@ -21094,14 +20375,7 @@
                   "pattern": "^#[0-9a-fA-F]{3,8}$"
                 }
               },
-              "required": [
-                "name",
-                "kind",
-                "buff",
-                "amount",
-                "walk",
-                "color"
-              ],
+              "required": ["name", "kind", "buff", "amount", "walk", "color"],
               "additionalProperties": false
             },
             "fife": {
@@ -21129,14 +20403,7 @@
                   "pattern": "^#[0-9a-fA-F]{3,8}$"
                 }
               },
-              "required": [
-                "name",
-                "kind",
-                "buff",
-                "amount",
-                "walk",
-                "color"
-              ],
+              "required": ["name", "kind", "buff", "amount", "walk", "color"],
               "additionalProperties": false
             },
             "protosax": {
@@ -21164,14 +20431,7 @@
                   "pattern": "^#[0-9a-fA-F]{3,8}$"
                 }
               },
-              "required": [
-                "name",
-                "kind",
-                "buff",
-                "amount",
-                "walk",
-                "color"
-              ],
+              "required": ["name", "kind", "buff", "amount", "walk", "color"],
               "additionalProperties": false
             },
             "trumpet": {
@@ -21199,14 +20459,7 @@
                   "pattern": "^#[0-9a-fA-F]{3,8}$"
                 }
               },
-              "required": [
-                "name",
-                "kind",
-                "buff",
-                "amount",
-                "walk",
-                "color"
-              ],
+              "required": ["name", "kind", "buff", "amount", "walk", "color"],
               "additionalProperties": false
             },
             "piano": {
@@ -21241,28 +20494,11 @@
                   "pattern": "^#[0-9a-fA-F]{3,8}$"
                 }
               },
-              "required": [
-                "name",
-                "kind",
-                "buff",
-                "also",
-                "amount",
-                "range",
-                "walk",
-                "color"
-              ],
+              "required": ["name", "kind", "buff", "also", "amount", "range", "walk", "color"],
               "additionalProperties": false
             }
           },
-          "required": [
-            "lute",
-            "snare",
-            "protoguitar",
-            "fife",
-            "protosax",
-            "trumpet",
-            "piano"
-          ],
+          "required": ["lute", "snare", "protoguitar", "fife", "protosax", "trumpet", "piano"],
           "additionalProperties": false
         }
       },
@@ -23692,6 +22928,10 @@
           "type": "number",
           "minimum": 0
         },
+        "traitFarShotTiles": {
+          "type": "number",
+          "minimum": 0
+        },
         "traitLowHpThreshold": {
           "type": "number",
           "minimum": 0
@@ -23717,10 +22957,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "title",
-                "desc"
-              ],
+              "required": ["title", "desc"],
               "additionalProperties": false
             },
             "general": {
@@ -23733,10 +22970,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "title",
-                "desc"
-              ],
+              "required": ["title", "desc"],
               "additionalProperties": false
             },
             "paths": {
@@ -23749,10 +22983,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "title",
-                "desc"
-              ],
+              "required": ["title", "desc"],
               "additionalProperties": false
             },
             "tree": {
@@ -23765,19 +22996,11 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "title",
-                "desc"
-              ],
+              "required": ["title", "desc"],
               "additionalProperties": false
             }
           },
-          "required": [
-            "class",
-            "general",
-            "paths",
-            "tree"
-          ],
+          "required": ["class", "general", "paths", "tree"],
           "additionalProperties": false
         },
         "classPerks": {
@@ -23816,14 +23039,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "id",
-                  "name",
-                  "desc",
-                  "amt",
-                  "max",
-                  "level"
-                ],
+                "required": ["id", "name", "desc", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -23857,15 +23073,7 @@
                     "minimum": 0
                   }
                 },
-                "required": [
-                  "id",
-                  "name",
-                  "desc",
-                  "add",
-                  "amt",
-                  "max",
-                  "level"
-                ],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -23899,15 +23107,7 @@
                     "minimum": 0
                   }
                 },
-                "required": [
-                  "id",
-                  "name",
-                  "desc",
-                  "add",
-                  "amt",
-                  "max",
-                  "level"
-                ],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -23941,15 +23141,7 @@
                     "minimum": 0
                   }
                 },
-                "required": [
-                  "id",
-                  "name",
-                  "desc",
-                  "add",
-                  "amt",
-                  "max",
-                  "level"
-                ],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -23983,15 +23175,7 @@
                     "minimum": 0
                   }
                 },
-                "required": [
-                  "id",
-                  "name",
-                  "desc",
-                  "add",
-                  "amt",
-                  "max",
-                  "level"
-                ],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -24025,15 +23209,7 @@
                     "minimum": 0
                   }
                 },
-                "required": [
-                  "id",
-                  "name",
-                  "desc",
-                  "add",
-                  "amt",
-                  "max",
-                  "level"
-                ],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -24065,19 +23241,9 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
-                  },
-                  "mul": {
-                    "type": "string"
                   }
                 },
-                "required": [
-                  "id",
-                  "name",
-                  "desc",
-                  "amt",
-                  "max",
-                  "level"
-                ],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -24111,29 +23277,12 @@
                     "minimum": 0
                   }
                 },
-                "required": [
-                  "id",
-                  "name",
-                  "desc",
-                  "add",
-                  "amt",
-                  "max",
-                  "level"
-                ],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             }
           },
-          "required": [
-            "knight",
-            "barbarian",
-            "mage",
-            "cleric",
-            "darkpriest",
-            "engineer",
-            "ranger",
-            "bard"
-          ],
+          "required": ["knight", "barbarian", "mage", "cleric", "darkpriest", "engineer", "ranger", "bard"],
           "additionalProperties": false
         },
         "spike": {
@@ -24297,17 +23446,7 @@
                   }
                 }
               },
-              "required": [
-                "hp",
-                "stamina",
-                "mana",
-                "manaRegen",
-                "manaCost",
-                "damage",
-                "armor",
-                "speed",
-                "blockCost"
-              ],
+              "required": ["hp", "stamina", "mana", "manaRegen", "manaCost", "damage", "armor", "speed", "blockCost"],
               "additionalProperties": false
             },
             "caps": {
@@ -24350,17 +23489,7 @@
                   "minimum": 0
                 }
               },
-              "required": [
-                "hp",
-                "stamina",
-                "mana",
-                "manaRegen",
-                "manaCost",
-                "damage",
-                "armor",
-                "speed",
-                "blockCost"
-              ],
+              "required": ["hp", "stamina", "mana", "manaRegen", "manaCost", "damage", "armor", "speed", "blockCost"],
               "additionalProperties": false
             },
             "perks": {
@@ -24432,13 +23561,7 @@
               "additionalProperties": false
             }
           },
-          "required": [
-            "pointsPerLevel",
-            "quietRange",
-            "props",
-            "caps",
-            "perks"
-          ],
+          "required": ["pointsPerLevel", "quietRange", "props", "caps", "perks"],
           "additionalProperties": false
         },
         "overchannelHpPerMana": {
@@ -24471,6 +23594,7 @@
         "traitBurnSpreadSeconds",
         "traitTriageHp",
         "traitSmiteHealWindow",
+        "traitFarShotTiles",
         "traitLowHpThreshold",
         "traitVoidHealHp",
         "traitLowManaHp",
@@ -24499,11 +23623,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "enemyScalingPerFloor",
-        "maxEnemiesPerRoom",
-        "forestEnemies"
-      ],
+      "required": ["enemyScalingPerFloor", "maxEnemiesPerRoom", "forestEnemies"],
       "additionalProperties": false
     },
     "dungeon": {
@@ -24943,11 +24063,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "cuts",
-            "followUp",
-            "rest"
-          ],
+          "required": ["cuts", "followUp", "rest"],
           "additionalProperties": false
         },
         "blue": {
@@ -24966,11 +24082,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "poolEvery",
-            "poolRadius",
-            "stepEvery"
-          ],
+          "required": ["poolEvery", "poolRadius", "stepEvery"],
           "additionalProperties": false
         },
         "prince": {
@@ -25027,15 +24139,278 @@
           "additionalProperties": false
         }
       },
+      "required": ["healthPerMember", "noticeRange", "stepInDelay", "orcs", "slowSeconds", "red", "blue", "prince"],
+      "additionalProperties": false
+    },
+    "rangerSkills": {
+      "type": "object",
+      "properties": {
+        "steadyDraw": {
+          "type": "object",
+          "properties": {
+            "walkSpeedMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fullDrawBonus": {
+              "type": "number",
+              "minimum": 0
+            },
+            "overholdBonusPerFrac": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["walkSpeedMul", "fullDrawBonus", "overholdBonusPerFrac"],
+          "additionalProperties": false
+        },
+        "weakPoint": {
+          "type": "object",
+          "properties": {
+            "critDamage": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["critDamage"],
+          "additionalProperties": false
+        },
+        "pierce": {
+          "type": "object",
+          "properties": {
+            "extraTargets": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["extraTargets"],
+          "additionalProperties": false
+        },
+        "heartseeker": {
+          "type": "object",
+          "properties": {
+            "chargeSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damageMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "executeThreshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "immuneAi": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "immuneTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["chargeSeconds", "cooldown", "damageMul", "executeThreshold", "immuneAi", "immuneTypes"],
+          "additionalProperties": false
+        },
+        "quickstep": {
+          "type": "object",
+          "properties": {
+            "readySeconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["readySeconds"],
+          "additionalProperties": false
+        },
+        "pinningShot": {
+          "type": "object",
+          "properties": {
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bonusDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "immunity": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["duration", "slowSeconds", "bonusDamage", "immunity"],
+          "additionalProperties": false
+        },
+        "kickOff": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hopDistance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shoveDistance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shoveImmune": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["range", "hopDistance", "shoveDistance", "knockback", "shoveImmune", "cooldown"],
+          "additionalProperties": false
+        },
+        "untouchable": {
+          "type": "object",
+          "properties": {
+            "perfectWindow": {
+              "type": "number",
+              "minimum": 0
+            },
+            "instantShots": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["perfectWindow", "instantShots"],
+          "additionalProperties": false
+        },
+        "splitShot": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spreadDeg": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["count", "spreadDeg"],
+          "additionalProperties": false
+        },
+        "ricochet": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damageMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speedMul": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["range", "damageMul", "speedMul"],
+          "additionalProperties": false
+        },
+        "fireArrows": {
+          "type": "object",
+          "properties": {
+            "burnSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spreadRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spreadMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spreadBurnSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxBurning": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["burnSeconds", "spreadRadius", "spreadMax", "spreadBurnSeconds", "maxBurning"],
+          "additionalProperties": false
+        },
+        "arrowRain": {
+          "type": "object",
+          "properties": {
+            "markRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tick": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damageMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "activeArrowCap": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["markRange", "duration", "tick", "radius", "damageMul", "cooldown", "activeArrowCap"],
+          "additionalProperties": false
+        }
+      },
       "required": [
-        "healthPerMember",
-        "noticeRange",
-        "stepInDelay",
-        "orcs",
-        "slowSeconds",
-        "red",
-        "blue",
-        "prince"
+        "steadyDraw",
+        "weakPoint",
+        "pierce",
+        "heartseeker",
+        "quickstep",
+        "pinningShot",
+        "kickOff",
+        "untouchable",
+        "splitShot",
+        "ricochet",
+        "fireArrows",
+        "arrowRain"
       ],
       "additionalProperties": false
     },
@@ -25058,11 +24433,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "range",
-            "arc",
-            "allyDamageMul"
-          ],
+          "required": ["range", "arc", "allyDamageMul"],
           "additionalProperties": false
         },
         "arrowParry": {
@@ -25081,11 +24452,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "parryWindow",
-            "reflectSpeed",
-            "reflectDamageMul"
-          ],
+          "required": ["parryWindow", "reflectSpeed", "reflectDamageMul"],
           "additionalProperties": false
         },
         "lastStand": {
@@ -25100,10 +24467,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "rechargeSeconds",
-            "healShare"
-          ],
+          "required": ["rechargeSeconds", "healShare"],
           "additionalProperties": false
         },
         "sweepingEnder": {
@@ -25118,10 +24482,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "reachMul",
-            "damageMul"
-          ],
+          "required": ["reachMul", "damageMul"],
           "additionalProperties": false
         },
         "parryShock": {
@@ -25136,10 +24497,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "radius",
-            "stun"
-          ],
+          "required": ["radius", "stun"],
           "additionalProperties": false
         },
         "wheelStrike": {
@@ -25166,13 +24524,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "staPerSecond",
-            "tick",
-            "damageMul",
-            "arc",
-            "reach"
-          ],
+          "required": ["staPerSecond", "tick", "damageMul", "arc", "reach"],
           "additionalProperties": false
         },
         "swordFlurry": {
@@ -25203,26 +24555,11 @@
               "minimum": 0
             }
           },
-          "required": [
-            "hits",
-            "duration",
-            "damageMul",
-            "cooldown",
-            "parryExtendSeconds",
-            "parryBonusHits"
-          ],
+          "required": ["hits", "duration", "damageMul", "cooldown", "parryExtendSeconds", "parryBonusHits"],
           "additionalProperties": false
         }
       },
-      "required": [
-        "cover",
-        "arrowParry",
-        "lastStand",
-        "sweepingEnder",
-        "parryShock",
-        "wheelStrike",
-        "swordFlurry"
-      ],
+      "required": ["cover", "arrowParry", "lastStand", "sweepingEnder", "parryShock", "wheelStrike", "swordFlurry"],
       "additionalProperties": false
     },
     "combatIntensity": {
@@ -25674,13 +25011,7 @@
                   "minimum": 0
                 }
               },
-              "required": [
-                "forest",
-                "snow",
-                "desert",
-                "ash",
-                "field"
-              ],
+              "required": ["forest", "snow", "desert", "ash", "field"],
               "additionalProperties": false
             }
           },
@@ -25783,10 +25114,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "levels",
-            "present"
-          ],
+          "required": ["levels", "present"],
           "additionalProperties": false
         },
         "mapSize": {
@@ -25963,16 +25291,45 @@
               "additionalProperties": false
             }
           },
-          "required": [
-            "rounds",
-            "levelsPerRound",
-            "clearLevels",
-            "counts",
-            "hits",
-            "bite",
-            "fortPerLevel",
-            "endless"
-          ],
+          "required": ["rounds", "levelsPerRound", "clearLevels", "counts", "hits", "bite", "fortPerLevel", "endless"],
+          "additionalProperties": false
+        },
+        "skip": {
+          "type": "object",
+          "properties": {
+            "holdSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fightAliveMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossRule": {
+              "type": "string",
+              "enum": ["stretchEnd"]
+            },
+            "bossWaves": {
+              "type": "array",
+              "items": {}
+            }
+          },
+          "required": ["holdSeconds", "fightAliveMax", "bossRule", "bossWaves"],
+          "additionalProperties": false
+        },
+        "lastFew": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "number",
+              "minimum": 0
+            },
+            "outline": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["percent", "outline"],
           "additionalProperties": false
         },
         "stuckSeconds": {
@@ -26038,15 +25395,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "fromWave",
-            "twiceFromWave",
-            "shareMin",
-            "shareMax",
-            "seconds",
-            "specialBias",
-            "bedMul"
-          ],
+          "required": ["fromWave", "twiceFromWave", "shareMin", "shareMax", "seconds", "specialBias", "bedMul"],
           "additionalProperties": false
         },
         "flowRebuildSeconds": {
@@ -26085,12 +25434,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "strikeStunSeconds",
-            "slowSeconds",
-            "slowSpeed",
-            "minDamage"
-          ],
+          "required": ["strikeStunSeconds", "slowSeconds", "slowSpeed", "minDamage"],
           "additionalProperties": false
         },
         "runner": {
@@ -26116,12 +25460,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "from",
-            "share",
-            "points",
-            "slowSeconds"
-          ],
+          "required": ["from", "share", "points", "slowSeconds"],
           "additionalProperties": false
         },
         "bomber": {
@@ -26236,14 +25575,7 @@
               "minimum": 0
             }
           },
-          "required": [
-            "from",
-            "share",
-            "points",
-            "plate",
-            "plateDegrees",
-            "pieceMultiplier"
-          ],
+          "required": ["from", "share", "points", "plate", "plateDegrees", "pieceMultiplier"],
           "additionalProperties": false
         },
         "infection": {
@@ -26464,6 +25796,8 @@
         "spawnPortion",
         "hitDamage",
         "tiers",
+        "skip",
+        "lastFew",
         "stuckSeconds",
         "lonelySeconds",
         "decaySeconds",
@@ -26583,13 +25917,7 @@
             },
             "crown": {
               "type": "string",
-              "enum": [
-                "broad",
-                "round",
-                "slim",
-                "loose",
-                "cone"
-              ]
+              "enum": ["broad", "round", "slim", "loose", "cone"]
             },
             "leaf": {
               "type": "string",
@@ -26671,13 +25999,7 @@
             },
             "crown": {
               "type": "string",
-              "enum": [
-                "broad",
-                "round",
-                "slim",
-                "loose",
-                "cone"
-              ]
+              "enum": ["broad", "round", "slim", "loose", "cone"]
             },
             "leaf": {
               "type": "string",
@@ -26759,13 +26081,7 @@
             },
             "crown": {
               "type": "string",
-              "enum": [
-                "broad",
-                "round",
-                "slim",
-                "loose",
-                "cone"
-              ]
+              "enum": ["broad", "round", "slim", "loose", "cone"]
             },
             "leaf": {
               "type": "string",
@@ -26847,13 +26163,7 @@
             },
             "crown": {
               "type": "string",
-              "enum": [
-                "broad",
-                "round",
-                "slim",
-                "loose",
-                "cone"
-              ]
+              "enum": ["broad", "round", "slim", "loose", "cone"]
             },
             "leaf": {
               "type": "string",
@@ -26935,13 +26245,7 @@
             },
             "crown": {
               "type": "string",
-              "enum": [
-                "broad",
-                "round",
-                "slim",
-                "loose",
-                "cone"
-              ]
+              "enum": ["broad", "round", "slim", "loose", "cone"]
             },
             "leaf": {
               "type": "string",
@@ -26980,13 +26284,7 @@
           "additionalProperties": false
         }
       },
-      "required": [
-        "oak",
-        "spruce",
-        "birch",
-        "beech",
-        "cherry"
-      ],
+      "required": ["oak", "spruce", "birch", "beech", "cherry"],
       "additionalProperties": false
     },
     "plants": {
@@ -27379,15 +26677,7 @@
           "additionalProperties": false
         }
       },
-      "required": [
-        "short_grass",
-        "tall_grass",
-        "daisy",
-        "poppy",
-        "cornflower",
-        "buttercup",
-        "wheat"
-      ],
+      "required": ["short_grass", "tall_grass", "daisy", "poppy", "cornflower", "buttercup", "wheat"],
       "additionalProperties": false
     },
     "build": {
@@ -27916,17 +27206,7 @@
               "type": "boolean"
             }
           },
-          "required": [
-            "name",
-            "height",
-            "thickness",
-            "top",
-            "woodCost",
-            "hp",
-            "light",
-            "blocksParty",
-            "blocksShots"
-          ],
+          "required": ["name", "height", "thickness", "top", "woodCost", "hp", "light", "blocksParty", "blocksShots"],
           "additionalProperties": false
         },
         "piano": {
@@ -28006,6 +27286,519 @@
         "piano"
       ],
       "additionalProperties": false
+    },
+    "projectiles": {
+      "type": "object",
+      "properties": {
+        "worldRadius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "worldHalfHeight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cornerSlip": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spawnForward": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spawnClearance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "launchZ": {
+          "type": "number",
+          "minimum": 0
+        },
+        "targetZOffset": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clearZ": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lowPropMaxHeight": {
+          "type": "number",
+          "minimum": 0
+        },
+        "baseSliceMaxZ": {
+          "type": "number",
+          "minimum": 0
+        },
+        "defaultTreeTrunkRadius": {
+          "type": "number",
+          "minimum": 0
+        },
+        "enemyHitRadius": {
+          "type": "object",
+          "properties": {
+            "default": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arrow": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bullet": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ballista": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fire": {
+              "type": "number",
+              "minimum": 0
+            },
+            "water": {
+              "type": "number",
+              "minimum": 0
+            },
+            "air": {
+              "type": "number",
+              "minimum": 0
+            },
+            "earth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ice": {
+              "type": "number",
+              "minimum": 0
+            },
+            "void": {
+              "type": "number",
+              "minimum": 0
+            },
+            "enemy": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "default",
+            "arrow",
+            "bullet",
+            "ballista",
+            "fire",
+            "water",
+            "air",
+            "earth",
+            "ice",
+            "void",
+            "enemy"
+          ],
+          "additionalProperties": false
+        },
+        "blockingTiles": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "nonBlockingPrefabs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tallPropBase": {
+          "type": "object",
+          "properties": {
+            "snow_pine": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "cx", "cy", "r", "h"],
+              "additionalProperties": false
+            },
+            "cactus": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "cx", "cy", "r", "h"],
+              "additionalProperties": false
+            },
+            "manor_topiary": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "cx", "cy", "r", "h"],
+              "additionalProperties": false
+            },
+            "manor_lamp": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "cx", "cy", "r", "h"],
+              "additionalProperties": false
+            },
+            "manor_candelabrum": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "cx": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "cy": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "r": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "cx", "cy", "r", "h"],
+              "additionalProperties": false
+            },
+            "stone_pillar": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "church_pillar": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "church_pillar_banded": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "church_pillar_broken": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "manor_column": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "manor_statue": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "x0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y0": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "x1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "y1": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "h": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["kind", "x0", "y0", "x1", "y1", "h"],
+              "additionalProperties": false
+            },
+            "notice_board": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "boxes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "x0": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "y0": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "x1": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "y1": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "h": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": ["x0", "y0", "x1", "y1", "h"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["kind", "boxes"],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "snow_pine",
+            "cactus",
+            "manor_topiary",
+            "manor_lamp",
+            "manor_candelabrum",
+            "stone_pillar",
+            "church_pillar",
+            "church_pillar_banded",
+            "church_pillar_broken",
+            "manor_column",
+            "manor_statue",
+            "notice_board"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "worldRadius",
+        "worldHalfHeight",
+        "cornerSlip",
+        "spawnForward",
+        "spawnClearance",
+        "launchZ",
+        "targetZOffset",
+        "clearZ",
+        "lowPropMaxHeight",
+        "baseSliceMaxZ",
+        "defaultTreeTrunkRadius",
+        "enemyHitRadius",
+        "blockingTiles",
+        "nonBlockingPrefabs",
+        "tallPropBase"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -28033,6 +27826,7 @@
     "floors",
     "dungeon",
     "demons",
+    "rangerSkills",
     "knightSkills",
     "combatIntensity",
     "scaling",
@@ -28040,7 +27834,8 @@
     "resources",
     "trees",
     "plants",
-    "build"
+    "build",
+    "projectiles"
   ],
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",

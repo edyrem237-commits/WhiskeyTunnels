@@ -10,7 +10,13 @@ const SKILLS_KNIGHT_PATHS = [
   { id: 'vanguard', label: 'Vanguard', cx: 0.12 },
   { id: 'duelist', label: 'Duelist', cx: 0.88 },
 ];
+const SKILLS_RANGER_PATHS = [
+  { id: 'volley', label: 'Volley', cx: 0.12 },
+  { id: 'warden', label: 'Warden', cx: 0.5 },
+  { id: 'deadeye', label: 'Deadeye', cx: 0.88 },
+];
 const knightPathOf = id => (id >= 30 ? 'duelist' : id >= 20 ? 'vanguard' : id >= 10 ? 'warden' : 'core');
+const rangerPathOf = id => (id >= 30 ? 'volley' : id >= 20 ? 'warden' : id >= 10 ? 'deadeye' : 'core');
 
 function skillsHasAuthoredTree(cid) {
   return !!classSkillTree(cid);
@@ -464,11 +470,12 @@ function drawSkillsAuthoredTree(m, L) {
   ctx.strokeStyle = UI.edge;
   ctx.lineWidth = 2;
   ctx.strokeRect(B.x, B.y, B.w, B.h);
-  if (ctrl.cid === 'knight') {
+  const pathCols = ctrl.cid === 'knight' ? SKILLS_KNIGHT_PATHS : ctrl.cid === 'ranger' ? SKILLS_RANGER_PATHS : null;
+  if (pathCols) {
     ctx.fillStyle = '#8c8578';
     ctx.font = 'bold 10px system-ui';
     ctx.textAlign = 'center';
-    for (const col of SKILLS_KNIGHT_PATHS) {
+    for (const col of pathCols) {
       const cx = B.x + col.cx * B.w;
       ctx.fillText(col.label.toUpperCase(), cx, B.y - 6);
     }
@@ -703,7 +710,12 @@ function skillClick(button) {
     const ab = treeNodeAbility(n.node);
     if (ab && unlockedAbilities(m).length > 1) {
       equipAbility(m, ab);
-      say(m, ABILITY_NAME[ab] + ' on ' + keyName(KB.ability), '#f0ede4', 0.9);
+      say(
+        m,
+        ABILITY_NAME[ab] + ' on ' + keyName(classAbilities(m).length ? KB.pathAbility : KB.ability),
+        '#f0ede4',
+        0.9
+      );
       sfx('ui_click');
     }
     return;

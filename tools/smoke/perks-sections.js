@@ -82,7 +82,7 @@ module.exports = async ({ browser, base, check }) => {
     return out;
   });
   check(
-    mig.pts[0] === 12 && mig.pts[1] === 12 && mig.mig.every(v => v === 2) && mig.ranks.every(v => !v),
+    mig.pts[0] === 12 && mig.pts[1] === 12 && mig.mig.every(v => v === 3) && mig.ranks.every(v => !v),
     'perk split migration refunds once for every party member (co-op safe) ' + JSON.stringify(mig)
   );
 

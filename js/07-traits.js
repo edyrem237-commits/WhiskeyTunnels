@@ -1,7 +1,7 @@
 // Class perk trait hooks (levels.classPerks). Numbers live on each perk's ranks in data/defaults.json.
 
-const CLASS_PERK_REWORK_MIG = 2;
-/** Trait ids removed or replaced in the class perk rework (Knight and Ranger unchanged). */
+const CLASS_PERK_REWORK_MIG = 3;
+/** Trait ids removed or replaced in the class perk rework (Knight unchanged). */
 const OBSOLETE_CLASS_TRAITS = {
   barbarian: ['bloodrush', 'second_wind', 'long_wind', 'executioners_eye'],
   mage: ['arcane_tap', 'focused_mind', 'quick_sigils', 'deep_channel'],
@@ -9,6 +9,7 @@ const OBSOLETE_CLASS_TRAITS = {
   darkpriest: ['void_tap', 'shadow_focus', 'glyph_mastery', 'deep_channel'],
   engineer: ['steady_hands', 'reinforced_frame', 'field_stamina', 'demolition'],
   bard: ['encore_stamina', 'stage_presence', 'sharp_ear', 'crowd_pleaser'],
+  ranger: ['hunters_pace', 'soft_step', 'quarry_sense', 'steady_aim'],
 };
 
 function allClassPerkIds() {
@@ -64,6 +65,16 @@ function migrateClassPerkReworkParty() {
 
 function traitAdd(m, key) {
   return (m && m.add && m.add[key]) || 0;
+}
+
+/** Stamina regen bonus when no living enemy is within 4 tiles. */
+function traitSafeStaRegenMul(m) {
+  const b = traitAdd(m, 'safeStaRegen');
+  if (!b) return 1;
+  for (const e of ents) {
+    if (e.team === 'enemy' && e.hp > 0 && Math.hypot(e.x - m.x, e.y - m.y) < 4) return 1;
+  }
+  return 1 + b;
 }
 
 function engineerFortArmor(m) {

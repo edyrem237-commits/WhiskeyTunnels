@@ -258,7 +258,11 @@ function orderRows(m) {
   for (const id of classAbilities(m)) {
     const cd = (m.abilityCd && m.abilityCd[id]) || 0,
       aimed = id === 'shoulderCharge' || id === 'throwingAxe' || id === 'markTarget';
-    add('now', id, ABILITY_ORDER[id], () => orderAbility(m, id), {
+    const abLabel =
+      id === 'markTarget' && typeof rangerUsesArrowRain === 'function' && rangerUsesArrowRain(m)
+        ? 'Mark ground for Arrow Rain'
+        : ABILITY_ORDER[id];
+    add('now', id, abLabel, () => orderAbility(m, id), {
       off: cd > 0 ? Math.ceil(cd) + 's' : aimed && !seenFoe ? 'none in sight' : '',
     });
   }

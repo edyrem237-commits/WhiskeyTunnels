@@ -106,7 +106,7 @@ async function liveMenuFramePair(page, framePath, windowPath, theme = 'classic')
         envC.height = h;
         const eg = envC.getContext('2d');
         eg.lineJoin = 'round';
-        eg.lineWidth = 54;
+        eg.lineWidth = 46; // 23 px out from the glass: the iron's outer edge, no painting beyond it
         eg.strokeStyle = '#ffffff';
         eg.stroke(glassPath);
         eg.beginPath();
@@ -128,6 +128,12 @@ async function liveMenuFramePair(page, framePath, windowPath, theme = 'classic')
           overlay.data[i + 2] = fd.data[i + 2];
           overlay.data[i + 3] = fd.data[i + 3];
         }
+        // the loose bar beside the left post left a thread of the fight between them: close it, as on the right
+        for (let y = 262; y < h; y++)
+          for (let x = 30; x <= 40; x++) {
+            const i = (y * w + x) * 4;
+            if (overlay.data[i + 3] < 250) overlay.data.set([32, 32, 30, 255], i);
+          }
       } else {
         for (let i = 0; i < fd.data.length; i += 4) {
           const fa = fd.data[i + 3],
@@ -137,7 +143,8 @@ async function liveMenuFramePair(page, framePath, windowPath, theme = 'classic')
             wr = wd.data[i],
             wg = wd.data[i + 1],
             wb = wd.data[i + 2];
-          if (keepFrameThemed(fr, fg, fb, fa, wr, wg, wb)) {
+          // opaque is iron, rivet or gem (these frames have no painting): a gap there shows the fight through
+          if (fa > 240 || keepFrameThemed(fr, fg, fb, fa, wr, wg, wb)) {
             overlay.data[i] = fr;
             overlay.data[i + 1] = fg;
             overlay.data[i + 2] = fb;

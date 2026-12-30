@@ -169,6 +169,7 @@ function launchPlain(m, id, s, tx, ty, floorZ) {
     const ax = part.off ? m.x + Math.cos(b) * d : tx,
       ay = part.off ? m.y + Math.sin(b) * d : ty;
     applyAim3D(spellProj, aimProjectile3D(m, ax, ay, s.speed, { floorZ, angle: b }));
+    placeProjectileSpawn(m, b, 0.4, spellProj);
     projs.push(spellProj);
   }
 }

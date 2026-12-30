@@ -302,7 +302,7 @@ function audioFrame(dt) {
 
 /** Which music slot fits now. A wave fight falls back to the waves slot when it has no track. */
 function musicSlot() {
-  if (state === 'menu') return 'music_menu';
+  if (state === 'menu' || (typeof menu !== 'undefined' && menu && menu.style.display !== 'none')) return 'music_menu';
   if (state !== 'play' && state !== 'dead') return null;
   if (wavesMode())
     return wphase === 'fight' && WT_SND.hasMusic('music_wave_fight') ? 'music_wave_fight' : 'music_waves';

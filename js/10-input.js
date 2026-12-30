@@ -262,6 +262,12 @@ addEventListener('keydown', e => {
     else perf.on = perf.sync = false;
     return;
   }
+  if (k === 'f4' && typeof PROJ_DEBUG !== 'undefined') {
+    PROJ_DEBUG.on = !PROJ_DEBUG.on;
+    if (state === 'play' && ctrl)
+      say(ctrl, PROJ_DEBUG.on ? 'Projectile debug on' : 'Projectile debug off', '#7ef9ff', 0.9);
+    return;
+  }
   if (state !== 'play') return;
   if (k === KB.keyMap && !dialogue) {
     openKeyMap(false);
@@ -374,7 +380,6 @@ addEventListener('keydown', e => {
     if (k === KB.rotate) return turnSteps();
   }
   if (k === KB.plant) plant(ctrl);
-  if (k === KB.nextWave && wavesMode()) skipWave();
   if (k === KB.worldMap && story && !invOpen) {
     toggleWorldMap();
     return;
@@ -388,7 +393,11 @@ addEventListener('keydown', e => {
   if (k === KB.ability && isBard(ctrl)) nextInstrument(ctrl);
   else if (k === KB.ability && !canOpenMagicRadial(ctrl)) {
     if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(32);
-    triggerAbility(ctrl);
+    pressAbilityKey(ctrl);
+  }
+  if (k === KB.pathAbility && !buildOn && !invOpen && !radial && !orderMenu && !skillsOpen && !book && ctrl) {
+    if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(256);
+    triggerPathAbility(ctrl);
   }
   if (k === KB.execution && !buildOn && !invOpen && !radial && !orderMenu && !skillsOpen && !book && ctrl) {
     if (typeof MP !== 'undefined' && MP.running && MP.role === 'guest') {

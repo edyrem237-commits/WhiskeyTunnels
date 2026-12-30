@@ -253,7 +253,12 @@ function makeMember(
     songExtend: 0,
     playWalk: 0,
     accentExecute: 0,
+    farShotBonus: 0,
+    safeStaRegen: 0,
+    markTime: 0,
+    sprintShotBonus: 0,
   };
+  m.sprintShot = false;
   m.healPulseT = 0;
   m.traitLastEl = null;
   m.traitQuickCast = false;

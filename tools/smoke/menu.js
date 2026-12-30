@@ -20,6 +20,33 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     await gated.evaluate(() => !document.querySelector('#menu .menu-shell').inert && WT_SND.music.id === 'music_menu'),
     'Load opens the main menu with its music'
   );
+  // Enter Dungeons, then return via Escape -> Exit to main menu: menu music must resume
+  await gated.click('#play');
+  await gated.locator('#modes button', { hasText: 'Dungeons' }).click();
+  await gated.click('#go');
+  await gated.waitForFunction(() => window.__game && window.__game.state === 'play' && WT_SND.music.cur === null);
+  await gated.keyboard.press('Escape');
+  await gated.waitForSelector('#sMenu', { state: 'visible' });
+  await gated.click('#sMenu');
+  await gated.waitForFunction(
+    () =>
+      window.__game &&
+      window.__game.state === 'menu' &&
+      WT_SND.music.id === 'music_menu' &&
+      WT_SND.music.cur?.id === 'music_menu' &&
+      !WT_SND.music.cur.el.paused
+  );
+  // Simulate a paused/blocked play attempt and verify unlock recovers it
+  await gated.evaluate(() => {
+    WT_SND.music.cur.el.pause();
+    WT_SND.music.cur.blocked = true;
+  });
+  await gated.evaluate(() => WT_SND.unlock());
+  await gated.waitForFunction(() => WT_SND.music.cur?.id === 'music_menu' && !WT_SND.music.cur.el.paused);
+  check(
+    await gated.evaluate(() => WT_SND.music.cur?.id === 'music_menu' && !WT_SND.music.cur.el.paused),
+    'main menu music resumes on return from a run and after a blocked play'
+  );
   await gated.close();
   await page.goto(base);
   await page.waitForFunction(() => window.__game && window.__game.state === 'menu');
@@ -936,11 +963,15 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     out.noXp = party.map(m => m.xp).join() === xp;
     // N during a fight carries leftovers forward (see smoke/wave-carry.js); crumbling skip is gone
     const press = () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN' }));
-      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'n', code: 'KeyN' }));
+      resetWaveSkip();
+      keys[KB.nextWave] = true;
+      const sec = WV.skip?.holdSeconds || 0.55;
+      for (let t = 0; t < sec + 0.05; t += 1 / 60) waveSkipHoldTick(1 / 60);
+      keys[KB.nextWave] = false;
     };
     fresh(99, [[a.x + 9, a.y]]);
     waveCarryBatches = [];
+    toSpawn = 0;
     press();
     out.carry = [wphase, wave, ents.some(e => e.zombie && e.waveCarry)];
     ents.length = 0;

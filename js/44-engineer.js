@@ -235,6 +235,7 @@ function fireFieldGun(f, A, m, a, e) {
       fortShot: true,
     };
   if (e) applyAim3D(bolt, aimProjectile3D(f, e.x, e.y, A.boltSpeed, { hintZ: e.z || 0 }));
+  placeProjectileSpawn(f, a, 0.4, bolt);
   projs.push(bolt);
 }
 function updateFieldGun(f, dt) {

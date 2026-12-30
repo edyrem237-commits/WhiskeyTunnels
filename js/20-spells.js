@@ -425,6 +425,7 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
         look,
       };
       applyAim3D(p, aimProjectile3D(m, m.x + Math.cos(b) * d, m.y + Math.sin(b) * d, speed, { floorZ, angle: b }));
+      placeProjectileSpawn(m, b, 0.4, p);
       if (s.freeze && isWetAt(tx, ty)) p.life = Math.min(p.life, (d - 0.4) / speed); // ice comes down in the water aimed at
       projs.push(p);
     }
