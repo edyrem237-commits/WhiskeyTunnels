@@ -281,9 +281,18 @@ function skillLayout() {
       root = paths.length && classSkillTree(m.cid).nodes.find(n => n.free);
     const block = (cols, most) => {
       // as many columns side by side as keep every name whole
-      const n = Math.max(1, Math.min(cols.length, most, Math.floor(body.w / 168))),
-        gap = 14,
-        cw = (body.w - gap * (n - 1)) / n;
+      const gap = 14,
+        width = n => (body.w - gap * (n - 1)) / n;
+      ctx.font = uiText(13, true);
+      const need = Math.max(
+        ...cols.map(c => {
+          const lanes = c.entries.some(e => e.lane) ? 2 : 1;
+          return 36 + (lanes - 1) * 28 + Math.max(0, ...c.entries.map(e => ctx.measureText(e.name).width));
+        })
+      );
+      let n = Math.max(1, Math.min(cols.length, most, Math.floor(body.w / 168)));
+      while (n > 1 && width(n) < need) n--;
+      const cw = width(n);
       for (let i = 0; i < cols.length; i += n) {
         let deep = 0;
         cols.slice(i, i + n).forEach((c, k) => {
