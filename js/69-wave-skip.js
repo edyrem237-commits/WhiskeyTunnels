@@ -258,7 +258,7 @@ function waveLedgerPay(w) {
 }
 
 function tickWaveLedger() {
-  if (!wavesMode() || typeof MP !== 'undefined' && MP.role === 'guest') return;
+  if (!wavesMode() || (typeof MP !== 'undefined' && MP.role === 'guest')) return;
   const seen = new Set();
   for (const b of waveCarryBatches) seen.add(b.w);
   for (const e of ents) if (e.zombie && e.hp > 0) seen.add(waveZombieWave(e));

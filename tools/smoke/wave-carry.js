@@ -68,7 +68,7 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
     waveTotal = 1;
     toSpawn = 0;
     spawnEnemy('zombie', a.x + 5, a.y, waveHp(1));
-  ents[ents.length - 1].aggro = true;
+    ents[ents.length - 1].aggro = true;
     hold();
     const fromW1 = ents.find(e => e.zombie && e.waveCarry && e.waveCarryWave === 1);
     out.hpMix = fromW1 ? [Math.abs(fromW1.maxhp / EN.zombie.hp - hpW1) < 0.02 ? 1 : 0, wave > 1 ? 1 : 0] : [0, 0];
