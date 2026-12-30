@@ -607,6 +607,8 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
   }
   return false;
 }
+/** Tiles: a zombie this near its target needs a ticket to come closer. */
+const ZOMBIE_TICKET_NEAR = 2;
 // Zombies: no line of sight, no guarding. Each one reads the shared flow field (one lookup per frame),
 // and breaks a fortification when its path runs through one.
 function updateZombie(e, dt) {
@@ -721,6 +723,17 @@ function updateZombie(e, dt) {
   }
   const above = forts.length > 0 && (tgt.z || 0) - (e.z || 0) > 0.7 && perched(tgt); // out of reach up there
   const bomberBreaching = e.type === 'zombie_bomber' && (e.bombGoal?.built || e.bombCommit > 0);
+  // near enough to go for them: only with a ticket (js/41-tickets.js), or it waits its turn
+  if (td < ZOMBIE_TICKET_NEAR && clear && !above && e.type !== 'zombie_bomber' && !ticketFor(e, tgt, td, dt)) {
+    ticketHold(e, tgt, td, Math.atan2(tgt.y - e.y, tgt.x - e.x), sp, dt);
+    // waiting is not being stuck
+    e.sx = e.x;
+    e.sy = e.y;
+    e.stuckT = 0.6;
+    e.stuck = false;
+    e.chokeT = 0;
+    return;
+  }
   if (td - tgt.r < b.reach - 0.1 && clear && !above && !bomberBreaching && e.strikeStunT <= 0) {
     const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
     e.st = 'wind';
@@ -1291,7 +1304,10 @@ function updateEnemy(e, dt) {
   const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y),
     sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
   if (forts.length && !b.ranged && foeBreaksFort(e, tgt, td)) return;
-  if (foeThink(e, tgt, td, a, sp, dt, sees)) return;
+  // a melee attack takes a ticket (js/41-tickets.js); a heavy asks from as far as its rush reaches
+  const go = b.ranged || !sees || td > (b.ai === 'heavy' && !(e.cdB > 0) ? 6.5 : 4) || ticketFor(e, tgt, td, dt);
+  if (foeThink(e, tgt, td, a, sp, dt, sees, go)) return;
+  if (!go && td < 4) return ticketHold(e, tgt, td, a, sp, dt);
   if (b.ranged) {
     if (sees && td < b.reach && e.t <= 0) {
       e.st = 'wind';
@@ -1459,6 +1475,7 @@ function update(dt) {
   // and very far ones every 4th, with the skipped time added on, so they cover the same ground at the same pace.
   // Each zombie keeps its own phase, so the work is spread evenly across frames.
   simFrame++;
+  tickTickets();
   for (const e of ents) {
     if (e.zombie) {
       const step = zombieLodStep(e);

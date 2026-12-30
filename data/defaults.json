@@ -3684,6 +3684,24 @@
       "immuneTypes": ["troll", "brute", "zombie_armored"],
       "immuneFlags": ["sturdy", "boss", "elite"]
     },
+    "tickets": {
+      "foes": 3,
+      "zombies": 4,
+      "zombiesMax": 7,
+      "zombiesMaxWave": 20,
+      "heavyCost": 2,
+      "heavyTypes": ["zombie_armored"],
+      "gap": 0.15,
+      "approach": 2.5,
+      "rest": 1.5,
+      "zombieRestTiles": 0.4,
+      "patience": 0.5,
+      "zombiePatience": 0.05,
+      "ring": 1.9,
+      "zombieRing": 1.2,
+      "pace": 0.5,
+      "zombiePace": 0.45
+    },
     "recoil": {
       "share": 0.2,
       "push": 7,

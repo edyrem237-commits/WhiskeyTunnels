@@ -1537,6 +1537,11 @@ const versionNotes = [
     'The Cutscenes tab’s Preview scene button plays unsaved timeline edits on the home village in a full-screen letterboxed player (no play HUD). Esc or Close returns to the editor; in-game cutscenes also hide the HUD. The headless cutscene-preview tool captures real frames again.',
     ['Tools', 'Cutscene previews in the editor now match in-game gameplay.'],
   ],
+  [
+    'Attack tickets',
+    'Melee enemies now take turns, as in Doom. Each party member has three attack tickets, and an enemy needs one to come in and swing; brutes, trolls, bears and other big ones use two. The rest circle just outside and step in as tickets come free. Zombies have their own count, four at a time in the first wave and up to seven by wave 20, while the others press in around you. Blocking, stunning, flinching or killing an attacker frees its ticket for the next one. One enemy alone fights as before, bosses and demons never wait, and archers, mages, bombers and blows at buildings need no ticket.',
+    ['Combat', 'Enemies in a crowd take turns attacking instead of all swinging at once.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
