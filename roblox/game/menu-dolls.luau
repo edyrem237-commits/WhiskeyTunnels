@@ -322,6 +322,36 @@ for _, hairId in colorGrid do
 		end
 	end
 end
+-- Extra female + male styles from behind so leftover class hair is visible.
+local behindExtra = { "f_twintails", "f_ponytail", "f_pixie", "f_wavy", "m_crest", "m_top_knot", "m_nape" }
+for _, hairId in behindExtra do
+	local look = Looks.blank(if string.sub(hairId, 1, 2) == "f_" then "Female" else "Male", 0)
+	look.hair = hairId
+	look.hairColor = "dark_brown"
+	local plan = Doll.plan({
+		face = math.pi,
+		stride = 0,
+		clock = CLOCK,
+		partyIndex = 0,
+		still = true,
+		menuPose = true,
+		weaponId = "none",
+	}, DollPose.newState(), {
+		className = "mage",
+		subclass = "mage",
+		feminine = Looks.feminine(look),
+		tier = 1,
+		customHair = true,
+		hair = hairId,
+		hairColor = "dark_brown",
+	})
+	print(`PLAN plan_trial_face_{hairId}_n`)
+	print(Doll.dump(plan))
+	print("END")
+	for _, L in plan.layers do
+		dumpCell(L.pic)
+	end
+end
 -- Same 6 styles × 3 facings (south / 3-quarter / north) at dark_brown.
 local trialFaces = {
 	{ tag = "s", face = math.pi * 0.5 },

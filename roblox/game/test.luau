@@ -742,6 +742,77 @@ do
 		hairColor = "dark_brown",
 	})
 	assert(layered.count <= defPlan.count + 8, "layered hair stays within a few extra stamps of the class doll")
+	local spikyCell = Atlas.pics["hair_m_spiky_2"]
+	assert(spikyCell and spikyCell[7] > spikyCell[5], "spiky packed origin sits below the cell so spikes are above the scalp")
+	local function assertNoClassHair(plan, id, view)
+		for _, L in plan.layers do
+			local pic = L.pic
+			if
+				string.find(pic, "doll_", 1, true)
+				and (
+					string.find(pic, "_tail", 1, true)
+					or string.find(pic, "_hair", 1, true)
+					or string.find(pic, "_rear-tail", 1, true)
+				)
+			then
+				error(id .. " v" .. tostring(view) .. " still stamps class " .. pic)
+			end
+		end
+	end
+	for _, id in Looks.hairs() do
+		local female = string.sub(id, 1, 2) == "f_"
+		if not string.find(id, "teto", 1, true) and not string.find(id, "miku", 1, true) and not string.find(id, "drill", 1, true) then
+			for _, face in { math.pi / 4, math.pi } do
+				local styled = Doll.plan({
+					face = face,
+					stride = 0,
+					clock = 1.6,
+					partyIndex = 0,
+					still = true,
+					menuPose = true,
+					weaponId = "none",
+				}, DollPose.newState(), {
+					className = if female then "mage" else "knight",
+					feminine = female,
+					tier = 1,
+					customHair = true,
+					hair = id,
+					hairColor = "dark_brown",
+				})
+				assertNoClassHair(styled, id, face)
+			end
+		end
+	end
+	local bobBlonde = Doll.plan({
+		face = math.pi / 4,
+		stride = 0,
+		clock = 1.6,
+		partyIndex = 0,
+		still = true,
+		menuPose = true,
+		weaponId = "none",
+	}, DollPose.newState(), {
+		className = "mage",
+		feminine = true,
+		tier = 1,
+		customHair = true,
+		hair = "f_long",
+		hairColor = "blonde",
+	})
+	local sawClassTail = false
+	local sawStyleBehind = false
+	for _, L in bobBlonde.layers do
+		if string.find(L.pic, "doll_mage_f_", 1, true) and string.find(L.pic, "_tail", 1, true) then
+			sawClassTail = true
+		end
+		if string.find(L.pic, "hair_f_long_", 1, true) and (L.kind == "tail" or L.kind == "tail_fill" or L.kind == "rear-tail" or L.kind == "rear-tail_fill") then
+			sawStyleBehind = true
+		end
+	end
+	assert(not sawClassTail, "blonde long hair does not keep the class dark-brown tail")
+	if Atlas.pics["hair_f_long_2_rear"] or Atlas.pics["hair_f_long_2_rear_fill"] then
+		assert(sawStyleBehind, "blonde long hair uses the style behind/rear fill")
+	end
 	local looksHair = MenuView.apply(MenuView.apply(party, "tab:looks"), "lookcolor:ginger")
 	assert(Looks.decode(looksHair.party[1].looks).hairColor == "ginger", "hair swatch writes the slot")
 	local lookColorNodes = MenuView.layout(1920, 1080, looksHair)
@@ -801,6 +872,20 @@ do
 		end
 	end
 	assert(winAttract and winAttract.w < 800, "in the window stays in the window")
+	local loadSt = MenuView.blank()
+	loadSt.screen = "load"
+	local loadNodes = MenuView.layout(1920, 1080, loadSt)
+	local loadBtn
+	for _, n in loadNodes do
+		if n.id == "loadButton" then
+			loadBtn = n
+		end
+	end
+	assert(loadBtn and loadBtn.dest == "load:open", "Load screen is one centred button")
+	assert(loadBtn.w >= 200 and loadBtn.h >= 48, "Load button is large like web")
+	local opened = MenuView.apply(loadSt, "load:open")
+	assert(opened.screen == "home", "Load opens the main menu")
+	assert(MenuView.apply(MenuView.blank(), "load:open").screen == "home", "load:open from home is still home")
 	local phoneParty = MenuView.layout(844, 390, party)
 	-- Web at 390px scrolls the arch off; Roblox fits the 5-col class list instead of a 10px box.
 	local looksParty = MenuView.apply(party, "tab:looks")

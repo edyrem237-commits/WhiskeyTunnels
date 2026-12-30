@@ -187,7 +187,7 @@ def main():
             web_hairs.update(
                 web_creator_hairs(
                     page,
-                    ["m_spiky", "m_ponytail", "m_slick", "f_long", "f_bob", "f_braid"],
+                    ["m_spiky", "m_ponytail", "m_slick", "f_long", "f_bob", "f_braid", "f_twintails", "f_ponytail", "m_crest", "m_top_knot", "m_nape"],
                     ["dark_brown", "blonde", "silver"],
                     size=160,
                     zoom=1 / 73,
@@ -197,7 +197,7 @@ def main():
             for tag, ang in (("s", math.pi * 0.5), ("se", math.pi / 4), ("n", math.pi)):
                 got = web_creator_hairs(
                     page,
-                    ["m_spiky", "m_ponytail", "m_slick", "f_long", "f_bob", "f_braid"],
+                    ["m_spiky", "m_ponytail", "m_slick", "f_long", "f_bob", "f_braid", "f_twintails", "f_ponytail", "m_crest", "m_top_knot", "m_nape"],
                     ["dark_brown"],
                     size=160,
                     zoom=1 / 73,
@@ -381,6 +381,87 @@ def main():
     face_img = face_img.crop((0, 0, W, y + 8))
     face_img.save(ART / "hair_trial_facings_web_vs_roblox.png")
     print("wrote", ART / "hair_trial_facings_web_vs_roblox.png")
+
+    def top_of_head(img, size=220):
+        """Full-size crop of the crown; pad so spikes are not cut."""
+        if img is None:
+            return Image.new("RGB", (size, size), (24, 22, 20))
+        im = img.convert("RGBA")
+        a = im.split()[-1]
+        bbox = a.getbbox() or (0, 0, im.width, im.height)
+        top = max(0, bbox[1] - 8)
+        head = im.crop((bbox[0], top, bbox[2], min(im.height, top + int((bbox[2] - bbox[0]) * 0.72))))
+        canvas = Image.new("RGB", (size, size), (24, 22, 20))
+        head = head.resize((size, int(head.height * size / max(1, head.width))), Image.Resampling.NEAREST)
+        canvas.paste(head.convert("RGB"), (0, max(0, (size - head.height) // 2)))
+        return canvas
+
+    def rbx_full(name, color="dark_brown", who=""):
+        layers = rmp.PLANS.get(name)
+        if layers:
+            return rmp.compose_plan(layers, hair_color=color)
+        return rmp.DOLLS.get(name)
+
+    # Full-size top-of-head: web beside Roblox, spiky, match / party / creator.
+    spiky_web = None
+    key = "m_spiky/dark_brown"
+    if key in web_hairs:
+        spiky_web = b64_png(web_hairs[key])
+    spiky_match = rbx_full("plan_match_knight") or rbx_full("plan_trial_m_spiky_dark_brown", "dark_brown")
+    spiky_party = rbx_full("plan_knight") or spiky_match
+    spiky_creator = rbx_full("plan_trial_m_spiky_dark_brown", "dark_brown") or spiky_match
+    if spiky_web is not None and spiky_match is not None:
+        crops = Image.new("RGB", (220 * 2 + 24, 220 * 3 + 80), (18, 16, 14))
+        d = ImageDraw.Draw(crops)
+        rows = [
+            ("match", spiky_web, spiky_match),
+            ("party", spiky_web, spiky_party),
+            ("creator", spiky_web, spiky_creator),
+        ]
+        for i, (lab, webim, rbxim) in enumerate(rows):
+            y = 28 + i * (220 + 24)
+            d.text((8, y - 20), f"spiky {lab} — web left, Roblox right (full-size crown)", fill=(240, 237, 228), font=font(14))
+            crops.paste(top_of_head(webim), (8, y))
+            crops.paste(top_of_head(rbxim), (8 + 220 + 8, y))
+        crops.save(ART / "spiky_top_web_vs_roblox.png")
+        print("wrote", ART / "spiky_top_web_vs_roblox.png")
+
+    # Every trial female + extra, from behind (north).
+    behind_ids = trial + ["f_twintails", "f_ponytail", "m_crest", "m_top_knot", "m_nape"]
+    cell = 130
+    pad = 8
+    W = 4 * (cell + pad) + pad
+    rows_n = (len(behind_ids) + 1) // 2
+    behind_img = Image.new("RGB", (W, rows_n * (cell + 22) + 40), (18, 16, 14))
+    d = ImageDraw.Draw(behind_img)
+    d.text((8, 6), "From behind — web left, Roblox right (no leftover class long hair)", fill=(240, 237, 228), font=font(14))
+    y = 28
+    x = pad
+    n = 0
+    for hid in behind_ids:
+        keyn = f"{hid}/dark_brown/n"
+        if keyn in web_hairs:
+            wim = b64_png(web_hairs[keyn]).resize((cell, cell), Image.Resampling.NEAREST)
+        else:
+            wim = Image.new("RGB", (cell, cell), (40, 36, 32))
+        name = f"plan_trial_face_{hid}_n"
+        tile = Image.new("RGBA", (cell, cell), (28, 26, 24, 255))
+        layers = rmp.PLANS.get(name)
+        if layers:
+            rmp.DOLLS[name] = rmp.compose_plan(layers, hair_color="dark_brown")
+            rmp.paste_doll(tile, (0, 0, cell, cell), name, "")
+        behind_img.paste(wim.convert("RGB"), (x, y))
+        behind_img.paste(tile.convert("RGB"), (x + cell + pad, y))
+        d.text((x + 4, y + cell + 2), hid, fill=(200, 196, 188), font=font(11))
+        n += 1
+        if n % 2 == 0:
+            x = pad
+            y += cell + 22
+        else:
+            x = pad + 2 * (cell + pad)
+    behind_img = behind_img.crop((0, 0, W, y + cell + 24 if n % 2 else y + 8))
+    behind_img.save(ART / "hair_behind_web_vs_roblox.png")
+    print("wrote", ART / "hair_behind_web_vs_roblox.png")
 
     match = rmp.DOLLS.get("plan_match_knight")
     if match:

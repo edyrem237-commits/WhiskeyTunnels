@@ -48,6 +48,9 @@ CELLS = {}
 PLANS = {}
 DOLL_DIR = Path("/tmp/menu-dolls")
 ART_W, ART_H = 128, 192
+# Spikes, ahoge and ribbons sit above art y=0 (head crown ~23, spikes to ~-34).
+# A 128×192 canvas clips them into a flat cap; pad matches the 192×256 hair cache.
+ART_PAD = 48
 SIZES = [(1366, 768, "laptop"), (1920, 1080, "desktop"), (2560, 1080, "wide"), (844, 390, "phone")]
 IDLE_ALIAS = {
     "knight": "idle_0",
@@ -328,17 +331,18 @@ def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None, party=Fals
         nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
         im = img.resize((nw, nh), Image.Resampling.NEAREST)
         ox = int(x + w * 0.5 - 64 * scale)
-        oy = int(y + h * HAIR_FEET - ART_H * scale)
+        oy = int(y + h * HAIR_FEET - src_h * scale)
         paste_clip(dst, im, ox, oy, clip_box or box)
         return True
-    # Party cards: drawSlotLook 1/78, 0.92. Creator: drawPortrait 1/73, 0.91.
-    zoom = 78 if party else PORTRAIT_ZOOM
+    # Party cards: 80% of the previous 1/78 figure (zoom 97.5). Creator: 1/73, 0.91.
+    zoom = 97.5 if party else PORTRAIT_ZOOM
     feet = 0.92 if party else PORTRAIT_FEET
     scale = h / zoom * BODY_SCALE
     nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
     im = img.resize((nw, nh), Image.Resampling.NEAREST)
     ox = int(x + w * 0.5 - 64 * scale)
-    oy = int(y + h * feet - ART_H * scale)
+    # Composed dolls pad above y=0; feet stay at the bottom of the image.
+    oy = int(y + h * feet - src_h * scale)
     paste_clip(dst, im, ox, oy, clip_box or box)
     return True
 
@@ -368,8 +372,8 @@ def tint_rgba(im, rgb):
 
 
 def compose_plan(layers, hair_color="dark_brown"):
-    canvas = Image.new("RGBA", (ART_W, ART_H), (0, 0, 0, 0))
-    feet_x, feet_y, scale = 64, ART_H, 1
+    canvas = Image.new("RGBA", (ART_W, ART_H + ART_PAD), (0, 0, 0, 0))
+    feet_x, feet_y, scale = 64, ART_H + ART_PAD, 1
     hair_rgb = HAIR_HEX.get(hair_color) or HAIR_HEX["dark_brown"]
     for L in layers:
         cell = CELLS.get(L["pic"])
@@ -387,7 +391,7 @@ def compose_plan(layers, hair_color="dark_brown"):
         dh = max(1, int(round(h / k * scale * abs(sy))))
         part = im.resize((dw, dh), Image.Resampling.NEAREST)
         kind = L.get("kind") or ""
-        if kind in ("hair_fill", "rear-tail_fill"):
+        if kind in ("hair_fill", "rear-tail_fill", "tail_fill"):
             part = tint_rgba(part, hair_rgb)
         elif kind in (
             "hair_shade",
@@ -396,9 +400,12 @@ def compose_plan(layers, hair_color="dark_brown"):
             "rear-tail_shade",
             "rear-tail_hi",
             "rear-tail_outline",
+            "tail_shade",
+            "tail_hi",
+            "tail_outline",
         ):
             pass
-        elif kind in ("hair", "rear-tail", "beard") and hair_color not in ("dark_brown", "", "default"):
+        elif kind in ("hair", "rear-tail", "tail", "beard") and hair_color not in ("dark_brown", "", "default"):
             part = tint_rgba(part, hair_rgb)
         if sx < 0:
             part = part.transpose(Image.Transpose.FLIP_LEFT_RIGHT)

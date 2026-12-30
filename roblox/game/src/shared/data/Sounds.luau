@@ -834,4 +834,11 @@ return {
 		files = { "page_turn-1", "page_turn-2", "page_turn-3", "page_turn-4" },
 		bus = "sfx",
 	},
+	music_menu = {
+		volume = 1,
+		vary = 0,
+		gap = 0,
+		files = { "music_menu-1" },
+		bus = "music",
+	},
 } :: { [string]: { volume: number, vary: number, gap: number, files: { string }, bus: string } }

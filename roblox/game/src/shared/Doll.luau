@@ -425,10 +425,54 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	)
 	local M_tail = Affine.mul(M_head, Affine.rotateFrom(64, 32, motion.follow))
 
+	local hairId = opts.hair or ""
+	local hairColor = opts.hairColor or ""
+	local useHairLayers = opts.customHair == true
+		and hairColor ~= ""
+		and hairColor ~= "dark_brown"
+		and hairColor ~= "default"
+		and Looks.hairPartPic(hairId, headView, "fill") ~= nil
+
+	local function addHairLayers(kind: string, m: Affine.M, prefix: string)
+		local fill = Looks.hairPartPic(hairId, headView, prefix .. "fill")
+		if fill then
+			addM(kind .. "_fill", headView, m, fill)
+		end
+		local shade = Looks.hairPartPic(hairId, headView, prefix .. "shade")
+		if shade then
+			addM(kind .. "_shade", headView, m, shade)
+		end
+		local hi = Looks.hairPartPic(hairId, headView, prefix .. "hi")
+		if hi then
+			addM(kind .. "_hi", headView, m, hi)
+		end
+		local outline = Looks.hairPartPic(hairId, headView, prefix .. "outline")
+		if outline then
+			addM(kind .. "_outline", headView, m, outline)
+		end
+	end
+
+	local function addStyleBehind(kind: string)
+		if useHairLayers and Looks.hairPartPic(hairId, headView, "rear_fill") then
+			addHairLayers(kind, M_tail, "rear_")
+		else
+			local rear = Looks.hairPartPic(hairId, headView, "rear")
+			if rear then
+				addM(kind, headView, M_tail, rear)
+			end
+		end
+	end
+
+	-- Class tail is the filmed long back-hair (mage f_long). A chosen style
+	-- draws its own behind cells here (under the coat), same as web.
 	if not back then
-		local tail = pickExact(who, gender, tier, headView, "tail")
-		if tail then
-			addM("tail", headView, M_tail, tail)
+		if opts.customHair == true then
+			addStyleBehind("tail")
+		else
+			local tail = pickExact(who, gender, tier, headView, "tail")
+			if tail then
+				addM("tail", headView, M_tail, tail)
+			end
 		end
 	end
 	addM("coat", bodyView, M_lean)
@@ -532,49 +576,15 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	local hairId = opts.hair or ""
-	local hairColor = opts.hairColor or ""
-	local useHairLayers = opts.customHair == true
-		and hairColor ~= ""
-		and hairColor ~= "dark_brown"
-		and hairColor ~= "default"
-		and Looks.hairPartPic(hairId, headView, "fill") ~= nil
-
-	local function addHairLayers(kind: string, m: Affine.M, prefix: string)
-		local fill = Looks.hairPartPic(hairId, headView, prefix .. "fill")
-		if fill then
-			addM(kind .. "_fill", headView, m, fill)
+	if opts.customHair == true then
+		if back then
+			addStyleBehind("rear-tail")
 		end
-		local shade = Looks.hairPartPic(hairId, headView, prefix .. "shade")
-		if shade then
-			addM(kind .. "_shade", headView, m, shade)
-		end
-		local hi = Looks.hairPartPic(hairId, headView, prefix .. "hi")
-		if hi then
-			addM(kind .. "_hi", headView, m, hi)
-		end
-		local outline = Looks.hairPartPic(hairId, headView, prefix .. "outline")
-		if outline then
-			addM(kind .. "_outline", headView, m, outline)
-		end
-	end
-
-	if back then
+	elseif back then
 		-- Male default hair has no behind puff: the cached cell is empty, not a missing part.
-		if opts.customHair == true then
-			if useHairLayers then
-				addHairLayers("rear-tail", M_tail, "rear_")
-			else
-				local rear = Looks.hairPartPic(hairId, headView, "rear")
-				if rear then
-					addM("rear-tail", headView, M_tail, rear)
-				end
-			end
-		else
-			local rear = pickExact(who, gender, tier, headView, "rear-tail")
-			if rear then
-				addM("rear-tail", headView, M_tail, rear)
-			end
+		local rear = pickExact(who, gender, tier, headView, "rear-tail")
+		if rear then
+			addM("rear-tail", headView, M_tail, rear)
 		end
 	end
 

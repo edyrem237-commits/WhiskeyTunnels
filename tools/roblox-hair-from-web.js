@@ -30,7 +30,7 @@ const TRIAL_VIEWS = [2, 3, 6];
 const TRIAL_COLORS = ['dark_brown', 'blonde', 'silver'];
 const ALL_VIEWS = doll.VIEWS; // [1,2,3,5,6,7]
 const MODES = ['full', 'fill', 'shade', 'hi', 'outline'];
-const PLACE_NOW = 80.22e6;
+const PLACE_NOW = 86.62e6;
 const PLACE_CAP = 90e6;
 
 function skipId(id) {
@@ -57,7 +57,22 @@ function partName(id, view, mode, rear) {
   return rear ? `hair_${id}_${view}_rear_${bit}` : `hair_${id}_${view}_${bit}`;
 }
 
+const HAIR_SHEET0 = 159;
+
+function resetHairSheets(fromSheet) {
+  const atlasPath = path.join(doll.OUT, 'Atlas.luau');
+  let atlas = fs.readFileSync(atlasPath, 'utf8');
+  atlas = atlas.replace(/\t\t\["hair_[mf]_[^"]+"\] = \{[^}]+\},\n/g, '');
+  atlas = atlas.replace(/sheets = \d+/, `sheets = ${fromSheet - 1}`);
+  fs.writeFileSync(atlasPath, atlas);
+  for (const f of fs.readdirSync(doll.OUT)) {
+    const m = f.match(/^Sheet(\d+)/);
+    if (m && +m[1] >= fromSheet) fs.unlinkSync(path.join(doll.OUT, f));
+  }
+}
+
 function replaceAtlasPics(pics) {
+  resetHairSheets(HAIR_SHEET0);
   const atlasPath = path.join(doll.OUT, 'Atlas.luau');
   let atlas = fs.readFileSync(atlasPath, 'utf8');
   const incoming = new Set(pics.map(p => p.name));
@@ -67,7 +82,7 @@ function replaceAtlasPics(pics) {
   });
   let used = 0;
   for (const m of atlas.matchAll(/\["[^"]+"\] = \{ (\d+),/g)) used = Math.max(used, +m[1]);
-  const fromSheet = used + 1;
+  const fromSheet = Math.max(HAIR_SHEET0, used + 1);
   const packed = doll.pack(pics);
   packed.forEach((s, i) => doll.writeNamedSheet('Sheet', fromSheet + i, s));
   const total = fromSheet + packed.length - 1;
@@ -119,7 +134,7 @@ async function capture(styles, views) {
       const parts = {};
       window.__dollGot = (id, c) => {
         const s = String(id);
-        const rear = s.startsWith('rear-tail');
+        const rear = s.startsWith('rear-tail') || (s.startsWith('tail') && !s.startsWith('rear-tail'));
         const hair = s.startsWith('hair');
         if (!hair && !rear) return;
         if (!window.__dollHairKey) return;
@@ -133,6 +148,8 @@ async function capture(styles, views) {
         g.drawImage(c, 0, 0, big.width, big.height);
         parts[key] = { w: big.width, h: big.height, url: big.toDataURL('image/png'), rear };
       };
+
+      window.__skipClassHair = true;
 
       const orig = drawHairParts;
       drawHairParts = function (plist, cx, top, u, mirror, col, skewY = 0, shiftX = 0) {
@@ -153,6 +170,13 @@ async function capture(styles, views) {
           if (mode === 'fill') {
             ctx.fillStyle = part.tie ? 'rgb(166,166,166)' : '#ffffff';
             ctx.fill();
+            // Inner strands: web stroke shade(hex, 0.55). Grey 140/255 ≈ 0.55 so
+            // ImageColor3 × fill hex matches shade(hex, 0.55).
+            if (!part.tie) {
+              ctx.strokeStyle = 'rgb(140,140,140)';
+              ctx.lineWidth = Math.max(1.2, u * 0.08);
+              ctx.stroke();
+            }
             continue;
           }
           if (mode === 'outline') {
@@ -281,6 +305,7 @@ async function capture(styles, views) {
         }
       }
       drawHairParts = orig;
+      window.__skipClassHair = false;
       return { parts, webShots };
     },
     { styles, views, FIGURE: doll.FIGURE, MODES }

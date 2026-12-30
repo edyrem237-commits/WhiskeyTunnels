@@ -2200,6 +2200,26 @@ function MenuView.layout(vw: number, vh: number, state: State): { Node }
 	if state.guest and screen ~= "party" then
 		screen = "home"
 	end
+	if screen == "load" then
+		table.insert(
+			nodes,
+			node("backdrop", "image", MenuView.rect(0, 0, vw, vh), {
+				role = "backdrop",
+			})
+		)
+		local bw, bh = 220, 56
+		table.insert(
+			nodes,
+			node("loadButton", "button", MenuView.rect((vw - bw) / 2, (vh - bh) / 2, bw, bh), {
+				text = "Load",
+				dest = "load:open",
+				role = "primary",
+				font = "classic",
+				size = 24,
+			})
+		)
+		return nodes
+	end
 	local fight = state.fight or "window"
 	local behind = screen == "home" and fight == "behind"
 	-- Web fight-behind: the attract is the page; wood/window chrome is hidden.
@@ -2344,6 +2364,11 @@ function MenuView.apply(state: State, dest: string): (State, string?)
 		if nexts.edit < 1 then
 			nexts.edit = 1
 		end
+	end
+	if dest == "load:open" then
+		nexts.screen = "home"
+		nexts.overlay = nil
+		return nexts, nil
 	end
 	if dest == "home" then
 		nexts.screen = "home"

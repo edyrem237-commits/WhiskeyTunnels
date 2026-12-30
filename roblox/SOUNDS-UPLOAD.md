@@ -143,6 +143,7 @@ Client loader: `roblox/game/src/client/Sounds.luau`. It scans `SoundService`, `R
 | `thunder` | `thunder-1`, `thunder-2`, `thunder-3` |
 | `thunder_muffled` | `thunder_muffled-1`, `thunder_muffled-2` |
 | `page_turn` | `page_turn-1`, `page_turn-2`, `page_turn-3`, `page_turn-4` |
+| `music_menu` | `music_menu-1` (**upload this for the main menu track**; 1.6 MB, loops, Music bus) |
 
 ## Not this step
 

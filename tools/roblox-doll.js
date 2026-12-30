@@ -420,6 +420,10 @@ async function openDoll() {
         return res.end('cached stamp not found');
       }
       body = body.replace('ctx.drawImage(c, -32, -48);', HOOK + 'ctx.drawImage(c, -32, -48);');
+      body = body.replace(
+        'function layer(v, k, fallback) {\n    const src = v.art[k];',
+        "function layer(v, k, fallback) {\n    if (window.__skipClassHair && (k === 'backHair' || k === 'frontHair')) return fallback();\n    const src = v.art[k];"
+      );
       if (body.includes("layer(v, 'mouth', () => {")) {
         body = body.replace(
           "layer(v, 'mouth', () => {",

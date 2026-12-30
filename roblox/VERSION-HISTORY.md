@@ -2,6 +2,18 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bw) — Spikes, hide class hair, party 80%, menu #331/#334/#336/#338
+
+The 128×192 compose canvas was clipping `drawHairParts` spikes (packed `hair_m_spiky_2` oy=236, h=208 → 34 art-px above y=0). Proofs now pad 48px. Live `stampGui` already placed from the origin; party `ClipsDescendants` is off. Chosen styles no longer stamp class `tail` / `rear-tail` / class hair — f_bob is short, f_braid hangs to one side, f_long’s behind fill tints with `shade(hex,0.55)` inner strokes. Party zoom 78→97.5 (~80% height).
+
+Menu since `a1dd9b8`: Load button, then `music_menu` (loop, 5s fade, Music bus; **upload `sounds/music_menu-1.mp3`**), attract `noMuffle`, dark window plate until the live fight, packed #336 window art.
+
+- **Not this stage:** Studio. Teto/Miku. Combat / party AI.
+- **Tests:** `luau --codegen test.luau -a quick` (class tail hidden for every catalog style front and back; spiky oy>h; Load screen; HairGold).
+- **Sizes:** 8766 hair cells, sheets 159–331 (~14.3 MB luau). Place **86.62 MiB** (`rojo build`, 90824885 bytes), under 90.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bv) — Hair styles from web drawHairParts; party figure matches web height
 
 Chosen hairstyles are filmed from web `drawHairParts` the same way class hair is: full front and rear-tail, gameplay facings, head origin (64,84), on a skin with no baked cap. Web hair is not four hair-derived flats — fill is the hair hex (ties `shade(hex,0.65)`, inner lines `shade(hex,0.55)`), shade is fixed `rgba(24,10,15,.58)`, highlight is fixed peach `rgba(255,207,147,.33)`, outline is `#231410`. Outline/shade/highlight stay baked and untinted; fill is a light mask × the hair hex (0–1). Default dark_brown still uses the composite picture (class film from 0dd38c60, or the new composite for other styles). Teto drills and Miku twin-tails are skipped. The generator (`tools/roblox-hair-from-web.js`) picks up new `HAIR_STYLES` ids.

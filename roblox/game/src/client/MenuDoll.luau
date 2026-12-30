@@ -20,7 +20,10 @@ MenuDoll.BODY_SCALE = 40 * (44 / 32) / 172
 MenuDoll.PORTRAIT_ZOOM = 73
 MenuDoll.PORTRAIT_FEET = 0.91
 -- js/49-looks.js drawSlotLook defaults (party card).
-MenuDoll.PARTY_ZOOM = 78
+-- Web drawSlotLook is 1/78 on a ~320px canvas. The Roblox party column was
+-- 440px square at 1/78, so the figure read ~25% taller than web. 78/0.8 = 97.5
+-- makes the doll ~80% of that height, matching web's size in the arch.
+MenuDoll.PARTY_ZOOM = 97.5
 MenuDoll.PARTY_FEET = 0.92
 MenuDoll.HAIR_ZOOM = 34
 MenuDoll.HAIR_FEET = 1.84
@@ -81,6 +84,7 @@ function MenuDoll.portrait(
 	if w < 8 or h < 8 then
 		return
 	end
+	box.ClipsDescendants = false
 	-- Party cards use drawSlotLook (1/78, 0.92). Creator uses drawPortrait (1/73, 0.91).
 	local zoom = if partyCard == true then MenuDoll.PARTY_ZOOM else MenuDoll.PORTRAIT_ZOOM
 	local feet = if partyCard == true then MenuDoll.PARTY_FEET else MenuDoll.PORTRAIT_FEET
