@@ -403,6 +403,26 @@ function islands() {
     }
   return build(sc(112), sc(100), at, lanes, {
     name: 'The Islands',
+    gathering: {
+      piles: 2,
+      hits: 3,
+      woodPerPile: 3,
+      salvageSeconds: 2,
+      salvageRange: 1.6,
+      wreckIron: 2,
+      wreckWood: 1,
+      pileSites: [
+        [66, 69],
+        [94, 60],
+        [102, 81],
+        [71, 62],
+      ],
+      wreckSites: [
+        [85, 76],
+        [110, 67],
+        [52, 74],
+      ],
+    },
     palette: 'islands',
     fx: 'islands',
     dayTime: 60,
