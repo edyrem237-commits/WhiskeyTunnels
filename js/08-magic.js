@@ -128,6 +128,7 @@ function castPlainSpell(m, id, tx, ty, floorZ) {
   sfx('cast_' + spellEl(id), m);
   launchPlain(m, id, s, tx, ty, floorZ);
   queueEcho(m, 'plain', s, { id, x: tx, y: ty, z: floorZ });
+  if (typeof traitNoteSpellCast === 'function') traitNoteSpellCast(m, id);
   return true;
 }
 /** Send a plain spell's projectile on its way (the cast itself, or its echo). */
@@ -1297,7 +1298,11 @@ function tickSimpleHealPlain(m, dt) {
     healTextAcc = 0;
     return false;
   }
-  const manaCost = manaCostOf(m, (sp.manaPerSecond || 3) * dt);
+  const baseCost = (sp.manaPerSecond || 3) * dt,
+    manaCost =
+      typeof traitHealManaMul === 'function'
+        ? traitHealManaMul(m, healHoverTarget, manaCostOf(m, baseCost))
+        : manaCostOf(m, baseCost);
   const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
   m.mana = Math.max(0, m.mana - manaCost * frac);
   m.lastCast = time;

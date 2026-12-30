@@ -3550,17 +3550,14 @@ function suiteSkillTree() {
   setMemberLevel(ai, 1);
   ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 1);
   const eng = mk('engineer'),
-    frame = classPerks(eng).find(p => p.id === 'reinforced_frame'),
+    gar = classPerks(eng).find(p => p.id === 'garrison'),
     bare = armor(eng);
-  eng.points = frame.max;
-  while ((eng.ranks[traitRankKey(frame.id)] || 0) < frame.max) buyClassPerk(eng, frame);
-  const standing = armor(eng);
-  eng.crouch = true;
-  ok('Reinforced Frame adds armour only while crouched', armor(eng) - standing > 0.14 && standing >= bare, [
-    bare,
-    standing,
-    armor(eng),
-  ]);
+  eng.points = gar.max;
+  while ((eng.ranks[traitRankKey(gar.id)] || 0) < gar.max) buyClassPerk(eng, gar);
+  forts.push({ x: eng.x + 0.5, y: eng.y, built: true, by: eng, hp: 100, maxhp: 100, z: 0 });
+  const near = armor(eng);
+  forts.pop();
+  ok('Garrison adds armour beside your builds', near - bare > 0.14, [bare, near]);
   return out;
 }
 

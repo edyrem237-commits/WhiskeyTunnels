@@ -376,6 +376,8 @@ function workOn(f, m, dt) {
   if (job === 'repair') {
     // paid a whole piece of wood ahead at a time
     const got = repairFort(f, (f.maxhp / BU.repairSeconds) * dt);
+    if (got > 0 && typeof traitAdd === 'function' && traitAdd(m, 'repairSta'))
+      m.sta = Math.min(maxSta(m), m.sta + traitAdd(m, 'repairSta') * (got / Math.max(1, f.maxhp)));
     f.owed += (got / f.maxhp) * f.d.woodCost * BU.repairCost;
     if (f.owed > 0) {
       f.owed--;

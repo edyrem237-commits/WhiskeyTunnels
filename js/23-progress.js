@@ -220,6 +220,12 @@ const hasOverchannel = m => !!(m && m.add && m.add.overchannel > 0);
  */
 function payMana(m, cost) {
   const c = manaCostOf(m, cost);
+  if (
+    typeof traitAdd === 'function' &&
+    traitAdd(m, 'idleCastDmg') &&
+    time - (m.lastCast ?? -99) > (LV.focusedRegenDelay || 3)
+  )
+    m.traitIdleCast = true;
   m.lastCast = time;
   if (m.mana >= c) {
     m.mana -= c;
@@ -248,10 +254,17 @@ function manaRegenMul(m) {
     bodyBonus(m).manaRegen +
     (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).manaRegen || 0 : 0);
   if (m.mul && m.mul.manaIdle && time - (m.lastCast ?? -99) > (LV.focusedRegenDelay || 3)) k += m.mul.manaIdle;
+  if (
+    typeof traitAdd === 'function' &&
+    traitAdd(m, 'lowHpManaRegen') &&
+    m.maxhp > 0 &&
+    m.hp / m.maxhp <= (LV.traitLowManaHp || 0.3)
+  )
+    k += traitAdd(m, 'lowHpManaRegen');
   return k;
 }
 /** Every kill the party makes comes through here once: the leaderboard, the mana per kill skill, and the tree's health and stamina per kill perks. */
-function onPartyKill(killer) {
+function onPartyKill(killer, victim) {
   addTally(killer, 'kills');
   if (!killer || killer.team !== 'party' || !killer.add || killer.hp <= 0) return;
   feedRage(killer);
@@ -259,4 +272,5 @@ function onPartyKill(killer) {
   if (n > 0 && killer.c.mana > 0) killer.mana = Math.min(killer.c.mana, killer.mana + n);
   if (killer.add.hpOnKill) killer.hp = Math.min(killer.maxhp, killer.hp + killer.add.hpOnKill);
   if (killer.add.staOnKill) killer.sta = Math.min(maxSta(killer), killer.sta + killer.add.staOnKill);
+  if (typeof traitOnEnemyKill === 'function') traitOnEnemyKill(killer, victim);
 }

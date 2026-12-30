@@ -1674,6 +1674,7 @@ function update(dt) {
             die: p.die,
             spell: p.spell,
             exposeBack: p.kind === 'air' && t.type === 'zombie_armored',
+            fortShot: !!p.fortShot,
           }
         );
         if (p.runes && p.runes.explode) runeBlast(p, t.x, t.y);

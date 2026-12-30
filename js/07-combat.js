@@ -461,6 +461,7 @@ function startSwing(m, dir) {
   const C = CI();
   const windMul =
     (1 - Math.min(0.5, (m.mul && m.mul.windup) || 0)) *
+    (typeof traitCastWindupMul === 'function' ? traitCastWindupMul(m) : 1) *
     (rip ? C.riposteWindup || 0.12 : follow ? SPK().followWindup || 0.1 : 1);
   // Level 5 Cleave (Barbarian): two-handed swings cover a wider arc with more reach.
   const cleave = spikeIs(m, 'barbarian') && w.twoHanded;
@@ -727,6 +728,23 @@ function damage(t, dmg, src, o = {}) {
     if (by && by.add && by.add.execute && t.hp < t.maxhp * 0.3) dmg *= 1 + by.add.execute;
   }
   const att = attackerOf(src, o);
+  if (att && att.team === 'party' && t.team === 'enemy') {
+    if (typeof traitAdd === 'function') {
+      if (traitAdd(att, 'infectBonus') && (t.infection || 0) > 0) dmg *= 1 + traitAdd(att, 'infectBonus');
+      if (traitAdd(att, 'lowHpDamage') && att.maxhp > 0 && att.hp / att.maxhp <= (LV.traitLowHpThreshold || 0.35))
+        dmg *= 1 + traitAdd(att, 'lowHpDamage');
+      if (att.traitIdleCast && traitAdd(att, 'idleCastDmg') && (o.spell || att.spell || o.proj || o.die))
+        dmg *= 1 + traitAdd(att, 'idleCastDmg');
+      if (
+        att.spell === 'smite' &&
+        traitAdd(att, 'smiteHealBonus') &&
+        att.healPulseT &&
+        time - att.healPulseT <= (LV.traitSmiteHealWindow || 8)
+      )
+        dmg *= 1 + traitAdd(att, 'smiteHealBonus');
+    }
+  }
+  if (att && att.traitIdleCast) att.traitIdleCast = false;
   dmg *= gap(att, t);
   if (t.team === 'enemy') dmg *= 1 + tuneOf(att, 'power');
   if (t.team === 'party') {
@@ -757,7 +775,9 @@ function damage(t, dmg, src, o = {}) {
     t.type === 'zombie_armored' &&
     att &&
     att.team === 'party' &&
-    ((att.atk && (att.atk.riposte || att.atk.finisher)) || o.exposeBack)
+    ((att.atk && (att.atk.riposte || att.atk.finisher)) ||
+      o.exposeBack ||
+      (typeof traitExposeFortShot === 'function' && traitExposeFortShot(att, o)))
   )
     exposeArmoredBack(t, att);
   if (unaware && t.hp > 0) alarm(t, (src && src.team === 'party' ? src : src && src.src) || ctrl);
@@ -799,7 +819,7 @@ function damage(t, dmg, src, o = {}) {
       enemyDies(t, src, o, att);
       if (isMember(att) && att === src) refundSwing(att); // a kill with the swing itself
       if (isMember(att) && !o.proj && att.team === 'party') gainAggression(att, !!(att.atk && att.atk.finisher));
-      onPartyKill(t.lastBy);
+      onPartyKill(t.lastBy, t);
       waveKill(t);
       delveKill(t);
       gainXp(enemyXp(t), t.lastBy);
@@ -842,6 +862,10 @@ const SKILL_NAME = {
   manaIdle: 'Focused regen (3s idle)',
   manaOnKill: 'Mana per kill',
   overchannel: 'Overchannel',
+  execute: 'Execute damage',
+  sprintSave: 'Sprint stamina save',
+  crouchSpeed: 'Crouch move speed',
+  crouchArmor: 'Crouch armour',
 };
 /** Player-facing line for a stat board skill. */
 function skillLabel(sk) {
@@ -861,6 +885,7 @@ function gainXp(n, killer) {
 function healXp(m, hp, patient) {
   if (patient) pushInfection(patient, m, hp);
   if (hp > 0) waveActed(m);
+  if (hp > 0 && typeof traitOnHeal === 'function') traitOnHeal(m, patient || m, hp);
   if (m && m.cid === 'cleric' && m.hp > 0 && hp > 0) addXp(m, hp * LV.xpPerHeal);
 }
 function addXp(m, n) {
@@ -918,6 +943,7 @@ function applyLevelGrowth(m, levels) {
 function applySkillRank(m, sk) {
   if (sk.pct) {
     if (sk.stat in m.mul) m.mul[sk.stat] += sk.amt / 100;
+    else if (sk.stat in m.add) m.add[sk.stat] += sk.amt / 100;
   } else if (sk.stat === 'hp') {
     m.c.hp += sk.amt;
     m.maxhp += sk.amt;
@@ -1045,6 +1071,7 @@ function migratePerkSplit(m) {
 }
 function migratePerkSplitParty() {
   for (const m of party) migratePerkSplit(m);
+  if (typeof migrateClassPerkReworkParty === 'function') migrateClassPerkReworkParty();
 }
 // ---------- class abilities (Sword Flurry — Duelist capstone; numbers in defaults.json knightSkills.swordFlurry) ----------
 function knightFlurryCfg() {

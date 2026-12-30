@@ -229,7 +229,35 @@ function makeMember(
     staOnKill: 0,
     flurryHits: 0,
     flurryCd: 0,
+    rageTime: 0,
+    chargeDist: 0,
+    rageHpOnKill: 0,
+    lowHpDamage: 0,
+    burnSpread: 0,
+    chainWindup: 0,
+    burnKillMana: 0,
+    idleCastDmg: 0,
+    lowHealMana: 0,
+    healSta: 0,
+    reviveHaste: 0,
+    smiteHealBonus: 0,
+    inkOnKill: 0,
+    infectBonus: 0,
+    lowHpManaRegen: 0,
+    voidGlyphHeal: 0,
+    deployCd: 0,
+    fortArmor: 0,
+    repairSta: 0,
+    fortExpose: 0,
+    wardOnBeat: 0,
+    songExtend: 0,
+    playWalk: 0,
+    accentExecute: 0,
   };
+  m.healPulseT = 0;
+  m.traitLastEl = null;
+  m.traitQuickCast = false;
+  m.traitIdleCast = false;
   m.abilities = { swordFlurry: false, dualWield: false, wheelStrike: false, turnUndead: false };
   m.spikeDone = false;
   m.followT = 0;
@@ -325,6 +353,7 @@ const armor = m =>
       (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).armor : 0) +
       (m.mul ? m.mul.armor : 0) +
       (m.crouch && m.add ? m.add.crouchArmor || 0 : 0) +
+      (typeof engineerFortArmor === 'function' ? engineerFortArmor(m) : 0) +
       buffVal(m, 'ward')
   );
 // Dual Wield is on: primary and secondary weapons are held, one in each hand.

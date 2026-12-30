@@ -1064,6 +1064,7 @@ function restoreMember(d) {
   updateSubclass(m);
   if (typeof migrateKnightSkillTree === 'function') migrateKnightSkillTree(m);
   if (typeof migratePerkSplit === 'function') migratePerkSplit(m);
+  if (typeof migrateClassPerkRework === 'function') migrateClassPerkRework(m);
   return m;
 }
 /** Wood, iron and seeds from a save, ignoring unknown keys and non-numeric amounts. */

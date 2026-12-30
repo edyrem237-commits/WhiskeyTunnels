@@ -1572,6 +1572,11 @@ const versionNotes = [
     'The live fight in the main menu window is masked to the glass opening on `.menu-live-scene` and the loading plate; the still `*-window.webp` picture never shows while the fight is live, and an iron-only live overlay (`*-frame-overlay.webp`, derived from each theme’s `*-frame.webp` with baked still scenery stripped) draws on top with plain wood outside the arch; glass masks are cut from the same frame so the scene meets the iron. `#c` stays hidden in window mode. Regenerate with `node tools/theme-art.js`.',
     ['Interface', 'The menu window fight stays inside the arch.'],
   ],
+  [
+    'Class perk trait rework',
+    'Every class (except Ranger, in progress elsewhere) now has three or four unique class traits that change how you play — Rage length, charge distance, triage heals, glyph leeches, fort garrison armour, on-beat wards, and more. Plain stat lines that used to sit on class boards moved to General perks (execute, sprint save, crouch bonuses, extra stamina regen, and damage). Spent points on removed traits refund once when you load a save.',
+    ['Progression', 'Class perks are distinct playstyles; boring stat bumps live under General perks.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

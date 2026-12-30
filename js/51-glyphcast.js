@@ -78,7 +78,14 @@ function castDark(m, x, y, scale, R, drain = scale, echo = false) {
     );
   if (drain && hit.length && m.hp > 0) {
     // Dark Priest level 5 spike: dark glyphs heal for double.
-    const each = g.damage * drain * g.drain * (spikeIs(m, 'darkpriest') ? SPK().darkDrain || 2 : 1);
+    let each = g.damage * drain * g.drain * (spikeIs(m, 'darkpriest') ? SPK().darkDrain || 2 : 1);
+    if (
+      typeof traitAdd === 'function' &&
+      traitAdd(m, 'voidGlyphHeal') &&
+      m.maxhp > 0 &&
+      m.hp / m.maxhp <= (LV.traitVoidHealHp || 0.5)
+    )
+      each *= 1 + traitAdd(m, 'voidGlyphHeal');
     m.hp = Math.min(m.maxhp, m.hp + Math.round(each * Math.min(hit.length, g.drainHits)));
   }
 }

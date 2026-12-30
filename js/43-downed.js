@@ -92,7 +92,8 @@ function updateDowned(dt) {
     if (by) {
       by.lifting = true; // kneels beside them
       // in a crowd every blow used to undo the work, so nobody could be lifted where people actually fall
-      d.p += by.stunT > 0 ? 0 : by.hurtT > 0 ? dt * DOWN.hitSlow : dt;
+      const haste = 1 + (typeof traitAdd === 'function' ? traitAdd(by, 'reviveHaste') : 0);
+      d.p += by.stunT > 0 ? 0 : by.hurtT > 0 ? dt * DOWN.hitSlow * haste : dt * haste;
     } else d.p = Math.max(0, d.p - dt * 0.5);
     if (d.p >= DOWN.hold) {
       addTally(by, 'revives');

@@ -44,7 +44,7 @@ function feedRage(m) {
   if (m.cid !== 'barbarian' || m.classless) return;
   const had = rageOf(m);
   m.rage = Math.min(RAGE.max, had + 1);
-  m.rageT = RAGE.time;
+  m.rageT = RAGE.time + (typeof traitAdd === 'function' ? traitAdd(m, 'rageTime') : 0);
   if (m.rage === RAGE.max && had < RAGE.max) {
     say(m, 'RAGE!', '#e14b4b', 1);
     fxRing(m.x, m.y, 0.3, 1.6, 3.4, '#e14b4b', 0.4, m.z || 0);
@@ -85,7 +85,8 @@ function useClassAbility(m, id) {
     };
   if (cd > 0) return deny(ABILITY_NAME[id] + ': ' + Math.ceil(cd) + 's');
   if (id === 'shoulderCharge') {
-    m.dash = { t: A.time, x: Math.cos(m.face), y: Math.sin(m.face), sp: A.dist / A.time, hit: new Set() };
+    const dist = A.dist + (typeof traitAdd === 'function' ? traitAdd(m, 'chargeDist') : 0);
+    m.dash = { t: A.time, x: Math.cos(m.face), y: Math.sin(m.face), sp: dist / A.time, hit: new Set() };
     m.atk = null;
     m.blocking = false;
     sfx('slide', m);
@@ -114,7 +115,8 @@ function useClassAbility(m, id) {
     sfx('ui_click');
     say(e, 'Marked', '#e3c26a', 1);
   }
-  m.abilityCd[id] = A.cooldown;
+  const cdOff = typeof traitAdd === 'function' ? traitAdd(m, 'deployCd') : 0;
+  m.abilityCd[id] = Math.max(3, A.cooldown * (1 - Math.min(0.35, cdOff)));
   if (m === ctrl) say(m, ABILITY_NAME[id] + '!', '#f0ede4', 0.9);
   return true;
 }
