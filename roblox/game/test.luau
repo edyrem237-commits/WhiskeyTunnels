@@ -24,6 +24,8 @@ local Crossbow = require("./src/shared/Crossbow")
 local Musket = require("./src/shared/Musket")
 local Runes = require("./src/shared/Runes")
 local Gear = require("./src/shared/Gear")
+local Melee = require("./src/shared/Melee")
+local HudView = require("./src/shared/HudView")
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
 
@@ -1775,6 +1777,198 @@ do
 	assert(Gear.twoHanded(Gear.item("crossbow")) == true)
 	assert(Gear.twoHanded(Gear.item("musket")) == true)
 	assert(Gear.twoHanded(Gear.item("iron_sword")) ~= true, "arming sword stays one-handed")
+	assert(math.abs((Gear.item("iron_sword") :: any).reach - 1.62) < 1e-6, "web #337 iron_sword reach 1.62")
+	assert(math.abs((Gear.item("knight_mythril_zweihander") :: any).reach - 2.28) < 1e-6, "web #337 mythril zweihander reach 2.28")
+	assert(math.abs(Numbers.combo.steps[1].reach - 1.7496 * (1.62 / 1.35)) < 1e-3, "knight opener reach scaled with iron_sword")
+	assert(math.abs(Gear.reachScale({ weapon = "iron_sword", mind = { class = "knight" } }) - 1) < 1e-6)
+	assert(math.abs(Gear.reachScale({ weapon = "knight_mythril_zweihander", mind = { class = "knight" } }) - (2.28 / 1.62)) < 1e-6)
+	assert(math.abs(WeaponPose.canonLen("sword", false, true) - (WeaponPose.canonLen("sword", false) + 16)) < 1e-6, "slim knight sword tip +16")
+	-- Web #330: keep = max(m.r + gap, swingReach * spacing). Baked opener already includes thrust 1.2.
+	local A = Numbers.combo
+	local opener = A.steps[1]
+	local step2 = A.steps[2]
+	local body = { size = Numbers.knight.size, weapon = "iron_sword", mind = { class = "knight" } }
+	local webOpenerReach = 1.62 * 1.08 * 1.2
+	local webKeep = math.max(0.3 + 0.25, webOpenerReach * 0.85)
+	assert(math.abs((A :: any).assistSpacing - 0.85) < 1e-6, "assist.spacing 0.85")
+	assert(math.abs(Melee.swingReach(body, opener) - webOpenerReach) < 1e-3, "opener swingReach matches web")
+	assert(math.abs(Melee.keep(body, opener, A) - webKeep) < 1e-3, "opener keep matches web max(0.55, reach*0.85)")
+	assert(Melee.keep(body, opener, A) > 0.3 + 0.25, "spacing keep is farther than the old body gap")
+	assert(math.abs(Melee.keep(body, step2, A) - math.max(0.55, 1.62 * 0.85)) < 1e-3, "step 2 keep")
+	assert(math.abs(Melee.lunge(body, 2.6, 0.27, opener, A) - math.clamp(2.6 - 0.27 - webKeep, 0, 0.58 + 1.1)) < 1e-3)
+	local F = (Numbers :: any).flinch
+	assert(F.seconds == 0.35 and F.immunity == 2.5)
+	local function foe(name: string, kind: any, extra: any?): Melee.Foe
+		local z = {
+			name = name, hp = 100, state = "wind", t = 0.4, kind = kind, stun = 0, flinchReady = 0,
+		} :: any
+		if extra then
+			for k, v in extra do
+				z[k] = v
+			end
+		end
+		return z
+	end
+	local orc = foe("orc", Numbers.orc)
+	assert(Melee.flinch(orc, 0), "light orc flinches out of wind-up")
+	assert(orc.state == "recover" and orc.t == 0.35 and orc.stun == 0, "flinch is rec, not a stun")
+	orc.state = "wind"
+	assert(not Melee.flinch(orc, 1), "immunity blocks a second flinch")
+	assert(orc.state == "wind")
+	assert(Melee.flinch(orc, F.immunity + 0.01), "flinch again after immunity")
+	assert(not Melee.flinch(foe("troll", Numbers.troll), 0), "troll does not flinch")
+	assert(not Melee.flinch(foe("brute", Numbers.brute), 0), "brute does not flinch")
+	assert(not Melee.flinch(foe("armored", Numbers.armored), 0), "armored zombie does not flinch")
+	assert(not Melee.flinch(foe("orc", Numbers.orc, { boss = true }), 0), "boss flag does not flinch")
+	assert(not Melee.flinch(foe("orc", Numbers.orc, { elite = true }), 0), "elite flag does not flinch")
+	assert(Melee.horde({ name = "zombie" }) and not Melee.horde({ name = "orc" }))
+	do
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y = 72, 72
+		local function put(name: string, kind: any, dist: number)
+			local z = {
+				slot = 1, name = name, kind = kind, look = 0,
+				x = 72 + dist, y = 72, face = 0, hp = 1e6, maxHp = 1e6, level = 1, bite = 0,
+				state = "wind", side = 0, t = 0.4, stun = 0, dazed = 0, slow = 0, hurt = 0,
+				pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+				stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+				tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0,
+			}
+			g.zombies = { z }
+			g:attack(m, 0, 1)
+			g:strike(m, 0, 1)
+			return z
+		end
+		m.x, m.y = 72, 72
+		local orcZ = put("orc", Numbers.orc, 2.6)
+		local wantFwd = Melee.lunge(m, 2.6, Numbers.orc.size, opener, A)
+		assert(math.abs((m.glideFwd or -1) - wantFwd) < 1e-3, `player lunge {m.glideFwd} vs web {wantFwd}`)
+		assert(wantFwd > 0 and wantFwd < 0.58 + 1.1, "lunge is inside extra, not a full close-in")
+		for _ = 1, 20 do
+			g:step(DT)
+			if orcZ.state ~= "wind" then
+				break
+			end
+		end
+		assert(orcZ.state == "recover" and orcZ.stun == 0, "cut flinches a light orc; stun stays 0")
+		m.x, m.y = 72, 72
+		m.stamina = m.maxStamina
+		m.swing:stop()
+		m.hit = {}
+		local zom = put("zombie", Numbers.zombie, 2.6)
+		for _ = 1, 20 do
+			g:step(DT)
+			if zom.state ~= "wind" then
+				break
+			end
+		end
+		assert(zom.state == "chase" and zom.stun == 0, "horde zombieHit still interrupts to chase, not a flinch stun")
+	end
+	do
+		-- Web #323: knight sword riposte is 1.5× weapon damage, skip-choreograph clocks, barbarian unchanged.
+		local K = (Numbers.intensity :: any).knightRiposte
+		assert(K and K.damageMul == 1.5 and K.knockbackMul == 1.65 and K.wind == 0.52)
+		assert((Numbers.knight :: any).meleeDamage == 0.7)
+		local MS = (Numbers :: any).meleeSwing
+		assert(MS and MS.windup == 0.16 and MS.strike == 0.13 and MS.recover == 0.22)
+		local knightBody = { size = Numbers.knight.size, weapon = "iron_sword", mind = { class = "knight" } }
+		assert(Melee.knightRiposteKit(knightBody) == K)
+		assert(Melee.knightRiposteKit({ size = 0.3, weapon = "two_handed_axe", mind = { class = "barbarian" } }) == nil)
+		local dmg = Melee.knightRiposteDamage(knightBody, 1, 0, 0, K)
+		assert(math.abs(dmg / (28 * 0.7) - 1.5) < 0.02, `riposte dmgMul {dmg / (28 * 0.7)} vs 1.5`)
+		local step = Melee.knightRiposteStep(K)
+		assert((step.knockback or 0) >= 6.5)
+		local s = Swing.new()
+		s:begin(0, false, 1, Numbers.intensity.riposteWindup)
+		Melee.applyKnightRiposteSwing(s, 1, 1, K)
+		assert(s.wind > 0 and s.wind < 0.35, `riposte wind {s.wind}`)
+		local webWind = MS.windup * Numbers.intensity.riposteWindup * K.wind
+		assert(math.abs(s.wind - webWind) < 0.001, `wind {s.wind} vs web {webWind}`)
+		assert(math.abs(s.strike - MS.strike * K.strike) < 0.001)
+		assert(math.abs(s.recover - MS.recover * K.recover) < 0.001)
+		assert(HudView.knightRiposteOpen("knight", 0.4, 10, 1))
+		assert(not HudView.knightRiposteOpen("barbarian", 0.4, 10, 1))
+		assert(not HudView.knightRiposteOpen("knight", 0, 10, 1))
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y, m.face, m.stamina = 72, 72, 0, m.maxStamina
+		local z = {
+			slot = 1, name = "dummy", kind = Numbers.orc, look = 0,
+			x = 73.4, y = 72, face = 0, hp = 1e6, maxHp = 1e6, level = 1, bite = 0,
+			state = "stun", side = 0, t = 0.4, stun = 1, dazed = 0, slow = 0, hurt = 0,
+			pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+			stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+			tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0,
+		}
+		g.zombies = { z }
+		m.riposte, m.riposteOn = Numbers.intensity.riposteWindow, z
+		g.news = {}
+		g:attack(m, 0, 1)
+		g:strike(m, 0, 1)
+		assert(m.knightRip == K, "knight sword riposte uses the kit")
+		assert(m.swing.wind > 0 and m.swing.wind < 0.35)
+		local flags = 0
+		for _, n in g.news do
+			if n[1] == "swing" and n[2] == m.id then
+				flags = n[5] or 0
+			end
+		end
+		assert(bit32.band(flags, 2) ~= 0, "swing news flag 2 is knight riposte")
+		local hp0 = z.hp
+		local kx0 = z.pushX
+		for _ = 1, 40 do
+			g:step(DT)
+			if z.hp < hp0 then
+				break
+			end
+		end
+		assert(z.hp < hp0, "riposte lands")
+		local dealt = hp0 - z.hp
+		local want = math.round(Melee.knightRiposteDamage(m, m.swing.vigor, m.stats.damage, 0, K))
+		assert(math.abs(dealt - want) < 1.5, `riposte dealt {dealt} vs {want}`)
+		assert(z.pushX - kx0 > 0.02, "riposte knockback")
+		local heard = false
+		for _, n in g.news do
+			if n[1] == "riposteHit" then
+				heard = true
+			end
+		end
+		assert(heard, "Riposte! news")
+		local g2 = Game.new(true)
+		local _you = g2:join(1)
+		local b: any = nil
+		for _, p in g2.members do
+			if p.mind and p.mind.class == "barbarian" then
+				b = p
+			end
+		end
+		assert(b, "party has a barbarian")
+		b.x, b.y, b.stamina = 72, 72, b.maxStamina
+		local z2 = {
+			slot = 1, name = "dummy", kind = Numbers.orc, look = 0,
+			x = 73.4, y = 72, face = 0, hp = 1e6, maxHp = 1e6, level = 1, bite = 0,
+			state = "stun", side = 0, t = 0.4, stun = 1, dazed = 0, slow = 0, hurt = 0,
+			pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+			stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+			tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0,
+		}
+		g2.zombies = { z2 }
+		b.riposte, b.riposteOn = Numbers.intensity.riposteWindow, z2
+		g2:attack(b, 0, 1)
+		g2:strike(b, 0, 1)
+		assert(b.knightRip == nil, "barbarian keeps the generic riposte")
+		assert(b.swing.quick == Numbers.intensity.riposteWindup)
+		local ripPlan = Doll.plan({
+			face = math.pi / 4, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+			atk = {
+				t = 0.02, wind = webWind, strike = MS.strike * K.strike, rec = MS.recover * K.recover,
+				fig = true, n = 1, knightRip = K, dir = "thrust", keys = K.pose,
+			},
+		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+		assert(ripPlan.hand2X ~= nil and ripPlan.gripX ~= nil)
+		assert(math.abs((ripPlan.hand2X :: number) - (ripPlan.gripX :: number)) + math.abs((ripPlan.hand2Y :: number) - (ripPlan.gripY :: number)) < 40, "riposte support hand is on the hilt")
+	end
 	assert(Gear.twoHanded(Gear.item("knight_claymore")) == true)
 	assert(Gear.twoHanded(Gear.item("two_handed_axe")) == true)
 	assert(WeaponPose.bowDrawStep(0) == 0)
@@ -6581,7 +6775,8 @@ do
 		assert(Magic.hitsHeight(shot, zedBody) == false, "high miss does not hit")
 	end
 
-	-- Close melee walks in to weapon reach*0.9 (web), not stopping at band.max 1.5.
+	-- Close melee walks in to weapon reach*0.9 (web). Combo steps stop at keep (web #330), so 1.4 (already
+	-- inside keep) does not close further; from farther they still walk in.
 	do
 		local g = Game.new(true)
 		local knight = g:join(1)
@@ -6607,7 +6802,19 @@ do
 			table.clear(g.news)
 		end
 		local d1 = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
-		assert(d1 < d0 - 0.02, `parked knight close melee walks in from {d0} to {d1}`)
+		assert(d1 > d0 - 0.08, `inside keep, parked knight does not close in from {d0} to {d1}`)
+		knight.x, knight.y = hx, hy
+		knight.swing:stop()
+		z.x, z.y = hx + 2.4, hy
+		g.zombies = { z }
+		local dFar = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
+		for _ = 1, math.floor(0.5 / DT) do
+			g:steer(body, 0, 0)
+			g:step(DT)
+			table.clear(g.news)
+		end
+		local dIn = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
+		assert(dIn < dFar - 0.05, `parked knight close melee walks in from {dFar} to {dIn}`)
 	end
 
 	-- Attack a target is greyed when nothing is near (web "none in sight").

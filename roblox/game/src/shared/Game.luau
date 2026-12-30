@@ -14,6 +14,7 @@ local Config = require("./Config")
 local Field = require("./Field")
 local Fire = require("./Fire")
 local Gear = require("./Gear")
+local Melee = require("./Melee")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
@@ -219,6 +220,8 @@ local function fresh(m: Member)
 	setLevel(m, 1)
 	m.stun, m.hurt, m.slow, m.rest, m.down, m.help, m.dead = 0, 0, 0, 0, 0, 0, false
 	m.riposte, m.riposteOn, m.follow, m.fury, m.burst = 0, nil, 0, 0, 0
+	m.knightRip = nil
+	;(m :: any).riposteAnnounced = nil
 	m.burn = 0
 	m.infection, m.sick, m.bandages = 0, 0, if m.kit then m.kit.bandages else Numbers.bandage.count
 	m.potions = if m.kit then m.kit.potions else 0
@@ -300,7 +303,7 @@ local function add(self: Game, id: number, class: string?): Member
 		hit = {}, struck = 0, refunded = 0, aimed = 0,
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, sprintHeld = false, airT = 0, lastSp = 0, coyoteT = 0, jumpBufT = 0, vx = 0, vy = 0, z = 0, vz = 0, inputSeq = 0, helping = false,
-		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, follow = 0, fury = 0, burst = 0,
+		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, knightRip = nil, follow = 0, fury = 0, burst = 0,
 		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, inv = {}, eq = { weapon = nil, secondary = nil, offhand = if class == nil then "torch" else nil, body = nil }, gw = 7, gh = 7, held = nil, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0, acted = false, seen = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
@@ -333,6 +336,8 @@ local function add(self: Game, id: number, class: string?): Member
 		pushX = 0,
 		pushY = 0,
 		glideCovered = 0,
+		glideFwd = 0,
+		glideSide = 0,
 		torch = class == nil,
 		lamp = class == nil,
 		rts = nil,
@@ -1089,6 +1094,29 @@ local function quickness(m: Member): number
 	return if follow then Numbers.levels.followWindup else 1
 end
 
+-- Web aimSwing: with a target, stop near the end of the weapon's reach.
+local function aimLunge(self: Game, m: Member)
+	local step = m.swing:step()
+	if not step then
+		m.glideFwd, m.glideSide, m.glideCovered = 0, 0, 0
+		return
+	end
+	local A = m.swing.combo
+	local dist: number? = nil
+	local foeSize: number? = nil
+	if m.aimed > 0 then
+		for _, z in self.zombies do
+			if z.slot == m.aimed and z.hp > 0 then
+				dist = math.sqrt((z.x - m.x) ^ 2 + (z.y - m.y) ^ 2)
+				foeSize = z.kind.size
+				break
+			end
+		end
+	end
+	m.glideFwd, m.glideSide = Melee.planLunge(m, step, A, dist, foeSize)
+	m.glideCovered = 0
+end
+
 local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 	local share = m.stamina / m.maxStamina
 	if not pay(m, costOf(m, Gear.swingCostPoints(m)), 0.7) then
@@ -1096,10 +1124,41 @@ local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 		return
 	end
 	local haste = (1 + m.stats.haste + Companion.rage(m) * Rage.attackSpeed) * Gear.hasteScale(m)
-	m.swing:begin(face, held, share, quickness(m), haste, 1 - math.min(0.5, m.stats.windup))
+	local quick = quickness(m)
+	m.swing:begin(face, held, share, quick, haste, 1 - math.min(0.5, m.stats.windup))
 	m.face = face
 	m.hit, m.struck, m.refunded = {}, 0, 0
-	table.insert(self.news, { "swing", m.id, m.swing.n, face })
+	local K = if quick == Hot.riposteWindup then Melee.knightRiposteKit(m) else nil
+	m.knightRip = K
+	;(m :: any).riposteAnnounced = nil
+	if K then
+		local light = 1 - math.min(0.5, m.stats.windup)
+		Melee.applyKnightRiposteSwing(m.swing, haste, light, K)
+		local step = Melee.knightRiposteStep(K)
+		local dist: number? = nil
+		local foeSize: number? = nil
+		if m.aimed > 0 then
+			for _, z in self.zombies do
+				if z.slot == m.aimed and z.hp > 0 then
+					dist = math.sqrt((z.x - m.x) ^ 2 + (z.y - m.y) ^ 2)
+					foeSize = z.kind.size
+					break
+				end
+			end
+		end
+		m.glideFwd, m.glideSide = Melee.planLunge(m, step, m.swing.combo, dist, foeSize)
+		m.glideCovered = 0
+	else
+		aimLunge(self, m)
+	end
+	local flags = 0
+	if quick == Hot.riposteWindup then
+		flags = bit32.bor(flags, 1)
+	end
+	if K then
+		flags = bit32.bor(flags, 2)
+	end
+	table.insert(self.news, { "swing", m.id, m.swing.n, face, flags })
 end
 
 local function fireBolt(self: Game, m: Member, x: number, y: number, face: number, damage: number, range: number, pierce: number, speed: number, tag: string, explode: number?)
@@ -1286,12 +1345,30 @@ function Game.attack(self: Game, m: Member, face: number, aimed: number)
 	end
 end
 -- The button is let go, or a queued swing begins: this is where it goes.
-function Game.strike(_self: Game, m: Member, face: number, aimed: number)
+function Game.strike(self: Game, m: Member, face: number, aimed: number)
 	m.pressing, m.nextFace, m.nextAimed = false, face, aimed
 	m.playing = false
 	m.swing.held = false
 	if m.swing.n > 0 and m.swing:through() < 0.2 then
 		m.swing.face, m.face, m.aimed = face, face, aimed
+		if m.knightRip then
+			local step = Melee.knightRiposteStep(m.knightRip)
+			local dist: number? = nil
+			local foeSize: number? = nil
+			if m.aimed > 0 then
+				for _, z in self.zombies do
+					if z.slot == m.aimed and z.hp > 0 then
+						dist = math.sqrt((z.x - m.x) ^ 2 + (z.y - m.y) ^ 2)
+						foeSize = z.kind.size
+						break
+					end
+				end
+			end
+			m.glideFwd, m.glideSide = Melee.planLunge(m, step, m.swing.combo, dist, foeSize)
+			m.glideCovered = 0
+		else
+			aimLunge(self, m)
+		end
 	end
 end
 
@@ -1997,12 +2074,15 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 			z.face = away
 			z.stun = math.max(z.stun, 0.15)
 		end
-		if damage >= W.zombieHit.minDamage and (how == "swing" or how == "blow") then
+		if damage >= W.zombieHit.minDamage and (how == "swing" or how == "blow") and Melee.horde(z) then
 			z.dazed = math.max(z.dazed, W.zombieHit.strikeStunSeconds)
 			z.slow = math.max(z.slow, W.zombieHit.slowSeconds)
 			if z.state == "wind" or z.state == "recover" then
 				z.state, z.t = "chase", 0
 			end
+		end
+		if how == "swing" or how == "blow" then
+			Melee.flinch(z :: any, self.clock)
 		end
 		table.insert(self.news, { "hit", z.slot, shown(damage, z.level), m.id, plated, how })
 		return
@@ -2021,15 +2101,29 @@ end
 
 type Struck = { z: Zombie, d: number }
 local function cut(self: Game, m: Member)
-	local step = m.swing:step()
+	local K = m.knightRip
+	local step = if K then Melee.knightRiposteStep(K) else m.swing:step()
 	local u = m.swing:through()
-	if not step or u <= 0 or u < step.land or u >= 1 then
+	local land = (step and (step :: any).land) or 0
+	if not step or u <= 0 or u < land or u >= 1 then
 		return
 	end
 	-- from level 5 a Barbarian's axe goes wider and farther
 	local cleaves = m.mind ~= nil and m.mind.class == "barbarian" and m.level >= Numbers.levels.spike
-	local reach = step.reach * (if cleaves then C.magic.cleaveReach else 1)
-	local arc = step.arc * (if cleaves then C.magic.cleaveArc else 1)
+	local reach = (step.reach or 0) * (if cleaves then C.magic.cleaveReach else 1)
+	if not K then
+		reach *= Gear.reachScale(m)
+	else
+		local it = Gear.item(Gear.weaponOf(m))
+		reach = (if it and it.reach then it.reach else 1.62) * (K.reach or 1.12)
+		if (K.dir or "thrust") == "thrust" then
+			reach *= 1.2
+		end
+	end
+	local arc = (step.arc or 1.15) * (if cleaves then C.magic.cleaveArc else 1)
+	if K then
+		arc = K.arc or 0.52
+	end
 	local struck: { Struck } = {}
 	for _, z in self.zombies do
 		local dx, dy = z.x - m.x, z.y - m.y
@@ -2045,13 +2139,20 @@ local function cut(self: Game, m: Member)
 		return a.d < b.d
 	end)
 	local knock = Numbers.tiers.knockback[Waves.tier(fightLevel(self, m))]
-	local damage = step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage) * Gear.damageScale(m)
+	local damage = if K
+		then Melee.knightRiposteDamage(m, m.swing.vigor, m.stats.damage, Companion.rage(m) * Rage.damage, K)
+		else step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage) * Gear.damageScale(m)
+	local kb = (step.knockback or 3) * knock
 	for _, s in struck do
 		m.hit[s.z] = true
 		local share = math.max(Numbers.pierce.min, Numbers.pierce.keep ^ m.struck)
 		m.struck += 1
-		hitZombie(self, m, s.z, damage * share, step.knockback * knock, m, "swing")
+		hitZombie(self, m, s.z, damage * share, kb, m, "swing")
 		m.swing:hit()
+		if K and not (m :: any).riposteAnnounced then
+			(m :: any).riposteAnnounced = true
+			table.insert(self.news, { "riposteHit", m.id, K.hitCueSeconds or 0.85 })
+		end
 	end
 end
 
@@ -2369,10 +2470,26 @@ local function walkSteer(self: Game, m: Member, dt: number, _grounded: boolean)
 		local part = m.swing:glide() - covered
 		m.glideCovered = covered + part
 		local c, sn = math.cos(m.swing.face), math.sin(m.swing.face)
-		local nx, ny = m.x + c * part, m.y + sn * part
+		local ahead = (m.glideFwd or 0) * part
+		for _, z in self.zombies do
+			if z.hp > 0 then
+				local along = (z.x - m.x) * c + (z.y - m.y) * sn
+				local across = math.abs((z.y - m.y) * c - (z.x - m.x) * sn)
+				local room = z.kind.size + m.size + 0.08
+				if along > 0 and across < room then
+					ahead = math.min(ahead, math.max(0, along - room))
+				end
+			end
+		end
+		local aside = (m.glideSide or 0) * part
+		local nx = m.x + c * ahead - sn * aside
+		local ny = m.y + sn * ahead + c * aside
 		local pass = if m.mind then Field.passableParty else Field.passablePlayer
-		if pass(m.x, m.y, nx, ny) then
-			m.x, m.y = nx, ny
+		if pass(m.x, m.y, nx, m.y) then
+			m.x = nx
+		end
+		if pass(m.x, m.y, m.x, ny) then
+			m.y = ny
 		end
 	else
 		m.glideCovered = 0
@@ -2584,6 +2701,8 @@ local function stepMember(self: Game, m: Member, dt: number)
 	cut(self, m)
 	local ended, again = m.swing:tick(dt, m.guard)
 	if ended then
+		m.knightRip = nil
+		;(m :: any).riposteAnnounced = nil
 		local learns = not m.mind or m.mind.class == "barbarian"
 		if learns and m.struck > 0 and m.level >= Numbers.levels.spike then
 			m.follow = Numbers.levels.followWindow

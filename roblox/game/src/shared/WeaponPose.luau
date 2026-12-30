@@ -40,12 +40,17 @@ WeaponPose.picX = PIC_X
 WeaponPose.picY = PIC_Y
 WeaponPose.artH = 30 * ZS -- gameplay drawWeapon / Dolls.body height (js characterCanvas)
 
-function WeaponPose.canonLen(shape: string?, twoHanded: boolean?): number
+function WeaponPose.canonLen(shape: string?, twoHanded: boolean?, slim: boolean?): number
 	local sh = shape or "sword"
 	if sh == "axe" and twoHanded ~= true then
 		return 100
 	end
-	return CANON[sh] or 112
+	local n = CANON[sh] or 112
+	-- Web js/25-weapons2d.js: knight swords draw tip+16 (slim).
+	if slim == true and sh == "sword" then
+		return n + 16
+	end
+	return n
 end
 
 export type Pose = { a: number, z: number, ext: number, stowed: boolean?, handZ: number? }
@@ -266,14 +271,22 @@ function WeaponPose.current(o: DollPose.PoseIn, shape: string?, twoHanded: boole
 	local style = WeaponPose.styleFor(shape, twoHanded)
 	local n = attack.n or 1
 	local step = style.steps[n] or style.steps[1]
+	local K = attack.knightRip
+	local keys = attack.keys
+	if keys == nil and K and type(K.pose) == "table" then
+		keys = K.pose
+	end
+	if keys == nil and step then
+		keys = step.pose
+	end
 	return WeaponPose.poseAt({
 		fig = attack.fig ~= false,
-		dir = attack.dir or (if step then step.dir else nil),
+		dir = attack.dir or (if K then K.dir elseif step then step.dir else nil),
 		t = attack.t,
 		wind = attack.wind,
 		strike = attack.strike,
 		rec = attack.rec,
-		keys = attack.keys or (if step then step.pose else nil),
+		keys = keys,
 		from = attack.from,
 	})
 end
@@ -417,6 +430,13 @@ function WeaponPose.smearFade(o: DollPose.PoseIn, shape: string?, twoHanded: boo
 		return nil
 	end
 	local fade = if t > wind + strike then 1 - (t - wind - strike) / 0.16 else 1
+	local K = attack.knightRip
+	if K and type(K.smear) == "number" then
+		return K.smear * fade
+	end
+	if type(attack.smear) == "number" then
+		return attack.smear * fade
+	end
 	local style = WeaponPose.styleFor(shape, twoHanded)
 	local smear = if type(style) == "table" and type(style.smear) == "number" then style.smear else 1
 	return smear * fade

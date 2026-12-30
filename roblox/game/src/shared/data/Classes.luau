@@ -444,6 +444,7 @@ return {
 				assist = 3,
 				assistExtra = 1.1,
 				assistGap = 0.25,
+				assistSpacing = 0.85,
 				steps = {  },
 			},
 		},
@@ -889,6 +890,7 @@ return {
 				assist = 3,
 				assistExtra = 1.1,
 				assistGap = 0.25,
+				assistSpacing = 0.85,
 				steps = {
 					{
 						wind = 0.0693,
@@ -1405,6 +1407,7 @@ return {
 				assist = 3,
 				assistExtra = 1.1,
 				assistGap = 0.25,
+				assistSpacing = 0.85,
 				steps = {
 					{
 						wind = 0.0693,

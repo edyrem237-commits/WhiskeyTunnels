@@ -2,6 +2,82 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bp) — Knight riposte: counter animation and 1.5× damage (#323)
+
+Web `#323`: after a parry or block stagger, a Knight with a sword skips the combo choreograph and uses `combatIntensity.knightRiposte` — short two-handed hilt thrust, 1.5× **weapon** damage (not combo-step damage), knockback 4.2×1.65, RIPOSTE WINDOW tag, Riposte! callout. Barbarian and other classes keep the generic `riposteWindup` 0.12. Server owns damage, timing and the window; the client sends face and the aimed slot. Tree gate is **not** this stage (#327).
+
+**Compare (web `origin/main` `593edb72` vs Roblox):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| damageMul | 1.5 | 1.5 |
+| iron riposte damage (vigor 1) | 28×0.7×1.5 = 29.4 | 29.4 |
+| knockback | 4.2×1.65 = 6.93 | 6.93 |
+| wind (haste 1) | 0.16×0.12×0.52 = 0.009984 | 0.009984 |
+| strike / recover (haste 1) | 0.13×1.15 = 0.1495 / 0.22×0.4 = 0.088 | same |
+| a.reach / swingReach | 1.62×1.12 = 1.8144 / ×1.2 thrust = 2.17488 | same |
+| arc / land / hitStop | 0.52 / 0.3 / 0.07 | same |
+| window | 0.55 | 0.55 |
+| grip2 / crouch / smear | 0.12 / 0.26 / 1.18 | same |
+| barbarian knightRip | no | no |
+
+- **Roblox-only:** no packed `riposte` sound — Riposte! uses the existing parry stand-in. RIPOSTE WINDOW is a HUD TextLabel (web draws a pulsing cyan ring). Co-op guests get flag 2 on `swing` news instead of a host snap row.
+- **Not this stage:** Studio play-test. Knight tree (#322/#325/#327), Execution, U screen, Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (1.5× vs weapon×meleeDamage, wind 0.009984, kb ≥ 6.5, swing flag 2, barbarian generic, support hand on the hilt).
+- **Sizes:** no new packed pictures. Place still **71.69 MiB** (item 1).
+- **GIFs:** `/opt/cursor/artifacts/item3-knight-riposte-match.gif` (web left, Roblox right). Hair was white in that capture; restored packed cells land in this merge.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bo) — Safer melee combos: stop at weapon reach, light flinch (#330)
+
+Web `#330`: combo steps stop at `max(body+gap, swingReach×spacing)` instead of up against the enemy (`spacing` 0.85, `gap` 0.25). A party melee hit on a light enemy in its wind-up sets recover for 0.35 s and 2.5 s immunity — not a stun, so it opens no Riposte or Execution. Heavies (`ai` heavy / duelist / voidcaster / prince), troll, brute, armored zombies, sturdy, bosses and elites never flinch. Horde `zombieHit` (wind/rec → chase) stays only on zombies/runners/bombers/armored, matching web `t.zombie`. Server owns the lunge and the flinch; the client sends face and the aimed slot.
+
+**Compare (web `origin/main` `593edb72` vs Roblox):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| assist.spacing | 0.85 | 0.85 |
+| opener swingReach | 1.62×1.08×1.2 = 2.09952 | 2.0995 |
+| opener keep | max(0.55, 2.09952×0.85) = 1.7846 | 1.7846 |
+| step 2 keep | max(0.55, 1.62×0.85) = 1.377 | 1.377 |
+| lunge from 2.6 vs orc (r 0.36) | 0.4554 | 0.4554 |
+| flinch seconds / immunity | 0.35 / 2.5 | 0.35 / 2.5 |
+| flinch sets stun | no | no |
+
+- **Roblox-only:** no dedicated foe “flinch” film — recover at 0.35 s is web `st='rec'`. Combo carry on the server used to move 1 tile along facing; it now uses the web `fwd` (step.forward, capped by keep).
+- **Not this stage:** Studio play-test. Riposte, tree, execution, U screen, Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (keep vs web formula, orc flinch, troll/brute/armored/boss/elite immune, horde still chase, parked knight does not close from inside keep).
+- **Sizes:** no new packed pictures. Place still **71.69 MiB** (item 1).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bn) — Longer, slimmer knight swords (#337)
+
+Web `#337`: all ten knight swords have 20% more reach and a longer, thinner blade. Other classes' blades are unchanged. Numbers go through `node tools/roblox-game.js patch-numbers` (loot `reach` plus knight combo `steps[].reach` scaled by iron_sword new/old). Live hitboxes multiply baked combo reach by `Gear.reachScale` (equipped / class start), matching web `startSwing` `w.reach`. Packed `doll_weapon_{id}` cells recapture the slim drawing (`look.slim`, tip+16, bw 6.5/8). `WeaponPose.canonLen(..., slim)` adds the same +16 so the stamp does not double-length.
+
+**Compare (web `origin/main` `593edb72` vs Roblox):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| iron_sword reach | 1.62 | 1.62 |
+| mythril zweihander reach | 2.28 | 2.28 |
+| opener (thrust) reach | 1.62 × 1.08 × 1.2 = 2.09952 | 2.0995 |
+| step 2 reach | 1.62 | 1.62 |
+| step 5 reach | 1.62 × 1.12 = 1.8144 | 1.8144 |
+| opener wind / strike / rec | 0.0693 / 0.2158 / 0.1173 | same (unchanged) |
+| opener damage | 8.526 | 8.526 |
+| combo reset / link | 0.5 / 0.1 | 0.5 / 0.1 |
+| mythril reachScale | 2.28 / 1.62 | 2.28 / 1.62 |
+| slim sword tip | 112+16 / 120+16 | canonLen +16 |
+
+- **Not this stage:** Studio play-test. Safer melee (#330), riposte, tree, execution, U screen, Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (iron 1.62, mythril 2.28, combo opener 1.7496×1.62/1.35, reachScale, canonLen+16).
+- **Sizes:** atlas **158** sheets (157 → 158; 10 knight swords recaptured + 3 new cells). Place **71.69 MiB** (`rojo build`, 75177300 bytes). Hard limit 100 MB; this stage under 90 MB.
+- **GIFs:** `/opt/cursor/artifacts/item1-knight-sword-attack.gif` (web left, Roblox right), `item1-knight-sword-twohand.gif`, `item1-knight-sword-moments.gif`. Stand tipErr **0.13** / spanErr **0.12**. Two-hand tip **0.2** / grip **0.0** / span **151.4**.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bm) — Restore in-match hair from 0dd38c60
 
 Class-film and overlay hair/beard cells are the pre-lift pictures from `0dd38c60`. Default dark_brown no longer tints (ImageColor3 1,1,1), so outline, shade and highlight stay in the packed pixels. A checksum test covers T1 hair for every class and both genders against that commit.

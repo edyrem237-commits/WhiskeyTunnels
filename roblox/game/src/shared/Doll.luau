@@ -195,10 +195,14 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local shape0 = if item0 then item0.shape else nil
 	local two0 = Gear.twoHanded(item0)
 	if o.atk and o.atk.fig and o.atk.crouch == nil then
-		local st = WeaponPose.styleFor(shape0, two0)
-		local step = st.steps[o.atk.n or 1] or st.steps[1]
-		if step and type(step.crouch) == "number" then
-			o.atk.crouch = step.crouch
+		if o.atk.knightRip and type(o.atk.knightRip.crouch) == "number" then
+			o.atk.crouch = o.atk.knightRip.crouch
+		else
+			local st = WeaponPose.styleFor(shape0, two0)
+			local step = st.steps[o.atk.n or 1] or st.steps[1]
+			if step and type(step.crouch) == "number" then
+				o.atk.crouch = step.crouch
+			end
 		end
 	end
 	local prePose = WeaponPose.current(o, shape0, two0)
@@ -331,7 +335,8 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local showStow = hpFrac > 0 and secItem ~= nil and twoHanded ~= true
 	local bodyBack = math.cos(weaponO.face) + math.sin(weaponO.face) < 0
 	-- Picture space has the grip at (PIC_X, PIC_Y). Map that point onto the art grip.
-	local wScale = if grip.span > 1e-3 then grip.span / WeaponPose.canonLen(shape, twoHanded) else 1
+	local slim = item ~= nil and item.weaponClass == "knight" and shape == "sword"
+	local wScale = if grip.span > 1e-3 then grip.span / WeaponPose.canonLen(shape, twoHanded, slim) else 1
 	local wFlip = grip.flip or 1
 	local M_weapon = Affine.mul(
 		Affine.t(grip.x, grip.y),
@@ -646,6 +651,12 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 			hand1X, hand1Y = hx, hy
 			if twoHanded then
 				local sx, sy = WeaponPose.supportHand(grip, shape, o)
+				addHand("hand-2", sx, sy, -1)
+				hand2X, hand2Y = sx, sy
+			elseif o.atk and o.atk.knightRip and (o.atk.t - o.atk.wind) / math.max(1e-4, o.atk.strike) < 0.92 then
+				-- Web drawBlade: second glove on the hilt at knightRip.grip2 until late in the thrust.
+				local g2 = o.atk.knightRip.grip2 or 0.12
+				local sx, sy = WeaponPose.along(grip, g2)
 				addHand("hand-2", sx, sy, -1)
 				hand2X, hand2Y = sx, sy
 			else

@@ -120,6 +120,7 @@ export type Member = {
 	rest: number, -- a pause before stamina returns
 	riposte: number, -- after a block or parry, how long a swing at that zombie is nearly instant
 	riposteOn: Zombie?,
+	knightRip: any?, -- web atk.knightRip: combatIntensity.knightRiposte while this swing is the counter
 	follow: number, -- the same after any hit, from level 5
 	fury: number, -- fills with kills, and then bursts
 	burst: number,
@@ -189,6 +190,8 @@ export type Member = {
 	pushX: number?,
 	pushY: number?,
 	glideCovered: number?,
+	glideFwd: number?, -- tiles this combo step carries (web aimSwing fwd)
+	glideSide: number?,
 	anchorX: number?,
 	anchorY: number?,
 	sliding: boolean,
@@ -230,6 +233,7 @@ export type Zombie = {
 	side: number, -- where its blow comes from
 	t: number,
 	stun: number,
+	flinchReady: number?, -- web e.flinchReady: next time a light hit can put it off a wind-up
 	dazed: number, -- cannot start a blow
 	slow: number,
 	hurt: number,

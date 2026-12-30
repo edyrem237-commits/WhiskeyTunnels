@@ -634,6 +634,22 @@ function Hud.say(big: string, note: string?, seconds: number?)
 	bannerLeft = seconds or 2.5
 end
 
+-- Web drawRiposteWindowCue: RIPOSTE WINDOW tag at 68% height, cyan accent.
+local riposteTag = text(gui, UDim2.new(0.5, 0, 0.68, 0), UDim2.fromOffset(220, 28), 16)
+riposteTag.AnchorPoint = Vector2.new(0.5, 0.5)
+riposteTag.Font = Enum.Font.SourceSansBold
+riposteTag.Text = "RIPOSTE WINDOW"
+riposteTag.TextColor3 = Color3.fromRGB(127, 227, 255)
+riposteTag.TextStrokeTransparency = 0.4
+riposteTag.Visible = false
+riposteTag.ZIndex = 12
+local riposteOn = false
+local ripostePulse = 0
+function Hud.riposteWindow(on: boolean)
+	riposteOn = on
+	riposteTag.Visible = on
+end
+
 -- red around the edge when hurt, and a steady shade while down
 local pain = Instance.new("Frame")
 pain.Size = UDim2.fromScale(1, 1)
@@ -1052,6 +1068,14 @@ function Hud.frame(dt: number)
 	Hud.heldFollow()
 	fitScale()
 	shopFrame.Position = UDim2.new(0.5, 0, 1, -(16 + belt.Size.Y.Offset + 8))
+	if riposteOn then
+		ripostePulse += dt
+		local pulse = 0.7 + 0.3 * math.sin(ripostePulse * 7)
+		riposteTag.TextTransparency = 1 - pulse
+		riposteTag.Visible = true
+	else
+		riposteTag.Visible = false
+	end
 	bannerLeft -= dt
 	local clear = math.clamp(1 - bannerLeft / 0.5, 0, 1)
 	banner:fade(clear)
