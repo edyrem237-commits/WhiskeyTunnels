@@ -16,7 +16,54 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
     await page.evaluate(() => menu.classList.contains('fight-window')),
     'the live fight takes over the window once its first frame is drawn'
   );
-
+  check(
+    await page.evaluate(() => {
+      const scene = attractPane.closest('.menu-live-scene'),
+        mask = getComputedStyle(scene).maskImage || getComputedStyle(scene).webkitMaskImage || '';
+      return scene && /window-glass\.webp/.test(mask);
+    }),
+    'the live scene wrapper is masked to the glass opening'
+  );
+  check(
+    await page.evaluate(() => {
+      const frame = getComputedStyle(attractPane.closest('.menu-live'), ':after').maskImage || '';
+      return !frame || frame === 'none';
+    }),
+    'the frame overlay on the menu window is not masked'
+  );
+  check(
+    await page.evaluate(() => getComputedStyle(document.getElementById('c')).visibility === 'hidden'),
+    'the full-screen game canvas is hidden while the fight shows in the menu window'
+  );
+  check(
+    await page.evaluate(() => {
+      const before = getComputedStyle(document.querySelector('.menu-shell'), '::before');
+      return /window-glass\.webp/.test(before.maskImage || before.webkitMaskImage || '');
+    }),
+    'the loading plate uses the same glass mask as the live scene'
+  );
+  check(
+    await page.evaluate(() => {
+      const after = getComputedStyle(document.querySelector('.menu-live'), ':after');
+      return /frame-overlay|gothic-frame|brass-frame|runes-frame|embers-frame/.test(after.backgroundImage || '');
+    }),
+    'the live menu uses the iron-only frame overlay, not the still window frame picture'
+  );
+  check(
+    await page.evaluate(() => {
+      attractPane.style.display = 'none';
+      const live = document.querySelector('.menu-live').getBoundingClientRect();
+      const clean = (x, y) => {
+        let el = document.elementFromPoint(x, y);
+        for (let n = 0; el && n < 12; n++, el = el.parentElement) {
+          if (/window\.webp/.test(getComputedStyle(el).backgroundImage || '')) return false;
+        }
+        return true;
+      };
+      return clean(live.x + 18, live.y + 42) && clean(live.x + live.width - 18, live.y + 42);
+    }),
+    'with the canvas hidden, no layer paints the still window picture in the corners'
+  );
   const still = await liveMenu({ viewport: { width: 1280, height: 720 } });
   watch(still, 'menu-window-still');
   await still.goto(base + 'index.html?noattract=1');

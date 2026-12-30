@@ -995,6 +995,7 @@ function waveOwnKillShare() {
 }
 function beginWave() {
   wave++;
+  rotateIslandWreck();
   const script = mode === 'devtest' && MAPS.devtest && MAPS.devtest.waves; // scripted counts, last one repeats
   waveTotal = toSpawn = script ? script[Math.min(wave, script.length) - 1] : waveSize(wave, party.length); // the fallen have left the party, so they don't count
   wphase = 'fight';
@@ -1017,6 +1018,7 @@ function wavePayout(share, skipped) {
   res.wood += w;
   res.iron += ir;
   growSaplings(s => s.wave <= wave);
+  if (counts) washIslandPiles();
   const xp = counts ? payWaveClear() : 0;
   for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves * share);
   for (const m of party) m.infection = Math.max(0, (m.infection || 0) - WV.infection.breakPush * share);
@@ -1437,6 +1439,7 @@ function update(dt) {
   mouse.wy = cw.y;
   mouse.wz = cw.z;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
+  tickIslandSalvage(dt);
   tickCommand(dt);
   tickOrders();
   updateWeatherAndTime(dt);
