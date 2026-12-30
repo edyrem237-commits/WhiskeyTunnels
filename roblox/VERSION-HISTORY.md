@@ -2,6 +2,28 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bf) — Two-handed grips, attack faces, smear, and enemy side swings
+
+Ranger’s second hand now reaches the bowstring (web `bowStringPoint` / `grip2`); after the shot the packed draw cell stays (`bowDrawStep` snaps to filmed 0/4/8/12/16 so a missing `_7` no longer falls through to a tiny class still). Classes ExtraItems that omitted `twoHanded` now match web defaults.json for bow, crossbow, musket and staff. Compare measures both hands plus weapon span and angle. Attack / hurt / block drop brows (web fierce +4 / tired +3) and open the mouth (scale 2.8). Strike draws a cheap gray smear (four tinted weapon stamps, web `#d9dde0` α 0.42×fade, strike through rec+0.16). Outfit `Diff_*` films (504 files, 33 MiB) dropped: live party already uses packed `doll_{class}_{gender}_{tier}_{view}_{kind}` for T1–T5. That room packed armed-dungeon `left`/`right`/`thrust` wind×4 strike×3 rec×3 (1554 cells; 6 undead frames that clip at FIGURE stay on `over`). Zombies still use `over` (claws, no DIRS).
+
+**Compare (`node tools/roblox-doll.js --quick`, 554 jobs, both hands + span + angle):** bow **0.0 / 0.0 / 36.2 px / 0.0°**; crossbow **0.0 / 0.0 / 24.8 px / 0.0°**; musket full-aim and reload **0**; musket **partial aimBlend** worst **hand1 3.3 / hand2 109.8 / span 108 / 60.1°** (web 3D tip vs doll during the raise); two-hand claymore grip/hands/tip **9.5 px**, span **126 px** (2D packed identity vs 3D `Weapons2D` length), angle **0.0°**; axe / mace / book / 1H sword hands **≤0.1**, span 68–157 px is the same 2D-vs-3D size gap. Knight T1–T5 stand miss **1756 / 1753 / 1749 / 1740 / 1735**, walk **1522 / 1497 / 1490 / 1478 / 1474** (same ballpark; T5 plate matches web without Diff_*).
+
+- **Not this stage:** Studio play-test. 3D imported weapons. Musket raise in-between. Web’s open-cavity mouth (packed mouth is a scaled closed line). Web’s 3D smear ribbon (Roblox uses four gray stamps). Staff GIF (same `Gear.twoHanded` path as bow). Six clipped undead extra-dir cells.
+- **Tests:** `luau --codegen test.luau -a quick` (twoHanded, bow string hand, fierce/tired brows, smear, Doll.has T1–T5 all 8 classes both genders, goblin/troll left/right/thrust cells). `node tools/roblox-doll.js --quick`.
+- **Sizes:** atlas **117 → 155** sheets. Place **72.61 MiB** (`rojo build`, 76133166 bytes). Hard limit 100 MB; this stage under 95 MB. Diff_* −33 MiB, extra foe dirs +~17.5 MiB luau.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox two-handed grips, faces and enemy side swings',
+  'Spirit Tunnels on Roblox now puts both hands on bows, crossbows, guns and two-handed blades, opens the attack face, draws a gray swing trail, and plays dungeon enemy side and thrust swings.',
+  ['Zombie Waves', 'Party two-handed weapons and dungeon enemy swings on Roblox now follow the web poses more closely.'],
+]
+```
+
 ## 2026-12-30 (be) — Last menu polish before play
 
 Party arch fills the column from the Class/Appearance tabs down; the character fills that opening (portrait scale 0.92). Map button is a wide landscape thumb with a padded label. Creator tile names wrap to two lines inside the tile and the Search box is drawn. Phone Settings/Back sit on their own row above the roster; the arch cap stays inside the portrait so it does not cross the Start bar. Joining players see the host’s party, pick their own slot and looks, and start as that member. Home window ViewportFrame still needs a Studio play — unconfirmed.

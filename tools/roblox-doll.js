@@ -1188,15 +1188,18 @@ async function run() {
               }, { tier });
             }
             me0.eq.body = ladder[1] || me0.eq.body;
-          } else if (QUICK && who === 'knight' && ladder[5]) {
-            me0.eq.body = ladder[5];
-            pose('stand_t5', o => {
-              o.still = true;
-            }, { tier: 5 });
-            pose('walk_t5', o => {
-              o.bobWalk = true;
-              o.stride = AUD.stepDistance * 0.35;
-            }, { tier: 5 });
+          } else if (QUICK && who === 'knight') {
+            for (let tier = 2; tier <= 5; tier++) {
+              if (!ladder[tier]) continue;
+              me0.eq.body = ladder[tier];
+              pose('stand_t' + tier, o => {
+                o.still = true;
+              }, { tier });
+              pose('walk_t' + tier, o => {
+                o.bobWalk = true;
+                o.stride = AUD.stepDistance * 0.35;
+              }, { tier });
+            }
             me0.eq.body = ladder[1] || me0.eq.body;
           }
           for (let n = 0; n < (QUICK || PARTY ? 1 : 5); n++) {
