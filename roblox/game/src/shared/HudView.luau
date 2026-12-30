@@ -25,6 +25,11 @@ function HudView.mineFeel(id: number, pilotId: number): boolean
 	return id == pilotId
 end
 
+-- Web knightRiposteOpen: Knight, window still open, stunned target still up.
+function HudView.knightRiposteOpen(className: string?, windowLeft: number, targetHp: number?, targetStun: number?): boolean
+	return className == "knight" and windowLeft > 0 and (targetHp or 1) > 0 and (targetStun or 1) > 0
+end
+
 -- 8a4ce51 init.client: `Hud.number(..., id ~= me.UserId)`. After ~ onto a companion this
 -- paints every parked-Knight hit as yours. Tests assert the current rule disagrees.
 function HudView.hurtNumberOther_8a4ce51(hurtId: number, userId: number, _pilotId: number): boolean

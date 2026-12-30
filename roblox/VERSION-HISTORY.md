@@ -2,6 +2,33 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bn) — Knight riposte: counter animation and 1.5× damage (#323)
+
+Web `#323`: after a parry or block stagger, a Knight with a sword skips the combo choreograph and uses `combatIntensity.knightRiposte` — short two-handed hilt thrust, 1.5× **weapon** damage (not combo-step damage), knockback 4.2×1.65, RIPOSTE WINDOW tag, Riposte! callout. Barbarian and other classes keep the generic `riposteWindup` 0.12. Server owns damage, timing and the window; the client sends face and the aimed slot. Tree gate is **not** this stage (#327).
+
+**Compare (web `origin/main` `593edb72` vs Roblox):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| damageMul | 1.5 | 1.5 |
+| iron riposte damage (vigor 1) | 28×0.7×1.5 = 29.4 | 29.4 |
+| knockback | 4.2×1.65 = 6.93 | 6.93 |
+| wind (haste 1) | 0.16×0.12×0.52 = 0.009984 | 0.009984 |
+| strike / recover (haste 1) | 0.13×1.15 = 0.1495 / 0.22×0.4 = 0.088 | same |
+| a.reach / swingReach | 1.62×1.12 = 1.8144 / ×1.2 thrust = 2.17488 | same |
+| arc / land / hitStop | 0.52 / 0.3 / 0.07 | same |
+| window | 0.55 | 0.55 |
+| grip2 / crouch / smear | 0.12 / 0.26 / 1.18 | same |
+| barbarian knightRip | no | no |
+
+- **Roblox-only:** no packed `riposte` sound — Riposte! uses the existing parry stand-in. RIPOSTE WINDOW is a HUD TextLabel (web draws a pulsing cyan ring). Co-op guests get flag 2 on `swing` news instead of a host snap row.
+- **Not this stage:** Studio play-test. Knight tree (#322/#325/#327), Execution, U screen, Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (1.5× vs weapon×meleeDamage, wind 0.009984, kb ≥ 6.5, swing flag 2, barbarian generic, support hand on the hilt).
+- **Sizes:** no new packed pictures. Place still **71.69 MiB** (item 1).
+- **GIFs:** `/opt/cursor/artifacts/item3-knight-riposte-match.gif` (web left, Roblox right). Packed hair overlay is still white vs web brown (known). Mid-strike two-hand hilt thrust matches; first wind frame on Roblox is closer to rest.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bm) — Safer melee combos: stop at weapon reach, light flinch (#330)
 
 Web `#330`: combo steps stop at `max(body+gap, swingReach×spacing)` instead of up against the enemy (`spacing` 0.85, `gap` 0.25). A party melee hit on a light enemy in its wind-up sets recover for 0.35 s and 2.5 s immunity — not a stun, so it opens no Riposte or Execution. Heavies (`ai` heavy / duelist / voidcaster / prince), troll, brute, armored zombies, sturdy, bosses and elites never flinch. Horde `zombieHit` (wind/rec → chase) stays only on zombies/runners/bombers/armored, matching web `t.zombie`. Server owns the lunge and the flinch; the client sends face and the aimed slot.

@@ -1325,6 +1325,7 @@ function patchNumbersFromWebDefaults() {
   text = patchKnightComboReach(text, D);
   text = patchLootItemFields(text, D);
   text = patchMeleeSafety(text, D);
+  text = patchKnightRiposte(text, D);
   fs.writeFileSync(file, text);
   patchAssistSpacingFile(path.join(__dirname, '../roblox/game/src/shared/data/Classes.luau'), D);
   writeDungeonFurniture();
@@ -1358,6 +1359,24 @@ function patchAssistSpacingText(text, D) {
     0.85;
   if (/assistSpacing = /.test(text)) return text;
   return text.replace(/(\t+)assistGap = ([0-9.]+),/g, (_, tabs, n) => `${tabs}assistGap = ${n},\n${tabs}assistSpacing = ${luau(spacing)},`);
+}
+
+/** Web #323: combatIntensity.knightRiposte + classes.knight.meleeDamage + skip-choreograph SW clocks. */
+function patchKnightRiposte(text, D) {
+  const K = D.combatIntensity && D.combatIntensity.knightRiposte;
+  if (K && !/\n\t\tknightRiposte = \{/.test(text)) {
+    text = text.replace(/(\n\t\triposteHitStop = [^,\n]+,\n)/, `$1\t\tknightRiposte = ${luau(K, '\t\t')},\n`);
+  }
+  const md = D.classes && D.classes.knight && D.classes.knight.meleeDamage;
+  if (typeof md === 'number' && !/\n\t\tmeleeDamage = /.test(text)) {
+    text = text.replace(/(\n\tknight = \{[\s\S]*?\n\t\tsize = [^,\n]+,\n)/, `$1\t\tmeleeDamage = ${luau(md)},\n`);
+  }
+  // js/07-combat.js startSwing: strike is hardcoded 0.13; wind/rec from D.sword.
+  if (D.sword && !/\n\tmeleeSwing = \{/.test(text)) {
+    const swing = { windup: D.sword.windup, strike: 0.13, recover: D.sword.recover };
+    text = text.replace(/(\n\tintensity = \{)/, `\n\tmeleeSwing = ${luau(swing, '\t')},$1`);
+  }
+  return text;
 }
 
 function patchAssistSpacingFile(file, D) {

@@ -288,6 +288,7 @@ end
 
 ---------- the Knight here ----------
 local swing = Swing.new()
+local knightRipAtk: any? = nil -- web atk.knightRip on the local combo
 local face = math.pi / 4
 local held = { attack = false, block = false, sprint = false, help = false, crouch = false }
 local spellPick = 1
@@ -822,7 +823,32 @@ local function begin(toward: number, slot: number)
 	local bf = bodyFacts()
 	swing:begin(toward, held.attack, fact(bf, "Stamina", 100) / fact(bf, "MaxStamina", 100), quick)
 	face = toward
-	plan(feetNow, slot)
+	knightRipAtk = nil
+	if quick == Numbers.intensity.riposteWindup then
+		local cls = bf:GetAttribute("Class") or me:GetAttribute("PilotClass") or "knight"
+		local wid = bf:GetAttribute("Weapon")
+		if type(wid) ~= "string" or wid == "" then
+			wid = me:GetAttribute("PilotWeapon")
+		end
+		local body = { size = Numbers.knight.size, weapon = if type(wid) == "string" then wid else nil, mind = { class = cls } }
+		local K = Melee.knightRiposteKit(body)
+		if K then
+			Melee.applyKnightRiposteSwing(swing, 1, 1, K)
+			knightRipAtk = K
+			local step = Melee.knightRiposteStep(K)
+			local z = zombies[slot]
+			if z then
+				local d = math.sqrt((z.x - feetNow.X / TILE) ^ 2 + (z.y - feetNow.Z / TILE) ^ 2)
+				forward, sideways = Melee.planLunge(body, step, Numbers.combo, d, radius(z))
+			else
+				forward, sideways = step.forward or 0.48, step.side or 0
+			end
+			covered = 0
+		end
+	end
+	if not knightRipAtk then
+		plan(feetNow, slot)
+	end
 	play("swing_sword")
 end
 local function canSwing(): boolean
@@ -1492,7 +1518,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 	rot = function(slot)
 		drop(slot)
 	end,
-	swing = function(id, n, toward)
+	swing = function(id, n, toward, flags)
 		-- Only the member who cut. The body you hold already began locally; never start that shared clock on anyone else.
 		if Play.usesLocalCombo(id, pilotId()) then
 			return
@@ -1502,7 +1528,21 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			local s = f.swing
 			s.last, s.window = n - 1, 1
 			s:begin(toward, false, 1, 1)
+			;(f :: any).knightRip = nil
+			if type(flags) == "number" and bit32.band(flags, 2) ~= 0 then
+				local K = (Numbers.intensity :: any).knightRiposte
+				if K then
+					Melee.applyKnightRiposteSwing(s, 1, 1, K)
+					;(f :: any).knightRip = K
+				end
+			end
 			play(WEAPONS[f.art] or "swing_mace", f.feet)
+		end
+	end,
+	riposteHit = function(id, seconds)
+		if HudView.mineFeel(id, pilotId()) then
+			Hud.say("Riposte!", nil, if type(seconds) == "number" then seconds else 0.85)
+			play("parry")
 		end
 	end,
 	hurt = function(id, damage, away, strength, hard)
@@ -1924,6 +1964,7 @@ local function control(dt: number)
 	end
 	local ended, again = swing:tick(dt, held.block)
 	if ended then
+		knightRipAtk = nil
 		if landed and fact(who, "Level", 1) >= Numbers.levels.spike then
 			quickFor, quickBy = Numbers.levels.followWindow, Numbers.levels.followWindup
 		end
@@ -2426,6 +2467,7 @@ local function drawParty(dt: number, people: { Vector3 })
 				end
 			end
 			if poseSwing.n > 0 then
+				local K = if Play.usesLocalCombo(one.id, pilotId()) then knightRipAtk else (f :: any).knightRip
 				dollIn.atk = {
 					t = poseSwing.t,
 					wind = poseSwing.wind,
@@ -2435,8 +2477,14 @@ local function drawParty(dt: number, people: { Vector3 })
 					n = poseSwing.n,
 					-- Web aimSwing: foot = n%2 ? -1 : 1 with 0-based n. Swing.n is 1-based.
 					move = { foot = if poseSwing.n % 2 == 1 then 1 else -1 },
+					knightRip = K,
+					dir = if K then K.dir else nil,
+					keys = if K then K.pose else nil,
+					smear = if K then K.smear else nil,
 				}
 				dollIn.still = false
+			else
+				(f :: any).knightRip = nil
 			end
 			dollPlan = DollDraw.body(f, dollIn, at, flash, look, bodyId, subclass)
 			Panels.show(f.panel, name, Vector3.new(0, -1000, 0), 1)
@@ -2804,6 +2852,11 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people, fogDim, fogTint)
 	Effects.frame(dt, spot)
 	Panels.flush()
+	do
+		local hud = bodyFacts()
+		local cls = hud:GetAttribute("Class") or me:GetAttribute("PilotClass") or "knight"
+		Hud.riposteWindow(HudView.knightRiposteOpen(if type(cls) == "string" then cls else "knight", quickFor, 1, 1))
+	end
 	Hud.frame(dt)
 	Hud.perfSample(dt, snapMode, snapErr)
 	sinceHud += dt

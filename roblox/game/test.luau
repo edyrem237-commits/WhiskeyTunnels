@@ -25,6 +25,7 @@ local Musket = require("./src/shared/Musket")
 local Runes = require("./src/shared/Runes")
 local Gear = require("./src/shared/Gear")
 local Melee = require("./src/shared/Melee")
+local HudView = require("./src/shared/HudView")
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
 
@@ -1788,6 +1789,110 @@ do
 			end
 		end
 		assert(zom.state == "chase" and zom.stun == 0, "horde zombieHit still interrupts to chase, not a flinch stun")
+	end
+	do
+		-- Web #323: knight sword riposte is 1.5× weapon damage, skip-choreograph clocks, barbarian unchanged.
+		local K = (Numbers.intensity :: any).knightRiposte
+		assert(K and K.damageMul == 1.5 and K.knockbackMul == 1.65 and K.wind == 0.52)
+		assert((Numbers.knight :: any).meleeDamage == 0.7)
+		local MS = (Numbers :: any).meleeSwing
+		assert(MS and MS.windup == 0.16 and MS.strike == 0.13 and MS.recover == 0.22)
+		local knightBody = { size = Numbers.knight.size, weapon = "iron_sword", mind = { class = "knight" } }
+		assert(Melee.knightRiposteKit(knightBody) == K)
+		assert(Melee.knightRiposteKit({ size = 0.3, weapon = "two_handed_axe", mind = { class = "barbarian" } }) == nil)
+		local dmg = Melee.knightRiposteDamage(knightBody, 1, 0, 0, K)
+		assert(math.abs(dmg / (28 * 0.7) - 1.5) < 0.02, `riposte dmgMul {dmg / (28 * 0.7)} vs 1.5`)
+		local step = Melee.knightRiposteStep(K)
+		assert((step.knockback or 0) >= 6.5)
+		local s = Swing.new()
+		s:begin(0, false, 1, Numbers.intensity.riposteWindup)
+		Melee.applyKnightRiposteSwing(s, 1, 1, K)
+		assert(s.wind > 0 and s.wind < 0.35, `riposte wind {s.wind}`)
+		local webWind = MS.windup * Numbers.intensity.riposteWindup * K.wind
+		assert(math.abs(s.wind - webWind) < 0.001, `wind {s.wind} vs web {webWind}`)
+		assert(math.abs(s.strike - MS.strike * K.strike) < 0.001)
+		assert(math.abs(s.recover - MS.recover * K.recover) < 0.001)
+		assert(HudView.knightRiposteOpen("knight", 0.4, 10, 1))
+		assert(not HudView.knightRiposteOpen("barbarian", 0.4, 10, 1))
+		assert(not HudView.knightRiposteOpen("knight", 0, 10, 1))
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y, m.face, m.stamina = 72, 72, 0, m.maxStamina
+		local z = {
+			slot = 1, name = "dummy", kind = Numbers.orc, look = 0,
+			x = 73.4, y = 72, face = 0, hp = 1e6, maxHp = 1e6, level = 1, bite = 0,
+			state = "stun", side = 0, t = 0.4, stun = 1, dazed = 0, slow = 0, hurt = 0,
+			pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+			stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+			tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0,
+		}
+		g.zombies = { z }
+		m.riposte, m.riposteOn = Numbers.intensity.riposteWindow, z
+		g.news = {}
+		g:attack(m, 0, 1)
+		g:strike(m, 0, 1)
+		assert(m.knightRip == K, "knight sword riposte uses the kit")
+		assert(m.swing.wind > 0 and m.swing.wind < 0.35)
+		local flags = 0
+		for _, n in g.news do
+			if n[1] == "swing" and n[2] == m.id then
+				flags = n[5] or 0
+			end
+		end
+		assert(bit32.band(flags, 2) ~= 0, "swing news flag 2 is knight riposte")
+		local hp0 = z.hp
+		local kx0 = z.pushX
+		for _ = 1, 40 do
+			g:step(DT)
+			if z.hp < hp0 then
+				break
+			end
+		end
+		assert(z.hp < hp0, "riposte lands")
+		local dealt = hp0 - z.hp
+		local want = math.round(Melee.knightRiposteDamage(m, m.swing.vigor, m.stats.damage, 0, K))
+		assert(math.abs(dealt - want) < 1.5, `riposte dealt {dealt} vs {want}`)
+		assert(z.pushX - kx0 > 0.02, "riposte knockback")
+		local heard = false
+		for _, n in g.news do
+			if n[1] == "riposteHit" then
+				heard = true
+			end
+		end
+		assert(heard, "Riposte! news")
+		local g2 = Game.new(true)
+		local _you = g2:join(1)
+		local b: any = nil
+		for _, p in g2.members do
+			if p.mind and p.mind.class == "barbarian" then
+				b = p
+			end
+		end
+		assert(b, "party has a barbarian")
+		b.x, b.y, b.stamina = 72, 72, b.maxStamina
+		local z2 = {
+			slot = 1, name = "dummy", kind = Numbers.orc, look = 0,
+			x = 73.4, y = 72, face = 0, hp = 1e6, maxHp = 1e6, level = 1, bite = 0,
+			state = "stun", side = 0, t = 0.4, stun = 1, dazed = 0, slow = 0, hurt = 0,
+			pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+			stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+			tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0,
+		}
+		g2.zombies = { z2 }
+		b.riposte, b.riposteOn = Numbers.intensity.riposteWindow, z2
+		g2:attack(b, 0, 1)
+		g2:strike(b, 0, 1)
+		assert(b.knightRip == nil, "barbarian keeps the generic riposte")
+		assert(b.swing.quick == Numbers.intensity.riposteWindup)
+		local ripPlan = Doll.plan({
+			face = math.pi / 4, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+			atk = {
+				t = 0.02, wind = webWind, strike = MS.strike * K.strike, rec = MS.recover * K.recover,
+				fig = true, n = 1, knightRip = K, dir = "thrust", keys = K.pose,
+			},
+		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+		assert(ripPlan.hand2X ~= nil and ripPlan.gripX ~= nil)
+		assert(math.abs((ripPlan.hand2X :: number) - (ripPlan.gripX :: number)) + math.abs((ripPlan.hand2Y :: number) - (ripPlan.gripY :: number)) < 40, "riposte support hand is on the hilt")
 	end
 	assert(Gear.twoHanded(Gear.item("knight_claymore")) == true)
 	assert(Gear.twoHanded(Gear.item("two_handed_axe")) == true)

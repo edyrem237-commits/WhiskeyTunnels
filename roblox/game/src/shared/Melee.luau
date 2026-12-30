@@ -105,4 +105,53 @@ function Melee.flinch(z: Foe, clock: number): boolean
 	return true
 end
 
+-- Web #323 (js/07-melee.js applyKnightRiposteSwing): knight + sword only. Tree gate is #327.
+function Melee.knightRiposteKit(m: Body): any?
+	if Gear.classOf(m) ~= "knight" then
+		return nil
+	end
+	local it = Gear.item(Gear.weaponOf(m))
+	if not it or it.shape ~= "sword" then
+		return nil
+	end
+	return (Numbers.intensity :: any).knightRiposte
+end
+
+-- Combo-shaped step from combatIntensity.knightRiposte (web knightRiposteStep).
+function Melee.knightRiposteStep(K: any): Step
+	return {
+		reach = (K.reach or 1.12) * (if (K.dir or "thrust") == "thrust" then 1.2 else 1),
+		forward = K.forward or 0.48,
+		side = K.side or 0,
+		land = K.land or 0.3,
+		arc = K.arc or 0.52,
+		knockback = (K.knockback or 4.2) * (K.knockbackMul or 1),
+		damage = K.damage or 1,
+		hitStop = K.hitStop or 0.07,
+		wind = K.wind or 0.52,
+		strike = K.strike or 1.15,
+		recover = K.recover or 0.4,
+		thrust = (K.dir or "thrust") == "thrust",
+		crouch = K.crouch or 0.26,
+	} :: any
+end
+
+-- Web startSwing dmg * S.damage * damageMul. Combo bake is skipped, so this is weapon × meleeDamage, not step.damage.
+function Melee.knightRiposteDamage(m: Body, vigor: number, statsDamage: number, rage: number, K: any): number
+	local it = Gear.item(Gear.weaponOf(m))
+	local melee = (Numbers.knight :: any).meleeDamage or 0.7
+	local dmg = if it and it.damage then it.damage else 28
+	return dmg * melee * vigor * (1 + statsDamage + rage) * (K.damage or 1) * (K.damageMul or 1.5)
+end
+
+-- Overwrite combo-step clocks with web skip-choreograph bases (SW.windup / 0.13 / SW.recover) × kit.
+function Melee.applyKnightRiposteSwing(s: { vigor: number, quick: number, wind: number, strike: number, recover: number, last: number, combo: { steps: { any } } }, haste: number?, light: number?, K: any)
+	local pace = (0.6 + 0.4 * s.vigor) * (haste or 1)
+	local MS = (Numbers :: any).meleeSwing or { windup = 0.16, strike = 0.13, recover = 0.22 }
+	s.wind = (MS.windup / pace) * s.quick * (light or 1) * (K.wind or 0.52)
+	s.strike = (MS.strike / math.sqrt(pace)) * (K.strike or 1.15)
+	s.recover = (MS.recover / pace) * (K.recover or 0.4)
+	s.last = #s.combo.steps
+end
+
 return Melee

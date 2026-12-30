@@ -169,6 +169,8 @@ export type PoseIn = {
 		move: { foot: number }?,
 		from: { a: number, z: number, ext: number }?,
 		keys: { { number } }?, -- web an.pose keyframes; else style.steps[n].pose
+		knightRip: any?, -- web atk.knightRip: two-hand hilt counter
+		smear: number?,
 	}?,
 	firedAt: number?,
 	bowDrawing: boolean?,
