@@ -43,6 +43,7 @@ local Crossbow = require(Shared.Crossbow)
 local Bow = require(Shared.Bow)
 local Gear = require(Shared.Gear)
 local Melee = require(Shared.Melee)
+local KnightExec = require(Shared.KnightExec)
 local Vision = require(Shared.Vision)
 local Fog = require(script.Fog)
 local Interp = require(Shared.Interp)
@@ -294,6 +295,7 @@ end
 ---------- the Knight here ----------
 local swing = Swing.new()
 local knightRipAtk: any? = nil -- web atk.knightRip on the local combo
+local execAtk: any? = nil -- web atk.execution / hiltGrip on the local combo
 local face = math.pi / 4
 local held = { attack = false, block = false, sprint = false, help = false, crouch = false }
 local spellPick = 1
@@ -829,6 +831,7 @@ local function begin(toward: number, slot: number)
 	swing:begin(toward, held.attack, fact(bf, "Stamina", 100) / fact(bf, "MaxStamina", 100), quick)
 	face = toward
 	knightRipAtk = nil
+	execAtk = nil
 	if quick == Numbers.intensity.riposteWindup then
 		local cls = bf:GetAttribute("Class") or me:GetAttribute("PilotClass") or "knight"
 		local wid = bf:GetAttribute("Weapon")
@@ -1057,7 +1060,7 @@ local function hold(what: string, on: boolean)
 					act:FireServer("spell", id, index)
 					Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.1)
 				end, Hud.devCasting())
-			elseif cls == "ranger" or cls == "engineer" or cls == "bard" or cls == "barbarian" then
+			elseif cls == "ranger" or cls == "engineer" or cls == "bard" or cls == "barbarian" or cls == "knight" then
 				local toward = aim(feetNow)
 				act:FireServer("ability", nil, toward)
 			end
@@ -1221,6 +1224,12 @@ UserInputService.InputBegan:Connect(function(input, taken)
 				act:FireServer("spell", id, index)
 				Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.2)
 			end
+		end
+	elseif named == "execution" then
+		if not buildOn then
+			local toward = aim(feetNow)
+			local t = tileHere()
+			act:FireServer("execution", toward, t.x, t.y)
 		end
 	elseif named == "light" then
 		act:FireServer("light")
@@ -1423,6 +1432,11 @@ local function holdButton(button: TextButton, what: string)
 end
 holdButton(Hud.attack, "attack")
 holdButton(Hud.block, "block")
+Hud.execute.Activated:Connect(function()
+	local toward = aim(feetNow)
+	local t = tileHere()
+	act:FireServer("execution", toward, t.x, t.y)
+end)
 holdButton(Hud.help, "help")
 holdButton(Hud.crouch, "crouch")
 Hud.interact.Activated:Connect(function()
@@ -1524,8 +1538,37 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		drop(slot)
 	end,
 	swing = function(id, n, toward, flags)
-		-- Only the member who cut. The body you hold already began locally; never start that shared clock on anyone else.
-		if Play.usesLocalCombo(id, pilotId()) then
+		local exec = type(flags) == "number" and bit32.band(flags, 4) ~= 0
+		-- Execution is server-started (the `;` key is not a local combo). Other cuts the held body already began.
+		if Play.usesLocalCombo(id, pilotId()) and not exec then
+			return
+		end
+		if Play.usesLocalCombo(id, pilotId()) and exec then
+			local C = (Numbers :: any).knightExecution
+			if C then
+				local bf = bodyFacts()
+				local wid = bf:GetAttribute("Weapon")
+				if type(wid) ~= "string" or wid == "" then
+					wid = me:GetAttribute("PilotWeapon")
+				end
+				local wind, strike, rec = KnightExec.clocks({
+					size = Numbers.knight.size,
+					weapon = if type(wid) == "string" then wid else nil,
+					mind = { class = "knight" },
+					stats = { haste = 0 },
+				})
+				swing.n = 1
+				swing.t = 0
+				swing.wind, swing.strike, swing.recover = wind, strike, rec
+				swing.face = toward
+				swing.held = false
+				swing.queued = false
+				swing.freeze = 0
+				execAtk = C
+				knightRipAtk = nil
+				face = toward
+				play("swing_sword")
+			end
 			return
 		end
 		local f = figures[id]
@@ -1534,7 +1577,20 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			s.last, s.window = n - 1, 1
 			s:begin(toward, false, 1, 1)
 			;(f :: any).knightRip = nil
-			if type(flags) == "number" and bit32.band(flags, 2) ~= 0 then
+			;(f :: any).execAtk = nil
+			if exec then
+				local C = (Numbers :: any).knightExecution
+				if C then
+					local wind, strike, rec = KnightExec.clocks({
+						size = Numbers.knight.size,
+						weapon = f.art,
+						mind = { class = "knight" },
+						stats = { haste = 0 },
+					})
+					s.wind, s.strike, s.recover = wind, strike, rec
+					;(f :: any).execAtk = C
+				end
+			elseif type(flags) == "number" and bit32.band(flags, 2) ~= 0 then
 				local K = (Numbers.intensity :: any).knightRiposte
 				if K then
 					Melee.applyKnightRiposteSwing(s, 1, 1, K)
@@ -1888,6 +1944,8 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 				play("musket_cock")
 			elseif words == "Pull straight down to draw the string" then
 				play("draw_weapon")
+			elseif words == "No execution target" then
+				play("ui_denied")
 			end
 		end
 	end,
@@ -1970,6 +2028,7 @@ local function control(dt: number)
 	local ended, again = swing:tick(dt, held.block)
 	if ended then
 		knightRipAtk = nil
+		execAtk = nil
 		if landed and fact(who, "Level", 1) >= Numbers.levels.spike then
 			quickFor, quickBy = Numbers.levels.followWindow, Numbers.levels.followWindup
 		end
@@ -2473,6 +2532,7 @@ local function drawParty(dt: number, people: { Vector3 })
 			end
 			if poseSwing.n > 0 then
 				local K = if Play.usesLocalCombo(one.id, pilotId()) then knightRipAtk else (f :: any).knightRip
+				local E = if Play.usesLocalCombo(one.id, pilotId()) then execAtk else (f :: any).execAtk
 				dollIn.atk = {
 					t = poseSwing.t,
 					wind = poseSwing.wind,
@@ -2483,13 +2543,16 @@ local function drawParty(dt: number, people: { Vector3 })
 					-- Web aimSwing: foot = n%2 ? -1 : 1 with 0-based n. Swing.n is 1-based.
 					move = { foot = if poseSwing.n % 2 == 1 then 1 else -1 },
 					knightRip = K,
-					dir = if K then K.dir else nil,
-					keys = if K then K.pose else nil,
-					smear = if K then K.smear else nil,
+					hiltGrip = E ~= nil,
+					crouch = if E then 0.28 else nil,
+					dir = if E then "thrust" elseif K then K.dir else nil,
+					keys = if E then E.pose elseif K then K.pose else nil,
+					smear = if E then 1.2 elseif K then K.smear else nil,
 				}
 				dollIn.still = false
 			else
 				(f :: any).knightRip = nil
+				(f :: any).execAtk = nil
 			end
 			dollPlan = DollDraw.body(f, dollIn, at, flash, look, bodyId, subclass)
 			Panels.show(f.panel, name, Vector3.new(0, -1000, 0), 1)
@@ -2861,6 +2924,19 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		local hud = bodyFacts()
 		local cls = hud:GetAttribute("Class") or me:GetAttribute("PilotClass") or "knight"
 		Hud.riposteWindow(HudView.knightRiposteOpen(if type(cls) == "string" then cls else "knight", quickFor, 1, 1))
+		local execSlot = fact(hud, "ExecSlot", 0)
+		local z = if execSlot > 0 then zombies[execSlot] else nil
+		if z then
+			Hud.execution(
+				Vector3.new(z.x * TILE, z.high or 0, z.y * TILE),
+				HudView.executionPrompt(Keys.pretty(Keys.keyOf("execution")), Hud.touch)
+			)
+		else
+			Hud.execution(nil)
+		end
+		if Hud.touch then
+			Hud.execute.Visible = execSlot > 0
+		end
 	end
 	Hud.frame(dt)
 	Hud.perfSample(dt, snapMode, snapErr)

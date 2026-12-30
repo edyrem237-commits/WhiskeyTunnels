@@ -36,6 +36,11 @@ function HudView.riposteRing(t: number): (number, number, number)
 	return pulse, 0.35 * pulse, 18 + pulse * 4
 end
 
+-- Web drawKnightExecutionPrompts: `[key] EXECUTION` in #e14b4b.
+function HudView.executionPrompt(key: string, touch: boolean): string
+	return "[" .. (if touch then "EXECUTE" else key) .. "] EXECUTION"
+end
+
 -- 8a4ce51 init.client: `Hud.number(..., id ~= me.UserId)`. After ~ onto a companion this
 -- paints every parked-Knight hit as yours. Tests assert the current rule disagrees.
 function HudView.hurtNumberOther_8a4ce51(hurtId: number, userId: number, _pilotId: number): boolean

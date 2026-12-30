@@ -10,6 +10,7 @@ local DEFAULT: { Bind } = {
 	{ action = "jump", label = "Jump", key = "Space", locked = true },
 	{ action = "help", label = "Interact", key = "F" },
 	{ action = "ability", label = "Ability / spell wheel", key = "E" },
+	{ action = "execution", label = "Knight: Execution", key = "Semicolon" },
 	{ action = "ultimate", label = "Ultimate / glyphs", key = "Q" },
 	{ action = "satchel", label = "Satchel", key = "Tab" },
 	{ action = "pack", label = "Cycle satchel weapon", key = "I" },
@@ -44,6 +45,17 @@ end
 
 function Keys.list(): { Bind }
 	return draft
+end
+
+function Keys.pretty(key: string): string
+	if key == "Semicolon" then
+		return ";"
+	elseif key == "Quoted" then
+		return "'"
+	elseif key == "Comma" then
+		return ","
+	end
+	return key
 end
 
 function Keys.keyOf(action: string): string
@@ -107,6 +119,9 @@ local KNOWN_KEY: { [string]: boolean } = {
 	Backspace = true,
 	Return = true,
 	Escape = true,
+	Semicolon = true,
+	Quoted = true,
+	Comma = true,
 	Left = true,
 	Right = true,
 	Up = true,
@@ -174,6 +189,18 @@ function Keys.decode(s: string?)
 		if Keys.actionOf("L") == nil then
 			Keys.bind("light", "L")
 		end
+	end
+	-- Web js/01-config.js: execution defaults to `;`, then `'`, `,`, `y`.
+	if saved.execution == nil then
+		local want = { "Semicolon", "Quoted", "Comma", "Y" }
+		local pick: string? = nil
+		for _, k in want do
+			if Keys.actionOf(k) == nil or Keys.actionOf(k) == "execution" then
+				pick = k
+				break
+			end
+		end
+		Keys.bind("execution", pick or "Semicolon")
 	end
 end
 

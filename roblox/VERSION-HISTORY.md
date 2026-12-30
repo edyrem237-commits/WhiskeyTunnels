@@ -2,13 +2,39 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-30 (bu) — Arrow flight after the horde; attack tickets; target priority
+## 2026-12-30 (bv) — Arrow flight after the horde; attack tickets; target priority
 
 Web arrows miss about a fifth of the time because they fly *after* zombies take their step (and the overlap push). Roblox had `Magic.step` before `stepZombies`, so every shot landed. Projectiles now move at the end of the frame, same as `js/11-update.js`. Melee enemies take turns: `Tickets.luau` is `#343` / `js/41-tickets.js` (`sword.tickets`). A walker this close needs a free ticket on its target or it waits on the ring and shuffles; bombers, forts, and bosses skip the line. Companions keep a Target order (`threat` / closest / highest HP / lowest HP) from `860747ec`; Venor still defaults to the toughest, everyone else to the biggest threat.
 
 - **Not this stage:** Studio play. Drawing, menu, Knight combat files.
 - **Tests:** `luau --codegen test.luau -a quick` (ticket caps 6→12, eight walkers hold at most six, Target row cycles threat→near). `node tools/check-roblox-data.js`.
 - **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bu) — Knight Execution finisher (#324)
+
+Web `js/64-knight-execution.js`: Galvanian Knights with the Duelist Execution node finish a stunned foe below 30% health with `;` (rebindable). A short two-handed thrust kills ordinary enemies and restores 35% max stamina; heavies, trolls, brutes, elites and bosses take a 45% weapon hit and knockback 4. On-screen `[;] EXECUTION` in `#e14b4b` over the target. Server owns pick and resolve; the client sends the key. Numbers from `sword.knightExecution`. Not the Executioner perk.
+
+**Compare (web `origin/main` `593edb72` vs Roblox):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| healthThreshold / reachMul | 0.3 / 1.05 | same |
+| staminaRestore | 0.35 | same |
+| heavyHitShare / knockback | 0.45 / 4 | same |
+| wind / strike / recover / land | 0.38 / 0.22 / 0.34 / 0.52 | same |
+| hitStop / forward | 0.11 / 0.42 | same |
+| immuneAi / types / flags | heavy / troll,brute / sturdy,boss,elite | same |
+| pose keys | 5 (8°→4°) | same |
+| default key | `;` | Semicolon |
+| gated on Duelist node 31 | yes | yes |
+
+- **Roblox-only:** Prompt slot is server `ExecSlot` (client packets have no stun flag). Mailed gauntlets are omitted during the hilt-grip (web draws a skin ellipse). U Paths layout is #326/#329/#333.
+- **Not this stage:** Studio play-test. U screen, Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (data, gate, orc kill + 35% sta, troll heavy hit, mid-anim death, no skill, no mailed hands, `;` bind).
+- **Sizes:** no new packed pictures. Place still **71.69 MiB**.
+- **GIFs:** `/opt/cursor/artifacts/item5-knight-execution.gif` (web left, Roblox right, `[;] EXECUTION`). Hair brown with outlines (crop mean ~89,69,54).
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 

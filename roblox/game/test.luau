@@ -2079,6 +2079,114 @@ do
 		KnightSkills.toggleDualWield(d)
 		assert(d.dualWieldOn and KnightSkills.attackSpeedBonus(d) == 0.35 and KnightSkills.damageMul(d) == 0.75)
 	end
+	do
+		-- Web #324: Knight Execution finisher (js/64-knight-execution.js / sword.knightExecution).
+		local KnightExec = require("./src/shared/KnightExec")
+		local C = (Numbers :: any).knightExecution
+		assert(C and C.healthThreshold == 0.3 and C.staminaRestore == 0.35 and C.heavyHitShare == 0.45)
+		assert(C.wind == 0.38 and C.strike == 0.22 and C.recover == 0.34 and C.land == 0.52)
+		assert(C.reachMul == 1.05 and C.forward == 0.42 and C.hitStop == 0.11 and C.heavyKnockback == 4)
+		assert(C.immuneAi[1] == "heavy" and C.immuneTypes[1] == "troll" and C.immuneFlags[1] == "sturdy")
+		assert(#C.pose == 5 and C.pose[1][2] == 8 and C.pose[3][4] == 1.05)
+		assert(HudView.executionPrompt(";", false) == "[;] EXECUTION")
+		assert(HudView.executionPrompt(";", true) == "[EXECUTE] EXECUTION")
+
+		local g = Game.new()
+		local m = g:join(1)
+		m.level, m.points, m.stamina, m.maxStamina = 20, 14, 143, 143
+		m.x, m.y, m.face, m.hp = 72, 72, 0, m.maxHp
+		assert(ClassTree.buyPath(m, { 1, 30, 31 }))
+		assert(KnightSkills.hasExecution(m))
+		local function put(name: string, kind: any, hpShare: number, stun: number)
+			local hp = math.floor(kind.hp * hpShare)
+			local z = {
+				slot = 1, name = name, kind = kind, look = 0,
+				x = 72.9, y = 72, face = 0, hp = hp, maxHp = kind.hp, level = m.level, bite = 0,
+				state = "stun", side = 0, t = stun, stun = stun, dazed = 0, slow = 0, hurt = 0,
+				pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+				stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+				tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0, z = 0,
+			}
+			g.zombies = { z }
+			return z
+		end
+		local orc = put("orc", Numbers.orc, 0.2, 2)
+		assert(KnightExec.can(m, orc) and KnightExec.pick(m, g.zombies) == orc)
+		orc.hp = orc.maxHp
+		assert(not KnightExec.can(m, orc), "need low hp")
+		orc.hp = math.floor(orc.maxHp * 0.2)
+		orc.stun = 0
+		assert(not KnightExec.can(m, orc), "need stun")
+		orc.stun = 2
+		m.stamina = 50
+		local sta0 = m.stamina
+		assert(g:execution(m, 0))
+		assert(m.knightExec and m.swing.n == 1)
+		for _ = 1, 90 do
+			g:step(1 / 60)
+			if not m.knightExec then
+				break
+			end
+		end
+		assert(orc.hp <= 0, "ordinary foe dies")
+		assert(m.stamina > sta0 + m.maxStamina * 0.34, "stamina restore 35%")
+		assert(m.knightExec == nil and m.swing.n == 0, "clean end")
+
+		local troll = put("troll", Numbers.troll, 0.15, 2)
+		assert(KnightExec.resists(troll))
+		local thp = troll.hp
+		m.stamina = m.maxStamina
+		assert(g:execution(m, 0))
+		for _ = 1, 90 do
+			g:step(1 / 60)
+			if not m.knightExec then
+				break
+			end
+		end
+		assert(troll.hp > 0 and troll.hp < thp, "troll takes a heavy hit")
+
+		local doomed = put("orc", Numbers.orc, 0.1, 2)
+		assert(g:execution(m, 0))
+		doomed.hp = 0
+		for _ = 1, 90 do
+			g:step(1 / 60)
+			if m.swing.n == 0 then
+				break
+			end
+		end
+		assert(m.knightExec == nil and m.swing.n == 0, "target death mid-anim ends clean")
+
+		local g5 = Game.new()
+		local locked = g5:join(1)
+		locked.x, locked.y, locked.hp = 72, 72, locked.maxHp
+		local lockedZ = {
+			slot = 1, name = "orc", kind = Numbers.orc, look = 0,
+			x = 72.9, y = 72, face = 0, hp = math.floor(Numbers.orc.hp * 0.2), maxHp = Numbers.orc.hp, level = 1, bite = 0,
+			state = "stun", side = 0, t = 2, stun = 2, dazed = 0, slow = 0, hurt = 0,
+			pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+			stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+			tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0, z = 0,
+		}
+		g5.zombies = { lockedZ }
+		assert(not KnightSkills.hasExecution(locked) and not KnightExec.can(locked, lockedZ) and not g5:execution(locked, 0))
+
+		local wind, strike = KnightExec.clocks(m)
+		local execPlan = Doll.plan({
+			face = 0, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+			atk = {
+				t = wind + strike * 0.5, wind = wind, strike = strike, rec = 0.34,
+				fig = true, n = 1, hiltGrip = true, dir = "thrust", keys = C.pose, crouch = 0.28,
+			},
+		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+		local mailed = 0
+		for _, L in execPlan.layers do
+			if L.kind == "hand" or L.kind == "hand-2" then
+				mailed += 1
+			end
+		end
+		assert(mailed == 0, "execution draws no mailed gauntlets")
+		assert(execPlan.gripX ~= nil)
+	end
 	assert(Gear.twoHanded(Gear.item("knight_claymore")) == true)
 	assert(Gear.twoHanded(Gear.item("two_handed_axe")) == true)
 	assert(WeaponPose.bowDrawStep(0) == 0)
@@ -3310,6 +3418,9 @@ do
 		assert(Keys.keyOf("sprint") == "LeftShift")
 		assert(Keys.keyOf("skills") == "U", "skill tree moved to U")
 		assert(Keys.keyOf("light") == "L", "L lights the party")
+		assert(Keys.keyOf("execution") == "Semicolon", "Execution defaults to ;")
+		assert(Keys.pretty("Semicolon") == ";")
+		assert(Keys.actionOf("Semicolon") == "execution")
 		assert(Keys.actionOf("L") == "light")
 		assert(Keys.actionOf("U") == "skills")
 		Keys.decode("skills=L,sprint=LeftShift")

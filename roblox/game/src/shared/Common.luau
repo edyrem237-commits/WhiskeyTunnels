@@ -121,6 +121,7 @@ export type Member = {
 	riposte: number, -- after a block or parry, how long a swing at that zombie is nearly instant
 	riposteOn: Zombie?,
 	knightRip: any?, -- web atk.knightRip: combatIntensity.knightRiposte while this swing is the counter
+	knightExec: any?, -- web m.knightExec: sword.knightExecution finisher in progress
 	follow: number, -- the same after any hit, from level 5
 	fury: number, -- fills with kills, and then bursts
 	burst: number,

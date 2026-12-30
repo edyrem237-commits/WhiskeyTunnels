@@ -1327,6 +1327,7 @@ function patchNumbersFromWebDefaults() {
   text = patchMeleeSafety(text, D);
   text = patchKnightRiposte(text, D);
   text = patchKnightSkills(text, D);
+  text = patchKnightExecution(text, D);
   fs.writeFileSync(file, text);
   writeSkillsFromJson();
   patchAssistSpacingFile(path.join(__dirname, '../roblox/game/src/shared/data/Classes.luau'), D);
@@ -1378,6 +1379,15 @@ function writeSkillsFromJson() {
 }
 
 /** Web #323: combatIntensity.knightRiposte + classes.knight.meleeDamage + skip-choreograph SW clocks. */
+/** Web #324: sword.knightExecution (finisher clocks, pose, resist lists). */
+function patchKnightExecution(text, D) {
+  const K = D.sword && D.sword.knightExecution;
+  if (K && !/\n\tknightExecution = \{/.test(text)) {
+    text = text.replace(/(\n\tmeleeSwing = \{)/, `\n\tknightExecution = ${luau(K, '\t')},$1`);
+  }
+  return text;
+}
+
 function patchKnightRiposte(text, D) {
   const K = D.combatIntensity && D.combatIntensity.knightRiposte;
   if (K && !/\n\t\tknightRiposte = \{/.test(text)) {

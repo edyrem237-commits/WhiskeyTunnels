@@ -16,6 +16,7 @@ local Fire = require("./Fire")
 local Gear = require("./Gear")
 local Melee = require("./Melee")
 local KnightSkills = require("./KnightSkills")
+local KnightExec = require("./KnightExec")
 local ClassTree = require("./ClassTree")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
@@ -233,6 +234,7 @@ local function fresh(m: Member)
 	m.stun, m.hurt, m.slow, m.rest, m.down, m.help, m.dead = 0, 0, 0, 0, 0, 0, false
 	m.riposte, m.riposteOn, m.follow, m.fury, m.burst = 0, nil, 0, 0, 0
 	m.knightRip = nil
+	m.knightExec = nil
 	;(m :: any).riposteAnnounced = nil
 	m.burn = 0
 	m.infection, m.sick, m.bandages = 0, 0, if m.kit then m.kit.bandages else Numbers.bandage.count
@@ -315,7 +317,7 @@ local function add(self: Game, id: number, class: string?): Member
 		hit = {}, struck = 0, refunded = 0, aimed = 0,
 		pressing = false, nextFace = 0, nextAimed = 0,
 		guard = false, blocking = false, side = 1, parry = 0, sprinting = false, sprintHeld = false, airT = 0, lastSp = 0, coyoteT = 0, jumpBufT = 0, vx = 0, vy = 0, z = 0, vz = 0, inputSeq = 0, helping = false,
-		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, knightRip = nil, follow = 0, fury = 0, burst = 0,
+		stun = 0, hurt = 0, slow = 0, rest = 0, riposte = 0, riposteOn = nil, knightRip = nil, knightExec = nil, follow = 0, fury = 0, burst = 0,
 		infection = 0, sick = 0, bandages = 0, potions = 0, weapon = nil, pack = {}, packTurn = 0, inv = {}, eq = { weapon = nil, secondary = nil, offhand = if class == nil then "torch" else nil, body = nil }, gw = 7, gh = 7, held = nil, down = 0, help = 0, dead = false,
 		kills = 0, damage = 0, knocks = 0, revives = 0, acted = false, seen = 0,
 		size = if kit then kit.size else Knight.size, heading = 0, lastX = x, lastY = y,
@@ -1208,6 +1210,31 @@ local function beginWheelCut(self: Game, m: Member)
 	beginSpecialCut(self, m, 0.02, 0.12, 0.06, dmg, KnightSkills.wheelReach(m), W.arc or 3.6)
 end
 
+-- Web startKnightExecSwing: clocks from sword.knightExecution / speed; no combo stamina.
+local function beginExecution(self: Game, m: Member, foe: Zombie)
+	local wind, strike, rec = KnightExec.clocks(m)
+	m.face = math.atan2(foe.y - m.y, foe.x - m.x)
+	m.knightExec = { foe = foe, resolved = false }
+	m.blocking = false
+	m.parry = 0
+	m.flurry = nil
+	m.swing.n = 1
+	m.swing.t = 0
+	m.swing.wind = wind
+	m.swing.strike = strike
+	m.swing.recover = rec
+	m.swing.face = m.face
+	m.swing.held = false
+	m.swing.queued = false
+	m.swing.freeze = 0
+	m.swing.vigor = 1
+	m.swing.quick = 1
+	m.hit, m.struck, m.refunded = {}, 0, 0
+	m.glideFwd = KnightExec.lunge(m, foe)
+	m.glideSide, m.glideCovered = 0, 0
+	table.insert(self.news, { "swing", m.id, 1, m.face, 4 })
+end
+
 local function fireBolt(self: Game, m: Member, x: number, y: number, face: number, damage: number, range: number, pierce: number, speed: number, tag: string, explode: number?)
 	local c, sn = math.cos(face), math.sin(face)
 	self.shotId += 1
@@ -1349,7 +1376,7 @@ end
 
 -- The button goes down. The swing waits at the end of its wind-up until it is let go.
 function Game.attack(self: Game, m: Member, face: number, aimed: number)
-	if not standing(m) or m.stun > 0 or m.guard then
+	if not standing(m) or m.stun > 0 or m.guard or m.knightExec then
 		return
 	end
 	m.pressing, m.nextFace, m.nextAimed = true, face, aimed
@@ -1577,6 +1604,37 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 		return true
 	end
 	return false
+end
+
+-- Web triggerKnightExecution: `;` / Exec. Server picks and resolves.
+function Game.execution(self: Game, m: Member, face: number?, aimX: number?, aimY: number?): boolean
+	if not standing(m) then
+		return false
+	end
+	if face then
+		m.face = face
+	end
+	if m.knightExec or (m.swing.n > 0) then
+		return false
+	end
+	if not KnightSkills.hasExecution(m) or Gear.classOf(m) ~= "knight" then
+		return false
+	end
+	local foe = KnightExec.pick(m, self.zombies, aimX, aimY)
+	if not foe then
+		table.insert(self.news, { "xbSay", m.id, "No execution target" })
+		return false
+	end
+	beginExecution(self, m, foe)
+	return true
+end
+
+function Game.execCue(self: Game, m: Member): number
+	if m.knightExec then
+		return 0
+	end
+	local foe = KnightExec.pick(m, self.zombies)
+	return if foe then foe.slot else 0
 end
 
 -- Apply a menu-chosen class to a body. Companions keep a mind; the player does not.
@@ -2149,7 +2207,7 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 		table.insert(self.news, { "hit", z.slot, shown(damage, z.level), m.id, plated, how })
 		return
 	end
-	if how == "swing" then
+	if how == "swing" and not m.knightExec then
 		local cost = costOf(m, Gear.swingCostPoints(m))
 		local back = math.min(cost - m.refunded, cost * Scale.refund)
 		if back > 0 then
@@ -2159,6 +2217,33 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 	end
 	gainFury(self, m, if last then Hot.finisherGain else Hot.killGain)
 	killed(self, z, away, shown(damage, z.level), how)
+end
+
+local function resolveExecution(self: Game, m: Member)
+	local ke = m.knightExec
+	if not ke or ke.resolved then
+		return
+	end
+	ke.resolved = true
+	local foe = ke.foe
+	ke.foe = nil
+	local C = KnightExec.cfg()
+	if not foe or foe.hp <= 0 then
+		return
+	end
+	if (foe.stun or 0) <= 0 or foe.hp / math.max(1, foe.maxHp) >= (C.healthThreshold or 0.3) then
+		return
+	end
+	m.swing.freeze = C.hitStop or 0.11
+	if KnightExec.resists(foe) then
+		hitZombie(self, m, foe, KnightExec.heavyDamage(m), C.heavyKnockback or 4, m, "swing")
+		table.insert(self.news, { "xbSay", m.id, "Execution!" })
+	else
+		hitZombie(self, m, foe, foe.hp, 0, m, "swing")
+		local restore = C.staminaRestore or 0.35
+		m.stamina = math.min(m.maxStamina, m.stamina + m.maxStamina * restore)
+		table.insert(self.news, { "xbSay", m.id, "Execution!" })
+	end
 end
 
 type Struck = { z: Zombie, d: number }
@@ -2361,6 +2446,7 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 	m.hp, m.blocking, m.guard, m.sprinting = 0, false, false, false
 	m.stun, m.slow, m.burn = 0, 0, 0
 	m.swing:stop()
+	m.knightExec = nil
 	if m.mind then
 		m.mind.stream, m.mind.dash, m.mind.prayer = nil, nil, 0
 	end
@@ -2799,9 +2885,21 @@ local function stepMember(self: Game, m: Member, dt: number)
 	if m.rest <= 0 and not m.blocking then
 		m.stamina = math.min(m.maxStamina, m.stamina + (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt)
 	end
-	cut(self, m)
-	local ended, again = m.swing:tick(dt, m.guard)
+	if m.knightExec then
+		if m.swing.n == 0 then
+			m.knightExec = nil
+		elseif not m.knightExec.resolved and m.swing.t >= KnightExec.landAt(m) then
+			resolveExecution(self, m)
+		end
+	else
+		cut(self, m)
+	end
+	local ended, again = m.swing:tick(dt, if m.knightExec then false else m.guard)
 	if ended then
+		if m.knightExec then
+			m.knightExec = nil
+			again = false
+		end
 		m.knightRip = nil
 		;(m :: any).riposteAnnounced = nil
 		;(m :: any).specialAtk = nil
