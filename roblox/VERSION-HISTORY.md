@@ -2,13 +2,24 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-30 (cc) — Body-radius collision; arrow lifetime per sub-step; fort outlines
+## 2026-12-30 (cd) — Body-radius collision; arrow lifetime per sub-step; fort outlines
 
 Web `moveBody` (`js/05-physics.js`) tests four corners at the creature’s radius and slides along walls. Roblox walking used a single-point `Field.passable`, so zombies packed into trees and corridors. Shared `Field.moveBody` now does the same radius, sub-steps, unstick, and axis slide for the horde, companions, overlap, and the player (client prediction and server `SimMove.locomote`, matching web `moveBody(m, m.vx*dt, m.vy*dt)`). Forts use `fortPen` thickness instead of a full tile, including carpenter field barricades, so the horde can stand on a spiked piece. Projectile life ticks inside each flight sub-step the way `projLoop` does, so an arrow can expire mid-frame instead of always finishing the step. Bow, crossbow and musket bolts use web `r: 0.15` (they were 0.35, the ballista size), so they can miss a body the fat bolt still overlapped. Barricade and floor spikes multiply by `Fort.skill` (`fortPerLevel`).
 
 - **Not this stage:** Studio play. Drawing, menu, Knight combat files.
 - **Tests:** `luau --codegen test.luau -a quick` (radius stops short of a tree; slide along a wall). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` walk/slide/slideJump. 20-seed `--stand` vs web `593edb72`.
 - **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (cc) — U screen Overchannel, Knightly Oath line, serif title
+
+Web Overchannel row title is `OVERCHANNEL: 2 HP PER MISSING MANA` (`js/07-combat.js` `skillLabel`). Knightly Oath’s detail body is `Choose a path below.` The U title uses the theme display serif (`uiDisplay` → Garamond); row titles are bold system-ui → GothamBold. Roblox keeps stored rank amounts on HEALTH and percent blurbs (web `shown()` and `skillDesc` `amt*100` stay web bugs). Archived wave maps stay off Roblox: web players cannot pick them on the Battlefield list.
+
+- **Not this stage:** Studio. DEV F4 and Scene finished stay web-only.
+- **Tests:** `luau --codegen test.luau -a quick` (Overchannel HP line, Knightly Oath blurb, HEALTH +10, pct `+10% manaRegen`).
+- **Sizes:** no new packed pictures. Place still **80.60 MiB**.
+- **GIFs:** `/opt/cursor/artifacts/item8-u-class.png`, `item8-u-general.png`, `item8-u-paths.png`, `item8-u-screen.gif`.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 

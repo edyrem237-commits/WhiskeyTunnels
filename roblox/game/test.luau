@@ -2203,6 +2203,21 @@ do
 		assert(hpLabel == "HEALTH  +10 per rank", "Roblox HEALTH is the stored rank, not Waves shown() (" .. hpLabel .. ")")
 		assert(not string.find(hpLabel, "35"), "must not show web shown() 35,000")
 		assert(Perks.skillDesc(gen[1]) == "+10 hp")
+		local oc = nil
+		local regen = nil
+		for _, sk in gen do
+			if sk.stat == "overchannel" then
+				oc = sk
+			end
+			if sk.stat == "manaRegen" then
+				regen = sk
+			end
+		end
+		assert(oc, "knight general includes Overchannel")
+		assert(Perks.overchannelHp() == 2)
+		assert(Perks.skillLabel(oc) == "OVERCHANNEL: 2 HP PER MISSING MANA")
+		assert(Perks.skillDesc(oc) == "+1 overchannel")
+		assert(regen and Perks.skillDesc(regen) == "+10% manaRegen", "pct blurbs keep stored amt, not web *100")
 		local broke = { cid = "knight", level = 20, points = 0, ranks = {} }
 		local hpDetail = SkillsView.perkDetail(broke, gen[1], nil)
 		assert(hpDetail.title == "HEALTH  +10 per rank  (0/5)")
@@ -2220,6 +2235,9 @@ do
 		local oath = placed[1].node
 		local nodeDet = SkillsView.nodeDetail(rich, oath, ClassTree.unlocked(rich, ClassTree.forClass("knight"), oath), false)
 		assert(nodeDet.canBuy and nodeDet.buyLabel == "LEARN" and nodeDet.buyId == "1")
+		assert(SkillsView.nodeTitle(oath) == "Knightly Oath")
+		assert(SkillsView.nodeBlurb(oath) == "Choose a path below.")
+		assert(nodeDet.body == "Choose a path below.")
 		local Dclass = SkillsView.detail(SkillsView.layout(1280, 800, "class", nil, "knight", 4))
 		local buy = SkillsView.buyBtn(Dclass)
 		assert(buy.w == 100 and buy.h == 28)
