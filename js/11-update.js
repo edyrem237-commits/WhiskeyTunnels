@@ -608,7 +608,7 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
   return false;
 }
 /** Tiles: a zombie this near its target needs a ticket to come closer. */
-const ZOMBIE_TICKET_NEAR = 2;
+const ZOMBIE_TICKET_NEAR = 2.5;
 // Zombies: no line of sight, no guarding. Each one reads the shared flow field (one lookup per frame),
 // and breaks a fortification when its path runs through one.
 function updateZombie(e, dt) {
@@ -682,7 +682,7 @@ function updateZombie(e, dt) {
   if (!tgt) return;
   td = Math.sqrt(td);
   e.target = tgt;
-  const sp = b.speed * zombieMoveSlow(e) * waterMul(e) * dt;
+  const sp = b.speed * zombieMoveSlow(e) * waterMul(e) * ticketPace(e) * dt;
   const lineBlocked = forts.length > 0 && segmentFortBlocked(e.x, e.y, tgt.x, tgt.y);
   const clear = !forts.length || (!lineBlocked && !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, fortStands));
   const fortCommit = WV.fortAttackCommitSeconds ?? 0.9;
@@ -1302,7 +1302,7 @@ function updateEnemy(e, dt) {
   }
   e.st = 'chase';
   const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y),
-    sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
+    sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * ticketPace(e) * dt;
   if (forts.length && !b.ranged && foeBreaksFort(e, tgt, td)) return;
   // a melee attack takes a ticket (js/41-tickets.js); a heavy asks from as far as its rush reaches
   const go = b.ranged || !sees || td > (b.ai === 'heavy' && !(e.cdB > 0) ? 6.5 : 4) || ticketFor(e, tgt, td, dt);

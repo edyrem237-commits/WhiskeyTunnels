@@ -16896,6 +16896,22 @@
               "type": "number",
               "minimum": 0
             },
+            "zombieLurch": {
+              "type": "number",
+              "minimum": 0
+            },
+            "rushPace": {
+              "type": "number",
+              "minimum": 0
+            },
+            "rushSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "behindTiles": {
+              "type": "number",
+              "minimum": 0
+            },
             "rest": {
               "type": "number",
               "minimum": 0
@@ -16938,6 +16954,10 @@
             "heavyTypes",
             "gap",
             "approach",
+            "zombieLurch",
+            "rushPace",
+            "rushSeconds",
+            "behindTiles",
             "rest",
             "zombieRestTiles",
             "patience",

@@ -10,7 +10,7 @@ let ticketRules;
 const ticketDesks = new WeakMap();
 function ticketDesk(m) {
   let d = ticketDesks.get(m);
-  if (!d) ticketDesks.set(m, (d = { used: 0, next: null, score: 0, at: 0 }));
+  if (!d) ticketDesks.set(m, (d = { used: 0, held: 0, gone: 0, rush: 0, next: null, score: 0, at: 0 }));
   return d;
 }
 const ticketsOn = () => !!(ticketRules = SW.tickets);
@@ -26,15 +26,17 @@ function ticketLimit(e) {
 }
 function ticketBack(e) {
   e.tkt = null;
-  e.tktSwung = false;
+  e.tktSwung = e.tktCut = false;
   e.tktRest = time + ticketRules.rest;
 }
 function ticketTake(e, tgt) {
   e.tkt = tgt;
-  e.tktSwung = false;
+  e.tktSwung = e.tktCut = false;
   e.tktEnd = time + ticketRules.approach;
   e.tktWait = 0;
-  ticketDesk(tgt).used += ticketCost(e);
+  const desk = ticketDesk(tgt);
+  desk.used += ticketCost(e);
+  desk.held++;
 }
 /**
  * May this enemy go in on `tgt`? Asking puts it in line: `tickTickets` hands the next free one to the best placed.
@@ -52,8 +54,11 @@ function ticketFor(e, tgt, d, dt) {
   // one that has just had its go stands behind everyone who has not; in the horde only by a little, or the back rows
   // would hold tickets they can't push through to use
   const desk = ticketDesk(tgt),
+    // those the target is facing go first
+    behind = (e.x - tgt.x) * Math.cos(tgt.face || 0) + (e.y - tgt.y) * Math.sin(tgt.face || 0) < 0,
     score =
-      d -
+      d +
+      (behind ? ticketRules.behindTiles : 0) -
       e.tktWait * (e.zombie ? ticketRules.zombiePatience : ticketRules.patience) +
       (time < (e.tktRest || 0) ? (e.zombie ? ticketRules.zombieRestTiles : 100) : 0);
   if (!desk.next || score < desk.score) {
@@ -65,32 +70,53 @@ function ticketFor(e, tgt, d, dt) {
 /** Once a frame, before the enemies move: take back finished tickets, count the rest, hand out the next. */
 function tickTickets() {
   if (!ticketsOn()) return;
-  for (const m of party) ticketDesk(m).used = 0;
+  for (const m of party) {
+    const desk = ticketDesk(m);
+    desk.used = 0;
+    desk.gone = desk.held; // holders last frame, less those still in the list: what is left was killed
+    desk.held = 0;
+  }
   for (const e of ents) {
     const m = e.tkt;
     if (!m) continue;
-    const swinging = e.st === 'wind' || e.st === 'charge';
+    const desk = ticketDesk(m),
+      swinging = e.st === 'wind' || e.st === 'charge';
+    desk.gone--;
     if (swinging) e.tktSwung = true;
     // done, stunned, knocked out of its swing, never got there, or its target is gone
     if (
       e.hp <= 0 ||
       (!swinging && (e.st === 'rec' || e.st === 'stun' || e.tktSwung || time > e.tktEnd)) ||
       !party.includes(m)
-    )
+    ) {
+      // cut short by a blow: the next one steps in at once
+      if (e.hp <= 0 || e.tktCut || (e.tktSwung && e.st !== 'rec')) desk.rush++;
       ticketBack(e);
-    else ticketDesk(m).used += ticketCost(e);
+    } else {
+      desk.used += ticketCost(e);
+      desk.held++;
+    }
   }
   for (const m of party) {
     const desk = ticketDesk(m),
       e = desk.next;
     desk.next = null;
-    if (!e || e.hp <= 0 || time < desk.at) continue;
+    if (desk.gone > 0) desk.rush += desk.gone;
+    desk.rush = Math.min(desk.rush, 3);
+    if (!e || e.hp <= 0 || (time < desk.at && !desk.rush)) continue;
     // a heavy may always go in alone, however few tickets there are
     if (desk.used && desk.used + ticketCost(e) > ticketLimit(e)) continue;
     ticketTake(e, m);
+    if (desk.rush) {
+      desk.rush--;
+      e.tktRush = time + ticketRules.rushSeconds;
+    }
     desk.at = time + ticketRules.gap;
   }
 }
+/** Walking pace: a zombie with a ticket lurches in, and anyone taking over from a cancelled swing hurries. */
+const ticketPace = e =>
+  !e.tkt || !ticketRules ? 1 : time < (e.tktRush || 0) ? ticketRules.rushPace : e.zombie ? ticketRules.zombieLurch : 1;
 /** Waiting for a ticket: keep `ring` tiles off the target and drift round it. `sp` is this frame's full step. */
 function ticketHold(e, tgt, d, a, sp, dt) {
   const T = ticketRules,

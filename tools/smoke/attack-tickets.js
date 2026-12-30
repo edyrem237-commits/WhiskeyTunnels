@@ -80,5 +80,35 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(broken.peak === T.foes && broken.went >= 7, 'a stun, a flinch and a death give theirs back' + show(broken));
   const boss = await run([['troll', 1], ['orc', 6]], { boss: true }); // prettier-ignore
   check(boss.peak <= T.foes + T.heavyCost && boss.went === 7, 'a boss is never kept waiting' + show(boss));
+  const line = await page.evaluate(() => {
+    window.WT_DEV.load('arena', { cls: 'knight', seed: 5 });
+    window.__game.paused = true;
+    const [back, front, third] = devSpawn('orc', 3);
+    ctrl.face = 0;
+    Object.assign(back, { x: ctrl.x - 1.8, y: ctrl.y });
+    Object.assign(front, { x: ctrl.x + 2.2, y: ctrl.y });
+    Object.assign(third, { x: ctrl.x + 3, y: ctrl.y });
+    const ask = list => {
+      for (const e of list) ticketFor(e, ctrl, dist(e, ctrl), 0.01);
+      tickTickets();
+    };
+    ask([back, front]);
+    const first = front.tkt === ctrl && !back.tkt;
+    tickTickets();
+    ask([back]);
+    const gapHolds = !back.tkt; // the next one normally comes a moment later
+    front.st = 'wind';
+    tickTickets();
+    front.flinchReady = 0;
+    flinch(front);
+    ask([back]);
+    const rushed = back.tkt === ctrl && ticketPace(back) > 1 && !front.tkt;
+    back.hp = 0;
+    ents = ents.filter(e => e.hp > 0);
+    ask([third]);
+    return { first, gapHolds, rushed, afterDeath: third.tkt === ctrl && ticketPace(third) > 1 };
+  });
+  check(line.first, 'the one in front goes before a nearer one behind');
+  check(line.gapHolds && line.rushed && line.afterDeath, 'a cancelled swing or a death brings the next in at once' + show(line)); // prettier-ignore
   await page.close();
 };
