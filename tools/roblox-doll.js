@@ -2293,7 +2293,21 @@ sheet(data.get("worst") or [], "doll-4x-closeups.png", "4x web vs Doll.plan (wor
   } catch (_) {}
 }
 
-module.exports = { run };
+module.exports = {
+  run,
+  pack,
+  cropRgba,
+  packedOrigin,
+  writeNamedSheet,
+  decodePng,
+  openDoll,
+  FIGURE,
+  VIEWS,
+  LOOK_IDS,
+  OUT,
+  ART,
+  NOTE,
+};
 
 if (require.main === module) {
   if (process.argv.includes('--strip-only')) {

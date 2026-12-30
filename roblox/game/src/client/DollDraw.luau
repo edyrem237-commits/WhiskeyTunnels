@@ -92,6 +92,7 @@ function DollDraw.body(
 		mouth = look.mouth,
 		beard = look.beard,
 		hair = look.hair,
+		hairColor = Looks.hairColorOf(look, o.partyIndex),
 	})
 	if f.dolls == nil then
 		f.dolls = {}
@@ -111,7 +112,19 @@ function DollDraw.body(
 			Panels.showSmear(p, feet, layer.px, layer.py, layer.angle, layer.sx, layer.sy, layer.alpha, layer.z, layer.tint)
 		else
 			local layerTint = layer.tint
-			if layer.kind == "hair" or layer.kind == "rear-tail" or layer.kind == "beard" then
+			if layer.kind == "hair_fill" or layer.kind == "rear-tail_fill" then
+				local fill = Looks.hairFillMul(look, o.partyIndex)
+				layerTint = { fill.R, fill.G, fill.B }
+			elseif
+				layer.kind == "hair_shade"
+				or layer.kind == "hair_hi"
+				or layer.kind == "hair_outline"
+				or layer.kind == "rear-tail_shade"
+				or layer.kind == "rear-tail_hi"
+				or layer.kind == "rear-tail_outline"
+			then
+				layerTint = { 1, 1, 1 }
+			elseif layer.kind == "hair" or layer.kind == "rear-tail" or layer.kind == "beard" then
 				layerTint = { hairTint.R, hairTint.G, hairTint.B }
 			elseif clothTint and (layer.kind == "coat" or layer.kind == "mantle") then
 				layerTint = { clothTint.R, clothTint.G, clothTint.B }
@@ -224,6 +237,7 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 		mouth = look.mouth,
 		beard = look.beard,
 		hair = look.hair,
+		hairColor = Looks.hairColorOf(look, partyIndex),
 	})
 	local keep: { [string]: boolean } = {}
 	for i, L in plan.layers do
@@ -238,7 +252,18 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 		im.Visible = true
 		im.ZIndex = box.ZIndex + i
 		Panels.picture(im, L.pic)
-		if L.kind == "hair" or L.kind == "rear-tail" or L.kind == "beard" then
+		if L.kind == "hair_fill" or L.kind == "rear-tail_fill" then
+			im.ImageColor3 = tint3(Looks.hairFillMul(look, partyIndex)) :: Color3
+		elseif
+			L.kind == "hair_shade"
+			or L.kind == "hair_hi"
+			or L.kind == "hair_outline"
+			or L.kind == "rear-tail_shade"
+			or L.kind == "rear-tail_hi"
+			or L.kind == "rear-tail_outline"
+		then
+			im.ImageColor3 = Color3.new(1, 1, 1)
+		elseif L.kind == "hair" or L.kind == "rear-tail" or L.kind == "beard" then
 			im.ImageColor3 = tint3(Looks.hairMul(look, className, partyIndex)) :: Color3
 		elseif L.kind == "coat" or L.kind == "mantle" then
 			im.ImageColor3 = tint3(Looks.clothMul(className, look.clothColor)) or Color3.new(1, 1, 1)

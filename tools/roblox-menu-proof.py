@@ -303,13 +303,15 @@ HAIR_ZOOM = 34
 HAIR_FEET = 1.84
 
 
-def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None):
+def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None, party=False):
     img = None
-    if pic_name and str(pic_name).startswith("plan_hair_"):
+    # Prefer a dumped Doll.plan over idle-film `pic` (those still hold a baked sword).
+    if pic_name and str(pic_name).startswith("plan_"):
         img = load_doll(pic_name)
+    if who:
+        img = img or load_doll("plan_" + who)
     img = (
         img
-        or load_doll("plan_" + (who or ""))
         or load_doll(pic_name)
         or load_doll(IDLE_ALIAS.get(who or "", ""))
         or load_doll("idle_0")
@@ -329,12 +331,14 @@ def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None):
         oy = int(y + h * HAIR_FEET - ART_H * scale)
         paste_clip(dst, im, ox, oy, clip_box or box)
         return True
-    # Same as MenuDoll.portrait: web characterCanvas height/73, feet 0.91.
-    scale = h / PORTRAIT_ZOOM * BODY_SCALE
+    # Party cards: drawSlotLook 1/78, 0.92. Creator: drawPortrait 1/73, 0.91.
+    zoom = 78 if party else PORTRAIT_ZOOM
+    feet = 0.92 if party else PORTRAIT_FEET
+    scale = h / zoom * BODY_SCALE
     nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
     im = img.resize((nw, nh), Image.Resampling.NEAREST)
     ox = int(x + w * 0.5 - 64 * scale)
-    oy = int(y + h * PORTRAIT_FEET - ART_H * scale)
+    oy = int(y + h * feet - ART_H * scale)
     paste_clip(dst, im, ox, oy, clip_box or box)
     return True
 
@@ -382,7 +386,19 @@ def compose_plan(layers, hair_color="dark_brown"):
         dw = max(1, int(round(w / k * scale * abs(sx))))
         dh = max(1, int(round(h / k * scale * abs(sy))))
         part = im.resize((dw, dh), Image.Resampling.NEAREST)
-        if L.get("kind") in ("hair", "rear-tail", "beard"):
+        kind = L.get("kind") or ""
+        if kind in ("hair_fill", "rear-tail_fill"):
+            part = tint_rgba(part, hair_rgb)
+        elif kind in (
+            "hair_shade",
+            "hair_hi",
+            "hair_outline",
+            "rear-tail_shade",
+            "rear-tail_hi",
+            "rear-tail_outline",
+        ):
+            pass
+        elif kind in ("hair", "rear-tail", "beard") and hair_color not in ("dark_brown", "", "default"):
             part = tint_rgba(part, hair_rgb)
         if sx < 0:
             part = part.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
@@ -461,10 +477,15 @@ def dump_dolls():
             PLANS[name] = layers
         i += 1
     for name, layers in plans.items():
-        im = compose_plan(layers)
+        color = "dark_brown"
+        for cid in HAIR_HEX:
+            if name.endswith("_" + cid):
+                color = cid
+                break
+        im = compose_plan(layers, color)
         im.save(DOLL_DIR / f"{name}.png")
         DOLLS[name] = im
-        print("plan", name, "layers", len(layers))
+        print("plan", name, "layers", len(layers), color)
 
 
 def render(pack):
@@ -571,6 +592,7 @@ def render(pack):
                     n.get("pic") or "",
                     n.get("who") or "",
                     clip_box=look_pane if pane_child(n) else (0, 0, w, h),
+                    party=n.get("id") == "portraitArt",
                 )
             elif role == "bust":
                 paste_doll(img, box, n.get("pic") or "", n.get("who") or "", bust=True)

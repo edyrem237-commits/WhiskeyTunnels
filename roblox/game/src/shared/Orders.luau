@@ -29,6 +29,7 @@ export type Rts = {
 	post: string,
 	fire: string,
 	dist: string,
+	target: string?,
 	allowed: { [string]: boolean },
 }
 
@@ -110,8 +111,10 @@ end
 local POST_TEXT = { follow = "Follow me", point = "Take point", guard = "Stay at my side", hold = "Hold here" }
 local FIRE_TEXT = { free = "Any enemy", near = "Only close ones", hold = "Nobody" }
 local DIST_TEXT = { close = "Up close", mid = "A step back", far = "From afar" }
+local TARGET_TEXT = { threat = "Biggest threat", near = "Closest", strong = "Highest HP", weak = "Lowest HP" }
 local FIRE_KEYS = { "free", "near", "hold" }
 local DIST_KEYS = { "close", "mid", "far" }
+local TARGET_KEYS = { "threat", "near", "strong", "weak" }
 local ABILITY_ORDER = {
 	shoulderCharge = "Charge the nearest enemy",
 	throwingAxe = "Throw your axe",
@@ -193,6 +196,20 @@ end
 
 function Orders.holding(m: Member): boolean
 	return m.holdAt ~= nil and m.mind ~= nil
+end
+
+-- js/53-companionai.js targetOf: rts.target, else Venor strong, else threat.
+function Orders.targetOf(m: Member): string
+	Orders.ensure(m)
+	local t = (m.rts :: Rts).target
+	if type(t) == "string" and (TARGET_TEXT :: any)[t] then
+		return t
+	end
+	local kit = m.kit
+	if kit and (kit :: any).id == "venor" then
+		return "strong"
+	end
+	return "threat"
 end
 
 function Orders.focusFoe(m: Member): Common.Zombie?
@@ -564,6 +581,13 @@ function Orders.apply(run: Run, m: Member, ctrl: Member, id: string, extra: any)
 		table.insert(run.news, { "say", m.id, "orders", "dist:" .. rts.dist })
 		return true
 	end
+	if id == "target" then
+		local now = Orders.targetOf(m)
+		local v = if type(extra) == "string" and (TARGET_TEXT :: any)[extra] then extra else nextOf(TARGET_KEYS, now)
+		rts.target = v
+		table.insert(run.news, { "say", m.id, "orders", "target:" .. v })
+		return true
+	end
 	-- leftover ids from the old one-button list
 	if id == "free" or id == "near" then
 		rts.fire = id
@@ -754,6 +778,12 @@ function Orders.rows(m: Member, ctrl: Member, run: Run?): { Row }
 		next = nextOf(FIRE_KEYS, fireNow),
 		text = (FIRE_TEXT :: any)[fireNow],
 	})
+	local targetNow = Orders.targetOf(m)
+	add("fight", "target", "Target", {
+		value = targetNow,
+		next = nextOf(TARGET_KEYS, targetNow),
+		text = (TARGET_TEXT :: any)[targetNow],
+	})
 	local distNow = (m.rts :: Rts).dist
 	add("fight", "dist", "Stand", {
 		value = distNow,
@@ -835,6 +865,7 @@ end
 
 Orders.POST_TEXT = POST_TEXT
 Orders.FIRE_TEXT = FIRE_TEXT
+Orders.TARGET_TEXT = TARGET_TEXT
 Orders.DIST_TEXT = DIST_TEXT
 Orders.ABILITY_ORDER = ABILITY_ORDER
 Orders.TAP = ORD.tap

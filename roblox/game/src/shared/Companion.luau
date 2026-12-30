@@ -508,30 +508,89 @@ local function score(run: Run, m: Member, leader: Member, z: Zombie): number
 	end
 	return if Common.plated(z, m) then v + 4.5 else v
 end
+-- js/53-companionai.js TARGET_PICK. Null / threat leaves it to foePriority (score).
+local TARGET_PICK: { [string]: { score: (Member, Zombie) -> number, better: number } } = {
+	near = { score = function(m: Member, e: Zombie) return apart(e, m) end, better = Steady.better },
+	strong = { score = function(_m: Member, e: Zombie) return 1 / e.hp end, better = 0.9 },
+	weak = { score = function(_m: Member, e: Zombie) return e.hp end, better = 0.9 },
+}
+
+local function fitsFoe(run: Run, m: Member, ctrl: Member, z: Zombie): boolean
+	if z.hp <= 0 then
+		return false
+	end
+	if not Orders.mayFight(m, z, ctrl) then
+		return false
+	end
+	if math.abs(z.x - m.x) >= 20 or math.abs(z.y - m.y) >= 20 then
+		return false
+	end
+	return noticed(run, z)
+end
+
+local function shooterRange(m: Member): boolean
+	local it = Gear.item(Gear.weaponOf(m))
+	return it ~= nil and type((it :: any).range) == "number" and (it :: any).range > 0
+end
+
+-- js/53-companionai.js pickedFoe: shooters prefer a shot they can see.
+local function pickedFoe(run: Run, m: Member, mind: Mind, ctrl: Member, maxD: number, pick: { score: (Member, Zombie) -> number, better: number }): Zombie?
+	local ranged = shooterRange(m)
+	local function clear(z: Zombie): boolean
+		return not ranged or Field.los(m.x, m.y, z.x, z.y)
+	end
+	local best: Zombie?, bd, open = nil, math.huge, false
+	for _, z in run.zombies do
+		if apart(z, m) >= maxD or not fitsFoe(run, m, ctrl, z) then
+			continue
+		end
+		local sees = clear(z)
+		local v = pick.score(m, z)
+		if sees == open then
+			if v < bd then
+				best, bd = z, v
+			end
+		elseif sees then
+			best, bd, open = z, v, true
+		end
+	end
+	local old = mind.foe
+	local stays = old ~= nil and old.hp > 0 and fitsFoe(run, m, ctrl, old) and apart(old, m) < maxD * 1.1 and (not open or clear(old))
+	local kept = if stays then pick.score(m, old :: Zombie) else math.huge
+	if best ~= old and old and old.hp > 0 and kept < math.huge then
+		if bd > kept * pick.better or run.clock < mind.foeAt + Steady.hold then
+			return old
+		end
+	end
+	if best ~= old then
+		mind.foe, mind.foeAt = best, run.clock
+	end
+	return best
+end
+
 local function pick(run: Run, m: Member, mind: Mind, leader: Member, ctrl: Member): Zombie?
 	local forced = Orders.focusFoe(m)
 	if forced and forced.hp > 0 then
 		return forced
 	end
 	local reach = if mind.class == "bard" then 14 else SIGHT
+	local rule = TARGET_PICK[Orders.targetOf(m)]
+	if rule then
+		return pickedFoe(run, m, mind, ctrl, reach, rule)
+	end
 	local best: Zombie?, least, kept = nil, reach, math.huge
 	for _, z in run.zombies do
 		-- web nearestFoe: skip hp<=0 / warded
-		if z.hp <= 0 then
+		if not fitsFoe(run, m, ctrl, z) then
 			continue
 		end
-		if not Orders.mayFight(m, z, ctrl) then
-			continue
-		end
-		if math.abs(z.x - m.x) < 20 and math.abs(z.y - m.y) < 20 then
-			local v = score(run, m, leader, z)
-			if (v < least or z == mind.foe) and noticed(run, z) then
-				if z == mind.foe then
-					kept = v
-				end
-				if v < least then
-					best, least = z, v
-				end
+		local v = score(run, m, leader, z)
+		if v < least or z == mind.foe then
+			if z == mind.foe then
+				kept = v
+			end
+			if v < least then
+				best, least = z, v
 			end
 		end
 	end

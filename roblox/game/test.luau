@@ -54,6 +54,18 @@ do
 end
 
 do
+	-- js/41-tickets.js sword.tickets: horde cap rises 6→12 by wave 20; dungeon foes stay at 3.
+	local Tickets = require("./src/shared/Tickets")
+	local horde = { name = "zombie", kind = { size = 0.27 } }
+	local foe = { name = "orc", kind = { size = 0.35 } }
+	assert(Tickets.limit(horde :: any, 1) == 6, "wave 1 zombie tickets")
+	assert(Tickets.limit(horde :: any, 20) == 12, "wave 20 zombie tickets")
+	assert(Tickets.limit(foe :: any, 10) == 3, "dungeon foe tickets")
+	assert(Tickets.NEAR == 2.5)
+	assert(Tickets.horde(horde :: any) and not Tickets.horde(foe :: any))
+end
+
+do
 	local g = Game.new()
 	local m = g:join(1)
 	m.face = 0
@@ -626,6 +638,9 @@ do
 	assert(ivory and ivory.R <= 1 and ivory.G <= 1 and ivory.B <= 1, "ivory cloth tint is Color3 0–1")
 	local same = Looks.hairMul(Looks.blank("Male", 0), "knight", 0)
 	assert(same.R == 1 and same.G == 1 and same.B == 1, "default dark_brown uses the filmed cell, no tint")
+	local fillMul = Looks.hairFillMul(blonde, 0)
+	assert(fillMul.R <= 1 and fillMul.G <= 1 and fillMul.B <= 1, "fill mask tint is Color3 0–1")
+	assert(fillMul.G > 0.5, "blonde fill uses the hair hex, not white")
 	-- Default class-film hair must stay pixel-identical to 0dd38c60 (pre-lift).
 	local HairGold = require("./src/shared/data/HairGold")
 	local goldMeta: { [number]: Pixels.Sheet } = {}
@@ -678,6 +693,67 @@ do
 		assert((seenClass[className .. "_f"] or 0) >= 3, className .. " female default hair views vs 0dd38c60")
 	end
 	assert(nGold >= 70, "checked T1 class-film hair for every class and both genders, got " .. nGold)
+	local ponytail = Atlas.pics["hair_m_ponytail_2"]
+	assert(ponytail and ponytail[4] >= 160 and ponytail[5] >= 140, "chosen-style hair is class-film sized, not a ragged overlay")
+	assert(Atlas.pics["hair_m_ponytail_2_fill"] and Atlas.pics["hair_m_ponytail_2_outline"], "fill mask and untinted outline are packed")
+	local Doll = require("./src/shared/Doll")
+	local DollPose = require("./src/shared/DollPose")
+	local blondeStyle = Looks.blank("Male", 0)
+	blondeStyle.hair = "m_ponytail"
+	blondeStyle.hairColor = "blonde"
+	local layered = Doll.plan({
+		face = math.pi / 4,
+		stride = 0,
+		clock = 1.6,
+		partyIndex = 0,
+		still = true,
+		menuPose = true,
+		weaponId = "none",
+	}, DollPose.newState(), {
+		className = "mage",
+		feminine = false,
+		tier = 1,
+		customHair = true,
+		hair = "m_ponytail",
+		hairColor = "blonde",
+	})
+	local nFill, nOutline, nComp = 0, 0, 0
+	for _, L in layered.layers do
+		if L.kind == "hair_fill" then
+			nFill += 1
+		elseif L.kind == "hair_outline" then
+			nOutline += 1
+		elseif L.kind == "hair" then
+			nComp += 1
+		end
+	end
+	assert(nFill >= 1 and nOutline >= 1, "blonde chosen hair stamps fill and outline")
+	assert(nComp == 0, "blonde chosen hair does not tint a flattened composite")
+	local fillPy, outlinePy
+	for _, L in layered.layers do
+		if L.kind == "hair_fill" then
+			fillPy = L.py
+		elseif L.kind == "hair_outline" then
+			outlinePy = L.py
+		end
+	end
+	assert(fillPy and fillPy < 140, "blonde fill sits on the head, not the feet, py=" .. tostring(fillPy))
+	assert(outlinePy and math.abs(fillPy - outlinePy) < 8, "fill and outline share the hair pivot")
+	local defPlan = Doll.plan({
+		face = math.pi * 0.5,
+		stride = 0,
+		clock = 1.6,
+		partyIndex = 0,
+		still = true,
+	}, DollPose.newState(), {
+		className = "knight",
+		feminine = false,
+		tier = 1,
+		customHair = false,
+		hair = "m_spiky",
+		hairColor = "dark_brown",
+	})
+	assert(layered.count <= defPlan.count + 8, "layered hair stays within a few extra stamps of the class doll")
 	local looksHair = MenuView.apply(MenuView.apply(party, "tab:looks"), "lookcolor:ginger")
 	assert(Looks.decode(looksHair.party[1].looks).hairColor == "ginger", "hair swatch writes the slot")
 	local lookColorNodes = MenuView.layout(1920, 1080, looksHair)
@@ -863,8 +939,9 @@ do
 	local whoName = MenuView.find(partyDesk, "whoName")
 	assert(arch and art, "party arch and portrait art exist")
 	assert(art.y >= arch.y + 4, "portrait stays inside the arch")
-	assert(art.h >= arch.h * 0.45, "portrait is web-sized, not a small float in the arch")
-	assert(whoName and math.abs((art.y + art.h) - whoName.y) <= 12, "portrait feet sit just above the name")
+	assert(art.h <= art.w + 16, "party portrait is not taller than web's square canvas")
+	assert(art.h < arch.h * 0.85, "party figure is not 1.6× web / filling the arch")
+	assert(whoName and whoName.y >= art.y + art.h - 2 and whoName.y <= art.y + art.h + 16, "name sits just under the canvas/feet")
 	assert(not MenuView.namedOverlap(partyDesk, "setupTitle", "roster1"), "party: heading must not run into ally tabs")
 	local sawWeapon
 	for _, n in partyDesk do
@@ -989,7 +1066,7 @@ do
 	local tabs = MenuView.find(partyDesk, "tabClass")
 	assert(arch and art and art.y >= arch.y - 1, "laptop character stays inside the arch")
 	assert(tabs and math.abs(arch.y - tabs.y) <= 2, "laptop arch starts at the Class/Appearance tabs, not in a gap below")
-	assert(art.h >= arch.h * 0.45, "laptop character stands in the arch opening")
+	assert(art.h <= art.w + 16, "laptop party portrait is not taller than web's square canvas")
 	assert(string.find(party.party[1].looks or "", "m_spiky", 1, true), "knight default hair is the same spiky id as web")
 	local FoePose = require("./src/shared/FoePose")
 	local foePic = FoePose.pic({
@@ -2987,6 +3064,38 @@ do
 		stuck.x, stuck.y = pinX, pinY
 	end
 	assert(stuck.hp <= 0 or #g.zombies == 0, "a stuck zombie is gone after decaySeconds")
+
+	-- #343 tickets: eight walkers on the knight cannot all take a ticket at wave 1 (cap 6).
+	do
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y = Field.size / 2, Field.size / 2
+		g.phase = "fight"
+		g.wave = 1
+		g.toCome = 8
+		g.total = 20
+		for i = 1, 8 do
+			local a = ((i - 1) / 8) * math.pi * 2
+			table.insert(g.zombies, {
+				slot = i, name = "zombie", kind = Numbers.zombie, look = 0,
+				x = m.x + math.cos(a) * 1.8, y = m.y + math.sin(a) * 1.8, face = a + math.pi, hp = 40, maxHp = 40, level = 1, bite = 1,
+				state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+				pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+				stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+				tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
+			})
+		end
+		for _ = 1, math.floor(1.2 / DT) do
+			g:step(DT)
+		end
+		local held = 0
+		for _, z in g.zombies do
+			if (z :: any).tkt then
+				held += 1
+			end
+		end
+		assert(held >= 1 and held <= 6, `wave 1 tickets held {held}, want 1–6`)
+	end
 
 	-- Combo damage, slide cooldown and wave XP are the web numbers.
 	assert(math.abs(Numbers.combo.steps[1].damage - 8.526) < 1e-6)
@@ -6847,6 +6956,10 @@ do
 		assert(ids.go.label == "Go and hold a spot…")
 		assert(ids.hold and ids.hold.label == "Hold here")
 		assert(ids.fire and ids.fire.text == "Nobody")
+		assert(ids.target and ids.target.text == "Biggest threat")
+		assert(Orders.targetOf(mage :: Game.Member) == "threat")
+		assert(Orders.apply(g :: any, mage :: Game.Member, knight, "target"), "cycle Target")
+		assert(mage.rts.target == "near", "threat cycles to closest")
 		assert(ids.follow and ids.point and ids.guard and ids.attack and ids.control)
 		assert(ids.melee and ids.items and ids.build and ids.magic)
 		local L = OrdersMenu.layout(rows, 400, 120, 1280, 720)
@@ -7141,6 +7254,9 @@ do
 			end
 		end
 		local z = zed(g, hx + 1.4, hy, 80)
+		-- Tickets shuffle a live walker onto the ring (~1.9); this check is only that
+		-- the parked Knight does not close further when already inside keep.
+		z.stun, z.state, z.t = 9, "stun", 9
 		g.zombies = { z }
 		local d0 = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
 		for _ = 1, math.floor(0.4 / DT) do
@@ -7153,6 +7269,7 @@ do
 		knight.x, knight.y = hx, hy
 		knight.swing:stop()
 		z.x, z.y = hx + 2.4, hy
+		z.stun, z.state, z.t = 9, "stun", 9
 		g.zombies = { z }
 		local dFar = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
 		for _ = 1, math.floor(0.5 / DT) do

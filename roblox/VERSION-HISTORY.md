@@ -2,7 +2,7 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-30 (bw) — U screen #326/#329/#333
+## 2026-12-30 (by) — U screen #326/#329/#333
 
 Web `js/07-skills-screen.js` (#333): U opens Class perks / General perks / Skill tree. Tree pane toggles Class paths and Spell tree. Knight paths sit at Warden cx 0.5, Vanguard 0.12, Duelist 0.88. Skill points are `m.points`; tree points are `m.treePts`. General ids are `gen_` plus the parsed stat; mana rows follow class mana (knight 20, barbarian 0), ink only for mage. Class perks are `levels.classPerks` (Shield Drill, Reflex Guard, Blade Rhythm, Steadfast Guard). Confirm BUY/CANCEL is centred. Dots pane uses `js/50-skilltree.js` layoutTree (STEP 50) under a 132px chrome bar, not the old orders list.
 
@@ -18,23 +18,45 @@ Web `js/07-skills-screen.js` (#333): U opens Class perks / General perks / Skill
 | dots chrome | 132 | same |
 | treeLayout | 16,148 1248×636 cx 640 cy 486 | same |
 
-- **Not this stage:** Studio play-test. #332 hair (`drawHairParts` generator is not on `roblox`). Wood-arch chrome and Waves `shown()` HP labels (web HEALTH +35,000 at look 3.83).
+- **Not this stage:** Studio play-test. Wood-arch chrome and Waves `shown()` HP labels (web HEALTH +35,000 at look 3.83).
 - **Tests:** `luau --codegen test.luau -a quick` (tabs, 1280×800 paths geometry, gen_hp / gen_mana on knight, no ink, barbarian hides mana, buy trait:shield_drill and gen_hp). `node tools/check-roblox-data.js`.
-- **Sizes:** no new packed pictures. Place still **71.69 MiB**.
+- **Sizes:** no new packed pictures.
 - **GIFs:** `/opt/cursor/artifacts/item6-u-screen.gif` (web left, Roblox right; class → general → paths).
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 
-## 2026-12-30 (bv) — Execution face, strike arc, touch EXECUTE
+## 2026-12-30 (bx) — Execution face, strike arc, touch EXECUTE
 
 Web Execution face is the attack mood in `js/24-characters.js` `face()`: fierce brows, open mouth, lids closed when `t % 3.9 < 0.12` (same blink as riposte, Wheel, Flurry, Dual Wield). Roblox already had that formula; compare GIFs had used clock 1.6 (open) against a frozen web blink. Strike smear at Waves powerLook ≥ 2 is `js/64-power.js` `drawPowerSmear` (cutReach past the tip, steel-blue bands, `#a9dcff` glow) times Execution `smear: 1.2`. Dungeons stay the gray blade wedge. Touch pad from `js/60-touch.js` is up for the Knight with label EXECUTE; Mage/Cleric E is still the spell wheel.
 
 **Web skin-circle bug (not ported):** `js/64-knight-execution.js` `drawKnightHiltGrip` lines 196–210. Condition: `o.atk.hiltGrip` and `o.atk.t >= o.atk.wind * 0.2` and `back` where `back = (pass === 'back') === behind(o, o.face, 1)`. It fills a `#d4a88c` ellipse 5.5×6.5 at `toScreen(o.x + cos(o.face+grip)*o.r*0.35, o.y + sin(...))` plus `Dolls.offset` — world screen mixed with doll-local pixels, so a large skin disc sits near the feet while mailed gauntlets are on. Called from `js/13-anim.js` ~448. Roblox still skips mailed hands during the hilt-grip and does not draw that ellipse.
 
-- **Not this stage:** Studio play-test. U screen, Teto/Miku.
+- **Not this stage:** Studio play-test. Teto/Miku (#332).
 - **Tests:** `luau --codegen test.luau -a quick` (powerLook 20 waves ≈ 3.83 / dungeon 1, cutReach, blue smear layers, blink at 0.05, EXECUTE pad, Mage/Cleric E = wheel).
 - **Sizes:** no new packed pictures.
 - **GIFs:** `/opt/cursor/artifacts/item5-knight-execution-arc.gif` (web left, Roblox right; lids closed; blue-white arc at the strike; web still shows the skin disc).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bw) — Arrow flight after the horde; attack tickets; target priority
+
+Web arrows miss about a fifth of the time because they fly *after* zombies take their step (and the overlap push). Roblox had `Magic.step` before `stepZombies`, so every shot landed. Projectiles now move at the end of the frame, same as `js/11-update.js`. Melee enemies take turns: `Tickets.luau` is `#343` / `js/41-tickets.js` (`sword.tickets`). A walker this close needs a free ticket on its target or it waits on the ring and shuffles; bombers, forts, and bosses skip the line. Companions keep a Target order (`threat` / closest / highest HP / lowest HP) from `860747ec`; Venor still defaults to the toughest, everyone else to the biggest threat.
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat files.
+- **Tests:** `luau --codegen test.luau -a quick` (ticket caps 6→12, eight walkers hold at most six, Target row cycles threat→near). `node tools/check-roblox-data.js`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bv) — Hair styles from web drawHairParts; party figure matches web height
+
+Chosen hairstyles are filmed from web `drawHairParts` the same way class hair is: full front and rear-tail, gameplay facings, head origin (64,84), on a skin with no baked cap. Web hair is not four hair-derived flats — fill is the hair hex (ties `shade(hex,0.65)`, inner lines `shade(hex,0.55)`), shade is fixed `rgba(24,10,15,.58)`, highlight is fixed peach `rgba(255,207,147,.33)`, outline is `#231410`. Outline/shade/highlight stay baked and untinted; fill is a light mask × the hair hex (0–1). Default dark_brown still uses the composite picture (class film from 0dd38c60, or the new composite for other styles). Teto drills and Miku twin-tails are skipped. The generator (`tools/roblox-hair-from-web.js`) picks up new `HAIR_STYLES` ids.
+
+Party portrait is web’s square canvas (drawSlotLook 1/78, feet 0.92) with the name and subclass/weapon directly under the feet, not a 3:2 fill that cropped the spikes.
+
+- **Not this stage:** Studio. Clothing ivory on mixed coats. Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (HairGold vs 0dd38c60 for 7 classes × 2 genders; ponytail 202×174 with fill+outline; blonde fill+outline share the hair pivot; party art not taller than square; name under canvas).
+- **Sizes:** 150 styles × 6 facings × layers, 6516 cells, sheets 159–274 (~8.1 MB luau). Place **80.22 MiB** (`rojo build`, 84120837 bytes), under 90. Draw cost: class film 12 layers; trial 6×3×3 mean 13.09, max 15 (+3). Blonde fill+shade+hi+outline; rear facing adds rear layers.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 

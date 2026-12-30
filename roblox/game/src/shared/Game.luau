@@ -45,6 +45,7 @@ local Bayonet = require("./Bayonet")
 local Inv = require("./Inv")
 local Ships = require("./Ships")
 local Vision = require("./Vision")
+local Tickets = require("./Tickets")
 local Looks = require("./Looks")
 local MenuParty = require("./MenuParty")
 local Dev = require("./Dev")
@@ -89,6 +90,7 @@ function Game.new(friends: boolean?)
 	Field.setFortBlock(Fort.blocks)
 	Field.setFortCost(Fort.pathCost)
 	Vision.reset()
+	Tickets.reset()
 	return setmetatable({
 		friends = friends == true,
 		members = {} :: { Member },
@@ -2203,7 +2205,9 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 			end
 		end
 		if how == "swing" or how == "blow" then
-			Melee.flinch(z :: any, self.clock)
+			if Melee.flinch(z :: any, self.clock) then
+				(z :: any).tktCut = true -- js/07-combat.js flinch → js/41-tickets.js
+			end
 		end
 		table.insert(self.news, { "hit", z.slot, shown(damage, z.level), m.id, plated, how })
 		return
@@ -3110,6 +3114,7 @@ local function stepZombies(self: Game, dt: number)
 	if #living == 0 then
 		return
 	end
+	Tickets.tick(self.clock, self.wave, living, self.zombies)
 	self.flowAge += dt
 	local due = self.flowAge > W.flowRebuildSeconds
 	if not self.flow then
@@ -3282,6 +3287,7 @@ local function stepZombies(self: Game, dt: number)
 					* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
 					* (if Field.water(z.x, z.y) then Numbers.water else 1)
 					* (if (z :: any).angry then 1.25 else 1)
+					* Tickets.pace(z, self.clock)
 				if d > kind.reach + 0.4 then
 					moveX += math.cos(z.face) * pace * ldt
 					moveY += math.sin(z.face) * pace * ldt
@@ -3310,7 +3316,33 @@ local function stepZombies(self: Game, dt: number)
 				-- clear is forts, not LoS. above is perched. Soak has neither.
 				-- Windup: td - r < reach - 0.1. Walk at the body if td < 2, else
 				-- stepFlow; if follow returns nil, walk at the body.
-				if best - target.size < kind.reach - 0.1 and z.dazed <= 0 then
+				-- #343 tickets: near enough needs a ticket, or it waits on the ring.
+				local above = ((target.z or 0) - (z.z or 0) > 0.7) and ((target.z or 0) > 0.9)
+				local midFort = Fort.at((z.x + target.x) / 2, (z.y + target.y) / 2)
+				local clear = not wall and not midFort
+				local pace = kind.speed
+					* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
+					* (if Field.water(z.x, z.y) then Numbers.water else 1)
+					* (if (z :: any).angry then 1.25 else 1)
+					* Tickets.pace(z, self.clock)
+				if
+					Tickets.horde(z)
+					and z.name ~= "bomber"
+					and best < Tickets.NEAR
+					and clear
+					and not above
+					and not Tickets.forEnemy(z, target, best, ldt, self.clock)
+				then
+					local a = math.atan2(target.y - z.y, target.x - z.x)
+					local dx, dy = Tickets.hold(z, target, best, a, pace * ldt, ldt)
+					moveX += dx
+					moveY += dy
+					-- waiting is not being stuck
+					z.stillX, z.stillY = z.x, z.y
+					z.stuckT = 0.6
+					z.stuck = false
+					z.chokeT = 0
+				elseif best - target.size < kind.reach - 0.1 and z.dazed <= 0 then
 					z.state, z.t, z.target, z.side = "wind", kind.windup, target, math.random(0, 3)
 					z.face = math.atan2(target.y - z.y, target.x - z.x)
 				else
@@ -3322,10 +3354,6 @@ local function stepZombies(self: Game, dt: number)
 						end
 					end
 					z.face = math.atan2(toY - z.y, toX - z.x)
-					local pace = kind.speed
-						* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
-						* (if Field.water(z.x, z.y) then Numbers.water else 1)
-						* (if (z :: any).angry then 1.25 else 1)
 					moveX += math.cos(z.face) * pace * ldt
 					moveY += math.sin(z.face) * pace * ldt
 				end
@@ -4161,7 +4189,6 @@ function Game.step(self: Game, dt: number)
 			Runes.step(m.runes, dt)
 		end
 	end
-	Magic.step(self :: any, RULES, dt)
 	Fire.step(self :: any, RULES, dt)
 	for i = #self.traps, 1, -1 do
 		local tr = self.traps[i]
@@ -4368,6 +4395,9 @@ function Game.step(self: Game, dt: number)
 		end
 	end
 	stepZombies(self, dt)
+	-- Web update(): members → enemies → overlap → projectiles. Overlap is inside stepZombies.
+	-- Flying before zombies move made arrows hit every time; web misses ~20% on moving bodies.
+	Magic.step(self :: any, RULES, dt)
 	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt, self:weaponPlace())
 end
 

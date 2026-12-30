@@ -141,7 +141,14 @@ local PIVOT: { [string]: { number } } = {
 }
 
 local function pivotOf(kind: string): (number, number)
-	local p = PIVOT[kind]
+	-- Layered hair uses hair_fill / hair_outline / rear-tail_shade, etc.
+	-- Those share the parent part's pivot; unknown kinds fall back to feet.
+	local base = string.match(kind, "^(.-)_fill$")
+		or string.match(kind, "^(.-)_shade$")
+		or string.match(kind, "^(.-)_hi$")
+		or string.match(kind, "^(.-)_outline$")
+		or kind
+	local p = PIVOT[base] or PIVOT[kind]
 	if p then
 		return p[1], p[2]
 	end
@@ -176,6 +183,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	mouth: string?,
 	beard: string?,
 	hair: string?,
+	hairColor: string?,
 	bodyView: number?,
 	headView: number?,
 }): Plan
@@ -525,26 +533,67 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	if back then
-		-- Male default hair has no behind puff: the cached cell is empty, not a missing part.
-		local rear = pickExact(who, gender, tier, headView, "rear-tail")
-		if rear then
-			addM("rear-tail", headView, M_tail, rear)
+	local hairId = opts.hair or ""
+	local hairColor = opts.hairColor or ""
+	local useHairLayers = opts.customHair == true
+		and hairColor ~= ""
+		and hairColor ~= "dark_brown"
+		and hairColor ~= "default"
+		and Looks.hairPartPic(hairId, headView, "fill") ~= nil
+
+	local function addHairLayers(kind: string, m: Affine.M, prefix: string)
+		local fill = Looks.hairPartPic(hairId, headView, prefix .. "fill")
+		if fill then
+			addM(kind .. "_fill", headView, m, fill)
+		end
+		local shade = Looks.hairPartPic(hairId, headView, prefix .. "shade")
+		if shade then
+			addM(kind .. "_shade", headView, m, shade)
+		end
+		local hi = Looks.hairPartPic(hairId, headView, prefix .. "hi")
+		if hi then
+			addM(kind .. "_hi", headView, m, hi)
+		end
+		local outline = Looks.hairPartPic(hairId, headView, prefix .. "outline")
+		if outline then
+			addM(kind .. "_outline", headView, m, outline)
 		end
 	end
 
-	-- Packed class hair is the party-slot default. Player-chosen styles overlay
-	-- `hair_{id}` when packed, else trimmed `doll_look_hair_*` (cell origin).
+	if back then
+		-- Male default hair has no behind puff: the cached cell is empty, not a missing part.
+		if opts.customHair == true then
+			if useHairLayers then
+				addHairLayers("rear-tail", M_tail, "rear_")
+			else
+				local rear = Looks.hairPartPic(hairId, headView, "rear")
+				if rear then
+					addM("rear-tail", headView, M_tail, rear)
+				end
+			end
+		else
+			local rear = pickExact(who, gender, tier, headView, "rear-tail")
+			if rear then
+				addM("rear-tail", headView, M_tail, rear)
+			end
+		end
+	end
+
+	-- Packed class hair is the party-slot default (0dd38c60 picture). Chosen
+	-- styles use drawHairParts cells: composite at dark_brown, fill+shade+hi+outline
+	-- for other colours. Pose math is unchanged; only which pictures are stamped.
 	if opts.customHair ~= true then
 		addM("hair", headView, M_head)
+	elseif useHairLayers then
+		addHairLayers("hair", M_head, "")
 	else
-		local hairPic = Looks.pic("hair", opts.hair or "", headView)
+		local hairPic = Looks.hairPartPic(hairId, headView, nil) or Looks.pic("hair", hairId, headView)
 		if hairPic then
 			addM("hair", headView, M_head, hairPic)
 		else
 			addM("hair", headView, M_head)
 			if not pickExact(who, gender, tier, headView, "hair") then
-				table.insert(missing, `hair {opts.hair or "?"} v{headView}`)
+				table.insert(missing, `hair {hairId ~= "" and hairId or "?"} v{headView}`)
 			end
 		end
 	end
