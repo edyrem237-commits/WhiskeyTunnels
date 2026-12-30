@@ -3046,7 +3046,8 @@ spawnAt = function(self: Game, name: string, x: number, y: number, atWave: numbe
 		moveT = 4,
 		frozenT = 0,
 		drop = nil,
-		z = 0,
+		-- js/11-update.js placeZombieEdge: z.z = elevAt(x, y). z=0 on a hill collides with the floor and never walks.
+		z = Field.floorZ(x, y),
 	}
 	table.insert(self.zombies, z)
 end
@@ -3603,7 +3604,14 @@ local function stepStrays(self: Game, dt: number)
 		end
 	end
 	for _, z in rotten do
-		table.insert(self.news, { "rot", z.slot })
+		local why = if (z.stillT or 0) >= W.stuckSeconds then "stuck" else "lonely"
+		local near = 1e9
+		for _, m in self.members do
+			if standing(m) then
+				near = math.min(near, apart(m, z))
+			end
+		end
+		table.insert(self.news, { "rot", z.slot, why, near, z.x, z.y })
 		remove(self, z)
 	end
 end

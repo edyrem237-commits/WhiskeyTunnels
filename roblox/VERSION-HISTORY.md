@@ -2,6 +2,20 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (cl) — Hill spawns stand on the floor so the horde arrives
+
+Web `placeZombieEdge` sets `z.z = elevAt(x, y)`. Roblox `spawnAt` used `z = 0`, so a spawn on a hill sat inside the floor (`Field.collides`: `fz > z + WALK_STEP`), never walked, and stuck-rotted after 12s. Seed 1 before the fix: wave sizes matched web (190/285/380/285/523, 28+54+23 runners), but 364 of 1663 stuck-rotted (~22%), 1299 kills vs web 1660, dieWave 4.40 vs 2.70, retreats 1.30 vs 3.60. Spawn height is now `Field.floorZ`; `moveBody` also snaps a body up if it is already 0.05 below the floor. Soak `startRun` loads `WaveLand(seed)` like web `waves-1`. Movement traces unchanged.
+
+After the fix, seed 1 kite vs web `593edb72`: both clear wave 5, 1663 vs 1660 kills, rot 0 vs 3. Per wave spawn/die (rbx): w1 190z/190, w2 257z+28 runner/285, w3 326z+54 runner/380, w4 285z/285, w5 500z+23 runner/523. Web TRACE census is 196/282/380/287/518 spawned (leftover carry in the wrap). Seeds 1, 3, and 4 were easier on Roblox because those hill zombies never arrived, not damage cadence, targeting, or cleric heal/retreat. Web 900s cap on wave 1 (this run seeds 1 and 7; earlier 5–7) is the kite parking 4 tiles from a leftover (inside `STRAY_PARTY` 16), so lonely rot never fires — harness, not Roblox.
+
+10-seed mean±SE (web then rbx): dieWave 1.80±0.53 vs 3.50±0.58; kills 375±158 vs 1033±220; potions 0.60±0.16 vs 0.90±0.10; revives 0 vs 0.30±0.15; retreats 2.90±0.48 vs 3.40±0.52 (inside 1 SE); seconds 390±128 vs 543±111 (inside 1 SE). Retreats now match; remaining dieWave/kills is who dies on wave 1 (web leftover cap vs rbx still clearing).
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat. Small knight crowding from (ci) left as-is.
+- **Tests:** `luau --codegen test.luau -a quick` (spawn z matches floorZ; spawn ring has a hill). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` walk/slide/slideJump. 10-seed `--waves5` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (ck) — Wave 1–5 kite soak; downed lastBy still scores; corpses do not block a lift
 
 Stand and all-AI both wiped on wave 1, so waves 2–5 were never compared. The held Knight now uses the same kite script on both sides (hold ~4 tiles from the nearest zombie, orbit the pack, cut in reach), no 45s warmup, 60 Hz. 10 seeds vs web `593edb72` reach later waves on both sides.

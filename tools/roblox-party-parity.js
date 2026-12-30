@@ -1299,12 +1299,59 @@ async function runWebWaves5(page, seed, capSeconds) {
           member: m,
         };
       });
+      window.__census = [];
+      window.__waveAt = typeof wave === 'number' ? wave : 1;
+      const emptyBag = () => ({
+        spawned: {},
+        spawnN: 0,
+        rot: 0,
+        rotTypes: {},
+        total: typeof waveTotal === 'number' ? waveTotal : 0,
+        players: (typeof party !== 'undefined' && party.length) || 0,
+        leftover: typeof toSpawn === 'number' ? toSpawn : 0,
+      });
+      window.__bag = emptyBag();
+      const _spawnEnemy = spawnEnemy;
+      spawnEnemy = function (type, x, y, mult) {
+        const n = ents.length;
+        _spawnEnemy(type, x, y, mult);
+        if (ents.length > n) {
+          window.__bag.spawned[type] = (window.__bag.spawned[type] || 0) + 1;
+          window.__bag.spawnN++;
+        }
+      };
+      const _crumble = crumble;
+      crumble = function (e) {
+        window.__bag.rot++;
+        if (e && e.type) window.__bag.rotTypes[e.type] = (window.__bag.rotTypes[e.type] || 0) + 1;
+        return _crumble(e);
+      };
+      window.__flushCensus = function (why) {
+        const bag = window.__bag;
+        const row = {
+          wave: window.__waveAt,
+          why,
+          total: bag.total,
+          standing: bag.players,
+          spawned: bag.spawned,
+          spawnN: bag.spawnN,
+          rot: bag.rot,
+          rotTypes: bag.rotTypes,
+          leftover: typeof toSpawn === 'number' ? toSpawn : 0,
+          alive: ents.filter(e => e.zombie && e.hp > 0).length,
+        };
+        window.__census.push(row);
+        if (window.__trace && window.__events) window.__events.push(Object.assign({ t: +window.__clock.toFixed(2), kind: 'census' }, row));
+        window.__bag = emptyBag();
+      };
       if (trace) {
         window.__events.push({
           t: 0,
           kind: 'start',
           pots: window.__accs.map(a => ({ who: a.class, n: a.potionN })),
           ctrlAi: !!(ctrl && ctrl.ai),
+          waveTotal: typeof waveTotal === 'number' ? waveTotal : 0,
+          party: party.length,
         });
       }
     },
@@ -1320,6 +1367,10 @@ async function runWebWaves5(page, seed, capSeconds) {
         for (let k = 0; k < n; k++) {
           if (typeof state !== 'undefined' && state === 'dead') break;
           window.__stepOnce();
+        }
+        if (wave !== window.__waveAt) {
+          window.__flushCensus('clear');
+          window.__waveAt = wave;
         }
         if (window.__trace && window.__events && wave !== lastWave && window.__events.length < 240) {
           window.__events.push({ t: +window.__clock.toFixed(2), kind: 'wave', wave, wphase });
@@ -1337,6 +1388,7 @@ async function runWebWaves5(page, seed, capSeconds) {
           retreats: accs.reduce((s, a) => s + (a.retreats || 0), 0),
           hpMin: accs.map(a => ({ who: a.class, min: a.hpMin, kills: a.kills })),
           ctrlAi: !!(ctrl && ctrl.ai),
+          census: window.__census,
           events: window.__trace ? window.__events : undefined,
         };
       },
@@ -1355,12 +1407,29 @@ async function runWebWaves5(page, seed, capSeconds) {
       retreats: snap.retreats,
       standing: snap.standing,
       hpMin: snap.hpMin,
+      census: snap.census,
       events: snap.events,
     };
-    if (snap.state === 'dead') return last;
-    if (snap.wphase === 'build' && snap.wave >= 5) return last;
+    if (snap.state === 'dead') {
+      last.census = await page.evaluate(() => {
+        window.__flushCensus('die');
+        return window.__census;
+      });
+      return last;
+    }
+    if (snap.wphase === 'build' && snap.wave >= 5) {
+      last.census = await page.evaluate(() => {
+        window.__flushCensus('rest');
+        return window.__census;
+      });
+      return last;
+    }
   }
   last.cap = true;
+  last.census = await page.evaluate(() => {
+    window.__flushCensus('cap');
+    return window.__census;
+  });
   return last;
 }
 
@@ -1408,12 +1477,14 @@ function printWavesTable(web, rbx) {
           // Same 60 Hz as web so kite/AI ticks match (30 Hz left the barbarian dead on seed 1).
           'hz60',
         ].concat(TRACE ? ['trace'] : []);
-    const luauOut = execFileSync(luauBin(), luauArgs, {
-      cwd: path.join(root, 'roblox/game'),
-      encoding: 'utf8',
-      maxBuffer: 16e6,
-      timeout: WAVES5 ? 3600000 : 180000,
-    });
+    const luauOut = process.env.SKIP_LUAU
+      ? ''
+      : execFileSync(luauBin(), luauArgs, {
+          cwd: path.join(root, 'roblox/game'),
+          encoding: 'utf8',
+          maxBuffer: 16e6,
+          timeout: WAVES5 ? 3600000 : 180000,
+        });
     const rbx = parseLuau(luauOut);
     const { server, base } = await serve();
     const browser = await chromium.launch();
@@ -1459,6 +1530,12 @@ function printWavesTable(web, rbx) {
             standing: row.standing,
             hpMin: row.hpMin,
           });
+        }
+        if (TRACE || WAVES5) {
+          console.log('\n## Web census (seed 1)\n');
+          for (const row of (web[0] && web[0].census) || []) console.log(JSON.stringify(row));
+          console.log('\n## Roblox census (seed 1)\n');
+          for (const row of (rbx.waves[0] && rbx.waves[0].census) || []) console.log(JSON.stringify(row));
         }
         if (TRACE) {
           console.log('\n## Web events (seed 1)\n');

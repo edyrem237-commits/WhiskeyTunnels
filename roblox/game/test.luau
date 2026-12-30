@@ -3506,6 +3506,32 @@ do
 	end
 	assert(stuck.hp <= 0 or #g.zombies == 0, "a stuck zombie is gone after decaySeconds")
 
+	-- js/11-update.js placeZombieEdge: z.z = elevAt(x, y). z=0 on a hill collides with the floor, never walks, and rots.
+	do
+		local ringHills = 0
+		for _, p in Field.spawns do
+			if Field.floorZ(p[1] + 0.5, p[2] + 0.5) >= 1 then
+				ringHills += 1
+			end
+		end
+		assert(ringHills >= 1, "spawn ring includes a hill")
+		local g = Game.new()
+		g:join(1)
+		g.phase = "fight"
+		g.wave = 1
+		g.total = 12
+		g.toCome = 12
+		g.owed = 12
+		for _ = 1, 8 do
+			g:step(DT)
+		end
+		assert(#g.zombies >= 4, "hill spawn test needs arrivals")
+		for _, z in g.zombies do
+			local want = Field.floorZ(z.x, z.y)
+			assert(math.abs((z.z or 0) - want) < 0.06, `spawn z {z.z} vs floor {want} at {z.x},{z.y}`)
+		end
+	end
+
 	-- #343 tickets: eight walkers on the knight cannot all take a ticket at wave 1 (cap 6).
 	-- Waiters without a ticket walk to zombieRing+r (~1.97) and stay idle.
 	-- Spawn just inside approach (2.5) so they hold at once, and stay off the plaza chest/crate/supply.

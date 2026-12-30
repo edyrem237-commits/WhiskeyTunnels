@@ -444,6 +444,11 @@ function Field.moveBody(o: any, dx: number, dy: number)
 		o.z = z
 	end
 	local gZ = Field.floorZ(o.x, o.y)
+	-- A body spawned at z=0 on a hill sits inside the floor (web sets elevAt on spawn). Snap up.
+	if z < gZ - 0.05 then
+		o.z = gZ
+		z = gZ
+	end
 	local grounded = z <= gZ + 0.05
 	if grounded and Field.collides(o.x, o.y, r, z, true) then
 		unstick(o, r)

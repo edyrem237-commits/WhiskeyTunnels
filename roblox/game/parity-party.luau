@@ -117,6 +117,8 @@ local function startRun(seed: number): (Game.Game, Game.Member)
 	math.randomseed(seed)
 	local g = Game.new(true)
 	local knight = g:join(1)
+	-- Same land as web WT_DEV.load('waves-1', { seed }): WaveLand(seed), not the packed Field.luau export.
+	g:setMap("field", seed)
 	g.begun = true
 	g:skip()
 	g:step(DT)
@@ -1100,6 +1102,79 @@ if WAVES5 then
 		local lastRet: { [number]: number } = {}
 		local lastDown: { [number]: boolean } = {}
 		local lastWave = g.wave
+		local prevSlot: { [number]: boolean } = {}
+		local spawned: { [string]: number } = {}
+		local rotN, dieN, dieNoBy, stuckRot, lonelyRot, rotDist = 0, 0, 0, 0, 0, 0.0
+		local waveTotal, waveStand = g.total, 0
+		for _, m in g.members do
+			if m.hp > 0 and m.down <= 0 and not m.dead then
+				waveStand += 1
+			end
+		end
+		local census: { any } = {}
+		local clock = 0
+		local function spawnN(): number
+			local n = 0
+			for _, c in spawned do
+				n += c
+			end
+			return n
+		end
+		local function standN(): number
+			local n = 0
+			for _, m in g.members do
+				if m.hp > 0 and m.down <= 0 and not m.dead then
+					n += 1
+				end
+			end
+			return n
+		end
+		local function flushCensus(why: string)
+			local alive = 0
+			for _, z in g.zombies do
+				if z.hp > 0 then
+					alive += 1
+				end
+			end
+			local row = {
+				wave = lastWave,
+				why = why,
+				total = waveTotal,
+				standing = waveStand,
+				spawned = spawned,
+				spawnN = spawnN(),
+				rot = rotN,
+				stuckRot = stuckRot,
+				lonelyRot = lonelyRot,
+				rotDist = if rotN > 0 then tonumber(string.format("%.1f", rotDist / rotN)) else 0,
+				die = dieN,
+				dieNoBy = dieNoBy,
+				toCome = g.toCome,
+				alive = alive,
+			}
+			table.insert(census, row)
+			if TRACE5 then
+				emit("trace", {
+					t = tonumber(string.format("%.2f", clock)),
+					kind = "census",
+					wave = lastWave,
+					why = why,
+					total = waveTotal,
+					standing = waveStand,
+					spawned = spawned,
+					spawnN = spawnN(),
+					rot = rotN,
+					stuckRot = stuckRot,
+					lonelyRot = lonelyRot,
+					rotDist = row.rotDist,
+					die = dieN,
+					dieNoBy = dieNoBy,
+					toCome = g.toCome,
+					alive = alive,
+				})
+			end
+			spawned, rotN, dieN, dieNoBy, stuckRot, lonelyRot, rotDist = {}, 0, 0, 0, 0, 0, 0.0
+		end
 		if TRACE5 then
 			local pots = {}
 			for _, a in accs do
@@ -1108,9 +1183,12 @@ if WAVES5 then
 				lastRet[a.id] = a.retreats
 				lastDown[a.id] = false
 			end
-			emit("trace", { t = 0, kind = "start", pots = pots, knightAuto = knight.auto == true })
+			emit("trace", { t = 0, kind = "start", pots = pots, knightAuto = knight.auto == true, total = g.total, standing = waveStand })
 		end
-		local clock = 0
+		for _, z in g.zombies do
+			prevSlot[z.slot] = true
+			spawned[z.name] = (spawned[z.name] or 0) + 1
+		end
 		local dieWave: number? = nil
 		local nTrace = 1
 		while clock < cap do
@@ -1119,12 +1197,41 @@ if WAVES5 then
 			applyDrive(g, body, drive(g, body, SCRIPT, clock))
 			g:step(DT)
 			tickAcc(g, accs, body, DT)
-			if TRACE5 and nTrace < 240 then
-				if g.wave ~= lastWave then
+			for _, n in g.news do
+				if n[1] == "rot" then
+					rotN += 1
+					if n[3] == "lonely" then
+						lonelyRot += 1
+					else
+						stuckRot += 1
+					end
+					rotDist += (n[4] or 0) :: number
+				elseif n[1] == "die" then
+					dieN += 1
+					if (n[5] or 0) == 0 then
+						dieNoBy += 1
+					end
+				end
+			end
+			if g.wave ~= lastWave then
+				flushCensus("clear")
+				lastWave = g.wave
+				waveTotal = g.total
+				waveStand = standN()
+				if TRACE5 and nTrace < 240 then
 					emit("trace", { t = tonumber(string.format("%.2f", clock)), kind = "wave", wave = g.wave, phase = g.phase })
 					nTrace += 1
-					lastWave = g.wave
 				end
+			end
+			local nowSlot: { [number]: boolean } = {}
+			for _, z in g.zombies do
+				nowSlot[z.slot] = true
+				if not prevSlot[z.slot] then
+					spawned[z.name] = (spawned[z.name] or 0) + 1
+				end
+			end
+			prevSlot = nowSlot
+			if TRACE5 and nTrace < 240 then
 				for _, a in accs do
 					if nTrace >= 240 then
 						break
@@ -1180,11 +1287,16 @@ if WAVES5 then
 			table.clear(g.news)
 			if g.phase == "lost" or g.phase == "offer" then
 				dieWave = g.wave
+				flushCensus("die")
 				break
 			end
 			if g.phase == "rest" and g.wave >= 5 then
+				flushCensus("rest")
 				break
 			end
+		end
+		if dieWave == nil and (g.phase ~= "rest" or g.wave < 5) then
+			flushCensus("cap")
 		end
 		local kills, potions, retreats = 0, 0, 0
 		for _, a in accs do
@@ -1212,6 +1324,7 @@ if WAVES5 then
 			revives = revives,
 			retreats = retreats,
 			hpMin = hpMin,
+			census = census,
 			ctrl = HOLD,
 			knightAuto = (g:pilotOf(knight.id) or knight).auto == true,
 			standing = (function()
