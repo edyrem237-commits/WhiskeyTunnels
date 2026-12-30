@@ -80,11 +80,23 @@
       #menu.menu-still-window:not([data-screen='party']) .menu-shell:before {
         background-image: var(--art-window, url('ui/window.webp?v=__BUILD__'));
       }
-      .menu-shell .menu-live canvas {
-        mask-image: var(--art-window);
-      }
       .menu-shell .menu-live:after {
         background-image: var(--art-frame);
+      }
+      /* live fight: iron only (ui/window-frame.webp still carries the still picture outside the glass) */
+      #menu.fight-window:not(.menu-still-window) .menu-live:after {
+        background-image: var(--art-frame-live, var(--art-frame));
+      }
+      #menu:not(.menu-still-window):not([data-screen='party']) .menu-shell:before,
+      .menu-shell .menu-live-scene {
+        -webkit-mask-image: var(--art-window-glass);
+        mask-image: var(--art-window-glass);
+        -webkit-mask-position: center;
+        mask-position: center;
+        -webkit-mask-size: 100% 100%;
+        mask-size: 100% 100%;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
       }
       .arch:before,
       .menu-nav:before {
@@ -96,36 +108,47 @@
       [data-theme='classic'] {
         --art-back: url('ui/wood.webp?v=__BUILD__');
         --art-window: url('ui/window.webp?v=__BUILD__');
+        --art-window-glass: url('ui/window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/window-frame.webp?v=__BUILD__');
+        --art-frame-live: url('ui/window-frame-overlay.webp?v=__BUILD__');
         --art-arch: url('ui/arch.webp?v=__BUILD__');
       }
       [data-theme='plain'] {
         --art-back: none;
         --art-window: none;
+        --art-window-glass: none;
         --art-arch: none;
       }
       [data-theme='gothic'] {
         --art-back: url('ui/themes/gothic-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/gothic-window.webp?v=__BUILD__');
+        --art-window-glass: url('ui/themes/gothic-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/gothic-frame.webp?v=__BUILD__');
+        --art-frame-live: url('ui/themes/gothic-frame-overlay.webp?v=__BUILD__');
         --art-arch: url('ui/themes/gothic-arch.webp?v=__BUILD__');
       }
       [data-theme='brass'] {
         --art-back: url('ui/themes/brass-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/brass-window.webp?v=__BUILD__');
+        --art-window-glass: url('ui/themes/brass-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/brass-frame.webp?v=__BUILD__');
+        --art-frame-live: url('ui/themes/brass-frame-overlay.webp?v=__BUILD__');
         --art-arch: url('ui/themes/brass-arch.webp?v=__BUILD__');
       }
       [data-theme='runes'] {
         --art-back: url('ui/themes/runes-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/runes-window.webp?v=__BUILD__');
+        --art-window-glass: url('ui/themes/runes-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/runes-frame.webp?v=__BUILD__');
+        --art-frame-live: url('ui/themes/runes-frame-overlay.webp?v=__BUILD__');
         --art-arch: url('ui/themes/runes-arch.webp?v=__BUILD__');
       }
       [data-theme='embers'] {
         --art-back: url('ui/themes/embers-back.webp?v=__BUILD__');
         --art-window: url('ui/themes/embers-window.webp?v=__BUILD__');
+        --art-window-glass: url('ui/themes/embers-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/embers-frame.webp?v=__BUILD__');
+        --art-frame-live: url('ui/themes/embers-frame-overlay.webp?v=__BUILD__');
         --art-arch: url('ui/themes/embers-arch.webp?v=__BUILD__');
       }
     </style>
@@ -205,7 +228,9 @@
           document.getElementById('loadGate').remove();
       </script>
       <div class="menu-shell">
-        <div class="menu-live" aria-hidden="true"><canvas id="menuFight"></canvas></div>
+        <div class="menu-live" aria-hidden="true">
+          <div class="menu-live-scene"><canvas id="menuFight"></canvas></div>
+        </div>
         <header class="menu-title">
           <h1>Whiskey<br /><em>Tunnels</em></h1>
         </header>

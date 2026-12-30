@@ -1568,6 +1568,11 @@ const versionNotes = [
     ['Zombie Waves', 'Procedural battlefields have more varied landscapes.'],
   ],
   [
+    'Main menu window mask',
+    'The live fight in the main menu window is masked to the glass opening on `.menu-live-scene` and the loading plate; the still `*-window.webp` picture never shows while the fight is live, and an iron-only live overlay (`*-frame-overlay.webp`, derived from each theme’s `*-frame.webp` with baked still scenery stripped) draws on top with plain wood outside the arch; glass masks are cut from the same frame so the scene meets the iron. `#c` stays hidden in window mode. Regenerate with `node tools/theme-art.js`.',
+    ['Interface', 'The menu window fight stays inside the arch.'],
+  ],
+  [
     'Last zombies highlighted',
     'In Zombie Waves, once every zombie in a wave has arrived and only the last tenth remain (three left in a wave of twenty-five), each survivor gets a bright outline you can see through trees and walls, plus a small arrow on the screen edge when they are off-screen. Skipped waves still track their own leftovers. Co-op shows the same markers from the host counts.',
     ['Zombie Waves', 'The last few zombies in a wave are easier to spot.'],
