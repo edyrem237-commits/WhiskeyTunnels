@@ -90,12 +90,7 @@ local DEFAULTS: { [string]: Rts } = {
 local Orders = {}
 
 local function shift(m: Member, dx: number, dy: number)
-	if Field.passableParty(m.x, m.y, m.x + dx, m.y + dy) then
-		m.x += dx
-	end
-	if Field.passableParty(m.x, m.y, m.x, m.y + dy) then
-		m.y += dy
-	end
+	Field.moveBody(m, dx, dy)
 end
 
 local function classOf(m: Member): string

@@ -92,8 +92,71 @@ function Fort.repair(amount: number): number
 	return amount - left
 end
 
-local function grade(level: number): number
+-- js/54-wavetiers.js fortSkill: 1 + fortPerLevel * (leadLevel - 1).
+function Fort.skill(level: number): number
 	return 1 + (level - 1) * ((Numbers.waves :: any).fortPerLevel or 0.09)
+end
+
+-- data/defaults.json build.*.thickness (the export drops it from Numbers.build).
+local THICK: { [string]: number } = {
+	wall = 0.36,
+	gate = 0.3,
+	barricade = 0.4,
+	spikes = 1,
+	platform = 1,
+	steps = 1,
+	ballista = 0.9,
+	brazier = 0.4,
+	piano = 0.7,
+}
+
+-- js/06-build.js fortPen: how far a circle sinks into the piece (<= 0: not touching).
+function Fort.pen(f: Piece, px: number, py: number, r: number): number
+	local d = B[f.kind]
+	if d and d.floor then
+		local dx = math.max(0, math.abs(px - f.x) - 0.5)
+		local dy = math.max(0, math.abs(py - f.y) - 0.5)
+		return r - math.sqrt(dx * dx + dy * dy)
+	end
+	local thick = (if d then (d :: any).thickness else nil) or THICK[f.kind] or 0.36
+	local dist = math.sqrt((px - f.x) ^ 2 + (py - f.y) ^ 2)
+	return r + thick / 2 - dist
+end
+
+-- js/05-physics.js blocked() fort loop: already inside a piece, only a step that gets out is free.
+function Fort.blocksBody(x: number, y: number, r: number, ox: number, oy: number, party: boolean, z: number): boolean
+	if #Fort.pieces == 0 then
+		return false
+	end
+	for ty = math.floor(y - r), math.floor(y + r) do
+		for tx = math.floor(x - r), math.floor(x + r) do
+			local f = Fort.at(tx + 0.5, ty + 0.5)
+			if not f or not f.built then
+				continue
+			end
+			local d = B[f.kind]
+			if d and d.stands == false then
+				continue
+			end
+			if party and (f.kind == "gate" or (d and d.blocksParty == false)) then
+				continue
+			end
+			if party and d then
+				local top = (d :: any).top or 0
+				if z >= Field.elev(f.x, f.y) + top - 0.55 then
+					continue
+				end
+			end
+			local pn = Fort.pen(f, x, y, r)
+			if pn <= 0 then
+				continue
+			end
+			if pn >= Fort.pen(f, ox, oy, r) - 1e-6 then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 function Fort.place(kind: string, x: number, y: number, mat: string, level: number, by: any?): Piece?
@@ -108,9 +171,9 @@ function Fort.place(kind: string, x: number, y: number, mat: string, level: numb
 	if Field.solid(tx + 0.5, ty + 0.5) or Fort.blocks(tx, ty) then
 		return nil
 	end
-	local hp = (d.hp or d.woodHp or 100) * grade(level)
+	local hp = (d.hp or d.woodHp or 100) * Fort.skill(level)
 	if mat == "iron" and d.ironHp then
-		hp = d.ironHp * grade(level)
+		hp = d.ironHp * Fort.skill(level)
 	end
 	local effortMax = d.buildSeconds or B.effortSeconds or 2
 	local f: Piece = {

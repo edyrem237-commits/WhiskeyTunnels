@@ -374,7 +374,11 @@ end
 local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?)
 	-- a shot is judged by where it came from, since by now it is on top of the target
 	if not z and (shot.spell == "bow" or shot.spell == "crossbow" or shot.spell == "musket") then
-		table.insert(run.news, { "arrowMiss", if shot.by then shot.by.id else 0, shot.spell })
+		local why = (shot :: any).missWhy or "lifetime"
+		if why == "wall" and Field.isTree(shot.x, shot.y) then
+			why = "tree"
+		end
+		table.insert(run.news, { "arrowMiss", if shot.by then shot.by.id else 0, shot.spell, why, shot.x, shot.y })
 	end
 	local from = { x = shot.x - shot.goX, y = shot.y - shot.goY }
 	if shot.spell == "fireball" then
@@ -439,10 +443,14 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 			shot.traveled = (shot.traveled or 0) + speed2d * dt / steps
 			shot.z = Magic.aim3DHeight(shot, shot.traveled or 0)
 		end
+		-- js/11-update.js projLoop: life ticks per sub-step; remaining sub-steps do not run.
+		shot.left -= dt / steps
 		local terrain = Magic.terrainHit(shot)
 		if terrain then
 			shot.x -= shot.goX * dt / steps
 			shot.y -= shot.goY * dt / steps
+			local miss = shot :: any
+			miss.missWhy = terrain
 			lands(run, rules, shot, nil)
 			return false
 		end
@@ -491,11 +499,12 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 				end
 			end
 		end
-	end
-	shot.left -= dt
-	if shot.left <= 0 then
-		lands(run, rules, shot, nil)
-		return false
+		if shot.left <= 0 then
+			local miss = shot :: any
+			miss.missWhy = "lifetime"
+			lands(run, rules, shot, nil)
+			return false
+		end
 	end
 	return true
 end

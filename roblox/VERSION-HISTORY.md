@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bx) — Body-radius collision; arrow lifetime per sub-step; fort outlines
+
+Web `moveBody` (`js/05-physics.js`) tests four corners at the creature’s radius and slides along walls. Roblox walking used a single-point `Field.passable`, so zombies packed into trees and corridors. Shared `Field.moveBody` now does the same radius, sub-steps, unstick, and axis slide for the horde, companions, overlap, and the player (client prediction and server `SimMove.locomote`, matching web `moveBody(m, m.vx*dt, m.vy*dt)`). Forts use `fortPen` thickness instead of a full tile, including carpenter field barricades, so the horde can stand on a spiked piece. Projectile life ticks inside each flight sub-step the way `projLoop` does, so an arrow can expire mid-frame instead of always finishing the step. Bow, crossbow and musket bolts use web `r: 0.15` (they were 0.35, the ballista size), so they can miss a body the fat bolt still overlapped. Barricade and floor spikes multiply by `Fort.skill` (`fortPerLevel`).
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat files.
+- **Tests:** `luau --codegen test.luau -a quick` (radius stops short of a tree; slide along a wall). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` walk/slide/slideJump. 20-seed `--stand` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bw) — Arrow flight after the horde; attack tickets; target priority
 
 Web arrows miss about a fifth of the time because they fly *after* zombies take their step (and the overlap push). Roblox had `Magic.step` before `stepZombies`, so every shot landed. Projectiles now move at the end of the frame, same as `js/11-update.js`. Melee enemies take turns: `Tickets.luau` is `#343` / `js/41-tickets.js` (`sword.tickets`). A walker this close needs a free ticket on its target or it waits on the ring and shuffles; bombers, forts, and bosses skip the line. Companions keep a Target order (`threat` / closest / highest HP / lowest HP) from `860747ec`; Venor still defaults to the toughest, everyone else to the biggest threat.

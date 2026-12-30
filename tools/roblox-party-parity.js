@@ -266,17 +266,62 @@ const WEB_BOOT = `
     window.__pinLook();
     const atk0 = party.map(m => !!m.atk);
     const cast0 = party.map(m => m.castT || 0);
+    const livingArrows = (window.__liveArrows = window.__liveArrows || new Set());
+    for (const p of projs) {
+      if (p.kind === 'arrow' || p.kind === 'bullet') livingArrows.add(p);
+    }
     update(dt);
     window.__clock += dt;
     const zHp = (window.__zHp = window.__zHp || new Map());
+    const hitBy = new Set();
     for (const e of ents) {
       if (!e.zombie) continue;
       const was = zHp.has(e) ? zHp.get(e) : e.hp;
       if (e.hp < was && e.lastBy) {
+        hitBy.add(e.lastBy);
         const i = party.indexOf(e.lastBy);
-        if (i >= 0 && accs[i]) accs[i].shotHits += 1;
+        if (i >= 0 && accs[i]) {
+          accs[i].shotHits += 1;
+          const dmg = was - e.hp;
+          const src = e.lastBy;
+          const onSpike =
+            typeof forts !== 'undefined' &&
+            forts.some(
+              f =>
+                f.by === src &&
+                f.field &&
+                f.field.spikes &&
+                Math.abs(e.x - f.x) <= 0.55 &&
+                Math.abs(e.y - f.y) <= 0.55
+            );
+          if (onSpike && !src.atk) accs[i].spikeDealt += dmg;
+        }
       }
       zHp.set(e, e.hp);
+    }
+    for (const p of [...livingArrows]) {
+      if (p.life > 0) continue;
+      livingArrows.delete(p);
+      if (hitBy.has(p.src)) continue;
+      const i = party.indexOf(p.src);
+      if (i < 0 || !accs[i]) continue;
+      let why = 'lifetime';
+      if (typeof projectileTerrainHit === 'function' && projectileTerrainHit(p)) {
+        const tx = Math.floor(p.x),
+          ty = Math.floor(p.y);
+        why = typeof plantAt === 'function' && plantAt(tx, ty) ? 'tree' : 'wall';
+      } else if (typeof ents !== 'undefined') {
+        for (const e of ents) {
+          if (!e.zombie || e.hp <= 0) continue;
+          if (Math.hypot(e.x - p.x, e.y - p.y) > (e.r || 0.27) + (p.r || 0.15) + 0.4) continue;
+          if (typeof projectileHitsHeight === 'function' && !projectileHitsHeight(p, e)) why = 'height';
+          else why = 'target-moved';
+          break;
+        }
+      }
+      accs[i].shotMiss = (accs[i].shotMiss || 0) + 1;
+      accs[i].missWhy = accs[i].missWhy || {};
+      accs[i].missWhy[why] = (accs[i].missWhy[why] || 0) + 1;
     }
     for (let i = 0; i < party.length; i++) {
       const m = party[i];
@@ -391,6 +436,9 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
           builds: 0,
           axes: 0,
           shotHits: 0,
+          shotMiss: 0,
+          missWhy: {},
+          spikeDealt: 0,
           hadAxe: false,
           retreat: 0,
           switches: 0,
@@ -450,7 +498,11 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
       shotsPm: (a.shots / seconds) * 60,
       castsPm: (a.casts / seconds) * 60,
       shotHits: a.shotHits || 0,
+      shotMiss: a.shotMiss || 0,
+      missWhy: a.missWhy || {},
       hitRate: a.shots > 0 ? (a.shotHits || 0) / a.shots : 0,
+      spikeDealt: a.spikeDealt || 0,
+      swingDealt: Math.max(0, (a.dealt || 0) - (a.spikeDealt || 0)),
       wShape: w.shape || '',
       wDmg: w.damage || 0,
       wReload: w.reload || 0,
@@ -773,6 +825,8 @@ function printFixedOrNot(webClass, rbxClass, webShare, rbxShare) {
   const wC = webClass.length ? webClass : webShare;
   const rC = rbxClass.length ? rbxClass : rbxShare;
   row('carpenter builds', pick(wC, 'carpenter', 'builds'), pick(rC, 'carpenter', 'builds'), 'forts / barricades (not axe throws)');
+  row('carpenter spike damage', pick(wC, 'carpenter', 'spikeDealt'), pick(rC, 'carpenter', 'spikeDealt'), 'barricade / floor spikes');
+  row('carpenter swing damage', pick(wC, 'carpenter', 'swingDealt'), pick(rC, 'carpenter', 'swingDealt'), 'own attacks (dealt − spikes)');
   row('carpenter axe throws', pick(wC, 'carpenter', 'axes'), pick(rC, 'carpenter', 'axes'), 'js/44-abilities.js ranged-only');
   row('engineer dist to leader', pick(wC, 'engineer', 'dLead'), pick(rC, 'engineer', 'dLead'), 'tiles');
   row('engineer dist to foe', pick(wC, 'engineer', 'dFoe'), pick(rC, 'engineer', 'dFoe'), 'tiles');
@@ -781,7 +835,20 @@ function printFixedOrNot(webClass, rbxClass, webShare, rbxShare) {
   row('ranger damage dealt', pick(wC, 'ranger', 'dealt'), pick(rC, 'ranger', 'dealt'), '');
   row('ranger shots/min', pick(wC, 'ranger', 'shotsPm'), pick(rC, 'ranger', 'shotsPm'), '');
   row('ranger arrow hits', pick(wC, 'ranger', 'shotHits'), pick(rC, 'ranger', 'shotHits'), '');
+  row('ranger arrow misses', pick(wC, 'ranger', 'shotMiss'), pick(rC, 'ranger', 'shotMiss'), '');
   row('ranger hit rate', pick(wC, 'ranger', 'hitRate'), pick(rC, 'ranger', 'hitRate'), '');
+  const tallyWhy = rows => {
+    const out = {};
+    for (const r of rows) {
+      for (const m of r.members || []) {
+        if (m.class !== 'ranger' || !m.missWhy) continue;
+        for (const [k, n] of Object.entries(m.missWhy)) out[k] = (out[k] || 0) + n;
+      }
+    }
+    return out;
+  };
+  console.log('ranger miss why web', JSON.stringify(tallyWhy(wC)));
+  console.log('ranger miss why rbx', JSON.stringify(tallyWhy(rC)));
   row('bowman damage dealt', pick(wC, 'bowman', 'dealt'), pick(rC, 'bowman', 'dealt'), '');
   row('bowman shots/min', pick(wC, 'bowman', 'shotsPm'), pick(rC, 'bowman', 'shotsPm'), '');
   row('mage follow distance', stand(webShare, 'mage', 'dLead'), stand(rbxShare, 'mage', 'dLead'), 'default party, stand, knight held');

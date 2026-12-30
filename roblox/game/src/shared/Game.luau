@@ -84,13 +84,51 @@ local Game = {}
 Game.__index = Game
 
 -- With `friends`, companions fill the party up to four.
+local function bindFortMove(self: any)
+	Field.setFortMove(function(x: number, y: number, r: number, ox: number, oy: number, party: boolean, z: number): boolean
+		if Fort.blocksBody(x, y, r, ox, oy, party, z) then
+			return true
+		end
+		-- js/44-engineer.js makeField barricades: forts with blocksParty false; the horde still meets fortPen.
+		for _, g in self.guns do
+			if g.kind ~= "barricade" then
+				continue
+			end
+			if party then
+				continue
+			end
+			local piece: Fort.Piece = {
+				kind = "barricade",
+				mat = "wood",
+				x = g.x,
+				y = g.y,
+				hp = g.hp,
+				maxHp = g.maxHp,
+				built = true,
+				effort = 0,
+				effortMax = 0,
+				cd = 0,
+				open = false,
+			}
+			local pn = Fort.pen(piece, x, y, r)
+			if pn <= 0 then
+				continue
+			end
+			if pn >= Fort.pen(piece, ox, oy, r) - 1e-6 then
+				return true
+			end
+		end
+		return false
+	end)
+end
+
 function Game.new(friends: boolean?)
 	table.clear(Fort.pieces)
 	Field.setFortBlock(Fort.blocks)
 	Field.setFortCost(Fort.pathCost)
 	Vision.reset()
 	Tickets.reset()
-	return setmetatable({
+	local self = setmetatable({
 		friends = friends == true,
 		members = {} :: { Member },
 		fought = 0, -- seconds this round has been fought
@@ -158,6 +196,8 @@ function Game.new(friends: boolean?)
 		guestPick = {} :: { [number]: number },
 		guestLooks = {} :: { [number]: string },
 	}, Game)
+	bindFortMove(self)
+	return self
 end
 export type Game = typeof(Game.new())
 
@@ -1246,7 +1286,8 @@ local function fireBolt(self: Game, m: Member, x: number, y: number, face: numbe
 		goX = c * speed,
 		goY = sn * speed,
 		left = range / math.max(1, speed),
-		size = 0.35,
+		-- js/07-combat.js arrows/bullets r: 0.15; ballista/turret keep a fatter bolt.
+		size = if tag == "bow" or tag == "crossbow" or tag == "musket" then 0.15 else 0.35,
 		by = m,
 		pierce = pierce,
 		hurt = damage,
@@ -2640,8 +2681,7 @@ local function walkSteer(self: Game, m: Member, dt: number, _grounded: boolean)
 		return
 	end
 	local walkSp = walkOf(m)
-	local pass = if m.mind then Field.passableParty else Field.passablePlayer
-	local jumped, cost = SimMove.locomote(m, dt, walkSp, pass)
+	local jumped, cost = SimMove.locomote(m, dt, walkSp, if m.mind then Field.passableParty else Field.passablePlayer)
 	if jumped then
 		pay(m, costOf(m, cost), Numbers.jump.delay)
 	end
@@ -2664,25 +2704,13 @@ local function walkSteer(self: Game, m: Member, dt: number, _grounded: boolean)
 		local aside = (m.glideSide or 0) * part
 		local nx = m.x + c * ahead - sn * aside
 		local ny = m.y + sn * ahead + c * aside
-		local pass = if m.mind then Field.passableParty else Field.passablePlayer
-		if pass(m.x, m.y, nx, m.y) then
-			m.x = nx
-		end
-		if pass(m.x, m.y, m.x, ny) then
-			m.y = ny
-		end
+		Field.moveBody(m, nx - m.x, ny - m.y)
 	else
 		m.glideCovered = 0
 	end
 	local px, py = m.pushX or 0, m.pushY or 0
 	if px ~= 0 or py ~= 0 then
-		local pass = if m.mind then Field.passableParty else Field.passablePlayer
-		if pass(m.x, m.y, m.x + px * dt, m.y) then
-			m.x += px * dt
-		end
-		if pass(m.x, m.y, m.x, m.y + py * dt) then
-			m.y += py * dt
-		end
+		Field.moveBody(m, px * dt, py * dt)
 		local keep = 0.02 ^ dt
 		m.pushX, m.pushY = px * keep, py * keep
 	end
@@ -3354,24 +3382,18 @@ local function stepZombies(self: Game, dt: number)
 				end
 			end
 		end
-		if Field.passable(z.x, z.y, z.x + moveX, z.y) then
-			z.x += moveX
-		elseif Fort.at(z.x + moveX, z.y) and z.state == "chase" and z.dazed <= 0 and z.t <= 0 then
-			local f = Fort.at(z.x + moveX, z.y)
-			if f then
-				z.tf = f
-				z.tfCommit = W.fortAttackCommitSeconds or 0.9
-				z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
-			end
-		end
-		if Field.passable(z.x, z.y, z.x, z.y + moveY) then
-			z.y += moveY
-		elseif Fort.at(z.x, z.y + moveY) and z.state == "chase" and z.dazed <= 0 and z.t <= 0 then
-			local f = Fort.at(z.x, z.y + moveY)
-			if f then
-				z.tf = f
-				z.tfCommit = W.fortAttackCommitSeconds or 0.9
-				z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
+		local ox, oy = z.x, z.y
+		local zr = z :: any
+		zr.r = kind.size
+		Field.moveBody(z, moveX, moveY)
+		if math.abs(z.x - ox) + math.abs(z.y - oy) < 1e-8 and (moveX ~= 0 or moveY ~= 0) then
+			if z.state == "chase" and z.dazed <= 0 and z.t <= 0 then
+				local f = Fort.at(ox + moveX, oy) or Fort.at(ox, oy + moveY) or Fort.at(ox + moveX, oy + moveY)
+				if f then
+					z.tf = f
+					z.tfCommit = W.fortAttackCommitSeconds or 0.9
+					z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
+				end
 			end
 		end
 	end
@@ -3436,13 +3458,7 @@ local function stepZombies(self: Game, dt: number)
 				if m.mind and not self:piloted(m) then
 					Companion.shift(m, -halfX, -halfY)
 				else
-					local nx, ny = m.x - halfX, m.y - halfY
-					if Field.passableParty(m.x, m.y, nx, m.y) then
-						m.x = nx
-					end
-					if Field.passableParty(m.x, m.y, m.x, ny) then
-						m.y = ny
-					end
+					Field.moveBody(m, -halfX, -halfY)
 				end
 			end
 		end
@@ -3457,13 +3473,7 @@ local function stepZombies(self: Game, dt: number)
 					local py = (m.y - other.y) / d * (room - d) / 2
 					Companion.shift(m, px, py)
 					if not (other.mind and not self:piloted(other)) then
-						local nx, ny = other.x - px, other.y - py
-						if Field.passableParty(other.x, other.y, nx, other.y) then
-							other.x = nx
-						end
-						if Field.passableParty(other.x, other.y, other.x, ny) then
-							other.y = ny
-						end
+						Field.moveBody(other, -px, -py)
 					end
 				end
 			end
@@ -3472,12 +3482,9 @@ local function stepZombies(self: Game, dt: number)
 	for i, z in all do
 		local dx, dy = outX[i], outY[i]
 		if dx ~= 0 or dy ~= 0 then
-			if Field.passable(z.x, z.y, z.x + dx, z.y) then
-				z.x += dx
-			end
-			if Field.passable(z.x, z.y, z.x, z.y + dy) then
-				z.y += dy
-			end
+			local zr = z :: any
+			zr.r = z.kind.size
+			Field.moveBody(z, dx, dy)
 		end
 	end
 end
@@ -3958,6 +3965,7 @@ end
 function Game.bootKit(self: Game)
 	Field.setFortBlock(Fort.blocks)
 	Field.setFortCost(Fort.pathCost)
+	bindFortMove(self)
 	Ships.reset(Ships.forMap(Field.id))
 	if not self.kit.gamble then
 		WaveKit.start(self.kit, self.members)
@@ -4271,7 +4279,9 @@ function Game.step(self: Game, dt: number)
 		-- Web `f.by = m`: the builder, not whoever happens to be members[1].
 		local owner = (f :: any).by or spikeBy
 		if owner and z.hp > 0 then
-			hitZombie(self, owner, z, amount, 0, f, "tick")
+			local dmg = amount * Fort.skill(lead(self))
+			hitZombie(self, owner, z, dmg, 0, f, "tick")
+			table.insert(self.news, { "spike", owner.id, dmg })
 		end
 	end)
 	local ballista = (Numbers.build :: any).ballista
@@ -4314,7 +4324,7 @@ function Game.step(self: Game, dt: number)
 				if g.spikeAcc >= 0.15 then
 					local tick = g.spikeAcc
 					g.spikeAcc = 0
-					local hit = Engineer.works.barricadeSpike * tick
+					local hit = Engineer.works.barricadeSpike * tick * Fort.skill(lead(self))
 					local owner: Member? = nil
 					for _, mem in self.members do
 						if mem.id == g.by then
@@ -4327,6 +4337,7 @@ function Game.step(self: Game, dt: number)
 							if z.hp > 0 and math.abs(z.x - g.x) <= 0.55 and math.abs(z.y - g.y) <= 0.55 then
 								hitZombie(self, owner, z, hit, 0.5, { x = g.x, y = g.y }, "blow")
 								z.slow = math.max(z.slow, Engineer.works.barricadeSlow)
+								table.insert(self.news, { "spike", owner.id, hit })
 							end
 						end
 					end

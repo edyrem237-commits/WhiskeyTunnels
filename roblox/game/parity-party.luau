@@ -239,6 +239,8 @@ type Acc = {
 	fortsWas: number,
 	shotHits: number,
 	shotMiss: number,
+	missWhy: { [string]: number }?,
+	spikeDealt: number,
 	wShape: string,
 	wDmg: number,
 	wReload: number,
@@ -289,6 +291,8 @@ local function accOf(m: Game.Member, ctrlId: number): Acc
 		fortsWas = -1,
 		shotHits = 0,
 		shotMiss = 0,
+		missWhy = {},
+		spikeDealt = 0,
 		wShape = if it then (it.shape or "") else "",
 		wDmg = if it then (it.damage or 0) else 0,
 		wReload = if it then ((it :: any).reload or 0) else 0,
@@ -359,6 +363,11 @@ local function tickAcc(g: Game.Game, accs: { Acc }, leader: Game.Member, dt: num
 			a.shotHits += 1
 		elseif kind == "arrowMiss" and a then
 			a.shotMiss += 1
+			a.missWhy = a.missWhy or {}
+			local why = if type(n[4]) == "string" then n[4] else "lifetime"
+			a.missWhy[why] = (a.missWhy[why] or 0) + 1
+		elseif kind == "spike" and a then
+			a.spikeDealt += if type(n[3]) == "number" then n[3] else 0
 		elseif kind == "axe" and a then
 			a.axes += 1
 		end
@@ -504,7 +513,10 @@ local function finishAcc(accs: { Acc }, seconds: number): { any }
 			castsPm = a.casts / seconds * 60,
 			shotHits = a.shotHits,
 			shotMiss = a.shotMiss,
+			missWhy = a.missWhy or {},
 			hitRate = if a.shots > 0 then a.shotHits / a.shots else 0,
+			spikeDealt = a.spikeDealt,
+			swingDealt = math.max(0, a.dealt - a.spikeDealt),
 			wShape = a.wShape,
 			wDmg = a.wDmg,
 			wReload = a.wReload,

@@ -110,6 +110,16 @@ do
 	local cd, sd = client.x - c0, m.x - s0
 	assert(math.abs(cd - sd) < 0.25, `client SimMove {cd} vs Game.step {sd}`)
 	assert(cd > 1.5, "sprint covers ground")
+	-- Cheat speed: a huge steer is clamped to a unit vector. Stand in the open (72,72),
+	-- not wherever the last sprint ended — moveBody radius will clip a nearby tree.
+	m.x, m.y = 72, 72
+	m.lastX, m.lastY = m.x, m.y
+	m.z = SimMove.groundZ(m.x, m.y)
+	m.vx = Numbers.knight.speed * Numbers.knight.sprint
+	m.vy = 0
+	m.lastSp = m.vx
+	m.sprinting = true
+	m.sprintHeld = true
 	-- Cheat speed: a huge steer is clamped to a unit vector.
 	local honest = m.x
 	g:applyMove(m, 16, 1, 0, false, true, false, 0)
@@ -121,7 +131,39 @@ do
 	assert(math.abs(cheatGone - unitGone) < 0.05, "huge steer cannot outrun the web cap")
 	assert(not g:applyMove(m, 17, 1, 0, false, true, false, 0), "stale seq is ignored")
 	assert(not g:applyMove(m, 17 + 80, 1, 0, false, true, false, 0), "seq too far ahead is ignored")
+end
+
+do
+	-- js/05-physics.js moveBody: four corners at ±r. A point passable still fits when the body would clip a tree.
+	local treeX: number? = nil
+	local treeY: number? = nil
+	for y = 2, Field.size - 4 do
+		for x = 2, Field.size - 4 do
+			if Field.isTree(x + 0.5, y + 0.5) and not Field.baseSolid(x + 0.5, y - 0.5) then
+				treeX, treeY = x, y
+				break
+			end
+		end
+		if treeX then
+			break
+		end
+	end
+	assert(treeX and treeY, "the field has a tree with open ground south of it")
+	local tx, ty = treeX :: number, treeY :: number
+	local body = { x = tx + 0.5, y = ty - 0.5, z = Field.elev(tx + 0.5, ty - 0.5), r = 0.27, kind = { size = 0.27 } }
+	local pointY = body.y + 0.4
+	assert(Field.passable(body.x, body.y, body.x, pointY), "a point still fits in the open tile")
+	Field.moveBody(body, 0, 0.4)
+	assert(body.y <= ty - 0.26, `radius stops short of the tree (y={body.y}, tile={ty})`)
+	-- Axis slide: walk north-east along the tree's south face; x still advances.
+	local slide = { x = tx + 0.5, y = ty - 0.5, z = Field.elev(tx + 0.5, ty - 0.5), r = 0.27, kind = { size = 0.27 } }
+	Field.moveBody(slide, 0.3, 0.4)
+	assert(slide.x > tx + 0.5 + 0.1, "moveBody slides along a wall on the free axis")
+end
+
+do
 	-- 200 ms delay: replay unacked inputs onto the server pose, then flush-equal.
+	local pass = Field.passableParty
 	local pred = SimMove.fresh(72, 72)
 	local auth = SimMove.fresh(72, 72)
 	pred.stamina, auth.stamina = 1000, 1000

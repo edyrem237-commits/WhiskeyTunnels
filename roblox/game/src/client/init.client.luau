@@ -2186,13 +2186,7 @@ local function control(dt: number)
 			goY += sn * ahead + c * sideways * part
 		end
 		if math.abs(goX) > 1e-5 or math.abs(goY) > 1e-5 then
-			local nx, ny = pred.x + goX, pred.y + goY
-			if Field.passableParty(pred.x, pred.y, nx, pred.y) then
-				pred.x = nx
-			end
-			if Field.passableParty(pred.x, pred.y, pred.x, ny) then
-				pred.y = ny
-			end
+			Field.moveBody(pred, goX, goY)
 		end
 	end
 	-- Leftover time until the next 30 Hz sample: same locomote, so 60/144 Hz
