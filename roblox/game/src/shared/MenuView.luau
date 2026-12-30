@@ -1140,7 +1140,8 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 		cy += rowH
 	end
 	local portraitX = x + classW + 16
-	local portraitW = math.min(330, 0.46 * vh)
+	-- Web party canvas is 440×440; keep the column that wide so the doll is web-sized.
+	local portraitW = math.min(440, math.max(260, 0.28 * vw))
 	local portraitH = listH
 	-- Web's arch fills the column from the Class/Appearance tabs down; the
 	-- pointed cap sits inside the top of that rectangle (not in a gap below).
@@ -1156,19 +1157,21 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 	local c = MenuCopy.classes[if slot then slot.class else "knight"]
 	local hasSub = c ~= nil and c.alternate ~= nil and not state.guest
 	local hasWeapon = state.mode == "waves" and not state.guest
-	local footH = 30 + (if hasSub then 32 else 0) + (if hasWeapon then 34 else 0)
-	local nameY = archY + archH - footH
 	local artW = portraitW - 28
-	-- Web #menu .slot .portrait { margin-top: 44% } and .portrait canvas { margin-top: -23%;
-	-- width: 100%; height: auto } on a 128×192 picture. Use the full 3:2 height in
-	-- the remaining column and pin the feet/shadow just above the name.
-	local artY = archY + math.max(0, math.floor(portraitW * 0.21))
-	local maxH = nameY - 8 - artY
-	local artH = math.min(math.max(80, math.floor(artW * 192 / 128)), math.max(80, maxH))
-	artY = nameY - 8 - artH
-	if artY < archY + 4 then
-		artY = archY + 4
-		artH = nameY - 8 - artY
+	-- Web party canvas is 440×440 (square), CSS width 100% / height auto.
+	-- .portrait margin-top 44% of column width, canvas margin-top -23% (also of
+	-- width) so the picture starts ~21% down. Name and subclass/weapon sit in
+	-- that column under the canvas (flex gap 8), not on the arch floor.
+	local artH = math.max(80, artW)
+	local artY = archY + math.max(4, math.floor(portraitW * 0.21))
+	local nameH = 28
+	local subH = if hasSub then 32 else 0
+	local wpnH = if hasWeapon then 34 else 0
+	local nameY = artY + artH + 8
+	local stackBottom = nameY + nameH + subH + wpnH
+	if stackBottom > archY + archH - 4 then
+		artH = math.max(80, artH - (stackBottom - (archY + archH - 4)))
+		nameY = artY + artH + 8
 	end
 	table.insert(
 		nodes,
@@ -1500,13 +1503,11 @@ local function creatorLayout(vw: number, vh: number, state: State): { Node }
 		})
 	)
 	local artW = portW - 28
+	-- Same square canvas as web creator (drawPortrait zoom 1/73, feet 0.91).
+	local artH = math.max(80, artW)
 	local artY = archY + math.max(8, math.floor(portW * 0.21))
-	local maxH = archY + archH - 8 - artY
-	local artH = math.min(math.max(80, math.floor(artW * 192 / 128)), math.max(80, maxH))
-	artY = archY + archH - 8 - artH
-	if artY < archY + 8 then
-		artY = archY + 8
-		artH = archY + archH - 8 - artY
+	if artY + artH > archY + archH - 8 then
+		artH = math.max(80, archY + archH - 8 - artY)
 	end
 	table.insert(
 		nodes,

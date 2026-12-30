@@ -156,6 +156,7 @@ for _, job in jobs do
 		tier = 1,
 		customHair = not Looks.hairOnFilm(look, job.class),
 		hair = look.hair,
+		hairColor = Looks.hairColorOf(look, job.index),
 		eyes = look.eyes,
 		mouth = look.mouth,
 		beard = look.beard,
@@ -184,6 +185,7 @@ do
 		tier = 1,
 		customHair = not Looks.hairOnFilm(look, "knight"),
 		hair = look.hair,
+		hairColor = Looks.hairColorOf(look, 0),
 		eyes = look.eyes,
 		mouth = look.mouth,
 		beard = look.beard,
@@ -239,6 +241,7 @@ for i, hairId in hairs do
 		tier = 1,
 		customHair = not Looks.hairOnFilm(look, "knight"),
 		hair = look.hair,
+		hairColor = Looks.hairColorOf(look, 0),
 		eyes = look.eyes,
 		mouth = look.mouth,
 		beard = look.beard,
@@ -248,6 +251,111 @@ for i, hairId in hairs do
 	print("END")
 	for _, L in plan.layers do
 		dumpCell(L.pic)
+	end
+end
+
+-- Trial styles × colours so proofs can stamp fill/shade/hi/outline.
+local trial = { "m_spiky", "m_ponytail", "m_slick", "f_long", "f_bob", "f_braid" }
+local trialColors = { "dark_brown", "blonde", "silver" }
+for _, hairId in trial do
+	for _, color in trialColors do
+		local look = Looks.blank(if string.sub(hairId, 1, 2) == "f_" then "Female" else "Male", 0)
+		look.hair = hairId
+		look.hairColor = color
+		local plan = Doll.plan({
+			face = math.pi / 4,
+			stride = 0,
+			clock = CLOCK,
+			partyIndex = 0,
+			still = true,
+			menuPose = true,
+			weaponId = "none",
+		}, DollPose.newState(), {
+			className = "mage",
+			subclass = "mage",
+			feminine = Looks.feminine(look),
+			tier = 1,
+			customHair = true,
+			hair = hairId,
+			hairColor = color,
+		})
+		print(`PLAN plan_trial_{hairId}_{color}`)
+		print(Doll.dump(plan))
+		print("END")
+		for _, L in plan.layers do
+			dumpCell(L.pic)
+		end
+	end
+end
+-- 3 styles × 6 colours for the colour-grid proof (same Doll.plan as the match).
+local colorGrid = { "m_spiky", "m_swept", "m_ponytail" }
+local sixColors = { "dark_brown", "blonde", "black", "auburn", "silver", "ginger" }
+for _, hairId in colorGrid do
+	for _, color in sixColors do
+		if color ~= "dark_brown" and color ~= "blonde" and color ~= "silver" or hairId == "m_swept" then
+			local look = Looks.blank("Male", 0)
+			look.hair = hairId
+			look.hairColor = color
+			local plan = Doll.plan({
+				face = math.pi / 4,
+				stride = 0,
+				clock = CLOCK,
+				partyIndex = 0,
+				still = true,
+				menuPose = true,
+				weaponId = "none",
+			}, DollPose.newState(), {
+				className = "mage",
+				subclass = "mage",
+				feminine = false,
+				tier = 1,
+				customHair = true,
+				hair = hairId,
+				hairColor = color,
+			})
+			print(`PLAN plan_trial_{hairId}_{color}`)
+			print(Doll.dump(plan))
+			print("END")
+			for _, L in plan.layers do
+				dumpCell(L.pic)
+			end
+		end
+	end
+end
+-- Same 6 styles × 3 facings (south / 3-quarter / north) at dark_brown.
+local trialFaces = {
+	{ tag = "s", face = math.pi * 0.5 },
+	{ tag = "se", face = math.pi / 4 },
+	{ tag = "n", face = math.pi },
+}
+for _, hairId in trial do
+	for _, facing in trialFaces do
+		local look = Looks.blank(if string.sub(hairId, 1, 2) == "f_" then "Female" else "Male", 0)
+		look.hair = hairId
+		look.hairColor = "dark_brown"
+		local plan = Doll.plan({
+			face = facing.face,
+			stride = 0,
+			clock = CLOCK,
+			partyIndex = 0,
+			still = true,
+			menuPose = true,
+			weaponId = "none",
+		}, DollPose.newState(), {
+			className = "mage",
+			subclass = "mage",
+			feminine = Looks.feminine(look),
+			tier = 1,
+			customHair = true,
+			hair = hairId,
+			hairColor = "dark_brown",
+		})
+		print(`PLAN plan_trial_face_{hairId}_{facing.tag}`)
+		print(Doll.dump(plan))
+		print("END")
+		for _, L in plan.layers do
+			dumpCell(L.pic)
+		end
 	end
 end
 print("ok")

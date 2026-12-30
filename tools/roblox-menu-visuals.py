@@ -2,6 +2,7 @@
 """Web-beside-Roblox pictures for party hair, creator styles, behind, and hair colours."""
 import base64
 import io
+import math
 import os
 import sys
 from pathlib import Path
@@ -79,7 +80,8 @@ def crop_arch(img, frac=(0.18, 0.08, 0.48, 0.92)):
 
 
 def roblox_bust(hair_id, color="dark_brown", box=96):
-    name = f"plan_hair_{hair_id}"
+    trial = f"plan_trial_{hair_id}_{color}"
+    name = trial if trial in rmp.PLANS else f"plan_hair_{hair_id}"
     layers = rmp.PLANS.get(name)
     if layers:
         rmp.DOLLS[name] = rmp.compose_plan(layers, hair_color=color)
@@ -89,25 +91,27 @@ def roblox_bust(hair_id, color="dark_brown", box=96):
     return tile
 
 
-def web_creator_hairs(page, styles, colors, size=96, zoom=1 / 34, feet=1.84):
+def web_creator_hairs(page, styles, colors, size=96, zoom=1 / 34, feet=1.84, face=None):
     return page.evaluate(
-        """({ styles, colors, size, zoom, feet }) => {
+        """({ styles, colors, size, zoom, feet, face }) => {
       const out = {};
-      const face = Math.PI / 4;
+      const dir = face == null ? Math.PI / 4 : face;
       for (const hair of styles) {
         for (const color of colors) {
           const c = document.createElement('canvas');
           c.width = c.height = size;
           const look = Object.assign({}, creator.look, {
-            hair, hairColor: color, gender: 'Male', cid: 'knight'
+            hair, hairColor: color,
+            gender: hair.startsWith('f_') ? 'Female' : 'Male',
+            cid: 'mage'
           });
-          drawSlotLook(c, look, {}, zoom, feet, face);
+          drawSlotLook(c, look, {}, zoom, feet, dir);
           out[hair + '/' + color] = c.toDataURL('image/png');
         }
       }
       return out;
     }""",
-        {"styles": styles, "colors": colors, "size": size, "zoom": zoom, "feet": feet},
+        {"styles": styles, "colors": colors, "size": size, "zoom": zoom, "feet": feet, "face": face},
     )
 
 
@@ -178,8 +182,30 @@ def main():
             page.goto(base + "creator.html", wait_until="domcontentloaded", timeout=20000)
             page.wait_for_timeout(1200)
             web_creator = Image.open(io.BytesIO(page.screenshot(type="png", full_page=False))).convert("RGB")
-            styles = list(dict.fromkeys(TWELVE + THREE))
+            styles = list(dict.fromkeys(TWELVE + THREE + ["f_long", "f_bob", "f_braid"]))
             web_hairs = web_creator_hairs(page, styles, SIX, size=120)
+            web_hairs.update(
+                web_creator_hairs(
+                    page,
+                    ["m_spiky", "m_ponytail", "m_slick", "f_long", "f_bob", "f_braid"],
+                    ["dark_brown", "blonde", "silver"],
+                    size=160,
+                    zoom=1 / 73,
+                    feet=0.91,
+                )
+            )
+            for tag, ang in (("s", math.pi * 0.5), ("se", math.pi / 4), ("n", math.pi)):
+                got = web_creator_hairs(
+                    page,
+                    ["m_spiky", "m_ponytail", "m_slick", "f_long", "f_bob", "f_braid"],
+                    ["dark_brown"],
+                    size=160,
+                    zoom=1 / 73,
+                    feet=0.91,
+                    face=ang,
+                )
+                for k, v in got.items():
+                    web_hairs[f"{k}/{tag}"] = v
             browser.close()
         httpd.shutdown()
     except Exception as e:
@@ -252,6 +278,121 @@ def main():
     combo.paste(rbx_block, (0, 64 + block_h))
     combo.save(ART / "hair_color_6x3_web_vs_roblox.png")
     print("wrote", ART / "hair_color_6x3_web_vs_roblox.png")
+
+    # Trial styles: web drawSlotLook beside Doll.plan layered hair, nothing cropped.
+    trial = ["m_spiky", "m_ponytail", "m_slick", "f_long", "f_bob", "f_braid"]
+    tcolors = ["dark_brown", "blonde", "silver"]
+    if not web_hairs:
+        try:
+            from playwright.sync_api import sync_playwright as _sp
+            import http.server as _hs, threading as _th, socketserver as _ss
+
+            class H2(_hs.SimpleHTTPRequestHandler):
+                def __init__(self, *a, **k):
+                    super().__init__(*a, directory=str(ROOT), **k)
+
+                def log_message(self, *a):
+                    pass
+
+            httpd2 = _ss.TCPServer(("127.0.0.1", 0), H2)
+            port2 = httpd2.server_address[1]
+            _th.Thread(target=httpd2.serve_forever, daemon=True).start()
+            with _sp() as p:
+                browser = p.chromium.launch(args=["--no-sandbox"])
+                page = browser.new_page(viewport={"width": 800, "height": 600})
+                page.goto(f"http://127.0.0.1:{port2}/creator.html", wait_until="domcontentloaded", timeout=20000)
+                page.wait_for_timeout(800)
+                web_hairs = web_creator_hairs(page, trial, tcolors, size=160, zoom=1 / 73, feet=0.91)
+                browser.close()
+            httpd2.shutdown()
+        except Exception as e:
+            sys.stderr.write(f"trial web: {e}\n")
+    cell = 160
+    pad = 8
+    cols = 6
+    W = cols * (cell + pad) + pad
+    H = 2 * 6 * (cell + 20) + 40
+    trial_img = Image.new("RGB", (W, H), (18, 16, 14))
+    d = ImageDraw.Draw(trial_img)
+    d.text((8, 6), "Trial styles — web (left trio) vs Roblox Doll.plan layers (right trio) per row", fill=(240, 237, 228), font=font(14))
+    y = 28
+    for hid in trial:
+        x = pad
+        for col in tcolors:
+            key = hid + "/" + col
+            if key in web_hairs:
+                im = b64_png(web_hairs[key]).resize((cell, cell), Image.Resampling.NEAREST)
+            else:
+                im = Image.new("RGB", (cell, cell), (40, 36, 32))
+            trial_img.paste(im.convert("RGB"), (x, y))
+            d.text((x + 4, y + 4), "web " + col, fill=(255, 255, 255), font=font(11))
+            x += cell + pad
+        for col in tcolors:
+            name = f"plan_trial_{hid}_{col}"
+            layers = rmp.PLANS.get(name)
+            tile = Image.new("RGBA", (cell, cell), (28, 26, 24, 255))
+            if layers:
+                rmp.DOLLS[name] = rmp.compose_plan(layers, hair_color=col)
+                rmp.paste_doll(tile, (0, 0, cell, cell), name, "mage")
+            trial_img.paste(tile.convert("RGB"), (x, y))
+            d.text((x + 4, y + 4), "rbx " + col, fill=(255, 255, 255), font=font(11))
+            x += cell + pad
+        d.text((pad, y + cell + 2), hid, fill=(200, 196, 188), font=font(12))
+        y += cell + 20
+    trial_img = trial_img.crop((0, 0, W, y + 8))
+    trial_img.save(ART / "hair_trial_web_vs_roblox.png")
+    print("wrote", ART / "hair_trial_web_vs_roblox.png")
+
+    # 6 styles × 3 facings (south / 3-quarter / north), dark_brown, full head.
+    faces = [("s", math.pi * 0.5, "south"), ("se", math.pi / 4, "3/4"), ("n", math.pi, "north")]
+    face_web = {k: v for k, v in web_hairs.items() if k.endswith("/s") or k.endswith("/se") or k.endswith("/n")}
+    cell = 140
+    pad = 8
+    cols = 6
+    W = cols * (cell + pad) + pad
+    y = 28
+    H = 6 * (cell + 22) + 40
+    face_img = Image.new("RGB", (W, H), (18, 16, 14))
+    d = ImageDraw.Draw(face_img)
+    d.text((8, 6), "Trial facings — each row: web S / 3/4 / N then Roblox S / 3/4 / N (full spikes)", fill=(240, 237, 228), font=font(14))
+    for hid in trial:
+        x = pad
+        for tag, _ang, lab in faces:
+            key = f"{hid}/dark_brown/{tag}"
+            if key in face_web:
+                im = b64_png(face_web[key]).resize((cell, cell), Image.Resampling.NEAREST)
+            else:
+                im = Image.new("RGB", (cell, cell), (40, 36, 32))
+            face_img.paste(im.convert("RGB"), (x, y))
+            d.text((x + 4, y + 4), "web " + lab, fill=(255, 255, 255), font=font(11))
+            x += cell + pad
+        for tag, _ang, lab in faces:
+            name = f"plan_trial_face_{hid}_{tag}"
+            layers = rmp.PLANS.get(name)
+            tile = Image.new("RGBA", (cell, cell), (28, 26, 24, 255))
+            if layers:
+                rmp.DOLLS[name] = rmp.compose_plan(layers, hair_color="dark_brown")
+                rmp.paste_doll(tile, (0, 0, cell, cell), name, "")
+            face_img.paste(tile.convert("RGB"), (x, y))
+            d.text((x + 4, y + 4), "rbx " + lab, fill=(255, 255, 255), font=font(11))
+            x += cell + pad
+        d.text((pad, y + cell + 2), hid, fill=(200, 196, 188), font=font(12))
+        y += cell + 22
+    face_img = face_img.crop((0, 0, W, y + 8))
+    face_img.save(ART / "hair_trial_facings_web_vs_roblox.png")
+    print("wrote", ART / "hair_trial_facings_web_vs_roblox.png")
+
+    match = rmp.DOLLS.get("plan_match_knight")
+    if match:
+        # Keep a generous top margin so spikes are not cropped.
+        boxed = Image.new("RGBA", (match.width + 40, match.height + 40), (24, 22, 20, 255))
+        boxed.paste(match, (20, 20), match)
+        boxed.save(ART / "inmatch_knight_now.png")
+        print("wrote", ART / "inmatch_knight_now.png")
+        old_p = ART / "inmatch_knight_0dd38c60.png"
+        if old_p.exists():
+            old = Image.open(old_p).convert("RGBA")
+            side(old.convert("RGB"), boxed.convert("RGB"), "In-match knight 0dd38c60", "In-match knight now (default hair)", "inmatch_knight_0dd38c60_vs_now.png")
     print("ok")
 
 

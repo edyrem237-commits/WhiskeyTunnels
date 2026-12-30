@@ -625,7 +625,16 @@ function Menu.paint()
 						if bust then
 							pcall(MenuDoll.bust, im, MenuParty.parentOf(who), who, face, idleClock, idx)
 						else
-							pcall(MenuDoll.portrait, im, MenuParty.parentOf(who), who, face, idleClock, idx)
+							pcall(
+								MenuDoll.portrait,
+								im,
+								MenuParty.parentOf(who),
+								who,
+								face,
+								idleClock,
+								idx,
+								n.id == "portraitArt"
+							)
 						end
 					end
 				end)
