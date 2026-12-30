@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (ce) — Carpenter melee uses the axe, not the engineer kit film
+
+Web `startSwing` (`js/07-combat.js`) multiplies the equipped weapon by subclass `meleeDamage` / `meleeSpeed` and the matching melee style. Roblox scaled the parent kit’s filmed combo (engineer was filmed as the knight iron sword: 8.526 first hit). Carpenter therefore dealt sword damage (~10.9 with vigor) instead of axe damage (24.817 first / 28.704 combo average at vigor 1). Live `Melee.comboOf` now matches web on the same inputs; `Gear.defaultWeapon` starts carpenter on `one_handed_axe`. Knight, barbarian, cleric, bard, mage tome, and mage dagger first-hits match web. Mage dagger is in loot so that style can resolve.
+
+- **Not this stage:** Studio play. Party AI (`Companion.luau`) and menu files.
+- **Tests:** `luau --codegen test.luau -a quick` (carpenter 24.817 / 4 axe steps; knight 8.526; engineer hammer 13.041; bard 6.09; cleric 14.742; barbarian 35.152; mage dagger 5.096; player carpenter outfit).
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (cd) — Body-radius collision; arrow lifetime per sub-step; fort outlines
 
 Web `moveBody` (`js/05-physics.js`) tests four corners at the creature’s radius and slides along walls. Roblox walking used a single-point `Field.passable`, so zombies packed into trees and corridors. Shared `Field.moveBody` now does the same radius, sub-steps, unstick, and axis slide for the horde, companions, overlap, and the player (client prediction and server `SimMove.locomote`, matching web `moveBody(m, m.vx*dt, m.vy*dt)`). Forts use `fortPen` thickness instead of a full tile, including carpenter field barricades, so the horde can stand on a spiked piece. Projectile life ticks inside each flight sub-step the way `projLoop` does, so an arrow can expire mid-frame instead of always finishing the step. Bow, crossbow and musket bolts use web `r: 0.15` (they were 0.35, the ballista size), so they can miss a body the fat bolt still overlapped. Barricade and floor spikes multiply by `Fort.skill` (`fortPerLevel`).

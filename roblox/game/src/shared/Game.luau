@@ -1186,7 +1186,16 @@ local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 		table.insert(self.news, { "winded", m.id })
 		return
 	end
-	local haste = (1 + m.stats.haste + KnightSkills.attackSpeedBonus(m) + Companion.rage(m) * Rage.attackSpeed) * Gear.hasteScale(m)
+	-- Web startSwing + choreograph: combo from the equipped weapon, not a parent-kit film.
+	local live = Melee.comboOf(m)
+	;(m :: any).liveMelee = live ~= nil
+	if live then
+		m.swing.combo = live
+	end
+	local haste = 1 + m.stats.haste + KnightSkills.attackSpeedBonus(m) + Companion.rage(m) * Rage.attackSpeed
+	if not live then
+		haste *= Gear.hasteScale(m)
+	end
 	local quick = quickness(m)
 	m.swing:begin(face, held, share, quick, haste, 1 - math.min(0.5, m.stats.windup))
 	m.face = face
@@ -1738,6 +1747,11 @@ local function applyOutfit(self: Game, who: Member, classId: string, asCompanion
 	Orders.ensure(who)
 	if classId == "nun" then
 		who.weapon = Gear.defaultWeapon(who)
+	end
+	-- Kit combo is the parent class film (engineer was filmed as knight sword). Web startSwing uses the equipped weapon.
+	local live = Melee.comboOf(who)
+	if live then
+		who.swing = Swing.new(live, live.reset * 2)
 	end
 	local level = lead(self)
 	setLevel(who, level)
@@ -2314,9 +2328,9 @@ local function cut(self: Game, m: Member)
 		arc = spec.arc
 	else
 		reach = (step.reach or 0) * (if cleaves then C.magic.cleaveReach else 1)
-		if not K then
+		if not K and not (m :: any).liveMelee then
 			reach *= Gear.reachScale(m)
-		else
+		elseif K then
 			local it = Gear.item(Gear.weaponOf(m))
 			reach = (if it and it.reach then it.reach else 1.62) * (K.reach or 1.12)
 			if (K.dir or "thrust") == "thrust" then
@@ -2333,7 +2347,7 @@ local function cut(self: Game, m: Member)
 		then spec.dmg
 		elseif K
 		then Melee.knightRiposteDamage(m, m.swing.vigor, m.stats.damage, Companion.rage(m) * Rage.damage, K)
-		else step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage) * Gear.damageScale(m)
+		else step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage) * (if (m :: any).liveMelee then 1 else Gear.damageScale(m))
 	if not spec and not K then
 		damage *= KnightSkills.damageMul(m)
 	end

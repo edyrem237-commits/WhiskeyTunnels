@@ -5,6 +5,7 @@
 //   node tools/roblox-game.js field      also draws up a new field
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
 //   node tools/roblox-game.js patch-numbers   tree, spell tiers, build, vision, dungeon, enemies, item sizes from defaults.json (no Playwright)
+//   node tools/roblox-game.js patch-melee     meleeStyles, meleeClass, firstStrikeWind, dagger from defaults.json (no Playwright)
 //   node tools/roblox-game.js squeeze    drop unused sheets and recompress (lossless, no Playwright)
 //   node tools/roblox-game.js recompress rewrite sheets with the current codec (deflate; keeps packing)
 //   node tools/roblox-game.js forts [DIR]    film fort pictures onto extra sheets (Playwright); optional PNG dump
@@ -1329,6 +1330,7 @@ function patchNumbersFromWebDefaults() {
   text = patchKnightSkills(text, D);
   text = patchKnightExecution(text, D);
   text = patchPerkScreen(text, D);
+  text = patchMeleeCombat(text, D);
   fs.writeFileSync(file, text);
   writeSkillsFromJson();
   patchAssistSpacingFile(path.join(__dirname, '../roblox/game/src/shared/data/Classes.luau'), D);
@@ -1363,6 +1365,85 @@ function patchAssistSpacingText(text, D) {
     0.85;
   if (/assistSpacing = /.test(text)) return text;
   return text.replace(/(\t+)assistGap = ([0-9.]+),/g, (_, tabs, n) => `${tabs}assistGap = ${n},\n${tabs}assistSpacing = ${luau(spacing)},`);
+}
+
+/** Web js/07-melee.js styles + class meleeDamage/meleeSpeed, including subclass alternateStats. Never hand-edit Numbers.luau. */
+function patchMeleeCombat(text, D) {
+  const SW = D.sword || {};
+  const styles = [];
+  for (const [id, s] of Object.entries(SW.styles || {})) {
+    styles.push({
+      id,
+      shapes: s.shapes,
+      twoHanded: s.twoHanded,
+      reset: s.reset,
+      link: s.link,
+      assist: s.assist && s.assist.range,
+      assistExtra: s.assist && s.assist.extra,
+      assistGap: s.assist && s.assist.gap,
+      assistSpacing: s.assist && s.assist.spacing,
+      steps: (s.steps || []).map(st => ({
+        dir: st.dir,
+        forward: st.forward,
+        side: st.side,
+        wind: st.wind,
+        strike: st.strike,
+        recover: st.recover,
+        damage: st.damage,
+        reach: st.reach,
+        arc: st.arc,
+        knockback: st.knockback,
+        land: st.land,
+        hitStop: st.hitStop,
+      })),
+    });
+  }
+  const meleeClass = {};
+  for (const [id, c] of Object.entries(D.classes || {})) {
+    meleeClass[id] = { meleeDamage: c.meleeDamage || 1, meleeSpeed: c.meleeSpeed || 1 };
+    if (c.alternate && c.alternateStats) {
+      meleeClass[c.alternate] = {
+        meleeDamage: c.alternateStats.meleeDamage != null ? c.alternateStats.meleeDamage : c.meleeDamage || 1,
+        meleeSpeed: c.alternateStats.meleeSpeed != null ? c.alternateStats.meleeSpeed : c.meleeSpeed || 1,
+      };
+    }
+  }
+  // js/03-party.js CLASS_EXTRA_SUBCLASSES.engineer.glyph_engineer (not in defaults.json).
+  meleeClass.glyph_engineer = { meleeDamage: 0.65, meleeSpeed: 0.88 };
+  if (D.items && D.items.dagger && !/\n\t\t\tdagger = \{/.test(text)) {
+    const it = D.items.dagger;
+    const body = luau(
+      {
+        name: it.name,
+        type: it.type,
+        tier: it.tier,
+        damage: it.damage,
+        speed: it.speed,
+        reach: it.reach,
+        staminaCost: it.staminaCost,
+        shape: it.shape,
+        weaponClass: it.weaponClass,
+        twoHanded: !!it.twoHanded,
+        w: it.w,
+        h: it.h,
+        color: it.color,
+        value: it.value,
+      },
+      '\t\t\t'
+    );
+    text = text.replace(/(\n\t\t\ttome = \{)/, `\n\t\t\tdagger = ${body},\n\t\t\ttome = {`);
+  }
+  const chunk =
+    `\tmeleeStyles = ${luau(styles, '\t')},\n` + `\tmeleeClass = ${luau(meleeClass, '\t')},\n`;
+  if (/\n\tmeleeStyles = \{/.test(text)) {
+    text = text.replace(/\n\tmeleeStyles = \{[\s\S]*?\n\tmeleeClass = \{[\s\S]*?\n\t\},\n/, `\n${chunk}`);
+  } else {
+    text = text.replace(/(\n\tmeleeSwing = \{[\s\S]*?\n\t\},\n)/, `$1${chunk}`);
+  }
+  if (SW.firstStrikeWind != null && !/\n\t\tfirstStrikeWind = /.test(text)) {
+    text = text.replace(/(\n\tmeleeSwing = \{[\s\S]*?\n\t\tstrike = [^,\n]+,\n)/, `$1\t\tfirstStrikeWind = ${luau(SW.firstStrikeWind)},\n`);
+  }
+  return text;
 }
 
 /** Web #326/#329/#333: classPerks, perkSections, generalSkills on the U screen. Never hand-edit Numbers.luau. */
@@ -2840,6 +2921,16 @@ function writeMenuStats() {
     })}\n`;
   fs.writeFileSync(path.join(__dirname, '../roblox/game/src/shared/MenuStats.luau'), body);
   console.log('MenuStats', open.join(','), 'knight health', shown.knight.health);
+}
+
+if (process.argv[2] === 'patch-melee') {
+  const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/defaults.json'), 'utf8'));
+  const file = path.join(OUT, 'Numbers.luau');
+  let text = fs.readFileSync(file, 'utf8');
+  text = patchMeleeCombat(text, D);
+  fs.writeFileSync(file, text);
+  console.log('patched meleeStyles, meleeClass, dagger from defaults.json');
+  process.exit(0);
 }
 
 if (process.argv[2] === 'patch-numbers') {

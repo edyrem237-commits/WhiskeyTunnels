@@ -2105,6 +2105,64 @@ do
 		assert(math.abs((ripPlan.hand2X :: number) - (ripPlan.gripX :: number)) + math.abs((ripPlan.hand2Y :: number) - (ripPlan.gripY :: number)) < 40, "riposte support hand is on the hilt")
 	end
 	do
+		-- Web startSwing + applyStep: equipped weapon × class meleeDamage, not a parent-kit film.
+		assert((Numbers :: any).meleeStyles and #(Numbers :: any).meleeStyles > 0, "meleeStyles from defaults.json")
+		assert((Numbers :: any).meleeClass.carpenter.meleeDamage == 1.3)
+		assert((Numbers :: any).meleeClass.carpenter.meleeSpeed == 1.2)
+		local function avg(c: any): number
+			local s = 0
+			for _, st in c.steps do
+				s += st.damage
+			end
+			return s / #c.steps
+		end
+		local knight = Melee.comboOf({ weapon = "iron_sword", subclass = "knight" })
+		assert(knight and #knight.steps == 5)
+		assert(math.abs(knight.steps[1].damage - 8.526) < 0.02, `knight {knight.steps[1].damage}`)
+		local carp = Melee.comboOf({ weapon = "one_handed_axe", subclass = "carpenter", mind = { class = "engineer" } })
+		assert(carp and #carp.steps == 4, "carpenter is the axe combo, not engineer hammer or knight sword")
+		assert(math.abs(carp.steps[1].damage - 24.817) < 0.05, `carpenter first {carp.steps[1].damage}`)
+		assert(math.abs(avg(carp) - 28.704) < 0.08, `carpenter avg {avg(carp)}`)
+		local eng = Melee.comboOf({ weapon = "eng_hammer", subclass = "engineer", mind = { class = "engineer" } })
+		assert(eng and #eng.steps == 3)
+		assert(math.abs(eng.steps[1].damage - 13.041) < 0.05, `engineer first {eng.steps[1].damage}`)
+		local bard = Melee.comboOf({ weapon = "bard_short_blade", subclass = "bard", mind = { class = "bard" } })
+		assert(bard and #bard.steps == 5)
+		assert(math.abs(bard.steps[1].damage - 6.09) < 0.04, `bard first {bard.steps[1].damage}`)
+		local cleric = Melee.comboOf({ weapon = "morning_star", subclass = "cleric", mind = { class = "cleric" } })
+		assert(cleric and #cleric.steps == 3)
+		assert(math.abs(cleric.steps[1].damage - 14.742) < 0.05, `cleric first {cleric.steps[1].damage}`)
+		local barb = Melee.comboOf({ weapon = "two_handed_axe", subclass = "barbarian", mind = { class = "barbarian" } })
+		assert(barb and #barb.steps == 4)
+		assert(math.abs(barb.steps[1].damage - 35.152) < 0.08, `barb first {barb.steps[1].damage}`)
+		local mageTome = Melee.comboOf({ weapon = "tome", subclass = "mage", mind = { class = "mage" } })
+		assert(mageTome and #mageTome.steps == 3)
+		assert(math.abs(mageTome.steps[1].damage - 6.384) < 0.04, `mage tome {mageTome.steps[1].damage}`)
+		local mageDag = Melee.comboOf({ weapon = "dagger", subclass = "mage", mind = { class = "mage" } })
+		assert(mageDag and #mageDag.steps == 5)
+		assert(math.abs(mageDag.steps[1].damage - 5.096) < 0.04, `mage dagger {mageDag.steps[1].damage}`)
+		assert(Gear.defaultWeapon({ subclass = "carpenter", mind = { class = "engineer" } }) == "one_handed_axe")
+		local MenuParty = require("./src/shared/MenuParty")
+		local gYou = Game.new(true)
+		gYou.begun = false
+		local you = gYou:join(1)
+		assert(PlayStart.begin(gYou, you.id, "waves", MenuParty.encode({
+			mode = "waves",
+			map = "field",
+			members = { MenuParty.blankMember("carpenter") },
+			seed = 7,
+		})))
+		assert(you.subclass == "carpenter")
+		assert(Gear.weaponOf(you) == "one_handed_axe")
+		assert(#you.swing.combo.steps == 4, "player carpenter outfit is the axe combo, not the engineer kit film")
+		assert(math.abs(you.swing.combo.steps[1].damage - 24.817) < 0.05, `player carpenter first {you.swing.combo.steps[1].damage}`)
+		you.x, you.y, you.face, you.stamina = 72, 72, 0, you.maxStamina
+		gYou:attack(you, 0, 1)
+		gYou:strike(you, 0, 1)
+		assert(#you.swing.combo.steps == 4)
+		assert(math.abs(you.swing.combo.steps[1].damage - 24.817) < 0.05)
+	end
+	do
 		-- Web #322/#325/#327: three-path Knight tree, Warden/Vanguard/Duelist, old ranks refund.
 		local tree = ClassTree.forClass("knight")
 		assert(tree and #tree.nodes == 11 and #tree.links == 10)
