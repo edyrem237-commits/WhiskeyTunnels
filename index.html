@@ -77,7 +77,7 @@
       #settings {
         background-image: var(--art-back, url('ui/wood.webp?v=__BUILD__'));
       }
-      #menu:not([data-screen='party']) .menu-shell:before {
+      #menu.menu-still-window:not([data-screen='party']) .menu-shell:before {
         background-image: var(--art-window, url('ui/window.webp?v=__BUILD__'));
       }
       .menu-shell .menu-live canvas {
@@ -198,6 +198,12 @@
       <p role="status" id="godStatus"></p>
     </details>
     <div id="menu">
+      <div id="loadGate"><button id="loadButton" disabled>Load</button></div>
+      <script>
+        // tests and links straight into a game (?dev=, ?stage=, ?join=) go without the Load screen
+        if (location.search || (navigator.webdriver && !window.WT_LOAD_GATE))
+          document.getElementById('loadGate').remove();
+      </script>
       <div class="menu-shell">
         <div class="menu-live" aria-hidden="true"><canvas id="menuFight"></canvas></div>
         <header class="menu-title">

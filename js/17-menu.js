@@ -1518,6 +1518,16 @@ const versionNotes = [
     ['Companions', 'You can choose which enemy each companion goes for first.'],
   ],
   [
+    'Main menu window on load',
+    'The home screen no longer flashes the old still picture inside the gothic window before the live menu fight draws; you see a dark plate until the real Islands scene fades in, and the still window art for reduced-motion and “off” modes is regenerated from the current game (run npm run theme-art).',
+    ['Interface', 'The main menu window loads more cleanly.'],
+  ],
+  [
+    'Load button before the menu',
+    'The game opens on a screen with one Load button in the middle. Pressing it starts the sound, so the main menu appears with its music already playing and fading in. Links straight into a game skip it.',
+    ['Main menu', 'A Load button comes before the main menu.'],
+  ],
+  [
     'Levels screen layout',
     'Pressing U opens a clearer Levels screen with three tabs — Class perks, General perks, and Skill tree — each with a short description and how many points you can spend there. Every perk and path node shows its name, effect, rank, and whether it is locked, available, or maxed; buying asks you to confirm before spending a point. Knight paths are labelled Warden, Vanguard, and Duelist in three columns; spell trees use the same chrome in Dungeons and Zombie Waves. Arrow keys and Tab move around; Esc closes.',
     ['Interface', 'The levels screen is easier to read and navigate.'],
@@ -1706,6 +1716,7 @@ let storyPick = false; // the Campaign mode is selected (it runs as mode 'dungeo
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
   menu.dataset.screen = screen;
+  if (typeof attractSyncWindow === 'function') attractSyncWindow();
   menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
   menu.scrollTop = 0;
   playButton.hidden = versionButton.hidden = creditsButton.hidden = screen !== 'home';
@@ -2524,6 +2535,33 @@ goButton.addEventListener('click', () => {
 buildMenu();
 menuScreen('home');
 state = 'menu';
+// The Load screen: browsers allow no sound before a click, so this one comes first and the menu opens with its music.
+(function loadScreen() {
+  const gate = document.getElementById('loadGate');
+  if (!gate) return;
+  const button = gate.querySelector('button'),
+    shell = /** @type {HTMLElement} */ (menu.querySelector('.menu-shell'));
+  shell.inert = true;
+  button.disabled = false;
+  button.focus();
+  const open = () => {
+    gate.remove();
+    shell.inert = false;
+    playButton.focus();
+  };
+  button.onclick = async () => {
+    button.disabled = true;
+    button.textContent = 'Loading…';
+    const playing = () => {
+      const cur = WT_SND.music.cur;
+      return !!cur && cur.id === 'music_menu' && !cur.el.paused && cur.el.currentTime > 0;
+    };
+    await WT_SND.unlock();
+    // never keep anyone out: a browser without sound, or a failed download, opens the menu after a few seconds
+    for (let i = 0; i < 100 && WT_SND.ctx && !playing(); i++) await new Promise(done => setTimeout(done, 50));
+    open();
+  };
+})();
 // index.html?stage=… skips the menu: devtest or any authored waves map (preview / smoke tests).
 (function bootStageFromUrl() {
   const stage = new URLSearchParams(location.search).get('stage');

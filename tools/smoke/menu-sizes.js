@@ -16,7 +16,11 @@ module.exports = async ({ browser, base, check, watch }) => {
       [...document.querySelectorAll('.arch, .menu-nav, .menu-shell, .portrait, .slot-fields, .looks')]
         .filter(e => e.getClientRects().length)
         .map(e => ({ e, s: getComputedStyle(e, ':before') }))
-        .filter(({ s }) => s.display !== 'none' && /(arch|window)\.webp/.test(s.backgroundImage) && parseFloat(s.width))
+        .filter(({ e, s }) => {
+          if (s.display === 'none' || !parseFloat(s.width)) return false;
+          if (/(arch|window)\.webp/.test(s.backgroundImage)) return true;
+          return e.classList.contains('menu-shell') && innerWidth > 880;
+        })
         .map(({ e, s }) => ({
           art: /arch\.webp/.test(s.backgroundImage) ? 'arch' : 'window',
           ratio: parseFloat(s.width) / parseFloat(s.height),
