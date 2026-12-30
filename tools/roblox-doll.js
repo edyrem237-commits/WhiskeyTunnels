@@ -656,7 +656,30 @@ async function run() {
               };
               const hand = toDest(rig.hand.x, rig.hand.y, rig.hand.z);
               const tip = toDest(rig.tip.x, rig.tip.y, rig.tip.z);
-              webGrip = { handX: hand.x, handY: hand.y, tipX: tip.x, tipY: tip.y };
+              const toScr = p => ({
+                x: 64 * FIGURE + FRAME_PAD + (p.x - p0.x) * S,
+                y: 192 * FIGURE + FRAME_PAD + (p.y - p0.y) * S,
+              });
+              const h1 = toScr(localPt(rig, look.shape === 'bow' ? 0.09 : 0, 0, 0));
+              let h2 = null;
+              if (look.twoHanded) {
+                const f = look.shape === 'bow' ? bowStringPoint(me0) : Weapons2D.grip2(look, rig.L);
+                h2 = toScr(localPt(rig, f, 0, 0));
+              }
+              webGrip = {
+                handX: hand.x,
+                handY: hand.y,
+                tipX: tip.x,
+                tipY: tip.y,
+                hand1X: h1.x,
+                hand1Y: h1.y,
+                hand2X: h2 && h2.x,
+                hand2Y: h2 && h2.y,
+                span: Math.hypot(tip.x - hand.x, tip.y - hand.y),
+                ang: Math.atan2(tip.y - hand.y, tip.x - hand.x),
+                twoHanded: !!look.twoHanded,
+                shape: look.shape,
+              };
             }
           } catch (_) {}
         } finally {
@@ -679,6 +702,14 @@ async function run() {
             handY: webGrip && webGrip.handY,
             tipX: webGrip && webGrip.tipX,
             tipY: webGrip && webGrip.tipY,
+            hand1X: webGrip && webGrip.hand1X,
+            hand1Y: webGrip && webGrip.hand1Y,
+            hand2X: webGrip && webGrip.hand2X,
+            hand2Y: webGrip && webGrip.hand2Y,
+            span: webGrip && webGrip.span,
+            ang: webGrip && webGrip.ang,
+            twoHanded: webGrip && webGrip.twoHanded,
+            shape: webGrip && webGrip.shape,
             hair: me0.hair,
             blink: (() => {
               const t = time + 0 * 0.76;
@@ -823,7 +854,7 @@ async function run() {
       const moments = [];
       const allShots = [];
       const specs = QUICK
-        ? SPECS.filter(s => s.who === 'knight' || s.who === 'mage' || s.who === 'ranger' || s.who === 'engineer')
+        ? SPECS.filter(s => s.who === 'knight' || s.who === 'mage' || s.who === 'ranger' || s.who === 'engineer' || s.who === 'barbarian')
         : PARTY
           ? SPECS.filter(s => PARTY_WHO[s.who])
           : SPECS;
@@ -1157,6 +1188,16 @@ async function run() {
               }, { tier });
             }
             me0.eq.body = ladder[1] || me0.eq.body;
+          } else if (QUICK && who === 'knight' && ladder[5]) {
+            me0.eq.body = ladder[5];
+            pose('stand_t5', o => {
+              o.still = true;
+            }, { tier: 5 });
+            pose('walk_t5', o => {
+              o.bobWalk = true;
+              o.stride = AUD.stepDistance * 0.35;
+            }, { tier: 5 });
+            me0.eq.body = ladder[1] || me0.eq.body;
           }
           for (let n = 0; n < (QUICK || PARTY ? 1 : 5); n++) {
             pose('cut' + n, o => {
@@ -1256,12 +1297,18 @@ async function run() {
             me0.atk = null;
             me0.face = face;
             me0.gaze = face;
-            const pushGif = (label, i, setup) => {
+            const pushGif = (label, i, setup, extra) => {
               setup(me0);
               time = 1.6 + i / 30;
-              const fr = Object.assign(snapLive('gif', me0), { i, cid: who, gender: g.tag, label });
+              const fr = Object.assign(snapLive('gif', me0), {
+                i,
+                cid: who,
+                gender: g.tag,
+                label,
+                tier: (extra && extra.tier) || 1,
+              });
               fr.input = fillInput(me0);
-              fr.opts = Object.assign(gifOpts(), {
+              fr.opts = Object.assign(gifOpts(), extra || {}, {
                 bodyView: fr.web && fr.web.bodyView,
                 headView: fr.web && fr.web.headView,
               });
@@ -1293,6 +1340,8 @@ async function run() {
               me0.bowDraw = 0;
             }
             if (who === 'engineer') {
+              const holdGun = me0.eq.weapon;
+              me0.eq.weapon = 'musket';
               for (let i = 0; i < 8; i++) {
                 pushGif('gunGif', i, o => {
                   o.aimBlend = i / 7;
@@ -1319,6 +1368,58 @@ async function run() {
               me0.reloading = false;
               me0.reloadLeft = 0;
               me0.aimBlend = 0;
+              me0.eq.weapon = holdGun;
+            }
+            if (who === 'knight') {
+              const holdW = me0.eq.weapon;
+              me0.eq.weapon = 'crossbow';
+              for (let i = 0; i < 12; i++) {
+                pushGif('crossbowGif', i, o => {
+                  o.still = true;
+                  o.atk = null;
+                  o.aimBlend = 0;
+                });
+              }
+              me0.eq.weapon = 'knight_claymore';
+              try {
+                me0.atk = null;
+                me0.combo = null;
+                startSwing(me0, 'right');
+              } catch (_) {}
+              for (let i = 0; i < 16; i++) {
+                pushGif('twohandGif', i, o => {
+                  if (o.atk) {
+                    const tot = o.atk.wind + o.atk.strike + o.atk.rec;
+                    o.atk.t = (i / 15) * tot;
+                    o.atk.fig = o.atk.fig || true;
+                  }
+                });
+              }
+              me0.atk = null;
+              me0.eq.weapon = holdW;
+              const holdBody = me0.eq.body;
+              me0.eq.body = ladder[5] || holdBody;
+              me0.still = false;
+              me0.bobWalk = true;
+              me0.sprint = false;
+              for (let i = 0; i < 24; i++) {
+                const u = i / 24;
+                pushGif(
+                  't5walkGif',
+                  i,
+                  o => {
+                    o.leftStep = u >= 0.5;
+                    o.stride = (u % 0.5) * 2 * AUD.stepDistance;
+                    o.bobWalk = true;
+                    o.still = false;
+                    o.atk = null;
+                  },
+                  { tier: 5 }
+                );
+              }
+              me0.eq.body = holdBody;
+              me0.bobWalk = false;
+              me0.stride = 0;
             }
             if (who === 'mage' || who === 'cleric') {
               for (let i = 0; i < 12; i++) {
@@ -1525,12 +1626,31 @@ async function run() {
     const m = mismatch(live, dollPx);
     const artToDest = (x, y) => ({ x: x * FIGURE + FRAME_PAD, y: y * FIGURE + FRAME_PAD });
     let handErr = null,
-      tipErr = null;
+      tipErr = null,
+      hand1Err = null,
+      hand2Err = null,
+      spanErr = null,
+      angErr = null;
+    const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
     if (plan && plan.gripX != null && web.handX != null) {
       const dh = artToDest(plan.gripX, plan.gripY);
       const dt = artToDest(plan.tipX, plan.tipY);
       handErr = Math.hypot(dh.x - web.handX, dh.y - web.handY);
       tipErr = Math.hypot(dt.x - web.tipX, dt.y - web.tipY);
+      if (plan.hand1X != null && web.hand1X != null) {
+        const d1 = artToDest(plan.hand1X, plan.hand1Y);
+        hand1Err = Math.hypot(d1.x - web.hand1X, d1.y - web.hand1Y);
+      }
+      if (plan.hand2X != null && web.hand2X != null) {
+        const d2 = artToDest(plan.hand2X, plan.hand2Y);
+        hand2Err = Math.hypot(d2.x - web.hand2X, d2.y - web.hand2Y);
+      }
+      if (plan.span != null && web.span != null) {
+        spanErr = Math.abs(plan.span * FIGURE - web.span);
+      }
+      if (plan.ang != null && web.ang != null) {
+        angErr = Math.abs(angDiff(plan.ang, web.ang));
+      }
     }
     report.push({
       cid: shot.cid,
@@ -1542,8 +1662,14 @@ async function run() {
       headView: plan && plan.headView,
       webBody: web.bodyView,
       webHead: web.headView,
+      shape: web.shape,
+      twoHanded: web.twoHanded,
       handErr,
       tipErr,
+      hand1Err,
+      hand2Err,
+      spanErr,
+      angErr,
       webHand: web.handX != null ? [web.handX, web.handY] : null,
       dollHand: plan && plan.gripX != null ? artToDest(plan.gripX, plan.gripY) : null,
       webTip: web.tipX != null ? [web.tipX, web.tipY] : null,
@@ -1566,21 +1692,44 @@ async function run() {
   }
   console.log(`... ${report.length} rows total`);
   const motion = {};
+  const byShape = {};
+  const deg = r => (r * 180) / Math.PI;
   for (const row of report) {
-    if (row.handErr == null && row.tipErr == null) continue;
+    if (row.handErr == null && row.tipErr == null && row.hand2Err == null) continue;
     const action = String(row.label).replace(/Gif$/, '').replace(/\d+$/, '');
     const key = `${row.cid} ${action}`;
-    const cur = motion[key] || { cid: row.cid, action, hand: 0, tip: 0, n: 0 };
+    const cur = motion[key] || { cid: row.cid, action, hand: 0, hand1: 0, hand2: 0, tip: 0, span: 0, ang: 0, n: 0 };
     cur.hand = Math.max(cur.hand, row.handErr || 0);
+    cur.hand1 = Math.max(cur.hand1, row.hand1Err || 0);
+    cur.hand2 = Math.max(cur.hand2, row.hand2Err || 0);
     cur.tip = Math.max(cur.tip, row.tipErr || 0);
+    cur.span = Math.max(cur.span, row.spanErr || 0);
+    cur.ang = Math.max(cur.ang, row.angErr || 0);
     cur.n += 1;
     motion[key] = cur;
+    const sh = row.shape || 'unknown';
+    const bucket = byShape[sh] || { shape: sh, hand1: 0, hand2: 0, span: 0, ang: 0, n: 0 };
+    bucket.hand1 = Math.max(bucket.hand1, row.hand1Err || 0);
+    bucket.hand2 = Math.max(bucket.hand2, row.hand2Err || 0);
+    bucket.span = Math.max(bucket.span, row.spanErr || 0);
+    bucket.ang = Math.max(bucket.ang, row.angErr || 0);
+    bucket.n += 1;
+    byShape[sh] = bucket;
   }
   const motionRows = Object.values(motion).sort((a, b) => b.tip - a.tip || b.hand - a.hand);
-  fs.writeFileSync(path.join(ART, 'doll-motion.json'), JSON.stringify(motionRows, null, 2));
-  console.log('worst weapon-tip / hand error (dest px, FIGURE=2 padded frame):');
+  const shapeRows = Object.values(byShape).sort((a, b) => a.shape.localeCompare(b.shape));
+  fs.writeFileSync(path.join(ART, 'doll-motion.json'), JSON.stringify({ motion: motionRows, byShape: shapeRows }, null, 2));
+  console.log('worst weapon-tip / both-hands / size / angle (dest px, FIGURE=2 padded frame):');
   for (const row of motionRows) {
-    console.log(`  ${row.cid} ${row.action}: tip ${row.tip.toFixed(1)}px  hand ${row.hand.toFixed(1)}px  (${row.n} frames)`);
+    console.log(
+      `  ${row.cid} ${row.action}: tip ${row.tip.toFixed(1)}  grip ${row.hand.toFixed(1)}  hand1 ${row.hand1.toFixed(1)}  hand2 ${row.hand2.toFixed(1)}  span ${row.span.toFixed(1)}  ang ${deg(row.ang).toFixed(1)}deg  (${row.n})`
+    );
+  }
+  console.log('per weapon shape (hand1 / hand2 / span px / ang deg):');
+  for (const row of shapeRows) {
+    console.log(
+      `  ${row.shape}: hand1 ${row.hand1.toFixed(1)}  hand2 ${row.hand2.toFixed(1)}  span ${row.span.toFixed(1)}  ang ${deg(row.ang).toFixed(1)}deg  (${row.n})`
+    );
   }
 
   const gifSets = {};
@@ -1724,6 +1873,9 @@ for name, spec in manifest.items():
     bowGif: 'bow',
     gunGif: 'gun',
     castGif: 'cast',
+    crossbowGif: 'crossbow',
+    twohandGif: 'twohand',
+    t5walkGif: 't5walk',
   };
   const manifest = {};
   for (const [key, set] of Object.entries(gifSets)) {

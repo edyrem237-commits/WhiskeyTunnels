@@ -80,6 +80,8 @@ function stampPlan(plan, pics, destW, destH) {
     const sin = Math.sin(layer.angle);
     const sx = layer.sx || 1e-6;
     const sy = layer.sy || 1e-6;
+    const alphaMul = layer.alpha != null && layer.alpha !== '' ? Number(layer.alpha) : 1;
+    const tint = layer.tint;
     let minX = destW,
       minY = destH,
       maxX = 0,
@@ -116,21 +118,86 @@ function stampPlan(plan, pics, destW, destH) {
         const ix = Math.min(cell.w - 1, Math.max(0, Math.floor(cx)));
         const iy = Math.min(cell.h - 1, Math.max(0, Math.floor(cy)));
         const i = (iy * cell.w + ix) * 4;
-        const a = cell.px[i + 3];
+        const a = Math.round(cell.px[i + 3] * alphaMul);
         if (a < 8) continue;
+        let r = cell.px[i],
+          g = cell.px[i + 1],
+          b = cell.px[i + 2];
+        if (tint) {
+          r *= tint[0];
+          g *= tint[1];
+          b *= tint[2];
+        }
         const j = (dy * destW + dx) * 4;
         const da = dest[j + 3];
         const na = a + (da * (255 - a)) / 255;
         if (na <= 0) continue;
         const u = a / na;
-        dest[j] = cell.px[i] * u + dest[j] * (1 - u);
-        dest[j + 1] = cell.px[i + 1] * u + dest[j + 1] * (1 - u);
-        dest[j + 2] = cell.px[i + 2] * u + dest[j + 2] * (1 - u);
+        dest[j] = r * u + dest[j] * (1 - u);
+        dest[j + 1] = g * u + dest[j + 1] * (1 - u);
+        dest[j + 2] = b * u + dest[j + 2] * (1 - u);
         dest[j + 3] = na;
       }
     }
   }
+  if (plan.smear && plan.smear.length >= 2) {
+    const fade = plan.smearFade != null ? plan.smearFade : 1;
+    const a = Math.round(0.42 * fade * 255);
+    if (a >= 8) {
+      const edge = plan.smear.map(p => ({
+        x: p.ex * FIGURE + FRAME_PAD,
+        y: p.ey * FIGURE + FRAME_PAD,
+      }));
+      const inner = plan.smear.map(p => ({
+        x: p.ix * FIGURE + FRAME_PAD,
+        y: p.iy * FIGURE + FRAME_PAD,
+      }));
+      const poly = edge.concat(inner.slice().reverse());
+      fillPoly(dest, destW, destH, poly, 217, 221, 224, a);
+    }
+  }
   return dest;
+}
+
+function fillPoly(dest, w, h, poly, r, g, b, a) {
+  let minX = w,
+    minY = h,
+    maxX = 0,
+    maxY = 0;
+  for (const p of poly) {
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x);
+    maxY = Math.max(maxY, p.y);
+  }
+  minX = Math.max(0, Math.floor(minX));
+  minY = Math.max(0, Math.floor(minY));
+  maxX = Math.min(w - 1, Math.ceil(maxX));
+  maxY = Math.min(h - 1, Math.ceil(maxY));
+  const n = poly.length;
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      let inside = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const yi = poly[i].y,
+          yj = poly[j].y;
+        if (yi > y !== yj > y) {
+          const xint = ((poly[j].x - poly[i].x) * (y - yi)) / (yj - yi + 1e-12) + poly[i].x;
+          if (x < xint) inside = !inside;
+        }
+      }
+      if (!inside) continue;
+      const k = (y * w + x) * 4;
+      const da = dest[k + 3];
+      const na = a + (da * (255 - a)) / 255;
+      if (na <= 0) continue;
+      const u = a / na;
+      dest[k] = r * u + dest[k] * (1 - u);
+      dest[k + 1] = g * u + dest[k + 1] * (1 - u);
+      dest[k + 2] = b * u + dest[k + 2] * (1 - u);
+      dest[k + 3] = na;
+    }
+  }
 }
 
 function parseDump(text) {
@@ -155,7 +222,18 @@ function parseDump(text) {
       cur.tipY = +p[4];
       cur.hand2X = p[5] === '' ? null : +p[5];
       cur.hand2Y = p[6] === '' ? null : +p[6];
+      cur.span = p[7] === '' || p[7] == null ? null : +p[7];
+      cur.ang = p[8] === '' || p[8] == null ? null : +p[8];
+      cur.hand1X = p[9] === '' || p[9] == null ? null : +p[9];
+      cur.hand1Y = p[10] === '' || p[10] == null ? null : +p[10];
+    } else if (p[0] === 'smear' && cur) {
+      cur.smearFade = +p[1];
+      cur.smear = [];
+      for (let i = 2; i + 3 < p.length; i += 4) {
+        cur.smear.push({ ex: +p[i], ey: +p[i + 1], ix: +p[i + 2], iy: +p[i + 3] });
+      }
     } else if (p[0] === 'layer' && cur) {
+      const tint = p[12] && p[12].includes(',') ? p[12].split(',').map(Number) : null;
       cur.layers.push({
         kind: p[1],
         pic: p[2],
@@ -167,6 +245,8 @@ function parseDump(text) {
         z: +p[8],
         ox: p[9],
         oy: p[10],
+        alpha: p[11] === '' || p[11] == null ? null : +p[11],
+        tint,
       });
     }
   }

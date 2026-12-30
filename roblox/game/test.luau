@@ -1539,6 +1539,60 @@ do
 	assert(math.abs((rw.py or 0) - (bw.py or 0)) > 4, "block raises the weapon from rest")
 	assert(DollPose.mood({ face = 0, stride = 0, clock = 1, atk = { t = 0.1, wind = 0.1, strike = 0.1, rec = 0.1, fig = true, n = 1 } }) == "attack")
 	assert(DollPose.mouthScale("attack") == 2.8)
+	assert(Gear.twoHanded(Gear.item("shortbow")) == true, "ranger shortbow is two-handed in web defaults")
+	assert(Gear.twoHanded(Gear.item("crossbow")) == true)
+	assert(Gear.twoHanded(Gear.item("musket")) == true)
+	assert(Gear.twoHanded(Gear.item("iron_sword")) ~= true, "arming sword stays one-handed")
+	assert(Gear.twoHanded(Gear.item("knight_claymore")) == true)
+	assert(Gear.twoHanded(Gear.item("two_handed_axe")) == true)
+	assert(WeaponPose.bowDrawStep(0) == 0)
+	assert(WeaponPose.bowDrawStep(0.55) == 16)
+	assert(WeaponPose.bowDrawStep(0.55 * 7 / 16) == 8, "unfilmed bow frame snaps to a packed 0/4/8/12/16 cell")
+	assert(WeaponPose.resolvePic("bow", 0.2, "shortbow") == "doll_weapon_shortbow_4")
+	local bowPlan = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "shortbow",
+		bowDrawing = true, bowDraw = 0.55,
+	}, DollPose.newState(), { className = "ranger", feminine = false, tier = 1 })
+	assert(bowPlan.hand2X ~= nil and bowPlan.gripX ~= nil)
+	assert(math.abs((bowPlan.hand2X :: number) - (bowPlan.gripX :: number)) + math.abs((bowPlan.hand2Y :: number) - (bowPlan.gripY :: number)) < 40, "drawn string hand stays on the bow")
+	local bowPic = nil
+	for _, L in bowPlan.layers do
+		if L.kind == "weapon" or L.kind == "weapon-back" then
+			bowPic = L.pic
+		end
+	end
+	assert(bowPic ~= nil and string.find(bowPic, "shortbow"), "drawn bow uses the packed shortbow cell, not the class still")
+	local function browPy(plan): number?
+		for _, L in plan.layers do
+			if L.kind == "brows" then
+				return L.py
+			end
+		end
+		return nil
+	end
+	assert((browPy(strikeW) or 0) > (browPy(restW) or 0) + 2, "attack brows drop like web fierce +4")
+	local hurtW = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+		hurt = true,
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	assert((browPy(hurtW) or 0) > (browPy(restW) or 0) + 1, "hurt brows drop like web tired +3")
+	assert((mouthSy(hurtW) or 1) > 1.5, "hurt mouth opens")
+	local aimBrows = browPy(blockW)
+	assert((aimBrows or 0) > (browPy(restW) or 0) + 2, "block/aim brows drop like web fierce")
+	assert(strikeW.smear ~= nil and #(strikeW.smear :: any) >= 4, "strike dumps the web smear ribbon")
+	local smearN = 0
+	for _, L in strikeW.layers do
+		if L.kind == "smear" then
+			smearN += 1
+		end
+	end
+	assert(smearN >= 1, "strike draws cheap smear stamps")
+	for _, who in { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard", "carpenter" } do
+		for t = 1, 5 do
+			assert(Doll.has(who, false, t, 2), `{who} T{t} M doll coat is packed`)
+			assert(Doll.has(who, true, t, 2), `{who} T{t} F doll coat is packed`)
+		end
+	end
 	assert(math.abs(WeaponPose.bowDrawFrac(0.55) - 1) < 1e-6, "full draw is 0.55s")
 	local mp = WeaponPose.musketPose({ face = 0, stride = 0, clock = 1.6, aimBlend = 1 })
 	assert(math.abs(mp.a) < 0.05 and math.abs(mp.z) < 1, "shouldered musket is level")
@@ -2474,6 +2528,9 @@ do
 		assert(OutfitDiff.clothesKey("knight", "knight_chain_mail", true) == "knight|knight|2|f")
 		local diffsIdx = (require :: any)("./src/shared/data/OutfitDiffs")
 		assert(type(diffsIdx) == "table")
+		if not next(diffsIdx) then
+			print("outfit-diff skipped: Diff_* dropped; live party uses packed doll T1–T5")
+		else
 		local checkFile = (require :: any)("./OutfitDiffCheck")
 		assert(type(checkFile) == "table" and type(checkFile.cells) == "table")
 		local tol = checkFile.tol or 48
@@ -2612,6 +2669,7 @@ do
 		assert(worst <= tol, `clothing pixel mismatch {worst} over stated tol {tol}`)
 		assert(sampled > 0)
 		print(string.format("outfit-diff pal128 tol %d worst %d check cells %d", tol, worst, sampled))
+		end
 
 		assert(not table.find(PlayStart.artModes("waves"), "clothes"), "clothes pack is not on the waves boot path")
 		assert(not table.find(PlayStart.artModes("islands"), "clothes"), "clothes pack is not on the islands boot path")

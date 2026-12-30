@@ -110,7 +110,9 @@ function DollDraw.body(
 			flash,
 			layer.z,
 			layer.ox,
-			layer.oy
+			layer.oy,
+			layer.alpha,
+			layer.tint
 		)
 	end
 	for i = #plan.layers + 1, #dolls do
@@ -118,7 +120,7 @@ function DollDraw.body(
 	end
 	if o.atk then
 		local item = if type(o.weaponId) == "string" then Gear.item(o.weaponId) else nil
-		f.swingFrom = WeaponPose.current(o, if item then item.shape else "sword", item ~= nil and item.twoHanded == true)
+		f.swingFrom = WeaponPose.current(o, if item then item.shape else "sword", Gear.twoHanded(item))
 	end
 	return plan
 end

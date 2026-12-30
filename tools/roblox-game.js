@@ -1668,9 +1668,15 @@ function readFoePoseExtra({ FIGURE, rows }) {
           stamp('land', 0);
           stamp('fall', 1);
           stamp('fall', 3);
-        } else stamp('block', 0);
-        // Armed DIRS left/right/thrust are web frames; skip on this pass so the place stays under 80 MB.
-        // Pose.pic falls back to the over cell. Remaining: those three swings look like over.
+        } else {
+          stamp('block', 0);
+          // Web FoeArt DIRS. Packed now that Diff_* film layers are gone.
+          for (const dir of ['left', 'right', 'thrust']) {
+            for (let n = 0; n < 4; n++) stamp('wind', n, dir);
+            for (let n = 0; n < 3; n++) stamp('strike', n, dir);
+            for (let n = 0; n < 3; n++) stamp('rec', n, dir);
+          }
+        }
       }
   }
   return out;
