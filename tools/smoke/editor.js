@@ -130,7 +130,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
 
   // Author two class-specific boards, then test cross-tab notes and a real JSON download.
   await ed.click('[data-tab="skills"]');
-  await ed.selectOption('#draftClass', 'ranger');
+  // Barbarian has no authored tree in data/skills.json (Knight and Ranger preload trees).
+  await ed.selectOption('#draftClass', 'barbarian');
   const board = ed.locator('#draftCanvas');
   await board.click({ position: { x: 100, y: 110 } });
   await ed.fill('#draftName', 'Scout');
@@ -148,6 +149,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   await ed.selectOption('#draftClass', 'knight');
   check((await board.locator('button').count()) === 0, 'drafts are isolated by class');
   await ed.selectOption('#draftClass', 'ranger');
+  await ed.selectOption('#draftBoard', 'tree');
+  check((await board.locator('button').count()) === 13, 'Ranger authored tree loads from data/skills.json');
   const [god] = await Promise.all([ed.context().waitForEvent('page'), ed.click('#draftRun')]);
   watch(god, 'godmode');
   await god.waitForSelector('#godClass:not(:empty)');
@@ -181,14 +184,14 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     'U opens skills on an invulnerable Ranger at the selected level and floor'
   );
   const [file] = await Promise.all([ed.waitForEvent('download'), ed.click('#draftExport')]);
-  const draft = JSON.parse(fs.readFileSync(await file.path(), 'utf8')).classes.ranger;
+  const exported = JSON.parse(fs.readFileSync(await file.path(), 'utf8')).classes;
   check(
-    draft.tree.nodes[1].level === 3 &&
-      draft.tree.links[0].from === 1 &&
-      draft.tree.links[0].to === 2 &&
-      draft.skills.nodes[0].entry === 'Active tracking skill' &&
-      draft.notes.levels[2] === 'Level two' &&
-      draft.notes.floors[1] === 'First floor',
+    exported.barbarian.tree.nodes[1].level === 3 &&
+      exported.barbarian.tree.links[0].from === 1 &&
+      exported.barbarian.tree.links[0].to === 2 &&
+      exported.barbarian.skills.nodes[0].entry === 'Active tracking skill' &&
+      exported.ranger.notes.levels[2] === 'Level two' &&
+      exported.ranger.notes.floors[1] === 'First floor',
     'skill export includes nodes, links, class skills and Godmode notes'
   );
   await god.close();

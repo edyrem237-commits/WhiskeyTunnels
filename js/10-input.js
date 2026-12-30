@@ -393,7 +393,11 @@ addEventListener('keydown', e => {
   if (k === KB.ability && isBard(ctrl)) nextInstrument(ctrl);
   else if (k === KB.ability && !canOpenMagicRadial(ctrl)) {
     if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(32);
-    triggerAbility(ctrl);
+    pressAbilityKey(ctrl);
+  }
+  if (k === KB.pathAbility && !buildOn && !invOpen && !radial && !orderMenu && !skillsOpen && !book && ctrl) {
+    if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(256);
+    triggerPathAbility(ctrl);
   }
   if (k === KB.execution && !buildOn && !invOpen && !radial && !orderMenu && !skillsOpen && !book && ctrl) {
     if (typeof MP !== 'undefined' && MP.running && MP.role === 'guest') {

@@ -293,6 +293,7 @@ const touchCastKey = action => ({
   drop: () => (touchCast = null),
 });
 touchButton('ability', touchPads, touchCastKey('ability'));
+touchButton('path', touchPads, touchCastKey('pathAbility'));
 touchButton('ultimate', touchPads, touchCastKey('ultimate'));
 touchButton('execution', touchPads, touchCastKey('execution'));
 touchButton('guard', touchPads, touchHoldKey('block'));
@@ -800,7 +801,17 @@ function touchDraw(now) {
     magic = canOpenMagicRadial(ctrl),
     cool = id => (ctrl.abilityCd && ctrl.abilityCd[id]) || 0,
     ability = activeAbility(ctrl),
-    wait = ability && cool(ability) > 0 ? ' ' + Math.ceil(cool(ability)) : '';
+    pathWait =
+      ability === 'kickOff' && typeof rangerSkillData === 'function'
+        ? rangerSkillData(ctrl).kickCd || 0
+        : ability && cool(ability) > 0
+          ? cool(ability)
+          : 0,
+    wait = pathWait > 0 ? ' ' + Math.ceil(pathWait) : '',
+    classE = classAbilities(ctrl).length > 0,
+    pathAb = unlockedAbilities(ctrl).length > 0,
+    heartOn = typeof hasRangerSkill === 'function' && rangerShortbow(ctrl) && hasRangerSkill(ctrl, 'heartseeker'),
+    heartCd = heartOn && typeof rangerSkillData === 'function' ? rangerSkillData(ctrl).heartCd || 0 : 0;
   show(
     'attack',
     play,
@@ -818,16 +829,22 @@ function touchDraw(now) {
   touchButtons.sprint.node.classList.toggle('lit', touchRun);
   show(
     'ability',
-    play && (magic || !!ability || isBard(ctrl)),
-    magic ? 'Spells' : isBard(ctrl) ? 'Music' : 'Ability' + wait
+    play && (magic || classE || isBard(ctrl)),
+    magic ? 'Spells' : isBard(ctrl) ? 'Music' : classE ? 'Mark' : 'Ability' + wait
   );
-  show('ultimate', play && (magic || !!ctrl.c.glyphs), ctrl.c.glyphs ? 'Glyph' : 'Ability' + wait);
+  show('path', play && pathAb, ability ? (ABILITY_NAME[ability] || 'Skill').split(' ')[0] + wait : 'Skill' + wait);
+  show(
+    'ultimate',
+    play && (magic || !!ctrl.c.glyphs || heartOn),
+    ctrl.c.glyphs ? 'Glyph' : heartOn ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '') : 'Ultimate' + wait
+  );
   show(
     'execution',
     play && typeof isGalvanianKnight === 'function' && isGalvanianKnight(ctrl),
     typeof knightExecPick === 'function' && knightExecPick(ctrl) ? 'Execute' : 'Execute'
   );
-  touchButtons.ability.node.classList.toggle('wait', !!wait && !magic);
+  touchButtons.ability.node.classList.toggle('wait', false);
+  if (touchButtons.path) touchButtons.path.node.classList.toggle('wait', pathWait > 0);
   const xb = play && holdingCrossbow(ctrl) && !crossbowReady(ctrl),
     xld = xb && crossbowLoad(ctrl);
   const ld = play && holdingMusket(ctrl) && musketLoad(ctrl),

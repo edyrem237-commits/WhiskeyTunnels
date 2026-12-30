@@ -1602,6 +1602,11 @@ const versionNotes = [
     'In Zombie Waves, N only works when the HUD allows it: during the break, or mid-fight once every zombie for this wave has arrived and at most three are still up (including carry). Hold N to confirm; the bar shows your hold and, in co-op, how many players agree. One skip at a time until the next wave has fully spawned. Skipping never counts as clearing: no wave XP, unlocks, best-wave bump, Last Stand recharge, or Island shipwreck payout credit for that wave. Wood, iron, heal, driftwood and salvage still pay once every zombie from that wave is dead. Boss waves (stretch ends) cannot be skipped, nor can you skip into a boss while zombies remain. Disabled while someone is down or dead, at the supply post, or in dialogue or a cutscene.',
     ['Zombie Waves', 'Skip wave is gated, hold-to-confirm, and never counts as a clear.'],
   ],
+  [
+    'Ranger shortbow paths',
+    'The Ranger skill tree mirrors the Knight: three columns on the Levels screen — Deadeye, Warden and Volley — for the starter shortbow only (not muskets or upgraded bows). Deadeye adds Steady Draw, Weak Point, Pierce and Heartseeker [Q]. Warden adds Quickstep, Pinning Shot, Kick Off [Y] and Untouchable. Volley adds Split Shot, Ricochet, Fire Arrows and Arrow Rain [E], replacing Mark Target when learned. Tunings live in rangerSkills; level-5 Quick Nock for all bows is unchanged.',
+    ['Classes', 'Rangers can learn shortbow combat paths from the skill tree.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1894,11 +1899,15 @@ function controlsTable() {
     [K('skills'), 'Levels and skill tree. Kills give the party XP; each level gives a skill point.'],
     [
       K('ability'),
-      'Class ability (for example Sword Flurry or Dual Wield). Magic users: the spell wheel instead, with the eight spells you chose (point and click, or hold and let go, to pick). Its centre, or a right click on a place, opens the list of all spells to choose from. Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
+      'Class ability on E (Shoulder Charge, Mark Target, and similar). Rangers with Arrow Rain mark the ground on E instead of Mark Target. Magic users: the spell wheel instead, with the eight spells you chose (point and click, or hold and let go, to pick). Its centre, or a right click on a place, opens the list of all spells to choose from. Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
+    ],
+    [
+      K('pathAbility'),
+      'Skill-tree ability on Y when your class also has an E ability: Kick Off, Sword Flurry, Dual Wield, Wheel strike, and similar (equip from the Paths tab). Classes with only a tree ability use E instead. Muskets keep Fix Bayonet on V.',
     ],
     [
       K('ultimate'),
-      'Ultimate. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
+      'Ultimate. Rangers with Heartseeker charge it on Q. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
     ],
     [
       K('slide') + ' or Ctrl / ' + K('jump'),

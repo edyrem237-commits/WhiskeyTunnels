@@ -24112,6 +24112,10 @@
       "required": ["healthPerMember", "noticeRange", "stepInDelay", "orcs", "slowSeconds", "red", "blue", "prince"],
       "additionalProperties": false
     },
+    "rangerSkills": {
+      "type": "object",
+      "additionalProperties": true
+    },
     "knightSkills": {
       "type": "object",
       "properties": {
@@ -27516,6 +27520,7 @@
     "dungeon",
     "demons",
     "knightSkills",
+    "rangerSkills",
     "combatIntensity",
     "scaling",
     "waves",

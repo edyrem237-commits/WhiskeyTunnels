@@ -776,6 +776,8 @@ const MEMBER_SAVED = [
   'glyphCasts',
   'knightTreeMig',
   'knightSk',
+  'rangerTreeMig',
+  'rangerSk',
   'perkSplitMig',
 ];
 const pickKeys = (o, list) => Object.fromEntries(list.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
@@ -1063,6 +1065,7 @@ function restoreMember(d) {
   if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(id => SP[id]);
   updateSubclass(m);
   if (typeof migrateKnightSkillTree === 'function') migrateKnightSkillTree(m);
+  if (typeof migrateRangerSkillTree === 'function') migrateRangerSkillTree(m);
   if (typeof migratePerkSplit === 'function') migratePerkSplit(m);
   return m;
 }

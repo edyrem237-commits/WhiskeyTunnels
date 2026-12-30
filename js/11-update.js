@@ -141,6 +141,7 @@ function updateMemberMove(m, dt) {
   tickBuffs(m, dt);
   updateFlurry(m, dt);
   if (typeof tickKnightSkills === 'function') tickKnightSkills(m, dt);
+  if (typeof tickRangerSkills === 'function') tickRangerSkills(m, dt);
   if (typeof updateWheelStrike === 'function') updateWheelStrike(m, dt);
   if (typeof updateKnightExecution === 'function') updateKnightExecution(m, dt);
   updateSwing(m, dt, ents);
@@ -170,7 +171,8 @@ function updateMemberMove(m, dt) {
     waterMul(m) *
     playingWalk(m) *
     (m.blocking ? 0.5 : 1) *
-    (meleeRooted(m) ? 0 : m.atk ? 0.5 : 1);
+    (meleeRooted(m) ? 0 : m.atk ? 0.5 : 1) *
+    (typeof rangerDrawMoveMul === 'function' ? rangerDrawMoveMul(m) : 1);
   if (book && m === ctrl) sp *= GL.castSlow;
   if (!m.ai) {
     if (m.netRemote) applyNetInToMember(m, dt);
@@ -242,6 +244,7 @@ function updateMemberMove(m, dt) {
         m.staT = Math.max(m.staT, MOVE_STAM_DELAY);
         m.slideT = 0;
         m.slideSp = sprintSp;
+        if (typeof rangerOnSlideStart === 'function') rangerOnSlideStart(m);
         if (!m.ai) sfx('slide', m);
       } else {
         if (!godmode) m.sta = Math.max(0, m.sta - actionCost(m, SLIDE_STAM_PER_SEC) * dt);
@@ -1350,6 +1353,7 @@ function update(dt) {
   if (dialogue) return; // dialogue and story prompts freeze time
   if (treeOpen()) return; // so does the skill tree
   time += dt;
+  if (typeof tickRangerWorld === 'function') tickRangerWorld(dt);
   if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
     if (typeof mpBindGuestCtrl === 'function') mpBindGuestCtrl();
     const w = screenToWorld(mouse.sx, mouse.sy);
@@ -1652,9 +1656,10 @@ function update(dt) {
           continue projLoop;
         }
         const opening = openingShot(p, t);
+        const dealt = p.dmg * (opening ? 1 + ML.openingShot : 1);
         damage(
           t,
-          p.dmg * (opening ? 1 + ML.openingShot : 1),
+          dealt,
           { x: p.x - p.vx, y: p.y - p.vy, vx: p.vx, vy: p.vy, src: p.kind === 'ballista' ? p.src.by : p.src },
           {
             col: ELCOL[p.kind] || '#fff',
@@ -1666,6 +1671,8 @@ function update(dt) {
             exposeBack: p.kind === 'air' && t.type === 'zombie_armored',
           }
         );
+        if (typeof rangerOnProjectileHit === 'function') rangerOnProjectileHit(p, t, dealt);
+        if (typeof rangerHeartseekerOnHit === 'function') rangerHeartseekerOnHit(p, t);
         if (p.runes && p.runes.explode) runeBlast(p, t.x, t.y);
         if (p.kind === 'bullet' || p.kind === 'arrow')
           fxHitSparks(t.x, t.y, 22, Math.atan2(p.vy, p.vx), p.kind === 'bullet' ? 16 : 6, t.z || 0);
