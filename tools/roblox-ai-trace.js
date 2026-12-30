@@ -81,6 +81,99 @@ const WEB_BOOT = `
     mouse.sx = p.x;
     mouse.sy = p.y;
   };
+  window.__horde = {
+    by: new Map(),
+    lastPos: new Map(),
+    lastParty: null,
+    lastHorde: null,
+    water: 0,
+    walk: 0,
+    idleS: 0,
+    idleN: 0,
+    lurchS: 0,
+    lurchN: 0,
+    flowS: 0,
+    flowN: 0,
+    knock: 0,
+    knockN: 0,
+    partyIn: 0,
+    partyN: 0,
+    spawns: [],
+  };
+  window.__hordeTick = function (clock, dt) {
+    const H = window.__horde;
+    const living = party.filter(p => p.hp > 0);
+    let px = 0, py = 0;
+    for (const p of living) { px += p.x; py += p.y; }
+    const pc = living.length ? { x: px / living.length, y: py / living.length } : null;
+    const zs = ents.filter(e => e.zombie && e.hp > 0);
+    let hx = 0, hy = 0;
+    for (const e of zs) { hx += e.x; hy += e.y; }
+    const hc = zs.length ? { x: hx / zs.length, y: hy / zs.length } : null;
+    if (pc && hc && H.lastParty && H.lastHorde) {
+      const dx = hc.x - pc.x, dy = hc.y - pc.y;
+      const hl = Math.hypot(dx, dy);
+      if (hl > 1e-6) {
+        const pdx = pc.x - H.lastParty.x, pdy = pc.y - H.lastParty.y;
+        H.partyIn += (pdx * dx + pdy * dy) / hl;
+        H.partyN += 1;
+      }
+    }
+    H.lastParty = pc;
+    H.lastHorde = hc;
+    for (const e of zs) {
+      if (!H.by.has(e)) {
+        const rec = { t0: clock, x: +e.x.toFixed(2), y: +e.y.toFixed(2), t5: null, t25: null };
+        H.by.set(e, rec);
+        if (H.spawns.length < 20) H.spawns.push({ t: +clock.toFixed(2), x: rec.x, y: rec.y, wet: !!e.inWater });
+      }
+      const rec = H.by.get(e);
+      let d = 1e9;
+      for (const p of living) d = Math.min(d, dist(e, p));
+      if (rec.t5 == null && d < 5) rec.t5 = clock;
+      if (rec.t25 == null && d < 2.5) rec.t25 = clock;
+      const last = H.lastPos.get(e);
+      const moved = last ? Math.hypot(e.x - last.x, e.y - last.y) : 0;
+      const spd = dt > 0 ? moved / dt : 0;
+      H.lastPos.set(e, { x: e.x, y: e.y });
+      H.walk += 1;
+      if (e.inWater) H.water += 1;
+      const tkt = !!e.tkt;
+      if (e.st === 'idle' && !tkt) { H.idleS += spd; H.idleN += 1; }
+      else if (tkt && (e.st === 'idle' || e.st === 'chase')) { H.lurchS += spd; H.lurchN += 1; }
+      else if (e.st === 'chase' || e.st === 'idle') { H.flowS += spd; H.flowN += 1; }
+      if (pc) {
+        const ax = e.x - pc.x, ay = e.y - pc.y;
+        const al = Math.hypot(ax, ay);
+        if (al > 1e-6) {
+          H.knock += ((e.kx || 0) * ax + (e.ky || 0) * ay) / al;
+          H.knockN += 1;
+        }
+      }
+    }
+  };
+  window.__hordeSummary = function () {
+    const H = window.__horde;
+    let n5 = 0, n25 = 0, s5 = 0, s25 = 0;
+    for (const rec of H.by.values()) {
+      if (rec.t5 != null) { n5 += 1; s5 += rec.t5 - rec.t0; }
+      if (rec.t25 != null) { n25 += 1; s25 += rec.t25 - rec.t0; }
+    }
+    return {
+      n: H.by.size,
+      spawns: H.spawns,
+      waterPct: H.walk ? H.water / H.walk : 0,
+      idleSp: H.idleN ? H.idleS / H.idleN : 0,
+      lurchSp: H.lurchN ? H.lurchS / H.lurchN : 0,
+      flowSp: H.flowN ? H.flowS / H.flowN : 0,
+      t5: n5 ? s5 / n5 : null,
+      t5n: n5,
+      t25: n25 ? s25 / n25 : null,
+      t25n: n25,
+      knockAway: H.knockN ? H.knock / H.knockN : 0,
+      partyIn: H.partyN ? H.partyIn / H.partyN : 0,
+    };
+  };
   window.__warmup = function () {
     const near = () => {
       let n = 1e9;
@@ -88,10 +181,13 @@ const WEB_BOOT = `
       return n;
     };
     window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
-    for (let i = 0; i < 45 * 60 && near() > 12; i++) {
+    let i = 0;
+    for (; i < 45 * 60 && near() > 12; i++) {
       window.__pinLook();
       update(1 / 60);
+      window.__hordeTick((i + 1) / 60, 1 / 60);
     }
+    return i / 60;
   };
   window.__snap = function (clock) {
     const AI_DIST = { close: { min: 0, max: 1.5 }, mid: { min: 2.2, max: 4.0 }, far: { min: 4.5, max: 6.5 } };
@@ -196,6 +292,7 @@ const WEB_BOOT = `
 function parseLuau(out) {
   const ticks = [];
   let start = null;
+  let horde = null;
   for (const line of out.split('\n')) {
     if (!line.startsWith('JSON ')) continue;
     const sp = line.indexOf(' ', 5);
@@ -203,8 +300,9 @@ function parseLuau(out) {
     const payload = JSON.parse(line.slice(sp + 1));
     if (kind === 'start') start = payload;
     if (kind === 'tick') ticks.push(payload);
+    if (kind === 'horde') horde = payload;
   }
-  return { start, ticks };
+  return { start, ticks, horde };
 }
 
 function byClass(tick) {
@@ -369,7 +467,7 @@ const RULE = {
     timeout: 180000,
   });
   const rbx = parseLuau(luauOut);
-  console.log(`roblox ticks=${rbx.ticks.length} start zN=${rbx.start && rbx.start.zN}`);
+  console.log(`roblox ticks=${rbx.ticks.length} start zN=${rbx.start && rbx.start.zN} warmup=${rbx.start && rbx.start.warmup}`);
 
   const { server, base } = await serve();
   const browser = await chromium.launch();
@@ -384,7 +482,7 @@ const RULE = {
         window.__bootFight(seed, 'knight,mage,cleric,barbarian');
         if (classWant) window.__setClass(classWant);
         window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
-        window.__warmup();
+        const warmup = window.__warmup();
         const ticks = [];
         window.__pinLook();
         ticks.push(window.__snap(0));
@@ -392,6 +490,7 @@ const RULE = {
         for (let i = 1; i <= frames; i++) {
           window.__pinLook();
           update(1 / 60);
+          window.__hordeTick(warmup + i / 60, 1 / 60);
           if (i % 2 === 0) ticks.push(window.__snap(i / 60));
         }
         return {
@@ -406,13 +505,28 @@ const RULE = {
               face: m.face,
               hp: m.hp,
             })),
+            warmup,
           },
           ticks,
+          horde: window.__hordeSummary(),
         };
       },
       { seed: SEED, seconds: SECONDS, classWant: CLASS_WANT || null, boot: WEB_BOOT }
     );
-    console.log(`web ticks=${web.ticks.length}`);
+    console.log(`web ticks=${web.ticks.length} warmup=${web.start && web.start.warmup}`);
+    const fmtH = h => {
+      if (!h) return '(none)';
+      const sp = (h.spawns || []).slice(0, 8).map(s => `t=${s.t} (${s.x},${s.y})${s.wet ? ' wet' : ''}`).join('; ');
+      return [
+        `n=${h.n} water%=${(h.waterPct * 100).toFixed(1)} idleSp=${h.idleSp.toFixed(3)} lurchSp=${h.lurchSp.toFixed(3)} flowSp=${h.flowSp.toFixed(3)}`,
+        `  spawn→d<5 ${h.t5 != null ? h.t5.toFixed(2) + 's n=' + h.t5n : '-'}  spawn→d<2.5 ${h.t25 != null ? h.t25.toFixed(2) + 's n=' + h.t25n : '-'}`,
+        `  knockAway=${h.knockAway.toFixed(3)} partyIn=${h.partyIn.toFixed(4)}`,
+        `  first spawns: ${sp}`,
+      ].join('\n');
+    };
+    console.log('\n## Horde approach (warmup + fight, same seed)\n');
+    console.log('web  ' + fmtH(web.horde));
+    console.log('rbx  ' + fmtH(rbx.horde));
     const diffs = firstDiff(web.ticks, rbx.ticks);
     const firstIn = firstTicketDiff(web.ticks, rbx.ticks);
     const tktMis = nextTicketMismatch(web.ticks, rbx.ticks);

@@ -809,7 +809,133 @@ if TRACE then
 		end
 	end
 	body = switchToClass(g, knight, "knight")
-	warmup(g, knight, body)
+	-- Horde approach: spawn, time-to-5 / 2.5, walk speeds, water, knockback, party closing.
+	type HordeRec = { t0: number, x: number, y: number, t5: number?, t25: number? }
+	local recs: { [number]: HordeRec } = {}
+	local lastXY: { [number]: { x: number, y: number } } = {}
+	local lastParty: { x: number, y: number }? = nil
+	local lastHorde: { x: number, y: number }? = nil
+	local acc = {
+		water = 0,
+		walk = 0,
+		idleS = 0,
+		idleN = 0,
+		lurchS = 0,
+		lurchN = 0,
+		flowS = 0,
+		flowN = 0,
+		knock = 0,
+		knockN = 0,
+		partyIn = 0,
+		partyN = 0,
+		spawns = {} :: { any },
+	}
+	local function centroids(game: Game.Game): ({ x: number, y: number }?, { x: number, y: number }?)
+		local px, py, pn = 0, 0, 0
+		for _, m in game.members do
+			if m.hp > 0 then
+				px += m.x
+				py += m.y
+				pn += 1
+			end
+		end
+		local hx, hy, hn = 0, 0, 0
+		for _, z in game.zombies do
+			if z.hp > 0 then
+				hx += z.x
+				hy += z.y
+				hn += 1
+			end
+		end
+		local p = if pn > 0 then { x = px / pn, y = py / pn } else nil
+		local h = if hn > 0 then { x = hx / hn, y = hy / hn } else nil
+		return p, h
+	end
+	local function minPartyD(game: Game.Game, z: any): number
+		local d = 1e9
+		for _, m in game.members do
+			if m.hp > 0 then
+				d = math.min(d, math.sqrt((m.x - z.x) ^ 2 + (m.y - z.y) ^ 2))
+			end
+		end
+		return d
+	end
+	local function hordeTick(game: Game.Game, clock: number, dt: number)
+		local p, h = centroids(game)
+		if p and h and lastParty and lastHorde then
+			local hx, hy = h.x - p.x, h.y - p.y
+			local hl = math.sqrt(hx * hx + hy * hy)
+			if hl > 1e-6 then
+				local pdx, pdy = p.x - lastParty.x, p.y - lastParty.y
+				acc.partyIn += (pdx * hx + pdy * hy) / hl
+				acc.partyN += 1
+			end
+		end
+		lastParty, lastHorde = p, h
+		for _, z in game.zombies do
+			if z.hp <= 0 then
+				continue
+			end
+			if not recs[z.slot] then
+				local rec = { t0 = clock, x = z.x, y = z.y, t5 = nil, t25 = nil }
+				recs[z.slot] = rec
+				if #acc.spawns < 20 then
+					table.insert(acc.spawns, {
+						t = tonumber(string.format("%.2f", clock)),
+						x = tonumber(string.format("%.2f", z.x)),
+						y = tonumber(string.format("%.2f", z.y)),
+						wet = Field.water(z.x, z.y),
+					})
+				end
+			end
+			local rec = recs[z.slot]
+			local d = minPartyD(game, z)
+			if rec.t5 == nil and d < 5 then
+				rec.t5 = clock
+			end
+			if rec.t25 == nil and d < 2.5 then
+				rec.t25 = clock
+			end
+			local prev = lastXY[z.slot]
+			local moved = if prev then math.sqrt((z.x - prev.x) ^ 2 + (z.y - prev.y) ^ 2) else 0
+			local spd = if dt > 0 then moved / dt else 0
+			lastXY[z.slot] = { x = z.x, y = z.y }
+			acc.walk += 1
+			if Field.water(z.x, z.y) then
+				acc.water += 1
+			end
+			local tkt = (z :: any).tkt
+			if z.state == "idle" and not tkt then
+				acc.idleS += spd
+				acc.idleN += 1
+			elseif tkt and (z.state == "idle" or z.state == "chase") then
+				acc.lurchS += spd
+				acc.lurchN += 1
+			elseif z.state == "chase" or z.state == "idle" then
+				acc.flowS += spd
+				acc.flowN += 1
+			end
+			if p then
+				local ax, ay = z.x - p.x, z.y - p.y
+				local al = math.sqrt(ax * ax + ay * ay)
+				if al > 1e-6 then
+					acc.knock += (z.pushX * ax + z.pushY * ay) / al
+					acc.knockN += 1
+				end
+			end
+		end
+	end
+	local absClock = 0
+	local warm = 0
+	while warm < 45 and nearestZombie(g, body) > 12 do
+		warm += DT
+		absClock += DT
+		applyDrive(g, body, { dx = 0, dy = 0, attack = false, face = body.face })
+		g:step(DT)
+		hordeTick(g, absClock, DT)
+		table.clear(g.news)
+		body = g:pilotOf(knight.id) or knight
+	end
 	body = g:pilotOf(knight.id) or knight
 	emit("start", {
 		seed = seed,
@@ -824,18 +950,47 @@ if TRACE then
 			end
 			return n
 		end)(),
+		warmup = tonumber(string.format("%.2f", warm)),
 	})
 	dumpTick(g, knight, 0)
 	local clock = 0
 	local frames = math.floor(seconds / DT + 0.5)
 	for _ = 1, frames do
 		clock += DT
+		absClock += DT
 		body = g:pilotOf(knight.id) or knight
 		g:steer(body, 0, 0)
 		g:step(DT)
+		hordeTick(g, absClock, DT)
 		dumpTick(g, knight, clock)
 		table.clear(g.news)
 	end
+	local n5, n25, s5, s25, nRec = 0, 0, 0, 0, 0
+	for _, rec in recs do
+		nRec += 1
+		if rec.t5 ~= nil then
+			n5 += 1
+			s5 += rec.t5 - rec.t0
+		end
+		if rec.t25 ~= nil then
+			n25 += 1
+			s25 += rec.t25 - rec.t0
+		end
+	end
+	emit("horde", {
+		n = nRec,
+		spawns = acc.spawns,
+		waterPct = if acc.walk > 0 then acc.water / acc.walk else 0,
+		idleSp = if acc.idleN > 0 then acc.idleS / acc.idleN else 0,
+		lurchSp = if acc.lurchN > 0 then acc.lurchS / acc.lurchN else 0,
+		flowSp = if acc.flowN > 0 then acc.flowS / acc.flowN else 0,
+		t5 = if n5 > 0 then s5 / n5 else nil,
+		t5n = n5,
+		t25 = if n25 > 0 then s25 / n25 else nil,
+		t25n = n25,
+		knockAway = if acc.knockN > 0 then acc.knock / acc.knockN else 0,
+		partyIn = if acc.partyN > 0 then acc.partyIn / acc.partyN else 0,
+	})
 	print("ok roblox ai trace")
 	return
 end

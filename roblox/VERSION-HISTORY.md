@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (ci) — Horde paths pay for water and diagonals
+
+Web `flowCost` (`js/05-physics.js`) counts a water tile as `1 / water.speedMultiplier` (about 2.86) and a diagonal step as 1.414 times that, so the horde takes a bridge or the bank when that is quicker. Roblox `Field.flow` charged every neighbour 1, so zombies waded the river (seed 1: 6% of walk time in water vs 1% on web). Paths now use the same water and diagonal costs. Spawn cadence, lurch speed, knockback, and the party walking into the horde already matched. 40-seed dNear is now 5.07/5.07/4.33/4.40 vs web 4.87/5.06/4.39/4.16 (was 5.69/5.52/4.77/4.89); knight crowd 0.77 vs 1.06 (was 0.37 vs 1.08).
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat. 3D perch still differs. Bowman shots/min next.
+- **Tests:** `luau --codegen test.luau -a quick` (spawn-to-home flow wades 29/2035 steps). `node tools/check-roblox-data.js`. 40-seed `--stand` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (ch) — Companions drink and fall back as on web
 
 Web companions drink from the pack (`quickUse` health_potion then bandage) when below 40% health, wait 3s after a drink or 1s after a miss, and skip the drink while they are falling back (below 25%). They walk to three tiles behind your facing and come back when they are no longer low. Roblox had potion *counters* and an empty pack, so a Mage’s starting health potion never sat in inventory, and a drink always posted as a bandage. Starting kits now place those items in the pack the way `startingItems` does (`data/defaults.json` class `items` / `companions.kits` potions and bandages, heal 40 / 15, `DOWN.low` 0.25). AI uses the same `quickUse` path. Class abilities still tick while they fall back, but no longer skip the drink pass.

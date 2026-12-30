@@ -500,6 +500,20 @@ local AROUND = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, 
 local INF = 1e9
 local fortCost: ((number, number) -> number)? = nil
 
+-- js/05-physics.js flowCost: wading is slow, so paths prefer a bridge or the bank
+-- when that is quicker. Deep water is already unwalkable above (handoff). Diagonals
+-- pay 1.414 like web `flowCost * (k > 3 ? 1.414 : 1)`.
+local function flowTileCost(n: number): number
+	if not water[n] then
+		return 1
+	end
+	local mul = Water.speed
+	if mul <= 0 then
+		return 1
+	end
+	return 1 / mul
+end
+
 function Field.setFortCost(fn: ((number, number) -> number)?)
 	fortCost = fn
 end
@@ -613,7 +627,7 @@ function Field.flowStep(run: FlowRun, steps: number): Flow?
 								extra = onto
 							end
 						end
-						local nd = d + 1 + extra
+						local nd = d + extra + flowTileCost(n) * (if k > 4 then 1.414 else 1)
 						if nd < cost[n] then
 							cost[n] = nd
 							nextTile[n] = i

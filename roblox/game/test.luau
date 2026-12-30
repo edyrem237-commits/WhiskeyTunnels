@@ -5274,6 +5274,28 @@ do
 		reached += if math.abs(x - middle) < 1 and math.abs(y - middle) < 1 then 1 else 0
 	end
 	assert(reached > #Field.spawns * 0.7, "too few spawn points lead to the middle: " .. reached)
+	-- web flowCost: water is 1/speedMultiplier, so a bridge or bank beats wading
+	local wet, steps = 0, 0
+	for _, p in Field.spawns do
+		local x, y = p[1] + 0.5, p[2] + 0.5
+		for _ = 1, 400 do
+			local tx, ty = Field.follow(flow, x, y)
+			if not tx or not ty then
+				break
+			end
+			if Field.water((x + tx) / 2, (y + ty) / 2) then
+				wet += 1
+			end
+			steps += 1
+			x, y = tx, ty
+			if math.abs(x - middle) < 1 and math.abs(y - middle) < 1 then
+				break
+			end
+		end
+	end
+	assert(steps > 0, "flow has no spawn paths")
+	assert(wet / steps < 0.03, "flow wades too much: " .. wet .. "/" .. steps)
+	print(string.format("flow water steps %d of %d", wet, steps))
 end
 
 do
