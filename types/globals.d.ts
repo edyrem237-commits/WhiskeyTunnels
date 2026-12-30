@@ -352,6 +352,19 @@ declare function drawRopeRail(dk: any, near: boolean): void;
 declare function drawRopeDeck(dk: any): void;
 declare function standSolids(S: any, rects: any[], z: number): void;
 
+declare const CLASS_PERK_REWORK_MIG: number;
+declare function migrateClassPerkRework(m: any): void;
+declare function migrateClassPerkReworkParty(): void;
+declare function allClassPerkIds(): string[];
+declare function traitAdd(m: any, key: string): number;
+declare function engineerFortArmor(m: any): number;
+declare function traitOnEnemyKill(killer: any, victim: any): void;
+declare function traitOnHeal(healer: any, patient: any, hp: number): void;
+declare function traitNoteSpellCast(m: any, spellId: string): void;
+declare function traitCastWindupMul(m: any): number;
+declare function traitHealManaMul(healer: any, patient: any, baseCost: number): number;
+declare function traitExposeFortShot(att: any, opts: any): boolean;
+
 /** A picture that may be copied onto a shared sheet (js/12-actors.js), and where it is there. */
 interface HTMLCanvasElement {
   keep?: boolean;
