@@ -1587,6 +1587,11 @@ const versionNotes = [
     'Projectiles now use a small world collision radius separate from enemy hit radius, pass over low props (fences, boulders, stumps, bushes, crates, water), collide with tree trunks and tall prop bases instead of full sprites, spawn safely outside walls, slip past near-miss corners, and sweep continuously so fast shots never skip obstacles or hit enemies behind walls. Added F4 debug view and co-op projectile stop syncing.',
     ['Ranged combat', 'Arrows, bullets, and spells glide past low cover and edges instead of snagging unexpectedly.'],
   ],
+  [
+    'Main menu music always resumes',
+    'Ensured music_menu always starts and resumes whenever returning to the main menu, on tab refocus, or after a blocked play attempt by tracking wanted music, adding _ensureMusicPlaying() recovery in js/sound.js, guarding musicSlot() on visible menu state, and starting music_menu synchronously in showMenu() and the Load gate.',
+    ['Sound', 'Main menu music reliably resumes when returning to the menu.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -2538,6 +2543,10 @@ function showMenu() {
   buildMenu();
   menuScreen('home');
   menu.style.display = 'flex';
+  if (typeof WT_SND !== 'undefined') {
+    WT_SND.setMusic('music_menu');
+    WT_SND.unlock();
+  }
   playButton.focus();
 }
 function goLabel() {
@@ -2612,6 +2621,7 @@ state = 'menu';
       return !!cur && cur.id === 'music_menu' && !cur.el.paused && cur.el.currentTime > 0;
     };
     await WT_SND.unlock();
+    WT_SND.setMusic('music_menu');
     // never keep anyone out: a browser without sound, or a failed download, opens the menu after a few seconds
     for (let i = 0; i < 100 && WT_SND.ctx && !playing(); i++) await new Promise(done => setTimeout(done, 50));
     open();
