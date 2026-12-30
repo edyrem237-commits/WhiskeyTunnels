@@ -1547,6 +1547,11 @@ const versionNotes = [
     'Melee enemies now take turns, as in Doom. Each party member has three attack tickets, and an enemy needs one to come in and swing; brutes, trolls, bears and other big ones use two. The rest circle just outside and step in as tickets come free. Zombies have their own count, six at a time in the first wave and up to twelve by wave 20, while the others hang back a step so you can see who is coming. Enemies in front of you go before those behind. Blocking, stunning, flinching or killing an attacker frees its ticket, and the next one hurries in. One enemy alone fights as before, bosses and demons never wait, and archers, mages, bombers and blows at buildings need no ticket.',
     ['Combat', 'Enemies in a crowd take turns attacking instead of all swinging at once.'],
   ],
+  [
+    'Phone health and hotbar back',
+    'On phones, and anywhere the render scale was lowered, health, stamina, mana and the hotbar were missing: the cutscene preview’s “Scene finished · Esc to close” card showed during normal play and wiped the rest of the screen text. The card now shows only in the editor’s preview, and dialogue in cutscenes is no longer wiped either.',
+    ['Interface', 'The bottom bars show again on phones.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
