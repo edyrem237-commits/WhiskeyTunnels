@@ -103,6 +103,7 @@ function addPrefabInstance(id, x, y, rot = 0) {
   });
   const fw = r % 2 === 1 ? d : w,
     fd = r % 2 === 1 ? w : d;
+  const maxH = def.boxes.reduce((m, b) => (b.solid ? Math.max(m, (b.z || 0) + (b.h || 0)) : m), 0);
   const inst = {
     id,
     x,
@@ -115,6 +116,12 @@ function addPrefabInstance(id, x, y, rot = 0) {
     category: def.category || 'prop',
     boxes,
   };
+  for (const bx of boxes) {
+    bx.prefabId = id;
+    bx.inst = inst;
+    bx.baseZ = baseZ;
+    bx.maxH = maxH;
+  }
   worldPrefabs.push(inst);
   for (const bx of boxes) {
     if (!bx.solid) continue;

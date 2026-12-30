@@ -262,6 +262,12 @@ addEventListener('keydown', e => {
     else perf.on = perf.sync = false;
     return;
   }
+  if (k === 'f4' && typeof PROJ_DEBUG !== 'undefined') {
+    PROJ_DEBUG.on = !PROJ_DEBUG.on;
+    if (state === 'play' && ctrl)
+      say(ctrl, PROJ_DEBUG.on ? 'Projectile debug on' : 'Projectile debug off', '#7ef9ff', 0.9);
+    return;
+  }
   if (state !== 'play') return;
   if (k === KB.keyMap && !dialogue) {
     openKeyMap(false);
