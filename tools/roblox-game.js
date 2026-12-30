@@ -1326,12 +1326,14 @@ function patchNumbersFromWebDefaults() {
   text = patchLootItemFields(text, D);
   text = patchMeleeSafety(text, D);
   text = patchKnightRiposte(text, D);
+  text = patchKnightSkills(text, D);
   fs.writeFileSync(file, text);
+  writeSkillsFromJson();
   patchAssistSpacingFile(path.join(__dirname, '../roblox/game/src/shared/data/Classes.luau'), D);
   writeDungeonFurniture();
   writeSounds();
   require('./roblox-clothes-mask.js').generateOutfitTiers();
-  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory, knight combo reach, melee safety)');
+  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory, knight combo reach, melee safety, knightSkills)');
 }
 
 /** Web #330: sword.flinch, assist.spacing, and enemy sturdy flags. Never hand-edit Numbers.luau. */
@@ -1359,6 +1361,20 @@ function patchAssistSpacingText(text, D) {
     0.85;
   if (/assistSpacing = /.test(text)) return text;
   return text.replace(/(\t+)assistGap = ([0-9.]+),/g, (_, tabs, n) => `${tabs}assistGap = ${n},\n${tabs}assistSpacing = ${luau(spacing)},`);
+}
+
+/** Web #322/#325/#327: knightSkills block from defaults.json. Never hand-edit Numbers.luau. */
+function patchKnightSkills(text, D) {
+  const K = D.knightSkills;
+  if (K && !/\n\tknightSkills = \{/.test(text)) {
+    text = text.replace(/(\n\tmeleeSwing = \{)/, `\n\tknightSkills = ${luau(K, '\t')},$1`);
+  }
+  return text;
+}
+
+function writeSkillsFromJson() {
+  const skills = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/skills.json'), 'utf8'));
+  save('Skills', 'return ' + luau(skills.classes));
 }
 
 /** Web #323: combatIntensity.knightRiposte + classes.knight.meleeDamage + skip-choreograph SW clocks. */

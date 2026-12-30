@@ -15,6 +15,8 @@ local Field = require("./Field")
 local Fire = require("./Fire")
 local Gear = require("./Gear")
 local Melee = require("./Melee")
+local KnightSkills = require("./KnightSkills")
+local ClassTree = require("./ClassTree")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
@@ -209,7 +211,13 @@ local function setLevel(m: Member, level: number)
 		m.treePts = m.treePts or 0
 		m.tree = m.tree or {}
 		m.treeStats = m.treeStats or {}
+		m.points = m.points or 0
+		m.ranks = m.ranks or {}
+		if level > old then
+			m.points += (level - old) * (Numbers.levels.pointsPerLevel or 1)
+		end
 		Skills.onLevel(m, old, level)
+		KnightSkills.migrate(m)
 	end
 end
 local function fresh(m: Member)
@@ -1048,6 +1056,10 @@ function Game.build(self: Game, m: Member, kind: string, tx: number, ty: number,
 end
 
 function Game.buySkill(self: Game, m: Member, nodeId: any)
+	if ClassTree.buy(m, nodeId) then
+		table.insert(self.news, { "skill", m.id, nodeId })
+		return true
+	end
 	if not Skills.buy(m, nodeId) then
 		return false
 	end
@@ -1123,7 +1135,7 @@ local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 		table.insert(self.news, { "winded", m.id })
 		return
 	end
-	local haste = (1 + m.stats.haste + Companion.rage(m) * Rage.attackSpeed) * Gear.hasteScale(m)
+	local haste = (1 + m.stats.haste + KnightSkills.attackSpeedBonus(m) + Companion.rage(m) * Rage.attackSpeed) * Gear.hasteScale(m)
 	local quick = quickness(m)
 	m.swing:begin(face, held, share, quick, haste, 1 - math.min(0.5, m.stats.windup))
 	m.face = face
@@ -1159,6 +1171,37 @@ local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 		flags = bit32.bor(flags, 2)
 	end
 	table.insert(self.news, { "swing", m.id, m.swing.n, face, flags })
+end
+
+-- Web startFlurryThrust / knightWheelSwing: clocks, no combo stamina pay.
+local function beginSpecialCut(self: Game, m: Member, wind: number, strike: number, rec: number, dmg: number, reach: number, arc: number)
+	m.swing.n = 1
+	m.swing.t = 0
+	m.swing.wind = wind
+	m.swing.strike = strike
+	m.swing.recover = rec
+	m.swing.face = m.face
+	m.swing.held = false
+	m.swing.queued = false
+	m.swing.freeze = 0
+	m.swing.vigor = 1
+	m.swing.quick = 1
+	m.hit, m.struck, m.refunded = {}, 0, 0
+	;(m :: any).specialAtk = { dmg = dmg, reach = reach, arc = arc, land = 0 }
+	table.insert(self.news, { "swing", m.id, 1, m.face, 0 })
+end
+
+local function beginFlurryThrust(self: Game, m: Member)
+	local it = Gear.item(Gear.weaponOf(m))
+	local reach = (if it and it.reach then it.reach else 1.62) * Gear.reachScale(m)
+	local dmg = KnightSkills.flurryDamage(m, 1, m.stats.damage, Companion.rage(m) * Rage.damage)
+	beginSpecialCut(self, m, 0.04, 0.1, 0.04, dmg, reach, 0.48)
+end
+
+local function beginWheelCut(self: Game, m: Member)
+	local W = KnightSkills.wheelCfg()
+	local dmg = KnightSkills.wheelDamage(m, 1, m.stats.damage, Companion.rage(m) * Rage.damage)
+	beginSpecialCut(self, m, 0.02, 0.12, 0.06, dmg, KnightSkills.wheelReach(m), W.arc or 3.6)
 end
 
 local function fireBolt(self: Game, m: Member, x: number, y: number, face: number, damage: number, range: number, pierce: number, speed: number, tag: string, explode: number?)
@@ -1498,6 +1541,15 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 		end
 		table.insert(self.news, { "charge", m.id, m.face })
 		return true
+	elseif cls == "knight" then
+		local ok, note = KnightSkills.triggerAbility(m)
+		if note then
+			table.insert(self.news, { "say", m.id, note })
+		end
+		if ok and m.flurry then
+			beginFlurryThrust(self, m)
+		end
+		return ok
 	elseif cls == "cleric" and m.level >= (Numbers.levels.spike or 5) then
 		if cd and (cd.turnUndead or 0) > 0 then
 			return false
@@ -2101,28 +2153,53 @@ end
 
 type Struck = { z: Zombie, d: number }
 local function cut(self: Game, m: Member)
+	local spec = (m :: any).specialAtk
 	local K = m.knightRip
 	local step = if K then Melee.knightRiposteStep(K) else m.swing:step()
 	local u = m.swing:through()
-	local land = (step and (step :: any).land) or 0
-	if not step or u <= 0 or u < land or u >= 1 then
+	local land = if spec then (spec.land or 0) elseif step then ((step :: any).land or 0) else 0
+	if not spec and not step then
+		return
+	end
+	if u <= 0 or u < land or u >= 1 then
 		return
 	end
 	-- from level 5 a Barbarian's axe goes wider and farther
 	local cleaves = m.mind ~= nil and m.mind.class == "barbarian" and m.level >= Numbers.levels.spike
-	local reach = (step.reach or 0) * (if cleaves then C.magic.cleaveReach else 1)
-	if not K then
-		reach *= Gear.reachScale(m)
+	local reach = 0
+	local arc = 1.15
+	if spec then
+		reach = spec.reach
+		arc = spec.arc
 	else
-		local it = Gear.item(Gear.weaponOf(m))
-		reach = (if it and it.reach then it.reach else 1.62) * (K.reach or 1.12)
-		if (K.dir or "thrust") == "thrust" then
-			reach *= 1.2
+		reach = (step.reach or 0) * (if cleaves then C.magic.cleaveReach else 1)
+		if not K then
+			reach *= Gear.reachScale(m)
+		else
+			local it = Gear.item(Gear.weaponOf(m))
+			reach = (if it and it.reach then it.reach else 1.62) * (K.reach or 1.12)
+			if (K.dir or "thrust") == "thrust" then
+				reach *= 1.2
+			end
+		end
+		arc = (step.arc or 1.15) * (if cleaves then C.magic.cleaveArc else 1)
+		if K then
+			arc = K.arc or 0.52
 		end
 	end
-	local arc = (step.arc or 1.15) * (if cleaves then C.magic.cleaveArc else 1)
-	if K then
-		arc = K.arc or 0.52
+	local knock = Numbers.tiers.knockback[Waves.tier(fightLevel(self, m))]
+	local damage = if spec
+		then spec.dmg
+		elseif K
+		then Melee.knightRiposteDamage(m, m.swing.vigor, m.stats.damage, Companion.rage(m) * Rage.damage, K)
+		else step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage) * Gear.damageScale(m)
+	if not spec and not K then
+		damage *= KnightSkills.damageMul(m)
+	end
+	local last = not spec and not K and m.swing:finisher()
+	local sweep = KnightSkills.finisherArc(m, last == true, reach, damage)
+	if sweep then
+		arc, reach, damage = sweep.arc, sweep.reach, sweep.dmg
 	end
 	local struck: { Struck } = {}
 	for _, z in self.zombies do
@@ -2138,11 +2215,7 @@ local function cut(self: Game, m: Member)
 	table.sort(struck, function(a: Struck, b: Struck)
 		return a.d < b.d
 	end)
-	local knock = Numbers.tiers.knockback[Waves.tier(fightLevel(self, m))]
-	local damage = if K
-		then Melee.knightRiposteDamage(m, m.swing.vigor, m.stats.damage, Companion.rage(m) * Rage.damage, K)
-		else step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage) * Gear.damageScale(m)
-	local kb = (step.knockback or 3) * knock
+	local kb = ((if step then step.knockback else nil) or 3) * knock
 	for _, s in struck do
 		m.hit[s.z] = true
 		local share = math.max(Numbers.pierce.min, Numbers.pierce.keep ^ m.struck)
@@ -2241,7 +2314,14 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 	local armor = Inv.armor(m)
 	armor = math.min(0.9, armor + Bard.amount(m.tunes, "guard"))
 	damage = math.round(damage * (1 - armor))
+	if from then
+		damage = math.round(damage * KnightSkills.coverMul(m, self.members, from.x, from.y))
+	end
 	if damage <= 0 or not standing(m) then
+		return
+	end
+	damage = KnightSkills.tryLastStand(m, damage)
+	if damage <= 0 then
 		return
 	end
 	m.hp -= damage
@@ -2318,6 +2398,10 @@ local function bite(self: Game, z: Zombie, m: Member)
 			end
 			if z.stun > 0 then
 				m.riposte, m.riposteOn = Hot.riposteWindow, z
+			end
+			if parried then
+				KnightSkills.parryShock(m, self.zombies, stagger)
+				KnightSkills.flurryParryExtend(m)
 			end
 			table.insert(self.news, { if parried then "parry" else "block", m.id })
 			return
@@ -2586,6 +2670,13 @@ local function stepMember(self: Game, m: Member, dt: number)
 			end
 		end
 	end
+	KnightSkills.tick(m, dt)
+	if KnightSkills.tickWheel(m, dt) then
+		beginWheelCut(self, m)
+	end
+	if KnightSkills.tickFlurry(m, dt) then
+		beginFlurryThrust(self, m)
+	end
 	m.riposte = math.max(0, m.riposte - dt)
 	m.follow = math.max(0, m.follow - dt)
 	m.burst = math.max(0, m.burst - dt)
@@ -2703,6 +2794,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 	if ended then
 		m.knightRip = nil
 		;(m :: any).riposteAnnounced = nil
+		;(m :: any).specialAtk = nil
 		local learns = not m.mind or m.mind.class == "barbarian"
 		if learns and m.struck > 0 and m.level >= Numbers.levels.spike then
 			m.follow = Numbers.levels.followWindow
@@ -3320,6 +3412,7 @@ local function beginWave(self: Game)
 	for _, m in self.members do
 		m.acted, m.seen = false, 0
 	end
+	KnightSkills.rechargeLastStand(self.members)
 	self.rush, self.surges = nil, {}
 	local scaled = Waves.scale(self.wave)
 	if scaled >= W.surge.fromWave then
@@ -3499,6 +3592,7 @@ local function enterFloor(self: Game)
 	end
 	self.phase = "fight"
 	self.flow, self.flowRun = nil, nil
+	KnightSkills.rechargeLastStand(self.members)
 	table.insert(self.news, { "delve", self.delveFloor, self.delveSeed, Delve.areaAt(self.delveFloor).name, if self.delveOpen then 1 else 0 })
 end
 

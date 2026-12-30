@@ -732,6 +732,45 @@ return {
 			armorChance = 0.25,
 		},
 	},
+	knightSkills = {
+		cover = {
+			range = 2.5,
+			arc = 1.35,
+			allyDamageMul = 0.45,
+		},
+		arrowParry = {
+			parryWindow = 0.14,
+			reflectSpeed = 36,
+			reflectDamageMul = 0.85,
+		},
+		lastStand = {
+			rechargeSeconds = 180,
+			healShare = 0.01,
+		},
+		sweepingEnder = {
+			reachMul = 1.12,
+			damageMul = 0.88,
+		},
+		parryShock = {
+			radius = 2.8,
+			stun = 0.45,
+		},
+		wheelStrike = {
+			staPerSecond = 24,
+			tick = 0.2,
+			damageMul = 0.55,
+			arc = 3.6,
+			reach = 2.25,
+		},
+		swordFlurry = {
+			hits = 15,
+			duration = 2,
+			damageMul = 0.35,
+			cooldown = 17,
+			parryExtendSeconds = 0.65,
+			parryBonusHits = 4,
+		},
+	},
 	meleeSwing = {
 		windup = 0.16,
 		strike = 0.13,

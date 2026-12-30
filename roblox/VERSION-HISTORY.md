@@ -2,6 +2,34 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (br) — Knight tree: Warden, Vanguard, Duelist (#322/#325/#327)
+
+Web three-path Galvanian Knight tree (11 nodes, 10 links). Warden: Cover, Arrow Parry, Last Stand. Vanguard: Sweeping ender, Parry shock, Wheel strike on V. Duelist: Riposte (gates #323), Execution flag, Dual Wield on V (+35% speed, 75% damage), Sword Flurry capstone (15 thrusts / 2s / 35% / 17s, parry extend +4 hits / +0.65s). Older `node:` ranks refund into `points` once (`knightTreeMig` 2). Numbers from `knightSkills` in defaults.json. Server owns damage, cover, last stand, shock, wheel, flurry; the client sends V and skill buys.
+
+**Compare (web `origin/main` `593edb72` vs Roblox):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| nodes / links | 11 / 10 | 11 / 10 |
+| cover range / arc / allyDamageMul | 2.5 / 1.35 / 0.45 | same |
+| lastStand recharge / leftover | 180 s / hp−1 | same |
+| arrowParry reflectSpeed / dmg | 36 / 0.85 | same |
+| sweepingEnder reach / dmg | 1.12 / 0.88 / 2π | same |
+| parryShock radius / stun | 2.8 / 0.45 | same |
+| wheel sta/s / tick / dmg / arc / reach | 24 / 0.2 / 0.55 / 3.6 / 2.25 | same |
+| flurry hits / duration / dmg / cd / extend | 15 / 2 / 0.35 / 17 / 0.65+4 | same |
+| Dual Wield speed / dmg | +0.35 / 0.75 | same |
+| old node:14+node:27 refund | points 1→3, mig 2 | same |
+| riposte without Duelist node | no | no |
+
+- **Roblox-only:** U Paths tab layout is #326/#329/#333 (this stage buys through `Game.buySkill` / `ClassTree`). Enemy arrow simulation is still thin — Arrow Parry is the reflect helper, wired when a parry-timed enemy `arrow`/`bolt`/`ebolt` exists. Execution finisher motion is #324 (flag unlocks here).
+- **Not this stage:** Studio play-test. Execution animation, U screen, Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (tree shape, Warden last stand 4→1 HP, reflect 17, Vanguard wheel stamina, sweep 1.12/0.88, Duelist flags, Flurry extend, Dual Wield 0.35/0.75, V denied locked, old ranks refund, riposte gated).
+- **Sizes:** no new packed pictures. Place still **71.69 MiB**.
+- **GIFs:** riposte + two-handed re-renders after hair restore.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bq) — Knight riposte: pulsing cyan RIPOSTE WINDOW ring (#323)
 
 Web `drawRiposteWindowCue`: a cyan `#7fe3ff` ring 28 px above the RIPOSTE WINDOW tag, radius `18+pulse*4`, stroke alpha `0.35*pulse`, pulse `0.7+0.3*sin(time*7)`. The HUD label alone was not equal.

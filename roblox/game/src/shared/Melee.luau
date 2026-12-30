@@ -105,13 +105,17 @@ function Melee.flinch(z: Foe, clock: number): boolean
 	return true
 end
 
--- Web #323 (js/07-melee.js applyKnightRiposteSwing): knight + sword only. Tree gate is #327.
+-- Web #323 + #327: knight + sword + Duelist Riposte node.
 function Melee.knightRiposteKit(m: Body): any?
 	if Gear.classOf(m) ~= "knight" then
 		return nil
 	end
 	local it = Gear.item(Gear.weaponOf(m))
 	if not it or it.shape ~= "sword" then
+		return nil
+	end
+	local KnightSkills = require("./KnightSkills")
+	if not KnightSkills.hasRiposte(m) then
 		return nil
 	end
 	return (Numbers.intensity :: any).knightRiposte

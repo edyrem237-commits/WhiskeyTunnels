@@ -25,6 +25,8 @@ local Musket = require("./src/shared/Musket")
 local Runes = require("./src/shared/Runes")
 local Gear = require("./src/shared/Gear")
 local Melee = require("./src/shared/Melee")
+local KnightSkills = require("./src/shared/KnightSkills")
+local ClassTree = require("./src/shared/ClassTree")
 local HudView = require("./src/shared/HudView")
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
@@ -1872,8 +1874,9 @@ do
 		assert((Numbers.knight :: any).meleeDamage == 0.7)
 		local MS = (Numbers :: any).meleeSwing
 		assert(MS and MS.windup == 0.16 and MS.strike == 0.13 and MS.recover == 0.22)
-		local knightBody = { size = Numbers.knight.size, weapon = "iron_sword", mind = { class = "knight" } }
+		local knightBody = { size = Numbers.knight.size, weapon = "iron_sword", mind = { class = "knight" }, knightSk = { riposte = 1 } }
 		assert(Melee.knightRiposteKit(knightBody) == K)
+		assert(Melee.knightRiposteKit({ size = Numbers.knight.size, weapon = "iron_sword", mind = { class = "knight" } }) == nil, "riposte gated on Duelist node")
 		assert(Melee.knightRiposteKit({ size = 0.3, weapon = "two_handed_axe", mind = { class = "barbarian" } }) == nil)
 		local dmg = Melee.knightRiposteDamage(knightBody, 1, 0, 0, K)
 		assert(math.abs(dmg / (28 * 0.7) - 1.5) < 0.02, `riposte dmgMul {dmg / (28 * 0.7)} vs 1.5`)
@@ -1897,6 +1900,8 @@ do
 		local g = Game.new()
 		local m = g:join(1)
 		m.x, m.y, m.face, m.stamina = 72, 72, 0, m.maxStamina
+		KnightSkills.unlock(m, "duelist.riposte")
+		assert(KnightSkills.hasRiposte(m))
 		local z = {
 			slot = 1, name = "dummy", kind = Numbers.orc, look = 0,
 			x = 73.4, y = 72, face = 0, hp = 1e6, maxHp = 1e6, level = 1, bite = 0,
@@ -1972,6 +1977,95 @@ do
 		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
 		assert(ripPlan.hand2X ~= nil and ripPlan.gripX ~= nil)
 		assert(math.abs((ripPlan.hand2X :: number) - (ripPlan.gripX :: number)) + math.abs((ripPlan.hand2Y :: number) - (ripPlan.gripY :: number)) < 40, "riposte support hand is on the hilt")
+	end
+	do
+		-- Web #322/#325/#327: three-path Knight tree, Warden/Vanguard/Duelist, old ranks refund.
+		local tree = ClassTree.forClass("knight")
+		assert(tree and #tree.nodes == 11 and #tree.links == 10)
+		local warden, vanguard, duelist = 0, 0, 0
+		for _, n in tree.nodes do
+			local k = n.key or ""
+			if string.sub(k, 1, 7) == "warden." then
+				warden += 1
+			elseif string.sub(k, 1, 9) == "vanguard." then
+				vanguard += 1
+			elseif string.sub(k, 1, 8) == "duelist." then
+				duelist += 1
+			end
+			assert(not n.soon)
+		end
+		assert(warden == 3 and vanguard == 3 and duelist == 4)
+		local KS = (Numbers :: any).knightSkills
+		assert(KS.cover.range == 2.5 and KS.cover.allyDamageMul == 0.45)
+		assert(KS.parryShock.radius == 2.8 and KS.parryShock.stun == 0.45)
+		assert(KS.sweepingEnder.reachMul == 1.12 and KS.sweepingEnder.damageMul == 0.88)
+		assert(KS.wheelStrike.staPerSecond == 24 and KS.wheelStrike.tick == 0.2)
+		assert(KS.swordFlurry.hits == 15 and KS.swordFlurry.duration == 2 and KS.swordFlurry.damageMul == 0.35)
+
+		local old = { cid = "knight", mind = { class = "knight" }, level = 12, points = 1, ranks = { ["node:14"] = 1, ["node:27"] = 1 }, mul = { swordDamage = 0.25 } }
+		local refund = KnightSkills.migrate(old)
+		assert(refund == 2 and old.points == 3 and old.knightTreeMig == 2 and old.ranks["node:14"] == nil)
+
+		local g = Game.new()
+		local m = g:join(1)
+		m.level, m.points, m.stamina, m.maxStamina = 20, 14, 143, 143
+		m.x, m.y, m.face = 72, 72, 0
+		assert(ClassTree.buyPath(m, { 1, 10, 11, 12 }))
+		assert(KnightSkills.has(m, "cover") and KnightSkills.has(m, "arrowParry") and KnightSkills.has(m, "lastStand"))
+		local k = KnightSkills.skillData(m)
+		assert(k.lastStand == 1)
+		m.hp = 5
+		local dealt = KnightSkills.tryLastStand(m, 20)
+		assert(dealt == 4)
+		m.hp -= dealt
+		assert(m.hp == 1 and k.lastStand == 0)
+
+		local bounced = KnightSkills.reflectProjectile({ parry = 0.1, x = 1, y = 2, mind = { class = "knight" }, knightSk = m.knightSk }, {
+			kind = "arrow", team = "enemy", vx = 10, vy = 0, dmg = 20, r = 0.2, life = 2,
+		})
+		assert(bounced and bounced.team == "party" and bounced.dmg == 17 and bounced.vx < 0)
+
+		local g2 = Game.new()
+		local v = g2:join(1)
+		v.level, v.points, v.stamina, v.maxStamina = 20, 12, 143, 143
+		v.x, v.y, v.face, v.hp = 72, 72, 0, v.maxHp
+		assert(ClassTree.buyPath(v, { 1, 20, 21, 22 }))
+		assert(KnightSkills.has(v, "sweepingEnder") and KnightSkills.has(v, "parryShock") and KnightSkills.has(v, "wheelStrike"))
+		assert(v.abilities.wheelStrike)
+		local okWheel = g2:ability(v, 0)
+		assert(okWheel and v.wheelSpin)
+		local sta0 = v.stamina
+		for _ = 1, 20 do
+			g2:step(1 / 60)
+		end
+		assert(v.stamina < sta0 and v.wheelSpin, "Wheel strike spins and spends stamina")
+
+		local sweep = KnightSkills.finisherArc(v, true, 2, 10)
+		assert(sweep and math.abs(sweep.arc - math.pi * 2) < 1e-9)
+		assert(math.abs(sweep.reach / 2 - 1.12) < 1e-9 and math.abs(sweep.dmg / 10 - 0.88) < 1e-9)
+
+		local g3 = Game.new()
+		local d = g3:join(1)
+		d.level, d.points, d.stamina, d.maxStamina = 20, 14, 143, 143
+		d.hp = d.maxHp
+		assert(ClassTree.buyPath(d, { 1, 30, 31, 33, 32 }))
+		assert(KnightSkills.hasRiposte(d) and KnightSkills.hasExecution(d))
+		assert(KnightSkills.has(d, "swordFlurry") and d.abilities.dualWield and d.abilities.swordFlurry)
+		KnightSkills.equipAbility(d, "swordFlurry")
+		local okF, noteF = KnightSkills.triggerAbility(d)
+		assert(okF and d.flurry and (d.flurry.timeLeft or 0) > 1.9)
+		local t0 = d.flurry.timeLeft
+		KnightSkills.flurryParryExtend(d)
+		assert(d.flurry.left > 10 and d.flurry.timeLeft > t0)
+
+		local g4 = Game.new()
+		local locked = g4:join(1)
+		locked.level, locked.hp = 20, locked.maxHp
+		assert(not g4:ability(locked, 0), "V does nothing until Duelist abilities are unlocked")
+
+		KnightSkills.equipAbility(d, "dualWield")
+		KnightSkills.toggleDualWield(d)
+		assert(d.dualWieldOn and KnightSkills.attackSpeedBonus(d) == 0.35 and KnightSkills.damageMul(d) == 0.75)
 	end
 	assert(Gear.twoHanded(Gear.item("knight_claymore")) == true)
 	assert(Gear.twoHanded(Gear.item("two_handed_axe")) == true)
