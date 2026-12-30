@@ -634,20 +634,41 @@ function Hud.say(big: string, note: string?, seconds: number?)
 	bannerLeft = seconds or 2.5
 end
 
--- Web drawRiposteWindowCue: RIPOSTE WINDOW tag at 68% height, cyan accent.
+-- Web drawRiposteWindowCue: RIPOSTE WINDOW tag at 68% height, cyan accent, pulsing ring 28px above.
+local RIPOSTE_CYAN = Color3.fromRGB(127, 227, 255)
 local riposteTag = text(gui, UDim2.new(0.5, 0, 0.68, 0), UDim2.fromOffset(220, 28), 16)
 riposteTag.AnchorPoint = Vector2.new(0.5, 0.5)
 riposteTag.Font = Enum.Font.SourceSansBold
 riposteTag.Text = "RIPOSTE WINDOW"
-riposteTag.TextColor3 = Color3.fromRGB(127, 227, 255)
+riposteTag.TextColor3 = RIPOSTE_CYAN
 riposteTag.TextStrokeTransparency = 0.4
 riposteTag.Visible = false
 riposteTag.ZIndex = 12
+local riposteRing = Instance.new("Frame")
+riposteRing.Name = "RiposteRing"
+riposteRing.AnchorPoint = Vector2.new(0.5, 0.5)
+riposteRing.Position = UDim2.new(0.5, 0, 0.68, -28)
+riposteRing.BackgroundTransparency = 1
+riposteRing.BorderSizePixel = 0
+riposteRing.Visible = false
+riposteRing.ZIndex = 12
+riposteRing.Parent = gui
+local riposteCorner = Instance.new("UICorner")
+riposteCorner.CornerRadius = UDim.new(1, 0)
+riposteCorner.Parent = riposteRing
+local riposteStroke = Instance.new("UIStroke")
+riposteStroke.Color = RIPOSTE_CYAN
+riposteStroke.Thickness = 2
+riposteStroke.Parent = riposteRing
 local riposteOn = false
 local ripostePulse = 0
 function Hud.riposteWindow(on: boolean)
 	riposteOn = on
 	riposteTag.Visible = on
+	riposteRing.Visible = on
+	if not on then
+		ripostePulse = 0
+	end
 end
 
 -- red around the edge when hurt, and a steady shade while down
@@ -1070,11 +1091,16 @@ function Hud.frame(dt: number)
 	shopFrame.Position = UDim2.new(0.5, 0, 1, -(16 + belt.Size.Y.Offset + 8))
 	if riposteOn then
 		ripostePulse += dt
-		local pulse = 0.7 + 0.3 * math.sin(ripostePulse * 7)
-		riposteTag.TextTransparency = 1 - pulse
+		local _, alpha, radius = HudView.riposteRing(ripostePulse)
+		local d = math.round(radius * 2)
+		riposteRing.Size = UDim2.fromOffset(d, d)
+		riposteStroke.Transparency = 1 - alpha
+		riposteTag.TextTransparency = 0
 		riposteTag.Visible = true
+		riposteRing.Visible = true
 	else
 		riposteTag.Visible = false
+		riposteRing.Visible = false
 	end
 	bannerLeft -= dt
 	local clear = math.clamp(1 - bannerLeft / 0.5, 0, 1)

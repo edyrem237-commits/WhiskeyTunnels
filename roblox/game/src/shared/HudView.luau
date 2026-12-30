@@ -30,6 +30,12 @@ function HudView.knightRiposteOpen(className: string?, windowLeft: number, targe
 	return className == "knight" and windowLeft > 0 and (targetHp or 1) > 0 and (targetStun or 1) > 0
 end
 
+-- Web drawRiposteWindowCue: pulse 0.7+0.3*sin(time*7), ring alpha 0.35*pulse, radius 18+pulse*4.
+function HudView.riposteRing(t: number): (number, number, number)
+	local pulse = 0.7 + 0.3 * math.sin(t * 7)
+	return pulse, 0.35 * pulse, 18 + pulse * 4
+end
+
 -- 8a4ce51 init.client: `Hud.number(..., id ~= me.UserId)`. After ~ onto a companion this
 -- paints every parked-Knight hit as yours. Tests assert the current rule disagrees.
 function HudView.hurtNumberOther_8a4ce51(hurtId: number, userId: number, _pilotId: number): boolean

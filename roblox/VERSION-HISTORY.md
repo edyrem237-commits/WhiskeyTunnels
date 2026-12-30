@@ -2,6 +2,28 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bq) — Knight riposte: pulsing cyan RIPOSTE WINDOW ring (#323)
+
+Web `drawRiposteWindowCue`: a cyan `#7fe3ff` ring 28 px above the RIPOSTE WINDOW tag, radius `18+pulse*4`, stroke alpha `0.35*pulse`, pulse `0.7+0.3*sin(time*7)`. The HUD label alone was not equal.
+
+**Compare (web `origin/main` `593edb72` vs Roblox):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| pulse at t=0 | 0.7 | 0.7 |
+| alpha / radius at t=0 | 0.245 / 20.8 | same |
+| pulse peak (t=π/14) | 1 / 0.35 / 22 | same |
+| tag Y / ring offset | 68% / −28 px | same |
+| colour | #7fe3ff | 127,227,255 |
+
+- **Roblox-only:** `UIStroke` circle (web is a canvas arc). Tag stays opaque (web `drawUiTag` does not fade).
+- **Not this stage:** Studio play-test. Knight tree, Execution, U screen, Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (pulse/alpha/radius at t=0 and peak).
+- **Sizes:** no new packed pictures.
+- **GIFs:** re-rendered after hair restore; see item 1 and item 3 match GIFs.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bp) — Knight riposte: counter animation and 1.5× damage (#323)
 
 Web `#323`: after a parry or block stagger, a Knight with a sword skips the combo choreograph and uses `combatIntensity.knightRiposte` — short two-handed hilt thrust, 1.5× **weapon** damage (not combo-step damage), knockback 4.2×1.65, RIPOSTE WINDOW tag, Riposte! callout. Barbarian and other classes keep the generic `riposteWindup` 0.12. Server owns damage, timing and the window; the client sends face and the aimed slot. Tree gate is **not** this stage (#327).
@@ -21,7 +43,7 @@ Web `#323`: after a parry or block stagger, a Knight with a sword skips the comb
 | grip2 / crouch / smear | 0.12 / 0.26 / 1.18 | same |
 | barbarian knightRip | no | no |
 
-- **Roblox-only:** no packed `riposte` sound — Riposte! uses the existing parry stand-in. RIPOSTE WINDOW is a HUD TextLabel (web draws a pulsing cyan ring). Co-op guests get flag 2 on `swing` news instead of a host snap row.
+- **Roblox-only:** no packed `riposte` sound — Riposte! uses the existing parry stand-in. Co-op guests get flag 2 on `swing` news instead of a host snap row. Pulsing cyan ring is (bq).
 - **Not this stage:** Studio play-test. Knight tree (#322/#325/#327), Execution, U screen, Teto/Miku.
 - **Tests:** `luau --codegen test.luau -a quick` (1.5× vs weapon×meleeDamage, wind 0.009984, kb ≥ 6.5, swing flag 2, barbarian generic, support hand on the hilt).
 - **Sizes:** no new packed pictures. Place still **71.69 MiB** (item 1).

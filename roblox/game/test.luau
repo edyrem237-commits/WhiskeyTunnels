@@ -1890,6 +1890,10 @@ do
 		assert(HudView.knightRiposteOpen("knight", 0.4, 10, 1))
 		assert(not HudView.knightRiposteOpen("barbarian", 0.4, 10, 1))
 		assert(not HudView.knightRiposteOpen("knight", 0, 10, 1))
+		local pulse0, alpha0, r0 = HudView.riposteRing(0)
+		assert(math.abs(pulse0 - 0.7) < 1e-9 and math.abs(alpha0 - 0.245) < 1e-9 and math.abs(r0 - 20.8) < 1e-9)
+		local pulseQ, alphaQ, rQ = HudView.riposteRing(math.pi / 14)
+		assert(math.abs(pulseQ - 1) < 1e-9 and math.abs(alphaQ - 0.35) < 1e-9 and math.abs(rQ - 22) < 1e-9)
 		local g = Game.new()
 		local m = g:join(1)
 		m.x, m.y, m.face, m.stamina = 72, 72, 0, m.maxStamina
