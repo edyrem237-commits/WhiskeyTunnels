@@ -3654,6 +3654,13 @@
     "guardBreakStun": 0.8,
     "blockStun": 0.6,
     "blockStunLead": 2,
+    "flinch": {
+      "seconds": 0.35,
+      "immunity": 2.5,
+      "immuneAi": ["heavy", "duelist", "voidcaster", "prince"],
+      "immuneTypes": ["troll", "brute", "zombie_armored"],
+      "immuneFlags": ["sturdy", "boss", "elite"]
+    },
     "recoil": {
       "share": 0.2,
       "push": 7,
@@ -3728,6 +3735,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -3857,6 +3865,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -3959,6 +3968,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4059,6 +4069,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4161,6 +4172,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4241,6 +4253,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4323,6 +4336,7 @@
           "range": 3,
           "extra": 1.4,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4442,6 +4456,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4565,6 +4580,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },
@@ -4643,6 +4659,7 @@
           "range": 3,
           "extra": 1.1,
           "gap": 0.25,
+          "spacing": 0.85,
           "height": 0.6,
           "cursorPx": 22
         },

@@ -14,6 +14,7 @@ local Config = require("./Config")
 local Field = require("./Field")
 local Fire = require("./Fire")
 local Gear = require("./Gear")
+local Melee = require("./Melee")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
@@ -333,6 +334,8 @@ local function add(self: Game, id: number, class: string?): Member
 		pushX = 0,
 		pushY = 0,
 		glideCovered = 0,
+		glideFwd = 0,
+		glideSide = 0,
 		torch = class == nil,
 		lamp = class == nil,
 		rts = nil,
@@ -1089,6 +1092,29 @@ local function quickness(m: Member): number
 	return if follow then Numbers.levels.followWindup else 1
 end
 
+-- Web aimSwing: with a target, stop near the end of the weapon's reach.
+local function aimLunge(self: Game, m: Member)
+	local step = m.swing:step()
+	if not step then
+		m.glideFwd, m.glideSide, m.glideCovered = 0, 0, 0
+		return
+	end
+	local A = m.swing.combo
+	local dist: number? = nil
+	local foeSize: number? = nil
+	if m.aimed > 0 then
+		for _, z in self.zombies do
+			if z.slot == m.aimed and z.hp > 0 then
+				dist = math.sqrt((z.x - m.x) ^ 2 + (z.y - m.y) ^ 2)
+				foeSize = z.kind.size
+				break
+			end
+		end
+	end
+	m.glideFwd, m.glideSide = Melee.planLunge(m, step, A, dist, foeSize)
+	m.glideCovered = 0
+end
+
 local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 	local share = m.stamina / m.maxStamina
 	if not pay(m, costOf(m, Gear.swingCostPoints(m)), 0.7) then
@@ -1099,6 +1125,7 @@ local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 	m.swing:begin(face, held, share, quickness(m), haste, 1 - math.min(0.5, m.stats.windup))
 	m.face = face
 	m.hit, m.struck, m.refunded = {}, 0, 0
+	aimLunge(self, m)
 	table.insert(self.news, { "swing", m.id, m.swing.n, face })
 end
 
@@ -1286,12 +1313,13 @@ function Game.attack(self: Game, m: Member, face: number, aimed: number)
 	end
 end
 -- The button is let go, or a queued swing begins: this is where it goes.
-function Game.strike(_self: Game, m: Member, face: number, aimed: number)
+function Game.strike(self: Game, m: Member, face: number, aimed: number)
 	m.pressing, m.nextFace, m.nextAimed = false, face, aimed
 	m.playing = false
 	m.swing.held = false
 	if m.swing.n > 0 and m.swing:through() < 0.2 then
 		m.swing.face, m.face, m.aimed = face, face, aimed
+		aimLunge(self, m)
 	end
 end
 
@@ -1997,12 +2025,15 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 			z.face = away
 			z.stun = math.max(z.stun, 0.15)
 		end
-		if damage >= W.zombieHit.minDamage and (how == "swing" or how == "blow") then
+		if damage >= W.zombieHit.minDamage and (how == "swing" or how == "blow") and Melee.horde(z) then
 			z.dazed = math.max(z.dazed, W.zombieHit.strikeStunSeconds)
 			z.slow = math.max(z.slow, W.zombieHit.slowSeconds)
 			if z.state == "wind" or z.state == "recover" then
 				z.state, z.t = "chase", 0
 			end
+		end
+		if how == "swing" or how == "blow" then
+			Melee.flinch(z :: any, self.clock)
 		end
 		table.insert(self.news, { "hit", z.slot, shown(damage, z.level), m.id, plated, how })
 		return
@@ -2369,10 +2400,26 @@ local function walkSteer(self: Game, m: Member, dt: number, _grounded: boolean)
 		local part = m.swing:glide() - covered
 		m.glideCovered = covered + part
 		local c, sn = math.cos(m.swing.face), math.sin(m.swing.face)
-		local nx, ny = m.x + c * part, m.y + sn * part
+		local ahead = (m.glideFwd or 0) * part
+		for _, z in self.zombies do
+			if z.hp > 0 then
+				local along = (z.x - m.x) * c + (z.y - m.y) * sn
+				local across = math.abs((z.y - m.y) * c - (z.x - m.x) * sn)
+				local room = z.kind.size + m.size + 0.08
+				if along > 0 and across < room then
+					ahead = math.min(ahead, math.max(0, along - room))
+				end
+			end
+		end
+		local aside = (m.glideSide or 0) * part
+		local nx = m.x + c * ahead - sn * aside
+		local ny = m.y + sn * ahead + c * aside
 		local pass = if m.mind then Field.passableParty else Field.passablePlayer
-		if pass(m.x, m.y, nx, ny) then
-			m.x, m.y = nx, ny
+		if pass(m.x, m.y, nx, m.y) then
+			m.x = nx
+		end
+		if pass(m.x, m.y, m.x, ny) then
+			m.y = ny
 		end
 	else
 		m.glideCovered = 0

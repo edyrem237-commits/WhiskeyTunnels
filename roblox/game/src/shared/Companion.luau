@@ -14,6 +14,7 @@ local Crossbow = require("./Crossbow")
 local Bard = require("./Bard")
 local Engineer = require("./Engineer")
 local Gear = require("./Gear")
+local Melee = require("./Melee")
 local Musket = require("./Musket")
 local Bayonet = require("./Bayonet")
 local Fort = require("./Fort")
@@ -191,8 +192,7 @@ local function swing(run: Run, rules: Rules, m: Member, mind: Mind)
 	m.aimed = 0
 	if best then
 		m.aimed = best.slot
-		mind.forward = math.clamp(near - best.kind.size - m.size - A.assistGap, 0, step.forward + A.assistExtra)
-		mind.sideways = 0
+		mind.forward, mind.sideways = Melee.planLunge(m, step, A, near, best.kind.size)
 	end
 end
 local function glide(run: Run, m: Member, mind: Mind)

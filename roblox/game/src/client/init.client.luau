@@ -42,6 +42,7 @@ local BuildKinds = require(Shared.BuildKinds)
 local Crossbow = require(Shared.Crossbow)
 local Bow = require(Shared.Bow)
 local Gear = require(Shared.Gear)
+local Melee = require(Shared.Melee)
 local Vision = require(Shared.Vision)
 local Fog = require(script.Fog)
 local Interp = require(Shared.Interp)
@@ -790,7 +791,7 @@ local function aim(from: Vector3): (number, number)
 	return math.atan2(ty - from.Z / TILE, tx - from.X / TILE), 0
 end
 
--- A step carries the Knight up to the zombie it is meant for, a little farther than usual if need be.
+-- A step carries the Knight up to the zombie it is meant for, and stops near the end of the weapon's reach.
 local function plan(from: Vector3, slot: number)
 	local step = swing:step()
 	if not step then
@@ -798,11 +799,14 @@ local function plan(from: Vector3, slot: number)
 	end
 	covered, forward, sideways = 0, step.forward, step.side
 	local z = zombies[slot]
+	local wid = bodyFacts():GetAttribute("Weapon")
+	if type(wid) ~= "string" or wid == "" then
+		wid = me:GetAttribute("PilotWeapon")
+	end
+	local body = { size = Numbers.knight.size, weapon = if type(wid) == "string" then wid else nil, mind = { class = "knight" } }
 	if z then
 		local d = math.sqrt((z.x - from.X / TILE) ^ 2 + (z.y - from.Z / TILE) ^ 2)
-		local gap = d - Numbers.knight.size - radius(z) - Numbers.combo.assistGap
-		forward = math.clamp(gap, 0, step.forward + Numbers.combo.assistExtra)
-		sideways = 0
+		forward, sideways = Melee.planLunge(body, step, Numbers.combo, d, radius(z))
 	end
 end
 

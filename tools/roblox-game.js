@@ -72,7 +72,7 @@ function addHelpers() {
     }
     me.atk = null;
     const style = meleeStyle(weapon(me));
-    return { reset: style.reset, link: style.link, assist: style.assist.range, assistExtra: style.assist.extra, assistGap: style.assist.gap, steps: sword }; // prettier-ignore
+    return { reset: style.reset, link: style.link, assist: style.assist.range, assistExtra: style.assist.extra, assistGap: style.assist.gap, assistSpacing: style.assist.spacing, steps: sword }; // prettier-ignore
   };
 }
 
@@ -1324,11 +1324,46 @@ function patchNumbersFromWebDefaults() {
   text = patchCompanionAbilitiesFromWebJs(text);
   text = patchKnightComboReach(text, D);
   text = patchLootItemFields(text, D);
+  text = patchMeleeSafety(text, D);
   fs.writeFileSync(file, text);
+  patchAssistSpacingFile(path.join(__dirname, '../roblox/game/src/shared/data/Classes.luau'), D);
   writeDungeonFurniture();
   writeSounds();
   require('./roblox-clothes-mask.js').generateOutfitTiers();
-  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory, knight combo reach)');
+  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory, knight combo reach, melee safety)');
+}
+
+/** Web #330: sword.flinch, assist.spacing, and enemy sturdy flags. Never hand-edit Numbers.luau. */
+function patchMeleeSafety(text, D) {
+  const F = D.sword && D.sword.flinch;
+  if (F && !/\n\tflinch = \{/.test(text)) {
+    text = text.replace(/(\n\tstunLead = [^,\n]+,\n)/, `$1\tflinch = ${luau(F, '\t')},\n`);
+  }
+  text = patchAssistSpacingText(text, D);
+  if (D.enemies) {
+    for (const [id, e] of Object.entries(D.enemies)) {
+      if (!e || !e.sturdy) continue;
+      const block = text.match(new RegExp(`\\n\\t${id} = \\{[\\s\\S]*?\\n\\t\\},`));
+      if (!block || /\tsturdy = /.test(block[0])) continue;
+      const next = block[0].replace(/(\n\t\tai = [^,\n]+,\n)/, `$1\t\tsturdy = true,\n`);
+      if (next !== block[0]) text = text.replace(block[0], next);
+    }
+  }
+  return text;
+}
+
+function patchAssistSpacingText(text, D) {
+  const spacing =
+    (D.sword && D.sword.styles && D.sword.styles.blade && D.sword.styles.blade.assist && D.sword.styles.blade.assist.spacing) ||
+    0.85;
+  if (/assistSpacing = /.test(text)) return text;
+  return text.replace(/(\t+)assistGap = ([0-9.]+),/g, (_, tabs, n) => `${tabs}assistGap = ${n},\n${tabs}assistSpacing = ${luau(spacing)},`);
+}
+
+function patchAssistSpacingFile(file, D) {
+  if (!fs.existsSync(file)) return;
+  const next = patchAssistSpacingText(fs.readFileSync(file, 'utf8'), D);
+  fs.writeFileSync(file, next);
 }
 
 /** Knight combo bake is iron_sword. Scale step.reach when that item's reach changes (web startSwing uses w.reach). */
@@ -3644,7 +3679,7 @@ function readExtraClassKits(seed) {
       if (!kits[m.cid]) {
         const w = weapon(m),
           cl = CL[m.cid];
-        let combo = { reset: 0.5, link: 0.1, assist: 3, assistExtra: 1.1, assistGap: 0.25, steps: [] };
+        let combo = { reset: 0.5, link: 0.1, assist: 3, assistExtra: 1.1, assistGap: 0.25, assistSpacing: 0.85, steps: [] };
         try {
           if (w.shape !== 'bow' && w.shape !== 'musket' && w.shape !== 'crossbow') combo = comboOf(m);
         } catch (e) {}

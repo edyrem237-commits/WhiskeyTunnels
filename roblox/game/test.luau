@@ -24,6 +24,7 @@ local Crossbow = require("./src/shared/Crossbow")
 local Musket = require("./src/shared/Musket")
 local Runes = require("./src/shared/Runes")
 local Gear = require("./src/shared/Gear")
+local Melee = require("./src/shared/Melee")
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
 
@@ -1706,6 +1707,88 @@ do
 	assert(math.abs(Gear.reachScale({ weapon = "iron_sword", mind = { class = "knight" } }) - 1) < 1e-6)
 	assert(math.abs(Gear.reachScale({ weapon = "knight_mythril_zweihander", mind = { class = "knight" } }) - (2.28 / 1.62)) < 1e-6)
 	assert(math.abs(WeaponPose.canonLen("sword", false, true) - (WeaponPose.canonLen("sword", false) + 16)) < 1e-6, "slim knight sword tip +16")
+	-- Web #330: keep = max(m.r + gap, swingReach * spacing). Baked opener already includes thrust 1.2.
+	local A = Numbers.combo
+	local opener = A.steps[1]
+	local step2 = A.steps[2]
+	local body = { size = Numbers.knight.size, weapon = "iron_sword", mind = { class = "knight" } }
+	local webOpenerReach = 1.62 * 1.08 * 1.2
+	local webKeep = math.max(0.3 + 0.25, webOpenerReach * 0.85)
+	assert(math.abs((A :: any).assistSpacing - 0.85) < 1e-6, "assist.spacing 0.85")
+	assert(math.abs(Melee.swingReach(body, opener) - webOpenerReach) < 1e-3, "opener swingReach matches web")
+	assert(math.abs(Melee.keep(body, opener, A) - webKeep) < 1e-3, "opener keep matches web max(0.55, reach*0.85)")
+	assert(Melee.keep(body, opener, A) > 0.3 + 0.25, "spacing keep is farther than the old body gap")
+	assert(math.abs(Melee.keep(body, step2, A) - math.max(0.55, 1.62 * 0.85)) < 1e-3, "step 2 keep")
+	assert(math.abs(Melee.lunge(body, 2.6, 0.27, opener, A) - math.clamp(2.6 - 0.27 - webKeep, 0, 0.58 + 1.1)) < 1e-3)
+	local F = (Numbers :: any).flinch
+	assert(F.seconds == 0.35 and F.immunity == 2.5)
+	local function foe(name: string, kind: any, extra: any?): Melee.Foe
+		local z = {
+			name = name, hp = 100, state = "wind", t = 0.4, kind = kind, stun = 0, flinchReady = 0,
+		} :: any
+		if extra then
+			for k, v in extra do
+				z[k] = v
+			end
+		end
+		return z
+	end
+	local orc = foe("orc", Numbers.orc)
+	assert(Melee.flinch(orc, 0), "light orc flinches out of wind-up")
+	assert(orc.state == "recover" and orc.t == 0.35 and orc.stun == 0, "flinch is rec, not a stun")
+	orc.state = "wind"
+	assert(not Melee.flinch(orc, 1), "immunity blocks a second flinch")
+	assert(orc.state == "wind")
+	assert(Melee.flinch(orc, F.immunity + 0.01), "flinch again after immunity")
+	assert(not Melee.flinch(foe("troll", Numbers.troll), 0), "troll does not flinch")
+	assert(not Melee.flinch(foe("brute", Numbers.brute), 0), "brute does not flinch")
+	assert(not Melee.flinch(foe("armored", Numbers.armored), 0), "armored zombie does not flinch")
+	assert(not Melee.flinch(foe("orc", Numbers.orc, { boss = true }), 0), "boss flag does not flinch")
+	assert(not Melee.flinch(foe("orc", Numbers.orc, { elite = true }), 0), "elite flag does not flinch")
+	assert(Melee.horde({ name = "zombie" }) and not Melee.horde({ name = "orc" }))
+	do
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y = 72, 72
+		local function put(name: string, kind: any, dist: number)
+			local z = {
+				slot = 1, name = name, kind = kind, look = 0,
+				x = 72 + dist, y = 72, face = 0, hp = 1e6, maxHp = 1e6, level = 1, bite = 0,
+				state = "wind", side = 0, t = 0.4, stun = 0, dazed = 0, slow = 0, hurt = 0,
+				pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+				stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+				tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0,
+			}
+			g.zombies = { z }
+			g:attack(m, 0, 1)
+			g:strike(m, 0, 1)
+			return z
+		end
+		m.x, m.y = 72, 72
+		local orcZ = put("orc", Numbers.orc, 2.6)
+		local wantFwd = Melee.lunge(m, 2.6, Numbers.orc.size, opener, A)
+		assert(math.abs((m.glideFwd or -1) - wantFwd) < 1e-3, `player lunge {m.glideFwd} vs web {wantFwd}`)
+		assert(wantFwd > 0 and wantFwd < 0.58 + 1.1, "lunge is inside extra, not a full close-in")
+		for _ = 1, 20 do
+			g:step(DT)
+			if orcZ.state ~= "wind" then
+				break
+			end
+		end
+		assert(orcZ.state == "recover" and orcZ.stun == 0, "cut flinches a light orc; stun stays 0")
+		m.x, m.y = 72, 72
+		m.stamina = m.maxStamina
+		m.swing:stop()
+		m.hit = {}
+		local zom = put("zombie", Numbers.zombie, 2.6)
+		for _ = 1, 20 do
+			g:step(DT)
+			if zom.state ~= "wind" then
+				break
+			end
+		end
+		assert(zom.state == "chase" and zom.stun == 0, "horde zombieHit still interrupts to chase, not a flinch stun")
+	end
 	assert(Gear.twoHanded(Gear.item("knight_claymore")) == true)
 	assert(Gear.twoHanded(Gear.item("two_handed_axe")) == true)
 	assert(WeaponPose.bowDrawStep(0) == 0)
@@ -6512,7 +6595,8 @@ do
 		assert(Magic.hitsHeight(shot, zedBody) == false, "high miss does not hit")
 	end
 
-	-- Close melee walks in to weapon reach*0.9 (web), not stopping at band.max 1.5.
+	-- Close melee walks in to weapon reach*0.9 (web). Combo steps stop at keep (web #330), so 1.4 (already
+	-- inside keep) does not close further; from farther they still walk in.
 	do
 		local g = Game.new(true)
 		local knight = g:join(1)
@@ -6538,7 +6622,19 @@ do
 			table.clear(g.news)
 		end
 		local d1 = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
-		assert(d1 < d0 - 0.02, `parked knight close melee walks in from {d0} to {d1}`)
+		assert(d1 > d0 - 0.08, `inside keep, parked knight does not close in from {d0} to {d1}`)
+		knight.x, knight.y = hx, hy
+		knight.swing:stop()
+		z.x, z.y = hx + 2.4, hy
+		g.zombies = { z }
+		local dFar = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
+		for _ = 1, math.floor(0.5 / DT) do
+			g:steer(body, 0, 0)
+			g:step(DT)
+			table.clear(g.news)
+		end
+		local dIn = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
+		assert(dIn < dFar - 0.05, `parked knight close melee walks in from {dFar} to {dIn}`)
 	end
 
 	-- Attack a target is greyed when nothing is near (web "none in sight").

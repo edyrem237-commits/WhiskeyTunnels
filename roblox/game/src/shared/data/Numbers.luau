@@ -21,6 +21,7 @@ return {
 		assist = 3,
 		assistExtra = 1.1,
 		assistGap = 0.25,
+		assistSpacing = 0.85,
 		steps = {
 			{
 				wind = 0.0693,
@@ -194,6 +195,7 @@ return {
 		coinsMin = 4,
 		coinsMax = 10,
 		ai = "heavy",
+		sturdy = true,
 		bolt = "",
 		boltSpeed = 9,
 		guard = 0.4,
@@ -308,6 +310,7 @@ return {
 		coinsMin = 25,
 		coinsMax = 40,
 		ai = "heavy",
+		sturdy = true,
 		bolt = "",
 		boltSpeed = 9,
 		guard = 0.35,
@@ -772,6 +775,13 @@ return {
 	},
 	wrongGuard = 0.5,
 	stunLead = 2,
+	flinch = {
+		seconds = 0.35,
+		immunity = 2.5,
+		immuneAi = { "heavy", "duelist", "voidcaster", "prince" },
+		immuneTypes = { "troll", "brute", "zombie_armored" },
+		immuneFlags = { "sturdy", "boss", "elite" },
+	},
 	water = 0.35,
 	jump = {
 		cost = 12,
@@ -1525,6 +1535,7 @@ return {
 					assist = 3,
 					assistExtra = 1.1,
 					assistGap = 0.25,
+					assistSpacing = 0.85,
 					steps = {
 						{
 							wind = 0.1156,
@@ -2097,6 +2108,7 @@ return {
 					assist = 3,
 					assistExtra = 1.1,
 					assistGap = 0.25,
+					assistSpacing = 0.85,
 					steps = {
 						{
 							wind = 0.1156,
@@ -2585,6 +2597,7 @@ return {
 					assist = 3,
 					assistExtra = 1.1,
 					assistGap = 0.25,
+					assistSpacing = 0.85,
 					steps = {
 						{
 							wind = 0.1324,

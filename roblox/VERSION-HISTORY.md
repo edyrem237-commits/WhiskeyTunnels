@@ -2,6 +2,29 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bm) — Safer melee combos: stop at weapon reach, light flinch (#330)
+
+Web `#330`: combo steps stop at `max(body+gap, swingReach×spacing)` instead of up against the enemy (`spacing` 0.85, `gap` 0.25). A party melee hit on a light enemy in its wind-up sets recover for 0.35 s and 2.5 s immunity — not a stun, so it opens no Riposte or Execution. Heavies (`ai` heavy / duelist / voidcaster / prince), troll, brute, armored zombies, sturdy, bosses and elites never flinch. Horde `zombieHit` (wind/rec → chase) stays only on zombies/runners/bombers/armored, matching web `t.zombie`. Server owns the lunge and the flinch; the client sends face and the aimed slot.
+
+**Compare (web `origin/main` `593edb72` vs Roblox):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| assist.spacing | 0.85 | 0.85 |
+| opener swingReach | 1.62×1.08×1.2 = 2.09952 | 2.0995 |
+| opener keep | max(0.55, 2.09952×0.85) = 1.7846 | 1.7846 |
+| step 2 keep | max(0.55, 1.62×0.85) = 1.377 | 1.377 |
+| lunge from 2.6 vs orc (r 0.36) | 0.4554 | 0.4554 |
+| flinch seconds / immunity | 0.35 / 2.5 | 0.35 / 2.5 |
+| flinch sets stun | no | no |
+
+- **Roblox-only:** no dedicated foe “flinch” film — recover at 0.35 s is web `st='rec'`. Combo carry on the server used to move 1 tile along facing; it now uses the web `fwd` (step.forward, capped by keep).
+- **Not this stage:** Studio play-test. Riposte, tree, execution, U screen, Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (keep vs web formula, orc flinch, troll/brute/armored/boss/elite immune, horde still chase, parked knight does not close from inside keep).
+- **Sizes:** no new packed pictures. Place still **71.69 MiB** (item 1).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bl) — Longer, slimmer knight swords (#337)
 
 Web `#337`: all ten knight swords have 20% more reach and a longer, thinner blade. Other classes' blades are unchanged. Numbers go through `node tools/roblox-game.js patch-numbers` (loot `reach` plus knight combo `steps[].reach` scaled by iron_sword new/old). Live hitboxes multiply baked combo reach by `Gear.reachScale` (equipped / class start), matching web `startSwing` `w.reach`. Packed `doll_weapon_{id}` cells recapture the slim drawing (`look.slim`, tip+16, bw 6.5/8). `WeaponPose.canonLen(..., slim)` adds the same +16 so the stamp does not double-length.

@@ -3,7 +3,7 @@
 Compare the web game on `origin/main` with the Roblox port on the `roblox` branch. Scope is **Zombie Waves**, then **Dungeons**. Campaign is listed as previously excluded.
 
 **Web baseline:** `origin/main` `593edb72` (was `a1dd9b8`; Knight combat catch-up #337 swords, then #330 / #323 / #322 / #325 / #327 / #324 / #326 / #329 / #333 / #332).  
-**Roblox this stage:** Knight sword reach + slim drawing (#337). Leave to other agents: #343 attack tickets, companion target priority, main menu, load screen, music. Atlas **158** sheets. Place **71.69 MiB**. Sounds mapped, not uploaded.
+**Roblox this stage:** Knight swords (#337) and safer melee (#330: keep at weapon reach, light flinch). Leave to other agents: #343 attack tickets, companion target priority, main menu, load screen, music. Atlas **158** sheets. Place **71.69 MiB**. Sounds mapped, not uploaded.
 **Name:** Spirit Tunnels. Gamble chest stays **Mystery Chest**.  
 **Art rule:** never hand-edit `src/shared/data`; generate with `node tools/roblox-game.js`. 2× sprites and visible faces stay. Balance 1:1 from the web game. The 64-sheet EditableImage cap is not a reason to omit art — store more, load on demand.
 
@@ -76,7 +76,7 @@ Priority: **P0** foundation / authority · **P1** combat, waves, party, building
 
 | ID    | System                                                         | Web                                                 | Roblox                                                     | Status                                                                                                        |
 | ----- | -------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| C1    | Sword five-cut combo, no attack while blocking, no combo shake | `js/07-combat.js`                                   | Swing + client                                             | **done** (knight swords 20% reach #337; spacing/flinch #330 not this commit)                                                                                                      |
+| C1    | Sword five-cut combo, no attack while blocking, no combo shake | `js/07-combat.js`                                   | Swing + client                                             | **done** (knight swords 20% reach #337; combo keep + light flinch #330. Not Studio.)                                                                                                      |
 | C2    | Block four sides, parry, counter                               | combat.md                                           | `Game.block`                                               | **done**                                                                                                      |
 | C3    | Sprint, jump, crouch, slide, slide jump                        | `js/11-update.js`                                   | Controls + Stance + walkSteer                              | **done** (this stage: accel, coyote, jumpBuf)                                                                 |
 | C4–C6 | Infection, bandage, downed, F-revive, paid revive, skip carry  | combat / WaveKit                                    | Game                                                       | **done** (wipe-party offer is Roblox-only; web `da3d7bc` removed it. Supply-post slot 6 matches web.)         |

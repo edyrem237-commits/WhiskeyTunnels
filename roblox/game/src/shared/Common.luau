@@ -189,6 +189,8 @@ export type Member = {
 	pushX: number?,
 	pushY: number?,
 	glideCovered: number?,
+	glideFwd: number?, -- tiles this combo step carries (web aimSwing fwd)
+	glideSide: number?,
 	anchorX: number?,
 	anchorY: number?,
 	sliding: boolean,
@@ -230,6 +232,7 @@ export type Zombie = {
 	side: number, -- where its blow comes from
 	t: number,
 	stun: number,
+	flinchReady: number?, -- web e.flinchReady: next time a light hit can put it off a wind-up
 	dazed: number, -- cannot start a blow
 	slow: number,
 	hurt: number,
