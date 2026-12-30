@@ -1582,6 +1582,11 @@ const versionNotes = [
     'In Zombie Waves, once every zombie in a wave has arrived and only the last tenth remain (three left in a wave of twenty-five), each survivor gets a bright outline you can see through trees and walls, plus a small arrow on the screen edge when they are off-screen. Skipped waves still track their own leftovers. Co-op shows the same markers from the host counts.',
     ['Zombie Waves', 'The last few zombies in a wave are easier to spot.'],
   ],
+  [
+    'Projectile collision',
+    'Projectiles now use a small world collision radius separate from enemy hit radius, pass over low props (fences, boulders, stumps, bushes, crates, water), collide with tree trunks and tall prop bases instead of full sprites, spawn safely outside walls, slip past near-miss corners, and sweep continuously so fast shots never skip obstacles or hit enemies behind walls. Added F4 debug view and co-op projectile stop syncing.',
+    ['Ranged combat', 'Arrows, bullets, and spells glide past low cover and edges instead of snagging unexpectedly.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -2678,6 +2683,22 @@ window.__game = {
   set paused(v) {
     loopPaused = !!v;
   },
+  get projDebug() {
+    return PROJ_DEBUG.on;
+  },
+  set projDebug(v) {
+    PROJ_DEBUG.on = !!v;
+  },
+  PROJ_DEBUG,
+  PROJ,
+  get projs() {
+    return projs;
+  },
+  sweepProjectileWorld,
+  placeProjectileSpawn,
+  projectileBlockerShapesInTile,
+  projectileWorldRadius,
+  projectileEnemyRadius,
   get party() {
     return party;
   },
