@@ -1426,9 +1426,9 @@ function writeSounds() {
   for (const [id, row] of Object.entries(bank)) {
     const files = (row.files || []).map(f => path.basename(f, path.extname(f)));
     if (!files.length) continue;
-    out[id] = { volume: row.volume, vary: row.pitchVar, gap: row.cooldown, files };
+    out[id] = { volume: row.volume, vary: row.pitchVar, gap: row.cooldown, files, bus: row.bus || 'sfx' };
   }
-  save('Sounds', 'return ' + luau(out) + ' :: { [string]: { volume: number, vary: number, gap: number, files: { string } } }');
+  save('Sounds', 'return ' + luau(out) + ' :: { [string]: { volume: number, vary: number, gap: number, files: { string }, bus: string } }');
 }
 
 /** Furniture boxes and room themes from js/48-dungeon.js (original colours, untextured Parts in Roblox). */
@@ -2630,6 +2630,12 @@ function readClothesArt(opts) {
   }
   window.__CLOTHES = out;
   return out.length;
+}
+
+if (process.argv[2] === 'sounds') {
+  writeSounds();
+  console.log('wrote Sounds.luau with bus from data/sounds.json');
+  return;
 }
 
 if (process.argv[2] === 'doll') {

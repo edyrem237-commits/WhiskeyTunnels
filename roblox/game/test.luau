@@ -552,6 +552,107 @@ do
 		end
 	end
 	assert(sawAttract, "home window has the attract fight")
+
+	-- Per-bus volumes (web SET.vol names and defaults).
+	local SoundsVol = require("./src/shared/SoundsVol")
+	assert(SoundsVol.defaults().master == 1 and SoundsVol.defaults().sfx == 1 and SoundsVol.defaults().ui == 1)
+	assert(SoundsVol.defaults().ambience == 1 and SoundsVol.defaults().music == 1)
+	SoundsVol.reset()
+	SoundsVol.bump("sfx", -1)
+	assert(math.abs(SoundsVol.get().sfx - 0.95) < 1e-9, "Effects steps by 0.05")
+	assert(SoundsVol.get().master == 1, "Effects does not change Master")
+	assert(math.abs(SoundsVol.gain("sfx") - 0.95) < 1e-9, "bus gain is master × bus")
+	SoundsVol.set("master", 0.5)
+	assert(math.abs(SoundsVol.gain("sfx") - 0.475) < 1e-9, "master ducks every bus")
+	assert(SoundsVol.gain("ui") == 0.5, "untouched bus still follows master")
+	local coded = SoundsVol.encode()
+	SoundsVol.reset()
+	assert(SoundsVol.get().sfx == 1, "Reset restores 1")
+	SoundsVol.setAll(SoundsVol.decode(coded))
+	assert(math.abs(SoundsVol.get().sfx - 0.95) < 1e-9, "volumes round-trip")
+	SoundsVol.reset()
+	local soundSet = MenuView.apply(MenuView.apply(MenuView.blank(), "overlay:settings"), "settings:sound")
+	local sfxDown = MenuView.apply(soundSet, "vol:sfx:-")
+	assert(sfxDown.vol and math.abs(sfxDown.vol.sfx - 0.95) < 1e-9, "sound row dest changes Effects")
+	assert(sfxDown.vol.master == 1, "sound row dest does not change Master")
+	local soundNodes = MenuView.layout(1920, 1080, sfxDown)
+	local sfxPct, masterPct, sfxFill
+	for _, n in soundNodes do
+		if n.id == "volPct_sfx" then
+			sfxPct = n.text
+		end
+		if n.id == "volPct_master" then
+			masterPct = n.text
+		end
+		if n.id == "volTrack_sfx" then
+			sfxFill = n.fill
+		end
+		if n.id == "volDown_sfx" then
+			assert(n.dest == "vol:sfx:-", "Effects minus has its own dest")
+		end
+	end
+	assert(sfxPct == "95%", "Effects label shows 95%")
+	assert(masterPct == "100%", "Master label stays 100%")
+	assert(sfxFill and math.abs(sfxFill - 0.95) < 1e-9, "Effects slider fill follows the bus")
+
+	-- Hair colour encode so other players see it; ImageColor3 multiply from filmed dark_brown.
+	local Looks = require("./src/shared/Looks")
+	local blonde = Looks.blank("Male", 0)
+	blonde.hairColor = "blonde"
+	local sent = Looks.encode(blonde)
+	local got = Looks.decode(sent)
+	assert(got.hairColor == "blonde", "looks string carries hairColor")
+	assert(Looks.decode(Looks.encode(Looks.blank("Male", 0))).hairColor == "dark_brown", "old-style decode keeps slot default")
+	local old = Looks.decode("Male,m_spiky,m_default,m_default,none,none,default,none,none")
+	assert(old.hairColor == "dark_brown", "9-field looks still decode")
+	local mul = Looks.hairMul(blonde, "knight", 0)
+	assert(mul.G > 1, "blonde brightens packed dark_brown (Color3 > 1)")
+	local same = Looks.hairMul(Looks.blank("Male", 0), "knight", 0)
+	assert(math.abs(same.R - 1) < 1e-6 and math.abs(same.G - 1) < 1e-6, "default dark_brown is an identity tint")
+	local looksHair = MenuView.apply(MenuView.apply(party, "tab:looks"), "lookcolor:ginger")
+	assert(Looks.decode(looksHair.party[1].looks).hairColor == "ginger", "hair swatch writes the slot")
+	local lookColorNodes = MenuView.layout(1920, 1080, looksHair)
+	local sawGinger, sawBlonde = false, false
+	for _, n in lookColorNodes do
+		if n.id == "hairCol_ginger" then
+			sawGinger = n.on == true
+		end
+		if n.id == "hairCol_blonde" then
+			sawBlonde = true
+		end
+	end
+	assert(sawGinger, "ginger swatch is lit")
+	assert(sawBlonde, "hair tab shows colour swatches")
+	local creatorColor = MenuView.apply(MenuView.apply(MenuView.blank(), "creator"), "clothcolor:cycle")
+	assert(creatorColor.clothColor == "ivory", "creator clothes colour cycles")
+	assert(Looks.decode(creatorColor.party[1].looks).clothColor == "ivory", "clothes colour is in looks")
+
+	-- Behind the whole menu: full-screen attract, no window frame (web fight-behind).
+	local behind = MenuView.apply(MenuView.blank(), "fight:behind")
+	local behindNodes = MenuView.layout(1920, 1080, behind)
+	local attract, frame, sill
+	for _, n in behindNodes do
+		if n.id == "attract" then
+			attract = n
+		end
+		if n.id == "frame" then
+			frame = n
+		end
+		if n.id == "sill" then
+			sill = n
+		end
+	end
+	assert(attract, "behind still has the fight")
+	assert(attract.w >= 1900 and attract.h >= 1000, "behind fills the screen, not the window")
+	assert(not frame and not sill, "behind hides the window frame like web")
+	local windowed = MenuView.layout(1920, 1080, MenuView.blank())
+	local winAttract
+	for _, n in windowed do
+		if n.id == "attract" then
+			winAttract = n
+		end
+	end
+	assert(winAttract and winAttract.w < 800, "in the window stays in the window")
 	local phoneParty = MenuView.layout(844, 390, party)
 	-- Web at 390px scrolls the arch off; Roblox fits the 5-col class list instead of a 10px box.
 	local looksParty = MenuView.apply(party, "tab:looks")
@@ -1007,8 +1108,9 @@ do
 		return not (bot < 20 or top > 110)
 	end
 	local defaultLook = Looks.blank("Male", 0)
+	-- Party portrait uses the match overlay cell `hair_m_spiky` at web's π/4 facing.
 	local portrait = Doll.plan({
-		face = math.pi * 0.5,
+		face = math.pi / 4,
 		stride = 0,
 		clock = 1.6,
 		partyIndex = 0,
@@ -1020,13 +1122,14 @@ do
 		subclass = "knight",
 		feminine = false,
 		tier = 1,
-		customHair = not Looks.hairOnFilm(defaultLook, "knight"),
+		customHair = true,
 		hair = defaultLook.hair,
 		eyes = defaultLook.eyes,
 		mouth = defaultLook.mouth,
 	})
 	local pHair = hairLayer(portrait)
 	assert(pHair, "party portrait has a hair layer")
+	assert(string.find(pHair.pic, "hair_m_spiky", 1, true), "party portrait uses match overlay hair_m_spiky, got " .. tostring(pHair.pic))
 	assert(hairOverlapsHead(pHair), "portrait hair sits inside the head tile, not on the chest")
 	assert(portrait.blink ~= true, "menu pose uses open resting eyes")
 	local hasWeapon = false

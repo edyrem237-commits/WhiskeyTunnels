@@ -18,6 +18,7 @@ local Menu = require(script.Parent.Menu)
 local Looks = require(Shared.Looks)
 local Dev = require(Shared.Dev)
 local Keys = require(Shared.Keys)
+local SoundsVol = require(Shared.SoundsVol)
 local Themes = require(Shared.Themes)
 local Pose = require(Shared.Pose)
 local Inv = require(Shared.Inv)
@@ -1972,20 +1973,24 @@ volLabel.TextXAlignment = Enum.TextXAlignment.Left
 volLabel.Text = "Volume  100%"
 local volDown = button(settings, "–", UDim2.fromOffset(20, 512), UDim2.fromOffset(40, 28), Vector2.zero)
 local volUp = button(settings, "+", UDim2.fromOffset(68, 512), UDim2.fromOffset(40, 28), Vector2.zero)
-local volume = 1
 local function setVolume(v: number)
-	volume = math.clamp(v, 0, 1)
-	volLabel.Text = `Volume  {math.floor(volume * 100 + 0.5)}%`
+	SoundsVol.set("master", math.clamp(v, 0, 1))
+	volLabel.Text = `Volume  {math.floor(SoundsVol.get().master * 100 + 0.5)}%`
 	local ss = game:GetService("SoundService")
 	ss.AmbientReverb = Enum.ReverbType.NoReverb
-	UserSettings():GetService("UserGameSettings").MasterVolume = volume
+	local actEv = ReplicatedStorage:FindFirstChild("Act")
+	if actEv and actEv:IsA("RemoteEvent") then
+		actEv:FireServer("vols", SoundsVol.encode())
+	end
 end
-pcall(setVolume, 1)
+pcall(function()
+	volLabel.Text = `Volume  {math.floor(SoundsVol.get().master * 100 + 0.5)}%`
+end)
 volDown.MouseButton1Click:Connect(function()
-	pcall(setVolume, volume - 0.1)
+	pcall(setVolume, SoundsVol.get().master - 0.05)
 end)
 volUp.MouseButton1Click:Connect(function()
-	pcall(setVolume, volume + 0.1)
+	pcall(setVolume, SoundsVol.get().master + 0.05)
 end)
 
 function Hud.toggleSettings()

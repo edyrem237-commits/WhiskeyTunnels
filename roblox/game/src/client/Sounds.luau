@@ -7,6 +7,7 @@ local SoundService = game:GetService("SoundService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Bank = require(Shared.data.Sounds)
+local SoundsVol = require(Shared.SoundsVol)
 
 local HEARD = 14 * Config.tile -- studs until a sound has faded away
 local STAND_IN: { [string]: string } = {
@@ -132,7 +133,8 @@ function Sounds.play(name: string, at: Vector3?, volume: number?)
 	-- never the same recording twice in a row
 	entry.number = (entry.number + math.random(1, math.max(1, #entry.sounds - 1)) - 1) % #entry.sounds + 1
 	local sound = entry.sounds[entry.number]
-	sound.Volume = vol * near * (volume or 1)
+	local bus = if bank and type((bank :: any).bus) == "string" then (bank :: any).bus else "sfx"
+	sound.Volume = vol * near * (volume or 1) * SoundsVol.gain(bus)
 	sound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * vary
 	SoundService:PlayLocalSound(sound)
 end

@@ -2,6 +2,32 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bf) — Menu volumes, hair colour, behind-the-menu fight
+
+Settings > Sound has web’s five rows (Master volume, Effects, Interface, Ambience and horde, Music), each 0–1 in 0.05 steps, default 1. A row only changes that bus; play multiplies `master × bus` (sounds.json mix is not applied, so 100% stays as loud as before). Saved on the player as `Volumes` like key binds; Reset restores all 1 and the window fight.
+
+Hair colour is web’s 30 `HAIR_COLORS` swatches on Appearance > Hair. Packed cells stay the filmed brown; ImageColor3 / Decal multiply is `target / dark_brown` (values above 1 brighten). No extra atlas bytes. Looks CSV field 10 carries `hairColor` so other players see it; 9-field strings still decode. Creator Color cycles villager cloth (default, ivory, wine, forest, navy, soot) on coat/mantle the same way (field 11).
+
+Theme “Behind the whole menu” fills the screen with the attract fight and hides the window frame, like web `SET.menuFight = behind`. “In the window” stays in the arch.
+
+Party knight uses match overlay `hair_m_spiky` at web portrait face π/4, feet 0.91, scale 0.85 — the 73×69 spike cell, not the 200×176 class-film hair that made the head large and the hair flat.
+
+- **Not this stage:** Studio play-test of ViewportFrame attract behind the chrome, live bus mix in Studio, clothing tint on class outfits (creator villager coat is still knight T1). Multiply-tint is not web’s vector fill+shade (mean error vs a fill-approx 17–67 on six colours; identity dark_brown is 0).
+- **Tests:** `luau --codegen test.luau -a quick` (SoundsVol bump/gain/encode/reset, vol:sfx dest, hairColor encode, 9-field decode, blonde G>1, lookcolor:ginger, clothcolor ivory, fight:behind full-screen no frame, party overlay `hair_m_spiky`). `node tools/roblox-hair-tint.js` (six colours, 0 extra atlas bytes).
+- **Sizes:** place **87.82 MiB** (`rojo build`, 92083645 bytes). One shared packed cell + tint; extra atlas **0**. Hard limit 100 MB; this stage under 95 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu volumes, hair colour and behind-the-menu fight',
+  'Spirit Tunnels on Roblox now has web’s five sound rows, hair and clothes colour on looks, and the attract fight behind the whole menu.',
+  ['Zombie Waves', 'The Roblox menus now have separate sound sliders, hair colour, and the fight behind the menu.'],
+]
+```
+
 ## 2026-12-30 (be) — Last menu polish before play
 
 Party arch fills the column from the Class/Appearance tabs down; the character fills that opening (portrait scale 0.92). Map button is a wide landscape thumb with a padded label. Creator tile names wrap to two lines inside the tile and the Search box is drawn. Phone Settings/Back sit on their own row above the roster; the arch cap stays inside the portrait so it does not cross the Start bar. Joining players see the host’s party, pick their own slot and looks, and start as that member. Home window ViewportFrame still needs a Studio play — unconfirmed.
