@@ -86,12 +86,7 @@ end
 
 ---------- moving ----------
 function Companion.shift(m: Member, dx: number, dy: number)
-	if Field.passableParty(m.x, m.y, m.x + dx, m.y) then
-		m.x += dx
-	end
-	if Field.passableParty(m.x, m.y, m.x, m.y + dy) then
-		m.y += dy
-	end
+	Field.moveBody(m, dx, dy)
 end
 local function walk(m: Member, angle: number, far: number)
 	Companion.shift(m, math.cos(angle) * far, math.sin(angle) * far)
@@ -267,10 +262,9 @@ local function charge(run: Run, rules: Rules, m: Member, mind: Mind, dt: number)
 				local kx, ky = dash.x * 0.5 - dash.y * side, dash.y * 0.5 + dash.x * side
 				z.stun = math.max(z.stun, Charge.stun)
 				z.state, z.t = "stun", Charge.stun
-				if Field.passable(z.x, z.y, z.x + kx * Charge.knock * 0.6, z.y + ky * Charge.knock * 0.6) then
-					z.x += kx * Charge.knock * 0.6
-					z.y += ky * Charge.knock * 0.6
-				end
+				local zr = z :: any
+				zr.r = z.kind.size
+				Field.moveBody(z, kx * Charge.knock * 0.6, ky * Charge.knock * 0.6)
 				local damage = (m.kit :: Kit).charge * (1 + m.stats.damage + Companion.rage(m) * Rage.damage)
 				rules.hit(run, m, z, damage, 3, { x = z.x - kx, y = z.y - ky }, "blow")
 			end

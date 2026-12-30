@@ -285,6 +285,155 @@ function Field.passablePlayer(x: number, y: number, toX: number, toY: number): b
 	return Field.passable(x, y, toX, toY, true, true)
 end
 
+-- js/05-physics.js MOVE.walkStep / air step / stepClearZ.
+local WALK_STEP = 0.51
+local AIR_STEP = 0.12
+local STEP_CLEAR = 0.45
+
+-- Fort outline (js/06-build.js fortPen): true when the new spot sinks further into a piece.
+local fortMove: ((number, number, number, number, number, boolean, number) -> boolean)? = nil
+
+function Field.setFortMove(fn: ((number, number, number, number, number, boolean, number) -> boolean)?)
+	fortMove = fn
+end
+
+local function onMap(x: number, y: number): boolean
+	return x >= 0 and y >= 0 and x < SIZE and y < SIZE
+end
+
+-- js/05-physics.js solidAtFor: terrain and props, not forts (those use fortPen in blocked).
+function Field.solidAtFor(x: number, y: number, z: number, grounded: boolean): boolean
+	if not onMap(x, y) then
+		return true
+	end
+	local ez = Field.elev(x, y)
+	if Field.baseSolid(x, y) then
+		local tx, ty = math.floor(x), math.floor(y)
+		local jumpable = not Field.isTree(x, y) and tx > 0 and ty > 0 and tx < SIZE - 1 and ty < SIZE - 1
+		if not (jumpable and z >= ez + STEP_CLEAR) then
+			return true
+		end
+	end
+	if propSolid[index(x, y)] then
+		return true
+	end
+	local maxStep = if grounded then WALK_STEP else AIR_STEP
+	if ez > z + maxStep then
+		return true
+	end
+	return false
+end
+
+function Field.collides(x: number, y: number, r: number, z: number, grounded: boolean): boolean
+	return Field.solidAtFor(x - r, y - r, z, grounded)
+		or Field.solidAtFor(x + r, y - r, z, grounded)
+		or Field.solidAtFor(x - r, y + r, z, grounded)
+		or Field.solidAtFor(x + r, y + r, z, grounded)
+end
+
+local function radiusOf(o: any): number
+	if type(o.r) == "number" then
+		return o.r
+	end
+	if type(o.size) == "number" then
+		return o.size
+	end
+	local kind = o.kind
+	if type(kind) == "table" and type(kind.size) == "number" then
+		return kind.size
+	end
+	return 0.3
+end
+
+local function partyOf(o: any): boolean
+	if o.party == true then
+		return true
+	end
+	return o.kind == nil
+end
+
+local function swimOf(o: any): boolean
+	if o.swim == true then
+		return true
+	end
+	if o.kind ~= nil then
+		return false
+	end
+	return o.mind == nil
+end
+
+-- js/05-physics.js unstick: pull a body that already overlaps a wall back into its own tile.
+local function unstick(o: any, r: number)
+	local tx, ty = math.floor(o.x), math.floor(o.y)
+	if r >= 0.5 or Field.baseSolid(tx + 0.5, ty + 0.5) then
+		return
+	end
+	local m = r + 0.001
+	o.x = math.min(math.max(o.x, tx + m), tx + 1 - m)
+	o.y = math.min(math.max(o.y, ty + m), ty + 1 - m)
+end
+
+-- js/05-physics.js blocked: four corners + deep water + fort outlines.
+function Field.blocked(o: any, x: number, y: number): boolean
+	local r = radiusOf(o)
+	local z = o.z
+	if type(z) ~= "number" then
+		z = Field.elev(o.x, o.y)
+	end
+	local gZ = Field.elev(o.x, o.y)
+	local grounded = z <= gZ + 0.05
+	if Field.collides(x, y, r, z, grounded) then
+		return true
+	end
+	if Field.deep(x, y) and not swimOf(o) then
+		return true
+	end
+	if fortMove and fortMove(x, y, r, o.x, o.y, partyOf(o), z) then
+		return true
+	end
+	return false
+end
+
+-- js/05-physics.js moveBody: sub-steps, axis slide, unstick. Same radius as web o.r.
+function Field.moveBody(o: any, dx: number, dy: number)
+	local r = radiusOf(o)
+	o.r = r
+	local z = o.z
+	if type(z) ~= "number" then
+		z = Field.elev(o.x, o.y)
+		o.z = z
+	end
+	local gZ = Field.elev(o.x, o.y)
+	local grounded = z <= gZ + 0.05
+	if grounded and Field.collides(o.x, o.y, r, z, true) then
+		unstick(o, r)
+		gZ = Field.elev(o.x, o.y)
+	end
+	local mag = math.sqrt(dx * dx + dy * dy)
+	local steps = if mag > 0.12 then math.min(24, math.ceil(mag / 0.1)) else 1
+	local sx, sy = dx / steps, dy / steps
+	for _ = 1, steps do
+		if not Field.blocked(o, o.x + sx, o.y) then
+			o.x += sx
+			gZ = Field.elev(o.x, o.y)
+		elseif o.vx then
+			o.vx = 0
+		end
+		if not Field.blocked(o, o.x, o.y + sy) then
+			o.y += sy
+			gZ = Field.elev(o.x, o.y)
+		elseif o.vy then
+			o.vy = 0
+		end
+		z = o.z or z
+		if grounded and math.abs(gZ - z) <= WALK_STEP and gZ ~= z then
+			o.z = gZ
+			z = gZ
+			gZ = Field.elev(o.x, o.y)
+		end
+	end
+end
+
 -- Whether nothing solid stands between two spots.
 function Field.clear(x: number, y: number, toX: number, toY: number): boolean
 	local dx, dy = toX - x, toY - y

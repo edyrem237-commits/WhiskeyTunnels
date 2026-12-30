@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (cc) — Body-radius collision; arrow lifetime per sub-step; fort outlines
+
+Web `moveBody` (`js/05-physics.js`) tests four corners at the creature’s radius and slides along walls. Roblox walking used a single-point `Field.passable`, so zombies packed into trees and corridors. Shared `Field.moveBody` now does the same radius, sub-steps, unstick, and axis slide for the horde, companions, overlap, and the player (client prediction and server `SimMove.locomote`, matching web `moveBody(m, m.vx*dt, m.vy*dt)`). Forts use `fortPen` thickness instead of a full tile, including carpenter field barricades, so the horde can stand on a spiked piece. Projectile life ticks inside each flight sub-step the way `projLoop` does, so an arrow can expire mid-frame instead of always finishing the step. Bow, crossbow and musket bolts use web `r: 0.15` (they were 0.35, the ballista size), so they can miss a body the fat bolt still overlapped. Barricade and floor spikes multiply by `Fort.skill` (`fortPerLevel`).
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat files.
+- **Tests:** `luau --codegen test.luau -a quick` (radius stops short of a tree; slide along a wall). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` walk/slide/slideJump. 20-seed `--stand` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (ca) — U screen RANK UP / LEARN, wood arch, HEALTH +10
 
 Web `js/07-skills-screen.js`: the detail box always shows the selected perk or node. RANK UP (class/general) and LEARN (paths) appear when `state === 'available'` (points left, not maxed, level met, prior node owned) and cost 1 skill point; a confirm BUY/CANCEL follows. First tap on touch selects, second tap buys. CLOSE hides when touch is on. Wood backdrop + arch cap from `drawArchPanel` / `woodBackdrop`. Roblox HEALTH is **+10 per rank** / **+10 hp** — web `skillLabel` still runs `shown(sk.amt)` (`js/07-combat.js` line 848) so Waves level 20 reads HEALTH +35,000.
