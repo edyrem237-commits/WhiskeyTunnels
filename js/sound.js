@@ -586,11 +586,20 @@ var WT_SND = {
     this._fx(d, src, 0).connect(g);
     g.connect(this.buses.music);
     this._send(d, g);
-    g.gain.setValueAtTime(0, now);
-    // a slot's own `fadeIn` eases in its first play only; loops never fade, later switches use the usual fade
-    const first = !M.played.has(id);
-    M.played.add(id);
-    g.gain.linearRampToValueAtTime(d.volume ?? 1, now + (first && d.fadeIn ? d.fadeIn : fade));
+    // the fade starts when the track does, not while it is still downloading
+    el.addEventListener(
+      'playing',
+      () => {
+        if (M.cur?.el !== el) return;
+        const t = ctx.currentTime;
+        g.gain.setValueAtTime(0, t);
+        // a slot's own `fadeIn` eases in its first play only; loops never fade, later switches use the usual fade
+        const first = !M.played.has(id);
+        M.played.add(id);
+        g.gain.linearRampToValueAtTime(d.volume ?? 1, t + (first && d.fadeIn ? d.fadeIn : fade));
+      },
+      { once: true }
+    );
     M.cur = { el, src, gain: g, id };
     // a playlist: with several tracks and loop off, the next one starts when this one ends
     el.onended = () => {

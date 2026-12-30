@@ -6,6 +6,21 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
   watch(page, 'game');
 
   // ---- main menu: home, mode selection, party setup, settings, and return to home ----
+  const gated = await page.context().newPage();
+  await gated.addInitScript(() => (window.WT_LOAD_GATE = true));
+  await gated.goto(base);
+  await gated.waitForSelector('#loadButton:enabled');
+  check(
+    await gated.evaluate(() => /** @type {any} */ (document.querySelector('#menu .menu-shell')).inert),
+    'the Load screen holds the menu until Load is pressed'
+  );
+  await gated.click('#loadButton');
+  await gated.waitForSelector('#loadGate', { state: 'detached' });
+  check(
+    await gated.evaluate(() => !document.querySelector('#menu .menu-shell').inert && WT_SND.music.id === 'music_menu'),
+    'Load opens the main menu with its music'
+  );
+  await gated.close();
   await page.goto(base);
   await page.waitForFunction(() => window.__game && window.__game.state === 'menu');
   check(await page.locator('#play').isVisible(), 'home shows Play');
