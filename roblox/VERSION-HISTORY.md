@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bu) — Arrow flight after the horde; attack tickets; target priority
+
+Web arrows miss about a fifth of the time because they fly *after* zombies take their step (and the overlap push). Roblox had `Magic.step` before `stepZombies`, so every shot landed. Projectiles now move at the end of the frame, same as `js/11-update.js`. Melee enemies take turns: `Tickets.luau` is `#343` / `js/41-tickets.js` (`sword.tickets`). A walker this close needs a free ticket on its target or it waits on the ring and shuffles; bombers, forts, and bosses skip the line. Companions keep a Target order (`threat` / closest / highest HP / lowest HP) from `860747ec`; Venor still defaults to the toughest, everyone else to the biggest threat.
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat files.
+- **Tests:** `luau --codegen test.luau -a quick` (ticket caps 6→12, eight walkers hold at most six, Target row cycles threat→near). `node tools/check-roblox-data.js`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bt) — Client compiles under Roblox's 200-local limit
 
 `0612e53c` (#330 safer melee) added `local Melee = require(Shared.Melee)` as the 200th top-level local in `init.client.luau`. Luau and Roblox cap locals at 200 per function, so the client script failed to compile (`Out of local registers` at `updateVision` / `sinceVis`). Requires stay in the chunk; the rest of the client runs in `clientMain` so each function has its own register file. No drawing or input change. `node tools/check-roblox-data.js` now compiles every client and server script at `-O2` (Studio live) against that same 200-register limit.

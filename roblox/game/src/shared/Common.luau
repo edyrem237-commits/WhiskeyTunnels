@@ -168,7 +168,7 @@ export type Member = {
 	crouch: boolean,
 	slide: number,
 	slideCd: number,
-	rts: { post: string, fire: string, dist: string, allowed: { [string]: boolean } }?,
+	rts: { post: string, fire: string, dist: string, target: string?, allowed: { [string]: boolean } }?,
 	task: any?,
 	holdAt: { x: number, y: number }?,
 	held: boolean,

@@ -54,6 +54,18 @@ do
 end
 
 do
+	-- js/41-tickets.js sword.tickets: horde cap rises 6→12 by wave 20; dungeon foes stay at 3.
+	local Tickets = require("./src/shared/Tickets")
+	local horde = { name = "zombie", kind = { size = 0.27 } }
+	local foe = { name = "orc", kind = { size = 0.35 } }
+	assert(Tickets.limit(horde :: any, 1) == 6, "wave 1 zombie tickets")
+	assert(Tickets.limit(horde :: any, 20) == 12, "wave 20 zombie tickets")
+	assert(Tickets.limit(foe :: any, 10) == 3, "dungeon foe tickets")
+	assert(Tickets.NEAR == 2.5)
+	assert(Tickets.horde(horde :: any) and not Tickets.horde(foe :: any))
+end
+
+do
 	local g = Game.new()
 	local m = g:join(1)
 	m.face = 0
@@ -2741,6 +2753,38 @@ do
 		stuck.x, stuck.y = pinX, pinY
 	end
 	assert(stuck.hp <= 0 or #g.zombies == 0, "a stuck zombie is gone after decaySeconds")
+
+	-- #343 tickets: eight walkers on the knight cannot all take a ticket at wave 1 (cap 6).
+	do
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y = Field.size / 2, Field.size / 2
+		g.phase = "fight"
+		g.wave = 1
+		g.toCome = 8
+		g.total = 20
+		for i = 1, 8 do
+			local a = ((i - 1) / 8) * math.pi * 2
+			table.insert(g.zombies, {
+				slot = i, name = "zombie", kind = Numbers.zombie, look = 0,
+				x = m.x + math.cos(a) * 1.8, y = m.y + math.sin(a) * 1.8, face = a + math.pi, hp = 40, maxHp = 40, level = 1, bite = 1,
+				state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+				pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+				stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+				tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
+			})
+		end
+		for _ = 1, math.floor(1.2 / DT) do
+			g:step(DT)
+		end
+		local held = 0
+		for _, z in g.zombies do
+			if (z :: any).tkt then
+				held += 1
+			end
+		end
+		assert(held >= 1 and held <= 6, `wave 1 tickets held {held}, want 1–6`)
+	end
 
 	-- Combo damage, slide cooldown and wave XP are the web numbers.
 	assert(math.abs(Numbers.combo.steps[1].damage - 8.526) < 1e-6)
@@ -6598,6 +6642,10 @@ do
 		assert(ids.go.label == "Go and hold a spot…")
 		assert(ids.hold and ids.hold.label == "Hold here")
 		assert(ids.fire and ids.fire.text == "Nobody")
+		assert(ids.target and ids.target.text == "Biggest threat")
+		assert(Orders.targetOf(mage :: Game.Member) == "threat")
+		assert(Orders.apply(g :: any, mage :: Game.Member, knight, "target"), "cycle Target")
+		assert(mage.rts.target == "near", "threat cycles to closest")
 		assert(ids.follow and ids.point and ids.guard and ids.attack and ids.control)
 		assert(ids.melee and ids.items and ids.build and ids.magic)
 		local L = OrdersMenu.layout(rows, 400, 120, 1280, 720)
