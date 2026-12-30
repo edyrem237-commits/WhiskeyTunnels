@@ -658,7 +658,7 @@ function touchPanelTap(f) {
     // the first tap shows what a skill does, the second takes it
     const n = treeOpen()
         ? treeNodeUnder(f.x, f.y)
-        : skillNodes().findLast(n => f.x >= n.x && f.x < n.x + n.w && f.y >= n.y && f.y < n.y + n.h),
+        : [...skillNodes()].reverse().find(n => f.x >= n.x && f.x < n.x + n.w && f.y >= n.y && f.y < n.y + n.h),
       id = n && (treeOpen() ? n : n.node || n.sk.id),
       again = id === touchSkill;
     touchSkill = id;

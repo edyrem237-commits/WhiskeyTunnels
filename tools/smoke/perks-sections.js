@@ -11,7 +11,11 @@ module.exports = async ({ browser, base, check }) => {
     skillsOpen = true;
     skillTab = 'class';
     const L = skillLayout();
-    const tabs = skillTabs(L).map(t => ({ id: t.id, title: perkSection(t.id).title, desc: perkSection(t.id).desc }));
+    const tabs = skillsTabsLayout(L).map(t => ({
+      id: t.id,
+      title: perkSectionTab(t.id).title,
+      desc: perkSectionTab(t.id).desc,
+    }));
     const classNodes = skillNodes();
     const classOk =
       classNodes.length >= 3 &&
@@ -19,8 +23,9 @@ module.exports = async ({ browser, base, check }) => {
     skillTab = 'general';
     const genNodes = skillNodes();
     const genOk = genNodes.length >= 4 && genNodes.every(n => n.sk && n.sk.id.startsWith('gen_'));
-    skillTab = 'paths';
-    const pathsTab = skillTabIds('knight').includes('paths') && classSkillTree('knight');
+    skillTab = 'tree';
+    skillsSetTreePane('paths');
+    const pathsTab = skillTabIds('knight').includes('tree') && classSkillTree('knight');
     return { tabs, classOk, genOk, pathsTab, classDesc: perkSection('class').desc };
   });
   check(

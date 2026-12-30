@@ -220,7 +220,7 @@ function autoSpendTree(m) {
 // ---------- the tree screen ----------
 const treeView = { x: 0, y: 0, k: 1, cid: '', drag: null, hover: null };
 /** The tree is on screen: the run stands still and clicks go to it. */
-const treeOpen = () => skillsOpen && skillTab === 'tree' && usesTree() && !!ctrl;
+const treeOpen = () => skillsOpen && skillTab === 'tree' && skillsTreePane() === 'dots' && usesTree() && !!ctrl;
 function openTree() {
   skillsOpen = true;
   skillTab = 'tree';
@@ -240,11 +240,12 @@ function updateTreePopup() {
   openTree();
 }
 function treeLayout() {
+  const chrome = typeof skillsChromeH === 'function' ? skillsChromeH() : 0;
   const x = 16,
-    y = 16,
+    y = 16 + chrome,
     w = VW - 32,
-    h = VH - 32;
-  return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 + 20 };
+    h = VH - 32 - chrome;
+  return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 + 20, embedded: chrome > 0 };
 }
 const treeAt = (L, n) => [L.cx + (n.x + treeView.x) * treeView.k, L.cy + (n.y + treeView.y) * treeView.k];
 function treeNodeUnder(sx, sy) {
@@ -318,10 +319,11 @@ function treeInfo(m, n) {
     ],
   ];
 }
-function drawTree() {
+function drawTree(embedded) {
   const m = ctrl,
     L = treeLayout(),
     tree = skillTreeFor(m.cid);
+  embedded = embedded || L.embedded;
   if (treeView.cid !== m.cid) {
     // far enough out to see the whole tree, but never so far that the names go
     const fit = clamp((L.h / 2 - 110) / tree.radius, 0.75, 1);
@@ -401,21 +403,23 @@ function drawTree() {
   }
   ctx.restore();
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#f0ede4';
-  ctx.font = uiDisplay(26);
-  ctx.fillText('SKILL TREE: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 34);
-  ctx.font = 'bold 13px system-ui';
-  ctx.fillText('LEVEL ' + m.level + '   TREE POINTS ' + (m.treePts || 0), L.x + 20, L.y + 58);
-  const b = treeClose(L),
-    bon = mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
-  drawAbilitySwitch(b.x - 312, b.y);
-  ctx.textAlign = 'center';
-  if (!touchOn) {
-    drawUiTile(b.x, b.y, b.w, b.h, { on: bon });
-    ctx.fillStyle = uiTileInk({ on: bon });
-    ctx.font = 'bold 12px system-ui';
-    ctx.fillText('CLOSE', b.x + b.w / 2, b.y + 18);
-  }
+  if (!embedded) {
+    ctx.fillStyle = '#f0ede4';
+    ctx.font = uiDisplay(26);
+    ctx.fillText('SKILL TREE: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 34);
+    ctx.font = 'bold 13px system-ui';
+    ctx.fillText('LEVEL ' + m.level + '   TREE POINTS ' + (m.treePts || 0), L.x + 20, L.y + 58);
+    const b = treeClose(L),
+      bon = mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
+    drawAbilitySwitch(b.x - 312, b.y);
+    ctx.textAlign = 'center';
+    if (!touchOn) {
+      drawUiTile(b.x, b.y, b.w, b.h, { on: bon });
+      ctx.fillStyle = uiTileInk({ on: bon });
+      ctx.font = 'bold 12px system-ui';
+      ctx.fillText('CLOSE', b.x + b.w / 2, b.y + 18);
+    }
+  } else if (typeof drawSkillsDotsBar === 'function') drawSkillsDotsBar(m);
   ctx.fillStyle = '#bfbcb6';
   ctx.font = '12px system-ui';
   ctx.fillText(

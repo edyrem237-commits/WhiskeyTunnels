@@ -20,7 +20,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     tab: skillTab,
     dotTree: typeof treeOpen === 'function' && treeOpen(),
     perks: skillLayout().sk.length > 0,
-    pathsTab: !!skillTabs(skillLayout()).find(t => t.id === 'paths'),
+    pathsTab: skillTabIds().includes('tree'),
   }));
   check(
     waveOpen.open && waveOpen.tab === 'class' && !waveOpen.dotTree && waveOpen.perks && waveOpen.pathsTab,
@@ -37,7 +37,8 @@ module.exports = async ({ browser, base, check, watch }) => {
   await page.keyboard.press('u');
   const treeTab = await page.evaluate(() => {
     skillTab = 'tree';
-    return { dotTree: treeOpen(), tab: skillTab };
+    skillsSetTreePane('dots');
+    return { dotTree: treeOpen(), tab: skillTab, pane: skillsTreePane() };
   });
   check(treeTab.dotTree && treeTab.tab === 'tree', 'Tree tab opens the dot skill tree ' + JSON.stringify(treeTab));
 
@@ -46,11 +47,20 @@ module.exports = async ({ browser, base, check, watch }) => {
 
   const paths = await page.evaluate(() => {
     skillsOpen = true;
-    skillTab = 'paths';
+    skillTab = 'tree';
+    skillsSetTreePane('paths');
     normalizeSkillTab();
-    return { tab: skillTab, nodes: skillNodes().length, hasOath: skillNodes().some(n => n.node && n.node.id === 1) };
+    return {
+      tab: skillTab,
+      pane: skillsTreePane(),
+      nodes: skillNodes().length,
+      hasOath: skillNodes().some(n => n.node && n.node.id === 1),
+    };
   });
-  check(paths.tab === 'paths' && paths.hasOath, 'Paths tab shows the authored Knight tree ' + JSON.stringify(paths));
+  check(
+    paths.tab === 'tree' && paths.pane === 'paths' && paths.hasOath,
+    'Skill tree tab shows Knight paths ' + JSON.stringify(paths)
+  );
 
   const closeBtn = await page.evaluate(() => {
     const L = skillLayout();

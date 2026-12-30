@@ -1528,6 +1528,11 @@ const versionNotes = [
     ['Main menu', 'A Load button comes before the main menu.'],
   ],
   [
+    'Levels screen layout',
+    'Pressing U opens a clearer Levels screen with three tabs — Class perks, General perks, and Skill tree — each with a short description and how many points you can spend there. Every perk and path node shows its name, effect, rank, and whether it is locked, available, or maxed; buying asks you to confirm before spending a point. Knight paths are labelled Warden, Vanguard, and Duelist in three columns; spell trees use the same chrome in Dungeons and Zombie Waves. Arrow keys and Tab move around; Esc closes.',
+    ['Interface', 'The levels screen is easier to read and navigate.'],
+  ],
+  [
     'Cutscene editor preview',
     'The Cutscenes tab’s Preview scene button plays unsaved timeline edits on the home village in a full-screen letterboxed player (no play HUD). Esc or Close returns to the editor; in-game cutscenes also hide the HUD. The headless cutscene-preview tool captures real frames again.',
     ['Tools', 'Cutscene previews in the editor now match in-game gameplay.'],

@@ -35,7 +35,12 @@ function uiCloseLayer() {
     return true;
   }
   if (skillsOpen) {
+    if (typeof skillsConfirm !== 'undefined' && skillsConfirm) {
+      skillsConfirm = null;
+      return true;
+    }
     skillsOpen = false;
+    if (typeof resetSkillsNav === 'function') resetSkillsNav();
     return true;
   }
   if (memOpen) {
@@ -233,6 +238,7 @@ addEventListener('keydown', e => {
       e.altKey)
   )
     e.preventDefault();
+  if (skillsOpen && typeof skillsNavKey === 'function' && skillsNavKey(k, e)) return;
   if (keys[k]) return;
   keys[k] = true;
   if (e.code) downAs[e.code] = k;
@@ -314,6 +320,7 @@ addEventListener('keydown', e => {
     if (opening) {
       normalizeSkillTab();
       if (skillTab === 'tree' || skillTab === 'paths') skillTab = 'class';
+      if (typeof resetSkillsNav === 'function') resetSkillsNav();
     }
     radial = null;
     orderMenu = null;
