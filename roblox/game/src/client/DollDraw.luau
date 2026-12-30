@@ -17,6 +17,7 @@ local DollDraw = {}
 
 export type Figure = {
 	dolls: { Panels.Panel }?,
+	dollByKey: { [string]: Panels.Panel }?,
 	dollState: DollPose.ViewState?,
 	dollCreated: number?,
 	class: string?,
@@ -92,19 +93,42 @@ function DollDraw.body(
 		hair = look.hair,
 		hairColor = Looks.hairColorOf(look, o.partyIndex),
 	})
-	if f.dolls == nil then
-		f.dolls = {}
+	if f.dollByKey == nil then
+		f.dollByKey = {}
 	end
-	local dolls = f.dolls :: { Panels.Panel }
+	-- Index lists reused a hair panel for the sword when layer count shuffled
+	-- (weapon-back ↔ front, smear strips). Bind by kind so a weapon slot cannot
+	-- keep ImageContent / UV from hair.
+	if f.dolls ~= nil and next(f.dollByKey :: { [string]: Panels.Panel }) == nil then
+		for _, p in f.dolls do
+			hide(p)
+			Panels.give(p)
+		end
+		f.dolls = nil
+	end
+	local byKey = f.dollByKey :: { [string]: Panels.Panel }
+	local used: { [string]: boolean } = {}
 	local hairTint = Looks.hairMul(look, f.class, o.partyIndex)
 	local clothTint = Looks.clothMul(f.class, look.clothColor)
-	for i, layer in plan.layers do
-		local p = dolls[i]
+	local smearN = 0
+	for _, layer in plan.layers do
+		local key = layer.kind
+		if layer.kind == "smear" then
+			smearN += 1
+			key = "smear:" .. smearN
+		end
+		used[key] = true
+		local p = byKey[key]
 		if not p then
 			p = Panels.take()
-			dolls[i] = p
+			byKey[key] = p
 			created += 1
 			f.dollCreated = (f.dollCreated or 0) + 1
+		end
+		local weaponish = string.find(layer.kind, "weapon", 1, true) ~= nil
+		if weaponish and not WeaponPose.picOk(layer.pic) then
+			hide(p)
+			continue
 		end
 		if layer.kind == "smear" and (layer.pic == nil or layer.pic == "") then
 			Panels.showSmear(p, feet, layer.px, layer.py, layer.angle, layer.sx, layer.sy, layer.alpha, layer.z, layer.tint)
@@ -148,8 +172,10 @@ function DollDraw.body(
 			)
 		end
 	end
-	for i = #plan.layers + 1, #dolls do
-		hide(dolls[i])
+	for key, p in byKey do
+		if not used[key] then
+			hide(p)
+		end
 	end
 	if o.atk then
 		local item = if type(o.weaponId) == "string" then Gear.item(o.weaponId) else nil
@@ -159,6 +185,11 @@ function DollDraw.body(
 end
 
 function DollDraw.hide(f: Figure)
+	if f.dollByKey then
+		for _, p in f.dollByKey do
+			hide(p)
+		end
+	end
 	if f.dolls then
 		for _, p in f.dolls do
 			hide(p)
@@ -167,6 +198,12 @@ function DollDraw.hide(f: Figure)
 end
 
 function DollDraw.release(f: Figure)
+	if f.dollByKey then
+		for _, p in f.dollByKey do
+			Panels.give(p)
+		end
+		f.dollByKey = nil
+	end
 	if f.dolls then
 		for _, p in f.dolls do
 			Panels.give(p)
@@ -252,6 +289,13 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 		end
 		im.Visible = true
 		im.ZIndex = box.ZIndex + i
+		pcall(function()
+			im.ResampleMode = Enum.ResamplerMode.Pixelated
+		end)
+		if string.find(L.kind, "weapon", 1, true) and not WeaponPose.picOk(L.pic) then
+			im.Visible = false
+			continue
+		end
 		Panels.picture(im, L.pic)
 		if L.kind == "hair_fill" or L.kind == "rear-tail_fill" or L.kind == "tail_fill" then
 			im.ImageColor3 = tint3(Looks.hairFillMul(look, partyIndex)) :: Color3

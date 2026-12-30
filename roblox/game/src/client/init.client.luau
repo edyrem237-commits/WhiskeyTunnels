@@ -702,6 +702,9 @@ Hud.onPlay(function(mode, party)
 				table.insert(lookNames, name)
 			end
 		end
+		for _, name in PlayStart.weaponPics(coded) do
+			table.insert(lookNames, name)
+		end
 		local lookSheets = Panels.sheetsForPics(lookNames)
 		local stages = math.max(1, #packs + 1)
 		for i, pack in packs do
@@ -1841,6 +1844,11 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			end
 		end)
 		Hud.say(Maps.label(id), "Zombie Waves map", 2)
+		local root = rootOf(me)
+		if root then
+			local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+			plantRoot(root, Vector3.new(hx * TILE, groundAt(hx, hy), hy * TILE))
+		end
 	end,
 	delve = function(floor, seed, area, open)
 		if type(floor) ~= "number" or type(seed) ~= "number" then
@@ -1869,6 +1877,11 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			pcall(Panels.loadMode, "delve")
 		end)
 		Hud.say(if type(area) == "string" then area else "Dungeons", `Floor {floor}`, 2.4)
+		local root = rootOf(me)
+		if root then
+			local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+			plantRoot(root, Vector3.new(hx * TILE, groundAt(hx, hy), hy * TILE))
+		end
 	end,
 	stairs = function()
 		Props.hatchOpen(true)

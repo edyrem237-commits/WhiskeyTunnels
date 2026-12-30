@@ -430,15 +430,13 @@ function Panels.park(panel: Panel)
 		table.insert(moved, panel.part)
 		table.insert(frames, AWAY)
 	end
-	if panel.sheet ~= 0 then
-		local old = panel.decals[panel.sheet]
-		if old then
-			old.Transparency = 1
-		end
+	for _, d in panel.decals do
+		d.Transparency = 1
 	end
 	if panel.dyeDecal then
 		panel.dyeDecal.Transparency = 1
 	end
+	panel.sheet = 0
 	panel.name = ""
 	panel.clear = 1
 end
@@ -633,34 +631,34 @@ function Panels.showDoll(
 			shift = Vector3.new(-(w / 2 - originX) * scale * wide, (originY - h / 2) * scale * tall, p.shift.Z - (zNudge or 0))
 		end
 	end
-	if panel.name ~= name then
-		panel.name = name
-		panel.part.Size = size
-		if panel.dyeDecal then
-			panel.dyeDecal.Transparency = 1
-		end
-		if panel.sheet ~= p.sheet then
-			local old = panel.decals[panel.sheet]
-			if old then
-				old.Transparency = 1
-			end
-			panel.sheet, panel.clear = p.sheet, -1
-		end
-		local decal = panel.decals[p.sheet]
-		if not decal then
-			decal = Instance.new("Decal")
-			decal.Face = Enum.NormalId.Front
-			bindTexture(decal, p.sheet)
-			decal.Parent = panel.part
-			panel.decals[p.sheet] = decal
-		end
-		decal.UVOffset = p.offset
-		decal.UVScale = p.scale
-		decal.Transparency = 0
-		panel.clear = 0
-	elseif panel.part.Size ~= size then
-		panel.part.Size = size
+	-- Always write UV + hide leftover sheet decals. Index-pooled hair on sheet 113
+	-- used to keep ImageRect when this Part became the sword (panel.name already
+	-- equalled the new cell, or the previous hair decal stayed visible).
+	panel.name = name
+	panel.part.Size = size
+	if panel.dyeDecal then
+		panel.dyeDecal.Transparency = 1
 	end
+	for sid, d in panel.decals do
+		if sid ~= p.sheet then
+			d.Transparency = 1
+		end
+	end
+	if panel.sheet ~= p.sheet then
+		panel.sheet, panel.clear = p.sheet, -1
+	end
+	local decal = panel.decals[p.sheet]
+	if not decal then
+		decal = Instance.new("Decal")
+		decal.Face = Enum.NormalId.Front
+		bindTexture(decal, p.sheet)
+		decal.Parent = panel.part
+		panel.decals[p.sheet] = decal
+	end
+	decal.UVOffset = p.offset
+	decal.UVScale = p.scale
+	decal.Transparency = 0
+	panel.clear = 0
 	local face = panel.decals[panel.sheet]
 	local hurt = flash or 0
 	local see = if alpha ~= nil then math.clamp(alpha, 0, 1) else 1

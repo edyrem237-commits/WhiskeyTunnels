@@ -525,20 +525,33 @@ function WeaponPose.weaponPic(shape: string?, bowDraw: number?, itemId: string?)
 	return `doll_weapon_{sh}`
 end
 
+-- Packed 2D weapon sprites are ~200px. `doll_weapon_sword_0` was a 730×255 crop of
+-- foe sheet 35 (Studio: hair/foe mosaic in the sword slot). Hair names never bind.
+function WeaponPose.picOk(name: string?): boolean
+	if type(name) ~= "string" or name == "" then
+		return false
+	end
+	if string.find(name, "hair", 1, true) then
+		return false
+	end
+	local p = Atlas.pics[name]
+	if not p then
+		return false
+	end
+	if p[4] > 400 or p[5] > 400 then
+		return false
+	end
+	return true
+end
+
 function WeaponPose.resolvePic(shape: string?, bowDraw: number?, itemId: string?): string
 	local wanted = WeaponPose.weaponPic(shape, bowDraw, itemId)
-	if Atlas.pics[wanted] then
+	if WeaponPose.picOk(wanted) then
 		return wanted
 	end
-	if Atlas.pics[wanted .. "_0"] then
-		return wanted .. "_0"
-	end
 	local byShape = WeaponPose.weaponPic(shape, bowDraw)
-	if Atlas.pics[byShape] then
+	if WeaponPose.picOk(byShape) then
 		return byShape
-	end
-	if Atlas.pics[byShape .. "_0"] then
-		return byShape .. "_0"
 	end
 	return wanted
 end

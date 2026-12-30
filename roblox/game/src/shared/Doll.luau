@@ -363,7 +363,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		)
 	)
 	local function addWeaponM(kind: string, pic: string, m: Affine.M)
-		if Atlas.pics[pic] then
+		if WeaponPose.picOk(pic) then
 			addM(kind, bodyView, m, pic, 80, 76)
 		else
 			table.insert(missing, `{kind} {pic}`)
@@ -371,16 +371,10 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	end
 
 	local function addWeapon(kind: string)
-		if Atlas.pics[weaponPic] then
+		if WeaponPose.picOk(weaponPic) then
 			addWeaponM(kind, weaponPic, M_weapon)
 		else
-			-- Rest-pose character-space still, if the identity weapon was not packed.
-			local rest = pickExact(who, gender, tier, bodyView, "weapon")
-			if rest then
-				addM("weapon", bodyView, Affine.mul(M, Affine.rotateFrom(64, 135, pose.a)), rest)
-			else
-				table.insert(missing, `{kind} {weaponPic}`)
-			end
+			table.insert(missing, `{kind} {weaponPic}`)
 		end
 	end
 

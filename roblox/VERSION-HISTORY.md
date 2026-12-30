@@ -2,6 +2,21 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (cq) — Hair-as-sword, Wave 1 chase, paper-doll polish
+
+Anthony's Studio play of `bef0f01` (`SpiritTunnels-dec30-v5.rbxl`) showed a hair sprite in the sword slot, zombies ignoring the PC, and paper dolls that needed a pass on all 8 facings.
+
+`doll_weapon_sword_0` is a 730×255 crop of foe sheet 35; `WeaponPose.resolvePic` used to fall back to that `_0` cell, and class-film `doll_*_weapon` stills (oy ≈ −178) could replace a missing 2D blade. Overlay panels were pooled by plan index, so a hair layer on shared sheet 113 could keep UV/ImageContent when the slot became the sword; `showDoll` skipped UV when the pic name matched and `park` only hid the current sheet. Weapon layers now bind by kind, `picOk` refuses hair names and oversized/`_0` foe crops, every show writes UV and hides leftover decals, and Play pre-warms the party's 2D weapon sheets.
+
+The client predictor started at `Field.size/2` and map news never `plantRoot`s, so after Play the Humanoid sat at map centre while the sim party (and the horde) used `Field.home`. `sendHorde` also scanned around the parked Knight after `~`. Map/delve/Play now snap the held body to home, the horde packet is around `pilotOf`, and wave spawns set `aggro=true` like web `spawnZombieEdge` (chase still has no aggro gate — movement feel unchanged). HideAvatar also turns off collision on the 0.05-scale dummy so it cannot snag the predictor.
+
+Doll painter order is unchanged (weapon-back, body, weapon-front; N/NW/NE vs S still follow `WeaponPose.behind`). Kind-keyed parking stops stray/swapped sprites when turning, attacking, or switching class. ImageLabels use Pixelated resample. A simulated contact sheet (`dump-doll-contact.luau`) shows 8-dir idle/walk plus a sword swing.
+
+- **Tests:** `luau --codegen test.luau -a quick` (weapon layers never a hair pic/cell; Wave 1 zombies target and close on the PC, including after `~`; 8-dir painter order). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` movement.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (cp) — Play sheet load crash (`attempt to call a nil value`)
 
 Anthony's Studio play of `e36c552` (includes `a09e0b8` Play pre-warm) crashed on Play: `The art could not load. (Players.Remedy237.PlayerScripts.Client.Panels:111: attempt...)`. Boot still worked.

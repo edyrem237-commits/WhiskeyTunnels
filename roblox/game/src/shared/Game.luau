@@ -3105,6 +3105,9 @@ spawnAt = function(self: Game, name: string, x: number, y: number, atWave: numbe
 		drop = nil,
 		-- js/11-update.js placeZombieEdge: z.z = elevAt(x, y). z=0 on a hill collides with the floor and never walks.
 		z = Field.floorZ(x, y),
+		-- js/54-wavekit.js spawnZombieEdge: aggro=true. stepZombies still chases without it
+		-- (web updateZombie has no aggro gate); companions / markPick read this flag.
+		aggro = true,
 	}
 	table.insert(self.zombies, z)
 end
@@ -3755,6 +3758,19 @@ local function clearWave(self: Game, share: number, skipped: boolean)
 	self.phase, self.timer = "rest", W.intermission
 end
 
+-- Client pred starts at Field.size/2 until plantRoot. After setMap the party is at
+-- Field.home; without this snap, Studio showed the PC at map centre while zombies
+-- walked to home ("not attracted to the PC").
+local function snapPlayers(self: Game)
+	for _, m in self.members do
+		if not m.mind then
+			m.z = SimMove.groundZ(m.x, m.y)
+			m.vz = 0
+			table.insert(self.news, { "snap", m.id, m.x, m.y })
+		end
+	end
+end
+
 local function enterFloor(self: Game)
 	local f = Delve.generate(self.delveSeed, self.delveFloor)
 	self.delve = f
@@ -3865,6 +3881,7 @@ local function enterFloor(self: Game)
 	self.flow, self.flowRun = nil, nil
 	KnightSkills.rechargeLastStand(self.members)
 	table.insert(self.news, { "delve", self.delveFloor, self.delveSeed, Delve.areaAt(self.delveFloor).name, if self.delveOpen then 1 else 0 })
+	snapPlayers(self)
 end
 
 function Game.startDelve(self: Game, seed: number?): boolean
@@ -4061,6 +4078,7 @@ function Game.restart(self: Game)
 			mem.lastX, mem.lastY = mem.x, mem.y
 		end
 		table.insert(self.news, { "map", Field.id, self.waveSeed or 7 })
+		snapPlayers(self)
 	end
 	table.insert(self.news, { "restart" })
 end
@@ -4085,6 +4103,7 @@ function Game.setMap(self: Game, id: string, seed: number?): boolean
 	end
 	Ships.reset(Ships.forMap(Field.id))
 	table.insert(self.news, { "map", Field.id, self.waveSeed or 7 })
+	snapPlayers(self)
 	return true
 end
 

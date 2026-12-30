@@ -2855,6 +2855,99 @@ do
 		end
 	end
 	assert(bowPic ~= nil and string.find(bowPic, "shortbow"), "drawn bow uses the packed shortbow cell, not the class still")
+	-- Studio bef0f01: a hair sprite in the sword slot. `doll_weapon_sword_0` is a
+	-- 730×255 crop of foe sheet 35; class-film `*_weapon` stills sat at oy≈−178.
+	assert(WeaponPose.picOk("doll_weapon_sword"), "packed sword cell is ok")
+	assert(WeaponPose.picOk("doll_weapon_iron_sword"), "iron sword cell is ok")
+	assert(not WeaponPose.picOk("doll_weapon_sword_0"), "foe-sheet sword_0 crop is refused")
+	assert(not WeaponPose.picOk("hair_m_short_2"), "hair names never bind as weapons")
+	assert(not WeaponPose.picOk("doll_knight_m_1_2_hair"), "class hair never binds as a weapon")
+	assert(WeaponPose.resolvePic("sword") == "doll_weapon_sword", "sword resolve is the 2D blade, not _0")
+	assert(WeaponPose.resolvePic("sword", 0, "iron_sword") == "doll_weapon_iron_sword")
+	local hairCells: { [string]: boolean } = {}
+	for name, rec in Atlas.pics do
+		if string.find(name, "hair", 1, true) then
+			hairCells[`{rec[1]}:{rec[2]}:{rec[3]}`] = true
+		end
+	end
+	local function assertWeaponNotHair(plan, label: string)
+		for _, L in plan.layers do
+			if string.find(L.kind, "weapon", 1, true) then
+				assert(WeaponPose.picOk(L.pic), `{label} {L.kind} picOk {L.pic}`)
+				assert(not string.find(L.pic, "hair", 1, true), `{label} {L.kind} is hair pic {L.pic}`)
+				assert(string.find(L.pic, "doll_weapon", 1, true), `{label} {L.kind} is not a 2D weapon {L.pic}`)
+				local rec = Atlas.pics[L.pic]
+				assert(rec, `{label} packed {L.pic}`)
+				assert(not hairCells[`{rec[1]}:{rec[2]}:{rec[3]}`], `{label} {L.kind} shares a hair cell {L.pic}`)
+			end
+		end
+	end
+	assertWeaponNotHair(restW, "rest")
+	assertWeaponNotHair(strikeW, "strike")
+	assertWeaponNotHair(bowPlan, "bow")
+	local DIR8 = {
+		{ "E", 0 },
+		{ "SE", math.pi / 4 },
+		{ "S", math.pi / 2 },
+		{ "SW", 3 * math.pi / 4 },
+		{ "W", math.pi },
+		{ "NW", -3 * math.pi / 4 },
+		{ "N", -math.pi / 2 },
+		{ "NE", -math.pi / 4 },
+	}
+	for _, row in DIR8 do
+		local idle = Doll.plan({
+			face = row[2], stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+		local walk = Doll.plan({
+			face = row[2], stride = 1, clock = 0.4, still = false, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+		local atk = Doll.plan({
+			face = row[2], stride = 0, clock = 1.6, still = false, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+			atk = { t = 0.2, wind = 0.07, strike = 0.22, rec = 0.12, fig = true, n = 1 },
+		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+		local block = Doll.plan({
+			face = row[2], stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+			blocking = true, guardT = 1,
+		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+		local crouch = Doll.plan({
+			face = row[2], stride = 0.4, clock = 0.4, still = false, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+			crouch = 1,
+		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+		for _, plan in { idle, walk, atk, block, crouch } do
+			assertWeaponNotHair(plan, row[1])
+			local kinds: { string } = {}
+			for _, L in plan.layers do
+				table.insert(kinds, L.kind)
+			end
+			local function idx(kind: string): number?
+				for i, k in kinds do
+					if k == kind then
+						return i
+					end
+				end
+				return nil
+			end
+			local coatI = idx("coat")
+			local hairI = idx("hair")
+			local skinI = idx("skin")
+			if coatI and hairI then
+				assert(coatI < hairI, `{row[1]} hair is in front of the coat`)
+			end
+			if skinI and hairI then
+				assert(skinI < hairI, `{row[1]} hair is in front of the head`)
+			end
+			local backI, frontI = idx("weapon-back"), idx("weapon")
+			assert((backI ~= nil) ~= (frontI ~= nil) or (backI or frontI), `{row[1]} draws the sword on one side`)
+			assert(not (backI and frontI), `{row[1]} does not stamp the sword twice`)
+			if backI and coatI then
+				assert(backI < coatI, `{row[1]} weapon-back is behind the coat`)
+			end
+			if frontI and hairI then
+				assert(hairI < frontI, `{row[1]} sword is in front of the hair`)
+			end
+		end
+	end
 	local function browPy(plan): number?
 		for _, L in plan.layers do
 			if L.kind == "brows" then
@@ -7325,6 +7418,115 @@ do
 	assert(g.begun and g.mode == "delve" and g.delveFloor == 1 and Field.id == "delve")
 	assert(#g.zombies > 0, "dungeon foes after the Dungeons button")
 	Field.load(field)
+
+	-- Wave 1: zombies target the PC and close in. Studio of bef0f01 had the Humanoid
+	-- at map centre while the sim party sat at Field.home, so the horde walked off
+	-- the visible PC. Snap news on setMap; aggro on spawn; chase still ignores aggro.
+	do
+		local WeaponPose = require("./src/shared/WeaponPose")
+		local SimMove = require("./src/shared/SimMove")
+		local wPics = PlayStart.weaponPics(defaultParty)
+		assert(#wPics >= 1, "Play pre-warms party weapon cells")
+		for _, name in wPics do
+			assert(WeaponPose.picOk(name), "warm weapon pic is not hair: " .. tostring(name))
+			assert(not string.find(name, "hair", 1, true))
+		end
+		local run = Game.new()
+		local knight = run:join(1)
+		assert(run:setMap("field", 1))
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		assert(math.abs(knight.x - hx) < 0.05 and math.abs(knight.y - hy) < 0.05, "Play places the PC at Field.home")
+		local snapped = false
+		for _, n in run.news do
+			if n[1] == "snap" and n[2] == knight.id then
+				snapped = true
+				assert(math.abs(n[3] - hx) < 0.05 and math.abs(n[4] - hy) < 0.05, "snap news is Field.home")
+			end
+		end
+		assert(snapped, "setMap emits snap so the client plantRoot leaves map centre")
+		run.begun = true
+		run:skip()
+		local spawned = 0
+		for _ = 1, 240 do
+			run:step(DT)
+			spawned = math.max(spawned, #run.zombies)
+			if spawned >= 4 then
+				break
+			end
+		end
+		assert(spawned >= 1, "Wave 1 has zombies")
+		local d0, n0, tagged = 0, 0, 0
+		for _, z in run.zombies do
+			if z.hp > 0 then
+				assert(z.aggro == true, "wave spawn is aggro like web spawnZombieEdge")
+				d0 += math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
+				n0 += 1
+				if z.target == knight then
+					tagged += 1
+				end
+			end
+		end
+		assert(n0 >= 1 and tagged >= 1, "Wave 1 zombies target the starting hero")
+		d0 /= n0
+		for _ = 1, 360 do
+			run:step(DT)
+		end
+		local d1, n1, tagged1 = 0, 0, 0
+		for _, z in run.zombies do
+			if z.hp > 0 then
+				d1 += math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
+				n1 += 1
+				if z.target == knight then
+					tagged1 += 1
+				end
+			end
+		end
+		assert(n1 >= 1 and tagged1 >= 1, "zombies keep the PC as target")
+		d1 /= n1
+		assert(d1 < d0 - 1 or d1 < 5, `Wave 1 horde closes on the PC (from {d0} to {d1})`)
+		-- After ~: a companion is the held PC. Zombies retarget the uniquely nearest body.
+		local g2 = Game.new(true)
+		local k2 = g2:join(1)
+		assert(g2:setMap("field", 1))
+		g2.begun = true
+		g2:skip()
+		for _ = 1, 180 do
+			g2:step(DT)
+			if #g2.zombies >= 3 then
+				break
+			end
+		end
+		g2:switch(k2.id)
+		local held = g2:pilotOf(k2.id) or k2
+		assert(held ~= k2, "~ takes a companion")
+		local hx2, hy2 = Field.home[1] + 0.5, Field.home[2] + 0.5
+		held.x, held.y = hx2, hy2
+		held.z = SimMove.groundZ(held.x, held.y)
+		held.hp = math.max(held.hp, 1)
+		held.dead = false
+		for _, mem in g2.members do
+			if mem ~= held then
+				mem.x, mem.y = 3, 3
+			end
+		end
+		for _ = 1, 240 do
+			g2:step(DT)
+		end
+		local onHeld = 0
+		local closest = 1e9
+		for _, z in g2.zombies do
+			if z.hp > 0 then
+				local d = math.sqrt((z.x - held.x) ^ 2 + (z.y - held.y) ^ 2)
+				if d < closest then
+					closest = d
+				end
+				if z.target == held then
+					onHeld += 1
+				end
+			end
+		end
+		assert(onHeld >= 1 or closest < 5, "after ~ zombies path toward the held body")
+	end
 
 	-- The old bug: rest already became a fight, so startDelve returned false and hideMenu left the player in Waves.
 	g = Game.new(true)

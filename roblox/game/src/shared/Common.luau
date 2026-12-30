@@ -264,6 +264,7 @@ export type Zombie = {
 	drop: any?,
 	z: number?,
 	markT: number?,
+	aggro: boolean?, -- web spawnZombieEdge; wave zombies chase without this, companions read it
 }
 export type Fuse = { x: number, y: number, t: number, by: Member?, bite: number, level: number }
 export type Shot = {

@@ -56,6 +56,9 @@ function HideAvatar.hide(thing: any)
 	if k == "part" then
 		thing.Transparency = 1
 		pcall(function()
+			thing.CanCollide = false
+			thing.CanTouch = false
+			thing.CanQuery = false
 			thing.LocalTransparencyModifier = 1
 		end)
 	elseif k == "decal" then

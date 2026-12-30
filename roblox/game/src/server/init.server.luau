@@ -745,8 +745,10 @@ end
 
 local hordeSeen: { Packet.Seen } = {}
 local function sendHorde()
-	for player, m in members do
-		-- someone out of the run watches a friend, so they need what is around that friend
+	for player, knight in members do
+		-- Around the body this player holds (~), not the parked Knight. Studio after ~
+		-- otherwise got an empty horde at spawn while the PC fought elsewhere.
+		local m = run:pilotOf(player.UserId) or knight
 		local x, y = m.x, m.y
 		if m.dead then
 			local friend: Game.Member? = nil

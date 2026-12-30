@@ -8,7 +8,9 @@
 -- HUD, sprites, or loading text.
 
 local Boot = require("./Boot")
+local Gear = require("./Gear")
 local MenuParty = require("./MenuParty")
+local WeaponPose = require("./WeaponPose")
 
 local PlayStart = {}
 
@@ -44,6 +46,27 @@ function PlayStart.memberLooks(party: string?): { string }
 	local out: { string } = {}
 	for _, m in spec.members do
 		table.insert(out, m.looks)
+	end
+	return out
+end
+
+-- 2D weapon atlas cells for the active party (Play pre-warm). Never hair.
+function PlayStart.weaponPics(party: string?): { string }
+	local spec = if type(party) == "string" then MenuParty.decode(party) else nil
+	if not spec then
+		return {}
+	end
+	local out: { string } = {}
+	local seen: { [string]: boolean } = {}
+	for _, m in spec.members do
+		local id = Gear.defaultWeapon({ mind = { class = m.subclass or m.class } })
+		local item = Gear.item(id)
+		local shape = if item then item.shape else "sword"
+		local pic = WeaponPose.resolvePic(shape, 0, id)
+		if WeaponPose.picOk(pic) and not seen[pic] then
+			seen[pic] = true
+			table.insert(out, pic)
+		end
 	end
 	return out
 end
