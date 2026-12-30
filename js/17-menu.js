@@ -1539,7 +1539,7 @@ const versionNotes = [
   ],
   [
     'Main menu window mask',
-    'The live fight in the main menu window is clipped inside a glass wrapper that matches the arch opening, with the iron frame drawn unmasked on top and plain wood outside the arch; the full-screen game canvas stays hidden in window mode. Regenerate with npm run theme-art.',
+    'The live fight in the main menu window is masked to the glass opening on `.menu-live-scene` and the loading plate, with the original `-frame` overlay unmasked on top and plain wood outside the arch; the full-screen game canvas stays hidden in window mode. Glass masks are regenerated with npm run theme-art.',
     ['Interface', 'The menu window fight stays inside the arch.'],
   ],
 ];

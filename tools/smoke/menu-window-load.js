@@ -18,23 +18,18 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
   );
   check(
     await page.evaluate(() => {
-      const glass = attractPane.closest('.menu-live-glass'),
-        mask = getComputedStyle(glass).maskImage || getComputedStyle(glass).webkitMaskImage || '';
-      return glass && /window-glass\.webp/.test(mask);
+      const scene = attractPane.closest('.menu-live-scene'),
+        mask = getComputedStyle(scene).maskImage || getComputedStyle(scene).webkitMaskImage || '';
+      return scene && /window-glass\.webp/.test(mask);
     }),
-    'the live scene wrapper is masked to the glass opening, not the full window rectangle'
+    'the live scene wrapper is masked to the glass opening'
   );
   check(
     await page.evaluate(() => {
-      const frame = document.querySelector('.menu-live-frame'),
-        mask = getComputedStyle(frame).maskImage || getComputedStyle(frame).webkitMaskImage;
-      return frame && (!mask || mask === 'none');
+      const frame = getComputedStyle(attractPane.closest('.menu-live'), ':after').maskImage || '';
+      return !frame || frame === 'none';
     }),
     'the frame overlay on the menu window is not masked'
-  );
-  check(
-    await page.evaluate(() => attractPane.parentElement.classList.contains('menu-live-glass')),
-    'the attract canvas sits inside the masked glass wrapper'
   );
   check(
     await page.evaluate(() => getComputedStyle(document.getElementById('c')).visibility === 'hidden'),
@@ -42,12 +37,10 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
   );
   check(
     await page.evaluate(() => {
-      const a = attractPane.getContext('2d').getImageData(6, 6, 1, 1).data[3];
-      const b = attractPane.getContext('2d').getImageData(attractPane.width - 7, 6, 1, 1).data[3];
-      const c = attractPane.getContext('2d').getImageData(attractPane.width >> 1, (attractPane.height * 0.55) | 0, 1, 1).data[3];
-      return a < 16 && b < 16 && c > 128;
+      const before = getComputedStyle(document.querySelector('.menu-shell'), '::before');
+      return /window-glass\.webp/.test(before.maskImage || before.webkitMaskImage || '');
     }),
-    'the attract pane is transparent outside the glass and opaque inside the opening'
+    'the loading plate uses the same glass mask as the live scene'
   );
   const still = await liveMenu({ viewport: { width: 1280, height: 720 } });
   watch(still, 'menu-window-still');
