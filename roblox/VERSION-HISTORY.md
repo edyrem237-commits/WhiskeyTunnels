@@ -2,6 +2,18 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bk) — Menu dolls use in-match drawing
+
+Party, ally cards, creator preview and hair tiles all call the same `Doll.plan` as the in-match doll (`customHair = not Looks.hairOnFilm`). The slot-default knight uses the class-film spikes, not a second overlay pasted on a baked cap. Menu-only differences are pose (π/4), scale (`height/73` or hair-tile `1/34`) and crop. The overlay-origin remap in `Doll.addM` is reverted so in-match default hair matches `0dd38c60`.
+
+Party figure uses the full 3:2 canvas in the remaining column with feet and shadow just above the name. Creator preview fills the arch the same way. Theme “Behind the whole menu” still fills the screen with `MenuAttract` (ViewportFrame + IslandDock 3D parts); the left side now fades to the backdrop colour like web (`85%` at 0, clear at `62%`).
+
+- **Not this stage:** Studio play-test of ViewportFrame lighting. Chosen (non-default) styles still use packed overlay cells. Clothing ivory on mixed coats.
+- **Tests:** `luau --codegen test.luau -a quick` (party hair cell equals in-match class film, feet sit on the name, creator preview ≥55% of the arch, behind has `fightFade`).
+- **Sizes:** extra atlas cells **0**. Place **71.58 MiB** (`rojo build`, 75054781 bytes), under 90 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bj) — Party knight size, hair tiles, behind chrome, Color3 0–1
 
 Party portrait uses web’s `characterCanvas` zoom (`height/73` × Dolls.scale) and the CSS slot (`margin-top: 44%` minus canvas `−23%`), so the knight stands in the arch instead of filling it. Overlay hair cells keep a feet origin below the crop; attaching that to the head with the 1.15 scale clipped the crown off the 192 frame — the leftover is pulled back so the packed spikes sit on the scalp. Theme “Behind the whole menu” no longer paints wood or the window mask; the attract is the page, like web.

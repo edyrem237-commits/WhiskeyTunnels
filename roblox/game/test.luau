@@ -543,6 +543,10 @@ do
 	end
 	assert(creatorPic, "character creator draws the body")
 	assert(creatorSwatch, "character creator shows look tiles")
+	local creatorArch = MenuView.find(creatorNodes, "creatorPortrait")
+	local creatorArt = MenuView.find(creatorNodes, "creatorArt")
+	assert(creatorArch and creatorArt, "creator arch and preview exist")
+	assert(creatorArt.h >= creatorArch.h * 0.55, "creator preview is web-sized, not a small float")
 	for _, n in home do
 		if n.role == "attract" then
 			sawAttract = true
@@ -654,6 +658,13 @@ do
 	assert(attract, "behind still has the fight")
 	assert(attract.w >= 1900 and attract.h >= 1000, "behind fills the screen, not the window")
 	assert(not frame and not sill, "behind hides the window frame like web")
+	local fade
+	for _, n in behindNodes do
+		if n.id == "fightFade" then
+			fade = n
+		end
+	end
+	assert(fade and fade.w >= 1900 and fade.h >= 1000, "behind fades the left side to dark like web")
 	local behindBack
 	for _, n in behindNodes do
 		if n.id == "backdrop" then
@@ -793,9 +804,11 @@ do
 	assert(not MenuView.namedOverlap(partyDesk, "whoName", "portraitArt"), "party: name must sit below the character")
 	local arch = MenuView.find(partyDesk, "portrait")
 	local art = MenuView.find(partyDesk, "portraitArt")
+	local whoName = MenuView.find(partyDesk, "whoName")
 	assert(arch and art, "party arch and portrait art exist")
-	assert(art.y >= arch.y + arch.w * 0.15, "portrait sits down in the arch like web margin-top 44% − 23%")
-	assert(art.h <= arch.h * 0.72, "portrait canvas is not the whole arch")
+	assert(art.y >= arch.y + 4, "portrait stays inside the arch")
+	assert(art.h >= arch.h * 0.45, "portrait is web-sized, not a small float in the arch")
+	assert(whoName and math.abs((art.y + art.h) - whoName.y) <= 12, "portrait feet sit just above the name")
 	assert(not MenuView.namedOverlap(partyDesk, "setupTitle", "roster1"), "party: heading must not run into ally tabs")
 	local sawWeapon
 	for _, n in partyDesk do
@@ -920,7 +933,7 @@ do
 	local tabs = MenuView.find(partyDesk, "tabClass")
 	assert(arch and art and art.y >= arch.y - 1, "laptop character stays inside the arch")
 	assert(tabs and math.abs(arch.y - tabs.y) <= 2, "laptop arch starts at the Class/Appearance tabs, not in a gap below")
-	assert(art.h >= arch.h * 0.32, "laptop character stands in the arch opening")
+	assert(art.h >= arch.h * 0.45, "laptop character stands in the arch opening")
 	assert(string.find(party.party[1].looks or "", "m_spiky", 1, true), "knight default hair is the same spiky id as web")
 	local FoePose = require("./src/shared/FoePose")
 	local foePic = FoePose.pic({
@@ -1130,28 +1143,38 @@ do
 		return not (bot < 20 or top > 110)
 	end
 	local defaultLook = Looks.blank("Male", 0)
-	-- Party portrait uses the match overlay cell `hair_m_spiky` at web's π/4 facing.
-	local portrait = Doll.plan({
-		face = math.pi / 4,
-		stride = 0,
-		clock = 1.6,
-		partyIndex = 0,
-		still = true,
-		menuPose = true,
-		weaponId = "none",
-	}, DollPose.newState(), {
-		className = "knight",
-		subclass = "knight",
-		feminine = false,
-		tier = 1,
-		customHair = true,
-		hair = defaultLook.hair,
-		eyes = defaultLook.eyes,
-		mouth = defaultLook.mouth,
-	})
+	-- Party / in-match share Doll.plan: class film hair when hairOnFilm.
+	local matchHairFlag = not Looks.hairOnFilm(defaultLook, "knight")
+	local function knightPlan(face: number, menu: boolean, overlay: boolean)
+		return Doll.plan({
+			face = face,
+			stride = 0,
+			clock = 1.6,
+			partyIndex = 0,
+			still = true,
+			menuPose = menu,
+			weaponId = if menu then "none" else nil,
+		}, DollPose.newState(), {
+			className = "knight",
+			subclass = "knight",
+			feminine = false,
+			tier = 1,
+			customHair = overlay,
+			hair = defaultLook.hair,
+			eyes = defaultLook.eyes,
+			mouth = defaultLook.mouth,
+		})
+	end
+	local match = knightPlan(math.pi * 0.5, false, matchHairFlag)
+	local portrait = knightPlan(math.pi / 4, true, matchHairFlag)
 	local pHair = hairLayer(portrait)
+	local mHair = hairLayer(match)
 	assert(pHair, "party portrait has a hair layer")
-	assert(string.find(pHair.pic, "hair_m_spiky", 1, true), "party portrait uses match overlay hair_m_spiky, got " .. tostring(pHair.pic))
+	assert(mHair, "in-match knight has a hair layer")
+	assert(matchHairFlag == false, "default knight hair is on the class film")
+	assert(string.find(pHair.pic, "doll_knight", 1, true) and string.find(pHair.pic, "_hair", 1, true), "party portrait uses class film hair, got " .. tostring(pHair.pic))
+	assert(string.find(mHair.pic, "doll_knight", 1, true) and string.find(mHair.pic, "_hair", 1, true), "in-match knight uses class film hair, got " .. tostring(mHair.pic))
+	assert(not string.find(pHair.pic, "hair_m_", 1, true), "party portrait does not paste overlay hair on the default")
 	assert(hairOverlapsHead(pHair), "portrait hair sits inside the head tile, not on the chest")
 	assert(portrait.blink ~= true, "menu pose uses open resting eyes")
 	local hasWeapon = false

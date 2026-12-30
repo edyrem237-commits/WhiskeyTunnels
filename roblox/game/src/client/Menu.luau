@@ -246,7 +246,7 @@ local function stampLookHead(b: TextButton)
 	local face = if type(coded) == "string" and coded ~= "" then Looks.decode(coded) else look
 	face.gender = state.gender
 	b:SetAttribute("stamped", true)
-	pcall(MenuDoll.bust, b, MenuParty.parentOf(who), who, face, 0, 0, true)
+	pcall(MenuDoll.bust, b, MenuParty.parentOf(who), who, face, 0, 0)
 end
 
 local function stampVisibleHeads(pane: ScrollingFrame)
@@ -295,7 +295,7 @@ function Menu.paint()
 		if not lookPane or not lookPaneRect then
 			return false
 		end
-		if chromeId(n.id) or n.role == "primary" or n.role == "attract" or n.role == "window" or n.role == "frame" then
+		if chromeId(n.id) or n.role == "primary" or n.role == "attract" or n.role == "fade" or n.role == "window" or n.role == "frame" then
 			return false
 		end
 		local r = lookPaneRect
@@ -559,6 +559,18 @@ function Menu.paint()
 					im.BackgroundColor3 = p.backdrop
 					im.BackgroundTransparency = 0
 				end
+			elseif n.role == "fade" then
+				-- Web fight-behind: linear-gradient(90deg, backdrop 85% → transparent 62%).
+				im.BackgroundColor3 = p.backdrop
+				im.BackgroundTransparency = 0
+				im.ZIndex = 2
+				local g = Instance.new("UIGradient")
+				g.Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.15),
+					NumberSequenceKeypoint.new(0.62, 1),
+					NumberSequenceKeypoint.new(1, 1),
+				})
+				g.Parent = im
 			end
 			im.Parent = root
 			if inLookPane(n) then

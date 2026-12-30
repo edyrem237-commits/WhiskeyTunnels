@@ -34,7 +34,7 @@ function MenuDoll.drawOne(
 	feetY: number,
 	scale: number,
 	prefix: string,
-	forceHair: boolean?,
+	_forceHair: boolean?,
 	menuPose: boolean?,
 	face: number?
 )
@@ -45,7 +45,8 @@ function MenuDoll.drawOne(
 		wear = "knight"
 		subclass = "knight"
 	end
-	local overlay = forceHair == true or not Looks.hairOnFilm(look, wear)
+	-- Same Doll.plan as in-match: class film hair when hairOnFilm, overlay otherwise.
+	-- Pose / scale / crop are the only menu-specific arguments.
 	DollDraw.stampGui(box, {
 		className = wear,
 		subclass = subclass,
@@ -57,7 +58,6 @@ function MenuDoll.drawOne(
 		feetY = feetY,
 		scale = scale,
 		prefix = prefix,
-		forceHair = overlay,
 		menuPose = menuPose == true,
 		weaponId = if menuPose == true or className == "villager" then "none" else nil,
 		face = face,
@@ -78,7 +78,7 @@ function MenuDoll.portrait(
 		return
 	end
 	-- Web drawPortrait: characterCanvas(canvas, o, height/73, height*0.91). Combined
-	-- art scale is (h/73)*Dolls.scale, not "fill the arch". Overlay `hair_{id}`.
+	-- art scale is (h/73)*Dolls.scale. Hair is the same plan as in-match showDoll.
 	local scale = (h / MenuDoll.PORTRAIT_ZOOM) * MenuDoll.BODY_SCALE
 	MenuDoll.drawOne(
 		box,
@@ -92,7 +92,7 @@ function MenuDoll.portrait(
 		h * 0.91,
 		scale,
 		"d",
-		true,
+		false,
 		true,
 		math.pi / 4
 	)
@@ -119,7 +119,7 @@ function MenuDoll.bust(
 		return
 	end
 	box.ClipsDescendants = true
-	-- Always draw this look's overlay hair. Pinning art y=8 clipped spikes off.
+	-- Web hair-tile crop (zoom 1/34, feet 1.84). Same Doll.plan as in-match.
 	local scale = (math.min(w, h) / MenuDoll.HAIR_ZOOM) * MenuDoll.BODY_SCALE
 	local feetX = w * 0.5
 	local feetY = h * MenuDoll.HAIR_FEET
@@ -135,7 +135,7 @@ function MenuDoll.bust(
 		feetY,
 		scale,
 		"b",
-		true,
+		false,
 		true,
 		math.pi / 4
 	)

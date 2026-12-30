@@ -378,8 +378,6 @@ def compose_plan(layers, hair_color="dark_brown"):
             ox = L["ox"]
         if L.get("oy") is not None:
             oy = L["oy"]
-        elif L.get("kind") in ("hair", "rear-tail", "beard") and oy > h:
-            oy = h + (oy - h) * 0.70
         sx, sy = L["sx"], L["sy"]
         dw = max(1, int(round(w / k * scale * abs(sx))))
         dh = max(1, int(round(h / k * scale * abs(sy))))
@@ -576,6 +574,19 @@ def render(pack):
                 )
             elif role == "bust":
                 paste_doll(img, box, n.get("pic") or "", n.get("who") or "", bust=True)
+            elif role == "fade":
+                ix, iy, iw, ih = int(x), int(y), int(nw), int(nh)
+                if iw > 4 and ih > 4:
+                    grad = Image.new("L", (iw, 1))
+                    gp = grad.load()
+                    for gx in range(iw):
+                        t = gx / max(1, iw - 1)
+                        a = 0 if t >= 0.62 else int(255 * 0.85 * (1 - t / 0.62))
+                        gp[gx, 0] = a
+                    grad = grad.resize((iw, ih), Image.Resampling.NEAREST)
+                    layer = Image.new("RGBA", (iw, ih), rgb(pack["backdrop"]) + (255,))
+                    layer.putalpha(grad)
+                    img.paste(layer, (ix, iy), layer)
             elif role == "attract":
                 ix, iy, iw, ih = int(x), int(y), int(nw), int(nh)
                 under = img.crop((ix, iy, ix + iw, iy + ih)).convert("RGBA")
