@@ -115,15 +115,17 @@ const Weapons2D = (() => {
   function sword(look) {
     const t = tonesOf(look.col);
     const heavy = !!look.twoHanded;
-    const bw = heavy ? 13 : 10.5;
-    const tip = heavy ? 120 : 112;
+    const bw = look.slim ? (heavy ? 8 : 6.5) : heavy ? 13 : 10.5,
+      core = look.slim ? 0.6 : 1;
+    const tip = (heavy ? 120 : 112) + (look.slim ? 16 : 0),
+      mid = tip - (heavy ? 32 : 24);
     solid(
       [
         [21, -bw + 1],
         [34, -bw - 2],
-        [88, -bw],
+        [mid, -bw],
         [tip, 0],
-        [88, bw],
+        [mid, bw],
         [34, bw + 2],
         [21, bw - 1],
       ],
@@ -132,11 +134,11 @@ const Weapons2D = (() => {
     );
     plane(
       [
-        [30, -4],
-        [74, -3],
-        [78, 0],
-        [74, 3],
-        [30, 4],
+        [30, -4 * core],
+        [mid - 14, -3 * core],
+        [mid - 10, 0],
+        [mid - 14, 3 * core],
+        [30, 4 * core],
       ],
       look.glow || t[1]
     );
@@ -1011,7 +1013,7 @@ const Weapons2D = (() => {
   /** The picture of a weapon in this state (moving parts in sixteenths), or null while something on it is alive. */
   function pictureOf(fn, look, st, fine) {
     if (look.shape === 'staff' || (look.shape === 'book' && st.open)) return null;
-    let key = fine + look.shape + look.col + (look.glow || '') + (look.twoHanded ? 1 : 0);
+    let key = fine + look.shape + look.col + (look.glow || '') + (look.twoHanded ? 1 : 0) + (look.slim ? 's' : '');
     if (look.shape === 'bow' || look.shape === 'crossbow') st.draw = Math.round(st.draw * 16) / 16;
     if (look.shape === 'musket')
       for (const k of ['seat', 'hammer', 'rod']) if (typeof st[k] === 'number') st[k] = Math.round(st[k] * 16) / 16;
@@ -1051,11 +1053,18 @@ const Weapons2D = (() => {
     c = document.createElement('canvas');
     c.width = 256;
     c.height = 128;
-    const [lo, hi] = EXT[it.shape];
+    const [lo, end] = EXT[it.shape],
+      hi = end + (it.shape === 'sword' && it.weaponClass === 'knight' ? 24 : 0);
     const saved = ctx;
     ctx = c.getContext('2d');
     try {
-      const look = { shape: it.shape, col: it.color, glow: it.glow || null, twoHanded: !!it.twoHanded };
+      const look = {
+        shape: it.shape,
+        col: it.color,
+        glow: it.glow || null,
+        twoHanded: !!it.twoHanded,
+        slim: it.weaponClass === 'knight',
+      };
       if (it.shape === 'bow') ctx.translate(128, 64);
       else ctx.translate(128 - (lo + hi) / 2, 64);
       SHAPES[it.shape](look, { draw: it.shape === 'crossbow' ? 1 : 0, open: 0, seat: 0, hammer: 0, icon: true });

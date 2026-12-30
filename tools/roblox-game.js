@@ -1322,12 +1322,27 @@ function patchNumbersFromWebDefaults() {
     text = text.replace(/(\n\tvision = \{)/, `\n\tinventory = ${luau({ width: D.inventory.width, height: D.inventory.height }, '\t')},$1`);
   }
   text = patchCompanionAbilitiesFromWebJs(text);
+  text = patchKnightComboReach(text, D);
   text = patchLootItemFields(text, D);
   fs.writeFileSync(file, text);
   writeDungeonFurniture();
   writeSounds();
   require('./roblox-clothes-mask.js').generateOutfitTiers();
-  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory)');
+  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory, knight combo reach)');
+}
+
+/** Knight combo bake is iron_sword. Scale step.reach when that item's reach changes (web startSwing uses w.reach). */
+function patchKnightComboReach(text, D) {
+  const iron = D.items && D.items.iron_sword;
+  if (!iron || typeof iron.reach !== 'number') return text;
+  const cur = text.match(/\tiron_sword = \{[\s\S]*?\n\t\t\t\treach = ([0-9.]+),/);
+  const oldReach = cur ? +cur[1] : null;
+  if (!oldReach || Math.abs(iron.reach / oldReach - 1) < 1e-6) return text;
+  const scale = iron.reach / oldReach;
+  const combo = text.match(/\tcombo = \{[\s\S]*?\n\t\tsteps = \{[\s\S]*?\n\t\t\},/);
+  if (!combo) return text;
+  const next = combo[0].replace(/\n(\t+)reach = ([0-9.]+),/g, (_, tabs, n) => `\n${tabs}reach = ${luau(+n * scale)},`);
+  return text.replace(combo[0], next);
 }
 
 /** Add w/h/armor/heal/color from defaults.json onto loot.items; include every clothing ladder. Never hand-edit Numbers.luau. */

@@ -18,7 +18,7 @@ local KnightAuto = {}
 local function autoKit(m: Member): Kit
 	local K = Numbers.knight
 	local w = Gear.item(Gear.weaponOf(m))
-	local reach = 1.35
+	local reach = 1.62
 	if w and type((w :: any).reach) == "number" then
 		reach = (w :: any).reach
 	end

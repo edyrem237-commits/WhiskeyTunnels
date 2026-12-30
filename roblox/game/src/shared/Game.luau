@@ -2028,7 +2028,7 @@ local function cut(self: Game, m: Member)
 	end
 	-- from level 5 a Barbarian's axe goes wider and farther
 	local cleaves = m.mind ~= nil and m.mind.class == "barbarian" and m.level >= Numbers.levels.spike
-	local reach = step.reach * (if cleaves then C.magic.cleaveReach else 1)
+	local reach = step.reach * (if cleaves then C.magic.cleaveReach else 1) * Gear.reachScale(m)
 	local arc = step.arc * (if cleaves then C.magic.cleaveArc else 1)
 	local struck: { Struck } = {}
 	for _, z in self.zombies do

@@ -340,7 +340,8 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local showStow = hpFrac > 0 and secItem ~= nil and twoHanded ~= true
 	local bodyBack = math.cos(weaponO.face) + math.sin(weaponO.face) < 0
 	-- Picture space has the grip at (PIC_X, PIC_Y). Map that point onto the art grip.
-	local wScale = if grip.span > 1e-3 then grip.span / WeaponPose.canonLen(shape, twoHanded) else 1
+	local slim = item ~= nil and item.weaponClass == "knight" and shape == "sword"
+	local wScale = if grip.span > 1e-3 then grip.span / WeaponPose.canonLen(shape, twoHanded, slim) else 1
 	local wFlip = grip.flip or 1
 	local M_weapon = Affine.mul(
 		Affine.t(grip.x, grip.y),

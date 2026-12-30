@@ -40,12 +40,17 @@ WeaponPose.picX = PIC_X
 WeaponPose.picY = PIC_Y
 WeaponPose.artH = 30 * ZS -- gameplay drawWeapon / Dolls.body height (js characterCanvas)
 
-function WeaponPose.canonLen(shape: string?, twoHanded: boolean?): number
+function WeaponPose.canonLen(shape: string?, twoHanded: boolean?, slim: boolean?): number
 	local sh = shape or "sword"
 	if sh == "axe" and twoHanded ~= true then
 		return 100
 	end
-	return CANON[sh] or 112
+	local n = CANON[sh] or 112
+	-- Web js/25-weapons2d.js: knight swords draw tip+16 (slim).
+	if slim == true and sh == "sword" then
+		return n + 16
+	end
+	return n
 end
 
 export type Pose = { a: number, z: number, ext: number, stowed: boolean?, handZ: number? }

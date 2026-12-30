@@ -2,6 +2,32 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bl) — Longer, slimmer knight swords (#337)
+
+Web `#337`: all ten knight swords have 20% more reach and a longer, thinner blade. Other classes' blades are unchanged. Numbers go through `node tools/roblox-game.js patch-numbers` (loot `reach` plus knight combo `steps[].reach` scaled by iron_sword new/old). Live hitboxes multiply baked combo reach by `Gear.reachScale` (equipped / class start), matching web `startSwing` `w.reach`. Packed `doll_weapon_{id}` cells recapture the slim drawing (`look.slim`, tip+16, bw 6.5/8). `WeaponPose.canonLen(..., slim)` adds the same +16 so the stamp does not double-length.
+
+**Compare (web `origin/main` `593edb72` vs Roblox):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| iron_sword reach | 1.62 | 1.62 |
+| mythril zweihander reach | 2.28 | 2.28 |
+| opener (thrust) reach | 1.62 × 1.08 × 1.2 = 2.09952 | 2.0995 |
+| step 2 reach | 1.62 | 1.62 |
+| step 5 reach | 1.62 × 1.12 = 1.8144 | 1.8144 |
+| opener wind / strike / rec | 0.0693 / 0.2158 / 0.1173 | same (unchanged) |
+| opener damage | 8.526 | 8.526 |
+| combo reset / link | 0.5 / 0.1 | 0.5 / 0.1 |
+| mythril reachScale | 2.28 / 1.62 | 2.28 / 1.62 |
+| slim sword tip | 112+16 / 120+16 | canonLen +16 |
+
+- **Not this stage:** Studio play-test. Safer melee (#330), riposte, tree, execution, U screen, Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (iron 1.62, mythril 2.28, combo opener 1.7496×1.62/1.35, reachScale, canonLen+16).
+- **Sizes:** atlas **158** sheets (157 → 158; 10 knight swords recaptured + 3 new cells). Place **71.69 MiB** (`rojo build`, 75177300 bytes). Hard limit 100 MB; this stage under 90 MB.
+- **GIFs:** `/opt/cursor/artifacts/item1-knight-sword-attack.gif` (web left, Roblox right), `item1-knight-sword-twohand.gif`, `item1-knight-sword-moments.gif`. Stand tipErr **0.13** / spanErr **0.12**. Two-hand tip **0.2** / grip **0.0** / span **151.4**.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bk) — Attack-step feet, smear outer edge, action blends
 
 Web lifts and turns the feet on the attack stride (`movementPose`: `attack.move.foot * sin(π t / (wind+strike))` while `t < wind+strike`). Live and GIF input now pass `atk.move.foot` from combo `n` the same way web `aimSwing` does (`n%2 ? -1 : 1`, Roblox `n` 1-based), so every melee class that has an attack step does the web leg/hip. Ranger and gun stay planted when `move` is missing. Web smear strokes a thin white line along the wedge’s outer edge (`#ffffff`, α 0.85×fade, 1.2px); compositor and live both draw that after the gray fill. Walk→attack, attack→walk, walk→block, hit during walk, and turn-while-walk keep the last view per GIF clip instead of resetting each job. Draw of 8 party + 40 foes is not slower (walk 0.2149→0.2092 ms, attack+smear 0.7877→0.7531 ms) after reusing smear sample tables.
@@ -23,7 +49,6 @@ Hair/beard cells are a light-neutral albedo rewritten in place (no extra atlas c
 - **Sizes:** extra atlas cells **0** (1919 hair/beard cells rewritten in place). Place **71.58 MiB** (`rojo build`, 75054805 bytes), under 90 MB.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
->>>>>>> origin/roblox
 
 ## 2026-12-30 (bi) — Blade smear wedge, musket raise, open mouths, undead frames
 
