@@ -1572,6 +1572,11 @@ const versionNotes = [
     'The live fight in the main menu window is masked to the glass opening on `.menu-live-scene` and the loading plate; the still `*-window.webp` picture never shows while the fight is live, and an iron-only live overlay (`*-frame-overlay.webp`, derived from each theme’s `*-frame.webp` with baked still scenery stripped) draws on top with plain wood outside the arch; glass masks are cut from the same frame so the scene meets the iron. `#c` stays hidden in window mode. Regenerate with `node tools/theme-art.js`.',
     ['Interface', 'The menu window fight stays inside the arch.'],
   ],
+  [
+    'Clean edge on the menu window',
+    'The Mahogany window on the main menu no longer shows slivers of the old still picture along the outside of its iron frame while the live fight plays.',
+    ['Menus', 'A window on the main menu has a cleaner edge.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

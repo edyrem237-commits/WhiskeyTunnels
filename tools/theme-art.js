@@ -106,7 +106,7 @@ async function liveMenuFramePair(page, framePath, windowPath, theme = 'classic')
         envC.height = h;
         const eg = envC.getContext('2d');
         eg.lineJoin = 'round';
-        eg.lineWidth = 54;
+        eg.lineWidth = 46; // 23 px out from the glass: the iron's outer edge, no painting beyond it
         eg.strokeStyle = '#ffffff';
         eg.stroke(glassPath);
         eg.beginPath();

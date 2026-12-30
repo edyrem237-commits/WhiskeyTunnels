@@ -64,6 +64,18 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
     }),
     'with the canvas hidden, no layer paints the still window picture in the corners'
   );
+  check(
+    await page.evaluate(async () => {
+      const i = new Image();
+      i.src = 'ui/window-frame-overlay.webp';
+      await i.decode();
+      const g = Object.assign(document.createElement('canvas'), { width: 608, height: 843 }).getContext('2d');
+      g.drawImage(i, 0, 0);
+      const clear = x => g.getImageData(x, 260, 1, 583).data.every((v, n) => n % 4 !== 3 || v < 16);
+      return [7, 8, 600, 601].every(clear);
+    }),
+    'the classic live frame carries no painting outside its iron'
+  );
   const still = await liveMenu({ viewport: { width: 1280, height: 720 } });
   watch(still, 'menu-window-still');
   await still.goto(base + 'index.html?noattract=1');
