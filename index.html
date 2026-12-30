@@ -83,6 +83,10 @@
       .menu-shell .menu-live:after {
         background-image: var(--art-frame);
       }
+      /* live fight: iron only (ui/window-frame.webp still carries the still picture outside the glass) */
+      #menu.fight-window:not(.menu-still-window) .menu-live:after {
+        background-image: var(--art-frame-live, var(--art-frame));
+      }
       #menu:not(.menu-still-window):not([data-screen='party']) .menu-shell:before,
       .menu-shell .menu-live-scene {
         -webkit-mask-image: var(--art-window-glass);
@@ -106,6 +110,7 @@
         --art-window: url('ui/window.webp?v=__BUILD__');
         --art-window-glass: url('ui/window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/window-frame.webp?v=__BUILD__');
+        --art-frame-live: url('ui/window-frame-overlay.webp?v=__BUILD__');
         --art-arch: url('ui/arch.webp?v=__BUILD__');
       }
       [data-theme='plain'] {
@@ -119,6 +124,7 @@
         --art-window: url('ui/themes/gothic-window.webp?v=__BUILD__');
         --art-window-glass: url('ui/themes/gothic-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/gothic-frame.webp?v=__BUILD__');
+        --art-frame-live: url('ui/themes/gothic-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/gothic-arch.webp?v=__BUILD__');
       }
       [data-theme='brass'] {
@@ -126,6 +132,7 @@
         --art-window: url('ui/themes/brass-window.webp?v=__BUILD__');
         --art-window-glass: url('ui/themes/brass-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/brass-frame.webp?v=__BUILD__');
+        --art-frame-live: url('ui/themes/brass-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/brass-arch.webp?v=__BUILD__');
       }
       [data-theme='runes'] {
@@ -133,6 +140,7 @@
         --art-window: url('ui/themes/runes-window.webp?v=__BUILD__');
         --art-window-glass: url('ui/themes/runes-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/runes-frame.webp?v=__BUILD__');
+        --art-frame-live: url('ui/themes/runes-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/runes-arch.webp?v=__BUILD__');
       }
       [data-theme='embers'] {
@@ -140,6 +148,7 @@
         --art-window: url('ui/themes/embers-window.webp?v=__BUILD__');
         --art-window-glass: url('ui/themes/embers-window-glass.webp?v=__BUILD__');
         --art-frame: url('ui/themes/embers-frame.webp?v=__BUILD__');
+        --art-frame-live: url('ui/themes/embers-frame.webp?v=__BUILD__');
         --art-arch: url('ui/themes/embers-arch.webp?v=__BUILD__');
       }
     </style>

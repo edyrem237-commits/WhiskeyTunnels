@@ -369,6 +369,13 @@ input[type='range'] {
     var(--backdrop) 78%
   );
 }
+#menu.fight-window:not(.menu-still-window):not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before {
+  background-image: radial-gradient(
+    ellipse 85% 75% at 50% 42%,
+    color-mix(in srgb, var(--slate) 55%, transparent),
+    var(--backdrop) 78%
+  );
+}
 /* The width follows the height too, so the arch above the menu always has room at its own proportions. */
 .menu-shell {
   --nav: min(36 * var(--vw), 510px, max(46 * var(--vh), 270px));

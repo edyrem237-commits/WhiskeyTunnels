@@ -773,6 +773,11 @@ async function openWindow() {
     fs.writeFileSync(path.join(out, '..', 'window.webp'), Buffer.from(classic.split(',')[1], 'base64'));
     const frameUrl = await page.evaluate(openWindow);
     fs.writeFileSync(path.join(out, '..', 'window-frame.webp'), Buffer.from(frameUrl.split(',')[1], 'base64'));
+    const iron = await page.evaluate(draw, { theme: 'classic', view: null, up: 0 });
+    fs.writeFileSync(
+      path.join(out, '..', 'window-frame-overlay.webp'),
+      Buffer.from(iron.frame.split(',')[1], 'base64')
+    );
     await browser.close();
     server.close();
     live = true;

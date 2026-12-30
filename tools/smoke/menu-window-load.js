@@ -42,6 +42,31 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
     }),
     'the loading plate uses the same glass mask as the live scene'
   );
+  check(
+    await page.evaluate(() => {
+      const after = getComputedStyle(document.querySelector('.menu-live'), ':after');
+      return /frame-overlay|gothic-frame|brass-frame|runes-frame|embers-frame/.test(after.backgroundImage || '');
+    }),
+    'the live menu uses the iron-only frame overlay, not the still window frame picture'
+  );
+  check(
+    await page.evaluate(() => {
+      attractPane.style.display = 'none';
+      const live = document.querySelector('.menu-live').getBoundingClientRect();
+      const clean = (x, y) => {
+        let el = document.elementFromPoint(x, y);
+        for (let n = 0; el && n < 12; n++, el = el.parentElement) {
+          if (/window\.webp/.test(getComputedStyle(el).backgroundImage || '')) return false;
+        }
+        return true;
+      };
+      return (
+        clean(live.x + 18, live.y + 42) &&
+        clean(live.x + live.width - 18, live.y + 42)
+      );
+    }),
+    'with the canvas hidden, no layer paints the still window picture in the corners'
+  );
   const still = await liveMenu({ viewport: { width: 1280, height: 720 } });
   watch(still, 'menu-window-still');
   await still.goto(base + 'index.html?noattract=1');
