@@ -638,6 +638,9 @@ do
 	assert(ivory and ivory.R <= 1 and ivory.G <= 1 and ivory.B <= 1, "ivory cloth tint is Color3 0–1")
 	local same = Looks.hairMul(Looks.blank("Male", 0), "knight", 0)
 	assert(same.R == 1 and same.G == 1 and same.B == 1, "default dark_brown uses the filmed cell, no tint")
+	local fillMul = Looks.hairFillMul(blonde, 0)
+	assert(fillMul.R <= 1 and fillMul.G <= 1 and fillMul.B <= 1, "fill mask tint is Color3 0–1")
+	assert(fillMul.G > 0.5, "blonde fill uses the hair hex, not white")
 	-- Default class-film hair must stay pixel-identical to 0dd38c60 (pre-lift).
 	local HairGold = require("./src/shared/data/HairGold")
 	local goldMeta: { [number]: Pixels.Sheet } = {}
@@ -690,6 +693,67 @@ do
 		assert((seenClass[className .. "_f"] or 0) >= 3, className .. " female default hair views vs 0dd38c60")
 	end
 	assert(nGold >= 70, "checked T1 class-film hair for every class and both genders, got " .. nGold)
+	local ponytail = Atlas.pics["hair_m_ponytail_2"]
+	assert(ponytail and ponytail[4] >= 160 and ponytail[5] >= 140, "chosen-style hair is class-film sized, not a ragged overlay")
+	assert(Atlas.pics["hair_m_ponytail_2_fill"] and Atlas.pics["hair_m_ponytail_2_outline"], "fill mask and untinted outline are packed")
+	local Doll = require("./src/shared/Doll")
+	local DollPose = require("./src/shared/DollPose")
+	local blondeStyle = Looks.blank("Male", 0)
+	blondeStyle.hair = "m_ponytail"
+	blondeStyle.hairColor = "blonde"
+	local layered = Doll.plan({
+		face = math.pi / 4,
+		stride = 0,
+		clock = 1.6,
+		partyIndex = 0,
+		still = true,
+		menuPose = true,
+		weaponId = "none",
+	}, DollPose.newState(), {
+		className = "mage",
+		feminine = false,
+		tier = 1,
+		customHair = true,
+		hair = "m_ponytail",
+		hairColor = "blonde",
+	})
+	local nFill, nOutline, nComp = 0, 0, 0
+	for _, L in layered.layers do
+		if L.kind == "hair_fill" then
+			nFill += 1
+		elseif L.kind == "hair_outline" then
+			nOutline += 1
+		elseif L.kind == "hair" then
+			nComp += 1
+		end
+	end
+	assert(nFill >= 1 and nOutline >= 1, "blonde chosen hair stamps fill and outline")
+	assert(nComp == 0, "blonde chosen hair does not tint a flattened composite")
+	local fillPy, outlinePy
+	for _, L in layered.layers do
+		if L.kind == "hair_fill" then
+			fillPy = L.py
+		elseif L.kind == "hair_outline" then
+			outlinePy = L.py
+		end
+	end
+	assert(fillPy and fillPy < 140, "blonde fill sits on the head, not the feet, py=" .. tostring(fillPy))
+	assert(outlinePy and math.abs(fillPy - outlinePy) < 8, "fill and outline share the hair pivot")
+	local defPlan = Doll.plan({
+		face = math.pi * 0.5,
+		stride = 0,
+		clock = 1.6,
+		partyIndex = 0,
+		still = true,
+	}, DollPose.newState(), {
+		className = "knight",
+		feminine = false,
+		tier = 1,
+		customHair = false,
+		hair = "m_spiky",
+		hairColor = "dark_brown",
+	})
+	assert(layered.count <= defPlan.count + 8, "layered hair stays within a few extra stamps of the class doll")
 	local looksHair = MenuView.apply(MenuView.apply(party, "tab:looks"), "lookcolor:ginger")
 	assert(Looks.decode(looksHair.party[1].looks).hairColor == "ginger", "hair swatch writes the slot")
 	local lookColorNodes = MenuView.layout(1920, 1080, looksHair)
@@ -875,8 +939,9 @@ do
 	local whoName = MenuView.find(partyDesk, "whoName")
 	assert(arch and art, "party arch and portrait art exist")
 	assert(art.y >= arch.y + 4, "portrait stays inside the arch")
-	assert(art.h >= arch.h * 0.45, "portrait is web-sized, not a small float in the arch")
-	assert(whoName and math.abs((art.y + art.h) - whoName.y) <= 12, "portrait feet sit just above the name")
+	assert(art.h <= art.w + 16, "party portrait is not taller than web's square canvas")
+	assert(art.h < arch.h * 0.85, "party figure is not 1.6× web / filling the arch")
+	assert(whoName and whoName.y >= art.y + art.h - 2 and whoName.y <= art.y + art.h + 16, "name sits just under the canvas/feet")
 	assert(not MenuView.namedOverlap(partyDesk, "setupTitle", "roster1"), "party: heading must not run into ally tabs")
 	local sawWeapon
 	for _, n in partyDesk do
@@ -1001,7 +1066,7 @@ do
 	local tabs = MenuView.find(partyDesk, "tabClass")
 	assert(arch and art and art.y >= arch.y - 1, "laptop character stays inside the arch")
 	assert(tabs and math.abs(arch.y - tabs.y) <= 2, "laptop arch starts at the Class/Appearance tabs, not in a gap below")
-	assert(art.h >= arch.h * 0.45, "laptop character stands in the arch opening")
+	assert(art.h <= art.w + 16, "laptop party portrait is not taller than web's square canvas")
 	assert(string.find(party.party[1].looks or "", "m_spiky", 1, true), "knight default hair is the same spiky id as web")
 	local FoePose = require("./src/shared/FoePose")
 	local foePic = FoePose.pic({

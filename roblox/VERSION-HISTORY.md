@@ -2,13 +2,25 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-30 (bv) — Arrow flight after the horde; attack tickets; target priority
+## 2026-12-30 (bw) — Arrow flight after the horde; attack tickets; target priority
 
 Web arrows miss about a fifth of the time because they fly *after* zombies take their step (and the overlap push). Roblox had `Magic.step` before `stepZombies`, so every shot landed. Projectiles now move at the end of the frame, same as `js/11-update.js`. Melee enemies take turns: `Tickets.luau` is `#343` / `js/41-tickets.js` (`sword.tickets`). A walker this close needs a free ticket on its target or it waits on the ring and shuffles; bombers, forts, and bosses skip the line. Companions keep a Target order (`threat` / closest / highest HP / lowest HP) from `860747ec`; Venor still defaults to the toughest, everyone else to the biggest threat.
 
 - **Not this stage:** Studio play. Drawing, menu, Knight combat files.
 - **Tests:** `luau --codegen test.luau -a quick` (ticket caps 6→12, eight walkers hold at most six, Target row cycles threat→near). `node tools/check-roblox-data.js`.
 - **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bv) — Hair styles from web drawHairParts; party figure matches web height
+
+Chosen hairstyles are filmed from web `drawHairParts` the same way class hair is: full front and rear-tail, gameplay facings, head origin (64,84), on a skin with no baked cap. Web hair is not four hair-derived flats — fill is the hair hex (ties `shade(hex,0.65)`, inner lines `shade(hex,0.55)`), shade is fixed `rgba(24,10,15,.58)`, highlight is fixed peach `rgba(255,207,147,.33)`, outline is `#231410`. Outline/shade/highlight stay baked and untinted; fill is a light mask × the hair hex (0–1). Default dark_brown still uses the composite picture (class film from 0dd38c60, or the new composite for other styles). Teto drills and Miku twin-tails are skipped. The generator (`tools/roblox-hair-from-web.js`) picks up new `HAIR_STYLES` ids.
+
+Party portrait is web’s square canvas (drawSlotLook 1/78, feet 0.92) with the name and subclass/weapon directly under the feet, not a 3:2 fill that cropped the spikes.
+
+- **Not this stage:** Studio. Clothing ivory on mixed coats. Teto/Miku.
+- **Tests:** `luau --codegen test.luau -a quick` (HairGold vs 0dd38c60 for 7 classes × 2 genders; ponytail 202×174 with fill+outline; blonde fill+outline share the hair pivot; party art not taller than square; name under canvas).
+- **Sizes:** 150 styles × 6 facings × layers, 6516 cells, sheets 159–274 (~8.1 MB luau). Place **80.22 MiB** (`rojo build`, 84120837 bytes), under 90. Draw cost: class film 12 layers; trial 6×3×3 mean 13.09, max 15 (+3). Blonde fill+shade+hi+outline; rear facing adds rear layers.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 

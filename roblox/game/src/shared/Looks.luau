@@ -335,6 +335,36 @@ function Looks.hairMul(look: Look, className: string?, index: number?): Tint
 	return hexTint(Looks.hairHex(id))
 end
 
+-- White fill mask × the web hair hex (always 0–1). Shade/highlight/outline stay untinted.
+function Looks.hairFillMul(look: Look, index: number?): Tint
+	return hexTint(Looks.hairHex(Looks.hairColorOf(look, index)))
+end
+
+function Looks.hairColorIsDefault(look: Look, index: number?): boolean
+	local id = Looks.hairColorOf(look, index)
+	return id == "dark_brown" or id == "" or id == "default"
+end
+
+-- Packed by tools/roblox-hair-from-web.js from drawHairParts.
+-- part nil = composite; "fill" / "shade" / "hi" / "outline"; rear_* for the back layer.
+function Looks.hairPartPic(id: string, dir: number, part: string?): string?
+	if id == "" or id == "none" then
+		return nil
+	end
+	local d = dir // 1 % 8
+	local tail = if part and part ~= "" then `_{part}` else ""
+	for _, view in { d, d - d % 2 } do
+		local name = `hair_{id}_{view}{tail}`
+		if Atlas.pics[name] then
+			return name
+		end
+	end
+	if part == nil or part == "" then
+		return Looks.pic("hair", id, dir)
+	end
+	return nil
+end
+
 function Looks.clothMul(className: string?, clothColor: string?): Tint?
 	local id = clothColor or "default"
 	if id == "" or id == "default" then
