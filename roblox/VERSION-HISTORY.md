@@ -2,7 +2,7 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-30 (bt) — Knight Execution finisher (#324)
+## 2026-12-30 (bu) — Knight Execution finisher (#324)
 
 Web `js/64-knight-execution.js`: Galvanian Knights with the Duelist Execution node finish a stunned foe below 30% health with `;` (rebindable). A short two-handed thrust kills ordinary enemies and restores 35% max stamina; heavies, trolls, brutes, elites and bosses take a 45% weapon hit and knockback 4. On-screen `[;] EXECUTION` in `#e14b4b` over the target. Server owns pick and resolve; the client sends the key. Numbers from `sword.knightExecution`. Not the Executioner perk.
 
@@ -25,6 +25,16 @@ Web `js/64-knight-execution.js`: Galvanian Knights with the Duelist Execution no
 - **Tests:** `luau --codegen test.luau -a quick` (data, gate, orc kill + 35% sta, troll heavy hit, mid-anim death, no skill, no mailed hands, `;` bind).
 - **Sizes:** no new packed pictures. Place still **71.69 MiB**.
 - **GIFs:** `/opt/cursor/artifacts/item5-knight-execution.gif` (web left, Roblox right, `[;] EXECUTION`). Hair brown with outlines (crop mean ~89,69,54).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bt) — Client compiles under Roblox's 200-local limit
+
+`0612e53c` (#330 safer melee) added `local Melee = require(Shared.Melee)` as the 200th top-level local in `init.client.luau`. Luau and Roblox cap locals at 200 per function, so the client script failed to compile (`Out of local registers` at `updateVision` / `sinceVis`). Requires stay in the chunk; the rest of the client runs in `clientMain` so each function has its own register file. No drawing or input change. `node tools/check-roblox-data.js` now compiles every client and server script at `-O2` (Studio live) against that same 200-register limit.
+
+- **Not this stage:** Studio play. Behaviour of melee, vision, or HUD.
+- **Tests:** `node tools/check-roblox-data.js` (init.client compiles; GetService is the expected CLI miss). `luau --codegen test.luau -a quick`.
+- **Sizes:** no new packed pictures.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 
