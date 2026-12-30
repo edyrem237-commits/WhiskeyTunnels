@@ -401,7 +401,7 @@ const touchBuild = button => {
 // ---------- the menu: everything that needs no thumb in a fight ----------
 /** @type {[string, () => string | false, () => void][]} */
 const TOUCH_MENU = [
-  ['skills', () => 'Levels' + (ctrl.points || ctrl.treePts ? '  +' + (ctrl.points || ctrl.treePts) : ''), () => touchPress(KB.skills)],
+  ['skills', () => 'Levels' + (unspentPoints(ctrl) ? '  +' + unspentPoints(ctrl) : ''), () => touchPress(KB.skills)],
   ['light', () => (ctrl.lamp ? 'Light off' : 'Light on'), () => touchPress(KB.light)],
   ['quests', () => !!story && 'Quests', () => touchPress(KB.quests)],
   ['worldMap', () => !!story && 'World map', () => touchPress(KB.worldMap)],
@@ -564,13 +564,9 @@ function touchMove(e) {
     }
     return;
   }
-  if (treeOpen()) {
-    if (!f.drag) {
-      f.drag = true;
-      mouse.l = true;
-      treeView.drag = { sx: f.x0, sy: f.y0 };
-    }
-    touchPoint(f.x, f.y);
+  if (skillsOpen) {
+    f.drag = true;
+    skillsScrollBy(py - f.y);
   } else if (dialogue && dialogue.kind === 'manage') {
     if (dialogue.closing) return;
     const k = manageView().k;
@@ -655,7 +651,8 @@ function touchPanelTap(f) {
     return;
   }
   if (f.drag) {
-    if (treeOpen() || command) touchMouse('mouseup');
+    if (skillsOpen) return;
+    if (command) touchMouse('mouseup');
     else if (held) touchClick(f.x, f.y); // put the item down here
     return;
   }
@@ -685,19 +682,8 @@ function touchPanelTap(f) {
     });
     return touchClick(f.x, f.y, near || !command.sel.size ? 0 : 2);
   }
-  if (skillsOpen) {
-    // the first tap shows what a skill does, the second takes it
-    const n = treeOpen()
-        ? treeNodeUnder(f.x, f.y)
-        : [...skillNodes()].reverse().find(n => f.x >= n.x && f.x < n.x + n.w && f.y >= n.y && f.y < n.y + n.h),
-      id = n && (treeOpen() ? n : n.node || n.sk.id),
-      again = id === touchSkill;
-    touchSkill = id;
-    if (id && !again) return;
-  }
   touchClick(f.x, f.y);
 }
-let touchSkill = /** @type {any} */ (null);
 function touchStickMove(f) {
   const R = 62 * SET.touchSize,
     dx = f.x - f.x0,
@@ -887,7 +873,7 @@ function touchDraw(now) {
   const d = dialogue,
     closable = d && (['manage', 'quests', 'replies'].includes(d.kind) || (d.kind === 'board' && !d.locked) || d.log !== undefined); // prettier-ignore
   show('pack', play, 'Pack');
-  show('menu', play, 'Menu' + (ctrl.points || ctrl.treePts ? ' +' : ''));
+  show('menu', play, 'Menu' + (unspentPoints(ctrl) ? ' +' : ''));
   show('close', mode === 'panel' || mode === 'pack' || mode === 'build' || mode === 'command' || mode === 'book' || closable, mode === 'build' || mode === 'command' ? 'Done' : mode === 'book' ? 'Cancel' : 'Close'); // prettier-ignore
   show(
     'rotate',

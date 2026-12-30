@@ -11,113 +11,155 @@
           {
             "id": 1,
             "x": 50,
-            "y": 52,
+            "y": 10,
             "name": "Knightly Oath",
             "level": 1,
-            "entry": "Choose a path below."
+            "entry": "Yours from the start. Choose a path below.",
+            "icon": "star",
+            "free": true
           },
           {
             "id": 10,
             "x": 50,
-            "y": 28,
+            "y": 34,
             "name": "Cover",
             "level": 3,
             "key": "warden.cover",
-            "entry": "Passive: Cover — While you block, allies behind you take less damage from attacks in front of you."
+            "entry": "Passive: Cover — While you block, allies behind you take less damage from attacks in front of you.",
+            "icon": "shield"
           },
           {
             "id": 11,
             "x": 50,
-            "y": 12,
+            "y": 58,
             "name": "Arrow Parry",
             "level": 10,
             "key": "warden.arrowParry",
-            "entry": "Passive: Arrow Parry — A timed block sends enemy arrows and bolts back at the shooter."
+            "entry": "Passive: Arrow Parry — A timed block sends enemy arrows and bolts back at the shooter.",
+            "icon": "arrow"
           },
           {
             "id": 12,
             "x": 50,
-            "y": 4,
+            "y": 82,
             "name": "Last Stand",
             "level": 18,
             "key": "warden.lastStand",
-            "entry": "Passive: Last Stand — Survive one killing blow automatically. Recharges each wave, each dungeon floor, or after 3 minutes."
+            "entry": "Passive: Last Stand — Survive one killing blow automatically. Recharges each wave, each dungeon floor, or after 3 minutes.",
+            "icon": "crown"
           },
           {
             "id": 20,
-            "x": 12,
-            "y": 40,
-            "name": "Sweeping ender",
+            "x": 18,
+            "y": 34,
+            "name": "Sweeping Ender",
             "level": 3,
             "key": "vanguard.sweepingEnder",
-            "entry": "Passive: Sweeping ender — Your combo finisher sweeps in a circle around you."
+            "entry": "Passive: Sweeping ender — Your combo finisher sweeps in a circle around you.",
+            "icon": "spiral"
           },
           {
             "id": 21,
-            "x": 12,
-            "y": 56,
-            "name": "Parry shock",
+            "x": 18,
+            "y": 58,
+            "name": "Parry Shock",
             "level": 10,
             "key": "vanguard.parryShock",
-            "entry": "Passive: Parry shock — A parry also staggers nearby enemies."
+            "entry": "Passive: Parry shock — A parry also staggers nearby enemies.",
+            "icon": "burst"
           },
           {
             "id": 22,
-            "x": 12,
-            "y": 72,
-            "name": "Wheel strike",
+            "x": 18,
+            "y": 82,
+            "name": "Wheel Strike",
             "level": 18,
             "key": "vanguard.wheelStrike",
-            "entry": "Ability [Y]: Wheel strike — Spin with your sword, striking all around you while stamina lasts."
+            "entry": "Ability [Y]: Wheel strike — Spin with your sword, striking all around you while stamina lasts.",
+            "icon": "cycle"
           },
           {
             "id": 30,
-            "x": 88,
-            "y": 40,
+            "x": 80,
+            "y": 34,
             "name": "Riposte",
             "level": 3,
             "key": "duelist.riposte",
-            "entry": "Passive: Riposte — After a block stagger, counter with a two-handed thrust at 1.5× damage."
+            "entry": "Passive: Riposte — After a block stagger, counter with a two-handed thrust at 1.5× damage.",
+            "icon": "sword"
           },
           {
             "id": 31,
-            "x": 88,
-            "y": 52,
+            "x": 80,
+            "y": 58,
             "name": "Execution",
             "level": 10,
             "key": "duelist.execution",
-            "entry": "Ability: Execution — Finish stunned foes below 30% health. Restores stamina on kill."
+            "entry": "Ability: Execution — Finish stunned foes below 30% health. Restores stamina on kill.",
+            "icon": "skull"
           },
           {
             "id": 32,
-            "x": 88,
-            "y": 64,
+            "x": 80,
+            "y": 82,
             "name": "Sword Flurry",
             "level": 18,
             "key": "duelist.swordFlurry",
-            "entry": "Ability [Y]: Sword Flurry — A 2s burst of fast sword thrusts at reduced damage; parries extend the burst."
+            "entry": "Ability [Y]: Sword Flurry — A 2s burst of fast sword thrusts at reduced damage; parries extend the burst.",
+            "icon": "bolt"
           },
           {
             "id": 33,
-            "x": 88,
-            "y": 86,
+            "x": 94,
+            "y": 46,
             "name": "Dual Wield",
             "level": 8,
             "key": "duelist.dualWield",
-            "entry": "Ability [Y]: Dual Wield — +35% attack speed while toggled; each hand swings for 75% damage."
+            "entry": "Ability [Y]: Dual Wield — +35% attack speed while toggled; each hand swings for 75% damage.",
+            "icon": "swords"
           }
         ],
         "links": [
-          { "from": 1, "to": 10 },
-          { "from": 1, "to": 20 },
-          { "from": 1, "to": 30 },
-          { "from": 10, "to": 11 },
-          { "from": 11, "to": 12 },
-          { "from": 20, "to": 21 },
-          { "from": 21, "to": 22 },
-          { "from": 30, "to": 31 },
-          { "from": 31, "to": 32 },
-          { "from": 30, "to": 33 }
+          {
+            "from": 1,
+            "to": 10
+          },
+          {
+            "from": 1,
+            "to": 20
+          },
+          {
+            "from": 1,
+            "to": 30
+          },
+          {
+            "from": 10,
+            "to": 11
+          },
+          {
+            "from": 11,
+            "to": 12
+          },
+          {
+            "from": 20,
+            "to": 21
+          },
+          {
+            "from": 21,
+            "to": 22
+          },
+          {
+            "from": 30,
+            "to": 31
+          },
+          {
+            "from": 31,
+            "to": 32
+          },
+          {
+            "from": 30,
+            "to": 33
+          }
         ],
         "nextId": 40
       },
@@ -137,138 +179,194 @@
           {
             "id": 1,
             "x": 50,
-            "y": 52,
+            "y": 10,
             "name": "Woodland Oath",
             "level": 1,
-            "entry": "Choose a path below. Shortbow skills only."
+            "entry": "Yours from the start. Choose a path below. These skills need the shortbow.",
+            "icon": "star",
+            "free": true
           },
           {
             "id": 10,
-            "x": 88,
-            "y": 28,
+            "x": 14,
+            "y": 30,
             "name": "Steady Draw",
             "level": 3,
             "key": "deadeye.steadyDraw",
-            "entry": "Passive: Steady Draw — Hold a full draw for bonus damage and walk slowly while drawing."
+            "entry": "Passive: Steady Draw — Hold a full draw for bonus damage and walk slowly while drawing.",
+            "icon": "bow"
           },
           {
             "id": 11,
-            "x": 88,
-            "y": 12,
+            "x": 14,
+            "y": 48,
             "name": "Weak Point",
             "level": 10,
             "key": "deadeye.weakPoint",
-            "entry": "Passive: Weak Point — Critical damage versus stunned, slowed or pinned foes."
+            "entry": "Passive: Weak Point — Critical damage versus stunned, slowed or pinned foes.",
+            "icon": "target"
           },
           {
             "id": 12,
-            "x": 88,
-            "y": 4,
+            "x": 14,
+            "y": 66,
             "name": "Pierce",
             "level": 15,
             "key": "deadeye.pierce",
-            "entry": "Passive: Pierce — A full-draw arrow passes through one more enemy."
+            "entry": "Passive: Pierce — A full-draw arrow passes through one more enemy.",
+            "icon": "arrow"
           },
           {
             "id": 13,
-            "x": 88,
-            "y": 40,
+            "x": 28,
+            "y": 84,
             "name": "Heartseeker",
             "level": 18,
             "key": "deadeye.heartseeker",
-            "entry": "Ability [Q]: Heartseeker — A charged shot that finishes weakened normal foes."
+            "entry": "Ability [Q]: Heartseeker — A charged shot that finishes weakened normal foes.",
+            "icon": "heart"
           },
           {
             "id": 20,
             "x": 50,
-            "y": 28,
+            "y": 30,
             "name": "Quickstep",
             "level": 3,
             "key": "warden.quickstep",
-            "entry": "Passive: Quickstep — Sliding readies your next shortbow shot faster."
+            "entry": "Passive: Quickstep — Sliding readies your next shortbow shot faster.",
+            "icon": "boot"
           },
           {
             "id": 21,
             "x": 50,
-            "y": 12,
+            "y": 48,
             "name": "Pinning Shot",
             "level": 10,
             "key": "warden.pinningShot",
-            "entry": "Passive: Pinning Shot — Arrows slow a foe for bonus damage; pins expire and cannot chain-lock."
+            "entry": "Passive: Pinning Shot — Arrows slow a foe for bonus damage; pins expire and cannot chain-lock.",
+            "icon": "pin"
           },
           {
             "id": 22,
             "x": 50,
-            "y": 4,
+            "y": 66,
             "name": "Kick Off",
             "level": 15,
             "key": "warden.kickOff",
-            "entry": "Ability [Y]: Kick Off — Shove a close foe and hop back safely."
+            "entry": "Ability [Y]: Kick Off — Shove a close foe and hop back safely.",
+            "icon": "burst"
           },
           {
             "id": 23,
-            "x": 50,
-            "y": 72,
+            "x": 64,
+            "y": 84,
             "name": "Untouchable",
             "level": 18,
             "key": "warden.untouchable",
-            "entry": "Passive: Untouchable — A perfect dodge grants two instant shortbow shots."
+            "entry": "Passive: Untouchable — A perfect dodge grants two instant shortbow shots.",
+            "icon": "wind"
           },
           {
             "id": 30,
-            "x": 12,
-            "y": 28,
+            "x": 82,
+            "y": 30,
             "name": "Split Shot",
             "level": 3,
             "key": "volley.splitShot",
-            "entry": "Passive: Split Shot — Loose three arrows in a narrow fan; one hit per foe, no pierce."
+            "entry": "Passive: Split Shot — Loose three arrows in a narrow fan; one hit per foe, no pierce.",
+            "icon": "fan"
           },
           {
             "id": 31,
-            "x": 12,
-            "y": 12,
+            "x": 82,
+            "y": 48,
             "name": "Ricochet",
             "level": 10,
             "key": "volley.ricochet",
-            "entry": "Passive: Ricochet — Arrows bounce once to a nearby foe; bounced shots never pierce or spread fire."
+            "entry": "Passive: Ricochet — Arrows bounce once to a nearby foe; bounced shots never pierce or spread fire.",
+            "icon": "bounce"
           },
           {
             "id": 32,
-            "x": 12,
-            "y": 4,
+            "x": 82,
+            "y": 66,
             "name": "Fire Arrows",
             "level": 15,
             "key": "volley.fireArrows",
-            "entry": "Passive: Fire Arrows — Burning hits spread in tight groups with a cap on burning enemies."
+            "entry": "Passive: Fire Arrows — Burning hits spread in tight groups with a cap on burning enemies.",
+            "icon": "flame"
           },
           {
             "id": 33,
-            "x": 12,
-            "y": 40,
+            "x": 95,
+            "y": 84,
             "name": "Arrow Rain",
             "level": 18,
             "key": "volley.arrowRain",
-            "entry": "Ability [E]: Arrow Rain — Mark an area; arrows shower there with an active arrow cap."
+            "entry": "Ability [E]: Arrow Rain — Mark an area; arrows shower there with an active arrow cap.",
+            "icon": "rain"
           }
         ],
         "links": [
-          { "from": 1, "to": 10 },
-          { "from": 1, "to": 20 },
-          { "from": 1, "to": 30 },
-          { "from": 10, "to": 11 },
-          { "from": 11, "to": 12 },
-          { "from": 10, "to": 13 },
-          { "from": 20, "to": 21 },
-          { "from": 21, "to": 22 },
-          { "from": 20, "to": 23 },
-          { "from": 30, "to": 31 },
-          { "from": 31, "to": 32 },
-          { "from": 30, "to": 33 }
+          {
+            "from": 1,
+            "to": 10
+          },
+          {
+            "from": 1,
+            "to": 20
+          },
+          {
+            "from": 1,
+            "to": 30
+          },
+          {
+            "from": 10,
+            "to": 11
+          },
+          {
+            "from": 11,
+            "to": 12
+          },
+          {
+            "from": 10,
+            "to": 13
+          },
+          {
+            "from": 20,
+            "to": 21
+          },
+          {
+            "from": 21,
+            "to": 22
+          },
+          {
+            "from": 20,
+            "to": 23
+          },
+          {
+            "from": 30,
+            "to": 31
+          },
+          {
+            "from": 31,
+            "to": 32
+          },
+          {
+            "from": 30,
+            "to": 33
+          }
         ],
         "nextId": 40
       },
-      "skills": { "nodes": [], "links": [] },
-      "notes": { "levels": {}, "floors": {} }
+      "skills": {
+        "nodes": [],
+        "links": []
+      },
+      "notes": {
+        "levels": {},
+        "floors": {}
+      }
     }
   }
 }

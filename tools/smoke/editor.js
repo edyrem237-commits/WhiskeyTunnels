@@ -285,8 +285,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     const tree = classSkillTree('knight');
     const n1 = tree.nodes.find(n => n.id === 1);
     const cover = tree.nodes.find(n => n.id === 10);
-    ctrl.points = 5;
-    const buy1 = buyTreeNode(ctrl, tree, n1);
+    ctrl.pathPts = 5;
+    const buy1 = treeNodeOwned(ctrl, n1) && !buyTreeNode(ctrl, tree, n1); // the oath is free
     const earlyCover = buyTreeNode(ctrl, tree, cover); // level 1 < 3
     const earlyRiposte = buyTreeNode(
       ctrl,
@@ -303,7 +303,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     const cover = tree.nodes.find(n => n.id === 10);
     const arrow = tree.nodes.find(n => n.id === 11);
     const last = tree.nodes.find(n => n.id === 12);
-    ctrl.points = 8;
+    ctrl.pathPts = 8;
     ctrl.level = 20;
     const buyCover = buyTreeNode(ctrl, tree, cover);
     const buyArrow = buyTreeNode(ctrl, tree, arrow);

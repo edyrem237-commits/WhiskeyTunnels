@@ -90,7 +90,7 @@ function drawTouchRoster() {
     ctx.textAlign = 'right';
     ctx.fillStyle = UI.paper;
     ctx.font = uiText(13, true);
-    ctx.fillText('Lv ' + m.level + (m.points ? ' +' + m.points : ''), x + w - 8, y + 18);
+    ctx.fillText('Lv ' + m.level + (unspentPoints(m) ? ' +' + unspentPoints(m) : ''), x + w - 8, y + 18);
     const bar = (at, part, color) => {
       ctx.fillStyle = UI.line;
       ctx.fillRect(x + 1, at, w - 2, 4);
@@ -128,7 +128,7 @@ function drawRoster() {
     ctx.textAlign = 'right';
     ctx.fillStyle = UI.paper;
     ctx.font = uiText(12, true);
-    const note = 'Lv ' + m.level + (m.points ? '  +' + m.points : '');
+    const note = 'Lv ' + m.level + (unspentPoints(m) ? '  +' + unspentPoints(m) : '');
     ctx.fillText(note, x + w - 9, y + 20);
     const room = x + w - 17 - ctx.measureText(note).width - left;
     ctx.textAlign = 'left';

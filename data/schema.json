@@ -22863,6 +22863,41 @@
           "type": "number",
           "minimum": 0
         },
+        "pathPointLevels": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "spellPointLevels": {
+          "type": "object",
+          "properties": {
+            "mage": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "cleric": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "darkpriest": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "required": ["mage", "cleric", "darkpriest"],
+          "additionalProperties": false
+        },
         "xpPerEnemyHp": {
           "type": "number",
           "minimum": 0
@@ -22947,30 +22982,14 @@
         "perkSections": {
           "type": "object",
           "properties": {
-            "class": {
+            "perks": {
               "type": "object",
               "properties": {
                 "title": {
                   "type": "string"
-                },
-                "desc": {
-                  "type": "string"
                 }
               },
-              "required": ["title", "desc"],
-              "additionalProperties": false
-            },
-            "general": {
-              "type": "object",
-              "properties": {
-                "title": {
-                  "type": "string"
-                },
-                "desc": {
-                  "type": "string"
-                }
-              },
-              "required": ["title", "desc"],
+              "required": ["title"],
               "additionalProperties": false
             },
             "paths": {
@@ -22978,29 +22997,33 @@
               "properties": {
                 "title": {
                   "type": "string"
-                },
-                "desc": {
-                  "type": "string"
                 }
               },
-              "required": ["title", "desc"],
+              "required": ["title"],
               "additionalProperties": false
             },
-            "tree": {
+            "spells": {
               "type": "object",
               "properties": {
                 "title": {
                   "type": "string"
-                },
-                "desc": {
+                }
+              },
+              "required": ["title"],
+              "additionalProperties": false
+            },
+            "spellsOnly": {
+              "type": "object",
+              "properties": {
+                "title": {
                   "type": "string"
                 }
               },
-              "required": ["title", "desc"],
+              "required": ["title"],
               "additionalProperties": false
             }
           },
-          "required": ["class", "general", "paths", "tree"],
+          "required": ["perks", "paths", "spells", "spellsOnly"],
           "additionalProperties": false
         },
         "classPerks": {
@@ -23035,11 +23058,14 @@
                     "type": "number",
                     "minimum": 0
                   },
+                  "icon": {
+                    "type": "string"
+                  },
                   "add": {
                     "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "amt", "max", "level", "icon"],
                 "additionalProperties": false
               }
             },
@@ -23071,9 +23097,12 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
+                  },
+                  "icon": {
+                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level", "icon"],
                 "additionalProperties": false
               }
             },
@@ -23105,9 +23134,12 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
+                  },
+                  "icon": {
+                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level", "icon"],
                 "additionalProperties": false
               }
             },
@@ -23139,9 +23171,12 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
+                  },
+                  "icon": {
+                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level", "icon"],
                 "additionalProperties": false
               }
             },
@@ -23173,9 +23208,12 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
+                  },
+                  "icon": {
+                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level", "icon"],
                 "additionalProperties": false
               }
             },
@@ -23207,9 +23245,12 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
+                  },
+                  "icon": {
+                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level", "icon"],
                 "additionalProperties": false
               }
             },
@@ -23241,9 +23282,12 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
+                  },
+                  "icon": {
+                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level", "icon"],
                 "additionalProperties": false
               }
             },
@@ -23275,9 +23319,12 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
+                  },
+                  "icon": {
+                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level", "icon"],
                 "additionalProperties": false
               }
             }
@@ -23371,197 +23418,12 @@
         "tree": {
           "type": "object",
           "properties": {
-            "pointsPerLevel": {
-              "type": "number",
-              "minimum": 0
-            },
             "quietRange": {
               "type": "number",
               "minimum": 0
-            },
-            "props": {
-              "type": "object",
-              "properties": {
-                "hp": {
-                  "type": "array",
-                  "items": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "stamina": {
-                  "type": "array",
-                  "items": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "mana": {
-                  "type": "array",
-                  "items": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "manaRegen": {
-                  "type": "array",
-                  "items": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "manaCost": {
-                  "type": "array",
-                  "items": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "damage": {
-                  "type": "array",
-                  "items": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "armor": {
-                  "type": "array",
-                  "items": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "speed": {
-                  "type": "array",
-                  "items": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "blockCost": {
-                  "type": "array",
-                  "items": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                }
-              },
-              "required": ["hp", "stamina", "mana", "manaRegen", "manaCost", "damage", "armor", "speed", "blockCost"],
-              "additionalProperties": false
-            },
-            "caps": {
-              "type": "object",
-              "properties": {
-                "hp": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "stamina": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "mana": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "manaRegen": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "manaCost": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "damage": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "armor": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "speed": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "blockCost": {
-                  "type": "number",
-                  "minimum": 0
-                }
-              },
-              "required": ["hp", "stamina", "mana", "manaRegen", "manaCost", "damage", "armor", "speed", "blockCost"],
-              "additionalProperties": false
-            },
-            "perks": {
-              "type": "object",
-              "properties": {
-                "braced": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "watchful": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "anvil": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "quick": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "flowing": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "execute": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "breath": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "blood": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "rally": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "light": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "sneak": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "wind": {
-                  "type": "number",
-                  "minimum": 0
-                }
-              },
-              "required": [
-                "braced",
-                "watchful",
-                "anvil",
-                "quick",
-                "flowing",
-                "execute",
-                "breath",
-                "blood",
-                "rally",
-                "light",
-                "sneak",
-                "wind"
-              ],
-              "additionalProperties": false
             }
           },
-          "required": ["pointsPerLevel", "quietRange", "props", "caps", "perks"],
+          "required": ["quietRange"],
           "additionalProperties": false
         },
         "overchannelHpPerMana": {
@@ -23571,6 +23433,65 @@
         "focusedRegenDelay": {
           "type": "number",
           "minimum": 0
+        },
+        "paths": {
+          "type": "object",
+          "properties": {
+            "knight": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{3,8}$"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "color", "icon", "purpose"],
+                "additionalProperties": false
+              }
+            },
+            "ranger": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{3,8}$"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "color", "icon", "purpose"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["knight", "ranger"],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -23578,6 +23499,8 @@
         "xpFirst",
         "xpGrowth",
         "pointsPerLevel",
+        "pathPointLevels",
+        "spellPointLevels",
         "xpPerEnemyHp",
         "zombieXp",
         "teamXpShare",
@@ -23603,7 +23526,8 @@
         "spike",
         "tree",
         "overchannelHpPerMana",
-        "focusedRegenDelay"
+        "focusedRegenDelay",
+        "paths"
       ],
       "additionalProperties": false
     },

@@ -20,25 +20,6 @@ module.exports = async ({ browser, base, check }) => {
     'each class has 3–4 class perks ' + JSON.stringify(ids.byClass)
   );
 
-  const mig = await page.evaluate(() => {
-    const keep = party;
-    const m = makeMember({ cid: 'mage', subclass: 'mage', gender: 'm' }, true);
-    m.level = 6;
-    m.points = 0;
-    m.ranks[traitRankKey('arcane_tap')] = 3;
-    m.ranks[traitRankKey('deep_channel')] = 1;
-    m.perkSplitMig = 1;
-    party = [m];
-    migrateClassPerkReworkParty();
-    const out = { pts: m.points, mig: m.perkSplitMig, old: m.ranks[traitRankKey('arcane_tap')] };
-    party = keep;
-    return out;
-  });
-  check(
-    mig.pts === 9 && mig.mig === 3 && !mig.old,
-    'class perk rework migration refunds obsolete traits once ' + JSON.stringify(mig)
-  );
-
   const barb = await page.evaluate(() => {
     WT_DEV.load('gym', { cls: 'barbarian', level: 8, seed: 4 });
     window.__game.paused = true;

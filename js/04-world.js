@@ -1583,8 +1583,6 @@ function startRun() {
   visDirty = 1;
   party = [];
   for (let i = 0; i < partySize; i++) party.push(makeMember(partySlots[i], i > 0));
-  if (typeof knightMigrateParty === 'function') knightMigrateParty();
-  if (typeof rangerMigrateParty === 'function') rangerMigrateParty();
   if (mode === 'waves') party.forEach((m, i) => equipWaveWeapon(m, partySlots[i]));
   ctrl = party[0];
   elem = 0;

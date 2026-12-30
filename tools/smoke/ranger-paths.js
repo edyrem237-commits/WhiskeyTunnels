@@ -23,10 +23,10 @@ module.exports = async ({ browser, base, check, watch }) => {
     window.__game.paused = true;
     WT_DEV.load('gym', { cls: 'ranger', level: 20, seed: 1 });
     window.__game.paused = true;
-    ctrl.points = 12;
+    ctrl.pathPts = 12;
     ctrl.eq.weapon = 'shortbow';
     const tree = classSkillTree('ranger');
-    for (const id of [1, 30, 31, 32, 33]) {
+    for (const id of [30, 31, 32, 33]) {
       const n = tree.nodes.find(nd => nd.id === id);
       buyTreeNode(ctrl, tree, n);
     }
@@ -90,7 +90,6 @@ module.exports = async ({ browser, base, check, watch }) => {
   await page.evaluate(() => {
     skillsOpen = true;
     skillTab = 'paths';
-    skillsSetTreePane('paths');
   });
   await page.waitForTimeout(400);
   const fs = require('fs');

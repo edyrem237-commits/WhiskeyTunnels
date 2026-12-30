@@ -774,11 +774,10 @@ const MEMBER_SAVED = [
   'spikeDone',
   'activeAbility',
   'glyphCasts',
-  'knightTreeMig',
   'knightSk',
-  'rangerTreeMig',
   'rangerSk',
-  'perkSplitMig',
+  'pathPts',
+  'pointsMig',
 ];
 const pickKeys = (o, list) => Object.fromEntries(list.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 function saveCampaign() {
@@ -960,7 +959,7 @@ function arriveHome(triggers) {
   };
   next(0);
 }
-/** Highest legal pool for a restored member: shipped class, levels, skills, the class tree and the dot-tree caps. */
+/** Highest legal pool for a restored member: shipped class, levels, skills, and the class tree. */
 function classProgressCaps(m) {
   const cl = CL[m.cid] || {},
     base = Object.assign({}, cl);
@@ -986,12 +985,6 @@ function classProgressCaps(m) {
       const hp = String(n.entry || '').match(/\+([\d.]+)\s*max\s*hp\b/i);
       if (hp) caps.hp += +hp[1];
     }
-  const treeCaps = LV.tree && LV.tree.caps,
-    treePerks = LV.tree && LV.tree.perks;
-  caps.hp += (treeCaps && treeCaps.hp) || 0;
-  caps.stamina += (treeCaps && treeCaps.stamina) || 0;
-  caps.mana += (treeCaps && treeCaps.mana) || 0;
-  caps.speed += ((treeCaps && treeCaps.speed) || 0) + ((treePerks && treePerks.light) || 0);
   if (m.cid === 'mage') caps.mana = Math.round(caps.mana * ((LV.spike && LV.spike.mageMana) || 1.4));
   if (m.classless) caps.mana = Math.max(caps.mana, 24 + per('manaPerLevel') * grown);
   return caps;
@@ -1041,6 +1034,8 @@ function restoreMember(d) {
   m.classless = !!d.classless;
   m.xp = nonNegSaveNum(d.xp) ? d.xp : 0;
   m.points = nonNegSaveNum(d.points) ? d.points : 0;
+  m.pathPts = nonNegSaveNum(d.pathPts) ? d.pathPts : 0;
+  m.pointsMig = nonNegSaveNum(d.pointsMig) ? d.pointsMig : 0;
   m.ranks = {};
   if (isSaveObj(d.ranks)) for (const [k, v] of Object.entries(d.ranks)) if (nonNegSaveNum(v) && v > 0) m.ranks[k] = v;
   m.mul = restoreBonus(m.mul, d.mul, 2);
@@ -1064,10 +1059,7 @@ function restoreMember(d) {
     for (const id of Object.keys(m.mastery)) if (!SP[id]) delete m.mastery[id];
   if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(id => SP[id]);
   updateSubclass(m);
-  if (typeof migrateKnightSkillTree === 'function') migrateKnightSkillTree(m);
-  if (typeof migrateRangerSkillTree === 'function') migrateRangerSkillTree(m);
-  if (typeof migratePerkSplit === 'function') migratePerkSplit(m);
-  if (typeof migrateClassPerkRework === 'function') migrateClassPerkRework(m);
+  m.refunded = refundLevelPoints(m);
   return m;
 }
 /** Wood, iron and seeds from a save, ignoring unknown keys and non-numeric amounts. */
@@ -1102,6 +1094,9 @@ function loadCampaign() {
   dialogue = null;
   enterFloor();
   state = 'play';
+  if (ctrl.refunded)
+    banner('LEVELS CHANGED: YOUR POINTS ARE YOURS TO SPEND AGAIN (' + keyName(KB.skills) + ')', '#f0ede4');
+  for (const m of party) delete m.refunded;
   if (story.pending) arriveHome(story.pending);
   return true;
 }

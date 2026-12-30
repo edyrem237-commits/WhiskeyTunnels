@@ -86,6 +86,10 @@ interface WTSkillNode {
   name: string;
   level: number;
   entry: string;
+  key?: string;
+  icon?: string;
+  /** Owned from the start (the oath at the root). */
+  free?: boolean;
 }
 interface WTSkillBoard {
   nodes: WTSkillNode[];
@@ -245,13 +249,9 @@ declare function fortBreachScore(f: any): number;
 declare function knightSkillUnlock(m: any, key: string): void;
 declare function hasKnightSkill(m: any, id: string): boolean;
 declare function knightSkillData(m: any): any;
-declare function migrateKnightSkillTree(m: any): void;
-declare function knightMigrateParty(): void;
 declare function rangerSkillUnlock(m: any, key: string): void;
 declare function hasRangerSkill(m: any, id: string): boolean;
 declare function rangerShortbow(m: any): boolean;
-declare function migrateRangerSkillTree(m: any): void;
-declare function rangerMigrateParty(): void;
 declare function rangerUsesArrowRain(m: any): boolean;
 declare function rangerApplyPin(m: any, t: any): void;
 declare function rangerSafeHop(m: any, dx: number, dy: number): boolean;
@@ -281,28 +281,6 @@ declare function knightTryLastStand(m: any, dmg: number): number;
 declare function knightRechargeLastStand(reason: string): void;
 declare function knightReflectProjectile(def: any, p: any): any;
 declare function tickKnightSkills(m: any, dt: number): void;
-declare function normalizeSkillTab(): void;
-declare function drawSkills(): void;
-declare function skillClick(button: number): void;
-declare function skillNodes(): any[];
-declare function skillLayout(): any;
-declare function skillTabIds(cid?: string): string[];
-declare function skillTabs(L?: any): any[];
-declare function skillsTabsLayout(L: any): any[];
-declare function skillsTreePane(): string | null;
-declare function skillsSetTreePane(pane: string): void;
-declare function skillsChromeH(): number;
-declare function drawSkillsDotsBar(m: any): any;
-declare function perkSectionTab(id: string): { title: string; desc: string };
-declare function resetSkillsNav(): void;
-declare function skillsNavKey(k: string, e: KeyboardEvent): boolean;
-declare let skillsConfirm: any;
-declare function skillCloseBtn(L: { x: number; y: number; w: number; h: number }): {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-};
 declare function knightParryShock(def: any): void;
 declare function knightFlurryParryExtend(m: any): void;
 declare function knightFlurryCfg(): {
@@ -391,9 +369,6 @@ declare function drawRopeRail(dk: any, near: boolean): void;
 declare function drawRopeDeck(dk: any): void;
 declare function standSolids(S: any, rects: any[], z: number): void;
 
-declare const CLASS_PERK_REWORK_MIG: number;
-declare function migrateClassPerkRework(m: any): void;
-declare function migrateClassPerkReworkParty(): void;
 declare function allClassPerkIds(): string[];
 declare function traitAdd(m: any, key: string): number;
 declare function traitSafeStaRegenMul(m: any): number;

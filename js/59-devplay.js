@@ -382,7 +382,7 @@ function* devWalk(name, near, how) {
         yield* devTalk();
         if (dialogue) return;
       }
-      // a level-up opens the skill tree by itself, which stops the game: close it as a player would
+      // a level-up opens the paths by themselves, which stops the game: close it as a player would
       if (treeOpen()) {
         devHoldOnly([], [...moves, ...extra]);
         yield* devPress('skills', 0.05);

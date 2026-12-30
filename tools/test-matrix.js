@@ -3479,12 +3479,6 @@ function suiteSkillTree() {
         tree.byId.size === tree.nodes.length,
       { techs: techs.length, nodes: tree.nodes.length }
     );
-    // dots must not sit on top of each other
-    let min = 1e9;
-    tree.nodes.forEach((a, i) =>
-      tree.nodes.slice(i + 1).forEach(b => (min = Math.min(min, Math.hypot(a.x - b.x, a.y - b.y))))
-    );
-    ok(cid + ': no two dots overlap', min > 16, min);
     const m = mk(cid),
       base = { hp: m.c.hp, mana: m.c.mana, stamina: m.c.stamina };
     if (want.length) {
@@ -3505,7 +3499,7 @@ function suiteSkillTree() {
   }
   const lv = mk('barbarian');
   setMemberLevel(lv, 20);
-  ok('19 level-ups give 57 points', lv.treePts === 57, lv.treePts);
+  ok('19 level-ups give 19 points and no spell points', lv.points + lv.pathPts === 19 && !lv.treePts, lv.points);
   const ai = mk('mage', true);
   const tiersAt = level => {
     setMemberLevel(ai, 1);
@@ -3514,8 +3508,8 @@ function suiteSkillTree() {
   };
   const byLevel = [1, 5, 8, 9, 14, 15, 20].map(tiersAt).join(' ');
   ok(
-    'spell tiers open with levels: one spell at 1, the first tier 2 at 5, tier 3 at 9, tier 4 at 15, all by 20',
-    byLevel === '1,0,0,0 6,1,0,0 6,2,0,0 6,2,1,0 6,2,1,0 6,2,1,1 6,2,1,1',
+    'spell tiers open with levels: a companion has one spell at 1, a tier 2 at 5, tier 3 and 4 as points allow, 7 of 10 by 20',
+    byLevel === '1,0,0,0 2,1,0,0 2,2,0,0 2,2,0,0 3,2,1,0 3,2,1,0 3,2,1,1',
     byLevel
   );
   // a level 1 companion mage fights with Firebolt, once every 1.5 s

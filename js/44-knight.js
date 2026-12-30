@@ -1,6 +1,5 @@
 // Galvanian Knight path skills (Warden, Vanguard, Duelist). Numbers: defaults.json `knightSkills`.
 
-const KNIGHT_TREE_MIG = 2;
 const KS = () => /** @type {any} */ (D).knightSkills || {};
 
 function knightSkillData(m) {
@@ -20,37 +19,6 @@ function knightSkillUnlock(m, key) {
   const k = knightSkillData(m);
   k[id] = 1;
   if (id === 'lastStand') k.lastStand = 1;
-}
-
-/** Refund old skill-tree node purchases once; strips baked-in bonuses via setMemberLevel rebuild. */
-function migrateKnightSkillTree(m) {
-  if (!m || m.cid !== 'knight' || (m.knightTreeMig || 0) >= KNIGHT_TREE_MIG) return;
-  let refund = 0;
-  const ranks = m.ranks || {};
-  for (const rk of Object.keys(ranks))
-    if (rk.startsWith('node:')) {
-      refund += ranks[rk] || 0;
-      delete ranks[rk];
-    }
-  if (refund) {
-    const lv = m.level,
-      xp = m.xp,
-      keepPts = (m.points || 0) + refund,
-      hpR = m.maxhp > 0 ? m.hp / m.maxhp : 1,
-      sta = m.sta;
-    setMemberLevel(m, 1);
-    setMemberLevel(m, lv);
-    m.xp = xp;
-    m.points = keepPts;
-    m.hp = Math.max(1, m.maxhp * hpR);
-    m.sta = Math.min(maxSta(m), sta);
-    if (m === ctrl) say(m, 'Knight skill tree updated — skill points refunded.', '#f0ede4', 2.2);
-  }
-  m.knightTreeMig = KNIGHT_TREE_MIG;
-}
-
-function knightMigrateParty() {
-  for (const m of party) migrateKnightSkillTree(m);
 }
 
 /** Ally `def` is in cover from knight `ward` against attacker at `ax, ay`. */
@@ -206,7 +174,7 @@ function startWheelStrike(m) {
   m.atk = null;
   m.flurry = null;
   m.wheelSpin = { t: 0 };
-  if (m === ctrl) say(m, 'Wheel strike!', '#f0ede4', 0.85);
+  if (m === ctrl) say(m, 'Wheel Strike!', '#f0ede4', 0.85);
   return true;
 }
 

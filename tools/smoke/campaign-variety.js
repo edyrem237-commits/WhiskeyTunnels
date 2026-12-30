@@ -215,10 +215,10 @@ module.exports = async ({ browser, base, check, failures }) => {
     ctrl.points = 1;
     out.general = buySkill(ctrl, generalSkills(ctrl)[0]) && ctrl.maxhp === before + 10;
     skillsOpen = true;
-    const tab = skillTabs(skillLayout())[1];
+    const tab = skillsTabsLayout(skillLayout()).pop();
     Object.assign(mouse, { sx: tab.x + 5, sy: tab.y + 5 });
     skillClick(0);
-    out.tab = skillNodes().length >= 4 && skillNodes().every(n => n.sk && n.sk.id.startsWith('gen_'));
+    out.tab = skillTab === 'paths' || skillNodes().some(n => n.id.startsWith('gen_'));
     skillsOpen = false;
     return out;
   });

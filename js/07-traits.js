@@ -1,66 +1,10 @@
 // Class perk trait hooks (levels.classPerks). Numbers live on each perk's ranks in data/defaults.json.
 
-const CLASS_PERK_REWORK_MIG = 3;
-/** Trait ids removed or replaced in the class perk rework (Knight unchanged). */
-const OBSOLETE_CLASS_TRAITS = {
-  barbarian: ['bloodrush', 'second_wind', 'long_wind', 'executioners_eye'],
-  mage: ['arcane_tap', 'focused_mind', 'quick_sigils', 'deep_channel'],
-  cleric: ['merciful_cast', 'sacred_breath', 'blessed_ground', 'font_of_grace'],
-  darkpriest: ['void_tap', 'shadow_focus', 'glyph_mastery', 'deep_channel'],
-  engineer: ['steady_hands', 'reinforced_frame', 'field_stamina', 'demolition'],
-  bard: ['encore_stamina', 'stage_presence', 'sharp_ear', 'crowd_pleaser'],
-  ranger: ['hunters_pace', 'soft_step', 'quarry_sense', 'steady_aim'],
-};
-
 function allClassPerkIds() {
   const ids = [];
   const map = LV.classPerks || {};
   for (const cid of Object.keys(map)) for (const pk of map[cid] || []) if (pk && pk.id) ids.push(pk.id);
   return ids;
-}
-
-/** One-time refund for spent ranks on replaced class traits (co-op: runs on each member save). */
-function migrateClassPerkRework(m) {
-  if (!m || (m.perkSplitMig || 0) >= CLASS_PERK_REWORK_MIG) return;
-  if ((m.perkSplitMig || 0) < PERK_SPLIT_MIG && typeof migratePerkSplit === 'function') migratePerkSplit(m);
-  let refund = 0;
-  for (const id of OBSOLETE_CLASS_TRAITS[m.cid] || []) {
-    const key = traitRankKey(id);
-    const r = m.ranks[key] || 0;
-    if (r) {
-      refund += r;
-      delete m.ranks[key];
-    }
-  }
-  if (!refund) {
-    m.perkSplitMig = CLASS_PERK_REWORK_MIG;
-    return;
-  }
-  const lv = m.level,
-    xp = m.xp,
-    hpR = m.maxhp > 0 ? m.hp / m.maxhp : 1,
-    sta = m.sta,
-    mana = m.mana,
-    ranks = { ...m.ranks },
-    tree = m.tree ? { ...m.tree } : {},
-    treePts = m.treePts || 0;
-  setMemberLevel(m, 1);
-  setMemberLevel(m, lv);
-  m.xp = xp;
-  m.points += refund;
-  m.ranks = ranks;
-  m.tree = tree;
-  m.treePts = treePts;
-  reapplyPurchasedSkills(m);
-  m.hp = Math.max(1, m.maxhp * hpR);
-  m.sta = Math.min(maxSta(m), sta);
-  if (m.c.mana > 0) m.mana = Math.min(m.c.mana, mana);
-  m.perkSplitMig = CLASS_PERK_REWORK_MIG;
-  if (m === ctrl) say(m, 'Class traits updated — skill points refunded.', '#f0ede4', 2.2);
-}
-
-function migrateClassPerkReworkParty() {
-  for (const m of party) migrateClassPerkRework(m);
 }
 
 function traitAdd(m, key) {

@@ -528,7 +528,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     const lvUp = (m, to) => {
       const from = m.level;
       m.level = to;
-      m.points += (to - from) * LV.pointsPerLevel;
+      grantLevelPoints(m, from, to);
       applyLevelGrowth(m, to - from);
       gainLevelPerks(m, from, to);
     };
@@ -624,7 +624,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       progRes.startKnown === 'fire_bolt' &&
       !progRes.fireballAt1 &&
       progRes.hpGain === 4 * 5 &&
-      progRes.points5 === 12 &&
+      progRes.points5 === 2 &&
       progRes.spent > 0 &&
       progRes.spent === Math.floor(progRes.spent) &&
       !progRes.fireballAt5 &&
@@ -640,7 +640,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       progRes.turnUndead === 'turnUndead' &&
       Math.abs(progRes.reload5 - progRes.reload1 * 0.6) < 1e-6 &&
       progRes.goblinXp === 15,
-    'progression: cap 20, one starter spell, 3 tree points per level, tiers (flamethrower at 5, fireball not yet), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
+    'progression: cap 20, one starter spell, 2 spell points by level 5, tiers (flamethrower at 5, fireball not yet), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
       JSON.stringify(progRes)
   );
   await zPage.close();

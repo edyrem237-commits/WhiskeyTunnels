@@ -249,17 +249,31 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(await is(n => forts.length === n + 5 && !buildLine, placed), 'Place builds the whole line');
   await tap('close');
 
-  // the skill tree: drag to look around, tap a dot
-  await is(() => openTree());
+  // the levels screen: drag to look around, tap a row, then its button
+  await is(() => {
+    skillsOpen = true;
+    skillTab = 'perks';
+    resetSkillsNav();
+    ctrl.points = 2;
+  });
   await wait(100);
-  const was = await is(() => treeView.x);
-  await finger(1, [500, 150]);
-  await finger(1, [530, 150]);
+  await finger(1, [300, 250]);
+  await finger(1, [300, 230]);
   await wait(60);
-  await finger(1, [600, 150]);
+  await finger(1, [300, 150]);
   await wait(100);
   await finger(1, null);
-  check(await is(x => treeView.x > x + 20 && skillsOpen, was), 'a finger drags the skill tree');
+  check(await is(() => skillsOpen && (skillsScroll > 20 || skillLayout().tall <= skillLayout().body.h)), 'a finger scrolls the levels screen'); // prettier-ignore
+  const place = pick =>
+    is(pick => {
+      const L = skillLayout(),
+        r = pick ? skillsActionRect(L) : L.rows[0];
+      return [r.x + 30, r.y + 15];
+    }, pick);
+  await is(() => skillsScrollBy(-999));
+  await tapAt(...(await place(false)));
+  await tapAt(...(await place(true)));
+  check(await is(() => ctrl.points === 1), 'a tap picks a perk and a tap on the button takes it');
   await shot('tree');
   await tap('close');
 
