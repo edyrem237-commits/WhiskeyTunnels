@@ -153,6 +153,8 @@ const weather = {
 };
 const weatherAudioState = { active: false, type: 'sunny', muffled: false, lowpassHz: 18000, gain: 0 };
 let dayTime = 60;
+const WAVE_LAND_VERSION = 2;
+let waveLandVersion = WAVE_LAND_VERSION;
 let zombieSeed = 0;
 /** The seed of the next procedural Zombie Waves field, as the party setup shows it. Null rolls one at the start. @type {number | null} */
 let waveSeed = null;

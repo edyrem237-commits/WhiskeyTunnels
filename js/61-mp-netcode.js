@@ -459,6 +459,8 @@ function assignSlot(peerId, slot, meta) {
     m.netIn = m.netIn || { mx: 0, my: 0, ax: m.x, ay: m.y, az: 0, flags: 0, edge: 0 };
   }
   MP.transport.send(peerId, { t: 'assign', slot, roster: lobbyRoster() });
+  if (MP.running && prev === undefined && MP.mode === 'waves')
+    MP.transport.send(peerId, { ...mpRunStartMessage(), slot });
   sendLobby();
   if (typeof mpSyncAdvertise === 'function') mpSyncAdvertise();
 }
@@ -723,21 +725,25 @@ function startMpHostGame() {
       m.netIn = { mx: 0, my: 0, ax: m.x, ay: m.y, az: 0, flags: 0, edge: 0 };
     }
   }
-  const seed = zombieSeed;
-  const startMsg = {
+  const startMsg = mpRunStartMessage();
+  for (const [peerId, slot] of MP.slotOfPeer) {
+    MP.transport.send(peerId, { ...startMsg, slot });
+  }
+  MP.running = true;
+  if (typeof mpSyncAdvertise === 'function') mpSyncAdvertise();
+}
+
+function mpRunStartMessage() {
+  return {
     t: 'start',
-    seed,
+    waveLandVersion,
+    seed: zombieSeed,
     delve: delve ? delve.seed : 0,
     mode: MP.mode,
     partySize,
     slots: partySlots.slice(0, partySize).map(s => ({ ...s })),
     wavesMapId: MP.mode === 'waves' ? wavesMapId || '' : '',
   };
-  for (const [peerId, slot] of MP.slotOfPeer) {
-    MP.transport.send(peerId, { ...startMsg, slot });
-  }
-  MP.running = true;
-  if (typeof mpSyncAdvertise === 'function') mpSyncAdvertise();
 }
 
 function startMpGuestRun(msg) {
@@ -749,6 +755,7 @@ function startMpGuestRun(msg) {
     applyWavesMapChoice(msg.wavesMapId || '');
   else if (msg.wavesMapId !== undefined) wavesMapId = msg.wavesMapId || null;
   rnd = seededDice(msg.seed || 1);
+  waveLandVersion = msg.waveLandVersion ?? 1;
   waveSeed = mode === 'waves' ? msg.seed || 0 : null; // the host's field
   story = null;
   dialogue = null;
