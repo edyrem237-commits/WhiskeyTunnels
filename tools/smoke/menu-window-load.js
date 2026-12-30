@@ -76,6 +76,25 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
     }),
     'the classic live frame carries no painting outside its iron'
   );
+  check(
+    await page.evaluate(async () => {
+      const read = async src => {
+        const i = new Image();
+        i.src = src;
+        await i.decode();
+        const g = Object.assign(document.createElement('canvas'), { width: 608, height: 843 }).getContext('2d');
+        g.drawImage(i, 0, 0);
+        return g.getImageData(0, 0, 608, 843).data;
+      };
+      for (const t of ['gothic', 'brass', 'runes', 'embers']) {
+        const frame = await read('ui/themes/' + t + '-frame.webp'),
+          live = await read('ui/themes/' + t + '-frame-overlay.webp');
+        if (frame.some((a, n) => n % 4 === 3 && a > 245 && live[n] < 200)) return false;
+      }
+      return true;
+    }),
+    'the themed live frames keep every solid pixel of their frame, so the fight cannot show through'
+  );
   const still = await liveMenu({ viewport: { width: 1280, height: 720 } });
   watch(still, 'menu-window-still');
   await still.goto(base + 'index.html?noattract=1');

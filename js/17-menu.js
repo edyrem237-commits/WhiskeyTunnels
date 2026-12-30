@@ -1579,8 +1579,8 @@ const versionNotes = [
   ],
   [
     'Clean edge on the menu window',
-    'The Mahogany window on the main menu no longer shows slivers of the old still picture along the outside of its iron frame while the live fight plays.',
-    ['Menus', 'A window on the main menu has a cleaner edge.'],
+    'The window on the main menu no longer shows slivers while the live fight plays: no leftover picture outside the Mahogany iron or thread beside its left post, and no gaps through the Brass and Runestone frames or the gems.',
+    ['Menus', 'A window on the main menu has cleaner edges.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
