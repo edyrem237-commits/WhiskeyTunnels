@@ -231,7 +231,7 @@ const KB_DEFAULT = {
   healing: '4',
   bandage: 'z',
   ability: 'e',
-  pathAbility: 'v',
+  pathAbility: 'y',
   execution: ';',
   ultimate: 'q',
   plant: 'p',

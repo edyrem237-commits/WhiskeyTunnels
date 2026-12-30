@@ -1604,7 +1604,7 @@ const versionNotes = [
   ],
   [
     'Ranger shortbow paths',
-    'The Ranger skill tree mirrors the Knight: three columns on the Levels screen — Deadeye, Warden and Volley — for the starter shortbow only (not muskets or upgraded bows). Deadeye adds Steady Draw, Weak Point, Pierce and Heartseeker [Q]. Warden adds Quickstep, Pinning Shot, Kick Off [V] and Untouchable. Volley adds Split Shot, Ricochet, Fire Arrows and Arrow Rain [E], replacing Mark Target when learned. Tunings live in rangerSkills; level-5 Quick Nock for all bows is unchanged.',
+    'The Ranger skill tree mirrors the Knight: three columns on the Levels screen — Deadeye, Warden and Volley — for the starter shortbow only (not muskets or upgraded bows). Deadeye adds Steady Draw, Weak Point, Pierce and Heartseeker [Q]. Warden adds Quickstep, Pinning Shot, Kick Off [Y] and Untouchable. Volley adds Split Shot, Ricochet, Fire Arrows and Arrow Rain [E], replacing Mark Target when learned. Tunings live in rangerSkills; level-5 Quick Nock for all bows is unchanged.',
     ['Classes', 'Rangers can learn shortbow combat paths from the skill tree.'],
   ],
 ];
@@ -1903,7 +1903,7 @@ function controlsTable() {
     ],
     [
       K('pathAbility'),
-      'Skill-tree ability on V when your class also has an E ability: Kick Off, Sword Flurry, Dual Wield, Wheel strike, and similar (equip from the Paths tab). Classes with only a tree ability use E instead.',
+      'Skill-tree ability on Y when your class also has an E ability: Kick Off, Sword Flurry, Dual Wield, Wheel strike, and similar (equip from the Paths tab). Classes with only a tree ability use E instead. Muskets keep Fix Bayonet on V.',
     ],
     [
       K('ultimate'),
