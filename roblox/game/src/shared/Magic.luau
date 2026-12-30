@@ -373,6 +373,9 @@ end
 
 local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?)
 	-- a shot is judged by where it came from, since by now it is on top of the target
+	if not z and (shot.spell == "bow" or shot.spell == "crossbow" or shot.spell == "musket") then
+		table.insert(run.news, { "arrowMiss", if shot.by then shot.by.id else 0, shot.spell })
+	end
 	local from = { x = shot.x - shot.goX, y = shot.y - shot.goY }
 	if shot.spell == "fireball" then
 		local s = Spells.fireball
@@ -468,10 +471,17 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 					if seen then
 						seen[z.slot] = true
 					end
-					local from = { x = shot.x - shot.goX, y = shot.y - shot.goY }
-					rules.hit(run, shot.by, z, shot.hurt or 32, 1.2, from, "blow")
-					shot.pierce = (shot.pierce or 1) - 1
-					if (shot.pierce or 0) <= 0 then
+					-- js/11-update.js: src is (p.x-p.vx, p.y-p.vy) with o.heavy from p.heavy.
+					local from = { x = shot.x - shot.goX, y = shot.y - shot.goY, heavy = shot.heavy == true }
+					local kb = if shot.heavy then 6 else 1.5
+					rules.hit(run, shot.by, z, shot.hurt or 32, kb, from, "blow")
+					if shot.spell == "bow" or shot.spell == "crossbow" or shot.spell == "musket" then
+						table.insert(run.news, { "arrowHit", if shot.by then shot.by.id else 0, shot.spell })
+					end
+					-- pierce starts at maxTargets-1; 0 means stop after this hit.
+					local left = shot.pierce or 0
+					shot.pierce = left - 1
+					if left <= 0 then
 						table.insert(run.news, { "shotEnd", shot.id, shot.x, shot.y })
 						return false
 					end

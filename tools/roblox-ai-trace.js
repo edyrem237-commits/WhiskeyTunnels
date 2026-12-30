@@ -136,7 +136,10 @@ const WEB_BOOT = `
     });
     const zT = {};
     let zN = 0;
+    let knightCrowd = 0;
+    const near5 = [];
     const living = party.filter(p => p.hp > 0);
+    const knight = living.find(p => window.__memberClass(p) === 'knight') || ctrl;
     for (const e of ents) {
       if (!e.zombie || e.hp <= 0) continue;
       zN += 1;
@@ -147,8 +150,12 @@ const WEB_BOOT = `
       }
       const cls = best ? window.__memberClass(best) : '?';
       zT[cls] = (zT[cls] || 0) + 1;
+      const dK = Math.hypot(e.x - knight.x, e.y - knight.y);
+      if (dK < 2) knightCrowd += 1;
+      near5.push({ d: +dK.toFixed(2), st: e.st, tgt: cls });
     }
-    return { t: +clock.toFixed(3), ctrlFace: +ctrl.face.toFixed(3), members, zN, zT };
+    near5.sort((a, b) => a.d - b.d);
+    return { t: +clock.toFixed(3), ctrlFace: +ctrl.face.toFixed(3), members, zN, zT, knightCrowd, near5: near5.slice(0, 5) };
   };
 `;
 
@@ -209,6 +216,18 @@ function firstDiff(webTicks, rbxTicks) {
       if (Math.abs(a - b) >= 3) {
         diffs.push({ t: rt.t, who: 'zombies', field: 'target:' + c, web: a, rbx: b });
       }
+    }
+    const wC = wt.knightCrowd || 0, rC = rt.knightCrowd || 0;
+    if (Math.abs(wC - rC) >= 2) {
+      diffs.push({
+        t: rt.t,
+        who: 'zombies',
+        field: 'knightCrowd',
+        web: wC,
+        rbx: rC,
+        wNear: (wt.near5 || []).map(n => n.d + '/' + n.st + '/' + n.tgt).join(','),
+        rNear: (rt.near5 || []).map(n => n.d + '/' + n.st + '/' + n.tgt).join(','),
+      });
     }
     if (diffs.length) return diffs;
   }
@@ -304,6 +323,10 @@ const RULE = {
           console.log(
             `  rbx x=${d.r.x} y=${d.r.y} foeD=${d.r.foeD} dNear=${d.r.dNear} dLead=${d.r.dLead} dist=${d.r.dist}`
           );
+        }
+        if (d.wNear || d.rNear) {
+          console.log(`  web near ${d.wNear}`);
+          console.log(`  rbx near ${d.rNear}`);
         }
         if (n >= 8) break;
       }

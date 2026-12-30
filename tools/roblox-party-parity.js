@@ -21,6 +21,9 @@ const root = path.join(__dirname, '..');
 const shots = path.join(root, 'smoke-shots');
 const QUICK = process.argv.includes('--quick');
 const STAND = process.argv.includes('--stand');
+const NOCLASS = process.argv.includes('--noclass');
+const WEB_HZ = process.argv.includes('--web30') ? 30 : Number(process.env.PARTY_WEB_HZ) || 60;
+const RBX_HZ = process.argv.includes('--rbx60') ? 60 : Number(process.env.PARTY_RBX_HZ) || 30;
 const SEEDS = Number(process.env.PARTY_SEEDS) || (QUICK ? 2 : 20);
 const SECONDS = Number(process.env.PARTY_SECONDS) || (QUICK ? 12 : 20);
 const BEHAVIORS = STAND ? ['stand'] : QUICK ? ['stand', 'front'] : ['stand', 'front', 'wander'];
@@ -134,6 +137,8 @@ function meanSe(xs, digits = 1) {
 }
 
 const WEB_BOOT = `
+  window.__webHz = ${WEB_HZ};
+  window.__dt = 1 / window.__webHz;
   window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
   const _inputDir = inputDir;
   inputDir = function () {
@@ -241,14 +246,14 @@ const WEB_BOOT = `
       return n;
     };
     window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
-    for (let i = 0; i < 45 * 60 && near() > 12; i++) {
+    for (let i = 0; i < 45 * window.__webHz && near() > 12; i++) {
       window.__pinLook();
-      update(1 / 60);
+      update(window.__dt);
     }
   };
   window.__stepOnce = function () {
     const accs = window.__accs;
-    const dt = 1 / 60;
+    const dt = window.__dt;
     const body = ctrl;
     window.__drive(window.__behavior, window.__clock);
     const st = window.__worldSteer;
@@ -263,6 +268,16 @@ const WEB_BOOT = `
     const cast0 = party.map(m => m.castT || 0);
     update(dt);
     window.__clock += dt;
+    const zHp = (window.__zHp = window.__zHp || new Map());
+    for (const e of ents) {
+      if (!e.zombie) continue;
+      const was = zHp.has(e) ? zHp.get(e) : e.hp;
+      if (e.hp < was && e.lastBy) {
+        const i = party.indexOf(e.lastBy);
+        if (i >= 0 && accs[i]) accs[i].shotHits += 1;
+      }
+      zHp.set(e, e.hp);
+    }
     for (let i = 0; i < party.length; i++) {
       const m = party[i];
       const a = accs[i];
@@ -375,6 +390,7 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
           items: 0,
           builds: 0,
           axes: 0,
+          shotHits: 0,
           hadAxe: false,
           retreat: 0,
           switches: 0,
@@ -399,7 +415,7 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
     },
     { seed, classWant: classWant || null, ctrlKind, boot: WEB_BOOT }
   );
-  const frames = Math.round(seconds * 60);
+  const frames = Math.round(seconds * WEB_HZ);
   const chunk = 30;
   for (let i = 0; i < frames; i += chunk) {
     const n = Math.min(chunk, frames - i);
@@ -415,7 +431,10 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
     const accs = window.__accs;
     const takenAll = accs.reduce((s, a) => s + a.taken, 0);
     const hitsAll = accs.reduce((s, a) => s + a.hits, 0);
-    const members = accs.map(a => ({
+    const members = accs.map(a => {
+      const m = party.find(p => (p.subclass || p.cid) === a.class && (p.storyId || (p.c && p.c.name) || 'x') === a.id) || party.find(p => (p.subclass || p.cid) === a.class);
+      const w = m && typeof weapon === 'function' ? weapon(m) : {};
+      return {
       id: a.id,
       class: a.class,
       ctrl: a.ctrl,
@@ -430,6 +449,12 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
       swingsPm: (a.swings / seconds) * 60,
       shotsPm: (a.shots / seconds) * 60,
       castsPm: (a.casts / seconds) * 60,
+      shotHits: a.shotHits || 0,
+      hitRate: a.shots > 0 ? (a.shotHits || 0) / a.shots : 0,
+      wShape: w.shape || '',
+      wDmg: w.damage || 0,
+      wReload: w.reload || 0,
+      wRange: w.range || 0,
       heals: a.heals,
       revives: a.revives,
       reviveWait: a.reviveWait,
@@ -445,7 +470,8 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
       targetShare: accs.reduce((s, x) => s + x.targeted, 0) > 0 ? a.targeted / accs.reduce((s, x) => s + x.targeted, 0) : 0,
       ties: a.ties,
       tieWins: a.tieWins,
-    }));
+    };
+    });
     return {
       members,
       ctrlClass: window.__memberClass(ctrl),
@@ -487,7 +513,7 @@ async function runWebOrders(page, seed, oid, extra, untilT) {
       window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
       for (let i = 0; i < 120; i++) {
         window.__pinLook();
-        update(1 / 60);
+        update(window.__dt);
       }
       if (oid === 'hold_everyone') {
         for (const p of party) {
@@ -531,10 +557,10 @@ async function runWebOrders(page, seed, oid, extra, untilT) {
       });
       let s5 = null,
         s15 = null;
-      const frames = Math.round(untilT * 60);
+      const frames = Math.round(untilT * window.__webHz);
       for (let i = 1; i <= frames; i++) {
-        update(1 / 60);
-        if (!s5 && i >= 5 * 60) s5 = snap(5);
+        update(window.__dt);
+        if (!s5 && i >= 5 * window.__webHz) s5 = snap(5);
       }
       s15 = untilT >= 15 ? snap(15) : snap(untilT);
       return { t5: s5, t15: s15 };
@@ -691,6 +717,8 @@ function printClassTable(web, rbx) {
     ['switches', 'target switches'],
     ['swingsPm', 'swings/min'],
     ['shotsPm', 'shots/min'],
+    ['shotHits', 'arrow hits'],
+    ['hitRate', 'arrow hit rate'],
     ['castsPm', 'casts/min'],
     ['dealt', 'damage dealt'],
     ['heals', 'heals'],
@@ -751,7 +779,11 @@ function printFixedOrNot(webClass, rbxClass, webShare, rbxShare) {
   row('musketeer shots/min', pick(wC, 'musketeer', 'shotsPm'), pick(rC, 'musketeer', 'shotsPm'), 'fire rate');
   row('mage-musketeer shots/min', pick(wC, 'mage_musketeer', 'shotsPm'), pick(rC, 'mage_musketeer', 'shotsPm'), 'fire rate');
   row('ranger damage dealt', pick(wC, 'ranger', 'dealt'), pick(rC, 'ranger', 'dealt'), '');
+  row('ranger shots/min', pick(wC, 'ranger', 'shotsPm'), pick(rC, 'ranger', 'shotsPm'), '');
+  row('ranger arrow hits', pick(wC, 'ranger', 'shotHits'), pick(rC, 'ranger', 'shotHits'), '');
+  row('ranger hit rate', pick(wC, 'ranger', 'hitRate'), pick(rC, 'ranger', 'hitRate'), '');
   row('bowman damage dealt', pick(wC, 'bowman', 'dealt'), pick(rC, 'bowman', 'dealt'), '');
+  row('bowman shots/min', pick(wC, 'bowman', 'shotsPm'), pick(rC, 'bowman', 'shotsPm'), '');
   row('mage follow distance', stand(webShare, 'mage', 'dLead'), stand(rbxShare, 'mage', 'dLead'), 'default party, stand, knight held');
   row('cleric follow distance', stand(webShare, 'cleric', 'dLead'), stand(rbxShare, 'cleric', 'dLead'), 'default party, stand, knight held');
   row('barbarian follow distance', stand(webShare, 'barbarian', 'dLead'), stand(rbxShare, 'barbarian', 'dLead'), 'default party, stand, knight held');
@@ -838,7 +870,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
         eval(boot);
         window.__bootFight(1, 'knight,mage,cleric,barbarian');
         for (let i = 0; i < 12; i++) {
-          update(1 / 60);
+          update(window.__dt);
           render();
         }
         const mage = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
@@ -931,13 +963,13 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
 }
 
 (async () => {
-  console.log(`party parity  seeds=${SEEDS}  seconds=${SECONDS}  quick=${QUICK}`);
+  console.log(`party parity  seeds=${SEEDS}  seconds=${SECONDS}  quick=${QUICK}  webHz=${WEB_HZ}  rbxHz=${RBX_HZ}  noclass=${NOCLASS}`);
   console.log('\n## Web AI function → Roblox counterpart\n');
   for (const [web, rbx] of FUNCTION_MAP) console.log(`- ${web}  →  ${rbx}`);
 
   const luauOut = execFileSync(
     luauBin(),
-    ['--codegen', 'parity-party.luau', '-a', STAND ? 'stand' : QUICK ? 'quick' : 'full', String(SEEDS), String(SECONDS)],
+    ['--codegen', 'parity-party.luau', '-a', STAND ? 'stand' : QUICK ? 'quick' : 'full', String(SEEDS), String(SECONDS), RBX_HZ === 60 ? 'hz60' : 'hz30', ...(NOCLASS ? ['noclass'] : [])],
     {
       cwd: path.join(root, 'roblox/game'),
       encoding: 'utf8',
@@ -970,7 +1002,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
         }
       }
     }
-    if (!QUICK) {
+    if (!QUICK && !NOCLASS) {
       const CLASSES = STAND
         ? ['ranger', 'bowman', 'carpenter', 'bard']
         : [
@@ -1024,10 +1056,10 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
         let heal = null, item = null, revive = null, retreat = null;
         const body = window.__sceneBody;
         const hx = body.x, hy = body.y;
-        for (let i = 0; i < 8 * 60; i++) {
+        for (let i = 0; i < 8 * window.__webHz; i++) {
           const hp0 = body.hp;
-          update(1 / 60);
-          const t = (i + 1) / 60;
+          update(window.__dt);
+          const t = (i + 1) / window.__webHz;
           if (body.hp > hp0 + 0.5 && !heal) heal = t;
           if ((body.itemT > 0 || (body.hp > hp0 && body.hp < body.maxhp * 0.5)) && !item && name === 'potion') item = t;
           if (name === 'downed' && body.hp > 0 && !revive) revive = t;

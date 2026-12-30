@@ -42,6 +42,8 @@ export type Gun = {
 	kind: string, -- turret | barricade
 	left: number,
 	idle: number,
+	spikes: boolean?,
+	spikeAcc: number?,
 }
 
 local Engineer = {}
@@ -101,8 +103,24 @@ function Engineer.place(guns: { Gun }, m: { id: number, x: number, y: number, fa
 	return nil
 end
 
--- js/44-engineer.js setBarricade: three tiles across, timed.
-function Engineer.placeBarricade(guns: { Gun }, m: { id: number, x: number, y: number, face: number, subclass: string? }): boolean
+-- js/44-engineer.js fieldRoom: empty tile, same height, no fort.
+function Engineer.fieldRoom(tx: number, ty: number, z: number): boolean
+	if tx < 0 or ty < 0 or tx >= Field.size or ty >= Field.size then
+		return false
+	end
+	local x, y = tx + 0.5, ty + 0.5
+	if Field.solid(x, y) then
+		return false
+	end
+	if math.abs(Field.elev(x, y) - z) >= 0.55 then
+		return false
+	end
+	return true
+end
+
+-- js/44-engineer.js setBarricade: three tiles across the facing, timed, free (ability).
+-- Carpenter: +25% hp and spikes. Cost is 0 wood — not Game.build.
+function Engineer.placeBarricade(guns: { Gun }, m: { id: number, x: number, y: number, face: number, subclass: string?, z: number? }): boolean
 	if Engineer.owned(guns, m.id) + BARRICADE.tiles > WORKS.fieldCap then
 		return false
 	end
@@ -110,19 +128,32 @@ function Engineer.placeBarricade(guns: { Gun }, m: { id: number, x: number, y: n
 	local eighth = math.floor(a / (math.pi / 4) + 0.5)
 	local dx = math.floor(math.cos(eighth * math.pi / 4) + 0.5)
 	local dy = math.floor(math.sin(eighth * math.pi / 4) + 0.5)
-	local cx = m.x + math.cos(a) * BARRICADE.ahead
-	local cy = m.y + math.sin(a) * BARRICADE.ahead
+	local cx = math.floor(m.x + math.cos(a) * BARRICADE.ahead)
+	local cy = math.floor(m.y + math.sin(a) * BARRICADE.ahead)
+	local z = m.z or 0
+	if not Field.los(m.x, m.y, cx + 0.5, cy + 0.5) or not Engineer.fieldRoom(cx, cy, z) then
+		return false
+	end
+	local carpenter = m.subclass == "carpenter"
+	local hp = if carpenter then math.round(BARRICADE.hp * 1.25) else BARRICADE.hp
 	local n = 0
 	for i = -1, 1 do
-		local x = cx - dy * i
-		local y = cy + dx * i
-		if Field.passableParty(m.x, m.y, x, y) and not Field.solid(x, y) then
+		local tx = cx - dy * i
+		local ty = cy + dx * i
+		local taken = false
+		for _, g in guns do
+			if math.floor(g.x) == tx and math.floor(g.y) == ty then
+				taken = true
+				break
+			end
+		end
+		if not taken and Engineer.fieldRoom(tx, ty, z) then
 			local g: Gun = {
-				x = math.floor(x) + 0.5,
-				y = math.floor(y) + 0.5,
+				x = tx + 0.5,
+				y = ty + 0.5,
 				face = a,
-				hp = BARRICADE.hp,
-				maxHp = BARRICADE.hp,
+				hp = hp,
+				maxHp = hp,
 				shots = 0,
 				cd = 0,
 				auto = false,
@@ -131,6 +162,8 @@ function Engineer.placeBarricade(guns: { Gun }, m: { id: number, x: number, y: n
 				kind = "barricade",
 				left = BARRICADE.time,
 				idle = 0,
+				spikes = carpenter,
+				spikeAcc = 0,
 			}
 			table.insert(guns, g)
 			n += 1

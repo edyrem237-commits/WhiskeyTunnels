@@ -19,6 +19,7 @@ local Musket = require("./Musket")
 local Bayonet = require("./Bayonet")
 local Fort = require("./Fort")
 local Runes = require("./Runes")
+local Vision = require("./Vision")
 
 local C, W = Numbers.companions, Numbers.waves
 local Blast, Steady, Healer, Charge, Rage = C.blast, C.steady, C.cleric, C.charge, C.rage
@@ -474,13 +475,8 @@ end
 ---------- whom to fight ----------
 -- Web nearestFoe uses the sense field around the party, not line of sight. A zombie
 -- chewing the knight behind a tree is still the companion's fight.
-local function marked(run: Run, z: Zombie): boolean
-	for _, p in run.members do
-		if p.markOn == z and (p.markLeft or 0) > 0 then
-			return true
-		end
-	end
-	return false
+local function marked(_run: Run, z: Zombie): boolean
+	return (z.markT or 0) > 0
 end
 local function noticed(run: Run, z: Zombie): boolean
 	if marked(run, z) then
@@ -1033,7 +1029,7 @@ local function shootMissile(run: Run, rules: Rules, m: Member, foe: Zombie): boo
 	local pierce = if shape == "crossbow" then math.max(0, Crossbow.maxTargets(Gear.weaponOf(m)) - 1) else math.max(0, Bow.maxTargets(m) - 1)
 	local shot: Common.Shot = {
 		id = run.shotId,
-		spell = "bow",
+		spell = if shape == "crossbow" then "crossbow" else "bow",
 		x = m.x + c * 0.4,
 		y = m.y + s * 0.4,
 		goX = c * speed,
@@ -1044,6 +1040,7 @@ local function shootMissile(run: Run, rules: Rules, m: Member, foe: Zombie): boo
 		pierce = pierce,
 		hurt = it.damage * (1 + (m.stats and m.stats.damage or 0)),
 		seen = {},
+		heavy = shape == "crossbow",
 	}
 	-- Web AI startSwing: aimProjectile3D along facing to w.range, not the cursor.
 	Magic.aimShot(shot, m, m.x + c * range, m.y + s * range, speed, m.face)
@@ -1119,28 +1116,67 @@ local function fallback(run: Run, rules: Rules, m: Member, mind: Mind, ctrl: Mem
 	return true
 end
 
--- js/06-build.js aiBuild: walk to an unfinished or damaged fort and Fort.work.
+-- js/06-build.js aiBuild: sticky job, score nearest plan over repair, walk, workOn.
+local function fortNeeds(f: any): string?
+	if not f.built then
+		return "build"
+	end
+	if f.hp < f.maxHp * 0.92 then
+		return "repair"
+	end
+	return nil
+end
 local function fortJob(run: Run, m: Member, leader: Member, far: number, dt: number): boolean
 	if not Orders.allowsBuild(m) then
 		return false
 	end
-	local best: any, bd = nil, HELP_RANGE
-	for _, f in Fort.pieces do
-		local need = not f.built or f.hp < f.maxHp * 0.92
-		if not need then
-			continue
-		end
-		if apart({ x = f.x, y = f.y }, leader) > HELP_RANGE then
-			continue
-		end
-		local d = apart({ x = f.x, y = f.y }, m)
-		if d < bd then
-			best, bd = f, d
-		end
-	end
-	if not best then
+	if #Fort.pieces == 0 then
 		return false
 	end
+	local any = m :: any
+	local J = any.job
+	if J and J.f then
+		local f = J.f
+		if not table.find(Fort.pieces, f) or not fortNeeds(f) or apart({ x = f.x, y = f.y }, leader) > HELP_RANGE + 3 then
+			J, any.job = nil, nil
+		end
+	end
+	if not J then
+		if run.clock < (any.jobT or 0) then
+			return false
+		end
+		any.jobT = run.clock + 0.4 + math.random() * 0.3
+		local best: any, bv = nil, math.huge
+		for _, f in Fort.pieces do
+			local job = fortNeeds(f)
+			if not job then
+				continue
+			end
+			if apart({ x = f.x, y = f.y }, leader) > HELP_RANGE then
+				continue
+			end
+			local others = 0
+			for _, p in run.members do
+				if p ~= m and standing(p) then
+					local pj = (p :: any).job
+					if pj and pj.f == f then
+						others += 1
+					end
+				end
+			end
+			local v = apart({ x = f.x, y = f.y }, m) + (if job == "repair" then 4 else 0) + 3 * others
+			if v < bv then
+				bv, best = v, f
+			end
+		end
+		if not best then
+			return false
+		end
+		J = { f = best }
+		any.job = J
+	end
+	local best = J.f
+	local bd = apart({ x = best.x, y = best.y }, m)
 	m.face = math.atan2(best.y - m.y, best.x - m.x)
 	if bd > 2.1 then
 		if Field.clear(m.x, m.y, best.x, best.y) then
@@ -1303,16 +1339,21 @@ local function classAbility(run: Run, _rules: Rules, m: Member, mind: Mind, _ctr
 			if (mind.cooldowns.markTarget or 0) > 0 then
 				continue
 			end
+			-- js/44-abilities.js markPick for AI: vis[] and aggro, dist < 10, toughest maxhp.
 			local best: Zombie? = nil
 			local bh = 0
 			for _, z in run.zombies do
-				if z.hp > 0 and apart(z, m) < 10 then
+				if z.hp > 0 and Vision.lit(z.x, z.y) and apart(z, m) < 10 then
 					if z.maxHp > bh then
 						best, bh = z, z.maxHp
 					end
 				end
 			end
 			if best then
+				for _, o in run.zombies do
+					o.markT = 0
+				end
+				best.markT = 8
 				m.markOn, m.markLeft = best, 8
 				mind.cooldowns.markTarget = 12
 				table.insert(run.news, { "mark", m.id, best.slot })

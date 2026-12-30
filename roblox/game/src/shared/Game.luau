@@ -42,6 +42,7 @@ local Glyphs = require("./Glyphs")
 local Bayonet = require("./Bayonet")
 local Inv = require("./Inv")
 local Ships = require("./Ships")
+local Vision = require("./Vision")
 local Looks = require("./Looks")
 local MenuParty = require("./MenuParty")
 local Dev = require("./Dev")
@@ -85,6 +86,7 @@ function Game.new(friends: boolean?)
 	table.clear(Fort.pieces)
 	Field.setFortBlock(Fort.blocks)
 	Field.setFortCost(Fort.pathCost)
+	Vision.reset()
 	return setmetatable({
 		friends = friends == true,
 		members = {} :: { Member },
@@ -1220,6 +1222,7 @@ local function fireBolt(self: Game, m: Member, x: number, y: number, face: numbe
 		pierce = pierce,
 		hurt = damage,
 		seen = {},
+		heavy = tag == "crossbow",
 	}
 	if explode and explode > 0 then
 		(shot :: any).explode = explode
@@ -1504,6 +1507,10 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 		if not best then
 			return false
 		end
+		for _, o in self.zombies do
+			o.markT = 0
+		end
+		best.markT = 8
 		m.markOn, m.markLeft = best, 8
 		if cd then
 			cd.markTarget = 12
@@ -2092,17 +2099,16 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 	if z.hp < z.maxHp * 0.3 then
 		damage *= 1 + m.stats.execute
 	end
-	for _, p in self.members do
-		if p.markOn == z and (p.markLeft or 0) > 0 then
-			damage *= 1.15
-			break
-		end
+	-- js/07-combat.js damage: markT on the enemy, ABIL.markTarget.bonus 0.15.
+	if (z.markT or 0) > 0 then
+		damage *= 1.15
 	end
 	damage *= 1 + Bard.amount(m.tunes, "power")
 	damage *= Waves.power(fightLevel(self, m)) / Waves.power(z.level)
 	local away = math.atan2(z.y - from.y, z.x - from.x)
 	local last = how == "swing" and m.swing:finisher()
-	local plated = how ~= "burn" and Common.plated(z, from)
+	-- js/07-combat.js: plated = !o.heavy && plateStops. Crossbow shots set heavy.
+	local plated = how ~= "burn" and not (from :: any).heavy and Common.plated(z, from)
 	if plated then
 		damage *= W.armored.plate
 	end
@@ -2857,6 +2863,7 @@ spawnAt = function(self: Game, name: string, x: number, y: number, atWave: numbe
 		state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
 		pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
 		stillX = x, stillY = y, still = 0, strayX = x, strayY = y, stillT = 0, lonely = 0,
+		markT = 0,
 		carry = carry, carryWave = if carry then atWave else nil, carryTotal = carryTotal,
 		tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
 		boss = if extra then extra.boss else nil,
@@ -3042,6 +3049,7 @@ local function stepZombies(self: Game, dt: number)
 		z.dazed = math.max(0, z.dazed - ldt)
 		z.slow = math.max(0, z.slow - ldt)
 		z.hurt = math.max(0, z.hurt - ldt)
+		z.markT = math.max(0, (z.markT or 0) - ldt)
 		if Ships.step(z, ldt) then
 			continue
 		end
@@ -3195,6 +3203,10 @@ local function stepZombies(self: Game, dt: number)
 				end
 			end
 			if not chewed then
+				-- js/11-update.js updateZombie (wave), not updateEnemy (dungeon td<4).
+				-- clear is forts, not LoS. above is perched. Soak has neither.
+				-- Windup: td - r < reach - 0.1. Walk at the body if td < 2, else
+				-- stepFlow; if follow returns nil, walk at the body.
 				if best - target.size < kind.reach - 0.1 and z.dazed <= 0 then
 					z.state, z.t, z.target, z.side = "wind", kind.windup, target, math.random(0, 3)
 					z.face = math.atan2(target.y - z.y, target.x - z.x)
@@ -4007,6 +4019,21 @@ function Game.step(self: Game, dt: number)
 	if self.devGod then
 		Dev.tick(self.members)
 	end
+	-- js/05-physics.js computeVis: markPick and sense use vis[]. Day waves, nightF 0.
+	do
+		local eyes = {}
+		for _, mem in self.members do
+			table.insert(eyes, {
+				x = mem.x,
+				y = mem.y,
+				face = mem.face,
+				ctrl = self:piloted(mem),
+				hp = mem.hp,
+				mz = mem.z or 0,
+			})
+		end
+		Vision.compute(eyes, 0)
+	end
 	for _, m in self.members do
 		stepMember(self, m, dt)
 		if m.loads and Musket.held(m) then
@@ -4156,6 +4183,30 @@ function Game.step(self: Game, dt: number)
 		g.cd = math.max(0, g.cd - dt)
 		if g.kind == "barricade" then
 			g.left -= dt
+			-- js/44-engineer.js barricadeSpikes: carpenter extra, 0.15s ticks.
+			if g.spikes then
+				g.spikeAcc = (g.spikeAcc or 0) + dt
+				if g.spikeAcc >= 0.15 then
+					local tick = g.spikeAcc
+					g.spikeAcc = 0
+					local hit = Engineer.works.barricadeSpike * tick
+					local owner: Member? = nil
+					for _, mem in self.members do
+						if mem.id == g.by then
+							owner = mem
+							break
+						end
+					end
+					if owner then
+						for _, z in self.zombies do
+							if z.hp > 0 and math.abs(z.x - g.x) <= 0.55 and math.abs(z.y - g.y) <= 0.55 then
+								hitZombie(self, owner, z, hit, 0.5, { x = g.x, y = g.y }, "blow")
+								z.slow = math.max(z.slow, Engineer.works.barricadeSlow)
+							end
+						end
+					end
+				end
+			end
 			if g.left <= 0 then
 				table.remove(self.guns, i)
 			end

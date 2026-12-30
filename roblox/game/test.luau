@@ -6982,6 +6982,53 @@ do
 		assert(math.abs(knight.x - kx) + math.abs(knight.y - ky) > 0.001, "held knight is pushed out of a companion overlap")
 	end
 
+	-- js/11-update.js updateZombie: td<2 walks at the body (not FLOW_E).
+	do
+		local g = Game.new(true)
+		local m = g:join(1)
+		g.phase = "fight"
+		g.begun = true
+		m.x, m.y = Field.home[1] + 0.5, Field.home[2] + 0.5
+		for _, p in g.members do
+			if p ~= m then
+				p.x, p.y = m.x + 24, m.y
+			end
+		end
+		local z = {
+			slot = 1, name = "zombie", kind = Numbers.zombie, look = 0,
+			x = m.x + 1.7, y = m.y, face = 0, hp = 40, maxHp = 40, level = 1, bite = 1,
+			state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+			pushX = 0, pushY = 0, target = m, lastBy = nil, burn = 0, burnTick = 0,
+			stillX = m.x + 1.7, stillY = m.y, still = 0, lonely = 0,
+			tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
+		}
+		table.insert(g.zombies, z :: any)
+		local d0 = math.abs(z.x - m.x)
+		for _ = 1, 8 do
+			g:step(DT)
+		end
+		assert(math.abs(z.x - m.x) < d0 - 0.08, "zombie within 2 tiles walks at the knight")
+	end
+
+	-- js/05-physics.js los: eye-height 0.85, opaque trees/walls, not Field.solid grass.
+	do
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		assert(Field.los(hx, hy, hx + 1.6, hy) == true or Field.los(hx, hy, hx, hy + 1.6) == true, "los along open ground from home")
+	end
+
+	-- js/44-engineer.js setBarricade: three tiles, carpenter +25% hp and spikes, no wood cost.
+	do
+		local Engineer = require("./src/shared/Engineer")
+		local guns = {}
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		local m = { id = 1, x = hx, y = hy, face = 0, subclass = "carpenter", z = 0 }
+		assert(Engineer.placeBarricade(guns, m), "carpenter places a barricade")
+		assert(#guns == 3, "quickBarricade is three tiles")
+		assert(guns[1].hp == math.round(60 * 1.25), "carpenter barricade hp is 1.25×")
+		assert(guns[1].spikes == true, "carpenter barricade has spikes")
+		assert(guns[1].kind == "barricade", "tiles are barricades")
+	end
+
 	-- Web js/43-downed.js aiRetreat: behind ctrl.face × 3, not last-walk heading.
 	do
 		local g = Game.new(true)
