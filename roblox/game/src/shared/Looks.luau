@@ -13,6 +13,8 @@ Looks.HAIR = {
 	["m_curtain"] = { label = "Curtain bangs", group = "male" },
 	["m_ponytail"] = { label = "Short ponytail / wolf", group = "male" },
 	["f_twintails"] = { label = "Twin-tails", group = "female" },
+	["f_teto"] = { label = "Teto drills", group = "female" },
+	["f_miku"] = { label = "Miku twin-tails", group = "female" },
 	["f_long"] = { label = "Long straight", group = "female" },
 	["f_ponytail"] = { label = "High ponytail", group = "female" },
 	["f_bob"] = { label = "Bob + ahoge", group = "female" },

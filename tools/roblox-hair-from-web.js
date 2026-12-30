@@ -11,11 +11,12 @@
  *   outline    hair_{id}_{view}_outline   baked #231410, untinted
  * Rear-tail uses the same suffixes with a rear_ prefix.
  *
- * Skip teto / miku / drill (character agent). New styles only need an id in
- * HAIR_STYLES; this script picks them up.
+ * Skip teto / miku / drill unless `--ids=` names them (#332). New styles only
+ * need an id in HAIR_STYLES; this script picks them up.
  *
  *   node tools/roblox-hair-from-web.js            trial (6 styles × 3 views)
  *   node tools/roblox-hair-from-web.js --all      every style × every facing
+ *   node tools/roblox-hair-from-web.js --ids=f_teto,f_miku
  *   node tools/roblox-hair-from-web.js --measure  project size, do not pack
  */
 const fs = require('fs');
@@ -33,7 +34,11 @@ const MODES = ['full', 'fill', 'shade', 'hi', 'outline'];
 const PLACE_NOW = 80.22e6;
 const PLACE_CAP = 90e6;
 
+const idsArg = (process.argv.find(a => a.startsWith('--ids=')) || '').slice(6);
+const EXPLICIT = idsArg ? idsArg.split(',').map(s => s.trim()).filter(Boolean) : [];
+
 function skipId(id) {
+  if (EXPLICIT.length) return !EXPLICIT.includes(id);
   return SKIP.test(id);
 }
 
@@ -466,8 +471,12 @@ async function main() {
   const wantAll = process.argv.includes('--all');
   const measureOnly = process.argv.includes('--measure');
   const allStyles = styleIds();
-  const styles = wantAll ? allStyles : TRIAL_STYLES.filter(id => allStyles.includes(id) || true);
-  const views = wantAll ? ALL_VIEWS : TRIAL_VIEWS;
+  const styles = EXPLICIT.length
+    ? EXPLICIT.filter(id => allStyles.includes(id) || true)
+    : wantAll
+      ? allStyles
+      : TRIAL_STYLES.filter(id => allStyles.includes(id) || true);
+  const views = EXPLICIT.length || wantAll ? ALL_VIEWS : TRIAL_VIEWS;
   console.log(`hair-from-web styles ${styles.length}/${allStyles.length} views ${views.join(',')} skip ${SKIP}`);
   const BATCH = 10;
   let parts = {};

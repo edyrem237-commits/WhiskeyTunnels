@@ -2,6 +2,17 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bz) — Teto drills and Miku twin-tails (#332)
+
+Web `js/19-hair.js` `f_teto` (Teto drills) and `f_miku` (Miku twin-tails) filmed with `tools/roblox-hair-from-web.js --ids=f_teto,f_miku` (six facings, composite + fill/shade/hi/outline). Generator still skips them on `--all`; `--ids=` packs only the named styles. Looks catalog labels match web. Place **80.60 MiB** (84509748 bytes), under 90.
+
+- **Not this stage:** Studio. Packed cells soften the drill hollows vs live `drawHairParts`.
+- **Tests:** `luau --codegen test.luau -a quick` (Looks labels; six facings of fill+outline for both styles; Atlas.sheets ≥ 278).
+- **Sizes:** 90 cells on sheets 275–278 (~0.25 MiB luau). Place **80.60 MiB**.
+- **GIFs:** `/opt/cursor/artifacts/item7-teto-miku.gif` (web left, Roblox right; Teto then Miku).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (by) — U screen #326/#329/#333
 
 Web `js/07-skills-screen.js` (#333): U opens Class perks / General perks / Skill tree. Tree pane toggles Class paths and Spell tree. Knight paths sit at Warden cx 0.5, Vanguard 0.12, Duelist 0.88. Skill points are `m.points`; tree points are `m.treePts`. General ids are `gen_` plus the parsed stat; mana rows follow class mana (knight 20, barbarian 0), ink only for mage. Class perks are `levels.classPerks` (Shield Drill, Reflex Guard, Blade Rhythm, Steadfast Guard). Confirm BUY/CANCEL is centred. Dots pane uses `js/50-skilltree.js` layoutTree (STEP 50) under a 132px chrome bar, not the old orders list.

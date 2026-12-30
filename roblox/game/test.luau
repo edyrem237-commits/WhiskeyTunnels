@@ -696,6 +696,13 @@ do
 	local ponytail = Atlas.pics["hair_m_ponytail_2"]
 	assert(ponytail and ponytail[4] >= 160 and ponytail[5] >= 140, "chosen-style hair is class-film sized, not a ragged overlay")
 	assert(Atlas.pics["hair_m_ponytail_2_fill"] and Atlas.pics["hair_m_ponytail_2_outline"], "fill mask and untinted outline are packed")
+	assert(Looks.HAIR["f_teto"] and Looks.HAIR["f_teto"].label == "Teto drills")
+	assert(Looks.HAIR["f_miku"] and Looks.HAIR["f_miku"].label == "Miku twin-tails")
+	for _, view in { 1, 2, 3, 5, 6, 7 } do
+		assert(Atlas.pics["hair_f_teto_" .. view] and Atlas.pics["hair_f_teto_" .. view .. "_fill"] and Atlas.pics["hair_f_teto_" .. view .. "_outline"], "teto facing " .. view)
+		assert(Atlas.pics["hair_f_miku_" .. view] and Atlas.pics["hair_f_miku_" .. view .. "_fill"] and Atlas.pics["hair_f_miku_" .. view .. "_outline"], "miku facing " .. view)
+	end
+	assert(Atlas.sheets >= 278, "teto/miku packed onto new sheets")
 	local Doll = require("./src/shared/Doll")
 	local DollPose = require("./src/shared/DollPose")
 	local blondeStyle = Looks.blank("Male", 0)
