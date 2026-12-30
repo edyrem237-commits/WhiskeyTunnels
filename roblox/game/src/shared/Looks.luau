@@ -180,7 +180,7 @@ Looks.mouthDefault = { Male = "m_default", Female = "f_default" }
 Looks.eyesDefault = { Male = "m_default", Female = "f_default" }
 -- js/19-hair.js HAIR_DEFAULT_COLORS, indexed by party slot.
 Looks.hairDefaultColors = { "dark_brown", "blonde", "black", "auburn", "silver", "ginger" }
--- Packed hair/beard cells are light-neutral (lifted from filmed dark_brown). Class idle hair uses the slot default colour as ImageColor3.
+-- Class-film hair is the 0dd38c60 picture (outline, shade, highlight). Default colour does not tint.
 Looks.hairBaked = "dark_brown"
 -- Creator clothes-color cycle (web villager `o.color`; class outfits keep their filmed palette).
 Looks.clothColors = { "default", "ivory", "wine", "forest", "navy", "soot" }
@@ -326,8 +326,13 @@ local function hexTint(hex: string): Tint
 end
 
 function Looks.hairMul(look: Look, className: string?, index: number?): Tint
-	-- Light-neutral packed cells × the web hair hex (already 0–1).
-	return hexTint(Looks.hairHex(Looks.hairColorOf(look, index)))
+	-- Filmed class hair is the 0dd38c60 picture. ImageColor3 1,1,1 leaves it alone.
+	-- Chosen colours get a hex tint later (layered fill/shade); never a lift that flattens the outline.
+	local id = Looks.hairColorOf(look, index)
+	if id == "dark_brown" or id == "" or id == "default" then
+		return { R = 1, G = 1, B = 1 }
+	end
+	return hexTint(Looks.hairHex(id))
 end
 
 function Looks.clothMul(className: string?, clothColor: string?): Tint?

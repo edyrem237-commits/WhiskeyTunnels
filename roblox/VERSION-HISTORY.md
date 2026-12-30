@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bm) — Restore in-match hair from 0dd38c60
+
+Class-film and overlay hair/beard cells are the pre-lift pictures from `0dd38c60`. Default dark_brown no longer tints (ImageColor3 1,1,1), so outline, shade and highlight stay in the packed pixels. A checksum test covers T1 hair for every class and both genders against that commit.
+
+- **Not this stage:** Chosen-style overlay cells vs web `drawHairParts`. Layered colour tints.
+- **Tests:** `luau --codegen test.luau -a quick` (HairGold vs 0dd38c60 for 7 classes × 2 genders; default hairMul is identity).
+- **Sizes:** extra atlas cells **0** (1976 hair cells rewritten in place to the old pixels).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bl) — Menu dolls use in-match drawing
 
 Party, ally cards, creator preview and hair tiles all call the same `Doll.plan` as the in-match doll (`customHair = not Looks.hairOnFilm`). The slot-default knight uses the class-film spikes, not a second overlay pasted on a baked cap. Menu-only differences are pose (π/4), scale (`height/73` or hair-tile `1/34`) and crop. The overlay-origin remap in `Doll.addM` is reverted so in-match default hair matches `0dd38c60`.

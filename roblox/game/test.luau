@@ -599,7 +599,7 @@ do
 	assert(masterPct == "100%", "Master label stays 100%")
 	assert(sfxFill and math.abs(sfxFill - 0.95) < 1e-9, "Effects slider fill follows the bus")
 
-	-- Hair colour encode so other players see it; ImageColor3 is the hair hex (0–1) on light-neutral cells.
+	-- Hair colour encode so other players see it. Default dark_brown does not tint filmed cells.
 	local Looks = require("./src/shared/Looks")
 	local blonde = Looks.blank("Male", 0)
 	blonde.hairColor = "blonde"
@@ -621,7 +621,59 @@ do
 	local ivory = Looks.clothMul("knight", "ivory")
 	assert(ivory and ivory.R <= 1 and ivory.G <= 1 and ivory.B <= 1, "ivory cloth tint is Color3 0–1")
 	local same = Looks.hairMul(Looks.blank("Male", 0), "knight", 0)
-	assert(same.R < 0.35 and same.G < 0.25, "default dark_brown tint is the brown hex, not white")
+	assert(same.R == 1 and same.G == 1 and same.B == 1, "default dark_brown uses the filmed cell, no tint")
+	-- Default class-film hair must stay pixel-identical to 0dd38c60 (pre-lift).
+	local HairGold = require("./src/shared/data/HairGold")
+	local goldMeta: { [number]: Pixels.Sheet } = {}
+	local goldPx: { [number]: buffer } = {}
+	local function goldSheet(n: number): (Pixels.Sheet, buffer)
+		if not goldMeta[n] then
+			local sheet: Pixels.Sheet = (require :: any)("./src/shared/data/Sheet" .. n)
+			goldMeta[n] = sheet
+			goldPx[n] = Pixels.unpack(sheet, function(part: number)
+				return (require :: any)("./src/shared/data/Sheet" .. n .. "Part" .. part)
+			end)
+		end
+		return goldMeta[n], goldPx[n]
+	end
+	local function cellSum(name: string): string
+		local p = Atlas.pics[name]
+		assert(p, "gold hair cell is packed: " .. name)
+		local sheet, px = goldSheet(p[1])
+		local x0, y0, w, h = p[2], p[3], p[4], p[5]
+		local n, sr, sg, sb, sa = 0, 0, 0, 0, 0
+		for y = y0, y0 + h - 1 do
+			for x = x0, x0 + w - 1 do
+				local src = (y * sheet.width + x) * 4
+				local a = buffer.readu8(px, src + 3)
+				if a >= 8 then
+					n += 1
+					sr += buffer.readu8(px, src)
+					sg += buffer.readu8(px, src + 1)
+					sb += buffer.readu8(px, src + 2)
+					sa += a
+				end
+			end
+		end
+		return `{w}x{h}:{n}:{sr}:{sg}:{sb}:{sa}`
+	end
+	local classes = { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard" }
+	local seenClass: { [string]: number } = {}
+	local nGold = 0
+	for name, want in HairGold do
+		local className, g = string.match(name, "^doll_([a-z]+)_([mf])_1_%d+_hair$")
+		if className and table.find(classes, className) then
+			local got = cellSum(name)
+			assert(got == want, "default " .. className .. " " .. g .. " hair " .. name .. " must match 0dd38c60, got " .. got)
+			seenClass[className .. "_" .. g] = (seenClass[className .. "_" .. g] or 0) + 1
+			nGold += 1
+		end
+	end
+	for _, className in classes do
+		assert((seenClass[className .. "_m"] or 0) >= 3, className .. " male default hair views vs 0dd38c60")
+		assert((seenClass[className .. "_f"] or 0) >= 3, className .. " female default hair views vs 0dd38c60")
+	end
+	assert(nGold >= 70, "checked T1 class-film hair for every class and both genders, got " .. nGold)
 	local looksHair = MenuView.apply(MenuView.apply(party, "tab:looks"), "lookcolor:ginger")
 	assert(Looks.decode(looksHair.party[1].looks).hairColor == "ginger", "hair swatch writes the slot")
 	local lookColorNodes = MenuView.layout(1920, 1080, looksHair)
