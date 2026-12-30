@@ -1552,6 +1552,11 @@ const versionNotes = [
     'On phones, and anywhere the render scale was lowered, health, stamina, mana and the hotbar were missing: the cutscene preview’s “Scene finished · Esc to close” card showed during normal play and wiped the rest of the screen text. The card now shows only in the editor’s preview, and dialogue in cutscenes is no longer wiped either.',
     ['Interface', 'The bottom bars show again on phones.'],
   ],
+  [
+    'Companions jump barricades',
+    'Zombie Waves: party members no longer get stuck on the low one-tile barricades. They jump over them, and their paths now cross them instead of going the long way round. Walls and gates work as before, and zombies still have to break through.',
+    ['Over the barricade', 'Your party can now hop the low barricades.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

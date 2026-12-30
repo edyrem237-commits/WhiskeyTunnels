@@ -135,12 +135,14 @@ function findPath(x, y, gx, gy, done) {
     for (let k = 0; k < 8; k++) {
       const nx = cx + OX8[k],
         ny = cy + OY8[k];
-      if (!canStand(nx, ny) || !flowEdgeOk(cx, cy, nx, ny)) continue;
+      // a barricade can be crossed (companions jump it), though nobody is sent to stand on one
+      const over = forts.length && fortOn(nx, ny) && hopFort(fortOn(nx, ny));
+      if (!(over || canStand(nx, ny)) || !flowEdgeOk(cx, cy, nx, ny)) continue;
       if (forts.length && Math.abs(fortRise(ny * MW + nx) - fortRise(i)) > 0.55) continue;
       // no cutting corners
       if (k > 3 && !(canStand(nx, cy) && canStand(cx, ny))) continue;
       const j = ny * MW + nx,
-        c = cost.get(i) + (k > 3 ? 1.414 : 1);
+        c = cost.get(i) + (k > 3 ? 1.414 : 1) + (over ? HOP.cost : 0);
       if (closed.has(j) || c >= (cost.get(j) ?? Infinity)) continue;
       cost.set(j, c);
       from.set(j, i);

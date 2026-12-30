@@ -245,6 +245,7 @@ function moveBody(o, dx, dy) {
   const steps = mag > 0.12 ? Math.min(24, Math.ceil(mag / 0.1)) : 1;
   const sx = dx / steps,
     sy = dy / steps;
+  let held = false;
   // gZ always holds groundZ(o) for the body's current position and height, so blocked() needn't recompute it
   for (let i = 0; i < steps; i++) {
     // along a rope at an angle, the x and y halves of a step are each refused: go with the rope instead
@@ -257,11 +258,17 @@ function moveBody(o, dx, dy) {
       if (!blocked(o, o.x + sx, o.y, gZ)) {
         o.x += sx;
         gZ = groundZ(o);
-      } else if (o.vx) o.vx = 0;
+      } else {
+        held = true;
+        if (o.vx) o.vx = 0;
+      }
       if (!blocked(o, o.x, o.y + sy, gZ)) {
         o.y += sy;
         gZ = groundZ(o);
-      } else if (o.vy) o.vy = 0;
+      } else {
+        held = true;
+        if (o.vy) o.vy = 0;
+      }
     }
     // Smoothly step up/down walkable 0.5-step ramps while grounded
     if (grounded && Math.abs(gZ - (o.z || 0)) <= MOVE.walkStep && gZ !== o.z) {
@@ -269,6 +276,45 @@ function moveBody(o, dx, dy) {
       gZ = groundZ(o);
     }
   }
+  if (held && grounded && o.ai && o.team === 'party') hopBarricade(o, dx, dy);
+}
+
+/** A barricade a companion can jump: built, and low enough to clear. */
+const hopFort = f => f.kind === 'barricade' && f.d.blocksParty && fortStands(f);
+/**
+ * A companion pressing on a barricade jumps it, when there is somewhere to land beyond. It takes HOP.press seconds of
+ * pressing, so a shove or a recoil doesn't send anyone over.
+ */
+const HOP = { press: 0.12, lapse: 0.1, cost: 2 }; // cost: extra path tiles for going over one
+function hopBarricade(o, dx, dy) {
+  const len = Math.hypot(dx, dy);
+  if (!len || !forts.length || o.hp <= 0) return;
+  const ux = dx / len,
+    uy = dy / len,
+    z = o.z || 0;
+  let met = false;
+  for (let d = 0.1; d <= 2 && !met; d += 0.1) {
+    const x = o.x + ux * d,
+      y = o.y + uy * d,
+      f = fortOn(Math.floor(x), Math.floor(y));
+    met = !!f && hopFort(f) && fortPen(f, x, y, o.r) > 0;
+    if (!met && collides(x, y, o.r, z, true)) return;
+  }
+  if (!met) return;
+  // somewhere within a jump that is clear of walls and of everything built
+  const lands = [1, 1.3, 1.6, 1.9].some(d => {
+    const x = o.x + ux * d,
+      y = o.y + uy * d;
+    if (collides(x, y, o.r, z, true) || shunsDeep(o, x, y)) return false;
+    const f = fortOn(Math.floor(x), Math.floor(y));
+    return !f || !fortStands(f) || !f.d.blocksParty || fortPen(f, x, y, o.r) <= 0;
+  });
+  if (!lands) return;
+  if (!(time - o.hopSeen <= HOP.lapse)) o.hopFrom = time;
+  o.hopSeen = time;
+  if (time - o.hopFrom < HOP.press) return;
+  o.vz = MOVE.jumpV;
+  o.z = z + 0.002;
 }
 
 // A body that already overlaps a wall or tree would refuse every move (each step still collides).
@@ -643,7 +689,7 @@ function flowPop(F) {
   return top;
 }
 function fortPathCost(f, enemy) {
-  if (!enemy) return f.d.blocksParty ? 30 : 0;
+  if (!enemy) return f.d.blocksParty ? (hopFort(f) ? HOP.cost : 30) : 0;
   return Math.max(BU.pathCostMin || 0, (f.hp / (f.grade || 1)) * BU.pathCostPerHp);
 }
 function fortStandsAt(i) {
@@ -659,7 +705,7 @@ function flowCost(i, enemy) {
   if (L && !enemy)
     for (const f of L) {
       if (!fortStands(f)) continue;
-      if (f.d.blocksParty) c += 30;
+      if (f.d.blocksParty) c += hopFort(f) ? HOP.cost : 30;
     }
   return c;
 }
@@ -678,8 +724,26 @@ function flowFortCost(a, b, k, enemy) {
     // between two pieces that meet at this corner, or round the end of one
     const p = fortCells[b + OX8[k]],
       q = fortCells[b + OY8[k] * MW],
-      cp = p && fortStands(p[0]) ? (enemy ? (!onA && !onB ? fortPathCost(p[0], true) : 0) : 30) : 0,
-      cq = q && fortStands(q[0]) ? (enemy ? (!onA && !onB ? fortPathCost(q[0], true) : 0) : 30) : 0;
+      cp =
+        p && fortStands(p[0])
+          ? enemy
+            ? !onA && !onB
+              ? fortPathCost(p[0], true)
+              : 0
+            : hopFort(p[0])
+              ? HOP.cost
+              : 30
+          : 0,
+      cq =
+        q && fortStands(q[0])
+          ? enemy
+            ? !onA && !onB
+              ? fortPathCost(q[0], true)
+              : 0
+            : hopFort(q[0])
+              ? HOP.cost
+              : 30
+          : 0;
     c += cp && cq ? Math.min(cp, cq) : cp || cq ? (enemy ? 0 : 1) : 0;
   }
   return c;
