@@ -1588,6 +1588,11 @@ const versionNotes = [
     ['Ranged combat', 'Arrows, bullets, and spells glide past low cover and edges instead of snagging unexpectedly.'],
   ],
   [
+    'Main menu music always resumes',
+    'Ensured music_menu always starts and resumes whenever returning to the main menu, on tab refocus, or after a blocked play attempt by tracking wanted music, adding _ensureMusicPlaying() recovery in js/sound.js, guarding musicSlot() on visible menu state, and starting music_menu synchronously in showMenu() and the Load gate.',
+    ['Sound', 'Main menu music reliably resumes when returning to the menu.'],
+  ],
+  [
     'Clean edge on the menu window',
     'The window on the main menu no longer shows slivers while the live fight plays: no leftover picture outside the Mahogany iron or thread beside its left post, and no gaps through the Brass and Runestone frames or the gems.',
     ['Menus', 'A window on the main menu has cleaner edges.'],
@@ -2543,6 +2548,10 @@ function showMenu() {
   buildMenu();
   menuScreen('home');
   menu.style.display = 'flex';
+  if (typeof WT_SND !== 'undefined') {
+    WT_SND.setMusic('music_menu');
+    WT_SND.unlock();
+  }
   playButton.focus();
 }
 function goLabel() {
@@ -2617,6 +2626,7 @@ state = 'menu';
       return !!cur && cur.id === 'music_menu' && !cur.el.paused && cur.el.currentTime > 0;
     };
     await WT_SND.unlock();
+    WT_SND.setMusic('music_menu');
     // never keep anyone out: a browser without sound, or a failed download, opens the menu after a few seconds
     for (let i = 0; i < 100 && WT_SND.ctx && !playing(); i++) await new Promise(done => setTimeout(done, 50));
     open();
