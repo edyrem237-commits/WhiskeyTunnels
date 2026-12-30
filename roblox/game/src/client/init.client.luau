@@ -726,12 +726,13 @@ Hud.onPlay(function(mode, party)
 	Hud.say(Config.title, PlayStart.label(mode), 3)
 end)
 Hud.onMap(function(id)
-	local pack = PlayStart.packFor(id)
 	Hud.loading("Loading")
-	pcall(Panels.loadMode, pack)
-	if PlayStart.needsShips(id) then
-		pcall(Panels.loadMode, "ships")
-	end
+	pcall(function()
+		for _, mode in PlayStart.artModes(id) do
+			Panels.loadMode(mode)
+			task.wait()
+		end
+	end)
 	Hud.loading(nil)
 	if id == "delve" then
 		act:FireServer("delve")

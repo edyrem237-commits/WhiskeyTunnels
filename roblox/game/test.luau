@@ -7195,6 +7195,123 @@ do
 	assert(#PlayStart.artModes("delve") == 1 and PlayStart.artModes("delve")[1] == "delve")
 	assert(#PlayStart.artModes("waves") == 1 and PlayStart.artModes("waves")[1] == "waves")
 
+	-- Play / Load / map / creator sheet path. Panels delegates here (CLI cannot require client Panels).
+	-- The Studio crash was loadSheets calling a later `local function loadList` (nil global at :111).
+	local SheetLoad = require("./src/shared/SheetLoad")
+	do
+		SheetLoad.reset()
+		local loads = 0
+		SheetLoad.bind({
+			load = function(n: number)
+				loads += 1
+				return "pic" .. n
+			end,
+			valid = function(n: number)
+				return n >= 1 and n <= 40
+			end,
+		})
+		assert(SheetLoad.ensure(4) == "pic4")
+		assert(SheetLoad.ensure(4) == "pic4")
+		assert(loads == 1, "ensure caches")
+		assert(SheetLoad.ready(4) and SheetLoad.get(4) == "pic4")
+		assert(SheetLoad.ensure(0) == nil and SheetLoad.ensure(99) == nil)
+
+		local shares: { number } = {}
+		SheetLoad.loadList({ 1, 2, 1 }, function(p: number)
+			table.insert(shares, p)
+		end)
+		assert(loads == 3, "loadList goes through ensure so sheet 1 is not unpacked twice")
+		assert(shares[#shares] == 1)
+		shares = {}
+		SheetLoad.loadList({}, function(p: number)
+			table.insert(shares, p)
+		end)
+		assert(#shares == 1 and shares[1] == 1, "empty list still reports done")
+		SheetLoad.loadList(nil, function(p: number)
+			assert(p == 1)
+		end)
+
+		SheetLoad.bind({
+			load = function(_n: number)
+				error("unpack boom")
+			end,
+			valid = function()
+				return true
+			end,
+		})
+		local okFail = pcall(function()
+			SheetLoad.loadList({ 9 })
+		end)
+		assert(not okFail, "failed unpack must surface so Play can show The art could not load")
+		assert(not SheetLoad.busy(9), "in-flight lock clears after a failed unpack")
+
+		-- In-flight lock: Play pre-warm + map spawn + creator looks must not double-unpack.
+		SheetLoad.reset()
+		loads = 0
+		SheetLoad.bind({
+			load = function(n: number)
+				loads += 1
+				coroutine.yield()
+				return "pic" .. n
+			end,
+			wait = function()
+				coroutine.yield()
+			end,
+			valid = function(n: number)
+				return n >= 1 and n <= 40
+			end,
+		})
+		local first = coroutine.create(function()
+			return SheetLoad.ensure(7)
+		end)
+		local second = coroutine.create(function()
+			return SheetLoad.ensure(7)
+		end)
+		assert(coroutine.resume(first))
+		assert(SheetLoad.busy(7), "first ensure holds the lock while unpacking")
+		assert(coroutine.resume(second))
+		local okA, picA = coroutine.resume(first)
+		assert(okA and picA == "pic7")
+		local okB, picB = coroutine.resume(second)
+		assert(okB and picB == "pic7")
+		assert(loads == 1, "in-flight waiter reuses the first unpack")
+		assert(not SheetLoad.busy(7))
+
+		-- Hud.onPlay: warmModes packs then party look sheets (not the 150-hair catalog).
+		SheetLoad.reset()
+		loads = 0
+		local seen: { [number]: boolean } = {}
+		SheetLoad.bind({
+			load = function(n: number)
+				loads += 1
+				seen[n] = true
+				return n
+			end,
+			valid = function()
+				return true
+			end,
+		})
+		local lookNames: { string } = {}
+		for _, codedLook in PlayStart.memberLooks(defaultParty) do
+			for _, name in LooksWarm.picNamesFor(LooksWarm.decode(codedLook)) do
+				table.insert(lookNames, name)
+			end
+		end
+		local lookSheets = SheetLoad.sheetsForPics(lookNames, Atlas.pics)
+		assert(#lookSheets >= 1, "Play pre-warm has party look sheets")
+		for _, pack in PlayStart.warmModes("waves", defaultParty) do
+			assert(pack ~= "looks")
+			-- loadMode(pack) in Studio; dummy ids stay off the look-sheet range.
+			SheetLoad.loadList({ 1001, 1002 })
+		end
+		SheetLoad.loadList(lookSheets)
+		assert(loads == 2 + #lookSheets, "Play packs then looks; overlapping ids stay cached")
+		assert(not table.find(PlayStart.warmModes("waves", defaultParty), "looks"))
+		-- Map switch uses the same loadMode list (artModes), creator uses loadMode("looks").
+		SheetLoad.loadList(lookSheets)
+		assert(loads == 2 + #lookSheets, "map/creator re-entry hits cache")
+	end
+
 	-- The live place waits on the menu: rest must not expire, then Play Dungeons must enter the dungeon.
 	local g = Game.new(true)
 	g.begun = false

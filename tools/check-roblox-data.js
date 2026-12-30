@@ -203,5 +203,37 @@ if (!distM) {
   }
 }
 
+// Play crash at Panels:111 (e36c552): loadSheets called a later `local function loadList`
+// (Lua locals are not hoisted → attempt to call a nil value). Load/ensure must live in
+// shared SheetLoad so CLI tests can exercise the lock; Panels only binds and delegates.
+{
+  const panels = readSrc('src/client/Panels.luau');
+  if (/local function loadList/.test(panels)) {
+    console.error('ERROR Panels.luau must not keep a late local loadList (Play :111 nil-global crash)');
+    errors += 1;
+  }
+  if (/\bsheets\[/.test(panels)) {
+    console.error('ERROR Panels.luau still indexes a sheets cache; use SheetLoad.get/ensure');
+    errors += 1;
+  }
+  if (!/SheetLoad\.bind/.test(panels) || !/SheetLoad\.loadList/.test(panels) || !/SheetLoad\.ensure/.test(panels)) {
+    console.error('ERROR Panels.luau must bind SheetLoad and route loadSheets/loadMode/ensure through it');
+    errors += 1;
+  }
+  if (!/function Panels\.loadMode[\s\S]*SheetLoad\.loadList/.test(panels)) {
+    console.error('ERROR Panels.loadMode must call SheetLoad.loadList');
+    errors += 1;
+  }
+  const sheetLoad = readSrc('src/shared/SheetLoad.luau');
+  if (!/function SheetLoad\.ensure/.test(sheetLoad) || !/inflight/.test(sheetLoad)) {
+    console.error('ERROR SheetLoad.luau must implement ensure with an in-flight lock');
+    errors += 1;
+  }
+  if (!/Hud\.onPlay[\s\S]*Panels\.loadMode[\s\S]*Panels\.loadSheets/.test(client)) {
+    console.error('ERROR init.client Hud.onPlay must loadMode packs then loadSheets (Play pre-warm)');
+    errors += 1;
+  }
+}
+
 if (errors) process.exit(1);
 console.log('roblox data: ok');

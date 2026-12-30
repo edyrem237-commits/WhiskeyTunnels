@@ -860,7 +860,11 @@ local function ensureLooksCatalog()
 	end
 	looksCatalog = true
 	task.spawn(function()
-		pcall(Panels.loadMode, "looks")
+		local ok = pcall(Panels.loadMode, "looks")
+		if not ok then
+			looksCatalog = false
+			return
+		end
 		if open then
 			Menu.paint()
 		end

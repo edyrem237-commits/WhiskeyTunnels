@@ -12,6 +12,7 @@ local Atlas = require(Data.Atlas)
 local Pixels = require(Shared.Pixels)
 local Ships = require(Shared.Ships)
 local ArtScale = require(Shared.ArtScale)
+local SheetLoad = require(Shared.SheetLoad)
 
 local Panels = {}
 
@@ -47,13 +48,25 @@ local function loadSheet(n: number): Content
 	return content
 end
 
-local sheets: { Content } = {}
-local inflight: { [number]: boolean } = {}
-
 -- Boot loads HUD / idle / grounds only. Play loads waves or delve. Looks, ships, and
 -- carpenter unpack during those screens. Roblox caps concurrent EditableImages at 64;
 -- each sheet is converted to Content and the EditableImage is destroyed, so stored
 -- sheets can exceed 64. coreSheets is the packer's wave-zombie cut, not the boot list.
+SheetLoad.bind({
+	load = loadSheet,
+	wait = task.wait,
+	valid = function(n: number): boolean
+		return n >= 1 and n <= Atlas.sheets
+	end,
+})
+
+local function bindTexture(face: Decal | Texture, n: number)
+	local content = SheetLoad.ensure(n)
+	if content then
+		face.TextureContent = content
+	end
+end
+
 function Panels.coreUntil(): number
 	local n = (Atlas :: any).coreSheets
 	if type(n) == "number" and n > 0 then
@@ -63,52 +76,20 @@ function Panels.coreUntil(): number
 end
 
 function Panels.ensure(n: number): Content?
-	if n < 1 or n > Atlas.sheets then
-		return nil
-	end
-	if sheets[n] then
-		return sheets[n]
-	end
-	-- Rapid Play / map / creator clicks used to unpack the same sheet twice
-	-- (two EditableImages, two hitches). Wait on the in-flight load instead.
-	while inflight[n] do
-		task.wait()
-	end
-	if sheets[n] then
-		return sheets[n]
-	end
-	inflight[n] = true
-	local ok, result = pcall(loadSheet, n)
-	inflight[n] = false
-	if ok then
-		sheets[n] = result
-	end
-	return sheets[n]
+	return SheetLoad.ensure(n)
 end
 
 function Panels.ready(n: number): boolean
-	return sheets[n] ~= nil
+	return SheetLoad.ready(n)
 end
 
 -- Atlas cells one Play party needs. Not the full looks catalog.
-function Panels.sheetsForPics(names: { string }): { number }
-	local used: { [number]: boolean } = {}
-	for _, name in names do
-		local p = Atlas.pics[name]
-		if p then
-			used[p[1]] = true
-		end
-	end
-	local list = {}
-	for n in used do
-		table.insert(list, n)
-	end
-	table.sort(list)
-	return list
+function Panels.sheetsForPics(names: { string }?): { number }
+	return SheetLoad.sheetsForPics(names, Atlas.pics)
 end
 
-function Panels.loadSheets(list: { number }, progress: ((number) -> ())?)
-	loadList(list, progress)
+function Panels.loadSheets(list: { number }?, progress: ((number) -> ())?)
+	SheetLoad.loadList(list, progress)
 end
 
 -- Decode a range in the background (dungeon pack when a run starts).
@@ -118,13 +99,11 @@ function Panels.preload(from: number, to: number, progress: ((number) -> ())?)
 	if b < a then
 		return
 	end
+	local list = {}
 	for n = a, b do
-		Panels.ensure(n)
-		if progress then
-			progress((n - a + 1) / (b - a + 1))
-		end
-		task.wait()
+		table.insert(list, n)
 	end
+	SheetLoad.loadList(list, progress)
 end
 
 function Panels.sheetsMatching(want: (string) -> boolean): { number }
@@ -140,21 +119,6 @@ function Panels.sheetsMatching(want: (string) -> boolean): { number }
 	end
 	table.sort(list)
 	return list
-end
-
-local function loadList(list: { number }, progress: ((number) -> ())?)
-	for i, n in list do
-		if not sheets[n] then
-			sheets[n] = loadSheet(n)
-		end
-		if progress then
-			progress(i / math.max(1, #list))
-		end
-		task.wait()
-	end
-	if progress then
-		progress(1)
-	end
 end
 
 -- Boot: HUD, party portraits, letters. Waves: zombies 0–4 and forts. Dungeons: looks 10–22 and furniture.
@@ -225,7 +189,7 @@ function Panels.modeNeed(mode: string): { number }
 end
 
 function Panels.loadMode(mode: string, progress: ((number) -> ())?)
-	loadList(Panels.modeNeed(mode), progress)
+	SheetLoad.loadList(Panels.modeNeed(mode), progress)
 	if mode == "waves" then
 		local g = Atlas.grounds
 		if g then
@@ -276,7 +240,7 @@ function Panels.paintGround(ground: Instance)
 		if n and part:IsA("BasePart") and groundSheetOk(n) then
 			local texture = Instance.new("Texture")
 			texture.Face = Enum.NormalId.Top
-			texture.TextureContent = Panels.ensure(n)
+			bindTexture(texture, n)
 			local tile = 8 * Config.tile
 			texture.StudsPerTileU = tile
 			texture.StudsPerTileV = tile
@@ -308,7 +272,10 @@ end
 local early: { [ImageLabel | ImageButton]: number } = {}
 function Panels.dress()
 	for label, n in early do
-		label.ImageContent = sheets[n]
+		local content = SheetLoad.get(n)
+		if content then
+			label.ImageContent = content
+		end
 	end
 	table.clear(early)
 end
@@ -544,7 +511,7 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 			if not decal then
 				decal = Instance.new("Decal")
 				decal.Face = Enum.NormalId.Front
-				decal.TextureContent = Panels.ensure(p.sheet)
+				bindTexture(decal, p.sheet)
 				decal.Parent = panel.part
 				panel.decals[p.sheet] = decal
 			end
@@ -606,7 +573,7 @@ function Panels.showUv(
 		if not decal then
 			decal = Instance.new("Decal")
 			decal.Face = Enum.NormalId.Front
-			decal.TextureContent = Panels.ensure(sheetN)
+			bindTexture(decal, sheetN)
 			decal.Parent = panel.part
 			panel.decals[sheetN] = decal
 		end
@@ -683,7 +650,7 @@ function Panels.showDoll(
 		if not decal then
 			decal = Instance.new("Decal")
 			decal.Face = Enum.NormalId.Front
-			decal.TextureContent = Panels.ensure(p.sheet)
+			bindTexture(decal, p.sheet)
 			decal.Parent = panel.part
 			panel.decals[p.sheet] = decal
 		end

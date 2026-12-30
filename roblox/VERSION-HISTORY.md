@@ -2,6 +2,19 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (cp) — Play sheet load crash (`attempt to call a nil value`)
+
+Anthony's Studio play of `e36c552` (includes `a09e0b8` Play pre-warm) crashed on Play: `The art could not load. (Players.Remedy237.PlayerScripts.Client.Panels:111: attempt...)`. Boot still worked.
+
+Lua does not hoist `local function`. `Panels.loadSheets` at line 111 called `loadList`, but `local function loadList` was declared later (line 145), so Play looked up a nil global. Boot used `loadMode`, which sat after `loadList`, so it never hit that path. `loadList` also unpacked with raw `loadSheet`, skipping the in-flight lock.
+
+Unpack/ensure/loadList now live in shared `SheetLoad`; Panels binds the Roblox loader and delegates. Empty lists, failed unpacks, and overlapping Play / map / creator loads go through the same lock. `dress()` no longer indexes a removed `sheets` table. Character Creator retries the looks catalog if that unpack fails. Movement feel unchanged.
+
+- **Tests:** `luau --codegen test.luau -a quick` (SheetLoad ensure/cache, loadList via ensure, in-flight coroutine lock, Play warmModes + party look sheets). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` movement.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (co) — Spell wheel matches the web radial
 
 Anthony asked for the Roblox radial spell UI to match web. The old wheel used a 176 px ring, 28×28 icons on 108×46 tiles (labels cramped), a rectangle hub, hardcoded names/colours, no spell list, and no UIScale. E while it was open was ignored, and GameProcessed clicks never landed.
