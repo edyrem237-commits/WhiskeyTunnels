@@ -787,7 +787,8 @@ async function run() {
           y: 0,
           z: 0,
         };
-        const look = { shape, len: 1.35, col: col || '#cfd6de', twoHanded: !!twoHanded };
+        const slim = !!(itemId && typeof IT !== 'undefined' && IT[itemId] && IT[itemId].weaponClass === 'knight');
+        const look = { shape, len: 1.35, col: col || '#cfd6de', twoHanded: !!twoHanded, slim };
         const L = Math.max(0.35, look.len * 0.9);
         const rig = {
           L,
@@ -1735,9 +1736,27 @@ async function run() {
   const atlasNow = compare.parseAtlas();
   const haveDoll = Object.keys(atlasNow).some(n => n.startsWith('doll_knight_'));
   const newPics = pics.filter(p => !atlasNow[p.name]);
-  const wantPack = process.argv.includes('--pack') || !haveDoll || newPics.length > 0;
-  console.log(`captured ${Object.keys(captured.parts).length} unique parts, ${newPics.length} new of ${pics.length}${wantPack ? '' : ' (skip: atlas already has doll cells)'}`);
-  const packed = wantPack && newPics.length ? appendDollPics(newPics) : { nNew: 0, total: +(fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8').match(/sheets = (\d+)/) || [, 0])[1], first: 0, bytes: 0 };
+  // Knight identity swords: web #337 slim+longer cells replace the fat packed ones (same names).
+  const REPLACE_WEAPONS = new Set(
+    [
+      'iron_sword',
+      'steel_sword',
+      'knight_arming_sword',
+      'knight_longsword',
+      'knight_bastard_sword',
+      'knight_claymore',
+      'knight_greatsword',
+      'knight_flamberge',
+      'knight_silver_greatsword',
+      'knight_mythril_zweihander',
+    ].map(id => 'doll_weapon_' + id)
+  );
+  const replacePics = pics.filter(p => REPLACE_WEAPONS.has(p.name));
+  const toPack = [...newPics];
+  for (const p of replacePics) if (!toPack.includes(p)) toPack.push(p);
+  const wantPack = process.argv.includes('--pack') || !haveDoll || toPack.length > 0;
+  console.log(`captured ${Object.keys(captured.parts).length} unique parts, ${newPics.length} new + ${replacePics.length} knight-sword replace of ${pics.length}${wantPack ? '' : ' (skip: atlas already has doll cells)'}`);
+  const packed = wantPack && toPack.length ? appendDollPics(toPack) : { nNew: 0, total: +(fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8').match(/sheets = (\d+)/) || [, 0])[1], first: 0, bytes: 0 };
   console.log(`doll sheets ${packed.nNew} first=${packed.first} total=${packed.total} rgba ${(packed.bytes / 1e6).toFixed(2)} MB`);
   if (wantPack) {
     const aliased = aliasHeadLooks();

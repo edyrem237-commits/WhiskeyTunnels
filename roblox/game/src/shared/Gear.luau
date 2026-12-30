@@ -110,6 +110,16 @@ function Gear.hasteScale(m: { weapon: string?, mind: any? }): number
 	return cur.speed / math.max(0.01, base.speed)
 end
 
+-- Web startSwing: a.reach starts from the equipped weapon's reach. Combo bake is the class start weapon.
+function Gear.reachScale(m: { weapon: string?, mind: any? }): number
+	local base = Gear.item(Gear.defaultWeapon(m))
+	local cur = Gear.item(Gear.weaponOf(m))
+	if not base or not cur or not base.reach or base.reach <= 0 or not cur.reach then
+		return 1
+	end
+	return cur.reach / base.reach
+end
+
 function Gear.swingCostPoints(m: { weapon: string?, mind: any?, kit: any? }): number
 	local cur = Gear.item(Gear.weaponOf(m))
 	return if cur and cur.staminaCost then cur.staminaCost elseif m.kit then m.kit.swingCost else Numbers.knight.swingCost

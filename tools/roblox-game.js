@@ -72,7 +72,7 @@ function addHelpers() {
     }
     me.atk = null;
     const style = meleeStyle(weapon(me));
-    return { reset: style.reset, link: style.link, assist: style.assist.range, assistExtra: style.assist.extra, assistGap: style.assist.gap, steps: sword }; // prettier-ignore
+    return { reset: style.reset, link: style.link, assist: style.assist.range, assistExtra: style.assist.extra, assistGap: style.assist.gap, assistSpacing: style.assist.spacing, steps: sword }; // prettier-ignore
   };
 }
 
@@ -1322,12 +1322,81 @@ function patchNumbersFromWebDefaults() {
     text = text.replace(/(\n\tvision = \{)/, `\n\tinventory = ${luau({ width: D.inventory.width, height: D.inventory.height }, '\t')},$1`);
   }
   text = patchCompanionAbilitiesFromWebJs(text);
+  text = patchKnightComboReach(text, D);
   text = patchLootItemFields(text, D);
+  text = patchMeleeSafety(text, D);
+  text = patchKnightRiposte(text, D);
   fs.writeFileSync(file, text);
+  patchAssistSpacingFile(path.join(__dirname, '../roblox/game/src/shared/data/Classes.luau'), D);
   writeDungeonFurniture();
   writeSounds();
   require('./roblox-clothes-mask.js').generateOutfitTiers();
-  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory)');
+  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory, knight combo reach, melee safety)');
+}
+
+/** Web #330: sword.flinch, assist.spacing, and enemy sturdy flags. Never hand-edit Numbers.luau. */
+function patchMeleeSafety(text, D) {
+  const F = D.sword && D.sword.flinch;
+  if (F && !/\n\tflinch = \{/.test(text)) {
+    text = text.replace(/(\n\tstunLead = [^,\n]+,\n)/, `$1\tflinch = ${luau(F, '\t')},\n`);
+  }
+  text = patchAssistSpacingText(text, D);
+  if (D.enemies) {
+    for (const [id, e] of Object.entries(D.enemies)) {
+      if (!e || !e.sturdy) continue;
+      const block = text.match(new RegExp(`\\n\\t${id} = \\{[\\s\\S]*?\\n\\t\\},`));
+      if (!block || /\tsturdy = /.test(block[0])) continue;
+      const next = block[0].replace(/(\n\t\tai = [^,\n]+,\n)/, `$1\t\tsturdy = true,\n`);
+      if (next !== block[0]) text = text.replace(block[0], next);
+    }
+  }
+  return text;
+}
+
+function patchAssistSpacingText(text, D) {
+  const spacing =
+    (D.sword && D.sword.styles && D.sword.styles.blade && D.sword.styles.blade.assist && D.sword.styles.blade.assist.spacing) ||
+    0.85;
+  if (/assistSpacing = /.test(text)) return text;
+  return text.replace(/(\t+)assistGap = ([0-9.]+),/g, (_, tabs, n) => `${tabs}assistGap = ${n},\n${tabs}assistSpacing = ${luau(spacing)},`);
+}
+
+/** Web #323: combatIntensity.knightRiposte + classes.knight.meleeDamage + skip-choreograph SW clocks. */
+function patchKnightRiposte(text, D) {
+  const K = D.combatIntensity && D.combatIntensity.knightRiposte;
+  if (K && !/\n\t\tknightRiposte = \{/.test(text)) {
+    text = text.replace(/(\n\t\triposteHitStop = [^,\n]+,\n)/, `$1\t\tknightRiposte = ${luau(K, '\t\t')},\n`);
+  }
+  const md = D.classes && D.classes.knight && D.classes.knight.meleeDamage;
+  if (typeof md === 'number' && !/\n\t\tmeleeDamage = /.test(text)) {
+    text = text.replace(/(\n\tknight = \{[\s\S]*?\n\t\tsize = [^,\n]+,\n)/, `$1\t\tmeleeDamage = ${luau(md)},\n`);
+  }
+  // js/07-combat.js startSwing: strike is hardcoded 0.13; wind/rec from D.sword.
+  if (D.sword && !/\n\tmeleeSwing = \{/.test(text)) {
+    const swing = { windup: D.sword.windup, strike: 0.13, recover: D.sword.recover };
+    text = text.replace(/(\n\tintensity = \{)/, `\n\tmeleeSwing = ${luau(swing, '\t')},$1`);
+  }
+  return text;
+}
+
+function patchAssistSpacingFile(file, D) {
+  if (!fs.existsSync(file)) return;
+  const next = patchAssistSpacingText(fs.readFileSync(file, 'utf8'), D);
+  fs.writeFileSync(file, next);
+}
+
+/** Knight combo bake is iron_sword. Scale step.reach when that item's reach changes (web startSwing uses w.reach). */
+function patchKnightComboReach(text, D) {
+  const iron = D.items && D.items.iron_sword;
+  if (!iron || typeof iron.reach !== 'number') return text;
+  const cur = text.match(/\tiron_sword = \{[\s\S]*?\n\t\t\t\treach = ([0-9.]+),/);
+  const oldReach = cur ? +cur[1] : null;
+  if (!oldReach || Math.abs(iron.reach / oldReach - 1) < 1e-6) return text;
+  const scale = iron.reach / oldReach;
+  const combo = text.match(/\tcombo = \{[\s\S]*?\n\t\tsteps = \{[\s\S]*?\n\t\t\},/);
+  if (!combo) return text;
+  const next = combo[0].replace(/\n(\t+)reach = ([0-9.]+),/g, (_, tabs, n) => `\n${tabs}reach = ${luau(+n * scale)},`);
+  return text.replace(combo[0], next);
 }
 
 /** Add w/h/armor/heal/color from defaults.json onto loot.items; include every clothing ladder. Never hand-edit Numbers.luau. */
@@ -3629,7 +3698,7 @@ function readExtraClassKits(seed) {
       if (!kits[m.cid]) {
         const w = weapon(m),
           cl = CL[m.cid];
-        let combo = { reset: 0.5, link: 0.1, assist: 3, assistExtra: 1.1, assistGap: 0.25, steps: [] };
+        let combo = { reset: 0.5, link: 0.1, assist: 3, assistExtra: 1.1, assistGap: 0.25, assistSpacing: 0.85, steps: [] };
         try {
           if (w.shape !== 'bow' && w.shape !== 'musket' && w.shape !== 'crossbow') combo = comboOf(m);
         } catch (e) {}
