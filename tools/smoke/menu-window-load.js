@@ -17,10 +17,17 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
     'the live fight takes over the window once its first frame is drawn'
   );
   check(
-    await page.evaluate(() => /window-glass\.webp/.test(getComputedStyle(attractPane).maskImage || '')),
-    'the live fight is masked to the glass opening, not the full window rectangle'
+    await page.evaluate(() => {
+      const live = attractPane.parentElement;
+      const mask = getComputedStyle(live).maskImage || getComputedStyle(live).webkitMaskImage || '';
+      return /window-glass\.webp/.test(mask);
+    }),
+    'the live fight pane is masked to the glass opening, not the full window rectangle'
   );
-
+  check(
+    await page.evaluate(() => getComputedStyle(document.getElementById('c')).visibility === 'hidden'),
+    'the full-screen game canvas is hidden while the fight shows in the menu window'
+  );
   const still = await liveMenu({ viewport: { width: 1280, height: 720 } });
   watch(still, 'menu-window-still');
   await still.goto(base + 'index.html?noattract=1');

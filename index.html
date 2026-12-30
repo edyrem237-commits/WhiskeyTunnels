@@ -80,7 +80,8 @@
       #menu.menu-still-window:not([data-screen='party']) .menu-shell:before {
         background-image: var(--art-window, url('ui/window.webp?v=__BUILD__'));
       }
-      .menu-shell .menu-live canvas {
+      .menu-shell .menu-live {
+        -webkit-mask-image: var(--art-window-glass);
         mask-image: var(--art-window-glass);
       }
       .menu-shell .menu-live:after {

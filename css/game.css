@@ -426,11 +426,22 @@ input[type='range'] {
 #menu.fight-window .menu-live {
   visibility: visible;
 }
+/* The full-screen canvas still renders the fight for copy; hide it so only the masked pane shows. */
+html:has(#menu.fight-window[data-screen='home']) #c {
+  visibility: hidden;
+}
+.menu-live {
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
 .menu-live canvas {
   width: 100%;
   height: 100%;
   cursor: inherit;
-  mask: center / 100% 100% no-repeat; /* the glass opening only (--art-window-glass in index.html) */
   opacity: 0;
   transition: opacity 0.35s ease-out;
 }
