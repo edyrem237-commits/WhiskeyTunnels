@@ -22908,6 +22908,42 @@
         "generalSkills": {
           "type": "string"
         },
+        "traitFortTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "traitBurnSpreadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "traitBurnSpreadSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "traitTriageHp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "traitSmiteHealWindow": {
+          "type": "number",
+          "minimum": 0
+        },
+        "traitFarShotTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "traitLowHpThreshold": {
+          "type": "number",
+          "minimum": 0
+        },
+        "traitVoidHealHp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "traitLowManaHp": {
+          "type": "number",
+          "minimum": 0
+        },
         "perkSections": {
           "type": "object",
           "properties": {
@@ -23069,12 +23105,9 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
-                  },
-                  "mul": {
-                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -23092,7 +23125,7 @@
                   "desc": {
                     "type": "string"
                   },
-                  "mul": {
+                  "add": {
                     "type": "string"
                   },
                   "amt": {
@@ -23106,12 +23139,9 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
-                  },
-                  "add": {
-                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -23143,12 +23173,9 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
-                  },
-                  "mul": {
-                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -23166,7 +23193,7 @@
                   "desc": {
                     "type": "string"
                   },
-                  "mul": {
+                  "add": {
                     "type": "string"
                   },
                   "amt": {
@@ -23180,12 +23207,9 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
-                  },
-                  "add": {
-                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -23217,12 +23241,9 @@
                   "level": {
                     "type": "number",
                     "minimum": 0
-                  },
-                  "mul": {
-                    "type": "string"
                   }
                 },
-                "required": ["id", "name", "desc", "amt", "max", "level"],
+                "required": ["id", "name", "desc", "add", "amt", "max", "level"],
                 "additionalProperties": false
               }
             },
@@ -23568,6 +23589,15 @@
         "spikeLevel",
         "spellTierLevels",
         "generalSkills",
+        "traitFortTiles",
+        "traitBurnSpreadTiles",
+        "traitBurnSpreadSeconds",
+        "traitTriageHp",
+        "traitSmiteHealWindow",
+        "traitFarShotTiles",
+        "traitLowHpThreshold",
+        "traitVoidHealHp",
+        "traitLowManaHp",
         "perkSections",
         "classPerks",
         "spike",
@@ -24114,7 +24144,275 @@
     },
     "rangerSkills": {
       "type": "object",
-      "additionalProperties": true
+      "properties": {
+        "steadyDraw": {
+          "type": "object",
+          "properties": {
+            "walkSpeedMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fullDrawBonus": {
+              "type": "number",
+              "minimum": 0
+            },
+            "overholdBonusPerFrac": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["walkSpeedMul", "fullDrawBonus", "overholdBonusPerFrac"],
+          "additionalProperties": false
+        },
+        "weakPoint": {
+          "type": "object",
+          "properties": {
+            "critDamage": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["critDamage"],
+          "additionalProperties": false
+        },
+        "pierce": {
+          "type": "object",
+          "properties": {
+            "extraTargets": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["extraTargets"],
+          "additionalProperties": false
+        },
+        "heartseeker": {
+          "type": "object",
+          "properties": {
+            "chargeSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damageMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "executeThreshold": {
+              "type": "number",
+              "minimum": 0
+            },
+            "immuneAi": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "immuneTypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": ["chargeSeconds", "cooldown", "damageMul", "executeThreshold", "immuneAi", "immuneTypes"],
+          "additionalProperties": false
+        },
+        "quickstep": {
+          "type": "object",
+          "properties": {
+            "readySeconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["readySeconds"],
+          "additionalProperties": false
+        },
+        "pinningShot": {
+          "type": "object",
+          "properties": {
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slowSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bonusDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "immunity": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["duration", "slowSeconds", "bonusDamage", "immunity"],
+          "additionalProperties": false
+        },
+        "kickOff": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hopDistance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shoveDistance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shoveImmune": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["range", "hopDistance", "shoveDistance", "knockback", "shoveImmune", "cooldown"],
+          "additionalProperties": false
+        },
+        "untouchable": {
+          "type": "object",
+          "properties": {
+            "perfectWindow": {
+              "type": "number",
+              "minimum": 0
+            },
+            "instantShots": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["perfectWindow", "instantShots"],
+          "additionalProperties": false
+        },
+        "splitShot": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spreadDeg": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["count", "spreadDeg"],
+          "additionalProperties": false
+        },
+        "ricochet": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damageMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speedMul": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["range", "damageMul", "speedMul"],
+          "additionalProperties": false
+        },
+        "fireArrows": {
+          "type": "object",
+          "properties": {
+            "burnSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spreadRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spreadMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spreadBurnSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxBurning": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["burnSeconds", "spreadRadius", "spreadMax", "spreadBurnSeconds", "maxBurning"],
+          "additionalProperties": false
+        },
+        "arrowRain": {
+          "type": "object",
+          "properties": {
+            "markRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tick": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damageMul": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "activeArrowCap": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["markRange", "duration", "tick", "radius", "damageMul", "cooldown", "activeArrowCap"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "steadyDraw",
+        "weakPoint",
+        "pierce",
+        "heartseeker",
+        "quickstep",
+        "pinningShot",
+        "kickOff",
+        "untouchable",
+        "splitShot",
+        "ricochet",
+        "fireArrows",
+        "arrowRain"
+      ],
+      "additionalProperties": false
     },
     "knightSkills": {
       "type": "object",
@@ -24996,6 +25294,29 @@
           "required": ["rounds", "levelsPerRound", "clearLevels", "counts", "hits", "bite", "fortPerLevel", "endless"],
           "additionalProperties": false
         },
+        "skip": {
+          "type": "object",
+          "properties": {
+            "holdSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fightAliveMax": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossRule": {
+              "type": "string",
+              "enum": ["stretchEnd"]
+            },
+            "bossWaves": {
+              "type": "array",
+              "items": {}
+            }
+          },
+          "required": ["holdSeconds", "fightAliveMax", "bossRule", "bossWaves"],
+          "additionalProperties": false
+        },
         "lastFew": {
           "type": "object",
           "properties": {
@@ -25022,20 +25343,6 @@
         "decaySeconds": {
           "type": "number",
           "minimum": 0
-        },
-        "skip": {
-          "type": "object",
-          "properties": {
-            "holdSeconds": { "type": "number", "minimum": 0 },
-            "fightAliveMax": { "type": "integer", "minimum": 0 },
-            "bossRule": { "type": "string", "enum": ["stretchEnd"] },
-            "bossWaves": {
-              "type": "array",
-              "items": { "type": "integer", "minimum": 1 }
-            }
-          },
-          "required": ["holdSeconds", "fightAliveMax", "bossRule"],
-          "additionalProperties": false
         },
         "unlockEvery": {
           "type": "number",
@@ -25489,11 +25796,11 @@
         "spawnPortion",
         "hitDamage",
         "tiers",
+        "skip",
         "lastFew",
         "stuckSeconds",
         "lonelySeconds",
         "decaySeconds",
-        "skip",
         "unlockEvery",
         "unlockTiers",
         "featuredShare",
@@ -27519,8 +27826,8 @@
     "floors",
     "dungeon",
     "demons",
-    "knightSkills",
     "rangerSkills",
+    "knightSkills",
     "combatIntensity",
     "scaling",
     "waves",

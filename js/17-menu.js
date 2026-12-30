@@ -1607,6 +1607,11 @@ const versionNotes = [
     'The Ranger skill tree mirrors the Knight: three columns on the Levels screen — Deadeye, Warden and Volley — for the starter shortbow only (not muskets or upgraded bows). Deadeye adds Steady Draw, Weak Point, Pierce and Heartseeker [Q]. Warden adds Quickstep, Pinning Shot, Kick Off [Y] and Untouchable. Volley adds Split Shot, Ricochet, Fire Arrows and Arrow Rain [E], replacing Mark Target when learned. Tunings live in rangerSkills; level-5 Quick Nock for all bows is unchanged.',
     ['Classes', 'Rangers can learn shortbow combat paths from the skill tree.'],
   ],
+  [
+    'Class perk trait rework',
+    'Every class now has three or four unique class traits that change how you play — not plain stat boards. Knight unchanged; Rangers get kiting traits separate from the shortbow path tree. Barbarian Rage and charge, Mage burn chains, Cleric triage heals, Dark Priest void tricks, Engineer fort play, Bard performance tricks. Old plain-stat class lines moved to General perks; spent points on removed traits refund once on load (perkSplitMig 3 for Ranger).',
+    ['Progression', 'Class perks are distinct playstyles; boring stat bumps live under General perks.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

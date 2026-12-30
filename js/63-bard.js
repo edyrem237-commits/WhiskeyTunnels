@@ -50,7 +50,14 @@ const instrumentFor = buff => INSTRUMENTS.find(id => D.bard.instruments[id].buff
 /** Is m under music that `bard` played? */
 const helpedBy = (m, bard) =>
   !!m && m !== bard && !!m.tunes && isBard(bard) && Object.values(m.tunes).some(t => t.t > 0 && t.by === bard);
-const playingWalk = m => (m.playing ? D.bard.instruments[m.playing.id].walk : 1);
+const playingWalk = m => {
+  if (m.hand === 'instrument' || m.playing) {
+    let k = m.playing ? D.bard.instruments[m.playing.id].walk : D.bard.instruments[m.instrument]?.walk || 1;
+    if (typeof traitAdd === 'function') k *= 1 + traitAdd(m, 'playWalk');
+    return k;
+  }
+  return 1;
+};
 const hearers = m => party.filter(p => p.hp > 0 && dist(p, m) <= tuneRange(m));
 
 /** A song takes the place of the old one. A rhythm waits until the one before it stops, so two bards don't fight over it. */
@@ -126,7 +133,8 @@ function updateBard(m, dt) {
   if (I.kind === 'rhythm') for (const o of hearers(m)) giveTune(o, 'rhythm', p.id, 0.3, m);
   else if (p.t >= D.bard.songSeconds) {
     for (const o of hearers(m)) {
-      giveTune(o, 'song', p.id, D.bard.songLasts, m);
+      const lasts = D.bard.songLasts + (typeof traitAdd === 'function' ? traitAdd(m, 'songExtend') : 0);
+      giveTune(o, 'song', p.id, lasts, m);
       texts.push({ x: o.x, y: o.y, z: 1.5, s: I.name, c: I.color, t: 1 });
     }
     fx.push({ kind: 'ring', x: m.x, y: m.y, r: tuneRange(m), t: 0.5, c: I.color });
@@ -214,12 +222,19 @@ function bardAccent(m) {
     if (!los(m.x, m.y, e.x, e.y)) continue;
     const a = Math.atan2(e.y - m.y, e.x - m.x),
       heft = e.boss ? 0 : e.b.ai === 'heavy' || e.type === 'zombie_armored' ? 0.4 : 1;
-    e.kx += Math.cos(a) * A.push * k * heft;
-    e.ky += Math.sin(a) * A.push * k * heft;
+    let push = A.push * k;
+    if (typeof traitAdd === 'function' && traitAdd(m, 'accentExecute') && e.maxhp > 0 && e.hp / e.maxhp < 0.3)
+      push *= 1 + traitAdd(m, 'accentExecute');
+    e.kx += Math.cos(a) * push * heft;
+    e.ky += Math.sin(a) * push * heft;
     if (heft === 1) e.stunT = Math.max(e.stunT || 0, A.stun * k);
     e.aggro = true;
   }
   fx.push({ kind: 'ring', x: m.x, y: m.y, r: A.range * (good ? 1.2 : 1), t: 0.35, c: '#f0ede4' });
+  if (good && typeof traitAdd === 'function' && traitAdd(m, 'wardOnBeat')) {
+    const w = traitAdd(m, 'wardOnBeat');
+    for (const o of hearers(m)) if (o !== m) addBuff(o, 'ward', w, w, m);
+  }
   if (m === ctrl) {
     say(m, good ? 'On the beat!' : 'Accent', '#f0ede4', 0.7);
     joltCamera(good ? 3 : 1.5);

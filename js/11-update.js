@@ -132,6 +132,7 @@ function updateMemberMove(m, dt) {
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
           (rule('staminaRegen') || 1) *
+          (typeof traitSafeStaRegenMul === 'function' ? traitSafeStaRegenMul(m) : 1) *
           dt
     );
   m.sta = Math.min(m.sta, ms);
@@ -1669,6 +1670,7 @@ function update(dt) {
             die: p.die,
             spell: p.spell,
             exposeBack: p.kind === 'air' && t.type === 'zombie_armored',
+            fortShot: !!p.fortShot,
           }
         );
         if (typeof rangerOnProjectileHit === 'function') rangerOnProjectileHit(p, t, dealt);

@@ -232,6 +232,7 @@ function fireFieldGun(f, A, m, a, e) {
       hits: new Set(),
       src: m,
       color: f.field.glyph ? '#c8b0ff' : null,
+      fortShot: true,
     };
   if (e) applyAim3D(bolt, aimProjectile3D(f, e.x, e.y, A.boltSpeed, { hintZ: e.z || 0 }));
   placeProjectileSpawn(f, a, 0.4, bolt);
