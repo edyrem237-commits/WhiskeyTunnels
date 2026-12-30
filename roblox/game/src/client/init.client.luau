@@ -2422,7 +2422,16 @@ local function drawParty(dt: number, people: { Vector3 })
 				end
 			end
 			if poseSwing.n > 0 then
-				dollIn.atk = { t = poseSwing.t, wind = poseSwing.wind, strike = poseSwing.strike, rec = poseSwing.recover, fig = true, n = poseSwing.n }
+				dollIn.atk = {
+					t = poseSwing.t,
+					wind = poseSwing.wind,
+					strike = poseSwing.strike,
+					rec = poseSwing.recover,
+					fig = true,
+					n = poseSwing.n,
+					-- Web aimSwing: foot = n%2 ? -1 : 1 with 0-based n. Swing.n is 1-based.
+					move = { foot = if poseSwing.n % 2 == 1 then 1 else -1 },
+				}
 				dollIn.still = false
 			end
 			dollPlan = DollDraw.body(f, dollIn, at, flash, look, bodyId, subclass)

@@ -1160,19 +1160,15 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 	local nameY = archY + archH - footH
 	local artW = portraitW - 28
 	-- Web #menu .slot .portrait { margin-top: 44% } and .portrait canvas { margin-top: -23%;
-	-- width: 100%; height: auto } on a 128×192 picture. Net top is 21% of column width;
-	-- height follows the 3:2 art unless the name bar is closer.
+	-- width: 100%; height: auto } on a 128×192 picture. Use the full 3:2 height in
+	-- the remaining column and pin the feet/shadow just above the name.
 	local artY = archY + math.max(0, math.floor(portraitW * 0.21))
 	local maxH = nameY - 8 - artY
-	-- Web flex-shrinks the 128×192 canvas in the remaining column; 1.5×width overfills.
-	local artH = math.min(math.max(80, math.floor(maxH * 0.50)), math.floor(artW * 192 / 128))
-	if artH < 80 then
-		artH = math.max(80, nameY - 8 - archY)
-		artY = nameY - 8 - artH
-		if artY < archY then
-			artY = archY + 4
-			artH = nameY - 8 - artY
-		end
+	local artH = math.min(math.max(80, math.floor(artW * 192 / 128)), math.max(80, maxH))
+	artY = nameY - 8 - artH
+	if artY < archY + 4 then
+		artY = archY + 4
+		artH = nameY - 8 - artY
 	end
 	table.insert(
 		nodes,
@@ -1506,9 +1502,11 @@ local function creatorLayout(vw: number, vh: number, state: State): { Node }
 	local artW = portW - 28
 	local artY = archY + math.max(8, math.floor(portW * 0.21))
 	local maxH = archY + archH - 8 - artY
-	local artH = math.min(math.max(80, math.floor(maxH * 0.50)), math.floor(artW * 192 / 128))
-	if artH < 80 then
-		artH = math.max(80, archY + archH - 16 - artY)
+	local artH = math.min(math.max(80, math.floor(artW * 192 / 128)), math.max(80, maxH))
+	artY = archY + archH - 8 - artH
+	if artY < archY + 8 then
+		artY = archY + 8
+		artH = archY + archH - 8 - artY
 	end
 	table.insert(
 		nodes,
@@ -2221,6 +2219,14 @@ function MenuView.layout(vw: number, vh: number, state: State): { Node }
 					role = "attract",
 					who = "party",
 					pic = "idle_0",
+				})
+			)
+			-- Web `#menu.fight-behind[data-screen=home]`: left side fades to the
+			-- backdrop colour (85% at 0, transparent at 62%) over the live fight.
+			table.insert(
+				nodes,
+				node("fightFade", "image", MenuView.rect(0, 0, vw, vh), {
+					role = "fade",
 				})
 			)
 		end

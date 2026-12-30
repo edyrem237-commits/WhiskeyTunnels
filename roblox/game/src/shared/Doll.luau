@@ -278,15 +278,6 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		local at = Atlas.pics[name]
 		local cellOx = if at then at[6] else pivX
 		local cellOy = if at then at[7] else pivY
-		-- Trimmed overlay cells keep a feet origin below the crop. Attaching
-		-- that to M_head with the 1.15 head scale hangs the crown off y=0.
-		-- Pull the leftover back 30% so spikes sit on the scalp (150→126).
-		if at and (kind == "hair" or kind == "beard" or kind == "rear-tail") then
-			local hgt = at[5] :: number
-			if (cellOy :: number) > hgt then
-				cellOy = hgt + ((cellOy :: number) - hgt) * 0.70
-			end
-		end
 		z += 1
 		table.insert(layers, {
 			kind = kind,
@@ -559,17 +550,21 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		local attack = o.atk
 		local fromT = math.min(attack.t, attack.wind + attack.strike)
 		local pts: { SmearPt } = {}
+		-- Reuse one sample table (was 19 clones/frame). Web samples 19 places 0.009s apart.
+		local sampleO = table.clone(weaponO)
+		local sampleAtk = table.clone(attack)
+		sampleO.atk = sampleAtk
 		for i = 18, 0, -1 do
-			local sampleT = math.max(attack.wind, fromT - i * 0.009)
-			local sampleO = table.clone(weaponO)
-			sampleO.atk = table.clone(attack)
-			sampleO.atk.t = sampleT
+			sampleAtk.t = math.max(attack.wind, fromT - i * 0.009)
 			local sp = WeaponPose.current(sampleO, shape, twoHanded)
 			local sg = WeaponPose.artGrip(sampleO, sp, motion, lift, shape, reach, o.radius, WeaponPose.artH)
 			local depth = 0.04 + 0.55 * (1 - i / 18)
-			local ix = sg.tx + (sg.x - sg.tx) * depth
-			local iy = sg.ty + (sg.y - sg.ty) * depth
-			table.insert(pts, { ex = sg.tx, ey = sg.ty, ix = ix, iy = iy })
+			table.insert(pts, {
+				ex = sg.tx,
+				ey = sg.ty,
+				ix = sg.tx + (sg.x - sg.tx) * depth,
+				iy = sg.ty + (sg.y - sg.ty) * depth,
+			})
 		end
 		smearPts = pts
 		-- Live: a few gray strips along the outer blade (no weapon picture, no handle).
@@ -594,6 +589,27 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 					z = z * 0.012,
 					alpha = 0.42 * smearFade,
 					tint = { 0.85, 0.867, 0.878 }, -- #d9dde0
+				})
+			end
+		end
+		-- Web drawSmear: white stroke along the outer edge, α 0.85×fade, lineWidth 1.2.
+		for i = 4, #pts, 3 do
+			local a, b = pts[i - 3], pts[i]
+			local dx, dy = b.ex - a.ex, b.ey - a.ey
+			local len = math.sqrt(dx * dx + dy * dy)
+			if len > 1 then
+				z += 1
+				table.insert(layers, {
+					kind = "smear",
+					pic = "",
+					px = (a.ex + b.ex) * 0.5,
+					py = (a.ey + b.ey) * 0.5,
+					angle = math.atan2(dy, dx),
+					sx = len,
+					sy = 1.2,
+					z = z * 0.012,
+					alpha = 0.85 * smearFade,
+					tint = { 1, 1, 1 },
 				})
 			end
 		end

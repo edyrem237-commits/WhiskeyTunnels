@@ -223,6 +223,7 @@ function DollPose.motion(o: PoseIn, state: ViewState): Motion
 	local draw = if o.bowDrawing then DollPose.clamp((o.bowDraw or 0) / 0.55, 0, 1) else 0 -- BOW_DRAW.fullDraw
 	local stride = 0
 	if attack and attack.move and attack.t < attack.wind + attack.strike then
+		-- Web js/24-characters.js: attack.move.foot * sin(π t / (wind+strike)). foot = n%2 ? -1 : 1 (0-based n).
 		stride = attack.move.foot * math.sin((math.pi * attack.t) / (attack.wind + attack.strike))
 	end
 	local walk = if stride ~= 0 then stride else gait * weight * (if o.sprint then 1.22 else 1)

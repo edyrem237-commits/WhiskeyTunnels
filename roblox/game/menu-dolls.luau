@@ -141,7 +141,7 @@ for _, job in jobs do
 	local view = DollPose.newState()
 	local menu = job.stride <= 0.02
 	local plan = Doll.plan({
-		-- Party portraits use web drawPortrait face π/4 and the match overlay hair cell.
+		-- Same Doll.plan as in-match showDoll. Menu only changes face/pose/scale.
 		face = if menu then math.pi / 4 else math.pi * 0.5,
 		stride = job.stride,
 		clock = CLOCK,
@@ -154,13 +154,41 @@ for _, job in jobs do
 		subclass = job.subclass,
 		feminine = Looks.feminine(look),
 		tier = 1,
-		customHair = menu or not Looks.hairOnFilm(look, job.class),
+		customHair = not Looks.hairOnFilm(look, job.class),
 		hair = look.hair,
 		eyes = look.eyes,
 		mouth = look.mouth,
 		beard = look.beard,
 	})
 	print(`PLAN {job.name}`)
+	print(Doll.dump(plan))
+	print("END")
+	for _, L in plan.layers do
+		dumpCell(L.pic)
+	end
+end
+
+-- In-match idle knight (DollDraw.body face π/2, hairOnFilm). Compare to 0dd38c60.
+do
+	local look = Looks.blank("Male", 0)
+	local plan = Doll.plan({
+		face = math.pi * 0.5,
+		stride = 0,
+		clock = CLOCK,
+		partyIndex = 0,
+		still = true,
+	}, DollPose.newState(), {
+		className = "knight",
+		subclass = "knight",
+		feminine = false,
+		tier = 1,
+		customHair = not Looks.hairOnFilm(look, "knight"),
+		hair = look.hair,
+		eyes = look.eyes,
+		mouth = look.mouth,
+		beard = look.beard,
+	})
+	print("PLAN plan_match_knight")
 	print(Doll.dump(plan))
 	print("END")
 	for _, L in plan.layers do
@@ -209,7 +237,7 @@ for i, hairId in hairs do
 		subclass = "knight",
 		feminine = false,
 		tier = 1,
-		customHair = true,
+		customHair = not Looks.hairOnFilm(look, "knight"),
 		hair = look.hair,
 		eyes = look.eyes,
 		mouth = look.mouth,

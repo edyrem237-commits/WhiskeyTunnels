@@ -656,7 +656,8 @@ function Panels.showSmear(
 	wide: number,
 	tall: number,
 	alpha: number?,
-	zNudge: number?
+	zNudge: number?,
+	tint: { number }?
 )
 	for _, decal in panel.decals do
 		decal.Transparency = 1
@@ -668,7 +669,9 @@ function Panels.showSmear(
 	panel.name = ""
 	panel.sheet = 0
 	local see = math.clamp(alpha or 1, 0, 1)
-	panel.part.Color = Color3.fromRGB(217, 221, 224)
+	panel.part.Color = if tint and #tint >= 3
+		then Color3.new(tint[1], tint[2], tint[3])
+		else Color3.fromRGB(217, 221, 224)
 	panel.part.Material = Enum.Material.SmoothPlastic
 	panel.part.Transparency = 1 - see
 	local spp = STUDS_PER_PIXEL

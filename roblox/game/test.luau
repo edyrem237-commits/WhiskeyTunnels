@@ -543,6 +543,10 @@ do
 	end
 	assert(creatorPic, "character creator draws the body")
 	assert(creatorSwatch, "character creator shows look tiles")
+	local creatorArch = MenuView.find(creatorNodes, "creatorPortrait")
+	local creatorArt = MenuView.find(creatorNodes, "creatorArt")
+	assert(creatorArch and creatorArt, "creator arch and preview exist")
+	assert(creatorArt.h >= creatorArch.h * 0.55, "creator preview is web-sized, not a small float")
 	for _, n in home do
 		if n.role == "attract" then
 			sawAttract = true
@@ -595,7 +599,7 @@ do
 	assert(masterPct == "100%", "Master label stays 100%")
 	assert(sfxFill and math.abs(sfxFill - 0.95) < 1e-9, "Effects slider fill follows the bus")
 
-	-- Hair colour encode so other players see it; ImageColor3 is the hair hex (0–1) on light-neutral cells.
+	-- Hair colour encode so other players see it. Default dark_brown does not tint filmed cells.
 	local Looks = require("./src/shared/Looks")
 	local blonde = Looks.blank("Male", 0)
 	blonde.hairColor = "blonde"
@@ -617,7 +621,59 @@ do
 	local ivory = Looks.clothMul("knight", "ivory")
 	assert(ivory and ivory.R <= 1 and ivory.G <= 1 and ivory.B <= 1, "ivory cloth tint is Color3 0–1")
 	local same = Looks.hairMul(Looks.blank("Male", 0), "knight", 0)
-	assert(same.R < 0.35 and same.G < 0.25, "default dark_brown tint is the brown hex, not white")
+	assert(same.R == 1 and same.G == 1 and same.B == 1, "default dark_brown uses the filmed cell, no tint")
+	-- Default class-film hair must stay pixel-identical to 0dd38c60 (pre-lift).
+	local HairGold = require("./src/shared/data/HairGold")
+	local goldMeta: { [number]: Pixels.Sheet } = {}
+	local goldPx: { [number]: buffer } = {}
+	local function goldSheet(n: number): (Pixels.Sheet, buffer)
+		if not goldMeta[n] then
+			local sheet: Pixels.Sheet = (require :: any)("./src/shared/data/Sheet" .. n)
+			goldMeta[n] = sheet
+			goldPx[n] = Pixels.unpack(sheet, function(part: number)
+				return (require :: any)("./src/shared/data/Sheet" .. n .. "Part" .. part)
+			end)
+		end
+		return goldMeta[n], goldPx[n]
+	end
+	local function cellSum(name: string): string
+		local p = Atlas.pics[name]
+		assert(p, "gold hair cell is packed: " .. name)
+		local sheet, px = goldSheet(p[1])
+		local x0, y0, w, h = p[2], p[3], p[4], p[5]
+		local n, sr, sg, sb, sa = 0, 0, 0, 0, 0
+		for y = y0, y0 + h - 1 do
+			for x = x0, x0 + w - 1 do
+				local src = (y * sheet.width + x) * 4
+				local a = buffer.readu8(px, src + 3)
+				if a >= 8 then
+					n += 1
+					sr += buffer.readu8(px, src)
+					sg += buffer.readu8(px, src + 1)
+					sb += buffer.readu8(px, src + 2)
+					sa += a
+				end
+			end
+		end
+		return `{w}x{h}:{n}:{sr}:{sg}:{sb}:{sa}`
+	end
+	local classes = { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard" }
+	local seenClass: { [string]: number } = {}
+	local nGold = 0
+	for name, want in HairGold do
+		local className, g = string.match(name, "^doll_([a-z]+)_([mf])_1_%d+_hair$")
+		if className and table.find(classes, className) then
+			local got = cellSum(name)
+			assert(got == want, "default " .. className .. " " .. g .. " hair " .. name .. " must match 0dd38c60, got " .. got)
+			seenClass[className .. "_" .. g] = (seenClass[className .. "_" .. g] or 0) + 1
+			nGold += 1
+		end
+	end
+	for _, className in classes do
+		assert((seenClass[className .. "_m"] or 0) >= 3, className .. " male default hair views vs 0dd38c60")
+		assert((seenClass[className .. "_f"] or 0) >= 3, className .. " female default hair views vs 0dd38c60")
+	end
+	assert(nGold >= 70, "checked T1 class-film hair for every class and both genders, got " .. nGold)
 	local looksHair = MenuView.apply(MenuView.apply(party, "tab:looks"), "lookcolor:ginger")
 	assert(Looks.decode(looksHair.party[1].looks).hairColor == "ginger", "hair swatch writes the slot")
 	local lookColorNodes = MenuView.layout(1920, 1080, looksHair)
@@ -654,6 +710,13 @@ do
 	assert(attract, "behind still has the fight")
 	assert(attract.w >= 1900 and attract.h >= 1000, "behind fills the screen, not the window")
 	assert(not frame and not sill, "behind hides the window frame like web")
+	local fade
+	for _, n in behindNodes do
+		if n.id == "fightFade" then
+			fade = n
+		end
+	end
+	assert(fade and fade.w >= 1900 and fade.h >= 1000, "behind fades the left side to dark like web")
 	local behindBack
 	for _, n in behindNodes do
 		if n.id == "backdrop" then
@@ -793,9 +856,11 @@ do
 	assert(not MenuView.namedOverlap(partyDesk, "whoName", "portraitArt"), "party: name must sit below the character")
 	local arch = MenuView.find(partyDesk, "portrait")
 	local art = MenuView.find(partyDesk, "portraitArt")
+	local whoName = MenuView.find(partyDesk, "whoName")
 	assert(arch and art, "party arch and portrait art exist")
-	assert(art.y >= arch.y + arch.w * 0.15, "portrait sits down in the arch like web margin-top 44% − 23%")
-	assert(art.h <= arch.h * 0.72, "portrait canvas is not the whole arch")
+	assert(art.y >= arch.y + 4, "portrait stays inside the arch")
+	assert(art.h >= arch.h * 0.45, "portrait is web-sized, not a small float in the arch")
+	assert(whoName and math.abs((art.y + art.h) - whoName.y) <= 12, "portrait feet sit just above the name")
 	assert(not MenuView.namedOverlap(partyDesk, "setupTitle", "roster1"), "party: heading must not run into ally tabs")
 	local sawWeapon
 	for _, n in partyDesk do
@@ -920,7 +985,7 @@ do
 	local tabs = MenuView.find(partyDesk, "tabClass")
 	assert(arch and art and art.y >= arch.y - 1, "laptop character stays inside the arch")
 	assert(tabs and math.abs(arch.y - tabs.y) <= 2, "laptop arch starts at the Class/Appearance tabs, not in a gap below")
-	assert(art.h >= arch.h * 0.32, "laptop character stands in the arch opening")
+	assert(art.h >= arch.h * 0.45, "laptop character stands in the arch opening")
 	assert(string.find(party.party[1].looks or "", "m_spiky", 1, true), "knight default hair is the same spiky id as web")
 	local FoePose = require("./src/shared/FoePose")
 	local foePic = FoePose.pic({
@@ -1130,28 +1195,38 @@ do
 		return not (bot < 20 or top > 110)
 	end
 	local defaultLook = Looks.blank("Male", 0)
-	-- Party portrait uses the match overlay cell `hair_m_spiky` at web's π/4 facing.
-	local portrait = Doll.plan({
-		face = math.pi / 4,
-		stride = 0,
-		clock = 1.6,
-		partyIndex = 0,
-		still = true,
-		menuPose = true,
-		weaponId = "none",
-	}, DollPose.newState(), {
-		className = "knight",
-		subclass = "knight",
-		feminine = false,
-		tier = 1,
-		customHair = true,
-		hair = defaultLook.hair,
-		eyes = defaultLook.eyes,
-		mouth = defaultLook.mouth,
-	})
+	-- Party / in-match share Doll.plan: class film hair when hairOnFilm.
+	local matchHairFlag = not Looks.hairOnFilm(defaultLook, "knight")
+	local function knightPlan(face: number, menu: boolean, overlay: boolean)
+		return Doll.plan({
+			face = face,
+			stride = 0,
+			clock = 1.6,
+			partyIndex = 0,
+			still = true,
+			menuPose = menu,
+			weaponId = if menu then "none" else nil,
+		}, DollPose.newState(), {
+			className = "knight",
+			subclass = "knight",
+			feminine = false,
+			tier = 1,
+			customHair = overlay,
+			hair = defaultLook.hair,
+			eyes = defaultLook.eyes,
+			mouth = defaultLook.mouth,
+		})
+	end
+	local match = knightPlan(math.pi * 0.5, false, matchHairFlag)
+	local portrait = knightPlan(math.pi / 4, true, matchHairFlag)
 	local pHair = hairLayer(portrait)
+	local mHair = hairLayer(match)
 	assert(pHair, "party portrait has a hair layer")
-	assert(string.find(pHair.pic, "hair_m_spiky", 1, true), "party portrait uses match overlay hair_m_spiky, got " .. tostring(pHair.pic))
+	assert(mHair, "in-match knight has a hair layer")
+	assert(matchHairFlag == false, "default knight hair is on the class film")
+	assert(string.find(pHair.pic, "doll_knight", 1, true) and string.find(pHair.pic, "_hair", 1, true), "party portrait uses class film hair, got " .. tostring(pHair.pic))
+	assert(string.find(mHair.pic, "doll_knight", 1, true) and string.find(mHair.pic, "_hair", 1, true), "in-match knight uses class film hair, got " .. tostring(mHair.pic))
+	assert(not string.find(pHair.pic, "hair_m_", 1, true), "party portrait does not paste overlay hair on the default")
 	assert(hairOverlapsHead(pHair), "portrait hair sits inside the head tile, not on the chest")
 	assert(portrait.blink ~= true, "menu pose uses open resting eyes")
 	local hasWeapon = false
@@ -1565,6 +1640,38 @@ do
 		print(string.format("visible: before 60 films + 5*%d dolls = %d; after same 145 (stay 1 film/foe)", #Doll.kinds, 5 * #Doll.kinds + 60))
 		print(string.format("script ms/frame before %.4f after %.4f", beforeMs, afterMs))
 		assert(afterMs == afterMs, "foe bench ran")
+		local classes8 = { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard", "carpenter" }
+		local walk840 = bench("8 party + 40 foes walk", function()
+			for i = 1, 40 do
+				FoePose.pic({
+					look = i % 5, face = (i % 8) * 0.4, state = 0, n = i % 4, side = i % 4,
+					walked = i * 0.07, falling = false, still = 0, clock = 1.6,
+				})
+			end
+			for p = 0, 7 do
+				Doll.plan({
+					face = math.pi * 0.5, stride = 0.4, clock = 1.6, still = false, bobWalk = true,
+					cid = classes8[p + 1], hp = 1, partyIndex = p, weaponId = "iron_sword",
+				}, DollPose.newState(), { className = classes8[p + 1], feminine = false, tier = 1 })
+			end
+		end)
+		local atk840 = bench("8 party + 40 foes attack-smear", function()
+			for i = 1, 40 do
+				FoePose.pic({
+					look = i % 5, face = (i % 8) * 0.4, state = 1, n = i % 4, side = i % 4,
+					walked = i * 0.07, falling = false, still = 0, clock = 1.6,
+				})
+			end
+			for p = 0, 7 do
+				Doll.plan({
+					face = math.pi * 0.5, stride = 0.4, clock = 1.6, still = false, bobWalk = true,
+					cid = classes8[p + 1], hp = 1, partyIndex = p, weaponId = "iron_sword",
+					atk = { t = 0.18, wind = 0.12, strike = 0.13, rec = 0.2, fig = true, n = 1, crouch = 0.35, move = { foot = 1 } },
+				}, DollPose.newState(), { className = classes8[p + 1], feminine = false, tier = 1 })
+			end
+		end)
+		-- Measured on 48d6a3f before this change: walk 0.2149, attack-smear 0.7877.
+		print(string.format("8+40 walk before 0.2149 after %.4f; attack-smear before 0.7877 after %.4f", walk840, atk840))
 	end
 	-- Nested lean: mantle origin orbits (64,135), it does not stay at (64, 85+lift).
 	local lean = Affine.rotateFrom(64, 135, 0.2)
@@ -1712,10 +1819,38 @@ do
 		end
 	end
 	assert(smearN >= 1, "strike draws blade-trail strips")
+	local whiteEdge = false
 	for _, L in strikeW.layers do
 		if L.kind == "smear" then
 			assert(L.pic == "", "smear is a gray wedge, never the weapon picture")
+			if L.tint and L.tint[1] == 1 and L.tint[2] == 1 and L.tint[3] == 1 then
+				whiteEdge = true
+			end
 		end
+	end
+	assert(whiteEdge, "smear outer edge is web's white stroke")
+	local midAtk = {
+		t = 0.12, wind = 0.08, strike = 0.13, rec = 0.18, fig = true, n = 1, move = { foot = 1 },
+	}
+	local restStep = DollPose.motion({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = false, cid = "knight", hp = 1,
+	}, DollPose.newState())
+	local atkStep = DollPose.motion({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = false, cid = "knight", hp = 1, atk = midAtk,
+	}, DollPose.newState())
+	assert(math.abs(restStep.step) < 0.02, "idle attack-less feet stay planted")
+	assert(math.abs(atkStep.step) > 0.4, "combo step lifts a foot like web attack.move.foot")
+	local noMove = DollPose.motion({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = false, cid = "knight", hp = 1,
+		atk = { t = 0.12, wind = 0.08, strike = 0.13, rec = 0.18, fig = true, n = 1 },
+	}, DollPose.newState())
+	assert(math.abs(noMove.step) < 0.02, "no attack.move means no step (web sliding / un-aimed)")
+	for _, who in { "knight", "mage", "cleric", "barbarian", "bard", "carpenter" } do
+		local m = DollPose.motion({
+			face = math.pi / 4, stride = 0, clock = 1.6, still = false, cid = who, hp = 1,
+			atk = { t = 0.12, wind = 0.08, strike = 0.13, rec = 0.18, fig = true, n = 1, move = { foot = 1 } },
+		}, DollPose.newState())
+		assert(math.abs(m.step) > 0.4, `{who} combo step has a foot`)
 	end
 	local mouthOpen = false
 	for _, L in strikeW.layers do
