@@ -1538,6 +1538,11 @@ const versionNotes = [
     ['Tools', 'Cutscene previews in the editor now match in-game gameplay.'],
   ],
   [
+    'Recorded rain ambience',
+    'Replaced the procedural weather_rain loop with a soft, filtered 18-second padded MP3 loop cut, equal-power crossfaded, and loudness-matched (-22 dBFS RMS) from the CC0 field recording "Soft rain" by barkenov on Freesound (640655). Removed tools/gen-weather-rain.js and credited the source in data/origins.json.',
+    ['Sound', 'Improved rain ambience audio.'],
+  ],
+  [
     'Attack tickets',
     'Melee enemies now take turns, as in Doom. Each party member has three attack tickets, and an enemy needs one to come in and swing; brutes, trolls, bears and other big ones use two. The rest circle just outside and step in as tickets come free. Zombies have their own count, six at a time in the first wave and up to twelve by wave 20, while the others hang back a step so you can see who is coming. Enemies in front of you go before those behind. Blocking, stunning, flinching or killing an attacker frees its ticket, and the next one hurries in. One enemy alone fights as before, bosses and demons never wait, and archers, mages, bombers and blows at buildings need no ticket.',
     ['Combat', 'Enemies in a crowd take turns attacking instead of all swinging at once.'],

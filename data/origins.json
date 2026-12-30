@@ -21,6 +21,14 @@
       ]
     },
     {
+      "title": "Soft rain",
+      "by": "barkenov",
+      "text": "The outdoor rain ambience recording, filtered, trimmed and crossfaded into a seamless loop.",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://freesound.org/people/barkenov/sounds/640655/"
+    },
+    {
       "title": "Cormorant",
       "by": "The Cormorant Project Authors",
       "text": "The title font.",
@@ -751,9 +759,9 @@
       "note": "Cut and mixed by AI from free CC0 recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors."
     },
     "sound:weather_rain": {
-      "origin": "code",
-      "source": "tools/gen-weather-rain.js",
-      "note": "Procedural loop: layered brown and pink noise with bandpassed patter and slow swells (regenerated in-repo)."
+      "origin": "outside",
+      "source": "https://freesound.org/people/barkenov/sounds/640655/",
+      "note": "Filtered, trimmed, equal-power crossfaded and levelled (-22 dBFS RMS) from the CC0 Freesound recording 'Soft rain' by barkenov."
     },
     "sound:weather_wind": {
       "origin": "outside",
