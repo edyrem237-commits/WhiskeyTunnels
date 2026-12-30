@@ -69,6 +69,11 @@ local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
 local act = ReplicatedStorage:WaitForChild("Act") :: RemoteEvent
 
+-- Luau/Roblox allow 200 locals per function. This file's main chunk sat at 199
+-- (0c6e51ab) until 0612e53c added `local Melee = require(Shared.Melee)` and
+-- the 200th register failed to allocate. Requires stay in the chunk; the rest
+-- of the client runs in clientMain so each function stays under the limit.
+local function clientMain()
 local TILE, STEP = Config.tile, Config.step
 -- data/defaults.json water.sink: body drawn that share of its height below the surface.
 local me = Players.LocalPlayer
@@ -3101,3 +3106,5 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		end
 	end
 end)
+end
+clientMain()

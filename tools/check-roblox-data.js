@@ -66,8 +66,12 @@ if (!/\bCLIENT_SAFE\b/.test(playStart)) {
   errors += 1;
 }
 
+// Roblox and the luau CLI share a 200-local-register limit per function
+// (0612e53c blew init.client.luau by adding the 200th chunk local).
+// -O2 is Studio's live compile. Every client and server script is compiled
+// so a register overflow fails this check instead of the published client.
 function compileLuau(rel, expectRoblox) {
-  const r = spawnSync('luau', ['--codegen', rel], { encoding: 'utf8', cwd: GAME, maxBuffer: 8e6 });
+  const r = spawnSync('luau', ['-O2', '--codegen', rel], { encoding: 'utf8', cwd: GAME, maxBuffer: 8e6 });
   const out = `${r.stdout || ''}${r.stderr || ''}`;
   if (
     /Expected '\)'/.test(out) ||
@@ -76,7 +80,7 @@ function compileLuau(rel, expectRoblox) {
     /too many local/i.test(out) ||
     /SyntaxError/i.test(out)
   ) {
-    console.error('ERROR ' + rel + ' failed to compile:\n' + out.slice(0, 600));
+    console.error('ERROR ' + rel + ' failed to compile (Roblox 200-register limit):\n' + out.slice(0, 600));
     errors += 1;
     return;
   }
@@ -85,23 +89,34 @@ function compileLuau(rel, expectRoblox) {
     errors += 1;
   }
 }
-function compileTree(relDir, skip) {
+function compileTree(relDir, skip, skipData) {
   const abs = path.join(GAME, relDir);
+  if (!fs.existsSync(abs)) {
+    console.error('ERROR missing ' + relDir);
+    errors += 1;
+    return 0;
+  }
+  let n = 0;
   for (const name of fs.readdirSync(abs)) {
     const rel = relDir + '/' + name;
     const full = path.join(abs, name);
     if (fs.statSync(full).isDirectory()) {
-      compileTree(rel, skip);
-    } else if (name.endsWith('.luau') && !skip.has(rel) && !rel.includes('/data/')) {
-      compileLuau(rel, rel === 'src/client/init.client.luau' || rel === 'src/server/init.server.luau');
+      n += compileTree(rel, skip, skipData);
+    } else if (name.endsWith('.luau') && !skip.has(rel) && !(skipData && rel.includes('/data/'))) {
+      const entry = rel === 'src/client/init.client.luau' || rel === 'src/server/init.server.luau';
+      compileLuau(rel, entry);
+      n += 1;
     }
   }
+  return n;
 }
-compileTree('src/client', new Set());
-compileTree('src/server', new Set());
-compileTree('src/shared', new Set());
-compileLuau('src/client/init.client.luau', true);
-compileLuau('src/server/init.server.luau', true);
+const clientN = compileTree('src/client', new Set(), false);
+const serverN = compileTree('src/server', new Set(), false);
+compileTree('src/shared', new Set(), true);
+if (clientN < 1 || serverN < 1) {
+  console.error('ERROR expected client and server scripts to compile, got client=' + clientN + ' server=' + serverN);
+  errors += 1;
+}
 
 function grab(src, re, label) {
   const m = src.match(re);

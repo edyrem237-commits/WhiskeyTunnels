@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bt) — Client compiles under Roblox's 200-local limit
+
+`0612e53c` (#330 safer melee) added `local Melee = require(Shared.Melee)` as the 200th top-level local in `init.client.luau`. Luau and Roblox cap locals at 200 per function, so the client script failed to compile (`Out of local registers` at `updateVision` / `sinceVis`). Requires stay in the chunk; the rest of the client runs in `clientMain` so each function has its own register file. No drawing or input change. `node tools/check-roblox-data.js` now compiles every client and server script at `-O2` (Studio live) against that same 200-register limit.
+
+- **Not this stage:** Studio play. Behaviour of melee, vision, or HUD.
+- **Tests:** `node tools/check-roblox-data.js` (init.client compiles; GetService is the expected CLI miss). `luau --codegen test.luau -a quick`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (bs) — Knight tree: Warden, Vanguard, Duelist (#322/#325/#327)
 
 Web three-path Galvanian Knight tree (11 nodes, 10 links). Warden: Cover, Arrow Parry, Last Stand. Vanguard: Sweeping ender, Parry shock, Wheel strike on V. Duelist: Riposte (gates #323), Execution flag, Dual Wield on V (+35% speed, 75% damage), Sword Flurry capstone (15 thrusts / 2s / 35% / 17s, parry extend +4 hits / +0.65s). Older `node:` ranks refund into `points` once (`knightTreeMig` 2). Numbers from `knightSkills` in defaults.json. Server owns damage, cover, last stand, shock, wheel, flurry; the client sends V and skill buys.
