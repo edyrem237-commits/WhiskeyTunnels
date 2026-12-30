@@ -6,8 +6,30 @@ Internal changelog for the Roblox build. The web game’s public `versionNotes` 
 
 Web `projLoop` (`js/11-update.js`) kills a shot with `projectileTerrainHit` (solidT / tree top, not `blocked`) on the new sub-step point **before** the body loop. Terrain now wins that sub-step and the bolt stays on the blocking tile (web only rewinds AoE). Bow/crossbow/musket spawn on the shooter like `js/07-combat.js`, including companion `shootMissile` (that path still used a 0.4 muzzle). Overlap is one hash of party + horde, `A.r+B.r`, both halves queued, one `moveBody` each — z-z LOD-gated, party always `sepBodyActive`. A biting zombie is still outside the body sum (`td - r < reach - 0.1`). Walking, sliding and the slide jump are unchanged.
 
-- **Not this stage:** Studio play. Drawing, menu, Knight combat, carpenter melee.
+- **Not this stage:** Studio play. Drawing, menu, Knight combat.
 - **Tests:** `luau --codegen test.luau -a quick` (tree arrow misses a body on the same tile; one summed pile shove). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` walk/slide/slideJump. 20-seed `--stand` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bw) — Spikes, hide class hair, party 80%, menu #331/#334/#336/#338
+
+The 128×192 compose canvas was clipping `drawHairParts` spikes (packed `hair_m_spiky_2` oy=236, h=208 → 34 art-px above y=0). Proofs now pad 48px. Live `stampGui` already placed from the origin; party `ClipsDescendants` is off. Chosen styles no longer stamp class `tail` / `rear-tail` / class hair — f_bob is short, f_braid hangs to one side, f_long’s behind fill tints with `shade(hex,0.55)` inner strokes. Party zoom 78→97.5 (~80% height).
+
+Menu since `a1dd9b8`: Load button, then `music_menu` (loop, 5s fade, Music bus; **upload `sounds/music_menu-1.mp3`**), attract `noMuffle`, dark window plate until the live fight, packed #336 window art.
+
+- **Not this stage:** Studio. Party AI. Combat files left to the character agent except this merge.
+- **Tests:** `luau --codegen test.luau -a quick` (class tail hidden for every catalog style front and back; spiky oy>h; Load screen; HairGold; Teto/Miku cells).
+- **Sizes:** 8766 hair cells, sheets 159–331; Teto/Miku kept on 332–335. Place **86.89 MiB** (`rojo build`, 91108602 bytes), under 90.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (ce) — Carpenter melee uses the axe, not the engineer kit film
+
+Web `startSwing` (`js/07-combat.js`) multiplies the equipped weapon by subclass `meleeDamage` / `meleeSpeed` and the matching melee style. Roblox scaled the parent kit’s filmed combo (engineer was filmed as the knight iron sword: 8.526 first hit). Carpenter therefore dealt sword damage (~10.9 with vigor) instead of axe damage (24.817 first / 28.704 combo average at vigor 1). Live `Melee.comboOf` now matches web on the same inputs; `Gear.defaultWeapon` starts carpenter on `one_handed_axe`. Knight, barbarian, cleric, bard, mage tome, and mage dagger first-hits match web. Mage dagger is in loot so that style can resolve.
+
+- **Not this stage:** Studio play. Party AI (`Companion.luau`) and menu files.
+- **Tests:** `luau --codegen test.luau -a quick` (carpenter 24.817 / 4 axe steps; knight 8.526; engineer hammer 13.041; bard 6.09; cleric 14.742; barbarian 35.152; mage dagger 5.096; player carpenter outfit).
 - **Sizes:** no new packed pictures.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
@@ -107,8 +129,6 @@ Web arrows miss about a fifth of the time because they fly *after* zombies take 
 - **Not this stage:** Studio play. Drawing, menu, Knight combat files.
 - **Tests:** `luau --codegen test.luau -a quick` (ticket caps 6→12, eight walkers hold at most six, Target row cycles threat→near). `node tools/check-roblox-data.js`.
 - **Sizes:** no new packed pictures.
-
-**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 
 ## 2026-12-30 (bv) — Hair styles from web drawHairParts; party figure matches web height
 

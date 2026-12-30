@@ -580,7 +580,8 @@ function Menu.paint()
 			if n.role == "themeThumb" and n.who then
 				applyArt(im, UiArt.themePic(n.who, "window"))
 			elseif n.role == "attract" then
-				im.BackgroundColor3 = Color3.fromRGB(33, 63, 78)
+				-- Web #336: dark plate until the live fight draws; no stale window.webp.
+				im.BackgroundColor3 = p.backdrop
 				im.BackgroundTransparency = 0
 				im.ClipsDescendants = true
 			elseif n.role == "mapPreview" then
@@ -716,6 +717,10 @@ function Menu.go(dest: string)
 	end
 	local nxt, action = MenuView.apply(state, dest)
 	state = nxt
+	if dest == "load:open" then
+		loaded = true
+		pcall(Sounds.playMusic, "music_menu")
+	end
 	local actEv = ReplicatedStorage:FindFirstChild("Act")
 	local function fireAct(what: string, a: any, b: any?)
 		if actEv and actEv:IsA("RemoteEvent") then
@@ -842,13 +847,18 @@ local function setChatVisible(on: boolean)
 	end)
 end
 
+local loaded = false
+
 function Menu.show()
 	open = true
-	state.screen = "home"
+	state.screen = if loaded then "home" else "load"
 	state.overlay = nil
 	gui.Enabled = true
 	root.Visible = true
 	setChatVisible(false)
+	if loaded then
+		pcall(Sounds.playMusic, "music_menu")
+	end
 	Menu.paint()
 	pcall(function()
 		task.spawn(function()
@@ -865,6 +875,7 @@ function Menu.hide()
 	state.overlay = nil
 	root.Visible = false
 	waitingAction = nil
+	pcall(Sounds.stopMusic)
 	pcall(MenuAttract.stop)
 	setChatVisible(true)
 	pcall(function()

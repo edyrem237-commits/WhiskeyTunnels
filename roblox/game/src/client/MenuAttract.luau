@@ -24,6 +24,7 @@ local FoePose = require(Shared.FoePose)
 local DollPose = require(Shared.DollPose)
 local Panels = require(script.Parent.Panels)
 local DollDraw = require(script.Parent.DollDraw)
+local Sounds = require(script.Parent.Sounds)
 
 local MenuAttract = {}
 
@@ -297,9 +298,16 @@ function MenuAttract.mount(box: GuiObject)
 		if not live then
 			return
 		end
-		pcall(step, math.min(dt, 0.05))
+		Sounds.noMuffle = true
+		local ok, err = pcall(step, math.min(dt, 0.05))
+		Sounds.noMuffle = false
+		if not ok then
+			warn(err)
+		end
 	end)
+	Sounds.noMuffle = true
 	pcall(step, 0)
+	Sounds.noMuffle = false
 end
 
 function MenuAttract.shown(): boolean

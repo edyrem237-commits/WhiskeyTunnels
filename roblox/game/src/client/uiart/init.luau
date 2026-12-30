@@ -5,8 +5,8 @@ local UiArt = {
 	pics = {
 		wood = { id = "wood", width = 720, height = 450, parts = 7 },
 		arch = { id = "arch", width = 490, height = 197, parts = 1 },
-		window = { id = "window", width = 608, height = 843, parts = 4 },
-		frame = { id = "frame", width = 608, height = 843, parts = 2 },
+		window = { id = "window", width = 608, height = 843, parts = 14 },
+		frame = { id = "frame", width = 608, height = 843, parts = 5 },
 		gothic_back = { id = "gothic_back", width = 720, height = 450, parts = 3 },
 		gothic_arch = { id = "gothic_arch", width = 490, height = 197, parts = 1 },
 		gothic_window = { id = "gothic_window", width = 608, height = 843, parts = 6 },

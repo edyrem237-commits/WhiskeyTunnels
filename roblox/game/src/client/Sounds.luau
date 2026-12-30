@@ -115,6 +115,11 @@ end
 
 local ear = Vector3.zero
 local Sounds = {}
+-- Web WT_SND.noMuffle: the silent menu fight must not duck the menu music.
+Sounds.noMuffle = false
+local music: Sound? = nil
+local musicFade: RBXScriptConnection? = nil
+
 -- Where the player listens from.
 function Sounds.listen(at: Vector3)
 	ear = at
@@ -141,6 +146,53 @@ function Sounds.play(name: string, at: Vector3?, volume: number?)
 	sound.Volume = vol * near * (volume or 1) * SoundsVol.gain(bus)
 	sound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * vary
 	SoundService:PlayLocalSound(sound)
+end
+
+function Sounds.stopMusic()
+	if musicFade then
+		musicFade:Disconnect()
+		musicFade = nil
+	end
+	if music then
+		music:Stop()
+		music:Destroy()
+		music = nil
+	end
+end
+
+-- Web music_menu: loop, Music bus, 5s first fade-in once the file is playing.
+function Sounds.playMusic(name: string): boolean
+	local entry, bank = ready[name], Bank[name]
+	if not entry or #entry.sounds == 0 then
+		return false
+	end
+	if music and music.Name == name and music.IsPlaying then
+		music.Volume = (if bank then bank.volume else 1) * SoundsVol.gain("music")
+		return true
+	end
+	Sounds.stopMusic()
+	local src = entry.sounds[1]
+	local s = src:Clone()
+	s.Name = name
+	s.Looped = true
+	s.Volume = 0
+	s.Parent = SoundService
+	music = s
+	s:Play()
+	local target = (if bank then bank.volume else 1) * SoundsVol.gain("music")
+	local t0 = os.clock()
+	musicFade = game:GetService("RunService").Heartbeat:Connect(function()
+		if music ~= s then
+			return
+		end
+		local u = math.clamp((os.clock() - t0) / 5, 0, 1)
+		s.Volume = target * u
+		if u >= 1 and musicFade then
+			musicFade:Disconnect()
+			musicFade = nil
+		end
+	end)
+	return true
 end
 
 local beds: { [string]: Sound } = {}

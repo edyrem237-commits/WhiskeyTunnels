@@ -32,7 +32,21 @@ function Gear.classOf(m: { mind: any?, subclass: string? }): string
 	return "knight"
 end
 
-function Gear.defaultWeapon(m: { mind: any? }): string
+-- Web startingItems / subclassProfile: carpenter axe, bowman crossbow, not the parent class start.
+local SUB_START: { [string]: string } = {
+	carpenter = "one_handed_axe",
+	bowman = "crossbow",
+	musketeer = "musket",
+	mage_musketeer = "musket",
+	nun = "tome",
+	glyph_engineer = "eng_hammer",
+}
+
+function Gear.defaultWeapon(m: { mind: any?, subclass: string? }): string
+	local sub = m.subclass
+	if type(sub) == "string" and SUB_START[sub] then
+		return SUB_START[sub]
+	end
 	local class = Gear.classOf(m)
 	if Starts[class] then
 		return Starts[class]

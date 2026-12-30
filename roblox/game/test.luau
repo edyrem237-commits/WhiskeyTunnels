@@ -935,6 +935,77 @@ do
 		hairColor = "dark_brown",
 	})
 	assert(layered.count <= defPlan.count + 8, "layered hair stays within a few extra stamps of the class doll")
+	local spikyCell = Atlas.pics["hair_m_spiky_2"]
+	assert(spikyCell and spikyCell[7] > spikyCell[5], "spiky packed origin sits below the cell so spikes are above the scalp")
+	local function assertNoClassHair(plan, id, view)
+		for _, L in plan.layers do
+			local pic = L.pic
+			if
+				string.find(pic, "doll_", 1, true)
+				and (
+					string.find(pic, "_tail", 1, true)
+					or string.find(pic, "_hair", 1, true)
+					or string.find(pic, "_rear-tail", 1, true)
+				)
+			then
+				error(id .. " v" .. tostring(view) .. " still stamps class " .. pic)
+			end
+		end
+	end
+	for _, id in Looks.hairs() do
+		local female = string.sub(id, 1, 2) == "f_"
+		if not string.find(id, "teto", 1, true) and not string.find(id, "miku", 1, true) and not string.find(id, "drill", 1, true) then
+			for _, face in { math.pi / 4, math.pi } do
+				local styled = Doll.plan({
+					face = face,
+					stride = 0,
+					clock = 1.6,
+					partyIndex = 0,
+					still = true,
+					menuPose = true,
+					weaponId = "none",
+				}, DollPose.newState(), {
+					className = if female then "mage" else "knight",
+					feminine = female,
+					tier = 1,
+					customHair = true,
+					hair = id,
+					hairColor = "dark_brown",
+				})
+				assertNoClassHair(styled, id, face)
+			end
+		end
+	end
+	local bobBlonde = Doll.plan({
+		face = math.pi / 4,
+		stride = 0,
+		clock = 1.6,
+		partyIndex = 0,
+		still = true,
+		menuPose = true,
+		weaponId = "none",
+	}, DollPose.newState(), {
+		className = "mage",
+		feminine = true,
+		tier = 1,
+		customHair = true,
+		hair = "f_long",
+		hairColor = "blonde",
+	})
+	local sawClassTail = false
+	local sawStyleBehind = false
+	for _, L in bobBlonde.layers do
+		if string.find(L.pic, "doll_mage_f_", 1, true) and string.find(L.pic, "_tail", 1, true) then
+			sawClassTail = true
+		end
+		if string.find(L.pic, "hair_f_long_", 1, true) and (L.kind == "tail" or L.kind == "tail_fill" or L.kind == "rear-tail" or L.kind == "rear-tail_fill") then
+			sawStyleBehind = true
+		end
+	end
+	assert(not sawClassTail, "blonde long hair does not keep the class dark-brown tail")
+	if Atlas.pics["hair_f_long_2_rear"] or Atlas.pics["hair_f_long_2_rear_fill"] then
+		assert(sawStyleBehind, "blonde long hair uses the style behind/rear fill")
+	end
 	local looksHair = MenuView.apply(MenuView.apply(party, "tab:looks"), "lookcolor:ginger")
 	assert(Looks.decode(looksHair.party[1].looks).hairColor == "ginger", "hair swatch writes the slot")
 	local lookColorNodes = MenuView.layout(1920, 1080, looksHair)
@@ -994,6 +1065,20 @@ do
 		end
 	end
 	assert(winAttract and winAttract.w < 800, "in the window stays in the window")
+	local loadSt = MenuView.blank()
+	loadSt.screen = "load"
+	local loadNodes = MenuView.layout(1920, 1080, loadSt)
+	local loadBtn
+	for _, n in loadNodes do
+		if n.id == "loadButton" then
+			loadBtn = n
+		end
+	end
+	assert(loadBtn and loadBtn.dest == "load:open", "Load screen is one centred button")
+	assert(loadBtn.w >= 200 and loadBtn.h >= 48, "Load button is large like web")
+	local opened = MenuView.apply(loadSt, "load:open")
+	assert(opened.screen == "home", "Load opens the main menu")
+	assert(MenuView.apply(MenuView.blank(), "load:open").screen == "home", "load:open from home is still home")
 	local phoneParty = MenuView.layout(844, 390, party)
 	-- Web at 390px scrolls the arch off; Roblox fits the 5-col class list instead of a 10px box.
 	local looksParty = MenuView.apply(party, "tab:looks")
@@ -2235,6 +2320,64 @@ do
 		}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
 		assert(ripPlan.hand2X ~= nil and ripPlan.gripX ~= nil)
 		assert(math.abs((ripPlan.hand2X :: number) - (ripPlan.gripX :: number)) + math.abs((ripPlan.hand2Y :: number) - (ripPlan.gripY :: number)) < 40, "riposte support hand is on the hilt")
+	end
+	do
+		-- Web startSwing + applyStep: equipped weapon × class meleeDamage, not a parent-kit film.
+		assert((Numbers :: any).meleeStyles and #(Numbers :: any).meleeStyles > 0, "meleeStyles from defaults.json")
+		assert((Numbers :: any).meleeClass.carpenter.meleeDamage == 1.3)
+		assert((Numbers :: any).meleeClass.carpenter.meleeSpeed == 1.2)
+		local function avg(c: any): number
+			local s = 0
+			for _, st in c.steps do
+				s += st.damage
+			end
+			return s / #c.steps
+		end
+		local knight = Melee.comboOf({ weapon = "iron_sword", subclass = "knight" })
+		assert(knight and #knight.steps == 5)
+		assert(math.abs(knight.steps[1].damage - 8.526) < 0.02, `knight {knight.steps[1].damage}`)
+		local carp = Melee.comboOf({ weapon = "one_handed_axe", subclass = "carpenter", mind = { class = "engineer" } })
+		assert(carp and #carp.steps == 4, "carpenter is the axe combo, not engineer hammer or knight sword")
+		assert(math.abs(carp.steps[1].damage - 24.817) < 0.05, `carpenter first {carp.steps[1].damage}`)
+		assert(math.abs(avg(carp) - 28.704) < 0.08, `carpenter avg {avg(carp)}`)
+		local eng = Melee.comboOf({ weapon = "eng_hammer", subclass = "engineer", mind = { class = "engineer" } })
+		assert(eng and #eng.steps == 3)
+		assert(math.abs(eng.steps[1].damage - 13.041) < 0.05, `engineer first {eng.steps[1].damage}`)
+		local bard = Melee.comboOf({ weapon = "bard_short_blade", subclass = "bard", mind = { class = "bard" } })
+		assert(bard and #bard.steps == 5)
+		assert(math.abs(bard.steps[1].damage - 6.09) < 0.04, `bard first {bard.steps[1].damage}`)
+		local cleric = Melee.comboOf({ weapon = "morning_star", subclass = "cleric", mind = { class = "cleric" } })
+		assert(cleric and #cleric.steps == 3)
+		assert(math.abs(cleric.steps[1].damage - 14.742) < 0.05, `cleric first {cleric.steps[1].damage}`)
+		local barb = Melee.comboOf({ weapon = "two_handed_axe", subclass = "barbarian", mind = { class = "barbarian" } })
+		assert(barb and #barb.steps == 4)
+		assert(math.abs(barb.steps[1].damage - 35.152) < 0.08, `barb first {barb.steps[1].damage}`)
+		local mageTome = Melee.comboOf({ weapon = "tome", subclass = "mage", mind = { class = "mage" } })
+		assert(mageTome and #mageTome.steps == 3)
+		assert(math.abs(mageTome.steps[1].damage - 6.384) < 0.04, `mage tome {mageTome.steps[1].damage}`)
+		local mageDag = Melee.comboOf({ weapon = "dagger", subclass = "mage", mind = { class = "mage" } })
+		assert(mageDag and #mageDag.steps == 5)
+		assert(math.abs(mageDag.steps[1].damage - 5.096) < 0.04, `mage dagger {mageDag.steps[1].damage}`)
+		assert(Gear.defaultWeapon({ subclass = "carpenter", mind = { class = "engineer" } }) == "one_handed_axe")
+		local MenuParty = require("./src/shared/MenuParty")
+		local gYou = Game.new(true)
+		gYou.begun = false
+		local you = gYou:join(1)
+		assert(PlayStart.begin(gYou, you.id, "waves", MenuParty.encode({
+			mode = "waves",
+			map = "field",
+			members = { MenuParty.blankMember("carpenter") },
+			seed = 7,
+		})))
+		assert(you.subclass == "carpenter")
+		assert(Gear.weaponOf(you) == "one_handed_axe")
+		assert(#you.swing.combo.steps == 4, "player carpenter outfit is the axe combo, not the engineer kit film")
+		assert(math.abs(you.swing.combo.steps[1].damage - 24.817) < 0.05, `player carpenter first {you.swing.combo.steps[1].damage}`)
+		you.x, you.y, you.face, you.stamina = 72, 72, 0, you.maxStamina
+		gYou:attack(you, 0, 1)
+		gYou:strike(you, 0, 1)
+		assert(#you.swing.combo.steps == 4)
+		assert(math.abs(you.swing.combo.steps[1].damage - 24.817) < 0.05)
 	end
 	do
 		-- Web #322/#325/#327: three-path Knight tree, Warden/Vanguard/Duelist, old ranks refund.
