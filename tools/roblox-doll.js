@@ -989,6 +989,7 @@ async function run() {
                 crouch: atk.fig && typeof atk.fig === 'object' ? atk.fig.crouch : atk.crouch,
                 from: atk.from,
                 keys: Array.isArray(atk.pose) ? atk.pose : undefined,
+                move: atk.move && typeof atk.move.foot === 'number' ? { foot: atk.move.foot } : undefined,
               };
               input.still = false;
             }
@@ -1454,6 +1455,107 @@ async function run() {
                 );
               }
               me0.eq.body = holdBody;
+              me0.bobWalk = false;
+              me0.stride = 0;
+              // Blends: same me0, sequential clocks, web WeakMap + compose-doll clip state.
+              const stepU = (o, i, n) => {
+                const u = (i % n) / n;
+                o.leftStep = u >= 0.5;
+                o.stride = (u % 0.5) * 2 * AUD.stepDistance;
+                o.bobWalk = true;
+                o.still = false;
+                o.sprint = false;
+              };
+              me0.blocking = false;
+              me0.guardT = 0;
+              me0.hurtT = 0;
+              me0.flash = 0;
+              me0.atk = null;
+              me0.combo = null;
+              me0.face = face;
+              me0.gaze = face;
+              for (let i = 0; i < 8; i++) {
+                pushGif('walkAtkGif', i, o => {
+                  stepU(o, i, 8);
+                  o.atk = null;
+                });
+              }
+              try {
+                me0.atk = null;
+                me0.combo = null;
+                startSwing(me0, 'right');
+              } catch (_) {}
+              for (let i = 0; i < 16; i++) {
+                pushGif('walkAtkGif', 8 + i, o => {
+                  stepU(o, 8 + i, 8);
+                  if (o.atk) {
+                    const tot = o.atk.wind + o.atk.strike + o.atk.rec;
+                    o.atk.t = (i / 15) * tot;
+                    o.atk.fig = o.atk.fig || true;
+                  }
+                });
+              }
+              me0.atk = null;
+              me0.combo = null;
+              try {
+                startSwing(me0, 'right');
+              } catch (_) {}
+              for (let i = 0; i < 12; i++) {
+                pushGif('atkWalkGif', i, o => {
+                  o.bobWalk = false;
+                  o.still = false;
+                  o.stride = 0;
+                  if (o.atk) {
+                    const tot = o.atk.wind + o.atk.strike + o.atk.rec;
+                    o.atk.t = (i / 11) * tot;
+                    o.atk.fig = o.atk.fig || true;
+                  }
+                });
+              }
+              me0.atk = null;
+              for (let i = 0; i < 12; i++) {
+                pushGif('atkWalkGif', 12 + i, o => {
+                  stepU(o, i, 12);
+                  o.atk = null;
+                });
+              }
+              me0.atk = null;
+              me0.blocking = false;
+              me0.guardT = 0;
+              for (let i = 0; i < 8; i++) {
+                pushGif('walkBlockGif', i, o => {
+                  stepU(o, i, 8);
+                  o.blocking = false;
+                  o.guardT = 0;
+                });
+              }
+              for (let i = 0; i < 12; i++) {
+                pushGif('walkBlockGif', 8 + i, o => {
+                  stepU(o, 8 + i, 8);
+                  o.blocking = true;
+                  o.guardT = Math.min(1, (i + 1) / 4);
+                });
+              }
+              me0.blocking = false;
+              me0.guardT = 0;
+              for (let i = 0; i < 16; i++) {
+                pushGif('walkHitGif', i, o => {
+                  stepU(o, i, 16);
+                  o.hurtT = i >= 6 && i < 12 ? 0.28 : 0;
+                  o.flash = o.hurtT > 0 ? 0.55 : 0;
+                });
+              }
+              me0.hurtT = 0;
+              me0.flash = 0;
+              for (let i = 0; i < 16; i++) {
+                pushGif('walkTurnGif', i, o => {
+                  stepU(o, i, 16);
+                  o.face = face + (i / 15) * Math.PI * 0.5;
+                  o.gaze = o.face;
+                });
+              }
+              me0.face = face;
+              me0.gaze = face;
               me0.bobWalk = false;
               me0.stride = 0;
             }
@@ -1974,6 +2076,11 @@ for name, spec in manifest.items():
     crossbowGif: 'crossbow',
     twohandGif: 'twohand',
     t5walkGif: 't5walk',
+    walkAtkGif: 'walkatk',
+    atkWalkGif: 'atkwalk',
+    walkBlockGif: 'walkblock',
+    walkHitGif: 'walkhit',
+    walkTurnGif: 'walkturn',
   };
   const manifest = {};
   for (const [key, set] of Object.entries(gifSets)) {

@@ -108,7 +108,7 @@ function DollDraw.body(
 			f.dollCreated = (f.dollCreated or 0) + 1
 		end
 		if layer.kind == "smear" and (layer.pic == nil or layer.pic == "") then
-			Panels.showSmear(p, feet, layer.px, layer.py, layer.angle, layer.sx, layer.sy, layer.alpha, layer.z)
+			Panels.showSmear(p, feet, layer.px, layer.py, layer.angle, layer.sx, layer.sy, layer.alpha, layer.z, layer.tint)
 		else
 			local layerTint = layer.tint
 			if layer.kind == "hair" or layer.kind == "rear-tail" or layer.kind == "beard" then

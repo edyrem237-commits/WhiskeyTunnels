@@ -2,7 +2,7 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-30 (bk) — Menu dolls use in-match drawing
+## 2026-12-30 (bl) — Menu dolls use in-match drawing
 
 Party, ally cards, creator preview and hair tiles all call the same `Doll.plan` as the in-match doll (`customHair = not Looks.hairOnFilm`). The slot-default knight uses the class-film spikes, not a second overlay pasted on a baked cap. Menu-only differences are pose (π/4), scale (`height/73` or hair-tile `1/34`) and crop. The overlay-origin remap in `Doll.addM` is reverted so in-match default hair matches `0dd38c60`.
 
@@ -11,6 +11,16 @@ Party figure uses the full 3:2 canvas in the remaining column with feet and shad
 - **Not this stage:** Studio play-test of ViewportFrame lighting. Chosen (non-default) styles still use packed overlay cells. Clothing ivory on mixed coats.
 - **Tests:** `luau --codegen test.luau -a quick` (party hair cell equals in-match class film, feet sit on the name, creator preview ≥55% of the arch, behind has `fightFade`).
 - **Sizes:** extra atlas cells **0**. Place **71.58 MiB** (`rojo build`, 75054781 bytes), under 90 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bk) — Attack-step feet, smear outer edge, action blends
+
+Web lifts and turns the feet on the attack stride (`movementPose`: `attack.move.foot * sin(π t / (wind+strike))` while `t < wind+strike`). Live and GIF input now pass `atk.move.foot` from combo `n` the same way web `aimSwing` does (`n%2 ? -1 : 1`, Roblox `n` 1-based), so every melee class that has an attack step does the web leg/hip. Ranger and gun stay planted when `move` is missing. Web smear strokes a thin white line along the wedge’s outer edge (`#ffffff`, α 0.85×fade, 1.2px); compositor and live both draw that after the gray fill. Walk→attack, attack→walk, walk→block, hit during walk, and turn-while-walk keep the last view per GIF clip instead of resetting each job. Draw of 8 party + 40 foes is not slower (walk 0.2149→0.2092 ms, attack+smear 0.7877→0.7531 ms) after reusing smear sample tables.
+
+- **Not this stage:** Studio play-test. Packed 2D weapons vs 3D `Weapons2D` span.
+- **Tests:** `luau --codegen test.luau -a quick` (white smear edge, combo step |step|>0.4 for knight/mage/cleric/barbarian/bard/carpenter, no-move attack planted, 8+40 bench).
+- **Sizes:** atlas **157** sheets. Place **71.66 MiB** (`rojo build`, 75136821 bytes). Hard limit 100 MB; this stage under 95 MB.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 

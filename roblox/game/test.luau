@@ -1588,6 +1588,38 @@ do
 		print(string.format("visible: before 60 films + 5*%d dolls = %d; after same 145 (stay 1 film/foe)", #Doll.kinds, 5 * #Doll.kinds + 60))
 		print(string.format("script ms/frame before %.4f after %.4f", beforeMs, afterMs))
 		assert(afterMs == afterMs, "foe bench ran")
+		local classes8 = { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard", "carpenter" }
+		local walk840 = bench("8 party + 40 foes walk", function()
+			for i = 1, 40 do
+				FoePose.pic({
+					look = i % 5, face = (i % 8) * 0.4, state = 0, n = i % 4, side = i % 4,
+					walked = i * 0.07, falling = false, still = 0, clock = 1.6,
+				})
+			end
+			for p = 0, 7 do
+				Doll.plan({
+					face = math.pi * 0.5, stride = 0.4, clock = 1.6, still = false, bobWalk = true,
+					cid = classes8[p + 1], hp = 1, partyIndex = p, weaponId = "iron_sword",
+				}, DollPose.newState(), { className = classes8[p + 1], feminine = false, tier = 1 })
+			end
+		end)
+		local atk840 = bench("8 party + 40 foes attack-smear", function()
+			for i = 1, 40 do
+				FoePose.pic({
+					look = i % 5, face = (i % 8) * 0.4, state = 1, n = i % 4, side = i % 4,
+					walked = i * 0.07, falling = false, still = 0, clock = 1.6,
+				})
+			end
+			for p = 0, 7 do
+				Doll.plan({
+					face = math.pi * 0.5, stride = 0.4, clock = 1.6, still = false, bobWalk = true,
+					cid = classes8[p + 1], hp = 1, partyIndex = p, weaponId = "iron_sword",
+					atk = { t = 0.18, wind = 0.12, strike = 0.13, rec = 0.2, fig = true, n = 1, crouch = 0.35, move = { foot = 1 } },
+				}, DollPose.newState(), { className = classes8[p + 1], feminine = false, tier = 1 })
+			end
+		end)
+		-- Measured on 48d6a3f before this change: walk 0.2149, attack-smear 0.7877.
+		print(string.format("8+40 walk before 0.2149 after %.4f; attack-smear before 0.7877 after %.4f", walk840, atk840))
 	end
 	-- Nested lean: mantle origin orbits (64,135), it does not stay at (64, 85+lift).
 	local lean = Affine.rotateFrom(64, 135, 0.2)
@@ -1735,10 +1767,38 @@ do
 		end
 	end
 	assert(smearN >= 1, "strike draws blade-trail strips")
+	local whiteEdge = false
 	for _, L in strikeW.layers do
 		if L.kind == "smear" then
 			assert(L.pic == "", "smear is a gray wedge, never the weapon picture")
+			if L.tint and L.tint[1] == 1 and L.tint[2] == 1 and L.tint[3] == 1 then
+				whiteEdge = true
+			end
 		end
+	end
+	assert(whiteEdge, "smear outer edge is web's white stroke")
+	local midAtk = {
+		t = 0.12, wind = 0.08, strike = 0.13, rec = 0.18, fig = true, n = 1, move = { foot = 1 },
+	}
+	local restStep = DollPose.motion({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = false, cid = "knight", hp = 1,
+	}, DollPose.newState())
+	local atkStep = DollPose.motion({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = false, cid = "knight", hp = 1, atk = midAtk,
+	}, DollPose.newState())
+	assert(math.abs(restStep.step) < 0.02, "idle attack-less feet stay planted")
+	assert(math.abs(atkStep.step) > 0.4, "combo step lifts a foot like web attack.move.foot")
+	local noMove = DollPose.motion({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = false, cid = "knight", hp = 1,
+		atk = { t = 0.12, wind = 0.08, strike = 0.13, rec = 0.18, fig = true, n = 1 },
+	}, DollPose.newState())
+	assert(math.abs(noMove.step) < 0.02, "no attack.move means no step (web sliding / un-aimed)")
+	for _, who in { "knight", "mage", "cleric", "barbarian", "bard", "carpenter" } do
+		local m = DollPose.motion({
+			face = math.pi / 4, stride = 0, clock = 1.6, still = false, cid = who, hp = 1,
+			atk = { t = 0.12, wind = 0.08, strike = 0.13, rec = 0.18, fig = true, n = 1, move = { foot = 1 } },
+		}, DollPose.newState())
+		assert(math.abs(m.step) > 0.4, `{who} combo step has a foot`)
 	end
 	local mouthOpen = false
 	for _, L in strikeW.layers do
