@@ -9,11 +9,99 @@ const { chromium } = require('playwright');
 const { open, serve } = require('./devlab-browser.js');
 
 const out = path.join(__dirname, '..', 'ui', 'themes');
+const ui = path.join(__dirname, '..', 'ui');
 const VIEWS = {
   gothic: { scene: 'interior-church-repaired', zoom: 1.25, up: 0.1 },
   runes: { scene: 'village-mountain', zoom: 1.05 },
   embers: { scene: 'village-burned', zoom: 0.62 },
 };
+
+/** Classic still frame + window → iron-only live overlay and glass mask (runs in the page). */
+async function liveMenuFramePair(page, framePath, windowPath, glassTop = 8) {
+  const b64 = p => fs.readFileSync(p).toString('base64');
+  const ext = path.extname(framePath).slice(1) || 'webp';
+  return page.evaluate(
+    async ({ frameSrc, windowSrc, glassTop }) => {
+      const load = src =>
+        new Promise((ok, no) => {
+          const i = new Image();
+          i.onload = () => ok(i);
+          i.onerror = () => no(new Error('frame/window decode'));
+          i.src = src;
+        });
+      const [frame, win] = await Promise.all([load(frameSrc), load(windowSrc)]);
+      const w = 608,
+        h = 843,
+        clip = (g, img) => {
+          g.clearRect(0, 0, w, h);
+          g.drawImage(img, 0, 0, w, h);
+          return g.getImageData(0, 0, w, h);
+        };
+      const g = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d');
+      const fd = clip(g, frame);
+      const wd = clip(g, win);
+      const overlay = g.createImageData(w, h),
+        glass = g.createImageData(w, h);
+      const keepFrame = (r, g, b, a, wr, wg, wb) => {
+        if (a < 16) return false;
+        const l = 0.2126 * r + 0.7152 * g + 0.0722 * b,
+          sat = Math.max(r, g, b) - Math.min(r, g, b),
+          d = Math.hypot(r - wr, g - wg, b - wb);
+        if (l > 210 || (l > 175 && sat < 35)) return true;
+        if (l < 92 || (l < 138 && sat < 52)) return true;
+        if (d > 55) return true;
+        return false;
+      };
+      const ear = (30 * w + 30) * 4;
+      const glassFromPath = fd.data[ear + 3] < 32;
+      for (let i = 0; i < fd.data.length; i += 4) {
+        const fa = fd.data[i + 3],
+          fr = fd.data[i],
+          fg = fd.data[i + 1],
+          fb = fd.data[i + 2],
+          wr = wd.data[i],
+          wg = wd.data[i + 1],
+          wb = wd.data[i + 2];
+        if (!glassFromPath && fa < 32) {
+          glass.data[i] = glass.data[i + 1] = glass.data[i + 2] = 255;
+          glass.data[i + 3] = 255;
+        } else if (keepFrame(fr, fg, fb, fa, wr, wg, wb)) {
+          overlay.data[i] = fr;
+          overlay.data[i + 1] = fg;
+          overlay.data[i + 2] = fb;
+          overlay.data[i + 3] = fa;
+        }
+      }
+      if (glassFromPath) {
+        const glassPath = new Path2D('M33 843V290Q36 250 60 211Q95 160 140 124Q210 74 304 36Q398 74 468 124Q513 160 548 211Q572 250 575 290V843Z'); // prettier-ignore
+        g.putImageData(glass, 0, 0);
+        g.fillStyle = '#ffffff';
+        g.fill(glassPath);
+        const gd = g.getImageData(0, 0, w, h);
+        for (let i = 0; i < glass.data.length; i++) glass.data[i] = gd.data[i];
+      }
+      const encode = data => {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d').putImageData(data, 0, 0);
+        return c.toDataURL('image/webp', 0.9);
+      };
+      return { overlay: encode(overlay), glass: encode(glass) };
+    },
+    {
+      frameSrc: `data:image/${ext};base64,${b64(framePath)}`,
+      windowSrc: `data:image/${path.extname(windowPath).slice(1) || 'webp'};base64,${b64(windowPath)}`,
+      glassTop,
+    }
+  );
+}
+
+const GLASS_TOP = { gothic: 16, brass: 16, classic: 8, runes: 8, embers: 8 };
+
+function writeDataUrl(file, url) {
+  fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
+}
 
 /** Runs in the page. Returns { arch, back, window } as data URLs. */
 async function draw({ theme, view, up }) {
@@ -637,25 +725,12 @@ async function draw({ theme, view, up }) {
     if (theme !== 'brass') gem(g, 304, { gothic: 26, runes: 30, embers: 62 }[theme], 10, C('accent'));
     return g.canvas;
   }
-  /** White fill of the glass opening only — masks the live menu fight (index.html). */
-  function windowGlass() {
-    const top = theme === 'gothic' || theme === 'brass' ? 16 : 8,
-      g = sheet(608, 843),
-      p = new Path2D(outline(608, top, 330, 8));
-    p.lineTo(600, 843);
-    p.lineTo(8, 843);
-    p.closePath();
-    g.fillStyle = '#ffffff';
-    g.fill(p);
-    return g.canvas;
-  }
   const url = c => c.toDataURL('image/webp', 0.86);
   return {
     arch: url(arch()),
     back: url(back()),
     window: url(await windowArt()),
     frame: url(await windowArt(false)),
-    glass: url(windowGlass()),
   };
 }
 
@@ -696,18 +771,6 @@ async function compositeClassicWindow(page, viewUrl) {
     g.drawImage(frame, 0, 0, 608, 843);
     return c.toDataURL('image/webp', 0.86);
   }, viewUrl);
-}
-
-/** Runs in the page: the classic window's glass opening alone, for masking the live fight. */
-function classicWindowGlass() {
-  const c = document.createElement('canvas');
-  c.width = 608;
-  c.height = 843;
-  const g = c.getContext('2d'),
-    glass = new Path2D('M33 843V290Q36 250 60 211Q95 160 140 124Q210 74 304 36Q398 74 468 124Q513 160 548 211Q572 250 575 290V843Z'); // prettier-ignore
-  g.fillStyle = '#ffffff';
-  g.fill(glass);
-  return c.toDataURL('image/webp', 0.9);
 }
 
 /** Runs in the page: the usual window (ui/window.webp, not drawn here) with its glass cut out. */
@@ -759,8 +822,13 @@ async function openWindow() {
         path.join(out, theme + '-' + (k === 'glass' ? 'window-glass' : k) + '.webp'),
         Buffer.from(url.split(',')[1], 'base64')
       );
+    const frameFile = path.join(out, theme + '-frame.webp'),
+      windowFile = path.join(out, theme + '-window.webp');
+    const live = await liveMenuFramePair(lab.page, frameFile, windowFile, GLASS_TOP[theme] ?? 8);
+    writeDataUrl(path.join(out, theme + '-frame-overlay.webp'), live.overlay);
+    writeDataUrl(path.join(out, theme + '-window-glass.webp'), live.glass);
   }
-  let live;
+  let classicProcessed = false;
   if (!process.argv[2]) {
     const { server, base } = await serve();
     const browser = await chromium.launch();
@@ -770,24 +838,23 @@ async function openWindow() {
     await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 60000 });
     const view = await captureAttractView(page);
     const classic = await compositeClassicWindow(page, view);
-    fs.writeFileSync(path.join(out, '..', 'window.webp'), Buffer.from(classic.split(',')[1], 'base64'));
+    fs.writeFileSync(path.join(ui, 'window.webp'), Buffer.from(classic.split(',')[1], 'base64'));
     const frameUrl = await page.evaluate(openWindow);
-    fs.writeFileSync(path.join(out, '..', 'window-frame.webp'), Buffer.from(frameUrl.split(',')[1], 'base64'));
-    const iron = await page.evaluate(draw, { theme: 'classic', view: null, up: 0 });
-    fs.writeFileSync(
-      path.join(out, '..', 'window-frame-overlay.webp'),
-      Buffer.from(iron.frame.split(',')[1], 'base64')
-    );
+    fs.writeFileSync(path.join(ui, 'window-frame.webp'), Buffer.from(frameUrl.split(',')[1], 'base64'));
+    const pair = await liveMenuFramePair(page, path.join(ui, 'window-frame.webp'), path.join(ui, 'window.webp'));
+    writeDataUrl(path.join(ui, 'window-frame-overlay.webp'), pair.overlay);
+    writeDataUrl(path.join(ui, 'window-glass.webp'), pair.glass);
     await browser.close();
     server.close();
-    live = true;
+    classicProcessed = true;
   }
-  if (!live) {
+  if (!classicProcessed) {
     const url = await lab.page.evaluate(openWindow);
-    fs.writeFileSync(path.join(out, '..', 'window-frame.webp'), Buffer.from(url.split(',')[1], 'base64'));
+    fs.writeFileSync(path.join(ui, 'window-frame.webp'), Buffer.from(url.split(',')[1], 'base64'));
+    const pair = await liveMenuFramePair(lab.page, path.join(ui, 'window-frame.webp'), path.join(ui, 'window.webp'));
+    writeDataUrl(path.join(ui, 'window-frame-overlay.webp'), pair.overlay);
+    writeDataUrl(path.join(ui, 'window-glass.webp'), pair.glass);
   }
-  const classicGlass = await lab.page.evaluate(classicWindowGlass);
-  fs.writeFileSync(path.join(out, '..', 'window-glass.webp'), Buffer.from(classicGlass.split(',')[1], 'base64'));
   await lab.close();
   if (lab.errors.length) {
     console.log(lab.errors.join('\n'));

@@ -60,10 +60,7 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
         }
         return true;
       };
-      return (
-        clean(live.x + 18, live.y + 42) &&
-        clean(live.x + live.width - 18, live.y + 42)
-      );
+      return clean(live.x + 18, live.y + 42) && clean(live.x + live.width - 18, live.y + 42);
     }),
     'with the canvas hidden, no layer paints the still window picture in the corners'
   );
