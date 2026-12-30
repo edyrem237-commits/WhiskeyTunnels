@@ -24,9 +24,9 @@ PlayStart.label = Boot.label
 
 export type Run = {
 	hostIdOf: (any, any?) -> number?,
-	beginPlay: (any, string) -> boolean,
+	beginPlay: (any, string, number?) -> boolean,
 	startDelve: (any, number?) -> boolean,
-	setMap: (any, string) -> boolean,
+	setMap: (any, string, number?) -> boolean,
 	memberFor: (any, number) -> any,
 	reviveParty: (any, any) -> boolean,
 	applyMenuParty: ((any, string) -> boolean)?,
@@ -47,17 +47,19 @@ function PlayStart.begin(g: Run, userId: number, id: string, party: string?): bo
 	if not PlayStart.hostAllows(g, userId) then
 		return false
 	end
+	local seed: number? = nil
 	if type(party) == "string" and party ~= "" then
 		local spec = MenuParty.decode(party)
 		if not spec then
 			return false
 		end
 		id = spec.mode
+		seed = spec.seed
 		if g.applyMenuParty and not g:applyMenuParty(party) then
 			return false
 		end
 	end
-	return g:beginPlay(id)
+	return g:beginPlay(id, seed)
 end
 
 -- In-game rest picker. Same host rule as begin, so ~ does not silently eat the click.

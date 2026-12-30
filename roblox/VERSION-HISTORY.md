@@ -2,6 +2,28 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-29 (bb) — Menu seed is the run; creator heads; home dock fight
+
+The Zombie Field seed on the menu is the land you play. `waveLand` from web `js/04-world.js` is now `WaveLand.luau` (same mulberry32, hash2D, fbm2D, trees, river, spawn ring). Changing the seed, New random map, or Start sends that seed through `MenuParty.encode` → `PlayStart.begin` → `Game.setMap` → `Field.load(Maps.get("field", seed))` → news `map(id, seed)` so every client loads the same land. The preview is `MapPreview.raster` of that generator. Ten seeds (7, 1, 42, 99, 12345, 481516, 999999, 2024, 314159, 65536) match web tiles, heights and spawns (`mapSum` / `spawnN` / cell samples). Packed `Field.json` is no longer the run. Islands keep their authored map; seed controls hide there.
+
+Creator look tiles are live `DollDraw.stampGui` heads (`MenuDoll.bust`), web hair names, a scrolling 72px grid, only visible rows stamped. Brows / Mustache / Marks / Extras and hair-colour swatches stay hidden until they paint. Name, gender, clothes, turn and randomize sit on the left. Default clothes are web’s Plain clothes. The arch sits on the portrait box. Chat is hidden while the menu is open. Class and button type uses Garamond (web `--display`). Phone party scrolls to the character, stats and kit. Home Islands is a close dock crop of the same picture as the map thumbnail, clipped inside the arch, with moving party and foes.
+
+- **Not this stage:** Studio play-test. Hair/clothing tints on DollDraw (separate; character agent owns that file). Villager coat sheet (plain clothes currently draw knight T1). Doll rest pose is still the packed weapon hold, not web’s hands-on-hips. Attract is the Islands close iso + stamped dolls/foes, not a live Game sim.
+- **Tests:** `luau --codegen test.luau -a quick` (WaveLand 10 seeds, PlayStart seed 99 reloads Field, look heads, phone scroll). `node tools/dump-waveland.js` vs `roblox/game/dump-waveland.luau` — 10/10 match. `node tools/check-roblox-data.js`.
+- **Sizes:** place **90.42 MiB** (`rojo build`, 94816273 bytes). No new packed pictures. Hard limit 100 MB; this stage under 95 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Zombie Field seed is the map you play',
+  'Spirit Tunnels on Roblox now builds the procedural field from the same seed as the web game, so the menu picture, New random map, and the run are one land.',
+  ['Zombie Waves', 'The Roblox menu seed now builds the map you fight on.'],
+]
+```
+
 ## 2026-12-29 (ba) — Party AI: retreat uses facing, bow/crossbow match startSwing
 
 Badly hurt companions fall back behind `ctrl.face` (web `aiRetreat`), not last-walk `heading`. From there they still shoot a ranged weapon. Bow and crossbow companions both use web’s `w.range` path: pay stamina, set reload from `w.reload / attackSpeedOf` (crossbow also the knight spike), no extra `mind.cast`. Bowman with a crossbow actually fires. Engineers place a turret then keep fighting like web — they do not camp the gun.

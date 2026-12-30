@@ -540,7 +540,7 @@ do
 		end
 	end
 	assert(creatorPic, "character creator draws the body")
-	assert(creatorSwatch, "character creator shows look swatches")
+	assert(creatorSwatch, "character creator shows look tiles")
 	for _, n in home do
 		if n.role == "attract" then
 			sawAttract = true
@@ -554,14 +554,18 @@ do
 	-- Web at 390px scrolls the arch off; Roblox fits the 5-col class list instead of a 10px box.
 	local looksParty = MenuView.apply(party, "tab:looks")
 	local lookNodes = MenuView.layout(1920, 1080, looksParty)
-	local sawLooks = false
+	local sawHair, sawBrows = false, false
 	for _, n in lookNodes do
 		local t = n.text or ""
-		if t == "Brows" then
-			sawLooks = true
+		if t == "Hair" then
+			sawHair = true
+		end
+		if t == "Brows" or t == "Mustache" or t == "Marks" or t == "Extras" then
+			sawBrows = true
 		end
 	end
-	assert(sawLooks, "party appearance shows Brows / Mustache / Marks / Extras tabs like web")
+	assert(sawHair, "party appearance shows Hair")
+	assert(not sawBrows, "hide Brows / Mustache / Marks / Extras until the doll paints them")
 	local guest = MenuView.blank()
 	guest.guest = true
 	local guestHome = MenuView.layout(1920, 1080, guest)
@@ -682,6 +686,20 @@ do
 		end
 	end
 	assert(phonePartyPane and phonePartyPane.h > 50, "phone party class list sits on a panel")
+	local phonePortrait, phoneKit, phoneHealth, phoneBody
+	for _, n in phoneParty do
+		if n.id == "portraitArt" then
+			phonePortrait = true
+		elseif n.id == "kit" then
+			phoneKit = true
+		elseif n.id == "statV_Health" then
+			phoneHealth = n.text
+		elseif n.id == "partyBody" then
+			phoneBody = n
+		end
+	end
+	assert(phoneBody and phoneBody.role == "lookPane", "phone party scrolls portrait, classes, stats and kit")
+	assert(phonePortrait and phoneKit and phoneHealth == "30", "phone party can reach the character, stats and kit")
 	local maps = MenuView.layout(1920, 1080, MenuView.apply(party, "overlay:maps"))
 	local sawMapPic, sawSeed
 	for _, n in maps do
@@ -695,23 +713,27 @@ do
 	assert(sawMapPic and sawSeed, "map choice shows a picture and the seed")
 	local creatorGrid = MenuView.layout(1920, 1080, MenuView.apply(MenuView.blank(), "creator"))
 	local lookTiles = 0
+	local namedHead
 	for _, n in creatorGrid do
-		if n.role == "lookTile" then
+		if n.role == "lookHead" then
 			lookTiles += 1
+			local lab = MenuView.find(creatorGrid, "swatchLab_Hair_" .. string.gsub(n.id, "^swatch_Hair_", ""))
+			if lab and lab.text == "Spiky" then
+				namedHead = true
+			end
+			assert(n.looks and n.looks ~= "", "look heads encode a look, not an internal id as the label")
+			assert(n.text == "", "look heads never print f_bob / m_spiky")
+		end
+		if n.id == "clothes" then
+			assert(n.text and string.find(n.text, "Plain clothes", 1, true), "creator starts in plain clothes like web")
 		end
 	end
 	assert(lookTiles >= 4, "creator shows a grid of look faces")
-	local dollLookTile
-	for _, n in creatorGrid do
-		if n.role == "lookTile" and n.pic and string.find(n.pic, "doll_look_", 1, true) then
-			dollLookTile = true
-		end
-	end
-	assert(dollLookTile, "creator look tiles use packed doll_look_ cells (head coordinates)")
+	assert(namedHead, "creator hair tiles use web display names, not internal ids")
 	local phoneCreator = MenuView.layout(844, 390, MenuView.apply(MenuView.blank(), "creator"))
 	local phoneLook = 0
 	for _, n in phoneCreator do
-		if n.role == "lookTile" then
+		if n.role == "lookHead" then
 			phoneLook += 1
 		end
 	end
@@ -762,7 +784,7 @@ do
 	assert(DollPose.blinkClosed(1.6, 1) == false, "slot 1 at 1.6s is open")
 end
 
----------- map preview timing (baked field, not live waveLand) ----------
+---------- map preview timing (live WaveLand, same as the run) ----------
 do
 	local MapPreview = require("./src/shared/MapPreview")
 	local t0 = os.clock()
@@ -774,7 +796,7 @@ do
 	t0 = os.clock()
 	local rast = MapPreview.raster("field", 48, 32)
 	local rastMs = (os.clock() - t0) * 1000
-	assert(#top > 100 and #iso > 100 and #rast > 100, "map preview draws the packed field")
+	assert(#top > 100 and #iso > 100 and #rast > 100, "map preview draws live WaveLand")
 	local snow, water = 0, 0
 	for _, p in rast do
 		if p.r > 0.7 and p.g > 0.7 then
@@ -787,6 +809,64 @@ do
 	assert(snow > 20, "procedural picture uses snow colours, not green grass for *")
 	assert(water > 5, "procedural picture shows the river")
 	print(string.format("map preview: top-down %.2f ms, iso-step2 %.2f ms (%d strips), raster %.2f ms snow %d water %d", topMs, isoMs, #iso, rastMs, snow, water))
+	local a = MapPreview.sample("field", 24, 16, 7)
+	local b = MapPreview.sample("field", 24, 16, 99)
+	local same = 0
+	for i = 1, math.min(#a, #b) do
+		if a[i].r == b[i].r and a[i].g == b[i].g and a[i].b == b[i].b then
+			same += 1
+		end
+	end
+	assert(same < #a * 0.85, "seed 7 and 99 paint different field pictures")
+end
+
+---------- WaveLand seed matches the run Field.load uses ----------
+do
+	local WaveLand = require("./src/shared/WaveLand")
+	local Maps = require("./src/shared/Maps")
+	local MenuParty = require("./src/shared/MenuParty")
+	local PlayStart = require("./src/shared/PlayStart")
+	local Game = require("./src/shared/Game")
+	local seeds = { 7, 1, 42, 99, 12345, 481516, 999999, 2024, 314159, 65536 }
+	local prevGround: string? = nil
+	for _, seed in seeds do
+		local land = WaveLand.toMap(seed)
+		local viaMaps = Maps.get("field", seed)
+		assert(land.size == 144)
+		assert(#land.ground == 144 and #land.height == 144 and #land.plants == 144)
+		assert(land.ground[1] == viaMaps.ground[1], "Maps.get field uses WaveLand.toMap")
+		assert(land.height[72] == viaMaps.height[72])
+		assert(#land.spawns > 8)
+		assert(land.home[1] == 72 and land.home[2] == 72)
+		if prevGround then
+			assert(land.ground[40] ~= prevGround, "seed " .. seed .. " is a different land")
+		end
+		prevGround = land.ground[40]
+	end
+	local seven = WaveLand.toMap(7)
+	local other = WaveLand.toMap(99)
+	assert(seven.spawns[1][1] ~= other.spawns[1][1] or seven.spawns[1][2] ~= other.spawns[1][2] or seven.ground[50] ~= other.ground[50])
+	local coded = MenuParty.encode({
+		mode = "waves",
+		map = "field",
+		members = { MenuParty.blankMember("knight") },
+		seed = 99,
+	})
+	assert(string.match(coded, "^waves field 1 99"), "encode puts the seed on the first line")
+	local spec = MenuParty.decode(coded)
+	assert(spec and spec.seed == 99)
+	local g = Game.new(true)
+	g.begun = false
+	local host = g:join(11)
+	assert(PlayStart.begin(g, host.id, "waves", coded))
+	assert(g.waveSeed == 99, "PlayStart.begin loads the menu seed")
+	assert(Field.ground(10, 39) == string.sub(other.ground[40], 11, 11), "the run Field is WaveLand(99), not packed Field.json")
+	assert(Field.spawns[1][1] == other.spawns[1][1] and Field.spawns[1][2] == other.spawns[1][2])
+	g:setMap("field", 7)
+	assert(g.waveSeed == 7)
+	assert(Field.ground(10, 39) == string.sub(seven.ground[40], 11, 11), "changing the seed reloads the land")
+	assert(Field.spawns[1][1] == seven.spawns[1][1] and Field.spawns[1][2] == seven.spawns[1][2])
+	Field.load(Maps.field)
 end
 
 ---------- party of 7 vs 4 doll plan cost (before the cap was 7) ----------

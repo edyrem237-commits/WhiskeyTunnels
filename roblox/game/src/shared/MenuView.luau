@@ -59,6 +59,7 @@ export type Node = {
 	looks: string?,
 	fill: number?,
 	pic: string?,
+	seed: number?,
 }
 
 export type Slot = { class: string, subclass: string?, looks: string?, weapon: string? }
@@ -84,6 +85,7 @@ export type State = {
 	lookSearch: string?,
 	hairColor: string?,
 	clothColor: string?,
+	clothClass: string?,
 }
 
 MenuView.PACKED_LOOKS = { "Hair", "Eyes", "Mouth", "Beard" }
@@ -104,7 +106,7 @@ function MenuView.letterSpace(s: string): string
 end
 
 function MenuView.partyEncode(state: State): string
-	return MenuParty.encode(MenuParty.fromMenu(MenuView.playMode(state), state.mapId, state.party))
+	return MenuParty.encode(MenuParty.fromMenu(MenuView.playMode(state), state.mapId, state.party, state.seed or 7))
 end
 
 function MenuView.uiScale(vw: number, vh: number): number
@@ -131,8 +133,9 @@ function MenuView.topBar(vw: number, _vh: number): Rect
 	return MenuView.rect(0, 0, vw, MenuView.INSET)
 end
 
+-- Chat is hidden while the menu is open, so layout does not dodge the Roblox chat box.
 function MenuView.chatRect(_vw: number, vh: number): Rect
-	return MenuView.rect(0, vh - MenuView.CHAT_H, MenuView.CHAT_W, MenuView.CHAT_H)
+	return MenuView.rect(0, vh + 8, 1, 1)
 end
 
 function MenuView.blank(): State
@@ -161,6 +164,7 @@ function MenuView.blank(): State
 		lookSearch = "",
 		hairColor = "black",
 		clothColor = "default",
+		clothClass = "villager",
 		facing = "hold",
 	}
 end
@@ -457,12 +461,7 @@ local function itemName(id: string): string
 end
 
 function MenuView.prettyLook(id: string): string
-	if id == "" or id == "none" then
-		return "None"
-	end
-	local s = string.gsub(id, "^[mft]_", "")
-	s = string.gsub(s, "_", " ")
-	return (string.gsub(s, "^%l", string.upper))
+	return Looks.hairLabel(id)
 end
 
 function MenuView.bodyPic(who: string?, looks: string?): string
@@ -586,9 +585,9 @@ local LOOK_KIND: { [string]: string } = {
 	Extras = "acc",
 }
 
-local function lookListFor(tab: string): { string }
+local function lookListFor(tab: string, gender: string?): { string }
 	if tab == "Hair" then
-		return Looks.hairs()
+		return Looks.hairs(gender)
 	elseif tab == "Eyes" then
 		return Looks.eyes()
 	elseif tab == "Mouth" then
@@ -654,70 +653,48 @@ local function addLookPicker(
 			align = "left",
 		})
 	)
-	table.insert(
-		nodes,
-		node("turnLeft", "button", MenuView.rect(x + w - 248, gy, 36, 26), {
-			text = "<",
-			dest = "face:-1",
-			size = 16,
-			align = "center",
-		})
-	)
-	table.insert(
-		nodes,
-		node("turnLab", "label", MenuView.rect(x + w - 208, gy, 44, 26), {
-			text = "Turn",
-			size = 13,
-			role = "body",
-			align = "center",
-		})
-	)
-	table.insert(
-		nodes,
-		node("turnRight", "button", MenuView.rect(x + w - 160, gy, 36, 26), {
-			text = ">",
-			dest = "face:1",
-			size = 16,
-			align = "center",
-		})
-	)
-	table.insert(
-		nodes,
-		node("randomize", "button", MenuView.rect(x + w - 118, gy, 118, 26), {
-			text = MenuCopy.randomize,
-			dest = "look:randomize",
-			size = 13,
-			align = "center",
-		})
-	)
-	gy += 30
-	if tab == "Hair" and gy + 18 <= bottom then
-		local colors = (MenuStats :: any).hairColors
-		local ids = {}
-		for id, _ in colors do
-			table.insert(ids, id)
-		end
-		table.sort(ids)
-		local sw = math.max(8, math.min(22, (w - (#ids - 1) * 2) / math.max(1, #ids)))
-		for i, id in ids do
-			table.insert(
-				nodes,
-				node("hairColor_" .. id, "button", MenuView.rect(x + (i - 1) * (sw + 2), gy, sw, 18), {
-					text = "",
-					dest = "lookcolor:" .. id,
-					on = (state.hairColor or "black") == id,
-					size = 10,
-					role = "swatch",
-					who = id,
-					pic = colors[id],
-					fill = 1,
-				})
-			)
-		end
-		gy += 22
+	if state.screen ~= "creator" then
+		table.insert(
+			nodes,
+			node("turnLeft", "button", MenuView.rect(x + w - 248, gy, 36, 26), {
+				text = "<",
+				dest = "face:-1",
+				size = 16,
+				align = "center",
+			})
+		)
+		table.insert(
+			nodes,
+			node("turnLab", "label", MenuView.rect(x + w - 208, gy, 44, 26), {
+				text = "Turn",
+				size = 13,
+				role = "body",
+				align = "center",
+			})
+		)
+		table.insert(
+			nodes,
+			node("turnRight", "button", MenuView.rect(x + w - 160, gy, 36, 26), {
+				text = ">",
+				dest = "face:1",
+				size = 16,
+				align = "center",
+			})
+		)
+		table.insert(
+			nodes,
+			node("randomize", "button", MenuView.rect(x + w - 118, gy, 118, 26), {
+				text = MenuCopy.randomize,
+				dest = "look:randomize",
+				size = 13,
+				align = "center",
+			})
+		)
 	end
+	gy += 30
+	-- Hair colour does not tint the doll yet; hide the swatches rather than show dead controls.
 	local dir = state.faceDir or 2
-	local ids = lookListFor(tab)
+	local ids = lookListFor(tab, state.gender)
 	local q = string.lower(state.lookSearch or "")
 	local cell = math.max(36, math.min(56, (w - (cols - 1) * 4) / cols))
 	if chat and gy + cell > chat.y and x < chat.x + chat.w then
@@ -739,43 +716,61 @@ local function addLookPicker(
 		Marks = look.blemish or "none",
 		Extras = look.faceAcc or "none",
 	}
+	-- Web .look-grid: auto-fill minmax(72px). Only stamp rows that fit; ScrollingFrame holds the rest.
+	cols = math.max(1, math.floor((w + 5) / 77))
+	cell = math.max(56, math.min(88, (w - (cols - 1) * 5) / cols))
+	local rowH = cell + 16
+	local visRows = math.max(1, math.floor((bottom - gy) / rowH))
+	local filtered = {}
 	for _, id in ids do
-		if q ~= "" and not string.find(string.lower(id), q, 1, true) and not string.find(string.lower(MenuView.prettyLook(id)), q, 1, true) then
-			continue
+		local label = if tab == "Hair" then Looks.hairLabel(id) else Looks.lookLabel(id)
+		if q == "" or string.find(string.lower(id), q, 1, true) or string.find(string.lower(label), q, 1, true) then
+			table.insert(filtered, id)
 		end
-		local pic = Looks.lookPic(if kind == "acc" then "acc" elseif kind == "blemish" then "blemish" else kind, id, dir)
-			or Looks.pic(if kind == "acc" then "acc" elseif kind == "blemish" then "blemish" else kind, id, dir)
+	end
+	table.insert(
+		nodes,
+		node("lookPane", "panel", MenuView.rect(x, gy, w, math.max(40, bottom - gy)), { role = "lookPane" })
+	)
+	for _, id in filtered do
 		local col = shownN % cols
 		local row = math.floor(shownN / cols)
 		shownN += 1
-		local sy = gy + row * (cell + 18)
-		if sy + cell > bottom then
-			break
+		local sy = gy + row * rowH
+		local tileLook = table.clone(look)
+		if tab == "Hair" then
+			tileLook.hair = id
+		elseif tab == "Eyes" then
+			tileLook.eyes = id
+		elseif tab == "Mouth" then
+			tileLook.mouth = id
+		elseif tab == "Beard" then
+			tileLook.beard = id
 		end
 		table.insert(
 			nodes,
-			node("swatch_" .. tab .. "_" .. id, "button", MenuView.rect(x + col * (cell + 4), sy, cell, cell), {
+			node("swatch_" .. tab .. "_" .. id, "button", MenuView.rect(x + col * (cell + 5), sy, cell, cell), {
 				text = "",
 				dest = "lookset:" .. kind .. ":" .. id,
 				on = cur[tab] == id,
 				size = 11,
-				role = "lookTile",
+				role = "lookHead",
 				align = "center",
-				pic = pic,
-				who = id,
+				who = if slot then (slot.subclass or slot.class) else "knight",
+				looks = Looks.encode(tileLook),
 			})
 		)
 		table.insert(
 			nodes,
-			node("swatchLab_" .. tab .. "_" .. id, "label", MenuView.rect(x + col * (cell + 4), sy + cell, cell, 16), {
-				text = MenuView.prettyLook(id),
+			node("swatchLab_" .. tab .. "_" .. id, "label", MenuView.rect(x + col * (cell + 5), sy + cell, cell, 14), {
+				text = if tab == "Hair" then Looks.hairLabel(id) else Looks.lookLabel(id),
 				size = 10,
 				role = "body",
 				align = "center",
 			})
 		)
 	end
-	return gy + math.ceil(math.max(1, shownN) / cols) * (cell + 18)
+	return gy + math.max(visRows, math.ceil(math.max(1, shownN) / cols)) * rowH
 end
 
 local function partyLayout(vw: number, vh: number, state: State): { Node }
@@ -911,34 +906,29 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 	local pic = MenuView.bodyPic(who, looks)
 
 	if phone or MenuView.narrow(vw) then
-		-- Web @container max-width 880px: classList auto-fill minmax(150px). At 390px the page
-		-- scrolls the portrait off; Roblox cannot scroll, so skip the arch and keep five columns.
+		-- Web scrolls the portrait, stats and kit. A ScrollingFrame (lookPane-style partyBody) holds them.
 		local innerRight = shellX + shellW - pad
 		local classW = innerRight - x
 		local classCols = math.max(1, math.floor((classW + 6) / 150))
 		local classRows = math.ceil(#MenuCopy.openClasses / classCols)
-		local rowH = if phone then 26 else 34
+		local rowH = if phone then 32 else 34
 		local classH = math.max(52, classRows * rowH + 8)
 		local classBottom = barY - 4
-		if x < chat.x + chat.w then
-			classBottom = math.min(classBottom, chat.y - 4)
-		end
-		local portH = 0
-		local portW = math.min(330, classW)
+		local portW = math.min(220, classW)
 		local portX = x + math.max(0, (classW - portW) / 2)
-		if not phone and classBottom - y - classH - 8 >= 80 then
-			portH = math.min(classBottom - y - classH - 8, 180)
-			table.insert(nodes, node("portrait", "panel", MenuView.rect(portX, y, portW, portH), { role = "arch", themeArt = "arch" }))
-			table.insert(
-				nodes,
-				node("portraitArt", "image", MenuView.rect(portX + 10, y + 4, portW - 20, portH - 12), {
-					role = "character",
-					who = who,
-					looks = looks,
-					pic = pic,
-				})
-			)
-		end
+		local portH = if phone then 96 else 180
+		local bodyH = classBottom - y
+		table.insert(nodes, node("partyBody", "panel", MenuView.rect(x, y, classW, math.max(80, bodyH)), { role = "lookPane" }))
+		table.insert(nodes, node("portrait", "panel", MenuView.rect(portX, y, portW, portH), { role = "arch", themeArt = "arch" }))
+		table.insert(
+			nodes,
+			node("portraitArt", "image", MenuView.rect(portX + 10, y + 8, portW - 20, portH - 16), {
+				role = "character",
+				who = who,
+				looks = looks,
+				pic = pic,
+			})
+		)
 		local classY = y + portH + 6
 		if classW > 8 then
 			table.insert(nodes, node("classPane", "panel", MenuView.rect(x, classY, classW, classH), { role = "pane" }))
@@ -960,6 +950,32 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 				})
 			)
 		end
+		local cPhone = MenuCopy.classes[if slot then slot.class else "knight"]
+		if cPhone then
+			local statsY = classY + classH + 8
+			local after = addStatBars(nodes, x + 8, statsY, classW - 16, cPhone)
+			local kitText = MenuView.kitLines(cPhone.items, cPhone.id)
+			local kitN = 1
+			for _ in string.gmatch(kitText, "\n") do
+				kitN += 1
+			end
+			table.insert(
+				nodes,
+				node("kitHead", "label", MenuView.rect(x + 8, after + 8, classW - 16, 20), {
+					text = MenuCopy.startingKit,
+					font = "display",
+					size = 16,
+				})
+			)
+			table.insert(
+				nodes,
+				node("kit", "label", MenuView.rect(x + 8, after + 30, classW - 16, kitN * 18 + 4), {
+					text = kitText,
+					size = 13,
+					role = "body",
+				})
+			)
+		end
 		local startW = math.min(220, shellW * 0.36)
 		local startX = shellX + shellW - pad - startW
 		if state.mode == "waves" then
@@ -973,6 +989,7 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 				node("mapArt", "image", MenuView.rect(mapX, barY, thumbW, barH2 - 4), {
 					role = "mapPreview",
 					who = state.mapId,
+					seed = state.seed,
 				})
 			)
 			local mapW = math.min(200, math.max(88, startX - mapX - thumbW - 12))
@@ -1160,19 +1177,24 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 				})
 			)
 			local after = addStatBars(nodes, aboutX + 16, aboutY + 168, aboutW - 32, c)
+			local kitText = MenuView.kitLines(c.items, c.id)
+			local kitLinesN = 1
+			for _ in string.gmatch(kitText, "\n") do
+				kitLinesN += 1
+			end
 			table.insert(
 				nodes,
-				node("kitHead", "label", MenuView.rect(aboutX + 16, after + 8, aboutW - 32, 26), {
+				node("kitHead", "label", MenuView.rect(aboutX + 16, after + 10, aboutW - 32, 22), {
 					text = MenuCopy.startingKit,
 					font = "display",
-					size = 20,
+					size = 18,
 				})
 			)
 			table.insert(
 				nodes,
-				node("kit", "label", MenuView.rect(aboutX + 16, after + 36, aboutW - 32, math.max(80, aboutY + aboutH - (after + 44))), {
-					text = MenuView.kitLines(c.items, c.id),
-					size = 17,
+				node("kit", "label", MenuView.rect(aboutX + 16, after + 34, aboutW - 32, kitLinesN * 20 + 4), {
+					text = kitText,
+					size = 15,
 					role = "body",
 				})
 			)
@@ -1202,6 +1224,7 @@ local function partyLayout(vw: number, vh: number, state: State): { Node }
 			node("mapArt", "image", MenuView.rect(mapX, barY, thumbW, barH2), {
 				role = "mapPreview",
 				who = state.mapId,
+				seed = state.seed,
 			})
 		)
 		table.insert(
@@ -1257,107 +1280,127 @@ local function creatorLayout(vw: number, vh: number, state: State): { Node }
 	)
 	y += 44
 	local slot = state.party[1]
-	local who = if slot then (slot.subclass or slot.class) else "knight"
+	local clothesId = state.clothClass or "villager"
+	local who = if clothesId == "villager" then "villager" else clothesId
 	local looks = if slot then slot.looks else nil
+	local clothesLabel = if clothesId == "villager" then "Plain clothes" else classTitle(slot or { class = clothesId })
 	local paneH = vh - y - (if phone then 8 else 24)
-	-- The look grid sits to the right of chat; don't shrink the whole pane to the chat band.
-	local portW = math.min(if phone then 100 else 360, vw * 0.28)
-	if vw - pad - portW - 40 < 220 then
-		portW = math.max(90, vw * 0.22)
+	-- Web creator: left name/gender/clothes/turn/randomize, centre arch, right grid.
+	local leftW = if phone then math.min(160, vw * 0.34) else 260
+	local portW = math.min(if phone then 140 else 340, vw * 0.28)
+	local gridX = pad + leftW + 16 + portW + 16
+	local gridW = vw - pad - gridX
+	if gridW < 180 then
+		gridX = pad
+		gridW = vw - pad * 2
+		leftW = math.min(leftW, vw * 0.42)
+		portW = math.min(portW, vw * 0.36)
 	end
-	local portH = math.min(paneH, if phone then math.min(paneH, 120) else portW * 1.55)
+	local portH = math.min(paneH, if phone then 160 else portW * 1.55)
+	local ctrlH = if phone then 24 else 30
+	local ly = y
 	table.insert(
 		nodes,
-		node("creatorPortrait", "panel", MenuView.rect(pad, y, portW, portH), {
+		node("charName", "input", MenuView.rect(pad, ly, leftW, ctrlH), {
+			text = if (state.charName or "") ~= "" then state.charName else "Name",
+			dest = "charname",
+			size = 15,
+			role = "body",
+			align = "left",
+		})
+	)
+	ly += ctrlH + 8
+	table.insert(
+		nodes,
+		node("gender", "button", MenuView.rect(pad, ly, leftW, ctrlH), {
+			text = MenuCopy.gender .. ": " .. state.gender,
+			dest = "cycle:gender",
+			size = 15,
+			align = "center",
+		})
+	)
+	ly += ctrlH + 8
+	table.insert(
+		nodes,
+		node("clothes", "button", MenuView.rect(pad, ly, leftW, ctrlH), {
+			text = MenuCopy.clothing .. ": " .. clothesLabel,
+			dest = "cycle:clothes",
+			size = 15,
+			align = "center",
+		})
+	)
+	ly += ctrlH + 8
+	table.insert(
+		nodes,
+		node("turnLeft", "button", MenuView.rect(pad, ly, 40, ctrlH), {
+			text = "<",
+			dest = "face:-1",
+			size = 16,
+			align = "center",
+		})
+	)
+	table.insert(
+		nodes,
+		node("turnLab", "label", MenuView.rect(pad + 44, ly, leftW - 88, ctrlH), {
+			text = "Turn",
+			size = 14,
+			role = "body",
+			align = "center",
+		})
+	)
+	table.insert(
+		nodes,
+		node("turnRight", "button", MenuView.rect(pad + leftW - 40, ly, 40, ctrlH), {
+			text = ">",
+			dest = "face:1",
+			size = 16,
+			align = "center",
+		})
+	)
+	ly += ctrlH + 8
+	table.insert(
+		nodes,
+		node("randomize", "button", MenuView.rect(pad, ly, leftW, ctrlH), {
+			text = MenuCopy.randomize,
+			dest = "look:randomize",
+			size = 15,
+			align = "center",
+		})
+	)
+	local portX = pad + leftW + 16
+	-- Same arch geometry as the party portrait: the pointed cap sits on the box,
+	-- and the doll stands inside it (not a floating arch above an empty panel).
+	local archY = y + math.min(portW * 0.18, portH * 0.16)
+	local archH = math.max(120, y + portH - archY)
+	table.insert(
+		nodes,
+		node("creatorPortrait", "panel", MenuView.rect(portX, archY, portW, archH), {
 			role = "arch",
 			themeArt = "arch",
 		})
 	)
-	-- Keep the doll inside the frame (web creator is not cropped at the top).
+	local artW = portW - 20
+	local artY = archY - artW * 0.18
+	if artY < y then
+		artY = y
+	end
 	table.insert(
 		nodes,
-		node("creatorArt", "image", MenuView.rect(pad + 8, y + (if phone then 16 else 28), portW - 16, portH - (if phone then 24 else 40)), {
+		node("creatorArt", "image", MenuView.rect(portX + 10, artY, artW, archY + archH - artY - 8), {
 			role = "character",
 			who = who,
 			looks = looks,
 			pic = MenuView.bodyPic(who, looks),
 		})
 	)
-	local optX = pad + portW + 20
-	local optW = vw - pad - optX
-	if optW < 200 then
-		optX = pad
-		optW = vw - pad * 2
-		y = y + portH + 8
-		paneH = vh - y - 8
-	end
-	table.insert(nodes, node("creatorPane", "panel", MenuView.rect(optX, y, optW, paneH), { role = "pane" }))
-	local rowY = y + 8
-	local ctrlH = if phone then 24 else 32
-	local third = (optW - 48) / 3
-	table.insert(
-		nodes,
-		node("gender", "button", MenuView.rect(optX + 16, rowY, third, ctrlH), {
-			text = MenuCopy.gender .. ": " .. state.gender,
-			dest = "cycle:gender",
-			size = if phone then 12 else 15,
-			align = "center",
-		})
-	)
-	table.insert(
-		nodes,
-		node("clothes", "button", MenuView.rect(optX + 24 + third, rowY, third, ctrlH), {
-			text = MenuCopy.clothing .. ": " .. classTitle(slot or { class = "knight" }),
-			dest = "cycle:clothes",
-			size = if phone then 12 else 15,
-			align = "center",
-		})
-	)
-	table.insert(
-		nodes,
-		node("clothColor", "button", MenuView.rect(optX + 32 + third * 2, rowY, third, ctrlH), {
-			text = "Clothes colour: " .. (state.clothColor or "default"),
-			dest = "clothcolor:cycle",
-			size = if phone then 11 else 14,
-			align = "center",
-		})
-	)
-	if not phone then
-		table.insert(
-			nodes,
-			node("charName", "input", MenuView.rect(optX + 16, rowY + 38, optW - 32, 28), {
-				text = if (state.charName or "") ~= "" then state.charName else "Name",
-				dest = "charname",
-				size = 15,
-				role = "body",
-				align = "left",
-			})
-		)
+	if gridW >= 160 then
+		addLookPicker(nodes, gridX, y, gridW, y + paneH, state, slot, if phone then 4 else 6, nil)
 	else
-		table.insert(
-			nodes,
-			node("charName", "input", MenuView.rect(pad, y + portH + 4, portW, 22), {
-				text = if (state.charName or "") ~= "" then state.charName else "Name",
-				dest = "charname",
-				size = 12,
-				role = "body",
-				align = "left",
-			})
-		)
+		addLookPicker(nodes, pad, y + portH + 8, vw - pad * 2, vh - 8, state, slot, 4, nil)
 	end
-	addLookPicker(
-		nodes,
-		optX + 16,
-		if phone then rowY + ctrlH + 6 else y + 86,
-		optW - 32,
-		y + paneH - 8,
-		state,
-		slot,
-		if phone then 6 else 8,
-		chat
-	)
 	return nodes
 end
+
 
 local function settingsLayout(vw: number, vh: number, state: State): { Node }
 	local nodes: { Node } = {}
@@ -1910,6 +1953,7 @@ local function dialogLayout(vw: number, vh: number, kind: string, state: State):
 				node("mapThumb_" .. m.id, "image", MenuView.rect(x + 24, my, 72, 56), {
 					role = "mapPreview",
 					who = m.id,
+					seed = state.seed,
 				})
 			)
 			table.insert(
@@ -1934,6 +1978,7 @@ local function dialogLayout(vw: number, vh: number, kind: string, state: State):
 				node("mapBig", "image", MenuView.rect(previewX, previewY, previewW, previewH), {
 					role = "mapPreview",
 					who = state.mapId,
+					seed = state.seed,
 				})
 			)
 		end
@@ -1947,69 +1992,74 @@ local function dialogLayout(vw: number, vh: number, kind: string, state: State):
 		)
 		local seedY = previewY + previewH + 56
 		if seedY + 32 < y + tall - 16 then
+			local field = (state.mapId or "field") ~= "islands"
+			if field then
+				table.insert(
+					nodes,
+					node("mapSeedLab", "label", MenuView.rect(previewX, seedY, 48, 28), {
+						text = MenuCopy.seed,
+						size = 15,
+						role = "body",
+					})
+				)
+				table.insert(
+					nodes,
+					node("mapSeed", "input", MenuView.rect(previewX + 52, seedY, previewW * 0.32, 28), {
+						text = tostring(state.seed or 7),
+						dest = "mapseed",
+						size = 15,
+						role = "body",
+						align = "left",
+					})
+				)
+			end
 			table.insert(
 				nodes,
-				node("mapSeedLab", "label", MenuView.rect(previewX, seedY, 48, 28), {
-					text = MenuCopy.seed,
-					size = 15,
-					role = "body",
-				})
-			)
-			table.insert(
-				nodes,
-				node("mapSeed", "input", MenuView.rect(previewX + 52, seedY, previewW * 0.32, 28), {
-					text = tostring(state.seed or 7),
-					dest = "mapseed",
-					size = 15,
-					role = "body",
-					align = "left",
-				})
-			)
-			table.insert(
-				nodes,
-				node("mapKeyP", "label", MenuView.rect(previewX + previewW * 0.48, seedY, previewW * 0.26, 24), {
+				node("mapKeyP", "label", MenuView.rect(if field then previewX + previewW * 0.48 else previewX, seedY, previewW * 0.32, 24), {
 					text = MenuCopy.mapKeyParty,
 					size = 13,
 					role = "body",
 				})
 			)
-			if (state.mapId or "field") == "islands" then
+			if not field then
 				table.insert(
 					nodes,
-					node("mapKeyZ", "label", MenuView.rect(previewX + previewW * 0.74, seedY, previewW * 0.26, 24), {
+					node("mapKeyZ", "label", MenuView.rect(previewX + previewW * 0.36, seedY, previewW * 0.32, 24), {
 						text = MenuCopy.mapKeyZombies,
 						size = 13,
 						role = "body",
 					})
 				)
 			end
-			table.insert(
-				nodes,
-				node("mapSeedDown", "button", MenuView.rect(previewX, seedY + 32, 36, 28), {
-					text = "−",
-					dest = "mapseed:-",
-					size = 18,
-					align = "center",
-				})
-			)
-			table.insert(
-				nodes,
-				node("mapSeedUp", "button", MenuView.rect(previewX + 40, seedY + 32, 36, 28), {
-					text = "+",
-					dest = "mapseed:+",
-					size = 18,
-					align = "center",
-				})
-			)
-			table.insert(
-				nodes,
-				node("mapRoll", "button", MenuView.rect(previewX + 84, seedY + 32, math.min(220, previewW - 84), 28), {
-					text = MenuCopy.mapRoll,
-					dest = "maproll",
-					size = 15,
-					align = "center",
-				})
-			)
+			if field then
+				table.insert(
+					nodes,
+					node("mapSeedDown", "button", MenuView.rect(previewX, seedY + 32, 36, 28), {
+						text = "−",
+						dest = "mapseed:-",
+						size = 18,
+						align = "center",
+					})
+				)
+				table.insert(
+					nodes,
+					node("mapSeedUp", "button", MenuView.rect(previewX + 40, seedY + 32, 36, 28), {
+						text = "+",
+						dest = "mapseed:+",
+						size = 18,
+						align = "center",
+					})
+				)
+				table.insert(
+					nodes,
+					node("mapRoll", "button", MenuView.rect(previewX + 84, seedY + 32, math.min(220, previewW - 84), 28), {
+						text = MenuCopy.mapRoll,
+						dest = "maproll",
+						size = 15,
+						align = "center",
+					})
+				)
+			end
 		end
 	end
 	return nodes
@@ -2034,17 +2084,19 @@ function MenuView.layout(vw: number, vh: number, state: State): { Node }
 		end
 		local win = MenuView.windowRect(vw, vh)
 		if win then
-			table.insert(nodes, node("window", "image", win, { themeArt = "window", role = "window" }))
 			if screen == "home" and (state.fight or "window") ~= "off" then
+				-- Scene sits in the arch opening so the dark map rectangle cannot stick out.
+				local inner = MenuView.rect(win.x + win.w * 0.12, win.y + win.h * 0.16, win.w * 0.76, win.h * 0.70)
 				table.insert(
 					nodes,
-					node("attract", "image", win, {
+					node("attract", "image", inner, {
 						role = "attract",
 						who = "party",
 						pic = "idle_0",
 					})
 				)
 			end
+			table.insert(nodes, node("window", "image", win, { themeArt = "window", role = "window" }))
 			table.insert(nodes, node("frame", "image", win, { themeArt = "frame", role = "frame" }))
 			local sillW = win.h * 0.745
 			table.insert(
@@ -2238,7 +2290,23 @@ function MenuView.apply(state: State, dest: string): (State, string?)
 		return nexts, nil
 	end
 	if dest == "cycle:clothes" then
-		local slot = nexts.party[if nexts.screen == "creator" then 1 else nexts.edit + 1]
+		if nexts.screen == "creator" then
+			local opts = { "villager" }
+			for _, cid in MenuCopy.openClasses do
+				table.insert(opts, cid)
+			end
+			local cur = nexts.clothClass or "villager"
+			local at = 1
+			for i, cid in opts do
+				if cid == cur then
+					at = i
+					break
+				end
+			end
+			nexts.clothClass = opts[at % #opts + 1]
+			return nexts, nil
+		end
+		local slot = nexts.party[nexts.edit + 1]
 		if slot then
 			local at = 1
 			for i, cid in MenuCopy.openClasses do
@@ -2415,6 +2483,13 @@ function MenuView.offscreen(n: Node, vw: number, vh: number): boolean
 	if n.kind == "image" and n.role == "backdrop" then
 		return false
 	end
+	-- ScrollingFrame children (look grid, phone party body) use canvas Y.
+	if n.role == "lookHead" or n.role == "lookPane" or n.role == "class" or n.role == "bar" or n.role == "body" then
+		return n.x + n.w < 0 or n.x > vw
+	end
+	if string.sub(n.id, 1, 9) == "swatchLab" or string.sub(n.id, 1, 3) == "kit" or string.sub(n.id, 1, 4) == "stat" or string.sub(n.id, 1, 6) == "class_" then
+		return n.x + n.w < 0 or n.x > vw
+	end
 	return n.x + n.w < 0 or n.y + n.h < 0 or n.x > vw or n.y > vh
 end
 
@@ -2474,12 +2549,30 @@ function MenuView.hitsChat(n: Node, vw: number, vh: number): boolean
 end
 
 function MenuView.buttonOverlap(nodes: { Node }): (Node?, Node?)
+	local pane: Node? = nil
+	for _, n in nodes do
+		if n.role == "lookPane" then
+			pane = n
+			break
+		end
+	end
+	local function sticky(id: string): boolean
+		return id == "mapPick" or id == "start" or id == "back" or id == "settings"
+	end
 	local btns = MenuView.buttons(nodes)
 	for i = 1, #btns do
 		for j = i + 1, #btns do
 			local li = btns[i].layer or "chrome"
 			local lj = btns[j].layer or "chrome"
 			if li == lj and MenuView.overlap(btns[i], btns[j]) then
+				if pane then
+					local a, b = btns[i], btns[j]
+					local aIn = a.y >= pane.y - 1
+					local bIn = b.y >= pane.y - 1
+					if (aIn and sticky(b.id)) or (bIn and sticky(a.id)) then
+						continue
+					end
+				end
 				return btns[i], btns[j]
 			end
 		end
