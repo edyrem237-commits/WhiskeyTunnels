@@ -919,7 +919,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
       cwd: path.join(root, 'roblox/game'),
       encoding: 'utf8',
       maxBuffer: 16e6,
-      timeout: QUICK ? 120000 : 900000,
+      timeout: QUICK ? 120000 : 1800000,
     }
   );
   const rbx = parseLuau(luauOut);
