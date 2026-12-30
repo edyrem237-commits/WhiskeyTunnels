@@ -1533,8 +1533,13 @@ const versionNotes = [
     ['Interface', 'The levels screen is easier to read and navigate.'],
   ],
   [
+    'Cutscene editor preview',
+    'The Cutscenes tab’s Preview scene button plays unsaved timeline edits on the home village in a full-screen letterboxed player (no play HUD). Esc or Close returns to the editor; in-game cutscenes also hide the HUD. The headless cutscene-preview tool captures real frames again.',
+    ['Tools', 'Cutscene previews in the editor now match in-game gameplay.'],
+  ],
+  [
     'Main menu window mask',
-    'The live fight in the main menu window is clipped inside a glass wrapper that matches each theme’s frame opening (masks cut from the frame webps), with the iron frame drawn unmasked on top and plain wood outside the arch; the full-screen game canvas stays hidden in window mode. Regenerate with npm run theme-art.',
+    'The live fight in the main menu window is clipped inside a glass wrapper that matches the arch opening, with the iron frame drawn unmasked on top and plain wood outside the arch; the full-screen game canvas stays hidden in window mode. Regenerate with npm run theme-art.',
     ['Interface', 'The menu window fight stays inside the arch.'],
   ],
 ];
@@ -2579,6 +2584,7 @@ state = 'menu';
   menu.style.display = 'none';
   startRun();
 })();
+if (typeof cutscenePreviewBootFromUrl === 'function') cutscenePreviewBootFromUrl();
 
 let last = performance.now(),
   noted = -1e9,

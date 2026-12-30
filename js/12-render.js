@@ -1443,33 +1443,38 @@ function render() {
   if (state === 'play') drawElevationAim(ctrl);
   if (typeof drawOrigins === 'function') drawOrigins();
   if (worldOnly) return;
-  if (!dialogue) idleOverview();
-  drawOrderMarks();
-  drawQuips(); // over the night and weather tint, under the HUD
+  if (!cutscene) {
+    if (!dialogue) idleOverview();
+    drawOrderMarks();
+    drawQuips(); // over the night and weather tint, under the HUD
+  }
   beginUi();
-  hud();
-  drawBayonetHud();
-  drawMusketLoadHud();
-  drawRuneHud();
-  drawDevBar();
-  drawQuestHud(); // first: the pointers keep out from under it
-  drawGatePointer();
-  drawGamblePointer();
-  drawSurgeBanner();
-  drawWaveBreaches();
-  drawResidentPointers();
-  drawQuestPointer();
-  drawBook();
-  drawInventory();
-  if (!buildOn) drawHotbar();
-  drawRadial();
-  drawOrders();
-  drawHealRadial();
-  drawSpellList();
-  drawScores();
-  drawSkills();
+  if (!cutscene) {
+    hud();
+    drawBayonetHud();
+    drawMusketLoadHud();
+    drawRuneHud();
+    drawDevBar();
+    drawQuestHud(); // first: the pointers keep out from under it
+    drawGatePointer();
+    drawGamblePointer();
+    drawSurgeBanner();
+    drawWaveBreaches();
+    drawResidentPointers();
+    drawQuestPointer();
+    drawBook();
+    drawInventory();
+    if (!buildOn) drawHotbar();
+    drawRadial();
+    drawOrders();
+    drawHealRadial();
+    drawSpellList();
+    drawScores();
+    drawSkills();
+  }
   drawDialogue();
   if (typeof cutsceneLetterbox === 'function') cutsceneLetterbox(ctx);
   if (typeof cutsceneDrawSkipHud === 'function') cutsceneDrawSkipHud();
-  if (typeof drawOriginLine === 'function') drawOriginLine();
+  if (typeof cutscenePreviewDrawEndCard === 'function') cutscenePreviewDrawEndCard();
+  if (!cutscene && typeof drawOriginLine === 'function') drawOriginLine();
 }

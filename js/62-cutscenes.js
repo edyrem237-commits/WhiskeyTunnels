@@ -2,6 +2,10 @@
 const CUTSCENES = window.WT_CUTSCENES_DEFAULT || {};
 /** Active cutscene playback, or null. */
 let cutscene = null;
+/** Editor / CLI full-screen preview (no play HUD, Esc closes). */
+let cutscenePreviewMode = false;
+let cutscenePreviewFinished = false;
+let cutscenePreviewCli = false;
 const cutFade = { a: 0, target: 0, speed: 0 };
 const cutCam = { x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tz: 1, ease: 0 };
 const cutWalk = new Map(); // who -> { x0,y0,x1,y1,sp,prog}
@@ -48,6 +52,156 @@ function cutsceneScene(id) {
   const s = CUTSCENES[id];
   return s ? cutsceneFitScene(s) : null;
 }
+/** Merge shipped scenes with designer edits from `wt-cutscenes-v1` (editor preview + CLI). */
+function cutsceneApplySavedOverrides(extra) {
+  const merged = {};
+  for (const [id, raw] of Object.entries(window.WT_CUTSCENES_DEFAULT || {})) {
+    const s = cutsceneFitScene(raw);
+    if (s) merged[id] = s;
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('wt-cutscenes-v1') || '{}');
+    for (const [id, v] of Object.entries(saved)) {
+      if (v && v.format === 'whiskeytunnels-cutscene-v1') {
+        const s = cutsceneFitScene(v);
+        if (s) merged[id] = s;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  if (extra && typeof extra === 'object')
+    for (const [id, v] of Object.entries(extra)) {
+      const s = cutsceneFitScene(v);
+      if (s) merged[id] = s;
+    }
+  for (const k of Object.keys(CUTSCENES)) delete CUTSCENES[k];
+  Object.assign(CUTSCENES, merged);
+}
+function cutsceneWhoInScene(scene) {
+  const who = new Set(['player']);
+  for (const st of scene.steps) if (st.who) who.add(st.who);
+  return [...who];
+}
+function cutsceneEnsurePartyForScene(scene) {
+  for (const id of cutsceneWhoInScene(scene)) {
+    if (id === 'player') continue;
+    if (party.some(m => m.storyId === id)) continue;
+    if (typeof makeCompanion === 'function') {
+      const c = makeCompanion(id);
+      if (c) party.push(c);
+    }
+  }
+}
+function cutsceneFastForwardTo(targetT) {
+  if (!cutscene || targetT <= 0) return;
+  for (let n = 0; n < 24000 && cutscene && cutscene.t < targetT - 0.05; n++) {
+    if (dialogue?.cutscene) dialogueKey(' ');
+    else cutsceneTick(1 / 30);
+  }
+}
+function cutscenePreviewClose() {
+  if (window.parent !== window) window.parent.postMessage({ t: 'wt-cutscene-preview-done' }, window.location.origin);
+  cutscenePreviewMode = false;
+  cutscenePreviewFinished = false;
+}
+function cutscenePreviewOnKey(k) {
+  if (!cutscenePreviewMode) return false;
+  if (k === 'escape') {
+    if (cutscene) endCutscene(true);
+    cutscenePreviewClose();
+    return true;
+  }
+  return false;
+}
+/** Boot campaign home on the real map and play one scene (unsaved editor JSON via localStorage). */
+function cutscenePreviewEnterWorld(id, opts = {}) {
+  if (!cutsceneScene(id)) {
+    if (cutscenePreviewCli) window.__cutscenePreviewDone = true;
+    return;
+  }
+  cutscenePreviewMode = true;
+  cutscenePreviewFinished = false;
+  sandbox = true;
+  menu.style.display = 'none';
+  rnd = seededDice(((Math.random() * 2 ** 32) ^ 0x5bd1e995) & 0xffffffff);
+  mode = 'dungeon';
+  const slot = typeof storyPlayerSlot !== 'undefined' ? { ...storyPlayerSlot, name: 'Preview' } : null;
+  if (!slot || !CL[slot.cid]) {
+    if (cutscenePreviewCli) window.__cutscenePreviewDone = true;
+    return;
+  }
+  const me = makeMember(slot, false);
+  applyClasslessKit(me);
+  me.name = 'You';
+  me.storyId = 'player';
+  downed = [];
+  resetTally();
+  party = [me];
+  if (typeof makeCompanion === 'function')
+    for (const cid of Object.keys(STORY.companions || {})) {
+      const c = makeCompanion(cid);
+      if (c) party.push(c);
+    }
+  ctrl = me;
+  elem = 0;
+  depth = 0;
+  time = 0;
+  buildOn = false;
+  res = { wood: RS.startWood, iron: RS.startIron, seeds: RS.startSeeds };
+  coins = 0;
+  const seed = (rnd() * 0x7fffffff) | 0;
+  story = {
+    opening: { seen: [], teachers: {}, musician: true },
+    visits: 0,
+    completed: 0,
+    done: {},
+    seed,
+    map: generateWorldMap(seed),
+    captured: [HOME_HEX],
+    hex: null,
+    burned: false,
+    won: false,
+    lairOpen: false,
+    pending: null,
+    overworld: false,
+    mainChest: null,
+    exitBlock: null,
+    gate: null,
+    exitArmed: true,
+    scenesWatched: {},
+  };
+  dialogue = null;
+  cutscene = null;
+  enterFloor();
+  state = 'play';
+  if (typeof devTime === 'function') devTime('day');
+  cutsceneEnsurePartyForScene(cutsceneScene(id));
+  const at = +opts.at || 0;
+  playCutscene(
+    id,
+    () => {
+      cutscenePreviewFinished = true;
+      if (cutscenePreviewCli) window.__cutscenePreviewDone = true;
+    },
+    { replay: true, preview: true }
+  );
+  if (at > 0) cutsceneFastForwardTo(at);
+}
+function cutscenePreviewDrawEndCard() {
+  if (cutscenePreviewMode || cutscene) return;
+  ctx.save();
+  beginUi();
+  const w = Math.min(360, VW - 48),
+    h = 44,
+    y = VH - h - 24;
+  drawSlate((VW - w) / 2, y, w, h, UI.accent);
+  ctx.fillStyle = UI.paper;
+  ctx.font = uiText(14, true);
+  ctx.textAlign = 'center';
+  ctx.fillText('Scene finished · Esc to close', VW / 2, y + 27);
+  ctx.restore();
+}
 function cutsceneWatched(id) {
   return !!(story && story.scenesWatched && story.scenesWatched[id]);
 }
@@ -74,7 +228,7 @@ function cutsceneReleaseParty() {
 function playCutscene(id, onEnd, opts = {}) {
   const scene = cutsceneScene(id);
   if (!scene || !scene.steps.length) return onEnd && onEnd();
-  if (loopPaused) return onEnd && onEnd();
+  if (loopPaused && !opts.preview) return onEnd && onEnd();
   freezeInput();
   cutsceneFreezeParty();
   cutWalk.clear();
@@ -94,9 +248,10 @@ function playCutscene(id, onEnd, opts = {}) {
     t: 0,
     i: 0,
     onEnd: onEnd || null,
-    replay: !!opts.replay,
+    replay: !!opts.replay || !!opts.preview,
     wait: null, // { kind, stepIdx }
     src: opts.src || null,
+    preview: !!opts.preview,
   };
   cutsceneApplyPending();
 }
@@ -274,15 +429,19 @@ function cutsceneCamera() {
   camSY = (camX + camY) * HH * z - elevAt(Math.floor(camX), Math.floor(camY)) * Z_PX * z;
 }
 function cutsceneDrawSkipHud() {
-  if (!cutscene || !cutEscT || cutEscT < 0.08) return;
-  const c = cutsceneSkipCount();
-  const need = typeof c === 'object' ? c.need : 1;
-  const votes = typeof c === 'object' ? c.votes : cutEscT >= 0.55 ? 1 : 0;
-  const pct = clamp(cutEscT / 0.55, 0, 1);
+  if (!cutscene || cutscenePreviewMode) return;
   ctx.save();
   beginUi();
   const w = Math.min(320, VW - 40),
     y = VH - 42;
+  if (!cutEscT || cutEscT < 0.08) {
+    ctx.restore();
+    return;
+  }
+  const c = cutsceneSkipCount();
+  const need = typeof c === 'object' ? c.need : 1;
+  const votes = typeof c === 'object' ? c.votes : cutEscT >= 0.55 ? 1 : 0;
+  const pct = clamp(cutEscT / 0.55, 0, 1);
   drawSlate((VW - w) / 2, y, w, 28, pct >= 1 ? UI.accent : UI.iron);
   ctx.fillStyle = UI.paper;
   ctx.font = uiText(13, true);
@@ -315,6 +474,7 @@ function cutsceneSkipCount() {
 }
 function cutsceneTrySkip(dt) {
   if (!cutscene) return;
+  if (cutscenePreviewMode) return;
   const hold = keys['escape'] || keys[KB.settings];
   if (hold) cutEscT += dt;
   else cutEscT = 0;
@@ -411,8 +571,20 @@ function cutsceneShouldPlayEvent(ev) {
     dlg.showModal();
   };
 })();
+function cutscenePreviewBootFromUrl() {
+  const params = new URLSearchParams(location.search);
+  const id = params.get('cutscenePreview');
+  if (!id) return false;
+  cutscenePreviewCli = params.has('cutscenePreviewCli');
+  cutsceneApplySavedOverrides();
+  document.documentElement.classList.add('cutscene-preview');
+  const at = params.get('cutsceneAt');
+  requestAnimationFrame(() => cutscenePreviewEnterWorld(id, { at: at ? +at : 0 }));
+  return true;
+}
 if (typeof WT_G !== 'undefined') {
   WT_G.cutsceneFitScene = cutsceneFitScene;
+  WT_G.cutsceneApplySavedOverrides = cutsceneApplySavedOverrides;
   WT_G.WT_checkCutscenes = function (scenes, storyEv) {
     const out = [];
     const ids = new Set();
