@@ -1568,11 +1568,6 @@ const versionNotes = [
     ['Zombie Waves', 'Procedural battlefields have more varied landscapes.'],
   ],
   [
-<<<<<<< HEAD
-    'Ranger shortbow paths',
-    'The Ranger skill tree mirrors the Knight: three columns on the Levels screen — Deadeye, Warden and Volley — for the starter shortbow only (not muskets or upgraded bows). Deadeye adds Steady Draw, Weak Point, Pierce and Heartseeker [Q]. Warden adds Quickstep, Pinning Shot, Kick Off [V] and Untouchable. Volley adds Split Shot, Ricochet, Fire Arrows and Arrow Rain [E], replacing Mark Target when learned. Tunings live in rangerSkills; level-5 Quick Nock for all bows is unchanged.',
-    ['Classes', 'Rangers can learn shortbow combat paths from the skill tree.'],
-=======
     'Main menu window mask',
     'The live fight in the main menu window is masked to the glass opening on `.menu-live-scene` and the loading plate; the still `*-window.webp` picture never shows while the fight is live, and an iron-only live overlay (`*-frame-overlay.webp`, derived from each theme’s `*-frame.webp` with baked still scenery stripped) draws on top with plain wood outside the arch; glass masks are cut from the same frame so the scene meets the iron. `#c` stays hidden in window mode. Regenerate with `node tools/theme-art.js`.',
     ['Interface', 'The menu window fight stays inside the arch.'],
@@ -1581,7 +1576,11 @@ const versionNotes = [
     'Gathering on The Islands',
     'Counted wave clears wash driftwood ashore. Chop the piles for wood, or hold interact at the active wreck for iron and a little wood.',
     ['Zombie Waves', 'Gather supplies along the shore.'],
->>>>>>> origin/main
+  ],
+  [
+    'Ranger shortbow paths',
+    'The Ranger skill tree mirrors the Knight: three columns on the Levels screen — Deadeye, Warden and Volley — for the starter shortbow only (not muskets or upgraded bows). Deadeye adds Steady Draw, Weak Point, Pierce and Heartseeker [Q]. Warden adds Quickstep, Pinning Shot, Kick Off [V] and Untouchable. Volley adds Split Shot, Ricochet, Fire Arrows and Arrow Rain [E], replacing Mark Target when learned. Tunings live in rangerSkills; level-5 Quick Nock for all bows is unchanged.',
+    ['Classes', 'Rangers can learn shortbow combat paths from the skill tree.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
