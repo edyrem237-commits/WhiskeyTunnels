@@ -278,15 +278,6 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		local at = Atlas.pics[name]
 		local cellOx = if at then at[6] else pivX
 		local cellOy = if at then at[7] else pivY
-		-- Trimmed overlay cells keep a feet origin below the crop. Attaching
-		-- that to M_head with the 1.15 head scale hangs the crown off y=0.
-		-- Pull the leftover back 30% so spikes sit on the scalp (150→126).
-		if at and (kind == "hair" or kind == "beard" or kind == "rear-tail") then
-			local hgt = at[5] :: number
-			if (cellOy :: number) > hgt then
-				cellOy = hgt + ((cellOy :: number) - hgt) * 0.70
-			end
-		end
 		z += 1
 		table.insert(layers, {
 			kind = kind,
