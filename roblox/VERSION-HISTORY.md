@@ -2,6 +2,26 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bd) — Last menu polish before play
+
+Party arch fills the column from the Class/Appearance tabs down; the character fills that opening (portrait scale 0.92). Map button is a wide landscape thumb with a padded label. Creator tile names wrap to two lines inside the tile and the Search box is drawn. Phone Settings/Back sit on their own row above the roster; the arch cap stays inside the portrait so it does not cross the Start bar. Joining players see the host’s party, pick their own slot and looks, and start as that member. Home window ViewportFrame still needs a Studio play — unconfirmed.
+
+- **Not this stage:** Studio play-test of the home ViewportFrame (camera, Decals in WorldModel, lighting, Field untouched). Hair/clothing tints. Web attract’s live Game sim.
+- **Tests:** `luau --codegen test.luau -a quick` (arch at tabs, landscape map, creator wrap + search, phone nav row, guest HostParty / pickSlot / looks, guest host slot is not a button).
+- **Sizes:** place **90.44 MiB** (`rojo build`, 94828620 bytes). No new packed pictures. Hard limit 100 MB; this stage under 95 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu last polish',
+  'Spirit Tunnels on Roblox matches web party rectangles, creator labels, phone nav, and lets joining players pick a slot and looks before the host starts.',
+  ['Zombie Waves', 'The Roblox menus match the web menus more closely, including friends who join.'],
+]
+```
+
 ## 2026-12-30 (bc) — Menu hair, pose, phone bar, Islands dock window
 
 `forceHair` was dropping packed class hair then placing `doll_look_hair_*` (oy shifted −108k for idle-film feet) on `M_head`, so the overlay sat on the chest and every portrait looked bald. Overlays now use `hair_{id}` (unshifted). Default slot hair is the packed class layer. Bust crop pins art y=8 through the chin so tiles show the style. Every male and female hairstyle has a hair layer inside the head tile (luau). Menu / creator pass `menuPose` to DollDraw: open eyes (`clock` 1.6), no weapon, hands on hips. Phone party: classes first, arch cap sits below the class row, `partyBody` clips above the map/Start bar. Laptop: kit one item per line, map label padded beside the thumb, character scaled inside the arch. Creator tile labels are a full line; clothes read **Class clothes** (villager coat is not packed). Home window is a client-only ViewportFrame of the Islands dock at web ATTRACT_ZOOM; 2D fallback/`IslandDock.preview` uses IslandPaint (Islands `=` roads are web’s plank boards) plus prefabs, party and zombies. Field is restored; it stops when the menu closes. No server / Game.luau.

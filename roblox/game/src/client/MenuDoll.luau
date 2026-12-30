@@ -69,7 +69,7 @@ function MenuDoll.portrait(
 	if w < 8 or h < 8 then
 		return
 	end
-	local scale = math.min(w / ART_W, h / ART_H) * 0.70
+	local scale = math.min(w / ART_W, h / ART_H) * 0.92
 	MenuDoll.drawOne(
 		box,
 		className,

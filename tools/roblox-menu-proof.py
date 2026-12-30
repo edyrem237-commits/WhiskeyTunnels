@@ -319,8 +319,8 @@ def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None):
         oy = int(y + h * hair - pin * scale)
         paste_clip(dst, im, ox, oy, box)
         return True
-    # Same as MenuDoll.portrait: 0.70 of fit so the head stays in the arch opening.
-    scale = min(w / ART_W, h / ART_H) * 0.70
+    # Same as MenuDoll.portrait: 0.92 of fit so the doll fills the arch like web.
+    scale = min(w / ART_W, h / ART_H) * 0.92
     nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
     im = img.resize((nw, nh), Image.Resampling.NEAREST)
     ox = int(x + w * 0.5 - 64 * scale)
@@ -446,13 +446,34 @@ def render(pack):
         px, py, pw, ph = look_pane
         return n["y"] + 2 >= py and n["y"] < py + ph
 
+    def intersect(a, b):
+        ax, ay, aw, ah = a
+        bx, by, bw, bh = b
+        x1, y1 = max(ax, bx), max(ay, by)
+        x2, y2 = min(ax + aw, bx + bw), min(ay + ah, by + bh)
+        if x2 <= x1 or y2 <= y1:
+            return None
+        return (x1, y1, x2 - x1, y2 - y1)
+
     def pane_child(n):
         if not look_pane:
             return False
         px, py, pw, ph = look_pane
         nid = n.get("id") or ""
         role = n.get("role") or ""
-        if nid in ("mapPick", "mapArt", "start") or role in ("primary", "attract", "window", "frame", "backdrop"):
+        if nid in (
+            "mapPick",
+            "mapArt",
+            "start",
+            "waitingBar",
+            "exitMenu",
+            "reset",
+            "closeSet",
+            "settings",
+            "back",
+        ) or role in ("primary", "attract", "window", "frame", "backdrop"):
+            return False
+        if n["x"] + n["w"] <= px or n["x"] >= px + pw:
             return False
         return n["y"] + 2 >= py
 
@@ -460,22 +481,21 @@ def render(pack):
         if not look_pane or not pane_child(n):
             return False
         px, py, pw, ph = look_pane
-        return n["y"] >= py + ph - 2
+        hit = intersect((n["x"], n["y"], n["w"], n["h"]), (px, py, pw, ph))
+        return hit is None or hit[3] < 4
 
     for n in pack["nodes"]:
         x, y, nw, nh = n["x"], n["y"], n["w"], n["h"]
         box = (x, y, nw, nh)
         kind, role = n["kind"], n.get("role") or ""
         if skip_below_pane(n):
-            if kind == "panel" and (n.get("themeArt") or "") == "arch" and look_pane:
-                cap = load_art(pack.get("artArch") or "arch")
-                if cap:
-                    px, py, pw, ph = look_pane
-                    cw, ch = nw * 1.08, nw * (197 / 490)
-                    # Live cap: AnchorPoint bottom, so it hangs above the portrait into the pane.
-                    cap_box = (x - nw * 0.04, y + 2 - ch, cw, ch)
-                    paste_fit(img, cap, cap_box)
             continue
+        if look_pane and pane_child(n):
+            clipped = intersect(box, look_pane)
+            if not clipped:
+                continue
+            x, y, nw, nh = clipped
+            box = clipped
         align = n.get("align") or ""
         if kind == "image":
             key = n.get("themeArt") or ""
@@ -496,7 +516,13 @@ def render(pack):
             if art:
                 paste_fit(img, art, box, crop=(role == "backdrop" or role == "themeThumb"))
             if role == "character":
-                paste_doll(img, box, n.get("pic") or "", n.get("who") or "", clip_box=(0, 0, w, h))
+                paste_doll(
+                    img,
+                    box,
+                    n.get("pic") or "",
+                    n.get("who") or "",
+                    clip_box=look_pane if pane_child(n) else (0, 0, w, h),
+                )
             elif role == "bust":
                 paste_doll(img, box, n.get("pic") or "", n.get("who") or "", bust=True)
             elif role == "attract":
@@ -552,20 +578,26 @@ def render(pack):
                 draw.rectangle((x, y, x + max(2, nw * frac), y + nh), fill=on)
             else:
                 thick = 4 if role == "dialog" else 7 if role == "card" else 8
-                draw.rectangle((x, y, x + nw, y + nh), fill=slate, outline=frame, width=thick)
+                panel_box = box
+                if look_pane and pane_child(n):
+                    panel_box = intersect(box, look_pane)
+                if panel_box:
+                    px0, py0, pw0, ph0 = panel_box
+                    draw.rectangle((px0, py0, px0 + pw0, py0 + ph0), fill=slate, outline=frame, width=thick)
                 art_key = n.get("themeArt") or ""
                 if art_key == "arch":
                     cap = load_art(pack.get("artArch") or "arch")
                     if cap:
                         cw, ch = nw * 1.08, nw * (197 / 490)
-                        # Overlap the box so the arch frames the character, not a cap floating above it.
-                        cap_box = (x - nw * 0.04, y - ch * 0.32, cw, ch)
-                        paste_fit(img, cap, cap_box, crop=False)
+                        nid = str(n.get("id") or "")
+                        if nid in ("portrait", "creatorPortrait"):
+                            cap_box = (x - nw * 0.04, y, cw, ch)
+                        else:
+                            cap_box = (x - nw * 0.04, y - ch * 0.32, cw, ch)
                         if look_pane and pane_child(n):
-                            # Cover any cap that spilled onto the reserved Start bar.
-                            px, py, pw, ph = look_pane
-                            if y + nh > py + ph:
-                                draw.rectangle((x, py + ph, x + nw, y + nh + 4), fill=slate)
+                            cap_box = intersect(cap_box, look_pane) or (0, 0, 0, 0)
+                        if cap_box[2] > 2 and cap_box[3] > 2:
+                            paste_fit(img, cap, cap_box, crop=False)
         elif kind == "button":
             fill = on if n.get("on") or role == "primary" else face
             tc = ink if n.get("on") or role == "primary" else paper
@@ -579,7 +611,7 @@ def render(pack):
                     draw.rectangle((x, y, x + nw, y + nh), fill=fill, outline=edge)
                 al = align or ("left" if role in ("class", "roster") else "center")
                 label = n.get("text") or ""
-                pad_x = 12 if n.get("id") == "mapPick" else 8
+                pad_x = 16 if n.get("id") == "mapPick" else 8
                 serif_btn = role not in ("keycap", "link")
                 if role == "class":
                     cid = (n.get("id") or "").replace("class_", "")
@@ -660,14 +692,49 @@ def render(pack):
                     col,
                     n.get("size") or 14,
                     al,
-                    wrap=False,
+                    wrap=nid.startswith("swatchLab"),
                     serif=nid.startswith("swatchLab"),
-                    top=nid == "kit",
+                    top=True,
                 )
             elif role == "body":
                 draw_centered(draw, box, n.get("text") or "", col, n.get("size") or 16, al, wrap=True)
+            elif role == "roster":
+                draw.rectangle((x, y, x + nw, y + nh), fill=face, outline=edge)
+                pad_x = min(52, nh + 4)
+                label = n.get("text") or ""
+                if "\n" in label:
+                    lines = label.split("\n")
+                    clipped_lines = []
+                    fnt = font(n.get("size") or 14, bold=True)
+                    for line in lines:
+                        t = line
+                        while t and text_size(draw, t, fnt)[0] > nw - pad_x - 10:
+                            t = t[:-1]
+                        if t != line and t:
+                            t = t[:-1] + "…"
+                        clipped_lines.append(t)
+                    label = "\n".join(clipped_lines)
+                draw_centered(
+                    draw,
+                    (x + pad_x - 8, y, nw - pad_x, nh),
+                    label,
+                    paper,
+                    n.get("size") or 14,
+                    "left",
+                    serif=True,
+                )
             else:
                 draw_centered(draw, box, n.get("text") or "", col, n.get("size") or 14, al, serif=True)
+        elif kind == "input":
+            draw.rectangle((x, y, x + nw, y + nh), fill=face, outline=edge)
+            draw_centered(
+                draw,
+                (x + 4, y, nw - 8, nh),
+                n.get("text") or "Search",
+                textc,
+                n.get("size") or 14,
+                "left",
+            )
     return img.convert("RGB")
 
 

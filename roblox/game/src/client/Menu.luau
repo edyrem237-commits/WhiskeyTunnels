@@ -131,9 +131,12 @@ local function styleButton(b: TextButton, n: MenuView.Node, p: any)
 	b.TextYAlignment = Enum.TextYAlignment.Center
 	if n.id == "mapPick" then
 		local pad = Instance.new("UIPadding")
-		pad.PaddingLeft = UDim.new(0, 10)
-		pad.PaddingRight = UDim.new(0, 8)
+		pad.PaddingLeft = UDim.new(0, 16)
+		pad.PaddingRight = UDim.new(0, 12)
+		pad.PaddingTop = UDim.new(0, 6)
+		pad.PaddingBottom = UDim.new(0, 6)
 		pad.Parent = b
+		b.TextYAlignment = Enum.TextYAlignment.Center
 	end
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -262,6 +265,30 @@ function Menu.paint()
 	end
 	local lookPane: ScrollingFrame? = nil
 	local lookPaneRect: MenuView.Rect? = nil
+	local function chromeId(id: string): boolean
+		return id == "mapPick"
+			or id == "mapArt"
+			or id == "start"
+			or id == "waitingBar"
+			or id == "exitMenu"
+			or id == "reset"
+			or id == "closeSet"
+			or id == "settings"
+			or id == "back"
+	end
+	local function inLookPane(n: MenuView.Node): boolean
+		if not lookPane or not lookPaneRect then
+			return false
+		end
+		if chromeId(n.id) or n.role == "primary" or n.role == "attract" or n.role == "window" or n.role == "frame" then
+			return false
+		end
+		local r = lookPaneRect
+		if n.x + n.w <= r.x or n.x >= r.x + r.w then
+			return false
+		end
+		return n.y >= r.y - 1
+	end
 	for _, n in nodes do
 		local pos = UDim2.fromOffset(n.x, n.y)
 		local size = UDim2.fromOffset(n.w, n.h)
@@ -332,7 +359,7 @@ function Menu.paint()
 				end
 			end)
 			widgets[n.id] = b
-			if lookPane and lookPaneRect and n.y >= lookPaneRect.y - 1 and n.role ~= "primary" and n.id ~= "mapPick" and n.id ~= "mapArt" and n.id ~= "start" then
+			if inLookPane(n) then
 				b.Parent = lookPane
 				b.Position = UDim2.fromOffset(n.x - lookPaneRect.x, n.y - lookPaneRect.y)
 			end
@@ -364,10 +391,14 @@ function Menu.paint()
 			t.TextSize = n.size or 14
 			t.TextColor3 = if n.role == "body" then p.text else p.paper
 			t.Text = n.text or ""
-			t.TextWrapped = n.id ~= "kit" and string.sub(n.id, 1, 9) ~= "swatchLab"
-			t.TextTruncate = Enum.TextTruncate.AtEnd
+			local swatchLab = string.sub(n.id, 1, 9) == "swatchLab"
+			t.TextWrapped = n.id ~= "kit" or swatchLab
+			t.TextTruncate = if swatchLab then Enum.TextTruncate.None else Enum.TextTruncate.AtEnd
 			t.TextXAlignment = if n.role == "center" then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
-			t.TextYAlignment = if n.role == "body" then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
+			t.TextYAlignment = if swatchLab or n.role == "body" then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
+			if swatchLab then
+				t.TextWrapped = true
+			end
 			if n.role == "muted" then
 				t.TextSize = n.size or 12
 				t.TextXAlignment = Enum.TextXAlignment.Center
@@ -375,8 +406,19 @@ function Menu.paint()
 			if n.align == "center" or n.role == "center" then
 				t.TextXAlignment = Enum.TextXAlignment.Center
 			end
+			if n.role == "roster" then
+				t.BackgroundTransparency = 0
+				t.BackgroundColor3 = p.face
+				t.BorderSizePixel = 0
+				t.TextTruncate = Enum.TextTruncate.AtEnd
+				t.TextWrapped = false
+				local pad = Instance.new("UIPadding")
+				pad.PaddingLeft = UDim.new(0, math.min(52, n.h + 4))
+				pad.PaddingRight = UDim.new(0, 6)
+				pad.Parent = t
+			end
 			t.Parent = root
-			if lookPane and lookPaneRect and n.y >= lookPaneRect.y - 1 then
+			if inLookPane(n) then
 				t.Parent = lookPane
 				t.Position = UDim2.fromOffset(n.x - lookPaneRect.x, n.y - lookPaneRect.y)
 			end
@@ -439,7 +481,7 @@ function Menu.paint()
 			f.Size = size
 			f.BorderSizePixel = 0
 			f.Parent = root
-			if lookPane and lookPaneRect and n.y >= lookPaneRect.y - 1 then
+			if lookPane and lookPaneRect and inLookPane(n) then
 				f.Parent = lookPane
 				f.Position = UDim2.fromOffset(n.x - lookPaneRect.x, n.y - lookPaneRect.y)
 			end
@@ -447,6 +489,7 @@ function Menu.paint()
 				f.BackgroundColor3 = Color3.fromRGB(11, 8, 8)
 				f.BackgroundTransparency = 0.19
 				f.ZIndex = 2
+				f.Active = true
 			elseif n.role == "sill" then
 				f.BackgroundColor3 = p.frame
 				local stroke = Instance.new("UIStroke")
@@ -473,9 +516,17 @@ function Menu.paint()
 					local cap = Instance.new("ImageLabel")
 					cap.BackgroundTransparency = 1
 					cap.BorderSizePixel = 0
-					cap.AnchorPoint = Vector2.new(0, 1)
-					cap.Position = UDim2.fromOffset(-n.w * 0.04, 2)
 					cap.Size = UDim2.fromOffset(n.w * 1.08, n.w * (197 / 490))
+					-- Party/creator: cap sits in the top of the column (web's arch fills
+					-- from the tabs down). Home/settings nav: cap hangs above the panel.
+					if n.id == "portrait" or n.id == "creatorPortrait" then
+						cap.AnchorPoint = Vector2.new(0, 0)
+						cap.Position = UDim2.fromOffset(-n.w * 0.04, 0)
+						f.ClipsDescendants = false
+					else
+						cap.AnchorPoint = Vector2.new(0, 1)
+						cap.Position = UDim2.fromOffset(-n.w * 0.04, 2)
+					end
 					cap.Parent = f
 					applyArt(cap, UiArt.themePic(state.theme, n.themeArt))
 				end
@@ -491,7 +542,7 @@ function Menu.paint()
 				im.BackgroundTransparency = 0
 			end
 			im.Parent = root
-			if lookPane and lookPaneRect and n.y >= lookPaneRect.y - 1 and n.role ~= "attract" and n.role ~= "window" and n.role ~= "frame" and n.id ~= "mapArt" then
+			if inLookPane(n) then
 				im.Parent = lookPane
 				im.Position = UDim2.fromOffset(n.x - lookPaneRect.x, n.y - lookPaneRect.y)
 			end
@@ -583,18 +634,10 @@ function Menu.paint()
 		bar.Parent = root
 	end
 	if state.settingsTab == "sound" and state.overlay == "settings" then
+		local pct = `{math.floor(volume * 100 + 0.5)}%`
 		for _, ch in root:GetChildren() do
-			if ch.Name == "volUp" and ch:IsA("GuiObject") then
-				local lab = Instance.new("TextLabel")
-				lab.BackgroundTransparency = 1
-				lab.Position = UDim2.fromOffset(ch.Position.X.Offset + 52, ch.Position.Y.Offset)
-				lab.Size = UDim2.fromOffset(160, 32)
-				lab.Font = Enum.Font.SourceSans
-				lab.TextSize = 16
-				lab.TextColor3 = p.paper
-				lab.TextXAlignment = Enum.TextXAlignment.Left
-				lab.Text = `Volume  {math.floor(volume * 100 + 0.5)}%`
-				lab.Parent = root
+			if string.sub(ch.Name, 1, 7) == "volPct_" and ch:IsA("TextLabel") then
+				ch.Text = pct
 			end
 		end
 	end
@@ -639,6 +682,37 @@ function Menu.go(dest: string)
 	end
 	local nxt, action = MenuView.apply(state, dest)
 	state = nxt
+	local actEv = ReplicatedStorage:FindFirstChild("Act")
+	local function fireAct(what: string, a: any, b: any?)
+		if actEv and actEv:IsA("RemoteEvent") then
+			actEv:FireServer(what, a, b)
+		end
+	end
+	if not state.guest then
+		if dest == "party:waves"
+			or dest == "party:delve"
+			or dest == "party:add"
+			or dest == "maproll"
+			or dest == "weapon:cycle"
+			or dest == "cycle:gender"
+			or string.sub(dest, 1, 6) == "class:"
+			or string.sub(dest, 1, 4) == "sub:"
+			or string.sub(dest, 1, 4) == "map:"
+			or string.sub(dest, 1, 8) == "mapseed:"
+			or string.sub(dest, 1, 11) == "party:drop:"
+			or string.sub(dest, 1, 8) == "lookset:"
+		then
+			fireAct("party", MenuView.partyEncode(state))
+		end
+	else
+		if string.sub(dest, 1, 5) == "edit:" or string.sub(dest, 1, 8) == "lookset:" or dest == "cycle:gender" then
+			local gslot = state.party[state.edit + 1]
+			fireAct("pick", state.edit + 1, if gslot then gslot.looks else nil)
+			if gslot and gslot.looks then
+				fireAct("looks", gslot.looks)
+			end
+		end
+	end
 	if string.sub(dest, 1, 6) == "theme:" then
 		Themes.apply(state.theme)
 		if onTheme then
@@ -883,19 +957,27 @@ end)
 local function syncCoop()
 	local host = workspace:GetAttribute("HostId")
 	local begun = workspace:GetAttribute("Begun")
+	local hostParty = workspace:GetAttribute("HostParty")
 	local wasGuest = state.guest
 	state.guest = type(host) == "number" and host ~= player.UserId
 	if begun == true and root.Visible then
 		Menu.hide()
 		return
 	end
-	if state.guest ~= wasGuest and root.Visible then
+	if state.guest and type(hostParty) == "string" and hostParty ~= "" then
+		state = MenuView.applyHostParty(state, hostParty)
+		if state.screen == "home" or state.screen == "modes" then
+			state.screen = "party"
+		end
+	end
+	if root.Visible and (state.guest ~= wasGuest or (state.guest and type(hostParty) == "string")) then
 		Menu.paint()
 	end
 end
 
 workspace:GetAttributeChangedSignal("HostId"):Connect(syncCoop)
 workspace:GetAttributeChangedSignal("Begun"):Connect(syncCoop)
+workspace:GetAttributeChangedSignal("HostParty"):Connect(syncCoop)
 task.defer(syncCoop)
 
 RunService.Heartbeat:Connect(function(dt)

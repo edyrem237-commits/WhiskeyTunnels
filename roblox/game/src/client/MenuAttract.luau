@@ -2,6 +2,12 @@
 -- Client-only Islands dock in the home window. Uses the match's ground/prefab
 -- drawing and DollDraw/FoePose. Does not talk to the server or Game.luau.
 -- Field is snapshotted via IslandDock.withIslands and restored before return.
+--
+-- Studio-only (cannot be proven from luau / PNG proofs): ViewportFrame lighting,
+-- Decal/TextureContent on Parts inside a WorldModel, camera frustum vs ATTRACT_ZOOM,
+-- and that the live match camera/Field are untouched while this is mounted. Until
+-- the owner plays it in Studio this is unconfirmed, not fixed. 2D ImageLabels never
+-- appear in a ViewportFrame; match drawing uses Part+Decal (Panels), which should.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -68,11 +74,18 @@ local function block(parent: Instance, name: string, from: Vector3, to: Vector3,
 end
 
 local function parkPanels()
+	local home = Panels.home()
 	for _, f in figures do
+		if f.dolls then
+			for _, p in f.dolls do
+				p.part.Parent = home
+			end
+		end
 		DollDraw.release(f)
 	end
 	table.clear(figures)
 	for _, p in foes do
+		p.part.Parent = home
 		Panels.give(p)
 	end
 	table.clear(foes)
