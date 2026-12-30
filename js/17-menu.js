@@ -1567,6 +1567,11 @@ const versionNotes = [
     'Seeded fields mix two compatible biomes, rarely three. Mountains turn in any direction, with a walkable river crossing and woodland only where the climate supports it.',
     ['Zombie Waves', 'Procedural battlefields have more varied landscapes.'],
   ],
+  [
+    'Last zombies highlighted',
+    'In Zombie Waves, once every zombie in a wave has arrived and only the last tenth remain (three left in a wave of twenty-five), each survivor gets a bright outline you can see through trees and walls, plus a small arrow on the screen edge when they are off-screen. Skipped waves still track their own leftovers. Co-op shows the same markers from the host counts.',
+    ['Zombie Waves', 'The last few zombies in a wave are easier to spot.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

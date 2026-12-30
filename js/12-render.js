@@ -1460,6 +1460,7 @@ function render() {
     drawGamblePointer();
     drawSurgeBanner();
     drawWaveBreaches();
+    drawWaveLastHighlights();
     drawResidentPointers();
     drawQuestPointer();
     drawBook();
