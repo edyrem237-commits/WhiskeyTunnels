@@ -20,10 +20,11 @@ const { serve } = require('./devlab-browser');
 const root = path.join(__dirname, '..');
 const shots = path.join(root, 'smoke-shots');
 const QUICK = process.argv.includes('--quick');
+const STAND = process.argv.includes('--stand');
 const SEEDS = Number(process.env.PARTY_SEEDS) || (QUICK ? 2 : 20);
 const SECONDS = Number(process.env.PARTY_SECONDS) || (QUICK ? 12 : 20);
-const BEHAVIORS = QUICK ? ['stand', 'front'] : ['stand', 'front', 'wander'];
-const CTRLS = QUICK ? ['knight'] : ['knight', 'mage', 'cleric', 'barbarian'];
+const BEHAVIORS = STAND ? ['stand'] : QUICK ? ['stand', 'front'] : ['stand', 'front', 'wander'];
+const CTRLS = QUICK || STAND ? ['knight'] : ['knight', 'mage', 'cleric', 'barbarian'];
 
 function luauBin() {
   const candidates = [
@@ -226,6 +227,13 @@ const WEB_BOOT = `
   window.__memberClass = function (m) {
     return m.subclass || m.cid || (m.c && m.c.id) || 'knight';
   };
+  window.__pinLook = function () {
+    if (!ctrl) return;
+    if (typeof syncCamera === 'function') syncCamera();
+    const p = toScreenZ(ctrl.x, ctrl.y, ctrl.z || 0);
+    mouse.sx = p.x;
+    mouse.sy = p.y;
+  };
   window.__warmup = function () {
     const near = () => {
       let n = 1e9;
@@ -233,7 +241,10 @@ const WEB_BOOT = `
       return n;
     };
     window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
-    for (let i = 0; i < 45 * 60 && near() > 12; i++) update(1 / 60);
+    for (let i = 0; i < 45 * 60 && near() > 12; i++) {
+      window.__pinLook();
+      update(1 / 60);
+    }
   };
   window.__stepOnce = function () {
     const accs = window.__accs;
@@ -244,7 +255,10 @@ const WEB_BOOT = `
     if (st.attack && !body.atk) {
       body.face = st.face;
       startSwing(body, 'thrust');
+    } else if (st.dx || st.dy) {
+      body.face = st.face;
     }
+    window.__pinLook();
     const atk0 = party.map(m => !!m.atk);
     const cast0 = party.map(m => m.castT || 0);
     update(dt);
@@ -300,6 +314,8 @@ const WEB_BOOT = `
       const fortsNow = typeof forts !== 'undefined' ? forts.length : 0;
       if (fortsNow > a.fortsWas) a.builds += fortsNow - a.fortsWas;
       a.fortsWas = fortsNow;
+      if (m.axe && !a.hadAxe) a.axes += 1;
+      a.hadAxe = !!m.axe;
     }
     const alive = party.filter(p => p.hp > 0);
     for (const e of ents) {
@@ -358,6 +374,8 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
           revives: 0,
           items: 0,
           builds: 0,
+          axes: 0,
+          hadAxe: false,
           retreat: 0,
           switches: 0,
           foe: null,
@@ -417,6 +435,7 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
       reviveWait: a.reviveWait,
       items: a.items,
       builds: a.builds,
+      axes: a.axes || 0,
       retreat: a.retreat,
       switches: a.switches,
       dLead: a.dLeadN ? a.dLead / a.dLeadN : 0,
@@ -466,7 +485,10 @@ async function runWebOrders(page, seed, oid, extra, untilT) {
       let who = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
       if (!who) return { missing: true };
       window.__worldSteer = { dx: 0, dy: 0, attack: false, face: 0 };
-      for (let i = 0; i < 120; i++) update(1 / 60);
+      for (let i = 0; i < 120; i++) {
+        window.__pinLook();
+        update(1 / 60);
+      }
       if (oid === 'hold_everyone') {
         for (const p of party) {
           if (p === ctrl || p.hp <= 0) continue;
@@ -722,7 +744,8 @@ function printFixedOrNot(webClass, rbxClass, webShare, rbxShare) {
   };
   const wC = webClass.length ? webClass : webShare;
   const rC = rbxClass.length ? rbxClass : rbxShare;
-  row('carpenter builds', pick(wC, 'carpenter', 'builds'), pick(rC, 'carpenter', 'builds'), 'web build counts / throwing axe still in class metrics');
+  row('carpenter builds', pick(wC, 'carpenter', 'builds'), pick(rC, 'carpenter', 'builds'), 'forts / barricades (not axe throws)');
+  row('carpenter axe throws', pick(wC, 'carpenter', 'axes'), pick(rC, 'carpenter', 'axes'), 'js/44-abilities.js ranged-only');
   row('engineer dist to leader', pick(wC, 'engineer', 'dLead'), pick(rC, 'engineer', 'dLead'), 'tiles');
   row('engineer dist to foe', pick(wC, 'engineer', 'dFoe'), pick(rC, 'engineer', 'dFoe'), 'tiles');
   row('musketeer shots/min', pick(wC, 'musketeer', 'shotsPm'), pick(rC, 'musketeer', 'shotsPm'), 'fire rate');
@@ -914,7 +937,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
 
   const luauOut = execFileSync(
     luauBin(),
-    ['--codegen', 'parity-party.luau', '-a', QUICK ? 'quick' : 'full', String(SEEDS), String(SECONDS)],
+    ['--codegen', 'parity-party.luau', '-a', STAND ? 'stand' : QUICK ? 'quick' : 'full', String(SEEDS), String(SECONDS)],
     {
       cwd: path.join(root, 'roblox/game'),
       encoding: 'utf8',
@@ -948,7 +971,9 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
       }
     }
     if (!QUICK) {
-      const CLASSES = [
+      const CLASSES = STAND
+        ? ['ranger', 'bowman', 'carpenter', 'bard']
+        : [
         'mage',
         'cleric',
         'nun',
@@ -972,7 +997,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
     }
     const ORDER_IDS = ['follow', 'point', 'guard', 'hold', 'fire', 'dist', 'go', 'attack', 'control', 'healMe', 'stamina', 'hold_everyone', 'song'];
     const ORDER_EXTRA = { fire: 'hold', dist: 'far' };
-    const orderSeeds = QUICK ? 1 : 8;
+    const orderSeeds = STAND ? 0 : QUICK ? 1 : 8;
     const untilT = QUICK ? 5 : 15;
     for (let seed = 1; seed <= orderSeeds; seed++) {
       for (const oid of ORDER_IDS) {
@@ -980,7 +1005,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
         if (!s.missing) webOrder.push({ seed, id: oid, extra: ORDER_EXTRA[oid] || '', t5: s.t5, t15: s.t15 });
       }
     }
-    if (!QUICK) {
+    if (!QUICK && !STAND) {
       const webSwitch = await page.evaluate(boot => {
         eval(boot);
         window.__bootFight(1, 'knight,mage,cleric,barbarian');
@@ -1049,7 +1074,7 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
         console.log(`${s.name} | ${k} | ${wv == null ? 'none' : typeof wv === 'number' ? wv.toFixed(2) : wv} | ${rv == null ? 'none' : typeof rv === 'number' ? Number(rv).toFixed(2) : rv}`);
       }
     }
-    await shotsOfMenu(browser, page, rbx.menu, rbx.menuPhone);
+    if (!STAND) await shotsOfMenu(browser, page, rbx.menu, rbx.menuPhone);
   } finally {
     await browser.close();
     server.close();

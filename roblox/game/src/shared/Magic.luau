@@ -137,6 +137,121 @@ function Magic.wet(run: Run, x: number, y: number, seconds: number)
 	table.insert(run.news, { "wet", math.floor(x), math.floor(y), seconds })
 end
 
+-- js/05-physics.js: 3D aim that decides whether a shot clears terrain and hits a body.
+local TARGET_Z = 0.5 -- PROJECTILE_TARGET_Z_OFFSET
+local LAUNCH_Z = 0.55 -- PROJECTILE_LAUNCH_Z
+local CLEAR_Z = 0.3 -- PROJECTILE_CLEAR_Z
+local SUBSTEP = 0.2 -- PROJECTILE_SUBSTEP
+
+function Magic.aimProjectile3D(shooter: { x: number, y: number, z: number? }, tx: number, ty: number, speed: number, angle: number?): {
+	tx: number,
+	ty: number,
+	floorZ: number,
+	targetZ: number,
+	z0: number,
+	dist: number,
+	angle: number,
+	ux: number,
+	uy: number,
+	arc: number,
+	speed: number,
+}
+	local floorZ = Field.elev(tx, ty)
+	local targetZ = floorZ + TARGET_Z
+	local z0 = (shooter.z or 0) + LAUNCH_Z
+	local dx, dy = tx - shooter.x, ty - shooter.y
+	local dist = math.sqrt(dx * dx + dy * dy)
+	local ang = if dist > 1e-4 then math.atan2(dy, dx) else (shooter :: any).face or 0
+	if angle ~= nil then
+		ang = angle
+	end
+	if dist < 0.5 then
+		dist = 0.5
+	end
+	local ux, uy = math.cos(ang), math.sin(ang)
+	local arc = 0
+	local n = math.max(2, math.ceil(dist / 0.2))
+	for i = 1, n - 1 do
+		local f = i / n
+		local px = shooter.x + ux * dist * f
+		local py = shooter.y + uy * dist * f
+		local lineZ = z0 + (targetZ - z0) * f
+		local terr = Field.elev(px, py)
+		local need = terr + CLEAR_Z - lineZ
+		if need > 0 then
+			arc = math.max(arc, need / (4 * f * (1 - f)))
+		end
+	end
+	arc = math.min(arc, 1.5)
+	return { tx = tx, ty = ty, floorZ = floorZ, targetZ = targetZ, z0 = z0, dist = dist, angle = ang, ux = ux, uy = uy, arc = arc, speed = speed }
+end
+
+function Magic.applyAim3D(shot: Common.Shot, aim: { z0: number, targetZ: number, dist: number, arc: number, tx: number, ty: number })
+	shot.z = aim.z0
+	shot.pz = aim.z0
+	shot.z0 = aim.z0
+	shot.tz = aim.targetZ
+	shot.aimDist = aim.dist
+	shot.arc = aim.arc
+	shot.traveled = 0
+	shot.aim3d = true
+	shot.px = shot.x
+	shot.py = shot.y
+end
+
+function Magic.aim3DHeight(shot: Common.Shot, traveled: number): number
+	local aimDist = math.max(0.01, shot.aimDist or 1)
+	local f = math.min(1, traveled / aimDist)
+	local z0, tz, arc = shot.z0 or 0, shot.tz or 0, shot.arc or 0
+	local z = z0 + (tz - z0) * f + arc * 4 * f * (1 - f)
+	if traveled > aimDist then
+		z = tz
+		local terr = Field.elev(shot.x, shot.y)
+		if terr + CLEAR_Z > z and not Field.baseSolid(shot.x, shot.y) then
+			z = terr + CLEAR_Z
+		end
+	end
+	return z
+end
+
+-- js/05-physics.js projectileTerrainHit: solids only below their top; ledges only when above the shot.
+function Magic.terrainHit(shot: Common.Shot): string?
+	if not shot.aim3d then
+		return if Field.solid(shot.x, shot.y) then "wall" else nil
+	end
+	local SIZE = Field.size
+	local tx, ty = math.floor(shot.x), math.floor(shot.y)
+	if tx < 0 or ty < 0 or tx >= SIZE or ty >= SIZE then
+		return "wall"
+	end
+	local z = shot.z or 0
+	if Field.baseSolid(shot.x, shot.y) then
+		return if z < Field.solidTopZ(shot.x, shot.y) then "wall" else nil
+	end
+	if Field.solid(shot.x, shot.y) then
+		-- forts / props: web blocksShots is separate; a low wall still stops a low shot
+		return if z < Field.solidTopZ(shot.x, shot.y) then "wall" else nil
+	end
+	local surf = Field.elev(shot.x, shot.y)
+	if surf > z + 0.02 then
+		return "terrain"
+	end
+	return nil
+end
+
+-- js/05-physics.js projectileHitsHeight: feet .. feet + 1.15, with a 0.15 pad.
+function Magic.hitsHeight(shot: Common.Shot, t: { z: number? }): boolean
+	if not shot.aim3d or shot.z == nil then
+		return true
+	end
+	local bz = t.z or 0
+	return shot.z >= bz - 0.15 and shot.z <= bz + 1.2
+end
+
+function Magic.aimShot(shot: Common.Shot, shooter: Member, tx: number, ty: number, speed: number, angle: number)
+	Magic.applyAim3D(shot, Magic.aimProjectile3D(shooter, tx, ty, speed, angle))
+end
+
 -- `at` is a point (a zombie is fine: it has x, y). Bolts fly that way even with nobody there.
 local function fireShot(run: Run, m: Member, id: string, face: number, speed: number, size: number, life: number)
 	local c, sn = math.cos(face), math.sin(face)
@@ -145,6 +260,8 @@ local function fireShot(run: Run, m: Member, id: string, face: number, speed: nu
 		id = run.shotId, spell = id, x = m.x + c * 0.4, y = m.y + sn * 0.4, goX = c * speed, goY = sn * speed,
 		left = life, size = size, by = m,
 	}
+	local range = speed * math.max(0.05, life)
+	Magic.aimShot(new, m, m.x + c * range, m.y + sn * range, speed, face)
 	table.insert(run.shots, new)
 	table.insert(run.news, { "shot", new.id, id, new.x, new.y, new.goX, new.goY, m.id })
 	return new
@@ -308,11 +425,19 @@ local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?)
 end
 
 local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boolean
-	local steps = math.ceil(math.sqrt(shot.goX ^ 2 + shot.goY ^ 2) * dt / 0.15)
+	local speed2d = math.sqrt(shot.goX ^ 2 + shot.goY ^ 2)
+	local stepLen = if shot.aim3d then SUBSTEP else 0.15
+	local steps = math.max(1, math.ceil(speed2d * dt / stepLen))
+	shot.px, shot.py, shot.pz = shot.x, shot.y, shot.z
 	for _ = 1, steps do
 		shot.x += shot.goX * dt / steps
 		shot.y += shot.goY * dt / steps
-		if Field.solid(shot.x, shot.y) then
+		if shot.aim3d then
+			shot.traveled = (shot.traveled or 0) + speed2d * dt / steps
+			shot.z = Magic.aim3DHeight(shot, shot.traveled or 0)
+		end
+		local terrain = Magic.terrainHit(shot)
+		if terrain then
 			shot.x -= shot.goX * dt / steps
 			shot.y -= shot.goY * dt / steps
 			lands(run, rules, shot, nil)
@@ -321,7 +446,7 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 		if shot.spell == "boss_volley" then
 			local hurtFn = (run :: any)._hurt
 			for _, mem in run.members do
-				if Common.standing(mem) and Common.apart(mem, shot) <= (shot.size or 0.35) + (mem.size or 0.3) then
+				if Common.standing(mem) and Common.apart(mem, shot) <= (shot.size or 0.35) + (mem.size or 0.3) and Magic.hitsHeight(shot, mem) then
 					if hurtFn then
 						hurtFn(run, mem, shot.hurt or 8, { x = shot.x - shot.goX, y = shot.y - shot.goY }, 1.2)
 					end
@@ -330,26 +455,30 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 				end
 			end
 		end
-		local z = near(run, shot.x, shot.y, shot.size)[1]
-		if z and shot.spell ~= "boss_volley" then
-			if shot.spell == "crossbow" or shot.spell == "ballista" or shot.spell == "bow" or shot.spell == "turret" or shot.spell == "musket" then
-				local seen = shot.seen
-				if seen and seen[z.slot] then
+		if shot.spell ~= "boss_volley" then
+			for _, z in near(run, shot.x, shot.y, shot.size) do
+				if not Magic.hitsHeight(shot, z) then
 					continue
 				end
-				if seen then
-					seen[z.slot] = true
-				end
-				local from = { x = shot.x - shot.goX, y = shot.y - shot.goY }
-				rules.hit(run, shot.by, z, shot.hurt or 32, 1.2, from, "blow")
-				shot.pierce = (shot.pierce or 1) - 1
-				if (shot.pierce or 0) <= 0 then
-					table.insert(run.news, { "shotEnd", shot.id, shot.x, shot.y })
+				if shot.spell == "crossbow" or shot.spell == "ballista" or shot.spell == "bow" or shot.spell == "turret" or shot.spell == "musket" then
+					local seen = shot.seen
+					if seen and seen[z.slot] then
+						continue
+					end
+					if seen then
+						seen[z.slot] = true
+					end
+					local from = { x = shot.x - shot.goX, y = shot.y - shot.goY }
+					rules.hit(run, shot.by, z, shot.hurt or 32, 1.2, from, "blow")
+					shot.pierce = (shot.pierce or 1) - 1
+					if (shot.pierce or 0) <= 0 then
+						table.insert(run.news, { "shotEnd", shot.id, shot.x, shot.y })
+						return false
+					end
+				else
+					lands(run, rules, shot, z)
 					return false
 				end
-			else
-				lands(run, rules, shot, z)
-				return false
 			end
 		end
 	end

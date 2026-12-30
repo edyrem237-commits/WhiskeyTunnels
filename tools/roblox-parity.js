@@ -149,7 +149,8 @@ function luauBin() {
   ];
   for (const c of candidates) {
     try {
-      execFileSync(c, ['-e', 'print(1)'], { stdio: 'ignore' });
+      // luau 0.751 has no `-e`; `--help` is the portable probe (see tools/roblox-party-parity.js).
+      execFileSync(c, ['--help'], { stdio: 'ignore' });
       return c;
     } catch {
       /* next */

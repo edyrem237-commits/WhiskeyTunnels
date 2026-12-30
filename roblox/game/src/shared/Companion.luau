@@ -520,6 +520,10 @@ local function pick(run: Run, m: Member, mind: Mind, leader: Member, ctrl: Membe
 	local reach = if mind.class == "bard" then 14 else SIGHT
 	local best: Zombie?, least, kept = nil, reach, math.huge
 	for _, z in run.zombies do
+		-- web nearestFoe: skip hp<=0 / warded
+		if z.hp <= 0 then
+			continue
+		end
 		if not Orders.mayFight(m, z, ctrl) then
 			continue
 		end
@@ -978,6 +982,7 @@ local function shootMusket(run: Run, m: Member, mind: Mind, foe: Zombie)
 		if boom > 0 then
 			shot.explode = boom
 		end
+		Magic.aimShot(shot, m, m.x + ca * range, m.y + sa * range, speed, a + sway)
 		table.insert(run.shots, shot)
 	end
 	m.reload = Musket.autoReload(m)
@@ -1026,7 +1031,7 @@ local function shootMissile(run: Run, rules: Rules, m: Member, foe: Zombie): boo
 	run.shotId += 1
 	local c, s = math.cos(m.face), math.sin(m.face)
 	local pierce = if shape == "crossbow" then math.max(0, Crossbow.maxTargets(Gear.weaponOf(m)) - 1) else math.max(0, Bow.maxTargets(m) - 1)
-	table.insert(run.shots, {
+	local shot: Common.Shot = {
 		id = run.shotId,
 		spell = "bow",
 		x = m.x + c * 0.4,
@@ -1039,7 +1044,10 @@ local function shootMissile(run: Run, rules: Rules, m: Member, foe: Zombie): boo
 		pierce = pierce,
 		hurt = it.damage * (1 + (m.stats and m.stats.damage or 0)),
 		seen = {},
-	})
+	}
+	-- Web AI startSwing: aimProjectile3D along facing to w.range, not the cursor.
+	Magic.aimShot(shot, m, m.x + c * range, m.y + s * range, speed, m.face)
+	table.insert(run.shots, shot)
 	m.reload = reload / haste
 	m.firedAt = run.clock
 	table.insert(run.news, { "bolt", m.id, m.face })
@@ -1316,18 +1324,15 @@ local function classAbility(run: Run, _rules: Rules, m: Member, mind: Mind, _ctr
 			if Gear.shape(m) ~= "axe" then
 				continue
 			end
+			-- js/44-abilities.js aiClassAbility: first aggro ranged foe in (4, 8) with los. Wave
+			-- zombies spawn aggro. No melee fallback — that was extra throws web never makes.
 			local pickZ: Zombie? = nil
 			for _, z in run.zombies do
-				if z.hp > 0 then
+				if z.hp > 0 and (z.kind :: any).ranged then
 					local d = apart(z, m)
 					if d > 4 and d < 8 and Field.clear(m.x, m.y, z.x, z.y) then
-						-- web prefers a ranged archetype; any foe in the band if none
-						if (z.kind :: any).ranged then
-							pickZ = z
-							break
-						elseif not pickZ then
-							pickZ = z
-						end
+						pickZ = z
+						break
 					end
 				end
 			end

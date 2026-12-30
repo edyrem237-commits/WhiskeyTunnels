@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (bf) — Arrow height, carpenter axe, soak formation
+
+Bows, crossbows, muskets and spell bolts now use web `aimProjectile3D` for hits and misses: launch 0.55, chest 0.5, clear 0.3, tree top 1.8, body height feet−0.15..+1.2. A carpenter only throws at a ranged foe in the 4–8 band (web `aiClassAbility`), not at melee walkers. Companion target pick skips the dead. Party spawn matches web `placeParty` (0.8-tile grid from the home tile, knight at i=0). Held bodies get `rts` from web `makeMember`. Party overlap pushes the held body too (web `moveBody` on both). Soak stand pins the web cursor on the knight (`steerFacing` 0.15 deadzone) so formation uses spawn face 0, not Playwright’s corner mouse. `tools/roblox-parity.js` finds luau with `--help` (0.751 has no `-e`).
+
+- **Not this stage:** Studio play. Invented standoff distances.
+- **Tests:** `luau --codegen test.luau -a quick` (arrow above a tree is not a wall; carpenter does not throw at a walker; held knight rts.dist close and is pushed out of overlap). `node tools/roblox-ai-trace.js` (same-seed tick dump). 20-seed stand/knight: knight taken 55.0±7.4% web vs 40.5±9.6% rbx (match); cleric 1.5±1.2 vs 15.2±5.8 (target share matches, pile-on-tank crowd 0.91 vs 0.29).
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (be) — Last menu polish before play
 
 Party arch fills the column from the Class/Appearance tabs down; the character fills that opening (portrait scale 0.92). Map button is a wide landscape thumb with a padded label. Creator tile names wrap to two lines inside the tile and the Search box is drawn. Phone Settings/Back sit on their own row above the roster; the arch cap stays inside the portrait so it does not cross the Start bar. Joining players see the host’s party, pick their own slot and looks, and start as that member. Home window ViewportFrame still needs a Studio play — unconfirmed.

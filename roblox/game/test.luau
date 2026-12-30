@@ -2771,6 +2771,12 @@ do
 		end
 	end
 	assert(ally and g:piloted(ally), "switch marks the companion piloted")
+	-- Other bots still form up and (web) push the held body; park them so this check is AI walking, not overlap.
+	for _, one in g.members do
+		if one ~= ally then
+			one.x, one.y = ally.x + 24, ally.y + 24
+		end
+	end
 	local x, y = ally.x, ally.y
 	for _ = 1, 90 do
 		g:step(DT)
@@ -4199,7 +4205,9 @@ do
 	-- individual F-revive is unchanged
 	g = Game.new()
 	a, b = g:join(1), g:join(2)
-	b.x += 1
+	-- placeParty spreads slots; this test is "one tile away", not spawn layout.
+	local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+	a.x, a.y, b.x, b.y = hx, hy, hx + 1, hy
 	a.hp, a.down, a.help, a.dead = 0, Numbers.down.time, 0, false
 	b.helping = true
 	g.phase, g.timer = "fight", 60
@@ -4915,7 +4923,7 @@ do
 	assert(Field.passablePlayer(2.5, 2.5, 3.5, 2.5), "the player may swim")
 	local g = Game.new()
 	local m = g:join(1)
-	assert(math.abs(m.x - (86.5)) < 0.01 and math.abs(m.y - 39.5) < 0.01, "party starts at Islands home")
+	assert(math.abs(m.x - (86.5 - 0.8)) < 0.01 and math.abs(m.y - 39.5) < 0.01, "party starts at Islands home (placeParty i=0)")
 	assert(g:setMap("field"))
 	assert(Field.id == "field" and Field.size == 144)
 	do
@@ -5463,6 +5471,7 @@ do
 	local HudView = require("./src/shared/HudView")
 	local OrdersMenu = require("./src/shared/OrdersMenu")
 	local Companion = require("./src/shared/Companion")
+	local Magic = require("./src/shared/Magic")
 	local function memberOf(g: Game.Game, class: string): Game.Member?
 		for _, m in g.members do
 			if m.mind and m.mind.class == class then
@@ -6057,6 +6066,20 @@ do
 		assert(shots >= 1, "musketeer companion fires")
 	end
 
+	-- js/04-world.js placeParty: 0.8-tile grid from the home tile centre.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		assert(math.abs(knight.x - (hx - 0.8)) < 0.05 and math.abs(knight.y - hy) < 0.05, "knight is placeParty i=0")
+		local mage = memberOf(g, "mage")
+		local cleric = memberOf(g, "cleric")
+		local barb = memberOf(g, "barbarian")
+		assert(mage and math.abs(mage.x - hx) < 0.05 and math.abs(mage.y - hy) < 0.05, "mage is placeParty i=1")
+		assert(cleric and math.abs(cleric.x - (hx + 0.8)) < 0.05 and math.abs(cleric.y - hy) < 0.05, "cleric is placeParty i=2")
+		assert(barb and math.abs(barb.x - (hx - 0.8)) < 0.05 and math.abs(barb.y - (hy + 0.8)) < 0.05, "barbarian is placeParty i=3")
+	end
+
 	-- ~ from the knight is the mage (web party order), not the barbarian (negative id sort).
 	do
 		local g = Game.new(true)
@@ -6095,7 +6118,9 @@ do
 		who.x, who.y = hx, hy
 		who.weapon = "one_handed_axe"
 		local z = zed(g, hx + 5, hy, 80)
-		;(z.kind :: any).ranged = true
+		local kind = table.clone(z.kind)
+		;(kind :: any).ranged = true
+		z.kind = kind
 		g.zombies = { z }
 		assert(Companion.throwAxe(g :: any, who, z.x, z.y), "throw starts")
 		local hit = 0
@@ -6109,6 +6134,98 @@ do
 		assert(hit >= 1, "thrown axe hits")
 		local axe = (Numbers.companions :: any).throwingAxe
 		assert(axe and axe.cooldown == 8 and axe.range == 8 and axe.speed == 14 and axe.damage == 0.8, "throwingAxe from Numbers")
+	end
+
+	-- Web aiClassAbility throwingAxe: only a ranged archetype in (4, 8). Melee walkers are not a throw.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local who: Game.Member? = nil
+		for _, m in g.members do
+			if m.mind then
+				who = m
+				break
+			end
+		end
+		assert(who)
+		local n = 0
+		while who.subclass ~= "carpenter" and n < 16 do
+			g:cycleClass(who.id)
+			n += 1
+		end
+		assert(who.subclass == "carpenter")
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		who.x, who.y = hx, hy
+		who.weapon = "one_handed_axe"
+		local z = zed(g, hx + 5, hy, 80)
+		local kind = table.clone(z.kind)
+		;(kind :: any).ranged = false
+		z.kind = kind
+		g.zombies = { z }
+		for _ = 1, math.floor(0.5 / DT) do
+			g:steer(knight, 0, 0)
+			g:step(DT)
+			table.clear(g.news)
+		end
+		assert((who :: any).axe == nil, "carpenter does not throw at a melee walker")
+	end
+
+	-- aimProjectile3D: an arrow whose height is above a tree top is not a 2D wall miss.
+	do
+		local tx: number? = nil
+		local ty: number? = nil
+		for y = 0, Field.size - 1 do
+			for x = 0, Field.size - 1 do
+				if Field.isTree(x + 0.5, y + 0.5) then
+					tx, ty = x + 0.5, y + 0.5
+					break
+				end
+			end
+			if tx then
+				break
+			end
+		end
+		assert(tx and ty, "waves map has a tree")
+		local top = Field.solidTopZ(tx, ty)
+		assert(top >= 1.8, "tree top is web's 1.8 default")
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local fromX, fromY = tx - 3, ty
+		if Field.solid(fromX, fromY) then
+			fromX = tx + 3
+		end
+		knight.x, knight.y = fromX, fromY
+		knight.face = math.atan2(ty - fromY, tx - fromX)
+		local shot: any = {
+			id = 1,
+			spell = "bow",
+			x = fromX,
+			y = fromY,
+			goX = math.cos(knight.face) * 14,
+			goY = math.sin(knight.face) * 14,
+			left = 1,
+			size = 0.15,
+			by = knight,
+			pierce = 0,
+			hurt = 10,
+			seen = {},
+		}
+		Magic.aimShot(shot, knight, tx + math.cos(knight.face) * 4, ty + math.sin(knight.face) * 4, 14, knight.face)
+		assert(shot.aim3d == true, "bow shot is 3D-aimed")
+		-- A 2D solid tree at the aim height of a flying arrow must not count as a wall.
+		shot.x, shot.y = tx, ty
+		shot.z = top + 0.2
+		assert(Magic.terrainHit(shot) == nil, "arrow above the tree top is not a wall")
+		shot.z = 0.2
+		assert(Magic.terrainHit(shot) == "wall", "arrow below the tree top is a wall")
+		local zedBody = zed(g, tx, ty, 40)
+		zedBody.z = 0
+		shot.z = 0.6
+		assert(Magic.hitsHeight(shot, zedBody) == true, "chest-height arrow hits a standing body")
+		shot.z = 3
+		assert(Magic.hitsHeight(shot, zedBody) == false, "high miss does not hit")
 	end
 
 	-- Close melee walks in to weapon reach*0.9 (web), not stopping at band.max 1.5.
@@ -6171,7 +6288,7 @@ do
 	-- Web js/03-party.js: dist is c.aiDist || class defaults (carpenter close, bowman mid, nun far).
 	do
 		local g = Game.new(true)
-		g:join(1)
+		local knight = g:join(1)
 		local who: Game.Member? = nil
 		for _, m in g.members do
 			if m.mind then
@@ -6197,6 +6314,14 @@ do
 		assert(who.weapon == "crossbow", "bowman starts with the web crossbow")
 		cycle("nun")
 		assert(who.rts.dist == "far", "nun stands far like web alternateStats.aiDist")
+		assert(knight.rts and knight.rts.dist == "close", "held knight has makeMember rts.dist close")
+		-- js/11-update.js party overlap pushes both; a companion on the knight moves him.
+		local mage = who
+		cycle("mage")
+		mage.x, mage.y = knight.x + 0.05, knight.y
+		local kx, ky = knight.x, knight.y
+		g:step(DT)
+		assert(math.abs(knight.x - kx) + math.abs(knight.y - ky) > 0.001, "held knight is pushed out of a companion overlap")
 	end
 
 	-- Web js/43-downed.js aiRetreat: behind ctrl.face × 3, not last-walk heading.
