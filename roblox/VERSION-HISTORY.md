@@ -2,6 +2,17 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (co) — Spell wheel matches the web radial
+
+Anthony asked for the Roblox radial spell UI to match web. The old wheel used a 176 px ring, 28×28 icons on 108×46 tiles (labels cramped), a rectangle hub, hardcoded names/colours, no spell list, and no UIScale. E while it was open was ignored, and GameProcessed clicks never landed.
+
+The wheel is now web's 158 desktop ring (196×112 on a tall phone), 108×46 charcoal tiles with a 4 px element strip, centred name + mana line, no icons, gothic peak hub ("Spell list" / hovered name / "CHOOSE THE 8"), and the same hover wedges (dead zone 46). Hover ivory+ink, current spell a 2 px stroke. Centre or empty slot or right-click opens the category list (Fire/Water/Air/Earth for a mage, Clerical for a cleric) with drag-to-place, right-click clear, and the last spell staying. UIScale is Hud's 0.65–1.35 so a phone stays legible. E tap leaves it open; E again closes without picking; hold-point-release picks if the cursor moved. Movement feel unchanged.
+
+- **Tests:** `luau --codegen test.luau -a quick` (158 radius, no tile overlap, scale 0.65/1.35, list rows, place/takeOff, Game.placeSpell). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` movement.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (cn) — Back-facing eyes, Play pre-warm, F3 hitch sections
 
 Anthony's Studio play of `09b7778` showed gigantic stretched cartoon eyes on N/NW/NE, match-start stutters under 10 FPS, and F3 `hitch 8 in 0.5s` with SNAP keep (pure client CPU/GPU, no movement tug).

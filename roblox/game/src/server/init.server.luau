@@ -204,6 +204,14 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		if type(a) == "string" then
 			run:pickSpell(m, a, if type(b) == "number" then b // 1 else nil)
 		end
+	elseif what == "placeSpell" then
+		if type(a) == "string" and type(b) == "number" then
+			run:placeSpell(m, a, b // 1)
+		end
+	elseif what == "takeOffSpell" then
+		if type(a) == "number" then
+			run:takeOffSpell(m, a // 1)
+		end
 	elseif what == "build" then
 		if type(a) == "string" and type(b) == "number" and type(c) == "number" then
 			if not run:build(m, a, b // 1, c // 1, if type(d) == "string" then d else "wood") then

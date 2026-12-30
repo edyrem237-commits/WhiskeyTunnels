@@ -895,6 +895,63 @@ function Game.pickSpell(self: Game, m: Member, spellId: string, index: number?)
 	end
 end
 
+local function wheelFollowsHand(m: Member)
+	if not m.slots then
+		return
+	end
+	local on = false
+	for _, id in m.slots do
+		if id == m.spell then
+			on = true
+			break
+		end
+	end
+	if not on then
+		local SpellWheel = require("./SpellWheel")
+		local id = SpellWheel.cycle(m.slots, 0)
+		m.spell = id
+	end
+end
+
+-- Web placeSpell: a known spell goes on place i; one already on the wheel swaps.
+function Game.placeSpell(self: Game, m: Member, spellId: string, index: number): boolean
+	ensureSlots(m)
+	if type(spellId) ~= "string" or spellId == "" or type(index) ~= "number" then
+		return false
+	end
+	local i = index // 1
+	if i < 1 or not m.slots then
+		return false
+	end
+	if not Magic.knows(m, spellId) then
+		return false
+	end
+	local SpellWheel = require("./SpellWheel")
+	local cls = if m.mind then m.mind.class else "knight"
+	if not SpellWheel.catOpen(spellId, cls, (m :: any).devSpells == true) then
+		return false
+	end
+	if not SpellWheel.place(m.slots, spellId, i) then
+		return false
+	end
+	wheelFollowsHand(m)
+	return true
+end
+
+-- Web takeOffSpell: the last spell stays.
+function Game.takeOffSpell(self: Game, m: Member, index: number): boolean
+	ensureSlots(m)
+	if type(index) ~= "number" or not m.slots then
+		return false
+	end
+	local SpellWheel = require("./SpellWheel")
+	if not SpellWheel.takeOff(m.slots, index // 1) then
+		return false
+	end
+	wheelFollowsHand(m)
+	return true
+end
+
 local function memberById(self: Game, id: number?): Member?
 	if not id then
 		return nil

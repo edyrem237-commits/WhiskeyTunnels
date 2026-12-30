@@ -4642,6 +4642,69 @@ do
 end
 
 do
+	-- Radial UI layout vs js/09-spellwheel.js (desktop 158px ring, 108×46 tiles, list by category).
+	local rx, ry = SpellWheel.radius()
+	assert(rx == 158 and ry == 158, "desktop wheel radius is web's 158")
+	local tw, th = SpellWheel.tileSize()
+	assert(tw == 108 and th == 46, "web spell tile 108×46")
+	assert(SpellWheel.uiScale(1400, 800) == 1, "reference 1400×800 is scale 1")
+	assert(SpellWheel.uiScale(390, 844) == 0.65, "phone is the 0.65 floor")
+	assert(SpellWheel.uiScale(1920, 1080) == 1.35, "large screen is the 1.35 cap")
+	assert(SpellWheel.title("fire_bolt") == "Firebolt", "web name Firebolt")
+	assert(SpellWheel.title("firebolt") == "Flamethrower")
+	assert(SpellWheel.colorOf("fire_bolt") == "#ff8a3d")
+	assert(SpellWheel.colorOf("water") == "#4ba8e1")
+	assert(SpellWheel.sub("firebolt") == "10 MP/S", "flamethrower hold cost")
+	assert(SpellWheel.sub("firewall") == "6 MP/TILE")
+	assert(SpellWheel.hover(400, 300, 400, 300, 8) == -1, "hub is not a slot")
+	local scaled = SpellWheel.layout(0, 0, 8, 0.65)
+	assert(math.abs(scaled[1].y - (-158 * 0.65)) < 0.01, "UIScale shrinks the ring")
+	local known = { fire_bolt = true, water = true, simple_heal = true }
+	local mageRows = SpellWheel.listRows("mage", known)
+	assert(mageRows[1].name == "Fire" and mageRows[1].open, "mage usable categories first")
+	assert(mageRows[#mageRows].name == "Clerical" and not mageRows[#mageRows].open, "clerical last and locked for a mage")
+	local clericRows = SpellWheel.listRows("cleric", known)
+	assert(clericRows[1].name == "Clerical" and clericRows[1].open, "cleric sees clerical first")
+	local slots = SpellWheel.parse("fire_bolt,firebolt,,,,,,")
+	local L = SpellWheel.listLayout(1280, 800, slots, mageRows)
+	local wheelCells, catCells = 0, 0
+	for _, c in L.cells do
+		if c.slot >= 0 then
+			wheelCells += 1
+		else
+			catCells += 1
+		end
+	end
+	assert(wheelCells == 8, "list keeps the eight wheel places")
+	assert(catCells >= 8, "list shows the handmade spells")
+	assert(L.w > 400 and L.h >= 430, "list slate is web-sized")
+	local padX, padY = SpellWheel.clampCentre(0, 0, 1280, 800)
+	assert(padX == 224 and padY == 195, "openRadial pads keep the wheel on screen")
+	assert(SpellWheel.hover(400, 400 - 158 * 0.65, 400, 400, 8, 0.65) == 0, "scaled top wedge is slot 0")
+	local phone = SpellWheel.uiScale(390, 844)
+	local Lphone = SpellWheel.listLayout(390 / phone, 844 / phone, slots, mageRows)
+	assert(Lphone.w <= 390 / phone + 1, "UIScale list fits a phone")
+	local placed = SpellWheel.parse("fire_bolt,,,,,,,")
+	assert(SpellWheel.place(placed, "water", 3) and placed[3] == "water" and placed[1] == "fire_bolt")
+	assert(SpellWheel.place(placed, "fire_bolt", 3) and placed[3] == "fire_bolt" and placed[1] == "water", "swap on the wheel")
+	assert(SpellWheel.takeOff(placed, 1) and placed[1] == nil)
+	assert(not SpellWheel.takeOff(placed, 3), "the last spell stays")
+	local g = Game.new(true)
+	g:join(1)
+	local mage: Game.Member? = nil
+	for _, ally in g.members do
+		if ally.mind and ally.mind.class == "mage" then
+			mage = ally
+		end
+	end
+	assert(mage)
+	assert(g:placeSpell(mage, "firewall", 8), "place a known extra onto an empty slot")
+	assert(mage.slots and mage.slots[8] == "firewall")
+	assert(not g:placeSpell(mage, "smite", 2), "mage cannot take a clerical spell")
+	assert(g:takeOffSpell(mage, 8))
+end
+
+do
 	-- Radial pick, hold-to-aim, release-to-cast, and a second cast. Mage and Cleric. No zombie under the cursor required.
 	local function byClass(g: Game.Game, className: string): Game.Member
 		for _, one in g.members do

@@ -1053,7 +1053,9 @@ end
 local function hold(what: string, on: boolean)
 	if what == "ability" then
 		if on then
+			-- Web: E while the list or wheel is up closes it; a tap with no move leaves the wheel open.
 			if SpellRadial.isOpen() then
+				SpellRadial.pressAbility()
 				return
 			end
 			local cls = me:GetAttribute("PilotClass")
@@ -1062,13 +1064,27 @@ local function hold(what: string, on: boolean)
 			-- Wheel is Mage/Cleric, or F4 All spells. A book on another class must not steal E
 			-- (ranger mark, engineer turret, bard tune, barbarian charge) when the kit is off.
 			if cls == "mage" or cls == "cleric" or Hud.devCasting() then
+				local className = if type(cls) == "string" then cls else "mage"
 				SpellRadial.open(slots, spellKnown(), function(id, index)
 					spellReady = id
 					spellHand = true
 					spellPick = index
 					act:FireServer("spell", id, index)
-					Hud.say(id:gsub("_", " "), "Hold left click to cast", 1.1)
-				end, Hud.devCasting())
+					Hud.say(SpellWheel.title(id), "Hold left click to cast", 1.1)
+				end, Hud.devCasting(), {
+					className = className,
+					current = spellReady,
+					abilityKey = Keys.keyOf("ability"),
+					onPlace = function(id, index)
+						act:FireServer("placeSpell", id, index)
+					end,
+					onTakeOff = function(index)
+						act:FireServer("takeOffSpell", index)
+					end,
+					onLocked = function(msg)
+						Hud.say("", msg, 0.8)
+					end,
+				})
 			elseif cls == "ranger" or cls == "engineer" or cls == "bard" or cls == "barbarian" or cls == "knight" then
 				local toward = aim(feetNow)
 				act:FireServer("ability", nil, toward)
@@ -1159,6 +1175,11 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	if input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.ButtonA then
 		sendJump()
 	end
+	-- Wheel / list eat mouse even if a GuiObject marked the input processed.
+	if SpellRadial.isOpen() and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2) then
+		SpellRadial.click(if input.UserInputType == Enum.UserInputType.MouseButton1 then 0 else 2)
+		return
+	end
 	if taken then
 		return
 	end
@@ -1170,10 +1191,6 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		if named == "map" then
 			Hud.toggleSettings()
 		end
-		return
-	end
-	if SpellRadial.isOpen() and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2) then
-		SpellRadial.click(if input.UserInputType == Enum.UserInputType.MouseButton1 then 0 else 2)
 		return
 	end
 	if input.UserInputType == Enum.UserInputType.MouseButton2 then
