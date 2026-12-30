@@ -319,7 +319,9 @@ function startSwing(m, dir) {
   if (w.shape === 'musket' && holdStandShot(m, wid)) return;
   // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at once, at full draw, with no draw or reload.
   const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
-  if (!quickNock && (m.reloads[wid] > 0 || !crossbowReady(m, wid))) return;
+  const rangerInstant =
+    w.shape === 'bow' && typeof rangerConsumeInstantShot === 'function' && rangerConsumeInstantShot(m);
+  if (!quickNock && !rangerInstant && (m.reloads[wid] > 0 || !crossbowReady(m, wid))) return;
   const swingCost = actionCost(m, w.staminaCost);
   if (!useSta(m, swingCost)) {
     if (m === ctrl) {
@@ -343,7 +345,7 @@ function startSwing(m, dir) {
     m.firedAt = time;
     const musket = w.shape === 'musket';
     const bowMetrics =
-      bow && quickNock
+      bow && (quickNock || rangerInstant)
         ? bowDrawMetrics(BOW_DRAW.fullDraw, steadiness(m))
         : bow && !m.ai && m.bowDraw !== null
           ? bowDrawMetrics(m.bowDraw, steadiness(m))
@@ -416,6 +418,10 @@ function startSwing(m, dir) {
     const aim = aimProjectile3D(m, cw.x, cw.y, shotSpeed, { floorZ: cw.z, angle });
     const look = powerLook(m); // stronger looks in the campaign's power tiers (js/64-powershots.js)
     if (look >= 2 && !musket) powerShot(m, angle, look);
+    const rangerDmgMul = bow && typeof rangerDrawDamageMul === 'function' ? rangerDrawDamageMul(m, bowMetrics) : 1;
+    const rangerPierce = bow && typeof rangerPierceBonus === 'function' ? rangerPierceBonus(m, bowMetrics) : 0;
+    const splitTag =
+      bow && typeof rangerShortbow === 'function' && rangerShortbow(m) && hasRangerSkill(m, 'splitShot') ? 'split' : '';
     const shot = {
       team: 'party',
       src: m,
@@ -429,11 +435,12 @@ function startSwing(m, dir) {
       vy: Math.sin(angle) * shotSpeed,
       r: 0.15,
       life: (w.range * shotReach(m)) / shotSpeed,
-      dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m) * (bowMetrics ? bowMetrics.power : 1),
+      dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m) * (bowMetrics ? bowMetrics.power : 1) * rangerDmgMul,
       // Projectile collision counts extra targets beyond the first hit.
-      pierce: w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0),
+      pierce: splitTag ? 0 : w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0) + rangerPierce,
       hits: new Set(),
       look,
+      rangerTag: splitTag || undefined,
     };
     applyAim3D(shot, aim);
     if (m.ai && m.team === 'party') {
@@ -444,7 +451,8 @@ function startSwing(m, dir) {
       );
     }
     if (musket && isMageMusketeer(m)) fireRunes(m, wid, shot, angle);
-    projs.push(shot);
+    const fan = bow && typeof rangerExpandBowShot === 'function' ? rangerExpandBowShot(m, shot, angle) : [shot];
+    for (const s of fan) projs.push(s);
     return;
   }
   const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;
@@ -720,18 +728,22 @@ function damage(t, dmg, src, o = {}) {
   if (t.hp <= 0) return;
   if (t.warded) return void (time - (t.wardAt || 0) > 0.8 && ((t.wardAt = time), say(t, 'Warded', '#b98cff', 0.8)));
   if (t.type === 'zombie_bomber' && t.hp > 0 && intensityRangedDetonate(t, src, o)) return;
+  const att = attackerOf(src, o);
   if (t.team === 'enemy') {
     if (supporting(o.by || src)) dmg *= SUPPORT_DAMAGE;
-    if (t.markT > 0) dmg *= 1 + ABIL.markTarget.bonus;
+    if (t.markT > 0 && (!att || typeof rangerUsesArrowRain !== 'function' || !rangerUsesArrowRain(att)))
+      dmg *= 1 + ABIL.markTarget.bonus;
+    if (att && typeof rangerPinDamageMul === 'function') dmg *= rangerPinDamageMul(t);
+    if (att && typeof rangerWeakPointMul === 'function') dmg *= rangerWeakPointMul(att, t);
     const by = o.by || src;
     if (by && by.add && by.add.execute && t.hp < t.maxhp * 0.3) dmg *= 1 + by.add.execute;
   }
-  const att = attackerOf(src, o);
   dmg *= gap(att, t);
   if (t.team === 'enemy') dmg *= 1 + tuneOf(att, 'power');
   if (t.team === 'party') {
     dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard'));
     if (typeof knightCoverMul === 'function') dmg *= knightCoverMul(t, src);
+    if (typeof rangerTryPerfectDodge === 'function') dmg = rangerTryPerfectDodge(t, dmg);
   }
   const plated = t.zombie && dmg > 0 && !o.heavy && plateStops(t, src);
   if (plated) dmg *= WV.armored.plate;
@@ -1083,12 +1095,13 @@ function startFlurryThrust(m) {
   };
 }
 // Which V abilities the member has unlocked, in tree order.
-const ABILITY_IDS = ['swordFlurry', 'dualWield', 'wheelStrike', 'turnUndead'];
+const ABILITY_IDS = ['swordFlurry', 'dualWield', 'wheelStrike', 'turnUndead', 'kickOff'];
 const ABILITY_NAME = {
   swordFlurry: 'Sword Flurry',
   dualWield: 'Dual Wield',
   wheelStrike: 'Wheel strike',
   turnUndead: 'Turn Undead',
+  kickOff: 'Kick Off',
   shoulderCharge: 'Shoulder Charge',
   throwingAxe: 'Throwing Axe',
   swivelGun: 'Swivel Volley',
@@ -1131,6 +1144,13 @@ function toggleDualWield(m) {
 // Q: each class's ultimate. None are designed yet, so non-glyph classes get a placeholder notice.
 function triggerUltimate(m) {
   if (!m || m.hp <= 0 || m.stunT > 0) return false;
+  if (
+    typeof rangerShortbow === 'function' &&
+    rangerShortbow(m) &&
+    hasRangerSkill(m, 'heartseeker') &&
+    typeof rangerTryStartHeartseeker === 'function'
+  )
+    return rangerTryStartHeartseeker(m);
   if (m === ctrl) {
     say(m, 'No ultimate unlocked yet', '#8c8578');
     sfx('ui_denied');
@@ -1150,6 +1170,7 @@ function triggerAbility(m) {
   if (ability === 'dualWield') return toggleDualWield(m);
   if (ability === 'wheelStrike' && typeof startWheelStrike === 'function') return startWheelStrike(m);
   if (ability === 'turnUndead') return castTurnUndeadAbility(m);
+  if (ability === 'kickOff' && typeof rangerKickOff === 'function') return rangerKickOff(m);
   if (ABIL[ability]) return useClassAbility(m, ability);
   if (!m.abilities || !m.abilities.swordFlurry) return false;
   if (m.flurry) return false;
@@ -1275,7 +1296,11 @@ function applyTreeNodeEffect(m, n) {
   if (/Sword\s+Flurry/i.test(entry) && /ability/i.test(entry)) m.abilities.swordFlurry = true;
   if (/Dual\s+Wield/i.test(entry) && /ability/i.test(entry)) m.abilities.dualWield = true;
   if (/Wheel\s+strike/i.test(entry) && /ability/i.test(entry)) m.abilities.wheelStrike = true;
+  if (/Kick\s+Off/i.test(entry) && /ability/i.test(entry)) m.abilities.kickOff = true;
+  if (/Heartseeker/i.test(entry) && /ability/i.test(entry)) m.abilities.heartseeker = true;
+  if (/Arrow\s+Rain/i.test(entry) && /ability/i.test(entry)) m.abilities.arrowRain = true;
   if (n.key && typeof knightSkillUnlock === 'function') knightSkillUnlock(m, n.key);
+  if (n.key && typeof rangerSkillUnlock === 'function') rangerSkillUnlock(m, n.key);
   // The first ability unlocked equips itself on V.
   if (!before && unlockedAbilities(m).length) m.activeAbility = unlockedAbilities(m)[0];
 }
@@ -1286,6 +1311,7 @@ function treeNodeAbility(n) {
   if (/Sword\s+Flurry/i.test(text)) return 'swordFlurry';
   if (/Dual\s+Wield/i.test(text)) return 'dualWield';
   if (/Wheel\s+strike/i.test(text)) return 'wheelStrike';
+  if (/Kick\s+Off/i.test(text)) return 'kickOff';
   return null;
 }
 function buyTreeNode(m, tree, n) {

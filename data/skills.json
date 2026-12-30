@@ -129,6 +129,146 @@
         "levels": {},
         "floors": {}
       }
+    },
+    "ranger": {
+      "className": "Ranger",
+      "tree": {
+        "nodes": [
+          {
+            "id": 1,
+            "x": 50,
+            "y": 52,
+            "name": "Woodland Oath",
+            "level": 1,
+            "entry": "Choose a path below. Shortbow skills only."
+          },
+          {
+            "id": 10,
+            "x": 88,
+            "y": 28,
+            "name": "Steady Draw",
+            "level": 3,
+            "key": "deadeye.steadyDraw",
+            "entry": "Passive: Steady Draw — Hold a full draw for bonus damage and walk slowly while drawing."
+          },
+          {
+            "id": 11,
+            "x": 88,
+            "y": 12,
+            "name": "Weak Point",
+            "level": 10,
+            "key": "deadeye.weakPoint",
+            "entry": "Passive: Weak Point — Critical damage versus stunned, slowed or pinned foes."
+          },
+          {
+            "id": 12,
+            "x": 88,
+            "y": 4,
+            "name": "Pierce",
+            "level": 15,
+            "key": "deadeye.pierce",
+            "entry": "Passive: Pierce — A full-draw arrow passes through one more enemy."
+          },
+          {
+            "id": 13,
+            "x": 88,
+            "y": 40,
+            "name": "Heartseeker",
+            "level": 18,
+            "key": "deadeye.heartseeker",
+            "entry": "Ability [Q]: Heartseeker — A charged shot that finishes weakened normal foes."
+          },
+          {
+            "id": 20,
+            "x": 50,
+            "y": 28,
+            "name": "Quickstep",
+            "level": 3,
+            "key": "warden.quickstep",
+            "entry": "Passive: Quickstep — Sliding readies your next shortbow shot faster."
+          },
+          {
+            "id": 21,
+            "x": 50,
+            "y": 12,
+            "name": "Pinning Shot",
+            "level": 10,
+            "key": "warden.pinningShot",
+            "entry": "Passive: Pinning Shot — Arrows slow a foe for bonus damage; pins expire and cannot chain-lock."
+          },
+          {
+            "id": 22,
+            "x": 50,
+            "y": 4,
+            "name": "Kick Off",
+            "level": 15,
+            "key": "warden.kickOff",
+            "entry": "Ability [V]: Kick Off — Shove a close foe and hop back safely."
+          },
+          {
+            "id": 23,
+            "x": 50,
+            "y": 72,
+            "name": "Untouchable",
+            "level": 18,
+            "key": "warden.untouchable",
+            "entry": "Passive: Untouchable — A perfect dodge grants two instant shortbow shots."
+          },
+          {
+            "id": 30,
+            "x": 12,
+            "y": 28,
+            "name": "Split Shot",
+            "level": 3,
+            "key": "volley.splitShot",
+            "entry": "Passive: Split Shot — Loose three arrows in a narrow fan; one hit per foe, no pierce."
+          },
+          {
+            "id": 31,
+            "x": 12,
+            "y": 12,
+            "name": "Ricochet",
+            "level": 10,
+            "key": "volley.ricochet",
+            "entry": "Passive: Ricochet — Arrows bounce once to a nearby foe; bounced shots never pierce or spread fire."
+          },
+          {
+            "id": 32,
+            "x": 12,
+            "y": 4,
+            "name": "Fire Arrows",
+            "level": 15,
+            "key": "volley.fireArrows",
+            "entry": "Passive: Fire Arrows — Burning hits spread in tight groups with a cap on burning enemies."
+          },
+          {
+            "id": 33,
+            "x": 12,
+            "y": 40,
+            "name": "Arrow Rain",
+            "level": 18,
+            "key": "volley.arrowRain",
+            "entry": "Ability [E]: Arrow Rain — Mark an area; arrows shower there with an active arrow cap."
+          }
+        ],
+        "links": [
+          { "from": 1, "to": 10 },
+          { "from": 1, "to": 20 },
+          { "from": 1, "to": 30 },
+          { "from": 10, "to": 11 },
+          { "from": 11, "to": 12 },
+          { "from": 10, "to": 13 },
+          { "from": 20, "to": 21 },
+          { "from": 21, "to": 22 },
+          { "from": 20, "to": 23 },
+          { "from": 30, "to": 31 },
+          { "from": 31, "to": 32 },
+          { "from": 30, "to": 33 }
+        ],
+        "nextId": 40
+      },
+      "skills": { "nodes": [], "links": [] },
+      "notes": { "levels": {}, "floors": {} }
     }
   }
 }

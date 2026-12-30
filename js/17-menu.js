@@ -1567,6 +1567,11 @@ const versionNotes = [
     'Seeded fields mix two compatible biomes, rarely three. Mountains turn in any direction, with a walkable river crossing and woodland only where the climate supports it.',
     ['Zombie Waves', 'Procedural battlefields have more varied landscapes.'],
   ],
+  [
+    'Ranger shortbow paths',
+    'The Ranger skill tree mirrors the Knight: three columns on the Levels screen — Deadeye, Warden and Volley — for the starter shortbow only (not muskets or upgraded bows). Deadeye adds Steady Draw, Weak Point, Pierce and Heartseeker [Q]. Warden adds Quickstep, Pinning Shot, Kick Off [V] and Untouchable. Volley adds Split Shot, Ricochet, Fire Arrows and Arrow Rain [E], replacing Mark Target when learned. Tunings live in rangerSkills; level-5 Quick Nock for all bows is unchanged.',
+    ['Classes', 'Rangers can learn shortbow combat paths from the skill tree.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1859,11 +1864,11 @@ function controlsTable() {
     [K('skills'), 'Levels and skill tree. Kills give the party XP; each level gives a skill point.'],
     [
       K('ability'),
-      'Class ability (for example Sword Flurry or Dual Wield). Magic users: the spell wheel instead, with the eight spells you chose (point and click, or hold and let go, to pick). Its centre, or a right click on a place, opens the list of all spells to choose from. Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
+      'Class ability (for example Sword Flurry, Dual Wield or Ranger Kick Off). Rangers with Arrow Rain mark the ground on E instead of Mark Target. Magic users: the spell wheel instead, with the eight spells you chose (point and click, or hold and let go, to pick). Its centre, or a right click on a place, opens the list of all spells to choose from. Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
     ],
     [
       K('ultimate'),
-      'Ultimate. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
+      'Ultimate. Rangers with Heartseeker charge it on Q. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
     ],
     [
       K('slide') + ' or Ctrl / ' + K('jump'),

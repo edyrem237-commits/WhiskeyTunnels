@@ -105,6 +105,13 @@ function useClassAbility(m, id) {
   } else if (id === 'swivelGun' || id === 'glyphTurret' || id === 'quickBarricade') {
     const ok = id === 'quickBarricade' ? setBarricade(m) : id === 'swivelGun' ? setSwivelGun(m) : setGlyphTurret(m);
     if (!ok) return deny('No room');
+  } else if (
+    id === 'markTarget' &&
+    typeof rangerUsesArrowRain === 'function' &&
+    rangerUsesArrowRain(m) &&
+    typeof rangerTryArrowRain === 'function'
+  ) {
+    return rangerTryArrowRain(m);
   } else {
     const e = markPick(m);
     if (!e) return deny('No target');
