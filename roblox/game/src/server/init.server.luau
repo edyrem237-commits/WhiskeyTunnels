@@ -247,6 +247,7 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 					World()
 				end
 				workspace:SetAttribute("MapId", run.mapId)
+				workspace:SetAttribute("MapSeed", run.waveSeed or 7)
 				workspace:SetAttribute("Begun", true)
 				local host = run:hostIdOf()
 				if host then

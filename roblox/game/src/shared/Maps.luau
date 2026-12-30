@@ -1,7 +1,8 @@
 --!strict
--- Zombie Waves maps on the menu. Procedural field (seed 7) and The Islands.
+-- Zombie Waves maps on the menu. Procedural field from WaveLand(seed) and The Islands.
 local FieldData = require("./data/Field")
 local Islands = require("./data/Islands")
+local WaveLand = require("./WaveLand")
 
 export type Lane = { name: string, drop: boolean, spots: { { number } } }
 
@@ -30,11 +31,14 @@ end
 
 Maps.islands = Islands :: MapData
 
-function Maps.get(id: string?): MapData
+-- Packed Field.json is waveLand(7) from an older export. Live runs use WaveLand.toMap(seed)
+-- so the menu seed, the preview, and Field.load are the same land.
+function Maps.get(id: string?, seed: number?): MapData
 	if id == "islands" then
 		return Maps.islands
 	end
-	return Maps.field
+	local s = if type(seed) == "number" then seed else 7
+	return WaveLand.toMap(s)
 end
 
 function Maps.ids(): { string }

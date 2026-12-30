@@ -27,8 +27,15 @@ function MenuDoll.drawOne(
 	scale: number,
 	prefix: string
 )
+	local wear = className
+	if wear == "villager" then
+		-- Web creator default is villager (plain clothes). Packed doll sheets
+		-- share knight T1 when a villager coat is not in the atlas.
+		wear = "knight"
+		subclass = "knight"
+	end
 	DollDraw.stampGui(box, {
-		className = className,
+		className = wear,
 		subclass = subclass,
 		look = look,
 		clock = clock,
@@ -38,6 +45,8 @@ function MenuDoll.drawOne(
 		feetY = feetY,
 		scale = scale,
 		prefix = prefix,
+		forceHair = true,
+		weaponId = if className == "villager" then "none" else nil,
 	})
 end
 
@@ -123,8 +132,8 @@ function MenuDoll.attract(box: GuiObject, clock: number)
 		return
 	end
 	box.ClipsDescendants = true
-	-- Web ATTRACT_ZOOM 16/22 on The Islands: small figures spread on the real map.
-	local scale = math.min(w, h) / 1100 * (16 / 22)
+	-- Close dock: MapPreview crops 18 tiles around home; a person is about 1.7 tiles tall.
+	local scale = math.min(w, h) / 18 / ART_H * 1.7
 	for i, who in ATTRACT do
 		local look = Looks.blank(who.gender, i - 1)
 		local phase = clock * 1.4 + i * 1.1

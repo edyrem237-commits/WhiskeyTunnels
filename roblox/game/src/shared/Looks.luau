@@ -6,6 +6,159 @@ local MenuStats = require("./MenuStats")
 
 local Looks = {}
 
+Looks.HAIR = {
+	["m_spiky"] = { label = "Spiky", group = "male" },
+	["m_swept"] = { label = "Messy / side-swept", group = "male" },
+	["m_slick"] = { label = "Slicked back", group = "male" },
+	["m_curtain"] = { label = "Curtain bangs", group = "male" },
+	["m_ponytail"] = { label = "Short ponytail / wolf", group = "male" },
+	["f_twintails"] = { label = "Twin-tails", group = "female" },
+	["f_long"] = { label = "Long straight", group = "female" },
+	["f_ponytail"] = { label = "High ponytail", group = "female" },
+	["f_bob"] = { label = "Bob + ahoge", group = "female" },
+	["f_braid"] = { label = "Side braid / side-tail", group = "female" },
+	["f_petal"] = { label = "Petal fringe and long fall", group = "female" },
+	["f_cloud"] = { label = "Cloud buns", group = "female" },
+	["f_ribbon"] = { label = "Long ribbon tail", group = "female" },
+	["f_pearl"] = { label = "Pearl bob", group = "female" },
+	["f_plume"] = { label = "Plume half-up", group = "female" },
+	["f_orchid"] = { label = "Orchid braid", group = "female" },
+	["f_twin_fan"] = { label = "Twin fans", group = "female" },
+	["f_wing"] = { label = "Winged crop", group = "female" },
+	["f_silk"] = { label = "Silk curtain", group = "female" },
+	["f_comet"] = { label = "Comet side tail", group = "female" },
+	["f_lantern"] = { label = "Lantern bob", group = "female" },
+	["f_woven"] = { label = "Woven crown", group = "female" },
+	["f_long_v"] = { label = "Long V fringe", group = "female" },
+	["f_clipped_tail"] = { label = "Clipped twin tails", group = "female" },
+	["f_soft_crop"] = { label = "Soft temple crop", group = "female" },
+	["f_traveler"] = { label = "Low traveler tail", group = "female" },
+	["f_heavy_braid"] = { label = "Heavy side braid", group = "female" },
+	["f_page"] = { label = "Page cut", group = "female" },
+	["f_lark"] = { label = "Lark half-up", group = "female" },
+	["f_split_waves"] = { label = "Split fringe waves", group = "female" },
+	["f_study_bell_lob"] = { label = "Bell-shaped lob", group = "female" },
+	["f_study_brush_bob"] = { label = "Brushed-back bob", group = "female" },
+	["f_study_scallop_bob"] = { label = "Scalloped chin bob", group = "female" },
+	["f_study_crescent_lob"] = { label = "Crescent lob", group = "female" },
+	["f_study_zigzag_crop"] = { label = "Zigzag pixie", group = "female" },
+	["f_study_diagonal_pixie"] = { label = "Diagonal pixie", group = "female" },
+	["f_study_split_pixie"] = { label = "Split temple pixie", group = "female" },
+	["f_study_brushed_crop"] = { label = "Brushed temple crop", group = "female" },
+	["f_study_uneven_bob"] = { label = "Uneven jaw bob", group = "female" },
+	["f_study_side_wave_bob"] = { label = "Side-wave bob", group = "female" },
+	["f_study_straight_veil"] = { label = "Straight veil bob", group = "female" },
+	["f_study_stepped_lob"] = { label = "Stepped shoulder lob", group = "female" },
+	["f_study_split_lob"] = { label = "Split shoulder lob", group = "female" },
+	["f_study_wind_lob"] = { label = "Wind-swept lob", group = "female" },
+	["f_study_curved_mullet"] = { label = "Curved shag", group = "female" },
+	["f_study_jagged_shag"] = { label = "Jagged shoulder shag", group = "female" },
+	["f_study_choppy_fall"] = { label = "Choppy layered fall", group = "female" },
+	["f_study_side_fall"] = { label = "Side-parted long fall", group = "female" },
+	["f_study_long_scallop"] = { label = "Long scalloped layers", group = "female" },
+	["f_study_long_diagonal"] = { label = "Diagonal cascade", group = "female" },
+	["f_study_raised_mane"] = { label = "Raised crown and mane", group = "female" },
+	["f_study_blunt_mane"] = { label = "Blunt fringe and mane", group = "female" },
+	["f_study_long_feather"] = { label = "Feathered long layers", group = "female" },
+	["f_study_twin_braids"] = { label = "Split twin braids", group = "female" },
+	["f_study_school_braids"] = { label = "Blunt twin braids", group = "female" },
+	["f_study_scallop_braids"] = { label = "Scalloped twin braids", group = "female" },
+	["f_study_crown_braid"] = { label = "Raised crown braid", group = "female" },
+	["f_study_loose_braid"] = { label = "Loose fringe braid", group = "female" },
+	["f_study_zigzag_braid"] = { label = "Zigzag fringe braid", group = "female" },
+	["f_study_cropped_twins"] = { label = "Cropped fringe twin ties", group = "female" },
+	["f_study_uneven_twins"] = { label = "Uneven fringe twin ties", group = "female" },
+	["f_study_loose_twins"] = { label = "Loose long twin tails", group = "female" },
+	["f_study_scallop_twins"] = { label = "Scalloped long twin tails", group = "female" },
+	["f_study_curtain_twins"] = { label = "Curtain twin ties", group = "female" },
+	["f_study_cropped_buns"] = { label = "Cropped fringe mini buns", group = "female" },
+	["f_study_scallop_buns"] = { label = "Scalloped mini buns", group = "female" },
+	["f_study_offset_buns"] = { label = "Offset fringe high buns", group = "female" },
+	["f_study_jagged_buns"] = { label = "Jagged fringe mini buns", group = "female" },
+	["f_study_quiet_knot"] = { label = "Low knot and curtains", group = "female" },
+	["f_study_high_knot"] = { label = "High knot and straight fringe", group = "female" },
+	["f_study_raised_tail"] = { label = "Raised high ponytail", group = "female" },
+	["f_study_jagged_tail"] = { label = "Jagged high ponytail", group = "female" },
+	["f_study_scallop_low"] = { label = "Scalloped low ponytail", group = "female" },
+	["f_study_offset_low"] = { label = "Side-parted low ponytail", group = "female" },
+	["f_study_split_side"] = { label = "Split fringe side ponytail", group = "female" },
+	["f_study_diagonal_tail"] = { label = "Diagonal fringe and side tie", group = "female" },
+	["f_study_offset_half"] = { label = "Side-parted half-up", group = "female" },
+	["f_study_veil_half"] = { label = "Veil fringe half-up", group = "female" },
+	["f_study_split_fan"] = { label = "Split fringe fan tail", group = "female" },
+	["f_study_zigzag_fan"] = { label = "Zigzag fringe fan tail", group = "female" },
+	["m_crest"] = { label = "Raised crest", group = "male" },
+	["m_loose_side"] = { label = "Loose side sweep", group = "male" },
+	["m_short_tie"] = { label = "Short tied back", group = "male" },
+	["m_raven"] = { label = "Raven layers", group = "male" },
+	["m_scholar"] = { label = "Scholar part", group = "male" },
+	["m_trail"] = { label = "Trail ponytail", group = "male" },
+	["m_nape"] = { label = "Feathered nape", group = "male" },
+	["m_braided_nape"] = { label = "Braided nape", group = "male" },
+	["m_cap_crop"] = { label = "Textured crop", group = "male" },
+	["m_heavy_part"] = { label = "Heavy center part", group = "male" },
+	["m_quiff"] = { label = "Angular quiff", group = "male" },
+	["m_short_blunt"] = { label = "Short blunt fringe", group = "male" },
+	["m_long_sweep"] = { label = "Long diagonal sweep", group = "male" },
+	["m_top_knot"] = { label = "High topknot", group = "male" },
+	["m_low_knot"] = { label = "Low knot", group = "male" },
+	["m_split_crop"] = { label = "Split crop", group = "male" },
+	["m_brush_up"] = { label = "Brush up", group = "male" },
+	["m_taper"] = { label = "Tapered fringe", group = "male" },
+	["m_half_tie"] = { label = "Swept half-tie", group = "male" },
+	["m_staggered"] = { label = "Staggered fringe", group = "male" },
+	["m_study_broken_crop"] = { label = "Broken fringe crop", group = "male" },
+	["m_study_scallop_crop"] = { label = "Scalloped crop", group = "male" },
+	["m_study_offset_crop"] = { label = "Offset fringe crop", group = "male" },
+	["m_study_diagonal_crop"] = { label = "Diagonal fringe crop", group = "male" },
+	["m_study_blunt_flat"] = { label = "Flat crown crop", group = "male" },
+	["m_study_raised_flat"] = { label = "Short brushed crest", group = "male" },
+	["m_study_center_crop"] = { label = "Narrow center part", group = "male" },
+	["m_study_tall_zigzag"] = { label = "Tall zigzag crest", group = "male" },
+	["m_study_tall_jagged"] = { label = "Tall jagged crown", group = "male" },
+	["m_study_wide_raised"] = { label = "Wide brushed crown", group = "male" },
+	["m_study_loose_pomp"] = { label = "Loose pompadour", group = "male" },
+	["m_study_temple_sweep"] = { label = "Sculpted temple sweep", group = "male" },
+	["m_study_broken_sweep"] = { label = "Broken temple sweep", group = "male" },
+	["m_study_deep_diagonal"] = { label = "Deep diagonal fringe", group = "male" },
+	["m_study_split_wings"] = { label = "Split fringe wings", group = "male" },
+	["m_study_raised_feather"] = { label = "Brushed-back feathers", group = "male" },
+	["m_study_scallop_feather"] = { label = "Scalloped feather cut", group = "male" },
+	["m_study_zigzag_feather"] = { label = "Zigzag feather cut", group = "male" },
+	["m_study_taper_lob"] = { label = "Tapered shoulder cut", group = "male" },
+	["m_study_offset_lob"] = { label = "Offset shoulder cut", group = "male" },
+	["m_study_veil_lob"] = { label = "Veil fringe shoulder cut", group = "male" },
+	["m_study_split_lob"] = { label = "Middle-parted shoulder cut", group = "male" },
+	["m_study_blunt_shag"] = { label = "Blunt fringe shag", group = "male" },
+	["m_study_zigzag_shag"] = { label = "Zigzag fringe shag", group = "male" },
+	["m_study_swept_shag"] = { label = "Swept-back shag", group = "male" },
+	["m_study_jagged_mane"] = { label = "Jagged shoulder mane", group = "male" },
+	["m_study_diagonal_mane"] = { label = "Diagonal shoulder mane", group = "male" },
+	["m_study_center_mane"] = { label = "Middle-parted mane", group = "male" },
+	["m_study_brushed_mane"] = { label = "Brushed-back mane", group = "male" },
+	["m_study_short_bob"] = { label = "Short helmet bob", group = "male" },
+	["m_study_scallop_bob"] = { label = "Scalloped chin cut", group = "male" },
+	["m_study_offset_bob"] = { label = "Offset chin cut", group = "male" },
+	["m_study_brushed_low"] = { label = "Brushed-back low tie", group = "male" },
+	["m_study_split_low"] = { label = "Center-parted low tie", group = "male" },
+	["m_study_zigzag_low"] = { label = "Zigzag low tie", group = "male" },
+	["m_study_scallop_half"] = { label = "Scalloped half tie", group = "male" },
+	["m_study_offset_half"] = { label = "Offset half tie", group = "male" },
+	["m_study_diagonal_half"] = { label = "Long diagonal half tie", group = "male" },
+	["m_study_cropped_fan"] = { label = "Cropped fan tail", group = "male" },
+	["m_study_raised_fan"] = { label = "Brushed-back fan tail", group = "male" },
+	["m_study_side_tie"] = { label = "Offset fringe side tie", group = "male" },
+	["m_study_diagonal_high"] = { label = "Diagonal fringe high tie", group = "male" },
+	["m_study_zigzag_high"] = { label = "Zigzag fringe high tie", group = "male" },
+	["m_study_scallop_knot"] = { label = "Scalloped high knot", group = "male" },
+	["m_study_split_knot"] = { label = "Center-parted low knot", group = "male" },
+	["m_study_brushed_knot"] = { label = "Brush-up top knot", group = "male" },
+	["m_study_stepped_braid"] = { label = "Stepped fringe nape braid", group = "male" },
+	["m_study_scallop_braid"] = { label = "Scalloped nape braid", group = "male" },
+	["m_study_curtain_braid"] = { label = "Curtained nape braid", group = "male" },
+	["m_study_paired_plaits"] = { label = "Brushed crown twin plaits", group = "male" },
+} :: { [string]: { label: string, group: string } }
+
 Looks.hairDefault = { Male = "m_spiky", Female = "f_twintails" }
 -- js/19-hair.js HAIR_DEFAULTS, indexed by party slot (not by class).
 Looks.hairBySlot = {
@@ -89,12 +242,50 @@ local function listedKind(kind: string): { string }
 	return ids
 end
 
-function Looks.hairs(): { string }
-	local ids = listedKind("hair")
+function Looks.hairs(gender: string?): { string }
+	local group = if gender == "Female" then "female" elseif gender == "Male" then "male" else "all"
+	local ids = {}
+	for id, spec in Looks.HAIR do
+		if group == "all" or spec.group == group then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids, function(a, b)
+		-- Web Object.keys: the five defaults first, then the rest alphabetically.
+		local da = table.find(Looks.hairBySlot.Male, a) or table.find(Looks.hairBySlot.Female, a)
+		local db = table.find(Looks.hairBySlot.Male, b) or table.find(Looks.hairBySlot.Female, b)
+		if da and not db then
+			return true
+		end
+		if db and not da then
+			return false
+		end
+		if da and db then
+			return da < db
+		end
+		return a < b
+	end)
 	if #ids == 0 then
 		return { "m_spiky", "f_twintails" }
 	end
 	return ids
+end
+
+function Looks.hairLabel(id: string): string
+	local spec = Looks.HAIR[id]
+	if spec then
+		return spec.label
+	end
+	return Looks.lookLabel(id)
+end
+
+function Looks.lookLabel(id: string): string
+	if id == "" or id == "none" then
+		return "None"
+	end
+	local s = string.gsub(id, "^[mft]_", "")
+	s = string.gsub(s, "_", " ")
+	return (string.gsub(s, "^%l", string.upper))
 end
 
 function Looks.beards(): { string }

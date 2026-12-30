@@ -131,6 +131,7 @@ export type GuiArgs = {
 	prefix: string?,
 	weaponId: string?,
 	secondaryId: string?,
+	forceHair: boolean?,
 }
 
 local function guiLayer(box: GuiObject, name: string): ImageLabel
@@ -170,7 +171,7 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 		subclass = args.subclass,
 		feminine = Looks.feminine(look),
 		tier = args.tier or 1,
-		customHair = not Looks.hairOnFilm(look, className),
+		customHair = args.forceHair == true or not Looks.hairOnFilm(look, className),
 		eyes = look.eyes,
 		eyeColor = Looks.eyeColorTag(look, className),
 		mouth = look.mouth,

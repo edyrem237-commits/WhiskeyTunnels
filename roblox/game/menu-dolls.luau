@@ -149,13 +149,46 @@ for _, job in jobs do
 		subclass = job.subclass,
 		feminine = Looks.feminine(look),
 		tier = 1,
-		customHair = not Looks.hairOnFilm(look, job.class),
+		customHair = true, -- MenuDoll.forceHair: menu portraits always overlay hair
 		hair = look.hair,
 		eyes = look.eyes,
 		mouth = look.mouth,
 		beard = look.beard,
 	})
 	print(`PLAN {job.name}`)
+	print(Doll.dump(plan))
+	print("END")
+	for _, L in plan.layers do
+		dumpCell(L.pic)
+	end
+end
+
+-- Creator look-grid: one bust plan per visible hair (web display names, live Doll.plan).
+local hairs = Looks.hairs("Male")
+for i, hairId in hairs do
+	if i > 24 then
+		break
+	end
+	local look = Looks.blank("Male", 0)
+	look.hair = hairId
+	local plan = Doll.plan({
+		face = math.pi * 0.5,
+		stride = 0,
+		clock = 0,
+		partyIndex = 0,
+		still = true,
+	}, DollPose.newState(), {
+		className = "knight",
+		subclass = "knight",
+		feminine = false,
+		tier = 1,
+		customHair = true,
+		hair = look.hair,
+		eyes = look.eyes,
+		mouth = look.mouth,
+		beard = look.beard,
+	})
+	print(`PLAN plan_hair_{hairId}`)
 	print(Doll.dump(plan))
 	print("END")
 	for _, L in plan.layers do

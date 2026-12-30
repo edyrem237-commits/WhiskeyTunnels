@@ -1,7 +1,6 @@
 --!strict
--- Pictures of the packed Waves maps (web js/62-map-pick.js drawMapPicture).
--- The live web field generator (waveLand) is not in the port; these use Maps.field / Maps.islands —
--- the same land the run loads. Seed 7 is the packed Field.
+-- Pictures of the Waves maps (web js/62-map-pick.js drawMapPicture).
+-- Field pictures use WaveLand.toMap(seed), the same land Field.load uses for the run.
 local Maps = require("./Maps")
 
 local MapPreview = {}
@@ -85,8 +84,8 @@ end
 
 export type Pixel = { x: number, y: number, r: number, g: number, b: number }
 
-function MapPreview.sample(id: string, outW: number, outH: number): { Pixel }
-	local m = Maps.get(id)
+function MapPreview.sample(id: string, outW: number, outH: number, seed: number?): { Pixel }
+	local m = Maps.get(id, seed)
 	local n = m.size
 	local ground = m.ground
 	local height = m.height
@@ -111,20 +110,30 @@ local function isoAt(x: number, y: number, z: number, n: number, tw: number, th:
 end
 
 -- Web-style isometric strips (MAP_TW=4 MAP_TH=2 MAP_TZ=9). Trees from plants, party + spawn marks.
-function MapPreview.iso(id: string, step: number?): { Pixel }
+function MapPreview.iso(id: string, step: number?, seed: number?, origin: { number }?, span: number?): { Pixel }
 	local skip = math.max(1, step or 2)
-	local m = Maps.get(id)
+	local m = Maps.get(id, seed)
 	local n = m.size
 	local ground = m.ground
 	local height = m.height
 	local plants = m.plants
 	local tw, th, tz = 4, 2, 9
+	local cx = if origin then origin[1] else n // 2
+	local cy = if origin then origin[2] else n // 2
+	local rad = span or n
 	local out: { Pixel } = {}
-	for sum = 0, (n + n - 2), skip do
-		local y0 = math.max(0, sum - n + 1)
-		local y1 = math.min(sum, n - 1)
+	local x0 = math.max(0, math.floor(cx - rad))
+	local x1 = math.min(n - 1, math.ceil(cx + rad))
+	local yLo = math.max(0, math.floor(cy - rad))
+	local yHi = math.min(n - 1, math.ceil(cy + rad))
+	for sum = x0 + yLo, x1 + yHi, skip do
+		local y0 = math.max(yLo, sum - x1)
+		local y1 = math.min(sum - x0, yHi)
 		for y = y0, y1, skip do
 			local x = sum - y
+			if x < x0 or x > x1 then
+				continue
+			end
 			local gx, gy = x + 1, y + 1
 			local ch = chAt(ground, gx, gy)
 			if ch ~= "#" or (x > 0 and y > 0 and x < n - 1 and y < n - 1) then
@@ -143,10 +152,17 @@ function MapPreview.iso(id: string, step: number?): { Pixel }
 	return out
 end
 
-function MapPreview.raster(id: string, outW: number, outH: number): { Pixel }
-	local iso = MapPreview.iso(id, 2)
+function MapPreview.raster(id: string, outW: number, outH: number, seed: number?, close: boolean?): { Pixel }
+	local origin: { number }? = nil
+	local span: number? = nil
+	if close then
+		local m = Maps.get(id, seed)
+		origin = m.home or { m.size // 2, m.size // 2 }
+		span = 18
+	end
+	local iso = MapPreview.iso(id, if close then 1 else 2, seed, origin, span)
 	if #iso == 0 or outW < 1 or outH < 1 then
-		return MapPreview.sample(id, outW, outH)
+		return MapPreview.sample(id, outW, outH, seed)
 	end
 	local minX, minY, maxX, maxY = iso[1].x, iso[1].y, iso[1].x, iso[1].y
 	for _, p in iso do
@@ -186,7 +202,7 @@ function MapPreview.raster(id: string, outW: number, outH: number): { Pixel }
 		put(x + 1, y, p.r, p.g, p.b)
 		put(x, y + 1, p.r, p.g, p.b)
 	end
-	local land = Maps.get(id)
+	local land = Maps.get(id, seed)
 	local n = land.size
 	local height = land.height
 	local function stamp(gx: number, gy: number, col: { number }, rad: number)

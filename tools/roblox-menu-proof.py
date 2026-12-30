@@ -209,11 +209,12 @@ GROUND_COL = {
 }
 
 
-def paint_map(dst, box, who, attract=False):
+def paint_map(dst, box, who, attract=False, seed=7):
     x, y, w, h = [int(v) for v in box]
     if w < 4 or h < 4:
         return
-    key = (who or "field", w, h, bool(attract))
+    seed = int(seed or 7)
+    key = (who or "field", w, h, bool(attract), seed)
     cells = MAP_CACHE.get(key)
     if cells is None:
         script = GAME / "dump-map-preview.luau"
@@ -223,7 +224,7 @@ def paint_map(dst, box, who, attract=False):
                     "--!strict",
                     'local MapPreview = require("./src/shared/MapPreview")',
                     f'local cols, rows = MapPreview.gridSize({w}, {h}, {str(bool(attract)).lower()})',
-                    f'local cells = MapPreview.raster("{who or "field"}", cols, rows)',
+                    f'local cells = MapPreview.raster("{who or "field"}", cols, rows, {seed}, {str(bool(attract)).lower()})',
                     'print(string.format("GRID %d %d", cols, rows))',
                     "for _, c in cells do",
                     '  print(string.format("%d %d %.3f %.3f %.3f", c.x, c.y, c.r, c.g, c.b))',
@@ -421,6 +422,18 @@ def render(pack):
     frame = rgb(pack["frame"])
     textc = rgb(pack["text"])
     edge = tuple(max(0, c - 20) for c in frame)
+    look_pane = None
+    for n in pack["nodes"]:
+        if n.get("role") == "lookPane" or n.get("id") in ("lookPane", "partyBody"):
+            look_pane = (n["x"], n["y"], n["w"], n["h"])
+            break
+
+    def in_look_pane(n):
+        if not look_pane:
+            return True
+        px, py, pw, ph = look_pane
+        return n["y"] + 2 >= py and n["y"] < py + ph
+
     for n in pack["nodes"]:
         x, y, nw, nh = n["x"], n["y"], n["w"], n["h"]
         box = (x, y, nw, nh)
@@ -452,7 +465,8 @@ def render(pack):
                 paint_map(img, box, "islands", attract=True)
                 party = ["plan_attract_1", "plan_attract_2", "plan_attract_3", "plan_attract_4"]
                 spots = [(0.42, 0.58), (0.55, 0.52), (0.36, 0.70), (0.64, 0.66)]
-                scale = min(nw, nh) / 1100 * (16 / 22)
+                # Same as MenuDoll.attract: close dock 18 tiles, person ~1.7 tiles.
+                scale = min(nw, nh) / 18 / ART_H * 1.7
                 dw = max(8, 128 * scale)
                 dh = max(12, 192 * scale)
                 for i, name in enumerate(party):
@@ -474,7 +488,7 @@ def render(pack):
                         zim = zimg.resize((int(zw), int(zh)), Image.Resampling.NEAREST)
                         paste_clip(img, zim, int(x + nw * sx - zw / 2), int(y + nh * sy - zh), (x, y, nw, nh))
             elif role == "mapPreview":
-                paint_map(img, box, n.get("who") or "field")
+                paint_map(img, box, n.get("who") or "field", seed=n.get("seed") or 7)
             elif role == "class" or (n.get("id") or "").startswith("class_"):
                 pass
         elif kind == "panel":
@@ -497,7 +511,8 @@ def render(pack):
                     cap = load_art(pack.get("artArch") or "arch")
                     if cap:
                         cw, ch = nw * 1.08, nw * (197 / 490)
-                        paste_fit(img, cap, (x - nw * 0.04, y + 2 - ch, cw, ch))
+                        # Overlap the box so the arch frames the character, not a cap floating above it.
+                        paste_fit(img, cap, (x - nw * 0.04, y - ch * 0.32, cw, ch))
         elif kind == "button":
             fill = on if n.get("on") or role == "primary" else face
             tc = ink if n.get("on") or role == "primary" else paper
@@ -512,6 +527,7 @@ def render(pack):
                 al = align or ("left" if role in ("class", "roster") else "center")
                 label = n.get("text") or ""
                 pad_x = 8
+                serif_btn = role not in ("keycap", "link")
                 if role == "class":
                     cid = (n.get("id") or "").replace("class_", "")
                     icon = load_art("icon_" + cid)
@@ -533,6 +549,22 @@ def render(pack):
                                 t = t[:-1] + "…"
                             clipped.append(t)
                         label = "\n".join(clipped)
+                if role == "lookHead":
+                    if not in_look_pane(n):
+                        continue
+                    coded = n.get("looks") or ""
+                    hair = ""
+                    if coded:
+                        parts = coded.split(",")
+                        hair = parts[1] if len(parts) > 1 else coded
+                    img_name = f"plan_hair_{hair}" if hair else ""
+                    clip = look_pane
+                    pasted = paste_doll(
+                        img, box, img_name, n.get("who") or "knight", bust=True, clip_box=clip
+                    )
+                    if not pasted:
+                        paste_doll(img, box, n.get("pic") or "", n.get("who") or "knight", bust=True, clip_box=clip)
+                    label = ""
                 if role == "lookTile":
                     pic = n.get("pic") or ""
                     cell = CELLS.get(pic) if pic else None
@@ -548,9 +580,9 @@ def render(pack):
                         draw.rectangle((x, y, x + nw, y + nh), fill=fill, outline=edge)
                     label = ""
                 if al == "left":
-                    draw_centered(draw, (x + pad_x - 8, y, nw - pad_x, nh), label, tc, n.get("size") or 16, "left")
+                    draw_centered(draw, (x + pad_x - 8, y, nw - pad_x, nh), label, tc, n.get("size") or 16, "left", serif=serif_btn)
                 else:
-                    draw_centered(draw, box, label, tc, n.get("size") or 16, al)
+                    draw_centered(draw, box, label, tc, n.get("size") or 16, al, serif=serif_btn)
         elif kind == "title":
             draw_centered(
                 draw,
@@ -562,6 +594,8 @@ def render(pack):
                 serif=True,
             )
         elif kind == "label":
+            if str(n.get("id") or "").startswith("swatchLab") and not in_look_pane(n):
+                continue
             col = textc if role == "body" else paper
             al = align or ("center" if role == "center" else "left")
             if role == "body":
