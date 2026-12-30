@@ -17,6 +17,7 @@ local Waves = require(Shared.Waves)
 local Delve = require(Shared.Delve)
 local PlayStart = require(Shared.PlayStart)
 local Keys = require(Shared.Keys)
+local SoundsVol = require(Shared.SoundsVol)
 local SimMove = require(Shared.SimMove)
 local Look = require(Shared.Look)
 local BuildKinds = require(Shared.BuildKinds)
@@ -220,6 +221,10 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 	elseif what == "binds" then
 		if type(a) == "string" and Keys.validEncode(a) then
 			player:SetAttribute("KeyBinds", a)
+		end
+	elseif what == "vols" then
+		if type(a) == "string" and SoundsVol.validEncode(a) then
+			player:SetAttribute("Volumes", a)
 		end
 	elseif what == "xb" then
 		local tag = run:xbKey(m)

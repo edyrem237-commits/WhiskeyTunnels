@@ -2,7 +2,7 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-30 (bg) — Blade smear wedge, musket raise, open mouths, undead frames
+## 2026-12-30 (bi) — Blade smear wedge, musket raise, open mouths, undead frames
 
 Fixes from the GIFs at `4ccc73bd`. Strike smear is a flat gray wedge between the last and current outer blade edge (web `#d9dde0`, α 0.42×fade, strike through rec+0.16) — never a see-through copy of the whole sword, never the handle. Two-handed mid-strike lean matches web (`still` was left true from earlier GIF jobs; web `movementPose` lean is 0 when still). Musket reload pose follows web `o.reloads?.[weaponId]` (live `Reload` still maps to `reloadLeft`); a raise that is not reloading stays low-ready instead of snapping level. Attack / hurt pack web’s real open-cavity mouth (teeth) per mouth style instead of scaling the closed line. The six undead extra-dir cells that clipped at FIGURE (`foe22_00/01` rec1 right, wind1 thrust, rec1 thrust) recapture on a larger scratch and pack on sheet 156.
 
@@ -10,7 +10,7 @@ Fixes from the GIFs at `4ccc73bd`. Strike smear is a flat gray wedge between the
 
 - **Not this stage:** Studio play-test. 3D imported weapons. Span gap on 2H blades is still packed 2D identity vs 3D `Weapons2D` length, not this fix list.
 - **Tests:** `luau --codegen test.luau -a quick` (smear pic empty, attack `_open` mouth, musket boolean without reloads stays low-ready, `reloads[weaponId]` is reload pose, six undead cells exist).
-- **Sizes:** atlas **155 → 157** sheets (156 undead 6 cells, 157 open/hurt mouths). Place **72.72 MiB** (`rojo build`, 76253795 bytes). Hard limit 100 MB; this stage under 95 MB.
+- **Sizes:** atlas **155 → 157** sheets (156 undead 6 cells, 157 open/hurt mouths). Place **72.74 MiB** (`rojo build`, 76278485 bytes). Hard limit 100 MB; this stage under 95 MB.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 
@@ -21,6 +21,42 @@ Fixes from the GIFs at `4ccc73bd`. Strike smear is a flat gray wedge between the
   'Roblox smear, musket raise and open mouths',
   'Spirit Tunnels on Roblox now draws the web gray blade trail, keeps the musket raise at the web angle, and uses the real shout mouth with teeth.',
   ['Zombie Waves', 'Party swings and guns on Roblox now follow the web trail and faces more closely.'],
+]
+```
+
+## 2026-12-30 (bh) — Arrow height, carpenter axe, soak formation
+
+Bows, crossbows, muskets and spell bolts now use web `aimProjectile3D` for hits and misses: launch 0.55, chest 0.5, clear 0.3, tree top 1.8, body height feet−0.15..+1.2. A carpenter only throws at a ranged foe in the 4–8 band (web `aiClassAbility`), not at melee walkers. Companion target pick skips the dead. Party spawn matches web `placeParty` (0.8-tile grid from the home tile, knight at i=0). Held bodies get `rts` from web `makeMember`. Party overlap pushes the held body too (web `moveBody` on both). Soak stand pins the web cursor on the knight (`steerFacing` 0.15 deadzone) so formation uses spawn face 0, not Playwright’s corner mouse. `tools/roblox-parity.js` finds luau with `--help` (0.751 has no `-e`).
+
+- **Not this stage:** Studio play. Invented standoff distances.
+- **Tests:** `luau --codegen test.luau -a quick` (arrow above a tree is not a wall; carpenter does not throw at a walker; held knight rts.dist close and is pushed out of overlap). `node tools/roblox-ai-trace.js` (same-seed tick dump). 20-seed stand/knight: knight taken 55.0±7.4% web vs 40.5±9.6% rbx (match); cleric 1.5±1.2 vs 15.2±5.8 (target share matches, pile-on-tank crowd 0.91 vs 0.29).
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bg) — Menu volumes, hair colour, behind-the-menu fight
+
+Settings > Sound has web’s five rows (Master volume, Effects, Interface, Ambience and horde, Music), each 0–1 in 0.05 steps, default 1. A row only changes that bus; play multiplies `master × bus` (sounds.json mix is not applied, so 100% stays as loud as before). Saved on the player as `Volumes` like key binds; Reset restores all 1 and the window fight.
+
+Hair colour is web’s 30 `HAIR_COLORS` swatches on Appearance > Hair. Packed cells stay the filmed brown; ImageColor3 / Decal multiply is `target / dark_brown` (values above 1 brighten). No extra atlas bytes. Looks CSV field 10 carries `hairColor` so other players see it; 9-field strings still decode. Creator Color cycles villager cloth (default, ivory, wine, forest, navy, soot) on coat/mantle the same way (field 11).
+
+Theme “Behind the whole menu” fills the screen with the attract fight and hides the window frame, like web `SET.menuFight = behind`. “In the window” stays in the arch.
+
+Party knight uses match overlay `hair_m_spiky` at web portrait face π/4, feet 0.91, scale 0.85 — the 73×69 spike cell, not the 200×176 class-film hair that made the head large and the hair flat.
+
+- **Not this stage:** Studio play-test of ViewportFrame attract behind the chrome, live bus mix in Studio, clothing tint on class outfits (creator villager coat is still knight T1). Multiply-tint is not web’s vector fill+shade (mean error vs a fill-approx 17–67 on six colours; identity dark_brown is 0).
+- **Tests:** `luau --codegen test.luau -a quick` (SoundsVol bump/gain/encode/reset, vol:sfx dest, hairColor encode, 9-field decode, blonde G>1, lookcolor:ginger, clothcolor ivory, fight:behind full-screen no frame, party overlay `hair_m_spiky`). `node tools/roblox-hair-tint.js` (six colours, 0 extra atlas bytes).
+- **Sizes:** place **72.56 MiB** (`rojo build`, 76081716 bytes) after merging two-handed/enemy-swing atlas. Extra atlas for colour **0**. Hard limit 100 MB; this stage under 95 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu volumes, hair colour and behind-the-menu fight',
+  'Spirit Tunnels on Roblox now has web’s five sound rows, hair and clothes colour on looks, and the attract fight behind the whole menu.',
+  ['Zombie Waves', 'The Roblox menus now have separate sound sliders, hair colour, and the fight behind the menu.'],
 ]
 ```
 

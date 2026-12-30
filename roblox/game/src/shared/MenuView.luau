@@ -86,6 +86,7 @@ export type State = {
 	hairColor: string?,
 	clothColor: string?,
 	clothClass: string?,
+	vol: { master: number, sfx: number, ui: number, ambience: number, music: number }?,
 }
 
 MenuView.PACKED_LOOKS = { "Hair", "Eyes", "Mouth", "Beard" }
@@ -162,10 +163,11 @@ function MenuView.blank(): State
 		seed = 7,
 		charName = "",
 		lookSearch = "",
-		hairColor = "black",
+		hairColor = "dark_brown",
 		clothColor = "default",
 		clothClass = "villager",
 		facing = "hold",
+		vol = { master = 1, sfx = 1, ui = 1, ambience = 1, music = 1 },
 	}
 end
 
@@ -694,7 +696,35 @@ local function addLookPicker(
 		)
 	end
 	gy += 30
-	-- Hair colour does not tint the doll yet; hide the swatches rather than show dead controls.
+	if tab == "Hair" then
+		local colorIds = Looks.hairColorIds()
+		local sw = 18
+		local gap = 3
+		local colsC = math.max(1, math.floor((w + gap) / (sw + gap)))
+		local curColor = look.hairColor or Looks.defaultHairColor(if slot then 0 else 0)
+		if slot then
+			local idx = if state.screen == "creator" then 0 else state.edit
+			curColor = Looks.hairColorOf(look, idx)
+		end
+		for i, id in colorIds do
+			local col = (i - 1) % colsC
+			local row = math.floor((i - 1) / colsC)
+			table.insert(
+				nodes,
+				node("hairCol_" .. id, "button", MenuView.rect(x + col * (sw + gap), gy + row * (sw + gap), sw, sw), {
+					text = "",
+					dest = "lookcolor:" .. id,
+					on = curColor == id,
+					role = "swatch",
+					who = id,
+					pic = Looks.hairHex(id),
+					size = 10,
+					align = "center",
+				})
+			)
+		end
+		gy += math.ceil(#colorIds / colsC) * (sw + gap) + 6
+	end
 	local dir = state.faceDir or 2
 	local ids = lookListFor(tab, state.gender)
 	local q = string.lower(state.lookSearch or "")
@@ -1414,6 +1444,16 @@ local function creatorLayout(vw: number, vh: number, state: State): { Node }
 	ly += ctrlH + 8
 	table.insert(
 		nodes,
+		node("clothColor", "button", MenuView.rect(pad, ly, leftW, ctrlH), {
+			text = "Color: " .. (state.clothColor or "default"),
+			dest = "clothcolor:cycle",
+			size = 15,
+			align = "center",
+		})
+	)
+	ly += ctrlH + 8
+	table.insert(
+		nodes,
 		node("turnLeft", "button", MenuView.rect(pad, ly, 40, ctrlH), {
 			text = "<",
 			dest = "face:-1",
@@ -1781,12 +1821,17 @@ local function settingsLayout(vw: number, vh: number, state: State): { Node }
 			{ id = "ambience", text = "Ambience and horde" },
 			{ id = "music", text = "Music" },
 		}
+		local vols = state.vol or { master = 1, sfx = 1, ui = 1, ambience = 1, music = 1 }
 		local vy = innerY + (if phone then 28 else 44)
 		local bh = if phone then 22 else 40
 		local rowH = if phone then 28 else bh + 10
 		for _, row in volRows do
 			if vy + bh > cardY + cardH - (if phone then 32 else 96) then
 				break
+			end
+			local level = (vols :: any)[row.id]
+			if type(level) ~= "number" then
+				level = 1
 			end
 			table.insert(
 				nodes,
@@ -1799,7 +1844,7 @@ local function settingsLayout(vw: number, vh: number, state: State): { Node }
 			table.insert(
 				nodes,
 				node("volPct_" .. row.id, "label", MenuView.rect(cardX + cardW - 156, vy, 48, 18), {
-					text = "100%",
+					text = `{math.floor(level * 100 + 0.5)}%`,
 					size = if phone then 13 else 16,
 					role = "body",
 					align = "right",
@@ -1809,7 +1854,7 @@ local function settingsLayout(vw: number, vh: number, state: State): { Node }
 				nodes,
 				node("volDown_" .. row.id, "button", MenuView.rect(cardX + cardW - 100, vy, 28, 20), {
 					text = "–",
-					dest = "vol:-",
+					dest = "vol:" .. row.id .. ":-",
 					size = 14,
 					align = "center",
 				})
@@ -1818,7 +1863,7 @@ local function settingsLayout(vw: number, vh: number, state: State): { Node }
 				nodes,
 				node("volUp_" .. row.id, "button", MenuView.rect(cardX + cardW - 68, vy, 28, 20), {
 					text = "+",
-					dest = "vol:+",
+					dest = "vol:" .. row.id .. ":+",
 					size = 14,
 					align = "center",
 				})
@@ -1827,7 +1872,7 @@ local function settingsLayout(vw: number, vh: number, state: State): { Node }
 				nodes,
 				node("volTrack_" .. row.id, "panel", MenuView.rect(cardX + 20, vy + 24, cardW - 40, 8), {
 					role = "slider",
-					fill = 1,
+					fill = level,
 				})
 			)
 			vy += rowH
@@ -2157,12 +2202,24 @@ function MenuView.layout(vw: number, vh: number, state: State): { Node }
 		screen = "home"
 	end
 	if screen == "home" or screen == "modes" then
+		local fight = state.fight or "window"
+		-- Web `behind`: the fight is the whole page background; the window frame is hidden.
+		if screen == "home" and fight == "behind" then
+			table.insert(
+				nodes,
+				node("attract", "image", MenuView.rect(0, 0, vw, vh), {
+					role = "attract",
+					who = "party",
+					pic = "idle_0",
+				})
+			)
+		end
 		for _, n in homeColumn(vw, vh, screen, state.guest) do
 			table.insert(nodes, n)
 		end
 		local win = MenuView.windowRect(vw, vh)
-		if win then
-			if screen == "home" and (state.fight or "window") ~= "off" then
+		if win and fight ~= "behind" then
+			if screen == "home" and fight ~= "off" then
 				-- Fill the window; window-frame.webp (transparent glass) sits on top.
 				table.insert(
 					nodes,
@@ -2172,9 +2229,6 @@ function MenuView.layout(vw: number, vh: number, state: State): { Node }
 						pic = "idle_0",
 					})
 				)
-				-- ui/window.webp is a baked Field screenshot. Web uses it as a CSS
-				-- mask and hides it behind the live canvas; drawing it here covers
-				-- the dock. The tracery is window-frame.webp (transparent glass).
 			else
 				table.insert(nodes, node("window", "image", win, { themeArt = "window", role = "window" }))
 			end
@@ -2358,10 +2412,17 @@ function MenuView.apply(state: State, dest: string): (State, string?)
 	local hairColor = string.match(dest, "^lookcolor:(.+)$")
 	if hairColor then
 		nexts.hairColor = hairColor
+		local slot = nexts.party[if nexts.screen == "creator" then 1 else nexts.edit + 1]
+		if slot then
+			local look = Looks.decode(slot.looks)
+			look.gender = nexts.gender
+			look.hairColor = hairColor
+			slot.looks = Looks.encode(look)
+		end
 		return nexts, nil
 	end
 	if dest == "clothcolor:cycle" then
-		local opts = { "default", "ivory", "wine", "forest", "navy", "soot" }
+		local opts = Looks.clothColors
 		local at = 1
 		for i, id in opts do
 			if id == (state.clothColor or "default") then
@@ -2370,6 +2431,25 @@ function MenuView.apply(state: State, dest: string): (State, string?)
 			end
 		end
 		nexts.clothColor = opts[at % #opts + 1]
+		local slot = nexts.party[if nexts.screen == "creator" then 1 else nexts.edit + 1]
+		if slot then
+			local look = Looks.decode(slot.looks)
+			look.gender = nexts.gender
+			look.clothColor = nexts.clothColor
+			slot.looks = Looks.encode(look)
+		end
+		return nexts, nil
+	end
+	local volBus, volDir = string.match(dest, "^vol:(%w+):([+-])$")
+	if volBus and volDir then
+		local vol = table.clone(state.vol or { master = 1, sfx = 1, ui = 1, ambience = 1, music = 1 })
+		local cur = (vol :: any)[volBus]
+		if type(cur) ~= "number" then
+			cur = 1
+		end
+		local step = 0.05
+		;(vol :: any)[volBus] = math.clamp(cur + if volDir == "+" then step else -step, 0, 1)
+		nexts.vol = vol
 		return nexts, nil
 	end
 	local search = string.match(dest, "^looksearch:(.*)$")
@@ -2775,8 +2855,10 @@ end
 
 function MenuView.proofStates(): { { name: string, state: State } }
 	local home = MenuView.blank()
+	local behind = MenuView.apply(home, "fight:behind")
 	local modes = MenuView.apply(home, "modes")
 	local partyW, _ = MenuView.apply(modes, "party:waves")
+	local looks = MenuView.apply(partyW, "tab:looks")
 	local partyD = MenuView.apply(modes, "party:delve")
 	local maps = MenuView.apply(partyW, "overlay:maps")
 	local creator = MenuView.apply(home, "creator")
@@ -2795,8 +2877,10 @@ function MenuView.proofStates(): { { name: string, state: State } }
 	guestP.mode = "waves"
 	return {
 		{ name = "home", state = home },
+		{ name = "home-behind", state = behind },
 		{ name = "modes", state = modes },
 		{ name = "party-waves", state = partyW },
+		{ name = "party-looks", state = looks },
 		{ name = "party-dungeons", state = partyD },
 		{ name = "maps", state = maps },
 		{ name = "creator", state = creator },

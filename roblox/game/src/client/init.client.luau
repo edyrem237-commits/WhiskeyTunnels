@@ -76,6 +76,13 @@ do
 	if type(saved) == "string" then
 		Keys.decode(saved)
 	end
+	local vols = me:GetAttribute("Volumes")
+	if type(vols) == "string" then
+		local SoundsVol = require(Shared.SoundsVol)
+		if SoundsVol.validEncode(vols) then
+			SoundsVol.setAll(SoundsVol.decode(vols))
+		end
+	end
 end
 
 ---------- camera ----------

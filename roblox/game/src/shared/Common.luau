@@ -273,6 +273,17 @@ export type Shot = {
 	pierce: number?,
 	hurt: number?,
 	seen: { [number]: boolean }?,
+	-- js/05-physics.js aimProjectile3D / applyAim3D (hits and misses).
+	aim3d: boolean?,
+	z: number?,
+	z0: number?,
+	tz: number?,
+	aimDist: number?,
+	arc: number?,
+	traveled: number?,
+	px: number?,
+	py: number?,
+	pz: number?,
 }
 type Spot = { x: number, y: number }
 -- How a blow lands: "swing", "blow" (anything else that shoves), "tick" (too light to stop a zombie) or "burn".

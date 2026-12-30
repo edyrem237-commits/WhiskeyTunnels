@@ -113,14 +113,45 @@ function Field.load(data: MapData)
 end
 
 function Field.ground(x: number, y: number): string
-	return string.sub(groundRows[y + 1], x + 1, x + 1)
+	local tx, ty = math.floor(x), math.floor(y)
+	local row = groundRows[ty + 1]
+	if type(row) ~= "string" then
+		return "."
+	end
+	return string.sub(row, tx + 1, tx + 1)
 end
 function Field.plant(x: number, y: number): string
-	return string.sub(plantRows[y + 1], x + 1, x + 1)
+	local tx, ty = math.floor(x), math.floor(y)
+	local row = plantRows[ty + 1]
+	if type(row) ~= "string" then
+		return "."
+	end
+	return string.sub(row, tx + 1, tx + 1)
 end
 -- in half steps
 function Field.height(x: number, y: number): number
 	return height[index(x, y)]
+end
+-- Web elevAt: Field.height is half-steps, m.z is blocks (SimMove.groundZ).
+function Field.elev(x: number, y: number): number
+	return Field.height(x, y) * 0.5
+end
+-- Plant bytes a–z are trees (Field.load). Web treeTopAt falls back to 1.8 with no species.
+function Field.isTree(x: number, y: number): boolean
+	local ch = Field.plant(x, y)
+	if not ch or ch == "" then
+		return false
+	end
+	local b = string.byte(ch)
+	return b >= 97 and b <= 122
+end
+-- js/05-physics.js solidTopZ: trees elev+treeTop (1.8 default), keep/towers +2.2, else +1.0.
+function Field.solidTopZ(x: number, y: number): number
+	local ez = Field.elev(x, y)
+	if Field.isTree(x, y) then
+		return ez + 1.8
+	end
+	return ez + 1.0
 end
 local fortBlock: ((number, number, boolean?) -> boolean)? = nil
 

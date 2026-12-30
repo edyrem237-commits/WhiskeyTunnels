@@ -156,9 +156,7 @@ local function bardOf(m: Member): boolean
 end
 
 function Orders.ensure(m: Member)
-	if not m.mind and not m.auto then
-		return
-	end
+	-- js/03-party.js makeMember always sets rts, including the held body.
 	if not m.rts then
 		local cls = classOf(m)
 		local d = DEFAULTS[cls] or DEFAULTS.knight

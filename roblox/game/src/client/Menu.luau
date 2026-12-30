@@ -12,6 +12,7 @@ local MenuStats = require(Shared.MenuStats)
 local Themes = require(Shared.Themes)
 local Looks = require(Shared.Looks)
 local Keys = require(Shared.Keys)
+local SoundsVol = require(Shared.SoundsVol)
 local MenuParty = require(Shared.MenuParty)
 local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
@@ -46,7 +47,6 @@ local onPlay: ((string, string?) -> ())? = nil
 local onClass: ((number, string) -> ())? = nil
 local onLooks: ((string) -> ())? = nil
 local onTheme: (() -> ())? = nil
-local volume = 1
 local progressWords: string? = nil
 local idleClock = 0
 local focusId = "play"
@@ -62,6 +62,21 @@ gui.DisplayOrder = 25
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Enabled = true
 gui.Parent = player:WaitForChild("PlayerGui")
+
+do
+	local saved = player:GetAttribute("Volumes")
+	if type(saved) == "string" and SoundsVol.validEncode(saved) then
+		SoundsVol.setAll(SoundsVol.decode(saved))
+	end
+	state.vol = SoundsVol.get()
+	player:GetAttributeChangedSignal("Volumes"):Connect(function()
+		local v = player:GetAttribute("Volumes")
+		if type(v) == "string" and SoundsVol.validEncode(v) then
+			SoundsVol.setAll(SoundsVol.decode(v))
+			state.vol = SoundsVol.get()
+		end
+	end)
+end
 
 local root = Instance.new("Frame")
 root.Name = "Root"
@@ -187,11 +202,11 @@ local function styleButton(b: TextButton, n: MenuView.Node, p: any)
 	b.SelectionLost:Connect(rest)
 end
 
-local function setVolume(v: number)
-	volume = math.clamp(v, 0, 1)
-	pcall(function()
-		UserSettings():GetService("UserGameSettings").MasterVolume = volume
-	end)
+local function saveVols()
+	local actEv = ReplicatedStorage:FindFirstChild("Act")
+	if actEv and actEv:IsA("RemoteEvent") then
+		actEv:FireServer("vols", SoundsVol.encode())
+	end
 end
 
 local function applyLooks(dest: string)
@@ -634,12 +649,7 @@ function Menu.paint()
 		bar.Parent = root
 	end
 	if state.settingsTab == "sound" and state.overlay == "settings" then
-		local pct = `{math.floor(volume * 100 + 0.5)}%`
-		for _, ch in root:GetChildren() do
-			if string.sub(ch.Name, 1, 7) == "volPct_" and ch:IsA("TextLabel") then
-				ch.Text = pct
-			end
-		end
+		state.vol = SoundsVol.get()
 	end
 	local focus = widgets[focusId]
 	if focus then
@@ -665,17 +675,16 @@ function Menu.go(dest: string)
 		Menu.paint()
 		return
 	end
-	if dest == "vol:+" then
-		setVolume(volume + 0.1)
-	elseif dest == "vol:-" then
-		setVolume(volume - 0.1)
-	elseif string.sub(dest, 1, 6) == "touch:" then
+	if string.sub(dest, 1, 6) == "touch:" then
 		touchMode = string.sub(dest, 7)
 	elseif dest == "settings:reset" then
 		Keys.reset()
 		Themes.apply("classic")
 		state.theme = "classic"
-		setVolume(1)
+		SoundsVol.reset()
+		state.vol = SoundsVol.get()
+		state.fight = "window"
+		saveVols()
 		if onTheme then
 			onTheme()
 		end
@@ -701,11 +710,13 @@ function Menu.go(dest: string)
 			or string.sub(dest, 1, 8) == "mapseed:"
 			or string.sub(dest, 1, 11) == "party:drop:"
 			or string.sub(dest, 1, 8) == "lookset:"
+			or string.sub(dest, 1, 10) == "lookcolor:"
+			or dest == "clothcolor:cycle"
 		then
 			fireAct("party", MenuView.partyEncode(state))
 		end
 	else
-		if string.sub(dest, 1, 5) == "edit:" or string.sub(dest, 1, 8) == "lookset:" or dest == "cycle:gender" then
+		if string.sub(dest, 1, 5) == "edit:" or string.sub(dest, 1, 8) == "lookset:" or dest == "cycle:gender" or string.sub(dest, 1, 10) == "lookcolor:" or dest == "clothcolor:cycle" then
 			local gslot = state.party[state.edit + 1]
 			fireAct("pick", state.edit + 1, if gslot then gslot.looks else nil)
 			if gslot and gslot.looks then
@@ -719,10 +730,17 @@ function Menu.go(dest: string)
 			onTheme()
 		end
 	end
+	if string.sub(dest, 1, 4) == "vol:" and state.vol then
+		SoundsVol.setAll(state.vol)
+		saveVols()
+	end
 	local slot = state.party[if state.screen == "creator" then 1 else state.edit + 1]
 	if slot and slot.looks then
 		look = Looks.decode(slot.looks)
 		look.gender = state.gender
+		if string.sub(dest, 1, 10) == "lookcolor:" or dest == "clothcolor:cycle" then
+			fireAct("looks", slot.looks)
+		end
 	end
 	if string.sub(dest, 1, 6) == "class:" or string.sub(dest, 1, 4) == "sub:" then
 		local cid = string.sub(dest, if string.sub(dest, 1, 4) == "sub:" then 5 else 7)

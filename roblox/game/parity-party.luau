@@ -10,16 +10,19 @@ local Orders = require("./src/shared/Orders")
 local OrdersMenu = require("./src/shared/OrdersMenu")
 local Numbers = require("./src/shared/data/Numbers")
 local HudView = require("./src/shared/HudView")
+local Bard = require("./src/shared/Bard")
 
 local DT = 1 / Config.simRate
 
 local argv = { ... }
 local QUICK = argv[1] == "quick"
+local TRACE = argv[1] == "trace"
+local STAND = argv[1] == "stand"
 local SEEDS = math.floor(tonumber(argv[2]) or (if QUICK then 2 else 20))
 local SECONDS = tonumber(argv[3]) or (if QUICK then 12 else 20)
-local BEHAVIORS: { string } = if QUICK then { "stand", "front" } else { "stand", "front", "wander" }
+local BEHAVIORS: { string } = if STAND then { "stand" } elseif QUICK then { "stand", "front" } else { "stand", "front", "wander" }
 -- Choose the held body by class on both sides (web ~ was mage, Roblox id-sort was barbarian).
-local CTRLS: { string } = if QUICK then { "knight" } else { "knight", "mage", "cleric", "barbarian" }
+local CTRLS: { string } = if QUICK or STAND then { "knight" } else { "knight", "mage", "cleric", "barbarian" }
 
 local function esc(s: string): string
 	return (string.gsub(s, '[\\"]', "\\%0"))
@@ -179,12 +182,27 @@ local function nearestZombie(g: Game.Game, body: Game.Member): number
 	return near
 end
 
+local function applyDrive(g: Game.Game, body: Game.Member, d: Drive)
+	g:steer(body, d.dx, d.dy)
+	if d.face == d.face then
+		body.face = d.face
+	end
+	if d.attack then
+		if body.swing.n == 0 then
+			g:attack(body, d.face, 0)
+		else
+			g:strike(body, d.face, 0)
+		end
+	end
+end
+
 local function warmup(g: Game.Game, knight: Game.Member, body: Game.Member)
 	-- Wave 1 spawns at the field edge. Wait until one is on the party, or 45s.
+	-- Keep spawn face (web stand: cursor on the held body, steerFacing deadzone 0.15).
 	local t = 0
 	while t < 45 and nearestZombie(g, body) > 12 do
 		t += DT
-		g:steer(body, 0, 0)
+		applyDrive(g, body, { dx = 0, dy = 0, attack = false, face = body.face })
 		g:step(DT)
 		table.clear(g.news)
 		body = g:pilotOf(knight.id) or knight
@@ -206,6 +224,7 @@ type Acc = {
 	revives: number,
 	items: number,
 	builds: number,
+	axes: number,
 	retreat: number,
 	switches: number,
 	foe: any,
@@ -247,6 +266,7 @@ local function accOf(m: Game.Member, ctrlId: number): Acc
 		revives = 0,
 		items = 0,
 		builds = 0,
+		axes = 0,
 		retreat = 0,
 		switches = 0,
 		foe = nil,
@@ -310,6 +330,10 @@ local function tickAcc(g: Game.Game, accs: { Acc }, leader: Game.Member, dt: num
 			end
 		elseif kind == "turret" and a then
 			a.builds += 1
+		elseif kind == "build" and a then
+			a.builds += 1
+		elseif kind == "axe" and a then
+			a.axes += 1
 		end
 	end
 	for _, m in g.members do
@@ -443,6 +467,7 @@ local function finishAcc(accs: { Acc }, seconds: number): { any }
 			reviveWait = a.reviveWait,
 			items = a.items,
 			builds = a.builds,
+			axes = a.axes,
 			retreat = a.retreat,
 			switches = a.switches,
 			dLead = if a.dLeadN > 0 then a.dLead / a.dLeadN else 0,
@@ -497,14 +522,7 @@ local function runFight(seed: number, behavior: string, ctrlKind: string, second
 		clock += DT
 		body = g:pilotOf(knight.id) or knight
 		local d = drive(g, body, behavior, clock)
-		g:steer(body, d.dx, d.dy)
-		if d.attack then
-			if body.swing.n == 0 then
-				g:attack(body, d.face, 0)
-			else
-				g:strike(body, d.face, 0)
-			end
-		end
+		applyDrive(g, body, d)
 		g:step(DT)
 		tickAcc(g, accs, body, DT)
 		table.clear(g.news)
@@ -533,6 +551,129 @@ local function runFight(seed: number, behavior: string, ctrlKind: string, second
 	}
 end
 
+local function dumpTick(g: Game.Game, knight: Game.Member, clock: number)
+	local body = g:pilotOf(knight.id) or knight
+	local members = {}
+	for _, m in g.members do
+		local foe = if m.mind then m.mind.foe else (m :: any).foeT
+		local foeD = if foe and foe.hp > 0 then math.sqrt((m.x - foe.x) ^ 2 + (m.y - foe.y) ^ 2) else nil
+		if m.mind or m.auto then
+			Orders.ensure(m)
+		end
+		local rts = m.rts
+		local distId = if rts then (rts :: any).dist else nil
+		local band = if distId then Orders.band(m) else nil
+		local patient = if m.mind then m.mind.patient else nil
+		local nZ = 1e9
+		for _, z in g.zombies do
+			if z.hp > 0 then
+				local d = math.sqrt((z.x - m.x) ^ 2 + (z.y - m.y) ^ 2)
+				if d < nZ then
+					nZ = d
+				end
+			end
+		end
+		local goal = "idle"
+		if m.blocking then
+			goal = "block"
+		elseif patient and patient.hp < patient.maxHp * 0.58 then
+			goal = "heal"
+		elseif foe and foe.hp > 0 and band then
+			if foeD and foeD < band.min then
+				goal = "back"
+			elseif foeD and foeD > band.max then
+				goal = "in"
+			else
+				goal = "band"
+			end
+		elseif m.mind then
+			goal = "form"
+		else
+			goal = "stand"
+		end
+		table.insert(members, {
+			c = classOf(m),
+			id = m.id,
+			ctrl = m.id == body.id,
+			x = tonumber(string.format("%.3f", m.x)),
+			y = tonumber(string.format("%.3f", m.y)),
+			face = tonumber(string.format("%.3f", m.face)),
+			hp = tonumber(string.format("%.2f", m.hp)),
+			foe = if foe and foe.hp > 0 then foe.slot else nil,
+			foeD = if foeD then tonumber(string.format("%.3f", foeD)) else nil,
+			dist = distId,
+			bMin = if band then band.min else nil,
+			bMax = if band then band.max else nil,
+			goal = goal,
+			heal = if patient then classOf(patient) else nil,
+			dLead = tonumber(string.format("%.3f", math.sqrt((m.x - body.x) ^ 2 + (m.y - body.y) ^ 2))),
+			dNear = if nZ < 1e9 then tonumber(string.format("%.3f", nZ)) else nil,
+			tune = if m.playing then Bard.at(m.instrument or 1).id else nil,
+		})
+	end
+	local zT: { [string]: number } = {}
+	local zN = 0
+	for _, z in g.zombies do
+		if z.hp > 0 then
+			zN += 1
+			local t = z.target
+			local cls = if t then classOf(t) else "?"
+			zT[cls] = (zT[cls] or 0) + 1
+		end
+	end
+	emit("tick", {
+		t = tonumber(string.format("%.3f", clock)),
+		ctrlFace = tonumber(string.format("%.3f", body.face)),
+		members = members,
+		zN = zN,
+		zT = zT,
+	})
+end
+
+if TRACE then
+	local seed = math.floor(tonumber(argv[2]) or 1)
+	local seconds = tonumber(argv[3]) or 8
+	local classWant = argv[4]
+	local g, knight = startRun(seed)
+	local body: Game.Member = knight
+	if classWant and classWant ~= "" then
+		local who = companionOf(g)
+		if who then
+			cycleTo(g, who, classWant)
+		end
+	end
+	body = switchToClass(g, knight, "knight")
+	warmup(g, knight, body)
+	body = g:pilotOf(knight.id) or knight
+	emit("start", {
+		seed = seed,
+		ctrl = classOf(body),
+		members = memberSnap(g, body.id),
+		zN = (function()
+			local n = 0
+			for _, z in g.zombies do
+				if z.hp > 0 then
+					n += 1
+				end
+			end
+			return n
+		end)(),
+	})
+	dumpTick(g, knight, 0)
+	local clock = 0
+	local frames = math.floor(seconds / DT + 0.5)
+	for _ = 1, frames do
+		clock += DT
+		body = g:pilotOf(knight.id) or knight
+		g:steer(body, 0, 0)
+		g:step(DT)
+		dumpTick(g, knight, clock)
+		table.clear(g.news)
+	end
+	print("ok roblox ai trace")
+	return
+end
+
 -- Item 2: damage share, three behaviors × knight / companion.
 for seed = 1, SEEDS do
 	for _, behavior in BEHAVIORS do
@@ -545,7 +686,9 @@ end
 -- Item 3: every playable class as the first companion, stand still, knight controlled.
 -- Quick: mage/cleric/barbarian already in the default party of the share runs.
 if not QUICK then
-	local CLASSES = { "mage", "cleric", "nun", "barbarian", "ranger", "bowman", "musketeer", "mage_musketeer", "engineer", "glyph_engineer", "carpenter", "bard" }
+	local CLASSES = if STAND
+		then { "ranger", "bowman", "carpenter", "bard" }
+		else { "mage", "cleric", "nun", "barbarian", "ranger", "bowman", "musketeer", "mage_musketeer", "engineer", "glyph_engineer", "carpenter", "bard" }
 	local classSeeds = math.min(SEEDS, 8)
 	local classSeconds = math.min(SECONDS, 12)
 	for _, cls in CLASSES do
@@ -558,7 +701,7 @@ end
 -- Item 4: each standing order from the same start, snapshot at 5s and 15s.
 local ORDER_IDS = { "follow", "point", "guard", "hold", "fire", "dist", "go", "attack", "control", "healMe", "stamina", "heal_on", "heal_off" }
 local ORDER_EXTRA: { [string]: any } = { fire = "hold", dist = "far", go = { x = 0, y = 0 }, attack = 1 }
-local orderSeeds = if QUICK then 1 else 8
+local orderSeeds = if STAND then 0 elseif QUICK then 1 else 8
 for seed = 1, orderSeeds do
 	for _, oid in ORDER_IDS do
 		local g, knight = startRun(seed)

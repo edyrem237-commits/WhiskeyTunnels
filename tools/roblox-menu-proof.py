@@ -319,12 +319,12 @@ def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None):
         oy = int(y + h * hair - pin * scale)
         paste_clip(dst, im, ox, oy, box)
         return True
-    # Same as MenuDoll.portrait: 0.92 of fit so the doll fills the arch like web.
-    scale = min(w / ART_W, h / ART_H) * 0.92
+    # Same as MenuDoll.portrait: web drawPortrait zoom height/73, feet 0.91, scale 0.85.
+    scale = min(w / ART_W, h / ART_H) * 0.85
     nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
     im = img.resize((nw, nh), Image.Resampling.NEAREST)
     ox = int(x + w * 0.5 - 64 * scale)
-    oy = int(y + h * 0.96 - ART_H * scale)
+    oy = int(y + h * 0.91 - ART_H * scale)
     paste_clip(dst, im, ox, oy, clip_box or box)
     return True
 

@@ -284,22 +284,13 @@ end
 
 local function add(self: Game, id: number, class: string?): Member
 	local kit: Kit? = if class then Companion.kit(class) else nil
-	local x, y = Field.home[1] + 0.5, Field.home[2] + 0.5
-	if class then
-		-- beside whoever is there; angle matches the old `-i * 2` when ids were -1, -2, -3
-		local by = self.members[1]
-		x, y = by.x, by.y
-		local slot = 1
-		for i, name in Companion.order do
-			if name == class then
-				slot = i
-				break
-			end
-		end
-		local a = slot * 2
-		if Field.passableParty(x, y, x + math.cos(a), y + math.sin(a)) then
-			x, y = x + math.cos(a), y + math.sin(a)
-		end
+	-- js/04-world.js placeParty: 0.8-tile grid from the home tile centre, i = party index.
+	local i = #self.members
+	local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+	local x = hx + ((i % 3) - 1) * 0.8
+	local y = hy + (i // 3) * 0.8
+	if not Field.passableParty(hx, hy, x, y) then
+		x, y = hx, hy
 	end
 	local m: Member = {
 		id = id, x = x, y = y, face = 0,
@@ -367,6 +358,7 @@ local function add(self: Game, id: number, class: string?): Member
 	-- whoever joins a run under way starts at the level of the others
 	local level = lead(self)
 	fresh(m)
+	Orders.ensure(m)
 	table.insert(self.members, m)
 	setLevel(m, level)
 	return m
@@ -1130,6 +1122,8 @@ local function fireBolt(self: Game, m: Member, x: number, y: number, face: numbe
 	if explode and explode > 0 then
 		(shot :: any).explode = explode
 	end
+	-- js/07-combat.js: every bolt/arrow/bullet gets aimProjectile3D so trees and ledges miss by height.
+	Magic.aimShot(shot, m, m.x + c * range, m.y + sn * range, speed, face)
 	table.insert(self.shots, shot)
 	table.insert(self.news, { "shot", shot.id, tag, shot.x, shot.y, shot.goX, shot.goY, m.id })
 end
@@ -3104,12 +3098,24 @@ local function stepZombies(self: Game, dt: number)
 			end
 		end
 	end
+	-- js/11-update.js: party overlaps push both halfway, including the held body.
 	for _, m in living do
 		if m.mind and not self:piloted(m) then
 			for _, other in living do
 				local d, room = apart(m, other), m.size + other.size
 				if other ~= m and d < room and d > 0 then
-					Companion.shift(m, (m.x - other.x) / d * (room - d) / 2, (m.y - other.y) / d * (room - d) / 2)
+					local px = (m.x - other.x) / d * (room - d) / 2
+					local py = (m.y - other.y) / d * (room - d) / 2
+					Companion.shift(m, px, py)
+					if not (other.mind and not self:piloted(other)) then
+						local nx, ny = other.x - px, other.y - py
+						if Field.passableParty(other.x, other.y, nx, other.y) then
+							other.x = nx
+						end
+						if Field.passableParty(other.x, other.y, other.x, ny) then
+							other.y = ny
+						end
+					end
 				end
 			end
 		end
