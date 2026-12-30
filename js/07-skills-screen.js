@@ -181,7 +181,8 @@ function skillsPaneToggleLayout(L) {
   const opts = skillsTreePaneModeOptions(ctrl.cid);
   if (skillTab !== 'tree' || opts.length < 2) return [];
   const labels = { paths: 'Class paths', dots: 'Spell tree' };
-  const y = L.y + 118,
+  // over the dot tree the switch sits below the taller bar, inside the tree's empty top edge
+  const y = L.y + (skillsTreePane() === 'dots' ? 170 : 118),
     w = 120,
     gap = 8,
     total = opts.length * w + gap * (opts.length - 1),
@@ -340,8 +341,8 @@ function drawSkillsDotsBar(m) {
     ctx.fillText(sect.title.toUpperCase(), t.x + t.w / 2, t.y + 52 + 12);
     ctx.textAlign = 'left';
   }
-  for (const p of skillsPaneToggleLayout({ ...L, y: L.y + 52 })) {
-    const py = p.y + 52,
+  for (const p of skillsPaneToggleLayout(L)) {
+    const py = p.y,
       on = skillsTreePane() === p.id,
       hot = mouse.sx >= p.x && mouse.sx < p.x + p.w && mouse.sy >= py && mouse.sy < py + p.h;
     drawUiTile(p.x, py, p.w, p.h, { on: on || hot, accent: on ? UI.on : UI.edge });
@@ -379,10 +380,9 @@ function skillsHandleChromeClick(button, L) {
     sfx('ui_click');
     return true;
   }
-  const pane = skillsPaneToggleLayout(L).find(p => {
-    const py = p.y + (L.h > 100 ? 52 : 0);
-    return mouse.sx >= p.x && mouse.sx < p.x + p.w && mouse.sy >= py && mouse.sy < py + p.h;
-  });
+  const pane = skillsPaneToggleLayout(L).find(
+    p => mouse.sx >= p.x && mouse.sx < p.x + p.w && mouse.sy >= p.y && mouse.sy < p.y + p.h
+  );
   if (pane) {
     skillsSetTreePane(pane.id);
     skillsNavIdx = 0;
