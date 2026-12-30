@@ -292,6 +292,11 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		run:ability(m, face)
 	elseif what == "ability" then
 		run:ability(m, face)
+	elseif what == "execution" then
+		local toward = if type(a) == "number" then a else face
+		local ax = if type(b) == "number" then b else nil
+		local ay = if type(c) == "number" then c else nil
+		run:execution(m, toward, ax, ay)
 	elseif what == "class" then
 		if type(a) == "number" then
 			run:cycleClass(a // 1)
@@ -427,6 +432,7 @@ local function moveCompanions()
 		facts:SetAttribute("FiredAt", m.firedAt or -1)
 		facts:SetAttribute("Reload", m.reload or 0)
 		facts:SetAttribute("Stunned", m.stun > 0)
+		facts:SetAttribute("ExecSlot", run:execCue(m))
 		facts:SetAttribute("Name", m.kit.name)
 		facts:SetAttribute("Weapon", m.weapon or "")
 		facts:SetAttribute("Instrument", m.instrument or 1)

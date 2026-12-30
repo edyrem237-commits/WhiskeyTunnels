@@ -671,6 +671,31 @@ function Hud.riposteWindow(on: boolean)
 	end
 end
 
+-- Web `[;] EXECUTION` 78px above the stunned wounded target.
+local execTag = text(over, UDim2.new(0.5, 0, 0.5, 0), UDim2.fromOffset(220, 22), 16)
+execTag.Font = Enum.Font.SourceSansBold
+execTag.Text = "[;] EXECUTION"
+execTag.TextColor3 = Color3.fromRGB(225, 75, 75)
+execTag.TextStrokeTransparency = 0.3
+execTag.AnchorPoint = Vector2.new(0.5, 1)
+execTag.Visible = false
+execTag.ZIndex = 12
+function Hud.execution(at: Vector3?, label: string?)
+	if not at or not label then
+		execTag.Visible = false
+		return
+	end
+	local camera = workspace.CurrentCamera
+	if not camera then
+		execTag.Visible = false
+		return
+	end
+	local spot, seen = camera:WorldToViewportPoint(at + Vector3.new(0, 7.2, 0))
+	execTag.Visible = seen
+	execTag.Position = UDim2.fromOffset(spot.X, spot.Y)
+	execTag.Text = label
+end
+
 -- red around the edge when hurt, and a steady shade while down
 local pain = Instance.new("Frame")
 pain.Size = UDim2.fromScale(1, 1)
@@ -1034,6 +1059,7 @@ end
 -- placed around Roblox's own jump button in the corner
 Hud.attack = pad("Attack", 190, 72, 88)
 Hud.block = pad("Block", 172, 166, 68)
+Hud.execute = pad("Execute", 280, 166, 64)
 Hud.sprint = pad("Sprint", 280, 60, 64)
 Hud.crouch = pad("Crouch", 360, 110, 64)
 Hud.help = button(gui, if TOUCH then "Hold to help up" else "Hold F to help up", UDim2.new(0.5, 0, 0.68, 0), UDim2.fromOffset(190, 44), Vector2.new(0.5, 0.5))
@@ -1982,7 +2008,7 @@ local waitingAction: string? = nil
 local bindRows: { { action: string, key: TextLabel, btn: TextButton } } = {}
 local function paintBinds()
 	for _, row in bindRows do
-		row.key.Text = Keys.keyOf(row.action)
+		row.key.Text = Keys.pretty(Keys.keyOf(row.action))
 		row.btn.Text = if waitingAction == row.action then "Press a key…" else row.action
 	end
 end

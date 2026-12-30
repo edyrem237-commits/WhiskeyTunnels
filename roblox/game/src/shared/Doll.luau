@@ -647,9 +647,14 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 			hand2X, hand2Y = 48, 142
 		else
 			local hx, hy = WeaponPose.primaryHand(grip, shape)
-			addHand("hand", hx, hy, 1)
+			local skipMail = o.atk and o.atk.hiltGrip and o.atk.t >= o.atk.wind * 0.2
+			if not skipMail then
+				addHand("hand", hx, hy, 1)
+			end
 			hand1X, hand1Y = hx, hy
-			if twoHanded then
+			if skipMail then
+				-- Web drawKnightHiltGrip: bare skin on the hilt, no mailed gauntlets.
+			elseif twoHanded then
 				local sx, sy = WeaponPose.supportHand(grip, shape, o)
 				addHand("hand-2", sx, sy, -1)
 				hand2X, hand2Y = sx, sy
