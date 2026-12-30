@@ -13,6 +13,8 @@ local Pose = require("./src/shared/Pose")
 local DT = 1 / Config.simRate
 local WALK = Numbers.knight.speed
 local PASS = Field.passableParty
+-- A 14-tile open +X strip: 72,72 clips a tree once moveBody uses a 0.3 radius.
+local OPEN_X, OPEN_Y = 112.5, 40.5
 
 export type Kind = "walk" | "sprint" | "stop" | "crouch" | "slide" | "jump" | "slideJump" | "switch"
 
@@ -78,7 +80,7 @@ local function dump(tag: string, i: number, m: SimMove.Mover)
 end
 
 local function runSim(kind: string, startX: number)
-	local m = SimMove.fresh(startX, 72)
+	local m = SimMove.fresh(startX, OPEN_Y)
 	m.stamina = 1000
 	dump("sim-" .. kind, 0, m)
 	for i = 1, framesOf(kind) do
@@ -93,7 +95,7 @@ end
 local function runGame(kind: string, startX: number)
 	local g = Game.new()
 	local m = g:join(1)
-	m.x, m.y = startX, 72
+	m.x, m.y = startX, OPEN_Y
 	m.lastX, m.lastY = m.x, m.y
 	m.z, m.vz = SimMove.groundZ(m.x, m.y), 0
 	m.stamina = m.maxStamina
@@ -109,15 +111,15 @@ end
 
 print("frame,t,x,y,z,vz,sliding,speed,hopSp,lastSp")
 for _, kind in { "walk", "sprint", "stop", "crouch", "slide", "jump", "slideJump" } do
-	runSim(kind, 72)
-	runGame(kind, 80)
+	runSim(kind, OPEN_X)
+	runGame(kind, OPEN_X)
 end
 
 -- Numbered inputs + delay: client predicts immediately, server applies late, client replays.
 local function delayTest(ms: number)
 	local lag = math.floor(ms / 1000 / DT + 0.5)
-	local client = SimMove.fresh(72, 72)
-	local server = SimMove.fresh(72, 72)
+	local client = SimMove.fresh(OPEN_X, OPEN_Y)
+	local server = SimMove.fresh(OPEN_X, OPEN_Y)
 	client.stamina, server.stamina = 1000, 1000
 	local pending: { SimMove.Sample } = {}
 	local queue: { { at: number, s: SimMove.Sample } } = {}
@@ -161,8 +163,8 @@ delayTest(200)
 
 -- Client 60 Hz (two half steps) vs server 30 Hz, then reconcile.
 do
-	local client = SimMove.fresh(72, 72)
-	local server = SimMove.fresh(72, 72)
+	local client = SimMove.fresh(OPEN_X, OPEN_Y)
+	local server = SimMove.fresh(OPEN_X, OPEN_Y)
 	client.stamina, server.stamina = 1000, 1000
 	local pending: { SimMove.Sample } = {}
 	for i = 1, 20 do

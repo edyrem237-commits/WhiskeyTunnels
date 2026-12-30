@@ -1234,14 +1234,23 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	elseif named == "light" then
 		act:FireServer("light")
 	elseif named == "skills" then
-		SkillTree.toggle(
-			me:GetAttribute("PilotClass") :: string or "knight",
-			fact(me, "Level", 1),
-			fact(me, "SkillPoints", 0),
-			function(nodeId)
-				act:FireServer("skill", nodeId)
-			end
-		)
+		local cls = me:GetAttribute("PilotClass") :: string or "knight"
+		local facts = bodyFacts()
+		SkillTree.toggle(cls, fact(facts, "Level", fact(me, "Level", 1)), fact(facts, "SkillPoints", fact(me, "SkillPoints", 0)), function(nodeId)
+			act:FireServer("skill", nodeId)
+		end, function()
+			local now = bodyFacts()
+			local nowClass = me:GetAttribute("PilotClass") :: string or "knight"
+			return {
+				cid = nowClass,
+				level = fact(now, "Level", fact(me, "Level", 1)),
+				points = fact(now, "SkillPoints", fact(me, "SkillPoints", 0)),
+				treePts = fact(now, "TreePoints", fact(me, "TreePoints", 0)),
+				maxMana = fact(now, "MaxMana", fact(me, "MaxMana", 0)),
+				ranks = require(Shared.Perks).decodeRanks((now:GetAttribute("SkillRanks") or me:GetAttribute("SkillRanks")) :: string?),
+				tree = Skills.decodeOwned((now:GetAttribute("TreeOwned") or me:GetAttribute("TreeOwned")) :: string?),
+			}
+		end)
 	elseif named == "build" then
 		buildOn = not buildOn
 		Hud.build(buildOn, buildKind, buildMat)
@@ -2186,13 +2195,7 @@ local function control(dt: number)
 			goY += sn * ahead + c * sideways * part
 		end
 		if math.abs(goX) > 1e-5 or math.abs(goY) > 1e-5 then
-			local nx, ny = pred.x + goX, pred.y + goY
-			if Field.passableParty(pred.x, pred.y, nx, pred.y) then
-				pred.x = nx
-			end
-			if Field.passableParty(pred.x, pred.y, pred.x, ny) then
-				pred.y = ny
-			end
+			Field.moveBody(pred, goX, goY)
 		end
 	end
 	-- Leftover time until the next 30 Hz sample: same locomote, so 60/144 Hz
@@ -2478,6 +2481,8 @@ local function drawParty(dt: number, people: { Vector3 })
 				still = not movingNow and poseSwing.n == 0,
 				roll = roll,
 				radius = Numbers.knight.size,
+				level = fact(facts, "Level", 1),
+				mode = if type(workspace:GetAttribute("Mode")) == "string" then workspace:GetAttribute("Mode") :: string else nil,
 				hurt = f.hurtT > 0,
 				winded = fact(facts, "Stamina", 1) < 0.1,
 				aimBlend = (function()
@@ -2916,6 +2921,10 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	drawShips()
 	Forts.frame(fogDim, fogTint)
 	Weather.frame(spot, DISTANCE)
+	do
+		local w = workspace:GetAttribute("Weather")
+		Sounds.weather(if type(w) == "string" then w else "sunny")
+	end
 	Sounds.listen(spot)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people, fogDim, fogTint)
 	Effects.frame(dt, spot)
@@ -2935,10 +2944,13 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 			Hud.execution(nil)
 		end
 		if Hud.touch then
-			Hud.execute.Visible = execSlot > 0
+			Hud.execute.Visible = HudView.executeTouchVisible(true, if type(cls) == "string" then cls else nil)
 		end
 	end
 	Hud.frame(dt)
+	if SkillTree.isOpen() then
+		SkillTree.sync()
+	end
 	Hud.perfSample(dt, snapMode, snapErr)
 	sinceHud += dt
 	if sinceHud > 0.1 then

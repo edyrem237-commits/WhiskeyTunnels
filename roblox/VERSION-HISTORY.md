@@ -8,11 +8,117 @@ The 128×192 compose canvas was clipping `drawHairParts` spikes (packed `hair_m_
 
 Menu since `a1dd9b8`: Load button, then `music_menu` (loop, 5s fade, Music bus; **upload `sounds/music_menu-1.mp3`**), attract `noMuffle`, dark window plate until the live fight, packed #336 window art.
 
-- **Not this stage:** Studio. Teto/Miku. Combat / party AI.
-- **Tests:** `luau --codegen test.luau -a quick` (class tail hidden for every catalog style front and back; spiky oy>h; Load screen; HairGold).
-- **Sizes:** 8766 hair cells, sheets 159–331 (~14.3 MB luau). Place **86.62 MiB** (`rojo build`, 90824885 bytes), under 90.
+- **Not this stage:** Studio. Party AI. Combat files left to the character agent except this merge.
+- **Tests:** `luau --codegen test.luau -a quick` (class tail hidden for every catalog style front and back; spiky oy>h; Load screen; HairGold; Teto/Miku cells).
+- **Sizes:** 8766 hair cells, sheets 159–331; Teto/Miku kept on 332–335. Place **86.89 MiB** (`rojo build`, 91108602 bytes), under 90.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (ce) — Carpenter melee uses the axe, not the engineer kit film
+
+Web `startSwing` (`js/07-combat.js`) multiplies the equipped weapon by subclass `meleeDamage` / `meleeSpeed` and the matching melee style. Roblox scaled the parent kit’s filmed combo (engineer was filmed as the knight iron sword: 8.526 first hit). Carpenter therefore dealt sword damage (~10.9 with vigor) instead of axe damage (24.817 first / 28.704 combo average at vigor 1). Live `Melee.comboOf` now matches web on the same inputs; `Gear.defaultWeapon` starts carpenter on `one_handed_axe`. Knight, barbarian, cleric, bard, mage tome, and mage dagger first-hits match web. Mage dagger is in loot so that style can resolve.
+
+- **Not this stage:** Studio play. Party AI (`Companion.luau`) and menu files.
+- **Tests:** `luau --codegen test.luau -a quick` (carpenter 24.817 / 4 axe steps; knight 8.526; engineer hammer 13.041; bard 6.09; cleric 14.742; barbarian 35.152; mage dagger 5.096; player carpenter outfit).
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (cd) — Body-radius collision; arrow lifetime per sub-step; fort outlines
+
+Web `moveBody` (`js/05-physics.js`) tests four corners at the creature’s radius and slides along walls. Roblox walking used a single-point `Field.passable`, so zombies packed into trees and corridors. Shared `Field.moveBody` now does the same radius, sub-steps, unstick, and axis slide for the horde, companions, overlap, and the player (client prediction and server `SimMove.locomote`, matching web `moveBody(m, m.vx*dt, m.vy*dt)`). Forts use `fortPen` thickness instead of a full tile, including carpenter field barricades, so the horde can stand on a spiked piece. Projectile life ticks inside each flight sub-step the way `projLoop` does, so an arrow can expire mid-frame instead of always finishing the step. Bow, crossbow and musket bolts use web `r: 0.15` (they were 0.35, the ballista size), so they can miss a body the fat bolt still overlapped. Barricade and floor spikes multiply by `Fort.skill` (`fortPerLevel`).
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat files.
+- **Tests:** `luau --codegen test.luau -a quick` (radius stops short of a tree; slide along a wall). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` walk/slide/slideJump. 20-seed `--stand` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (cc) — U screen Overchannel, Knightly Oath line, serif title
+
+Web Overchannel row title is `OVERCHANNEL: 2 HP PER MISSING MANA` (`js/07-combat.js` `skillLabel`). Knightly Oath’s detail body is `Choose a path below.` The U title uses the theme display serif (`uiDisplay` → Garamond); row titles are bold system-ui → GothamBold. Roblox keeps stored rank amounts on HEALTH and percent blurbs (web `shown()` and `skillDesc` `amt*100` stay web bugs). Archived wave maps stay off Roblox: web players cannot pick them on the Battlefield list.
+
+- **Not this stage:** Studio. DEV F4 and Scene finished stay web-only.
+- **Tests:** `luau --codegen test.luau -a quick` (Overchannel HP line, Knightly Oath blurb, HEALTH +10, pct `+10% manaRegen`).
+- **Sizes:** no new packed pictures. Place still **80.60 MiB**.
+- **GIFs:** `/opt/cursor/artifacts/item8-u-class.png`, `item8-u-general.png`, `item8-u-paths.png`, `item8-u-screen.gif`.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (ca) — U screen RANK UP / LEARN, wood arch, HEALTH +10
+
+Web `js/07-skills-screen.js`: the detail box always shows the selected perk or node. RANK UP (class/general) and LEARN (paths) appear when `state === 'available'` (points left, not maxed, level met, prior node owned) and cost 1 skill point; a confirm BUY/CANCEL follows. First tap on touch selects, second tap buys. CLOSE hides when touch is on. Wood backdrop + arch cap from `drawArchPanel` / `woodBackdrop`. Roblox HEALTH is **+10 per rank** / **+10 hp** — web `skillLabel` still runs `shown(sk.amt)` (`js/07-combat.js` line 848) so Waves level 20 reads HEALTH +35,000.
+
+- **Not this stage:** Studio. DEV F4 and Scene finished stay web-only.
+- **Tests:** `luau --codegen test.luau -a quick` (RANK UP / LEARN enable, 0-points still selects, server `buySkill` Shield Drill + Knightly Oath, mobile 390, close hidden on touch, arch cap, HEALTH +10 not 35,000).
+- **Sizes:** no new packed pictures. Place still **80.60 MiB**.
+- **GIFs:** `/opt/cursor/artifacts/item8-u-class.png`, `item8-u-general.png`, `item8-u-paths.png` (web left, Roblox right, 1280×800 each side). `/opt/cursor/artifacts/item8-u-screen.gif`.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (cb) — Rain loop stand-in (#342)
+
+Web `#342` is an 18s padded CC0 rain MP3. Roblox cannot pack it into the place; `Sounds.weather` loops a water stand-in at web rainy/thunder/windy gains (0.12 / 0.17 rain, 0.015 / 0.045 / 0.085 wind). Upload `weather_rain-1` later to replace the stand-in. Loop length 18s.
+
+- **Tests:** `Look.weatherGain` rainy/thunder/windy/sunny; `Look.rainLoopSeconds() == 18`.
+- **Sizes:** no new files packed.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bz) — Teto drills and Miku twin-tails (#332)
+
+Web `js/19-hair.js` `f_teto` (Teto drills) and `f_miku` (Miku twin-tails) filmed with `tools/roblox-hair-from-web.js --ids=f_teto,f_miku` (six facings, composite + fill/shade/hi/outline). Generator still skips them on `--all`; `--ids=` packs only the named styles. Looks catalog labels match web. Place **80.60 MiB** (84509748 bytes), under 90.
+
+- **Not this stage:** Studio. Packed cells soften the drill hollows vs live `drawHairParts`.
+- **Tests:** `luau --codegen test.luau -a quick` (Looks labels; six facings of fill+outline for both styles; Atlas.sheets ≥ 278).
+- **Sizes:** 90 cells on sheets 275–278 (~0.25 MiB luau). Place **80.60 MiB**.
+- **GIFs:** `/opt/cursor/artifacts/item7-teto-miku.gif` (web left, Roblox right; Teto then Miku).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (by) — U screen #326/#329/#333
+
+Web `js/07-skills-screen.js` (#333): U opens Class perks / General perks / Skill tree. Tree pane toggles Class paths and Spell tree. Knight paths sit at Warden cx 0.5, Vanguard 0.12, Duelist 0.88. Skill points are `m.points`; tree points are `m.treePts`. General ids are `gen_` plus the parsed stat; mana rows follow class mana (knight 20, barbarian 0), ink only for mage. Class perks are `levels.classPerks` (Shield Drill, Reflex Guard, Blade Rhythm, Steadfast Guard). Confirm BUY/CANCEL is centred. Dots pane uses `js/50-skilltree.js` layoutTree (STEP 50) under a 132px chrome bar, not the old orders list.
+
+**Compare (web `origin/main` `js/07-skills-screen.js` vs Roblox `SkillsView` at 1280×800):**
+
+| Item | Web | Roblox |
+| ---- | --- | ------ |
+| tabs | class / general / tree | same |
+| paths panel | 940×640 at 170,80 | same |
+| board | 182,236 916×336 | same |
+| close | 1010,90 92×28 | same |
+| path cx | 0.5 / 0.12 / 0.88 | same |
+| dots chrome | 132 | same |
+| treeLayout | 16,148 1248×636 cx 640 cy 486 | same |
+
+- **Not this stage:** Studio play-test. Wood-arch chrome and Waves `shown()` HP labels (web HEALTH +35,000 at look 3.83).
+- **Tests:** `luau --codegen test.luau -a quick` (tabs, 1280×800 paths geometry, gen_hp / gen_mana on knight, no ink, barbarian hides mana, buy trait:shield_drill and gen_hp). `node tools/check-roblox-data.js`.
+- **Sizes:** no new packed pictures.
+- **GIFs:** `/opt/cursor/artifacts/item6-u-screen.gif` (web left, Roblox right; class → general → paths).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bx) — Execution face, strike arc, touch EXECUTE
+
+Web Execution face is the attack mood in `js/24-characters.js` `face()`: fierce brows, open mouth, lids closed when `t % 3.9 < 0.12` (same blink as riposte, Wheel, Flurry, Dual Wield). Roblox already had that formula; compare GIFs had used clock 1.6 (open) against a frozen web blink. Strike smear at Waves powerLook ≥ 2 is `js/64-power.js` `drawPowerSmear` (cutReach past the tip, steel-blue bands, `#a9dcff` glow) times Execution `smear: 1.2`. Dungeons stay the gray blade wedge. Touch pad from `js/60-touch.js` is up for the Knight with label EXECUTE; Mage/Cleric E is still the spell wheel.
+
+**Web skin-circle bug (not ported):** `js/64-knight-execution.js` `drawKnightHiltGrip` lines 196–210. Condition: `o.atk.hiltGrip` and `o.atk.t >= o.atk.wind * 0.2` and `back` where `back = (pass === 'back') === behind(o, o.face, 1)`. It fills a `#d4a88c` ellipse 5.5×6.5 at `toScreen(o.x + cos(o.face+grip)*o.r*0.35, o.y + sin(...))` plus `Dolls.offset` — world screen mixed with doll-local pixels, so a large skin disc sits near the feet while mailed gauntlets are on. Called from `js/13-anim.js` ~448. Roblox still skips mailed hands during the hilt-grip and does not draw that ellipse.
+
+- **Not this stage:** Studio play-test. Teto/Miku (#332).
+- **Tests:** `luau --codegen test.luau -a quick` (powerLook 20 waves ≈ 3.83 / dungeon 1, cutReach, blue smear layers, blink at 0.05, EXECUTE pad, Mage/Cleric E = wheel).
+- **Sizes:** no new packed pictures.
+- **GIFs:** `/opt/cursor/artifacts/item5-knight-execution-arc.gif` (web left, Roblox right; lids closed; blue-white arc at the strike; web still shows the skin disc).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bw) — Arrow flight after the horde; attack tickets; target priority
+
+Web arrows miss about a fifth of the time because they fly *after* zombies take their step (and the overlap push). Roblox had `Magic.step` before `stepZombies`, so every shot landed. Projectiles now move at the end of the frame, same as `js/11-update.js`. Melee enemies take turns: `Tickets.luau` is `#343` / `js/41-tickets.js` (`sword.tickets`). A walker this close needs a free ticket on its target or it waits on the ring and shuffles; bombers, forts, and bosses skip the line. Companions keep a Target order (`threat` / closest / highest HP / lowest HP) from `860747ec`; Venor still defaults to the toughest, everyone else to the biggest threat.
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat files.
+- **Tests:** `luau --codegen test.luau -a quick` (ticket caps 6→12, eight walkers hold at most six, Target row cycles threat→near). `node tools/check-roblox-data.js`.
+- **Sizes:** no new packed pictures.
 
 ## 2026-12-30 (bv) — Hair styles from web drawHairParts; party figure matches web height
 
@@ -46,7 +152,7 @@ Web `js/64-knight-execution.js`: Galvanian Knights with the Duelist Execution no
 
 - **Roblox-only:** Prompt slot is server `ExecSlot` (client packets have no stun flag). Mailed gauntlets are omitted during the hilt-grip (web draws a skin ellipse). U Paths layout is #326/#329/#333.
 - **Not this stage:** Studio play-test. U screen, Teto/Miku.
-- **Tests:** `luau --codegen test.luau -a quick` (data, gate, orc kill + 35% sta, troll heavy hit, mid-anim death, no skill, no mailed hands, `;` bind).
+- **Tests:** `luau --codegen test.luau -a quick` (data, gate, orc kill + 35% sta, troll heavy hit, mid-anim death, no skill, no mailed hands, `;` bind). Face/arc/touch: (bv).
 - **Sizes:** no new packed pictures. Place still **71.69 MiB**.
 - **GIFs:** `/opt/cursor/artifacts/item5-knight-execution.gif` (web left, Roblox right, `[;] EXECUTION`). Hair brown with outlines (crop mean ~89,69,54).
 

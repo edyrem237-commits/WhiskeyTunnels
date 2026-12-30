@@ -158,4 +158,94 @@ function Melee.applyKnightRiposteSwing(s: { vigor: number, quick: number, wind: 
 	s.last = #s.combo.steps
 end
 
+-- Web js/03-party.js subclassProfile + classes.*.meleeDamage / meleeSpeed.
+function Melee.statsOf(m: Body): { meleeDamage: number, meleeSpeed: number }
+	local by = (Numbers :: any).meleeClass or {}
+	local sub = (m :: any).subclass
+	if type(sub) == "string" and type(by[sub]) == "table" then
+		return by[sub]
+	end
+	local cls = Gear.classOf(m)
+	if type(by[cls]) == "table" then
+		return by[cls]
+	end
+	return { meleeDamage = (Numbers.knight :: any).meleeDamage or 0.7, meleeSpeed = (Numbers.knight :: any).meleeSpeed or 0.9 }
+end
+
+-- Web meleeStyle (js/07-melee.js): first style whose shapes include the weapon and twoHanded matches.
+function Melee.styleOf(it: { shape: string?, twoHanded: boolean? }?): any?
+	local styles = (Numbers :: any).meleeStyles
+	if type(styles) ~= "table" or not it or type(it.shape) ~= "string" then
+		return nil
+	end
+	local two = Gear.twoHanded(it)
+	for i = 1, #styles do
+		local s = styles[i]
+		if type(s) == "table" and type(s.shapes) == "table" then
+			local ok = false
+			for _, sh in s.shapes do
+				if sh == it.shape then
+					ok = true
+					break
+				end
+			end
+			if ok and (s.twoHanded == nil or s.twoHanded == two) then
+				return s
+			end
+		end
+	end
+	return nil
+end
+
+-- Web comboOf / startSwing + applyStep: clocks and damage from the equipped weapon, not the parent kit's film.
+function Melee.comboOf(m: Body): any?
+	local it = Gear.item(Gear.weaponOf(m))
+	local style = Melee.styleOf(it)
+	if not it or not style or type(style.steps) ~= "table" or #style.steps == 0 then
+		return nil
+	end
+	local st = Melee.statsOf(m)
+	local MS = (Numbers :: any).meleeSwing or { windup = 0.16, strike = 0.13, recover = 0.22 }
+	local firstWind = if type(MS.firstStrikeWind) == "number" then MS.firstStrikeWind else 0.65
+	local v = 1
+	local sp = (st.meleeSpeed or 1) * (it.speed or 1) * (0.6 + 0.4 * v)
+	if sp <= 0 then
+		return nil
+	end
+	local steps = {}
+	for n, S in style.steps do
+		local wind = (MS.windup / sp) * (S.wind or 1)
+		if n == 1 and firstWind then
+			wind *= firstWind
+		end
+		local reach = (it.reach or 1) * (S.reach or 1)
+		if S.dir == "thrust" then
+			reach *= 1.2
+		end
+		table.insert(steps, {
+			wind = wind,
+			strike = (MS.strike / math.sqrt(sp)) * (S.strike or 1),
+			recover = (MS.recover / sp) * (S.recover or 1),
+			damage = (it.damage or 0) * (st.meleeDamage or 1) * v * (S.damage or 1),
+			reach = reach,
+			arc = S.arc or 1.15,
+			knockback = S.knockback or 3,
+			land = S.land or 0,
+			hitStop = S.hitStop or 0.04,
+			forward = S.forward or 0,
+			side = S.side or 0,
+			thrust = S.dir == "thrust",
+		})
+	end
+	return {
+		reset = style.reset or 0.5,
+		link = style.link or 0.1,
+		assist = style.assist or 3,
+		assistExtra = style.assistExtra or 1.1,
+		assistGap = style.assistGap or 0.25,
+		assistSpacing = style.assistSpacing or 0.85,
+		steps = steps,
+	}
+end
+
 return Melee

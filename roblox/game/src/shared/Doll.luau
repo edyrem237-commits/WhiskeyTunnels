@@ -75,6 +75,7 @@ export type Plan = {
 	ang: number?,
 	smearFade: number?,
 	smear: { SmearPt }?,
+	powerLook: number?,
 }
 
 local function picName(who: string, gender: string, tier: number, view: number, kind: string): string
@@ -607,74 +608,153 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	-- Web drawBladeSmear: a gray wedge of the outer blade (tip→depth), never the handle.
+	-- Web drawBladeSmear / drawPowerSmear (js/07-melee.js, js/64-power.js).
 	local smearFade = if showWeapon then WeaponPose.smearFade(o, shape, twoHanded) else nil
 	local smearPts: { SmearPt }? = nil
+	local powerLook = o.powerLook
+		or WeaponPose.powerLook(o.level or 1, o.mode)
 	if smearFade and smearFade > 0.02 and o.atk then
 		local attack = o.atk
 		local fromT = math.min(attack.t, attack.wind + attack.strike)
 		local pts: { SmearPt } = {}
-		-- Reuse one sample table (was 19 clones/frame). Web samples 19 places 0.009s apart.
 		local sampleO = table.clone(weaponO)
 		local sampleAtk = table.clone(attack)
 		sampleO.atk = sampleAtk
-		for i = 18, 0, -1 do
-			sampleAtk.t = math.max(attack.wind, fromT - i * 0.009)
+		local powered = powerLook >= 2
+		local nSamp = if powered then (if powerLook >= 3 then 34 else 30) else 18
+		local step = if powered then 0.009 * 0.75 else 0.009
+		for i = nSamp, 0, -1 do
+			sampleAtk.t = math.max(attack.wind, fromT - i * step)
 			local sp = WeaponPose.current(sampleO, shape, twoHanded)
 			local sg = WeaponPose.artGrip(sampleO, sp, motion, lift, shape, reach, o.radius, WeaponPose.artH)
-			local depth = 0.04 + 0.55 * (1 - i / 18)
-			table.insert(pts, {
-				ex = sg.tx,
-				ey = sg.ty,
-				ix = sg.tx + (sg.x - sg.tx) * depth,
-				iy = sg.ty + (sg.y - sg.ty) * depth,
-			})
-		end
-		smearPts = pts
-		-- Live: a few gray strips along the outer blade (no weapon picture, no handle).
-		for i = 4, #pts, 3 do
-			local a, b = pts[i - 3], pts[i]
-			local mx = (a.ex + b.ex + a.ix + b.ix) * 0.25
-			local my = (a.ey + b.ey + a.iy + b.iy) * 0.25
-			local dx, dy = b.ex - a.ex, b.ey - a.ey
-			local len = math.sqrt(dx * dx + dy * dy)
-			local thick = (math.sqrt((a.ex - a.ix) ^ 2 + (a.ey - a.iy) ^ 2) + math.sqrt((b.ex - b.ix) ^ 2 + (b.ey - b.iy) ^ 2))
-				* 0.5
-			if len > 1 and thick > 0.5 then
-				z += 1
-				table.insert(layers, {
-					kind = "smear",
-					pic = "",
-					px = mx,
-					py = my,
-					angle = math.atan2(dy, dx),
-					sx = len,
-					sy = thick,
-					z = z * 0.012,
-					alpha = 0.42 * smearFade,
-					tint = { 0.85, 0.867, 0.878 }, -- #d9dde0
+			if powered then
+				-- tip + hand, so stampPlan / live bands can run past the tip (cutReach).
+				table.insert(pts, { ex = sg.tx, ey = sg.ty, ix = sg.x, iy = sg.y })
+			else
+				local depth = 0.04 + 0.55 * (1 - i / nSamp)
+				table.insert(pts, {
+					ex = sg.tx,
+					ey = sg.ty,
+					ix = sg.tx + (sg.x - sg.tx) * depth,
+					iy = sg.ty + (sg.y - sg.ty) * depth,
 				})
 			end
 		end
-		-- Web drawSmear: white stroke along the outer edge, α 0.85×fade, lineWidth 1.2.
-		for i = 4, #pts, 3 do
-			local a, b = pts[i - 3], pts[i]
-			local dx, dy = b.ex - a.ex, b.ey - a.ey
+		smearPts = pts
+		local function at(p: SmearPt, k: number): (number, number)
+			return p.ex + (p.ix - p.ex) * k, p.ey + (p.iy - p.ey) * k
+		end
+		local function addStrip(ax: number, ay: number, bx: number, by: number, thick: number, alpha: number, tint: { number })
+			local dx, dy = bx - ax, by - ay
 			local len = math.sqrt(dx * dx + dy * dy)
-			if len > 1 then
-				z += 1
-				table.insert(layers, {
-					kind = "smear",
-					pic = "",
-					px = (a.ex + b.ex) * 0.5,
-					py = (a.ey + b.ey) * 0.5,
-					angle = math.atan2(dy, dx),
-					sx = len,
-					sy = 1.2,
-					z = z * 0.012,
-					alpha = 0.85 * smearFade,
-					tint = { 1, 1, 1 },
-				})
+			if len <= 1 or thick <= 0.4 then
+				return
+			end
+			z += 1
+			table.insert(layers, {
+				kind = "smear",
+				pic = "",
+				px = (ax + bx) * 0.5,
+				py = (ay + by) * 0.5,
+				angle = math.atan2(dy, dx),
+				sx = len,
+				sy = thick,
+				z = z * 0.012,
+				alpha = alpha,
+				tint = tint,
+			})
+		end
+		if powered then
+			-- js/64-power.js drawPowerSmear: bands from past the tip back along the blade.
+			local look = powerLook
+			local top = look >= 3
+			local out = WeaponPose.cutReach(look)
+			local n = #pts - 1
+			local bands = if top
+				then {
+					{ out + 0.45, out + 1.25, { 47 / 255, 109 / 255, 156 / 255 }, 0.5 },
+					{ out, 1.2, { 140 / 255, 200 / 255, 238 / 255 }, 0.6 },
+					{ out, 0.72, { 223 / 255, 242 / 255, 255 / 255 }, 0.85 },
+					{ out, 0.34, { 1, 1, 1 }, 1 },
+				}
+				else {
+					{ out, out + 0.7, { 125 / 255, 180 / 255, 216 / 255 }, 0.5 },
+					{ out, 0.6, { 211 / 255, 233 / 255, 246 / 255 }, 0.8 },
+					{ out, 0.24, { 1, 1, 1 }, 1 },
+				}
+			for _, band in bands do
+				local fromB, depthB, tint, a0 = band[1], band[2], band[3], band[4]
+				for i = 2, #pts do
+					local u0 = 1 - (i - 2) / n
+					local u1 = 1 - (i - 1) / n
+					local ox0, oy0 = at(pts[i - 1], -fromB * u0)
+					local ox1, oy1 = at(pts[i], -fromB * u1)
+					local ix0, iy0 = at(pts[i - 1], (depthB - fromB) * u0)
+					local ix1, iy1 = at(pts[i], (depthB - fromB) * u1)
+					local thick = (math.sqrt((ox0 - ix0) ^ 2 + (oy0 - iy0) ^ 2) + math.sqrt((ox1 - ix1) ^ 2 + (oy1 - iy1) ^ 2))
+						* 0.5
+					addStrip(ox0, oy0, ox1, oy1, math.max(2, thick), a0 * smearFade, tint)
+				end
+			end
+			local glowR = if top then 58 else 30 + 14 * (look - 2)
+			local gx, gy = at(pts[#pts], -out)
+			z += 1
+			table.insert(layers, {
+				kind = "smear",
+				pic = "",
+				px = gx,
+				py = gy,
+				angle = 0,
+				sx = glowR * 2,
+				sy = glowR * 2,
+				z = z * 0.012,
+				alpha = (if top then 0.55 else 0.4) * smearFade,
+				tint = { 169 / 255, 220 / 255, 1 }, -- GLOW_STEEL #a9dcff
+			})
+		else
+			for i = 4, #pts, 3 do
+				local a, b = pts[i - 3], pts[i]
+				local mx = (a.ex + b.ex + a.ix + b.ix) * 0.25
+				local my = (a.ey + b.ey + a.iy + b.iy) * 0.25
+				local dx, dy = b.ex - a.ex, b.ey - a.ey
+				local len = math.sqrt(dx * dx + dy * dy)
+				local thick = (math.sqrt((a.ex - a.ix) ^ 2 + (a.ey - a.iy) ^ 2) + math.sqrt((b.ex - b.ix) ^ 2 + (b.ey - b.iy) ^ 2))
+					* 0.5
+				if len > 1 and thick > 0.5 then
+					z += 1
+					table.insert(layers, {
+						kind = "smear",
+						pic = "",
+						px = mx,
+						py = my,
+						angle = math.atan2(dy, dx),
+						sx = len,
+						sy = thick,
+						z = z * 0.012,
+						alpha = 0.42 * smearFade,
+						tint = { 0.85, 0.867, 0.878 }, -- #d9dde0
+					})
+				end
+			end
+			for i = 4, #pts, 3 do
+				local a, b = pts[i - 3], pts[i]
+				local dx, dy = b.ex - a.ex, b.ey - a.ey
+				local len = math.sqrt(dx * dx + dy * dy)
+				if len > 1 then
+					z += 1
+					table.insert(layers, {
+						kind = "smear",
+						pic = "",
+						px = (a.ex + b.ex) * 0.5,
+						py = (a.ey + b.ey) * 0.5,
+						angle = math.atan2(dy, dx),
+						sx = len,
+						sy = 1.2,
+						z = z * 0.012,
+						alpha = 0.85 * smearFade,
+						tint = { 1, 1, 1 },
+					})
+				end
 			end
 		end
 	end
@@ -752,6 +832,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		ang = grip.ang,
 		smearFade = smearFade,
 		smear = smearPts,
+		powerLook = powerLook,
 	}
 end
 
@@ -789,6 +870,9 @@ function Doll.dump(plan: Plan): string
 			lines,
 			`grip\t{plan.gripX}\t{plan.gripY}\t{plan.tipX}\t{plan.tipY}\t{plan.hand2X or ""}\t{plan.hand2Y or ""}\t{plan.span or ""}\t{plan.ang or ""}\t{plan.hand1X or ""}\t{plan.hand1Y or ""}`
 		)
+	end
+	if plan.powerLook then
+		table.insert(lines, `powerLook\t{plan.powerLook}`)
 	end
 	if plan.smear and plan.smearFade then
 		local bits = { `smear\t{plan.smearFade}` }

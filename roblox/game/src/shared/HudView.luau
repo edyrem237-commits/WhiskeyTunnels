@@ -41,6 +41,16 @@ function HudView.executionPrompt(key: string, touch: boolean): string
 	return "[" .. (if touch then "EXECUTE" else key) .. "] EXECUTION"
 end
 
+-- Web js/60-touch.js show('execution', play && isGalvanianKnight): pad stays up for the Knight,
+-- not only when a target is in range. Label is Execute; the world prompt uses EXECUTE.
+function HudView.executeTouchVisible(touch: boolean, className: string?): boolean
+	return touch and className == "knight"
+end
+
+function HudView.executePadLabel(): string
+	return "EXECUTE"
+end
+
 -- 8a4ce51 init.client: `Hud.number(..., id ~= me.UserId)`. After ~ onto a companion this
 -- paints every parked-Knight hit as yours. Tests assert the current rule disagrees.
 function HudView.hurtNumberOther_8a4ce51(hurtId: number, userId: number, _pilotId: number): boolean

@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Bank = require(Shared.data.Sounds)
 local SoundsVol = require(Shared.SoundsVol)
+local Look = require(Shared.Look)
 
 local HEARD = 14 * Config.tile -- studs until a sound has faded away
 local STAND_IN: { [string]: string } = {
@@ -61,6 +62,9 @@ local STAND_IN: { [string]: string } = {
 	splash_out = "rbxasset://sounds/impact_water.mp3",
 	crossbow_shot = "rbxasset://sounds/swordlunge.wav",
 	crossbow_reload = "rbxasset://sounds/unsheath.wav",
+	weather_rain = "rbxasset://sounds/impact_water.mp3",
+	weather_wind = "rbxasset://sounds/action_falling.mp3",
+	thunder = "rbxasset://sounds/impact_water.mp3",
 }
 
 type Entry = { sounds: { Sound }, last: number, number: number }
@@ -189,6 +193,54 @@ function Sounds.playMusic(name: string): boolean
 		end
 	end)
 	return true
+end
+
+local beds: { [string]: Sound } = {}
+
+local function bedOf(name: string): Sound?
+	if beds[name] then
+		return beds[name]
+	end
+	local entry = ready[name]
+	if not entry or #entry.sounds == 0 then
+		return nil
+	end
+	local src = entry.sounds[1]
+	local sound = Instance.new("Sound")
+	sound.Name = name .. "_loop"
+	sound.SoundId = src.SoundId
+	sound.Looped = true
+	sound.Parent = SoundService
+	beds[name] = sound
+	return sound
+end
+
+-- Web setLoop: one fading bed per id. Volume 0 stops.
+function Sounds.loop(name: string, volume: number)
+	local sound = bedOf(name)
+	if not sound then
+		return
+	end
+	local bank = Bank[name]
+	local bus = if bank and type((bank :: any).bus) == "string" then (bank :: any).bus else "ambience"
+	local vol = math.max(0, volume) * SoundsVol.gain(bus)
+	sound.Volume = vol
+	if vol <= 0.001 then
+		if sound.IsPlaying then
+			sound:Stop()
+		end
+		return
+	end
+	if not sound.IsPlaying then
+		sound:Play()
+	end
+end
+
+-- Web js/16-audio.js updateWeatherAudio.
+function Sounds.weather(kind: string)
+	local rain, wind = Look.weatherGain(kind)
+	Sounds.loop("weather_rain", rain)
+	Sounds.loop("weather_wind", wind)
 end
 
 return Sounds

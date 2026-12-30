@@ -54,6 +54,18 @@ do
 end
 
 do
+	-- js/41-tickets.js sword.tickets: horde cap rises 6→12 by wave 20; dungeon foes stay at 3.
+	local Tickets = require("./src/shared/Tickets")
+	local horde = { name = "zombie", kind = { size = 0.27 } }
+	local foe = { name = "orc", kind = { size = 0.35 } }
+	assert(Tickets.limit(horde :: any, 1) == 6, "wave 1 zombie tickets")
+	assert(Tickets.limit(horde :: any, 20) == 12, "wave 20 zombie tickets")
+	assert(Tickets.limit(foe :: any, 10) == 3, "dungeon foe tickets")
+	assert(Tickets.NEAR == 2.5)
+	assert(Tickets.horde(horde :: any) and not Tickets.horde(foe :: any))
+end
+
+do
 	local g = Game.new()
 	local m = g:join(1)
 	m.face = 0
@@ -98,6 +110,16 @@ do
 	local cd, sd = client.x - c0, m.x - s0
 	assert(math.abs(cd - sd) < 0.25, `client SimMove {cd} vs Game.step {sd}`)
 	assert(cd > 1.5, "sprint covers ground")
+	-- Cheat speed: a huge steer is clamped to a unit vector. Stand in the open (72,72),
+	-- not wherever the last sprint ended — moveBody radius will clip a nearby tree.
+	m.x, m.y = 72, 72
+	m.lastX, m.lastY = m.x, m.y
+	m.z = SimMove.groundZ(m.x, m.y)
+	m.vx = Numbers.knight.speed * Numbers.knight.sprint
+	m.vy = 0
+	m.lastSp = m.vx
+	m.sprinting = true
+	m.sprintHeld = true
 	-- Cheat speed: a huge steer is clamped to a unit vector.
 	local honest = m.x
 	g:applyMove(m, 16, 1, 0, false, true, false, 0)
@@ -109,7 +131,39 @@ do
 	assert(math.abs(cheatGone - unitGone) < 0.05, "huge steer cannot outrun the web cap")
 	assert(not g:applyMove(m, 17, 1, 0, false, true, false, 0), "stale seq is ignored")
 	assert(not g:applyMove(m, 17 + 80, 1, 0, false, true, false, 0), "seq too far ahead is ignored")
+end
+
+do
+	-- js/05-physics.js moveBody: four corners at ±r. A point passable still fits when the body would clip a tree.
+	local treeX: number? = nil
+	local treeY: number? = nil
+	for y = 2, Field.size - 4 do
+		for x = 2, Field.size - 4 do
+			if Field.isTree(x + 0.5, y + 0.5) and not Field.baseSolid(x + 0.5, y - 0.5) then
+				treeX, treeY = x, y
+				break
+			end
+		end
+		if treeX then
+			break
+		end
+	end
+	assert(treeX and treeY, "the field has a tree with open ground south of it")
+	local tx, ty = treeX :: number, treeY :: number
+	local body = { x = tx + 0.5, y = ty - 0.5, z = Field.elev(tx + 0.5, ty - 0.5), r = 0.27, kind = { size = 0.27 } }
+	local pointY = body.y + 0.4
+	assert(Field.passable(body.x, body.y, body.x, pointY), "a point still fits in the open tile")
+	Field.moveBody(body, 0, 0.4)
+	assert(body.y <= ty - 0.26, `radius stops short of the tree (y={body.y}, tile={ty})`)
+	-- Axis slide: walk north-east along the tree's south face; x still advances.
+	local slide = { x = tx + 0.5, y = ty - 0.5, z = Field.elev(tx + 0.5, ty - 0.5), r = 0.27, kind = { size = 0.27 } }
+	Field.moveBody(slide, 0.3, 0.4)
+	assert(slide.x > tx + 0.5 + 0.1, "moveBody slides along a wall on the free axis")
+end
+
+do
 	-- 200 ms delay: replay unacked inputs onto the server pose, then flush-equal.
+	local pass = Field.passableParty
 	local pred = SimMove.fresh(72, 72)
 	local auth = SimMove.fresh(72, 72)
 	pred.stamina, auth.stamina = 1000, 1000
@@ -684,6 +738,13 @@ do
 	local ponytail = Atlas.pics["hair_m_ponytail_2"]
 	assert(ponytail and ponytail[4] >= 160 and ponytail[5] >= 140, "chosen-style hair is class-film sized, not a ragged overlay")
 	assert(Atlas.pics["hair_m_ponytail_2_fill"] and Atlas.pics["hair_m_ponytail_2_outline"], "fill mask and untinted outline are packed")
+	assert(Looks.HAIR["f_teto"] and Looks.HAIR["f_teto"].label == "Teto drills")
+	assert(Looks.HAIR["f_miku"] and Looks.HAIR["f_miku"].label == "Miku twin-tails")
+	for _, view in { 1, 2, 3, 5, 6, 7 } do
+		assert(Atlas.pics["hair_f_teto_" .. view] and Atlas.pics["hair_f_teto_" .. view .. "_fill"] and Atlas.pics["hair_f_teto_" .. view .. "_outline"], "teto facing " .. view)
+		assert(Atlas.pics["hair_f_miku_" .. view] and Atlas.pics["hair_f_miku_" .. view .. "_fill"] and Atlas.pics["hair_f_miku_" .. view .. "_outline"], "miku facing " .. view)
+	end
+	assert(Atlas.sheets >= 278, "teto/miku packed onto new sheets")
 	local Doll = require("./src/shared/Doll")
 	local DollPose = require("./src/shared/DollPose")
 	local blondeStyle = Looks.blank("Male", 0)
@@ -2129,6 +2190,64 @@ do
 		assert(math.abs((ripPlan.hand2X :: number) - (ripPlan.gripX :: number)) + math.abs((ripPlan.hand2Y :: number) - (ripPlan.gripY :: number)) < 40, "riposte support hand is on the hilt")
 	end
 	do
+		-- Web startSwing + applyStep: equipped weapon × class meleeDamage, not a parent-kit film.
+		assert((Numbers :: any).meleeStyles and #(Numbers :: any).meleeStyles > 0, "meleeStyles from defaults.json")
+		assert((Numbers :: any).meleeClass.carpenter.meleeDamage == 1.3)
+		assert((Numbers :: any).meleeClass.carpenter.meleeSpeed == 1.2)
+		local function avg(c: any): number
+			local s = 0
+			for _, st in c.steps do
+				s += st.damage
+			end
+			return s / #c.steps
+		end
+		local knight = Melee.comboOf({ weapon = "iron_sword", subclass = "knight" })
+		assert(knight and #knight.steps == 5)
+		assert(math.abs(knight.steps[1].damage - 8.526) < 0.02, `knight {knight.steps[1].damage}`)
+		local carp = Melee.comboOf({ weapon = "one_handed_axe", subclass = "carpenter", mind = { class = "engineer" } })
+		assert(carp and #carp.steps == 4, "carpenter is the axe combo, not engineer hammer or knight sword")
+		assert(math.abs(carp.steps[1].damage - 24.817) < 0.05, `carpenter first {carp.steps[1].damage}`)
+		assert(math.abs(avg(carp) - 28.704) < 0.08, `carpenter avg {avg(carp)}`)
+		local eng = Melee.comboOf({ weapon = "eng_hammer", subclass = "engineer", mind = { class = "engineer" } })
+		assert(eng and #eng.steps == 3)
+		assert(math.abs(eng.steps[1].damage - 13.041) < 0.05, `engineer first {eng.steps[1].damage}`)
+		local bard = Melee.comboOf({ weapon = "bard_short_blade", subclass = "bard", mind = { class = "bard" } })
+		assert(bard and #bard.steps == 5)
+		assert(math.abs(bard.steps[1].damage - 6.09) < 0.04, `bard first {bard.steps[1].damage}`)
+		local cleric = Melee.comboOf({ weapon = "morning_star", subclass = "cleric", mind = { class = "cleric" } })
+		assert(cleric and #cleric.steps == 3)
+		assert(math.abs(cleric.steps[1].damage - 14.742) < 0.05, `cleric first {cleric.steps[1].damage}`)
+		local barb = Melee.comboOf({ weapon = "two_handed_axe", subclass = "barbarian", mind = { class = "barbarian" } })
+		assert(barb and #barb.steps == 4)
+		assert(math.abs(barb.steps[1].damage - 35.152) < 0.08, `barb first {barb.steps[1].damage}`)
+		local mageTome = Melee.comboOf({ weapon = "tome", subclass = "mage", mind = { class = "mage" } })
+		assert(mageTome and #mageTome.steps == 3)
+		assert(math.abs(mageTome.steps[1].damage - 6.384) < 0.04, `mage tome {mageTome.steps[1].damage}`)
+		local mageDag = Melee.comboOf({ weapon = "dagger", subclass = "mage", mind = { class = "mage" } })
+		assert(mageDag and #mageDag.steps == 5)
+		assert(math.abs(mageDag.steps[1].damage - 5.096) < 0.04, `mage dagger {mageDag.steps[1].damage}`)
+		assert(Gear.defaultWeapon({ subclass = "carpenter", mind = { class = "engineer" } }) == "one_handed_axe")
+		local MenuParty = require("./src/shared/MenuParty")
+		local gYou = Game.new(true)
+		gYou.begun = false
+		local you = gYou:join(1)
+		assert(PlayStart.begin(gYou, you.id, "waves", MenuParty.encode({
+			mode = "waves",
+			map = "field",
+			members = { MenuParty.blankMember("carpenter") },
+			seed = 7,
+		})))
+		assert(you.subclass == "carpenter")
+		assert(Gear.weaponOf(you) == "one_handed_axe")
+		assert(#you.swing.combo.steps == 4, "player carpenter outfit is the axe combo, not the engineer kit film")
+		assert(math.abs(you.swing.combo.steps[1].damage - 24.817) < 0.05, `player carpenter first {you.swing.combo.steps[1].damage}`)
+		you.x, you.y, you.face, you.stamina = 72, 72, 0, you.maxStamina
+		gYou:attack(you, 0, 1)
+		gYou:strike(you, 0, 1)
+		assert(#you.swing.combo.steps == 4)
+		assert(math.abs(you.swing.combo.steps[1].damage - 24.817) < 0.05)
+	end
+	do
 		-- Web #322/#325/#327: three-path Knight tree, Warden/Vanguard/Duelist, old ranks refund.
 		local tree = ClassTree.forClass("knight")
 		assert(tree and #tree.nodes == 11 and #tree.links == 10)
@@ -2151,6 +2270,135 @@ do
 		assert(KS.sweepingEnder.reachMul == 1.12 and KS.sweepingEnder.damageMul == 0.88)
 		assert(KS.wheelStrike.staPerSecond == 24 and KS.wheelStrike.tick == 0.2)
 		assert(KS.swordFlurry.hits == 15 and KS.swordFlurry.duration == 2 and KS.swordFlurry.damageMul == 0.35)
+
+		local Perks = require("./src/shared/Perks")
+		local SkillsView = require("./src/shared/SkillsView")
+		assert(SkillsView.tabIds("knight")[1] == "class" and SkillsView.tabIds("knight")[2] == "general" and SkillsView.tabIds("knight")[3] == "tree")
+		assert(SkillsView.paneOptions("knight")[1] == "paths" and SkillsView.paneOptions("knight")[2] == "dots")
+		local L = SkillsView.layout(1280, 800, "tree", "paths", "knight", 4)
+		assert(L.w == 940 and L.h == 640 and L.x == 170 and L.y == 80, "web skillLayout paths at 1280×800")
+		assert(L.board and L.board.x == 182 and L.board.y == 236 and L.board.w == 916 and L.board.h == 336)
+		assert(L.detailH == 136 and L.header == 156)
+		local close = SkillsView.closeBtn(L)
+		assert(close.x == 1010 and close.y == 90 and close.w == 92 and close.h == 28)
+		local tabs = SkillsView.tabs(L, "knight")
+		assert(#tabs == 3 and tabs[1].id == "class" and tabs[3].id == "tree" and tabs[1].y == 124 and tabs[1].h == 30)
+		assert(SkillsView.knightPaths()[1].label == "Warden" and SkillsView.knightPaths()[1].cx == 0.5)
+		assert(SkillsView.knightPaths()[2].cx == 0.12 and SkillsView.knightPaths()[3].cx == 0.88)
+		assert(SkillsView.knightPathOf(1) == "core" and SkillsView.knightPathOf(10) == "warden" and SkillsView.knightPathOf(21) == "vanguard" and SkillsView.knightPathOf(31) == "duelist")
+		local sect = SkillsView.section("class")
+		assert(sect.title == "Class perks")
+		assert(SkillsView.section("tree", "paths").title == "Paths")
+		assert(SkillsView.section("tree", "dots").title == "Skill tree")
+		assert(#Perks.classOf("knight") == 4 and Perks.classOf("knight")[1].id == "shield_drill")
+		local gen = Perks.general({ cid = "knight", maxMana = 0, ink = 0 })
+		assert(#gen >= 5 and gen[1].id == "gen_hp" and gen[1].amt == 10 and gen[1].max == 5)
+		local armor, mana, ink = nil, nil, nil
+		for _, sk in gen do
+			if sk.id == "gen_armor%" then
+				armor = sk
+			end
+			if sk.stat == "mana" then
+				mana = sk
+			end
+			if sk.stat == "ink" then
+				ink = sk
+			end
+		end
+		assert(armor and armor.pct and armor.amt == 2 and armor.max == 5)
+		assert(mana and mana.id == "gen_mana", "knight class mana 20 keeps the mana row")
+		assert(ink == nil, "knight ink 0 hides ink")
+		local barb = Perks.general({ cid = "barbarian", maxMana = 0, ink = 0 })
+		local barbMana = false
+		for _, sk in barb do
+			if sk.stat == "mana" then
+				barbMana = true
+			end
+		end
+		assert(not barbMana, "barbarian mana 0 hides mana")
+		local mageGen = Perks.general({ maxMana = 40, ink = 8 })
+		assert(mageGen[1].id == "gen_hp")
+		local mageMana = false
+		for _, sk in mageGen do
+			if sk.id == "gen_mana" then
+				mageMana = true
+			end
+		end
+		assert(mageMana)
+		local TL = SkillsView.treeLayout(1280, 800, SkillsView.chromeH())
+		assert(TL.x == 16 and TL.y == 148 and TL.w == 1248 and TL.h == 636)
+		assert(TL.cx == 640 and TL.cy == 486)
+		local kTree = Skills.treeFor("knight")
+		assert(kTree.nodes[1].x == 0 and kTree.nodes[1].y == 0 and kTree.radius > 0)
+		assert(SkillsView.treeFit(TL, kTree.radius) >= 0.75)
+		local gPerk = Game.new()
+		local pk = gPerk:join(1)
+		pk.level, pk.points = 5, 2
+		assert(gPerk:buySkill(pk, "trait:shield_drill"))
+		assert(pk.points == 1 and pk.ranks["trait:shield_drill"] == 1)
+		assert(gPerk:buySkill(pk, "gen_hp"))
+		assert(pk.points == 0 and pk.ranks["gen_hp"] == 1)
+		assert(not gPerk:buySkill(pk, "gen_hp"), "no points left")
+		assert(Perks.encodeRanks({ hp = 1, ["trait:shield_drill"] = 1 }) ~= "")
+		assert(Perks.decodeRanks("hp=2;node:1=1").hp == 2)
+
+		local hpLabel = Perks.skillLabel(gen[1])
+		assert(hpLabel == "HEALTH  +10 per rank", "Roblox HEALTH is the stored rank, not Waves shown() (" .. hpLabel .. ")")
+		assert(not string.find(hpLabel, "35"), "must not show web shown() 35,000")
+		assert(Perks.skillDesc(gen[1]) == "+10 hp")
+		local oc = nil
+		local regen = nil
+		for _, sk in gen do
+			if sk.stat == "overchannel" then
+				oc = sk
+			end
+			if sk.stat == "manaRegen" then
+				regen = sk
+			end
+		end
+		assert(oc, "knight general includes Overchannel")
+		assert(Perks.overchannelHp() == 2)
+		assert(Perks.skillLabel(oc) == "OVERCHANNEL: 2 HP PER MISSING MANA")
+		assert(Perks.skillDesc(oc) == "+1 overchannel")
+		assert(regen and Perks.skillDesc(regen) == "+10% manaRegen", "pct blurbs keep stored amt, not web *100")
+		local broke = { cid = "knight", level = 20, points = 0, ranks = {} }
+		local hpDetail = SkillsView.perkDetail(broke, gen[1], nil)
+		assert(hpDetail.title == "HEALTH  +10 per rank  (0/5)")
+		assert(hpDetail.state == "locked" and hpDetail.canBuy == false)
+		assert(SkillsView.detailPick(6, 0, nil) == 1, "0 points still selects the first general perk")
+		assert(SkillsView.detailPick(6, 3, 1) == 3, "nav wins over first available")
+		local rich = { cid = "knight", level = 20, points = 6, ranks = {} }
+		local drill = Perks.classOf("knight")[1]
+		local drillSk = { id = Perks.traitKey(drill.id), max = drill.max, level = drill.level or 1, stat = "", amt = 0, pct = false }
+		local classDet = SkillsView.perkDetail(rich, drillSk, drill)
+		assert(classDet.canBuy and classDet.buyLabel == "RANK UP" and classDet.buyId == "trait:shield_drill")
+		local pathL = SkillsView.layout(1280, 800, "tree", "paths", "knight", 4)
+		local placed = SkillsView.nodes(pathL, "knight")
+		assert(#placed > 0)
+		local oath = placed[1].node
+		local nodeDet = SkillsView.nodeDetail(rich, oath, ClassTree.unlocked(rich, ClassTree.forClass("knight"), oath), false)
+		assert(nodeDet.canBuy and nodeDet.buyLabel == "LEARN" and nodeDet.buyId == "1")
+		assert(SkillsView.nodeTitle(oath) == "Knightly Oath")
+		assert(SkillsView.nodeBlurb(oath) == "Choose a path below.")
+		assert(nodeDet.body == "Choose a path below.")
+		local Dclass = SkillsView.detail(SkillsView.layout(1280, 800, "class", nil, "knight", 4))
+		local buy = SkillsView.buyBtn(Dclass)
+		assert(buy.w == 100 and buy.h == 28)
+		assert(SkillsView.closeVisible(true) == false and SkillsView.closeVisible(false) == true)
+		local cap = SkillsView.archCap(pathL)
+		assert(cap and cap.h > 20 and cap.y < pathL.y)
+		local phone = SkillsView.layout(390, 844, "class", nil, "knight", 4)
+		assert(phone.mobile and phone.w <= 378)
+		local phonePaths = SkillsView.layout(390, 844, "tree", "paths", "knight", 4)
+		assert(phonePaths.mobile and phonePaths.w <= 378 and phonePaths.detailH == 120)
+		local gPath = Game.new()
+		local pth = gPath:join(1)
+		pth.level, pth.points = 5, 2
+		assert(gPath:buySkill(pth, 1), "server learns Knightly Oath")
+		assert(pth.points == 1 and pth.ranks["node:1"] == 1)
+		assert(gPath:buySkill(pth, "trait:shield_drill"))
+		assert(pth.points == 0 and pth.ranks["trait:shield_drill"] == 1)
+		assert(not gPath:buySkill(pth, 10), "no points left for Cover")
 
 		local old = { cid = "knight", mind = { class = "knight" }, level = 12, points = 1, ranks = { ["node:14"] = 1, ["node:27"] = 1 }, mul = { swordDamage = 0.25 } }
 		local refund = KnightSkills.migrate(old)
@@ -2228,6 +2476,73 @@ do
 		assert(#C.pose == 5 and C.pose[1][2] == 8 and C.pose[3][4] == 1.05)
 		assert(HudView.executionPrompt(";", false) == "[;] EXECUTION")
 		assert(HudView.executionPrompt(";", true) == "[EXECUTE] EXECUTION")
+		assert(HudView.executePadLabel() == "EXECUTE")
+		assert(HudView.executeTouchVisible(true, "knight") == true, "touch Execute pad is up for the Knight")
+		assert(HudView.executeTouchVisible(true, "mage") == false)
+		assert(HudView.executeTouchVisible(false, "knight") == false)
+		assert(Play.ability({
+			pilotId = 1,
+			bodies = { { id = 1, class = "mage" } },
+		} :: any) == "wheel", "E still opens the spell wheel for Mage")
+		assert(Play.ability({
+			pilotId = 1,
+			bodies = { { id = 1, class = "cleric" } },
+		} :: any) == "wheel", "E still opens the spell wheel for Cleric")
+		assert(Play.ability({
+			pilotId = 1,
+			bodies = { { id = 1, class = "knight" } },
+		} :: any) ~= "wheel", "Knight E is not the spell wheel")
+
+		local WeaponPose = require("./src/shared/WeaponPose")
+		assert(WeaponPose.powerLook(20, "dungeon") == 1, "Dungeons keep the plain smear")
+		assert(WeaponPose.powerLook(5, nil) == 1)
+		local look20 = WeaponPose.powerLook(20, "waves")
+		assert(look20 > 3.8 and look20 < 3.85, "waves level 20 is tier 3 + 5/6")
+		assert(math.abs(WeaponPose.cutReach(2) - 0.5) < 1e-9)
+		assert(math.abs(WeaponPose.cutReach(3) - 1.1) < 1e-9)
+
+		local Doll = require("./src/shared/Doll")
+		local DollPose = require("./src/shared/DollPose")
+		local Cexec = (Numbers :: any).knightExecution
+		local wind, strike, rec = Cexec.wind, Cexec.strike, Cexec.recover
+		local tStrike = wind + strike * 0.5
+		local planPow = Doll.plan({
+			face = math.pi / 4,
+			stride = 0,
+			clock = 0.05,
+			partyIndex = 0,
+			hp = 1,
+			cid = "knight",
+			weaponId = "iron_sword",
+			radius = 0.3,
+			powerLook = look20,
+			mode = "waves",
+			level = 20,
+			atk = {
+				t = tStrike,
+				wind = wind,
+				strike = strike,
+				rec = rec,
+				fig = true,
+				n = 1,
+				dir = "thrust",
+				hiltGrip = true,
+				crouch = 0.28,
+				smear = 1.2,
+				keys = Cexec.pose,
+			},
+		} :: any, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+		assert(planPow.powerLook == look20)
+		assert(planPow.smearFade and planPow.smearFade > 1, "Execution smear 1.2 during the strike")
+		local blue = 0
+		for _, layer in planPow.layers do
+			if layer.kind == "smear" and layer.tint and layer.tint[3] > layer.tint[1] then
+				blue += 1
+			end
+		end
+		assert(blue >= 3, "waves Execution draws the blue-white power arc, not only the gray smear")
+		assert(planPow.blink == true, "clock 0.05 is web's blink window — attack face squints")
+		assert(DollPose.mood({ atk = { t = 0.1, wind = 0.3, strike = 0.2, rec = 0.2, fig = true } } :: any) == "attack")
 
 		local g = Game.new()
 		local m = g:join(1)
@@ -2999,6 +3314,38 @@ do
 		stuck.x, stuck.y = pinX, pinY
 	end
 	assert(stuck.hp <= 0 or #g.zombies == 0, "a stuck zombie is gone after decaySeconds")
+
+	-- #343 tickets: eight walkers on the knight cannot all take a ticket at wave 1 (cap 6).
+	do
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y = Field.size / 2, Field.size / 2
+		g.phase = "fight"
+		g.wave = 1
+		g.toCome = 8
+		g.total = 20
+		for i = 1, 8 do
+			local a = ((i - 1) / 8) * math.pi * 2
+			table.insert(g.zombies, {
+				slot = i, name = "zombie", kind = Numbers.zombie, look = 0,
+				x = m.x + math.cos(a) * 1.8, y = m.y + math.sin(a) * 1.8, face = a + math.pi, hp = 40, maxHp = 40, level = 1, bite = 1,
+				state = "chase", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+				pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+				stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+				tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0.6,
+			})
+		end
+		for _ = 1, math.floor(1.2 / DT) do
+			g:step(DT)
+		end
+		local held = 0
+		for _, z in g.zombies do
+			if (z :: any).tkt then
+				held += 1
+			end
+		end
+		assert(held >= 1 and held <= 6, `wave 1 tickets held {held}, want 1–6`)
+	end
 
 	-- Combo damage, slide cooldown and wave XP are the web numbers.
 	assert(math.abs(Numbers.combo.steps[1].damage - 8.526) < 1e-6)
@@ -4376,6 +4723,14 @@ do
 	assert(day.fogEnd * tile < dist, "web vision ends closer than the camera; using it as Lighting fog fills the screen")
 	local hs, he = Look.haze(dist, false)
 	assert(hs > dist, "day haze starts behind the playfield so terrain and figures stay visible")
+	local rainG, windG = Look.weatherGain("rainy")
+	assert(math.abs(rainG - 0.12) < 1e-9 and math.abs(windG - 0.015) < 1e-9, "web rainy bed")
+	local tRain, tWind = Look.weatherGain("thunder")
+	assert(math.abs(tRain - 0.17) < 1e-9 and math.abs(tWind - 0.045) < 1e-9, "web thunder bed")
+	local wRain, wWind = Look.weatherGain("windy")
+	assert(wRain == 0 and math.abs(wWind - 0.085) < 1e-9, "web windy bed")
+	assert(Look.weatherGain("sunny") == 0)
+	assert(Look.rainLoopSeconds() == 18, "#342 padded rain loop is 18s")
 	assert(he > hs)
 	local ns, ne = Look.haze(dist, true)
 	assert(ns > dist, "night haze still leaves the isometric world visible")
@@ -6859,6 +7214,10 @@ do
 		assert(ids.go.label == "Go and hold a spot…")
 		assert(ids.hold and ids.hold.label == "Hold here")
 		assert(ids.fire and ids.fire.text == "Nobody")
+		assert(ids.target and ids.target.text == "Biggest threat")
+		assert(Orders.targetOf(mage :: Game.Member) == "threat")
+		assert(Orders.apply(g :: any, mage :: Game.Member, knight, "target"), "cycle Target")
+		assert(mage.rts.target == "near", "threat cycles to closest")
 		assert(ids.follow and ids.point and ids.guard and ids.attack and ids.control)
 		assert(ids.melee and ids.items and ids.build and ids.magic)
 		local L = OrdersMenu.layout(rows, 400, 120, 1280, 720)
@@ -7153,6 +7512,9 @@ do
 			end
 		end
 		local z = zed(g, hx + 1.4, hy, 80)
+		-- Tickets shuffle a live walker onto the ring (~1.9); this check is only that
+		-- the parked Knight does not close further when already inside keep.
+		z.stun, z.state, z.t = 9, "stun", 9
 		g.zombies = { z }
 		local d0 = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
 		for _ = 1, math.floor(0.4 / DT) do
@@ -7165,6 +7527,7 @@ do
 		knight.x, knight.y = hx, hy
 		knight.swing:stop()
 		z.x, z.y = hx + 2.4, hy
+		z.stun, z.state, z.t = 9, "stun", 9
 		g.zombies = { z }
 		local dFar = math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
 		for _ = 1, math.floor(0.5 / DT) do

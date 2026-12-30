@@ -232,8 +232,10 @@ function SimMove.locomote(m: Mover, dt: number, walkSp: number, pass: (number, n
 	m.lastSp = spd
 	SimMove.fall(m, dt)
 	if spd > 0.01 then
-		local stepDir: Move.Dir = { x = vx / spd, y = vy / spd }
-		m.x, m.y = Move.advance(m.x, m.y, stepDir, spd * dt, pass)
+		-- js/11-update.js: the player walks with moveBody (radius + blocked), not a point passable.
+		-- `pass` stays on the API so tests still inject Field.passableParty; XY uses Field.moveBody
+		-- on client and server so prediction stays in sync.
+		Field.moveBody(m, vx * dt, vy * dt)
 		if sx ~= 0 or sy ~= 0 then
 			m.face = math.atan2(sy, sx)
 		end
@@ -309,6 +311,7 @@ function SimMove.copyPose(from: Mover, to: Mover)
 	to.slow = from.slow
 	to.burst = from.burst
 	to.stats = from.stats
+	to.size = from.size or to.size
 end
 
 function SimMove.fresh(x: number, y: number): Mover
@@ -339,6 +342,7 @@ function SimMove.fresh(x: number, y: number): Mover
 		lastSp = 0,
 		airT = 0,
 		blocking = false,
+		size = Numbers.knight.size,
 		stamina = 1000,
 		stun = 0,
 		slow = 0,

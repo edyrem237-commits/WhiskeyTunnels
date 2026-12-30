@@ -18,6 +18,7 @@ local Melee = require("./Melee")
 local KnightSkills = require("./KnightSkills")
 local KnightExec = require("./KnightExec")
 local ClassTree = require("./ClassTree")
+local Perks = require("./Perks")
 local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
@@ -44,6 +45,7 @@ local Bayonet = require("./Bayonet")
 local Inv = require("./Inv")
 local Ships = require("./Ships")
 local Vision = require("./Vision")
+local Tickets = require("./Tickets")
 local Looks = require("./Looks")
 local MenuParty = require("./MenuParty")
 local Dev = require("./Dev")
@@ -83,12 +85,51 @@ local Game = {}
 Game.__index = Game
 
 -- With `friends`, companions fill the party up to four.
+local function bindFortMove(self: any)
+	Field.setFortMove(function(x: number, y: number, r: number, ox: number, oy: number, party: boolean, z: number): boolean
+		if Fort.blocksBody(x, y, r, ox, oy, party, z) then
+			return true
+		end
+		-- js/44-engineer.js makeField barricades: forts with blocksParty false; the horde still meets fortPen.
+		for _, g in self.guns do
+			if g.kind ~= "barricade" then
+				continue
+			end
+			if party then
+				continue
+			end
+			local piece: Fort.Piece = {
+				kind = "barricade",
+				mat = "wood",
+				x = g.x,
+				y = g.y,
+				hp = g.hp,
+				maxHp = g.maxHp,
+				built = true,
+				effort = 0,
+				effortMax = 0,
+				cd = 0,
+				open = false,
+			}
+			local pn = Fort.pen(piece, x, y, r)
+			if pn <= 0 then
+				continue
+			end
+			if pn >= Fort.pen(piece, ox, oy, r) - 1e-6 then
+				return true
+			end
+		end
+		return false
+	end)
+end
+
 function Game.new(friends: boolean?)
 	table.clear(Fort.pieces)
 	Field.setFortBlock(Fort.blocks)
 	Field.setFortCost(Fort.pathCost)
 	Vision.reset()
-	return setmetatable({
+	Tickets.reset()
+	local self = setmetatable({
 		friends = friends == true,
 		members = {} :: { Member },
 		fought = 0, -- seconds this round has been fought
@@ -156,6 +197,8 @@ function Game.new(friends: boolean?)
 		guestPick = {} :: { [number]: number },
 		guestLooks = {} :: { [number]: string },
 	}, Game)
+	bindFortMove(self)
+	return self
 end
 export type Game = typeof(Game.new())
 
@@ -1064,6 +1107,10 @@ function Game.buySkill(self: Game, m: Member, nodeId: any)
 		table.insert(self.news, { "skill", m.id, nodeId })
 		return true
 	end
+	if Perks.buy(m, nodeId) then
+		table.insert(self.news, { "skill", m.id, nodeId })
+		return true
+	end
 	if not Skills.buy(m, nodeId) then
 		return false
 	end
@@ -1139,7 +1186,16 @@ local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 		table.insert(self.news, { "winded", m.id })
 		return
 	end
-	local haste = (1 + m.stats.haste + KnightSkills.attackSpeedBonus(m) + Companion.rage(m) * Rage.attackSpeed) * Gear.hasteScale(m)
+	-- Web startSwing + choreograph: combo from the equipped weapon, not a parent-kit film.
+	local live = Melee.comboOf(m)
+	;(m :: any).liveMelee = live ~= nil
+	if live then
+		m.swing.combo = live
+	end
+	local haste = 1 + m.stats.haste + KnightSkills.attackSpeedBonus(m) + Companion.rage(m) * Rage.attackSpeed
+	if not live then
+		haste *= Gear.hasteScale(m)
+	end
 	local quick = quickness(m)
 	m.swing:begin(face, held, share, quick, haste, 1 - math.min(0.5, m.stats.windup))
 	m.face = face
@@ -1244,7 +1300,8 @@ local function fireBolt(self: Game, m: Member, x: number, y: number, face: numbe
 		goX = c * speed,
 		goY = sn * speed,
 		left = range / math.max(1, speed),
-		size = 0.35,
+		-- js/07-combat.js arrows/bullets r: 0.15; ballista/turret keep a fatter bolt.
+		size = if tag == "bow" or tag == "crossbow" or tag == "musket" then 0.15 else 0.35,
 		by = m,
 		pierce = pierce,
 		hurt = damage,
@@ -1690,6 +1747,11 @@ local function applyOutfit(self: Game, who: Member, classId: string, asCompanion
 	Orders.ensure(who)
 	if classId == "nun" then
 		who.weapon = Gear.defaultWeapon(who)
+	end
+	-- Kit combo is the parent class film (engineer was filmed as knight sword). Web startSwing uses the equipped weapon.
+	local live = Melee.comboOf(who)
+	if live then
+		who.swing = Swing.new(live, live.reset * 2)
 	end
 	local level = lead(self)
 	setLevel(who, level)
@@ -2198,7 +2260,9 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 			end
 		end
 		if how == "swing" or how == "blow" then
-			Melee.flinch(z :: any, self.clock)
+			if Melee.flinch(z :: any, self.clock) then
+				(z :: any).tktCut = true -- js/07-combat.js flinch → js/41-tickets.js
+			end
 		end
 		table.insert(self.news, { "hit", z.slot, shown(damage, z.level), m.id, plated, how })
 		return
@@ -2264,9 +2328,9 @@ local function cut(self: Game, m: Member)
 		arc = spec.arc
 	else
 		reach = (step.reach or 0) * (if cleaves then C.magic.cleaveReach else 1)
-		if not K then
+		if not K and not (m :: any).liveMelee then
 			reach *= Gear.reachScale(m)
-		else
+		elseif K then
 			local it = Gear.item(Gear.weaponOf(m))
 			reach = (if it and it.reach then it.reach else 1.62) * (K.reach or 1.12)
 			if (K.dir or "thrust") == "thrust" then
@@ -2283,7 +2347,7 @@ local function cut(self: Game, m: Member)
 		then spec.dmg
 		elseif K
 		then Melee.knightRiposteDamage(m, m.swing.vigor, m.stats.damage, Companion.rage(m) * Rage.damage, K)
-		else step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage) * Gear.damageScale(m)
+		else step.damage * m.swing.vigor * (1 + m.stats.damage + Companion.rage(m) * Rage.damage) * (if (m :: any).liveMelee then 1 else Gear.damageScale(m))
 	if not spec and not K then
 		damage *= KnightSkills.damageMul(m)
 	end
@@ -2636,8 +2700,7 @@ local function walkSteer(self: Game, m: Member, dt: number, _grounded: boolean)
 		return
 	end
 	local walkSp = walkOf(m)
-	local pass = if m.mind then Field.passableParty else Field.passablePlayer
-	local jumped, cost = SimMove.locomote(m, dt, walkSp, pass)
+	local jumped, cost = SimMove.locomote(m, dt, walkSp, if m.mind then Field.passableParty else Field.passablePlayer)
 	if jumped then
 		pay(m, costOf(m, cost), Numbers.jump.delay)
 	end
@@ -2660,25 +2723,13 @@ local function walkSteer(self: Game, m: Member, dt: number, _grounded: boolean)
 		local aside = (m.glideSide or 0) * part
 		local nx = m.x + c * ahead - sn * aside
 		local ny = m.y + sn * ahead + c * aside
-		local pass = if m.mind then Field.passableParty else Field.passablePlayer
-		if pass(m.x, m.y, nx, m.y) then
-			m.x = nx
-		end
-		if pass(m.x, m.y, m.x, ny) then
-			m.y = ny
-		end
+		Field.moveBody(m, nx - m.x, ny - m.y)
 	else
 		m.glideCovered = 0
 	end
 	local px, py = m.pushX or 0, m.pushY or 0
 	if px ~= 0 or py ~= 0 then
-		local pass = if m.mind then Field.passableParty else Field.passablePlayer
-		if pass(m.x, m.y, m.x + px * dt, m.y) then
-			m.x += px * dt
-		end
-		if pass(m.x, m.y, m.x, m.y + py * dt) then
-			m.y += py * dt
-		end
+		Field.moveBody(m, px * dt, py * dt)
 		local keep = 0.02 ^ dt
 		m.pushX, m.pushY = px * keep, py * keep
 	end
@@ -3105,6 +3156,7 @@ local function stepZombies(self: Game, dt: number)
 	if #living == 0 then
 		return
 	end
+	Tickets.tick(self.clock, self.wave, living, self.zombies)
 	self.flowAge += dt
 	local due = self.flowAge > W.flowRebuildSeconds
 	if not self.flow then
@@ -3277,6 +3329,7 @@ local function stepZombies(self: Game, dt: number)
 					* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
 					* (if Field.water(z.x, z.y) then Numbers.water else 1)
 					* (if (z :: any).angry then 1.25 else 1)
+					* Tickets.pace(z, self.clock)
 				if d > kind.reach + 0.4 then
 					moveX += math.cos(z.face) * pace * ldt
 					moveY += math.sin(z.face) * pace * ldt
@@ -3305,7 +3358,33 @@ local function stepZombies(self: Game, dt: number)
 				-- clear is forts, not LoS. above is perched. Soak has neither.
 				-- Windup: td - r < reach - 0.1. Walk at the body if td < 2, else
 				-- stepFlow; if follow returns nil, walk at the body.
-				if best - target.size < kind.reach - 0.1 and z.dazed <= 0 then
+				-- #343 tickets: near enough needs a ticket, or it waits on the ring.
+				local above = ((target.z or 0) - (z.z or 0) > 0.7) and ((target.z or 0) > 0.9)
+				local midFort = Fort.at((z.x + target.x) / 2, (z.y + target.y) / 2)
+				local clear = not wall and not midFort
+				local pace = kind.speed
+					* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
+					* (if Field.water(z.x, z.y) then Numbers.water else 1)
+					* (if (z :: any).angry then 1.25 else 1)
+					* Tickets.pace(z, self.clock)
+				if
+					Tickets.horde(z)
+					and z.name ~= "bomber"
+					and best < Tickets.NEAR
+					and clear
+					and not above
+					and not Tickets.forEnemy(z, target, best, ldt, self.clock)
+				then
+					local a = math.atan2(target.y - z.y, target.x - z.x)
+					local dx, dy = Tickets.hold(z, target, best, a, pace * ldt, ldt)
+					moveX += dx
+					moveY += dy
+					-- waiting is not being stuck
+					z.stillX, z.stillY = z.x, z.y
+					z.stuckT = 0.6
+					z.stuck = false
+					z.chokeT = 0
+				elseif best - target.size < kind.reach - 0.1 and z.dazed <= 0 then
 					z.state, z.t, z.target, z.side = "wind", kind.windup, target, math.random(0, 3)
 					z.face = math.atan2(target.y - z.y, target.x - z.x)
 				else
@@ -3317,33 +3396,23 @@ local function stepZombies(self: Game, dt: number)
 						end
 					end
 					z.face = math.atan2(toY - z.y, toX - z.x)
-					local pace = kind.speed
-						* (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
-						* (if Field.water(z.x, z.y) then Numbers.water else 1)
-						* (if (z :: any).angry then 1.25 else 1)
 					moveX += math.cos(z.face) * pace * ldt
 					moveY += math.sin(z.face) * pace * ldt
 				end
 			end
 		end
-		if Field.passable(z.x, z.y, z.x + moveX, z.y) then
-			z.x += moveX
-		elseif Fort.at(z.x + moveX, z.y) and z.state == "chase" and z.dazed <= 0 and z.t <= 0 then
-			local f = Fort.at(z.x + moveX, z.y)
-			if f then
-				z.tf = f
-				z.tfCommit = W.fortAttackCommitSeconds or 0.9
-				z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
-			end
-		end
-		if Field.passable(z.x, z.y, z.x, z.y + moveY) then
-			z.y += moveY
-		elseif Fort.at(z.x, z.y + moveY) and z.state == "chase" and z.dazed <= 0 and z.t <= 0 then
-			local f = Fort.at(z.x, z.y + moveY)
-			if f then
-				z.tf = f
-				z.tfCommit = W.fortAttackCommitSeconds or 0.9
-				z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
+		local ox, oy = z.x, z.y
+		local zr = z :: any
+		zr.r = kind.size
+		Field.moveBody(z, moveX, moveY)
+		if math.abs(z.x - ox) + math.abs(z.y - oy) < 1e-8 and (moveX ~= 0 or moveY ~= 0) then
+			if z.state == "chase" and z.dazed <= 0 and z.t <= 0 then
+				local f = Fort.at(ox + moveX, oy) or Fort.at(ox, oy + moveY) or Fort.at(ox + moveX, oy + moveY)
+				if f then
+					z.tf = f
+					z.tfCommit = W.fortAttackCommitSeconds or 0.9
+					z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
+				end
 			end
 		end
 	end
@@ -3408,13 +3477,7 @@ local function stepZombies(self: Game, dt: number)
 				if m.mind and not self:piloted(m) then
 					Companion.shift(m, -halfX, -halfY)
 				else
-					local nx, ny = m.x - halfX, m.y - halfY
-					if Field.passableParty(m.x, m.y, nx, m.y) then
-						m.x = nx
-					end
-					if Field.passableParty(m.x, m.y, m.x, ny) then
-						m.y = ny
-					end
+					Field.moveBody(m, -halfX, -halfY)
 				end
 			end
 		end
@@ -3429,13 +3492,7 @@ local function stepZombies(self: Game, dt: number)
 					local py = (m.y - other.y) / d * (room - d) / 2
 					Companion.shift(m, px, py)
 					if not (other.mind and not self:piloted(other)) then
-						local nx, ny = other.x - px, other.y - py
-						if Field.passableParty(other.x, other.y, nx, other.y) then
-							other.x = nx
-						end
-						if Field.passableParty(other.x, other.y, other.x, ny) then
-							other.y = ny
-						end
+						Field.moveBody(other, -px, -py)
 					end
 				end
 			end
@@ -3444,12 +3501,9 @@ local function stepZombies(self: Game, dt: number)
 	for i, z in all do
 		local dx, dy = outX[i], outY[i]
 		if dx ~= 0 or dy ~= 0 then
-			if Field.passable(z.x, z.y, z.x + dx, z.y) then
-				z.x += dx
-			end
-			if Field.passable(z.x, z.y, z.x, z.y + dy) then
-				z.y += dy
-			end
+			local zr = z :: any
+			zr.r = z.kind.size
+			Field.moveBody(z, dx, dy)
 		end
 	end
 end
@@ -3930,6 +3984,7 @@ end
 function Game.bootKit(self: Game)
 	Field.setFortBlock(Fort.blocks)
 	Field.setFortCost(Fort.pathCost)
+	bindFortMove(self)
 	Ships.reset(Ships.forMap(Field.id))
 	if not self.kit.gamble then
 		WaveKit.start(self.kit, self.members)
@@ -4156,7 +4211,6 @@ function Game.step(self: Game, dt: number)
 			Runes.step(m.runes, dt)
 		end
 	end
-	Magic.step(self :: any, RULES, dt)
 	Fire.step(self :: any, RULES, dt)
 	for i = #self.traps, 1, -1 do
 		local tr = self.traps[i]
@@ -4244,7 +4298,9 @@ function Game.step(self: Game, dt: number)
 		-- Web `f.by = m`: the builder, not whoever happens to be members[1].
 		local owner = (f :: any).by or spikeBy
 		if owner and z.hp > 0 then
-			hitZombie(self, owner, z, amount, 0, f, "tick")
+			local dmg = amount * Fort.skill(lead(self))
+			hitZombie(self, owner, z, dmg, 0, f, "tick")
+			table.insert(self.news, { "spike", owner.id, dmg })
 		end
 	end)
 	local ballista = (Numbers.build :: any).ballista
@@ -4287,7 +4343,7 @@ function Game.step(self: Game, dt: number)
 				if g.spikeAcc >= 0.15 then
 					local tick = g.spikeAcc
 					g.spikeAcc = 0
-					local hit = Engineer.works.barricadeSpike * tick
+					local hit = Engineer.works.barricadeSpike * tick * Fort.skill(lead(self))
 					local owner: Member? = nil
 					for _, mem in self.members do
 						if mem.id == g.by then
@@ -4300,6 +4356,7 @@ function Game.step(self: Game, dt: number)
 							if z.hp > 0 and math.abs(z.x - g.x) <= 0.55 and math.abs(z.y - g.y) <= 0.55 then
 								hitZombie(self, owner, z, hit, 0.5, { x = g.x, y = g.y }, "blow")
 								z.slow = math.max(z.slow, Engineer.works.barricadeSlow)
+								table.insert(self.news, { "spike", owner.id, hit })
 							end
 						end
 					end
@@ -4363,6 +4420,9 @@ function Game.step(self: Game, dt: number)
 		end
 	end
 	stepZombies(self, dt)
+	-- Web update(): members → enemies → overlap → projectiles. Overlap is inside stepZombies.
+	-- Flying before zombies move made arrows hit every time; web misses ~20% on moving bodies.
+	Magic.step(self :: any, RULES, dt)
 	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt, self:weaponPlace())
 end
 

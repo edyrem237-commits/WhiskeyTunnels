@@ -1059,7 +1059,7 @@ end
 -- placed around Roblox's own jump button in the corner
 Hud.attack = pad("Attack", 190, 72, 88)
 Hud.block = pad("Block", 172, 166, 68)
-Hud.execute = pad("Execute", 280, 166, 64)
+Hud.execute = pad(HudView.executePadLabel(), 280, 166, 64)
 Hud.sprint = pad("Sprint", 280, 60, 64)
 Hud.crouch = pad("Crouch", 360, 110, 64)
 Hud.help = button(gui, if TOUCH then "Hold to help up" else "Hold F to help up", UDim2.new(0.5, 0, 0.68, 0), UDim2.fromOffset(190, 44), Vector2.new(0.5, 0.5))
