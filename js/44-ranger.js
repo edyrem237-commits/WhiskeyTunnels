@@ -1,6 +1,5 @@
 // Ranger shortbow path skills (Deadeye, Warden, Volley). Numbers: defaults.json `rangerSkills`.
 
-const RANGER_TREE_MIG = 1;
 const RSK = () => /** @type {any} */ (D).rangerSkills || {};
 
 function rangerSkillData(m) {
@@ -23,15 +22,6 @@ function rangerSkillUnlock(m, key) {
 /** Path skills apply only to the starter shortbow — not muskets or upgraded bows. */
 function rangerShortbow(m) {
   return !!(m && m.cid === 'ranger' && m.team === 'party' && weaponId(m) === 'shortbow');
-}
-
-function migrateRangerSkillTree(m) {
-  if (!m || m.cid !== 'ranger' || (m.rangerTreeMig || 0) >= RANGER_TREE_MIG) return;
-  m.rangerTreeMig = RANGER_TREE_MIG;
-}
-
-function rangerMigrateParty() {
-  for (const m of party) migrateRangerSkillTree(m);
 }
 
 function rangerUsesArrowRain(m) {

@@ -11,7 +11,7 @@ module.exports = async ({ browser, base, check, shots, sim }) => {
     WT_DEV.load('arena', { cls: 'knight', level: 20 });
     window.__game.paused = true;
     const tree = classSkillTree('knight');
-    ctrl.points = 4;
+    ctrl.pathPts = 4;
     buyTreeNode(
       ctrl,
       tree,

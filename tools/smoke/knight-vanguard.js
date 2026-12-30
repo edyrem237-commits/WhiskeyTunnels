@@ -8,9 +8,9 @@ module.exports = async ({ browser, base, check, watch }) => {
     window.__game.paused = true;
     WT_DEV.load('gym', { cls: 'knight', level: 20, seed: 2 });
     __game.paused = true;
-    ctrl.points = 12;
+    ctrl.pathPts = 12;
     const tree = classSkillTree('knight');
-    for (const id of [1, 20, 21, 22])
+    for (const id of [20, 21, 22])
       buyTreeNode(
         ctrl,
         tree,

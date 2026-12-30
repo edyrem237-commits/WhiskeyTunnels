@@ -1617,6 +1617,14 @@ const versionNotes = [
     'The last tenth of a Zombie Waves horde now shows as a flat red silhouette (with matching edge arrows when off-screen) drawn after the night tint, without glow or canvas shadows, so dusk and soft lighting no longer stutter, gray out the screen or scramble draw order.',
     ['Zombie Waves', 'Last zombies stay visible at night without warping the picture.'],
   ],
+  [
+    'New Levels screen',
+    'The Levels screen is redrawn. Class perks and general perks are one Perks page, class perks first, as clean rows with an icon and rank dots, explained in one panel; mana perks no longer show for classes that cast nothing. Paths shows three coloured columns with every skill on its own row, its unlock level and its links: Vanguard, Warden and Duelist for the Knight (Dual Wield branches off Riposte), Deadeye, Warden and Volley for the Ranger. Mages and Clerics have their spells on the same page. Path points come at levels 3, 5, 8, 10, 13, 15, 18 and 20 and a perk point at every other level, 19 in all. Outside the campaign spells cost their own spell points, enough for about two thirds of them by level 20. The oath is free. Saved campaigns get every spent point back once, and companions spend all their points by themselves.',
+    [
+      'Progression',
+      'The Levels screen is clearer, and there are separate points for paths, perks and spells. Spent points are returned once.',
+    ],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1906,14 +1914,17 @@ function controlsTable() {
         K('healing') +
         ' for the heal radial: point at bandage or health potion and let go',
     ],
-    [K('skills'), 'Levels and skill tree. Kills give the party XP; each level gives a skill point.'],
+    [
+      K('skills'),
+      'Levels: perks, paths and spells. Kills give the party XP; each level gives a path point or a perk point.',
+    ],
     [
       K('ability'),
       'Class ability on E (Shoulder Charge, Mark Target, and similar). Rangers with Arrow Rain mark the ground on E instead of Mark Target. Magic users: the spell wheel instead, with the eight spells you chose (point and click, or hold and let go, to pick). Its centre, or a right click on a place, opens the list of all spells to choose from. Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
     ],
     [
       K('pathAbility'),
-      'Skill-tree ability on Y when your class also has an E ability: Kick Off, Sword Flurry, Dual Wield, Wheel strike, and similar (equip from the Paths tab). Classes with only a tree ability use E instead. Muskets keep Fix Bayonet on V.',
+      'The ability you learned on a path: Kick Off, Sword Flurry, Dual Wield, Wheel Strike and the like. With more than one, choose which on the Paths page. Muskets keep Fix Bayonet on V.',
     ],
     [
       K('ultimate'),

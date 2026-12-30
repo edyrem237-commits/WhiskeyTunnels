@@ -339,7 +339,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     if (id === 'devtest') {
       const lv = await page.evaluate(() => {
         window.__game.paused = true;
-        const read = () => party.map(m => [m.level, m.points, m.maxhp, m.c.stamina]);
+        const read = () => party.map(m => [m.level, m.points + m.pathPts, m.maxhp, m.c.stamina]);
         const tap = id => {
           drawDevBar();
           const r = devBarRects.find(r => r.kind === 'level' && r.id === id);
@@ -358,7 +358,8 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
         return { start, top, capped, back, organic, max: LV.maxLevel, end: read() };
       });
       check(
-        lv.top.every((m, i) => m[0] === lv.max && m[1] === lv.max - 1 && m[2] > lv.start[i][2]) &&
+        // your points wait for you; a companion has spent theirs
+        lv.top.every((m, i) => m[0] === lv.max && m[1] === (i ? 0 : lv.max - 1) && m[2] > lv.start[i][2]) &&
           lv.capped === lv.max &&
           JSON.stringify(lv.back) === JSON.stringify(lv.start) &&
           lv.organic === 2 &&

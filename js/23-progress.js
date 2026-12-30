@@ -75,8 +75,9 @@ function gainLevelPerks(m, from, to) {
   if (!(to > from)) return;
   applySpike(m);
   if (usesTree()) learnBonusSpells(m);
-  // the dot tree (js/50-skilltree.js); the campaign learns from scrolls instead
-  treeLevelUp(m, to - from);
+  // spell points (js/50-skilltree.js); the campaign learns from scrolls instead
+  treeLevelUp(m, from, to);
+  if (m.ai) autoSpendPoints(m);
   if (m !== ctrl) return;
   // the best tier that opened, and what is in it
   const opened = story ? [] : ownSpells(m.c).filter(id => spellLevel(id) > from && spellLevel(id) <= to),
@@ -95,26 +96,27 @@ function gainLevelPerks(m, from, to) {
 
 // Everything a level-down has to rebuild from a fresh member. Equipment, position and looks are left alone.
 const LEVEL_KEYS =
-  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp sta mana ink known slots mem spell spikeDone tree treeStats treePts treeNew'.split(
+  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp sta mana ink known slots mem spell spikeDone tree treePts treeNew points pathPts knightSk rangerSk'.split(
     ' '
   );
+/** Back to a fresh level 1 member of the same class. */
+function clearLevels(m) {
+  const base = makeMember({ cid: m.cid, subclass: m.subclass, gender: m.gender }, m.ai);
+  for (const key of LEVEL_KEYS) m[key] = base[key];
+  m.level = 1;
+}
 /**
- * Put a member straight at level n, as if it had leveled there: growth, skill points, tree points and the level 5
- * spike. Going down rebuilds the member, which refunds every skill rank, tree dot and learned spell. Returns the level.
+ * Put a member straight at level n, as if it had leveled there: growth, points and the level 5 spike. Going down
+ * rebuilds the member, which refunds every perk, path skill and learned spell. Returns the level.
  */
 function setMemberLevel(m, n) {
   const to = clamp(Math.round(n) || 1, 1, levelCap());
   if (to === m.level) return to;
-  if (to < m.level) {
-    const base = makeMember({ cid: m.cid, subclass: m.subclass, gender: m.gender }, m.ai);
-    for (const key of LEVEL_KEYS) m[key] = base[key];
-    m.level = 1;
-    m.points = 0;
-  }
+  if (to < m.level) clearLevels(m);
   const from = m.level;
   m.level = to;
   m.xp = 0;
-  m.points += (to - from) * LV.pointsPerLevel;
+  grantLevelPoints(m, from, to);
   applyLevelGrowth(m, to - from);
   gainLevelPerks(m, from, to);
   return to;

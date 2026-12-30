@@ -59,31 +59,18 @@ function applyStoryStartKit(m) {
   for (const id of known) m.known[id] = true;
   m.discovered = {}; // only learned spells are known for now (spell knowledge, js/23-progress.js)
 }
-/** Spend a member's skill points on whatever the class board offers (used for companions above level 1). */
+/** Spend everything a companion has: path points on skills (the furthest along a path first), perk points on perks, spell points on spells. */
 function autoSpendPoints(m) {
-  const tree = classSkillTree(m.cid);
-  for (let guard = 0; m.points > 0 && guard < 200; guard++) {
-    let bought = false;
-    if (tree)
-      for (const n of tree.nodes)
-        if (!treeNodeIsPlaceholder(n) && buyTreeNode(m, tree, n)) {
-          bought = true;
-          break;
-        }
-    if (!bought)
-      for (const pk of classPerks(m))
-        if (buyClassPerk(m, pk)) {
-          bought = true;
-          break;
-        }
-    if (!bought)
-      for (const sk of generalSkills(m))
-        if (buySkill(m, sk)) {
-          bought = true;
-          break;
-        }
-    if (!bought) break;
+  const tree = !m.classless && classSkillTree(m.cid);
+  if (tree) {
+    const order = [...tree.nodes].sort((a, b) => (b.level || 1) - (a.level || 1));
+    while (m.pathPts > 0 && order.some(n => buyTreeNode(m, tree, n)));
   }
+  while (
+    m.points > 0 &&
+    (classPerks(m).some(pk => buyClassPerk(m, pk)) || generalSkills(m).some(sk => buySkill(m, sk)))
+  );
+  autoSpendTree(m);
 }
 /** Companions look the way data/story.json says, also in older saves. */
 function companionLook(id) {
@@ -132,7 +119,7 @@ function makeCompanion(id) {
   m.storyId = id;
   const lv = clamp(def.level || 1, 1, LV.maxLevel);
   m.level = lv;
-  m.points = (lv - 1) * LV.pointsPerLevel;
+  grantLevelPoints(m, 1, lv);
   applyLevelGrowth(m, lv - 1);
   gainLevelPerks(m, 1, lv);
   autoSpendPoints(m);
@@ -1058,7 +1045,7 @@ function takePedestal(p) {
     false
   );
   for (const k of ['x', 'y', 'z', 'face', 'dir', 'level', 'xp', 'name', 'storyId']) m[k] = old[k];
-  m.points = (old.level - 1) * LV.pointsPerLevel;
+  grantLevelPoints(m, 1, old.level);
   applyLevelGrowth(m, old.level - 1);
   applyStoryStartKit(m);
   m.spikeDone = false;

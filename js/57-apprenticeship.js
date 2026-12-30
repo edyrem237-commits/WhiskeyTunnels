@@ -269,7 +269,7 @@ function apprentice(cid, subclass = cid) {
   const m = makeMember({ ...old, cid, subclass }, false);
   for (const k of ['x', 'y', 'z', 'face', 'look', 'dir', 'level', 'xp', 'name', 'storyId', 'inv', 'eq', 'hand'])
     m[k] = old[k];
-  m.points = (m.level - 1) * LV.pointsPerLevel;
+  grantLevelPoints(m, 1, m.level);
   applyLevelGrowth(m, m.level - 1);
   gainLevelPerks(m, 1, m.level);
   m.hp = Math.max(1, (old.hp / old.maxhp) * m.maxhp);

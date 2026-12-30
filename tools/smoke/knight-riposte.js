@@ -8,7 +8,7 @@ module.exports = async ({ browser, base, check }) => {
     window.WT_DEV.load('waves-1', { cls: 'knight', level: 20, seed: 11 });
     window.__game.paused = true;
     const tree = classSkillTree('knight');
-    ctrl.points = 4;
+    ctrl.pathPts = 4;
     buyTreeNode(
       ctrl,
       tree,
@@ -110,7 +110,7 @@ module.exports = async ({ browser, base, check }) => {
     window.WT_DEV.load('waves-1', { cls: 'knight', level: 20, seed: 11 });
     window.__game.paused = true;
     const tree = classSkillTree('knight');
-    ctrl.points = 4;
+    ctrl.pathPts = 4;
     buyTreeNode(
       ctrl,
       tree,

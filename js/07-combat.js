@@ -903,12 +903,6 @@ const SKILL_NAME = {
   crouchSpeed: 'Crouch move speed',
   crouchArmor: 'Crouch armour',
 };
-/** Player-facing line for a stat board skill. */
-function skillLabel(sk) {
-  if (sk.stat === 'hp' && !/%/.test(sk.id) && ctrl) return 'HEALTH  +' + fmtNum(shown(sk.amt, ctrl)) + ' per rank';
-  if (sk.stat === 'overchannel') return 'OVERCHANNEL: ' + (LV.overchannelHpPerMana || 2) + ' HP PER MISSING MANA';
-  return (SKILL_NAME[sk.stat] || sk.stat).toUpperCase() + '  +' + sk.amt + (sk.pct ? '%' : '') + ' per rank';
-}
 /** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive, more to a bard who was helping. */
 function gainXp(n, killer) {
   // a companion who is holding back hands you the kill
@@ -931,7 +925,7 @@ function addXp(m, n) {
   while (m.level < levelCap() && m.xp >= xpNeed(m.level)) {
     m.xp -= xpNeed(m.level);
     m.level++;
-    m.points += LV.pointsPerLevel;
+    grantLevelPoints(m, m.level - 1, m.level);
     applyLevelGrowth(m, 1);
     const newTier = tiered() && PT.from.includes(m.level);
     if (newTier) powerTierUp(m);
@@ -944,9 +938,11 @@ function addXp(m, n) {
         (!newTier ? '' : canBuild() ? 'YOUR ATTACKS AND BUILDINGS GROW STRONGER · ' : 'YOUR ATTACKS GROW STRONGER · ') +
           'LEVEL ' +
           m.level +
-          ' · +' +
-          LV.pointsPerLevel +
-          ' SKILL POINT (' +
+          ' · +1 ' +
+          (isPathLevel(m.level) ? 'PATH' : 'PERK') +
+          ' POINT' +
+          (usesTree() && spellPointsFor(m.cid, m.level - 1, m.level) ? ' · +1 SPELL POINT' : '') +
+          ' (' +
           keyName(KB.skills) +
           ')',
         '#f0ede4'
@@ -996,30 +992,15 @@ function buySkill(m, sk) {
   return true;
 }
 // ---------- class perks (levels.classPerks) ----------
-const LEGACY_CLASS_SKILLS = {
-  knight: 'hp +10 x5, stamina +10 x5, armor +2% x5, damage +4% x5',
-  mage: 'mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaIdle +25% x2, manaOnKill +3 x3, ink +8 x5, hp +6 x5, overchannel +1 x1 @5',
-  cleric: 'mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaOnKill +3 x2, hp +8 x5, stamina +6 x5',
-  darkpriest:
-    'mana +10 x5, ink +8 x5, manaCost +5% x3, manaOnKill +3 x3, hp +8 x5, damage +4% x5, overchannel +1 x1 @5',
-  barbarian: 'hp +12 x5, stamina +12 x5, damage +5% x5, speed +0.1 x3',
-  engineer: 'hp +8 x5, stamina +10 x5, speed +0.1 x3, damage +4% x5',
-  ranger: 'hp +10 x5, stamina +10 x5, armor +2% x5, damage +4% x5',
-  bard: 'hp +8 x5, stamina +8 x5, speed +0.1 x3, damage +4% x5',
-};
-const PERK_SPLIT_MIG = 1;
 const traitRankKey = id => 'trait:' + id;
-/** Player-facing sections for the class / general / tree tabs (`levels.perkSections`). */
+/** The title of a page of the levels screen (`levels.perkSections`). */
 function perkSection(id) {
   const s = (LV.perkSections && LV.perkSections[id]) || {};
-  return { title: s.title || id, desc: s.desc || '' };
+  return { title: s.title || id };
 }
 function classPerks(m) {
   const list = LV.classPerks && LV.classPerks[m.cid];
-  return Array.isArray(list) ? list : [];
-}
-function classPerkLabel(pk) {
-  return pk.name.toUpperCase();
+  return Array.isArray(list) && !m.classless ? list : [];
 }
 function applyClassPerkRank(m, pk) {
   const amt = pk.amt || 0;
@@ -1037,77 +1018,6 @@ function buyClassPerk(m, pk) {
   m.ranks[key] = r + 1;
   applyClassPerkRank(m, pk);
   return true;
-}
-function reapplyPurchasedSkills(m) {
-  for (const sk of generalSkills(m)) for (let i = 0; i < (m.ranks[sk.id] || 0); i++) applySkillRank(m, sk);
-  for (const pk of classPerks(m))
-    for (let i = 0; i < (m.ranks[traitRankKey(pk.id)] || 0); i++) applyClassPerkRank(m, pk);
-  const atree = classSkillTree(m.cid);
-  if (atree) for (const n of atree.nodes) if (m.ranks[treeRankKey(n.id)]) applyTreeNodeEffect(m, n);
-  if (usesTree() && m.tree) {
-    const dtree = skillTreeFor(m.cid);
-    for (const n of dtree.nodes) {
-      if (!m.tree[n.id]) continue;
-      if (n.kind === 'prop') {
-        const v = treeGain(m, n);
-        applyTreeStat(m, n.stat, v);
-        m.treeStats[n.stat] = (m.treeStats[n.stat] || 0) + v;
-      } else if (n.spell) {
-        m.known[n.spell] = true;
-        slotSpell(m, n.spell);
-      } else if (n.perk) applyPerk(m, n.perk);
-    }
-  }
-}
-/** Refund old class stat boards and dot-tree stat/perk dots once; works in co-op via member save. */
-function migratePerkSplit(m) {
-  if (!m || (m.perkSplitMig || 0) >= PERK_SPLIT_MIG) return;
-  let refund = 0;
-  for (const sk of parseSkills(LEGACY_CLASS_SKILLS[m.cid] || '')) {
-    const r = m.ranks[sk.id] || 0;
-    if (r) {
-      refund += r;
-      delete m.ranks[sk.id];
-    }
-  }
-  if (usesTree() && m.tree) {
-    const dtree = skillTreeFor(m.cid);
-    for (const id of Object.keys(m.tree)) {
-      if (!m.tree[id]) continue;
-      const n = dtree.byId.get(id);
-      if (n && (n.kind === 'prop' || n.perk)) {
-        m.treePts = (m.treePts || 0) + 1;
-        delete m.tree[id];
-      }
-    }
-    if (m.treeStats) m.treeStats = {};
-  }
-  const lv = m.level,
-    xp = m.xp,
-    hpR = m.maxhp > 0 ? m.hp / m.maxhp : 1,
-    sta = m.sta,
-    mana = m.mana,
-    ranks = { ...m.ranks },
-    tree = m.tree ? { ...m.tree } : {},
-    treePts = m.treePts || 0,
-    extra = refund;
-  setMemberLevel(m, 1);
-  setMemberLevel(m, lv);
-  m.xp = xp;
-  m.points += extra;
-  m.ranks = ranks;
-  m.tree = tree;
-  m.treePts = treePts;
-  reapplyPurchasedSkills(m);
-  m.hp = Math.max(1, m.maxhp * hpR);
-  m.sta = Math.min(maxSta(m), sta);
-  if (m.c.mana > 0) m.mana = Math.min(m.c.mana, mana);
-  m.perkSplitMig = PERK_SPLIT_MIG;
-  if (extra > 0 && m === ctrl) say(m, 'Perks reorganised — skill points refunded.', '#f0ede4', 2.2);
-}
-function migratePerkSplitParty() {
-  for (const m of party) migratePerkSplit(m);
-  if (typeof migrateClassPerkReworkParty === 'function') migrateClassPerkReworkParty();
 }
 // ---------- class abilities (Sword Flurry — Duelist capstone; numbers in defaults.json knightSkills.swordFlurry) ----------
 function knightFlurryCfg() {
@@ -1150,7 +1060,7 @@ const ABILITY_IDS = ['swordFlurry', 'dualWield', 'wheelStrike', 'turnUndead', 'k
 const ABILITY_NAME = {
   swordFlurry: 'Sword Flurry',
   dualWield: 'Dual Wield',
-  wheelStrike: 'Wheel strike',
+  wheelStrike: 'Wheel Strike',
   turnUndead: 'Turn Undead',
   kickOff: 'Kick Off',
   shoulderCharge: 'Shoulder Charge',
@@ -1208,9 +1118,13 @@ function triggerUltimate(m) {
   }
   return false;
 }
-function triggerAbility(m) {
+/** The path ability on its own key: the one put there, else the first learned. */
+function pathAbilityOf(m) {
+  const own = m.abilities ? ABILITY_IDS.filter(id => m.abilities[id]) : [];
+  return own.includes(m.activeAbility) ? m.activeAbility : own[0] || null;
+}
+function triggerAbility(m, ability = activeAbility(m)) {
   if (!m || m.hp <= 0 || m.stunT > 0) return false;
-  const ability = activeAbility(m);
   if (!ability) {
     if (m === ctrl) {
       say(m, 'No ability unlocked', '#8c8578');
@@ -1288,11 +1202,13 @@ function classSkillTree(cid) {
 const treeRankKey = id => 'node:' + id;
 const treeNodeIsPlaceholder = n => !n.entry || !n.entry.trim();
 const treeNodeSoon = n => !!(n && n.soon);
+const treeParents = (tree, n) => tree.links.filter(e => e.to === n.id).map(e => tree.nodes.find(p => p.id === e.from));
+/** The oath at the root is everyone's from the start (`free`). */
+const treeNodeOwned = (m, n) => !!n.free || (m.ranks[treeRankKey(n.id)] || 0) > 0;
 function treeNodeUnlocked(m, tree, n) {
   if (treeNodeIsPlaceholder(n) || treeNodeSoon(n)) return false;
   if (m.level < (n.level || 1)) return false;
-  const parents = tree.links.filter(e => e.to === n.id);
-  return parents.every(e => (m.ranks[treeRankKey(e.from)] || 0) > 0);
+  return treeParents(tree, n).every(p => treeNodeOwned(m, p));
 }
 // Polished entry lines (see HANDOFF.md rules) drive the effects; older raw phrasings are still accepted.
 function applyTreeNodeEffect(m, n) {
@@ -1367,18 +1283,20 @@ function treeNodeAbility(n) {
 }
 function buyTreeNode(m, tree, n) {
   const key = treeRankKey(n.id);
-  if (m.points <= 0 || m.ranks[key] || !treeNodeUnlocked(m, tree, n)) return false;
-  m.points--;
+  if (!(m.pathPts > 0) || treeNodeOwned(m, n) || !treeNodeUnlocked(m, tree, n)) return false;
+  m.pathPts--;
   m.ranks[key] = 1;
   applyTreeNodeEffect(m, n);
   return true;
 }
 let skillsOpen = false;
-let skillTab = 'class';
-/** The upgrades every class shares (`levels.generalSkills`), bought with the same skill points; mana only for casters. */
+let skillTab = 'perks'; // or 'paths'
+/** Only a caster has a use for these. */
+const CASTER_STATS = ['mana', 'manaRegen', 'manaCost', 'manaIdle', 'manaOnKill', 'overchannel'];
+/** The upgrades every class shares (`levels.generalSkills`), without those this member can't use. */
 const generalSkills = m =>
   parseSkills(LV.generalSkills)
-    .filter(sk => sk.stat !== 'mana' || m.c.mana > 0)
+    .filter(sk => !CASTER_STATS.includes(sk.stat) || (m.c.mana > 0 && castsSpells(m)))
     .filter(sk => sk.stat !== 'ink' || (m.c.ink || 0) > 0)
     .map(sk => ({ ...sk, id: 'gen_' + sk.id }));
 function memberDied(m, down = false) {

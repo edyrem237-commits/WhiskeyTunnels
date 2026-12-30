@@ -76,12 +76,12 @@ function markPick(m) {
 function pressAbilityKey(m) {
   if (!m || m.hp <= 0 || m.stunT > 0) return false;
   const cas = classAbilities(m);
-  if (cas.length) return useClassAbility(m, cas[0]);
+  if (cas.length) return useClassAbility(m, cas.includes(m.activeAbility) ? m.activeAbility : cas[0]);
   return triggerAbility(m);
 }
-/** V (or the path-ability binding): skill-tree abilities such as Sword Flurry or Kick Off. */
+/** The path-ability key: Sword Flurry, Kick Off and the like. */
 function triggerPathAbility(m) {
-  return triggerAbility(m);
+  return triggerAbility(m, pathAbilityOf(m) || activeAbility(m));
 }
 
 /** Use one of them. Returns true when it went off. */

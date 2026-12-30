@@ -194,10 +194,11 @@ function makeMember(
   m.healPick = HEALS[0] || null;
   m.level = 1;
   m.xp = 0;
-  m.points = 0;
+  m.points = 0; // perk points; path and spell points are pathPts and treePts (js/50-skilltree.js)
+  m.pathPts = 0;
+  m.pointsMig = POINTS_MIG;
   m.ranks = {};
   m.tree = {};
-  m.treeStats = {};
   m.treePts = 0;
   m.treeNew = false;
   m.mul = {

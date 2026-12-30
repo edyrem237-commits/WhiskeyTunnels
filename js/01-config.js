@@ -275,7 +275,7 @@ const KB_LABEL = {
   healing: 'Hotbar: healing (hold for heal radial)',
   bandage: 'Use bandage',
   ability: 'Class ability (magic users: spell wheel)',
-  pathAbility: 'Skill-tree ability (Sword Flurry, Kick Off, and similar)',
+  pathAbility: 'Path ability (Sword Flurry, Kick Off, and similar)',
   execution: 'Knight: Execution finisher on a stunned wounded foe in reach',
   ultimate: 'Ultimate (glyph users: hold to draw a glyph; Ranger Heartseeker)',
   plant: 'Plant a seed',

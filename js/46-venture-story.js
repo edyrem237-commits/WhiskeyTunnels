@@ -157,7 +157,7 @@ function catchUp(m) {
     from = m.level;
   if (lv <= from) return;
   m.level = lv;
-  m.points += (lv - from) * LV.pointsPerLevel;
+  grantLevelPoints(m, from, lv);
   applyLevelGrowth(m, lv - from);
   gainLevelPerks(m, from, lv);
   autoSpendPoints(m);

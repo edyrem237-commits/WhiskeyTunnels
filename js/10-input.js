@@ -35,12 +35,7 @@ function uiCloseLayer() {
     return true;
   }
   if (skillsOpen) {
-    if (typeof skillsConfirm !== 'undefined' && skillsConfirm) {
-      skillsConfirm = null;
-      return true;
-    }
     skillsOpen = false;
-    if (typeof resetSkillsNav === 'function') resetSkillsNav();
     return true;
   }
   if (memOpen) {
@@ -238,7 +233,7 @@ addEventListener('keydown', e => {
       e.altKey)
   )
     e.preventDefault();
-  if (skillsOpen && typeof skillsNavKey === 'function' && skillsNavKey(k, e)) return;
+  if (skillsOpen && state === 'play' && !settingsOpen() && skillsNavKey(k, e)) return;
   if (keys[k]) return;
   keys[k] = true;
   if (e.code) downAs[e.code] = k;
@@ -285,7 +280,7 @@ addEventListener('keydown', e => {
     toggleCommand();
     return;
   }
-  // the dot tree freezes the run: only closing it, escaping, and switching member do anything
+  // the paths freeze the run: only closing it, escaping, and switching member do anything
   if (treeOpen() && k !== KB.skills && k !== 'escape' && k !== KB.settings && k !== KB.switchChar) return;
   if (uiDismissKey(k)) {
     if (uiCloseLayer()) return;
@@ -321,12 +316,11 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === KB.skills) {
-    const opening = !skillsOpen;
     skillsOpen = !skillsOpen;
-    if (opening) {
-      normalizeSkillTab();
-      if (skillTab === 'tree' || skillTab === 'paths') skillTab = 'class';
-      if (typeof resetSkillsNav === 'function') resetSkillsNav();
+    if (skillsOpen) {
+      // perks first, unless there is only a path skill or a spell to choose
+      skillTab = !ctrl.points && canChoose(ctrl) ? 'paths' : 'perks';
+      resetSkillsNav();
     }
     radial = null;
     orderMenu = null;
@@ -742,8 +736,8 @@ addEventListener(
       return;
     }
     if (command) return;
-    if (treeOpen()) {
-      treeWheel(e.deltaY);
+    if (skillsOpen) {
+      skillsScrollBy(Math.sign(e.deltaY) * 60);
       return;
     }
     if (!wheelMode) {
