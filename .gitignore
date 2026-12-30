@@ -2,3 +2,4 @@ node_modules/
 smoke-shots/
 site/
 roblox/game/src/shared/data/DollJobs.luau
+roblox/game/DollJobs.luau

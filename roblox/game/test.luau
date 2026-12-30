@@ -668,7 +668,10 @@ do
 	assert(hairs[1] ~= hairs[2] and hairs[1] ~= hairs[3] and hairs[3] ~= hairs[4], "default hair follows the party slot")
 	local extra = MenuView.apply(starter, "party:add")
 	assert(Looks.decode(extra.party[5].looks).hair == Looks.defaultHair("Male", 4), "added ally hair follows the new slot")
-	local kPic = Atlas.pics["hair_m_spiky_0"] or Atlas.pics["hair_f_twintails_0"]
+	local kPic = Atlas.pics["doll_look_hair_m_spiky_0"]
+		or Atlas.pics["doll_look_hair_f_twintails_0"]
+		or Atlas.pics["hair_m_spiky_0"]
+		or Atlas.pics["hair_f_twintails_0"]
 	assert(kPic and (kPic[8] or 1) >= 2, "atlas k is usually 2; MenuDoll sizes packed px / k like Panels.showDoll")
 	assert(DollPose.blinkClosed(0.05, 0) == true, "partyIndex 0 at t=0.05 is the blink window — portraits pass a running clock and the real slot")
 	assert(DollPose.blinkClosed(1.6, 1) == false, "slot 1 at 1.6s is open")
@@ -1085,6 +1088,65 @@ do
 	end
 	assert(mageW >= 1, "mage rest holds the tome")
 	assert(mageStow >= 1, "web makeMember gives a mage a stowed dagger")
+	local restW = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	local strikeW = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = false, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+		atk = { t = 0.2, wind = 0.07, strike = 0.22, rec = 0.12, fig = true, n = 1 },
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	local function weaponLayer(plan): any
+		for _, L in plan.layers do
+			if L.kind == "weapon" or L.kind == "weapon-back" then
+				return L
+			end
+		end
+		return nil
+	end
+	local rw, sw = weaponLayer(restW), weaponLayer(strikeW)
+	assert(rw and sw, "rest and strike both draw a weapon")
+	assert(math.abs(rw.px - sw.px) + math.abs(rw.py - sw.py) + math.abs(rw.angle - sw.angle) > 4, "strike moves the sword")
+	local restPose = WeaponPose.rest()
+	local midPose = WeaponPose.current({
+		face = math.pi / 4,
+		stride = 0,
+		clock = 1.6,
+		atk = { t = 0.18, wind = 0.07, strike = 0.22, rec = 0.12, fig = true, n = 1 },
+	}, "sword", false)
+	assert(math.abs(midPose.a - restPose.a) > 0.05, "blade combo step 1 leaves rest angle")
+	local recPose = WeaponPose.current({
+		face = math.pi / 4,
+		stride = 0,
+		clock = 1.6,
+		atk = { t = 0.07 + 0.22 + 0.12, wind = 0.07, strike = 0.22, rec = 0.12, fig = true, n = 1 },
+	}, "sword", false)
+	assert(math.abs(recPose.a - restPose.a) < 0.08, "combo recover lands on rest angle, not the long way around")
+	local function mouthSy(plan): number?
+		for _, L in plan.layers do
+			if L.kind == "mouth" then
+				return L.sy
+			end
+		end
+		return nil
+	end
+	assert((mouthSy(restW) or 1) < 1.2, "rest mouth is not attack-open")
+	assert((mouthSy(strikeW) or 1) > 2, "attack mouth scale is web 2.8")
+	local blockW = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+		blocking = true, guardT = 1,
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	local bw = weaponLayer(blockW)
+	assert(bw, "block draws a weapon")
+	-- Web high guard sits near the top of the 128×192 art (y can be slightly negative before pad).
+	assert(blockW.gripY ~= nil and blockW.gripY > -40 and blockW.gripY < 220, "guard grip stays in padded 128x192 art")
+	assert(math.abs((rw.py or 0) - (bw.py or 0)) > 4, "block raises the weapon from rest")
+	assert(DollPose.mood({ face = 0, stride = 0, clock = 1, atk = { t = 0.1, wind = 0.1, strike = 0.1, rec = 0.1, fig = true, n = 1 } }) == "attack")
+	assert(DollPose.mouthScale("attack") == 2.8)
+	assert(math.abs(WeaponPose.bowDrawFrac(0.55) - 1) < 1e-6, "full draw is 0.55s")
+	local mp = WeaponPose.musketPose({ face = 0, stride = 0, clock = 1.6, aimBlend = 1 })
+	assert(math.abs(mp.a) < 0.05 and math.abs(mp.z) < 1, "shouldered musket is level")
+	local mp0 = WeaponPose.musketPose({ face = 0, stride = 0, clock = 1.6, aimBlend = 0 })
+	assert(math.abs(mp0.a - 0.42) < 0.02, "low-ready musket a=0.42")
 	local restEyes = Doll.plan({
 		face = math.pi * 0.5, stride = 0, clock = 0, still = true, partyIndex = 0,
 	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
@@ -1727,7 +1789,10 @@ do
 		local fbody = Looks.bodyPrefix("knight", true)
 		assert(fbody == "f", "feminine knight uses fidle_ film")
 		assert(Atlas.pics["fidle_0"], "female knight idle packed")
-		assert(Atlas.pics["hair_m_spiky_0"] or Atlas.pics["hair_m_spiky_2"], "hair overlay packed")
+		assert(
+			Atlas.pics["doll_look_hair_m_spiky_0"] or Atlas.pics["doll_look_hair_m_spiky_2"] or Atlas.pics["hair_m_spiky_0"],
+			"hair overlay packed as doll_look_hair_*"
+		)
 		assert(Atlas.pics["armor_0"] or Atlas.pics["armor_2"], "armor overlay packed")
 		assert(Atlas.pics["ship_small_4"] or Atlas.pics["ship_large_0"], "Islands airships packed")
 		-- Packed ship cells include the propeller strip; display must crop to AIRSHIP_ART (not megazoom).
@@ -1769,8 +1834,14 @@ do
 	assert(Looks.eyeColorTag({ gender = "Male", hair = "m_swept" }, "mage") == "male")
 	assert(Looks.eyeColorTag({ gender = "Male", hair = "m_spiky" }, "knight") == "knight")
 	assert(Looks.eyeColorTag({ gender = "Female", hair = "f_long" }, "mage") == "fem")
-		assert(Atlas.pics["eyes_m_sharp_0"] or Atlas.pics["eyes_m_sharp_2"] or Atlas.pics["eyes_f_doe_0"], "eye overlays packed")
-		assert(Atlas.pics["mouth_m_grin_0"] or Atlas.pics["mouth_m_grin_2"] or Atlas.pics["mouth_f_smile_0"], "mouth overlays packed")
+		assert(
+			Atlas.pics["doll_look_eyes_m_sharp_0"] or Atlas.pics["doll_look_eyes_m_sharp_2"] or Atlas.pics["eyes_m_sharp_0"],
+			"eye overlays packed as doll_look_eyes_*"
+		)
+		assert(
+			Atlas.pics["doll_look_mouth_m_grin_0"] or Atlas.pics["doll_look_mouth_m_grin_2"] or Atlas.pics["mouth_m_grin_0"],
+			"mouth overlays packed as doll_look_mouth_*"
+		)
 		assert(Clothes.kitOf("knight") == "knight_gear")
 		assert(Clothes.showsArmorOverlay("knight", "knight_gear") == false, "class kit is already on the film")
 		assert(Clothes.showsArmorOverlay("knight", "plate") == true)
@@ -4282,7 +4353,10 @@ do
 	)
 	assert(Atlas.pics["foe0_00_0"][1] <= ((Atlas :: any).coreSheets :: number), "wave zombies sit in the waves pack")
 	assert(Atlas.pics["foe19_00_0"][1] > ((Atlas :: any).coreSheets :: number), "dungeon troll is not in the waves pack")
-	local hairPic = Atlas.pics["hair_m_spiky_0"] or Atlas.pics["hair_m_spiky_2"]
+	local hairPic = Atlas.pics["doll_look_hair_m_spiky_0"]
+		or Atlas.pics["doll_look_hair_m_spiky_2"]
+		or Atlas.pics["hair_m_spiky_0"]
+		or Atlas.pics["hair_m_spiky_2"]
 	assert(hairPic and hairPic[1] > ((Atlas :: any).coreSheets :: number), "hair overlays load on the looks screen, not at join")
 	assert(Atlas.pics.slot_bard_0, "bard loadout slot filmed")
 end

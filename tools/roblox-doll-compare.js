@@ -148,6 +148,13 @@ function parseDump(text) {
       cur.blink = p[7] === '1';
     } else if (p[0] === 'missing' && cur) {
       cur.missing.push(p[1]);
+    } else if (p[0] === 'grip' && cur) {
+      cur.gripX = +p[1];
+      cur.gripY = +p[2];
+      cur.tipX = +p[3];
+      cur.tipY = +p[4];
+      cur.hand2X = p[5] === '' ? null : +p[5];
+      cur.hand2Y = p[6] === '' ? null : +p[6];
     } else if (p[0] === 'layer' && cur) {
       cur.layers.push({
         kind: p[1],
@@ -173,7 +180,7 @@ function writeJobs(shots) {
     opts: s.opts,
     state: s.state,
   }));
-  fs.writeFileSync(path.join(OUT, 'DollJobs.luau'), NOTE + 'return ' + luau(jobs) + '\n');
+  fs.writeFileSync(path.join(ROOT, 'roblox/game/DollJobs.luau'), NOTE + 'return ' + luau(jobs) + '\n');
 }
 
 function runLuau() {

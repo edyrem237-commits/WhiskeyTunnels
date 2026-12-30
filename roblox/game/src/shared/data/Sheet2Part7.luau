@@ -1,5 +1,5 @@
 --!strict
--- Written by tools/roblox-doll.js from the web game. Don't edit by hand.
+-- Written by tools/roblox-game.js from the web game. Don't edit by hand.
 return table.concat({
 	"LzlMK4ynb2D8NOSoIU8NuWqYu4+cNeStIXcN+WvIYUMeG3LZ8DjktKFnR24b8tuQ47axPmVz3ZDvhpw35L31VMdt/ltHNmbz4GaI3RNTbWGi/GLSipMpSVWmKj07t/wj6ZSpic9bqvSMpYpPmJr0Q1MVv2uq0tctTfySpYp/bqriQ6YmnjRV8YShiLdZmnTMVIXrTUU6bGjCIUOVLrAUYZelRUYUhXJHSCQSiUQikUgl0xSm2mINVYz+fb7vNMdNQ44a8tSQq4Z8NcyPxdxY5K5hXixy2JDHthgxM10W/pOYaiUR5ReTVoQMOdxhqkI//lfThHpZDlZY0aip68ThIJFIJBKJRCKRzy82MMd6OfNhsebb5/XeSEy1Zff9lF9MIpFIJBKJRCKRSMsjifmqCxfq8RUp8u058vaRA3Aa+WuMA/BsIQ6AzW+b4AA8VoQDcBLz8ZEHR0w1EolEIpFIJBKJRCKR8lowUw35aRjLR24a8tOQo4Y8Nfw58tWoZzOJRCKRSCQSiUQikUglEzHVSCQSiUQikUgkEolEKk8RU41EIpFIJBKJRCKRSKTy9v3EVCORSCQSiUQikUgkUlnq/wE=",
 })

@@ -1148,6 +1148,7 @@ local function shootCrossbow(self: Game, m: Member, face: number)
 		m.xb = Crossbow.newLoad()
 	end
 	fireBolt(self, m, m.x, m.y, aim, Crossbow.damage(m), Crossbow.range(), Crossbow.maxTargets(id), Crossbow.speed(), "crossbow")
+	m.firedAt = self.clock
 	table.insert(self.news, { "bolt", m.id, aim })
 end
 
@@ -1173,6 +1174,7 @@ local function shootBow(self: Game, m: Member, face: number)
 	m.bowDraw = nil
 	m.quickNockT = 0
 	fireBolt(self, m, m.x, m.y, aim, Bow.damage(m) * bm.power, Bow.shotRange(m), Bow.maxTargets(m), speed, "bow")
+	m.firedAt = self.clock
 	table.insert(self.news, { "bolt", m.id, aim })
 end
 
@@ -1204,6 +1206,7 @@ local function shootMusket(self: Game, m: Member, face: number)
 		end
 		fireBolt(self, m, m.x, m.y, aim, hurt, Musket.range(), pierce, Musket.speed(), "musket", Runes.explodeRadius(spent))
 	end
+	m.firedAt = self.clock
 	table.insert(self.news, { "bolt", m.id, face })
 end
 
@@ -2369,6 +2372,17 @@ local function stepMember(self: Game, m: Member, dt: number)
 		m.aimTime = (m.aimTime or 0) + dt
 	else
 		m.aimTime = nil
+	end
+	do
+		local sh = Gear.shape(m)
+		local want = if (sh == "musket" or sh == "crossbow") and m.aimTime ~= nil then 1 else 0
+		local k = 1 - math.exp(-dt / (Bayonet.T.aimRaise * 0.5))
+		local blend = m.aimBlend or 0
+		blend += (want - blend) * k
+		if math.abs(want - blend) < 0.005 then
+			blend = want
+		end
+		m.aimBlend = blend
 	end
 	if m.bowDrawing == true then
 		m.bowDraw = (m.bowDraw or 0) + dt

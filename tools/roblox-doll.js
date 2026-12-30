@@ -609,30 +609,76 @@ async function run() {
         ctx.translate((64 * FIGURE + FRAME_PAD) / S - p0.x, (192 * FIGURE + FRAME_PAD) / S - p0.y);
         const holdX = me0.x,
           holdY = me0.y;
+        const faceHold = me0.face;
+        const crouchHold = me0.crouchPose;
         me0.x = me0.y = me0.z = 0;
+        let webGrip = null;
+        let bodyViewDrawn = 2;
+        let headViewDrawn = 2;
         try {
+          // js/12-actors.js drawActor: hips/knees then body and steel.
+          const swing = typeof swingBody === 'function' ? swingBody(me0) : { twist: 0, crouch: 0 };
+          me0.face += swing.twist || 0;
+          if (swing.crouch) me0.crouchPose = Math.max(crouchHold || 0, swing.crouch);
           Dolls.prepare(me0);
           if ((me0.hp || 1) > 0) drawWeapon(me0, H, 'back');
           Dolls.body(me0, H);
           if ((me0.hp || 1) > 0) drawWeapon(me0, H, 'front');
+          const step = Math.PI / 4;
+          const target = me0.gaze != null ? me0.gaze : faceHold;
+          const delta = Math.atan2(Math.sin(target - me0.face), Math.cos(target - me0.face));
+          const headAng = me0.face + Math.max(-step, Math.min(step, delta));
+          bodyViewDrawn = Dolls.spriteFacing(me0.face, null, false);
+          headViewDrawn = Dolls.spriteFacing(headAng, null, false);
+          try {
+            const look = weaponLook(me0);
+            if (look) {
+              const an = me0.atk;
+              const pose0 = me0.bowDrawing
+                ? { a: 0, z: 0, ext: 1.3 }
+                : look.shape === 'musket'
+                  ? musketPose(me0)
+                  : look.shape === 'crossbow' && !an
+                    ? { a: 0.05, z: 2, ext: 1.15 }
+                    : !an
+                      ? restPose(me0)
+                      : poseAt(an, an.t);
+              const face0 = an ? swingFace(an) : me0.face;
+              const handZ = look.shape === 'musket' ? pose0.handZ || 18 : H * 0.55;
+              let rig = weaponRigidPose(me0, look, pose0, face0, handZ, 1);
+              if (typeof guardRig === 'function' && !pose0.stowed) rig = guardRig(me0, rig, H, 1);
+              const toDest = (wx, wy, wz) => {
+                const p = { x: sxOf(wx, wy), y: syOf(wx, wy) - wz * 44 };
+                return {
+                  x: 64 * FIGURE + FRAME_PAD + (p.x - p0.x) * S,
+                  y: 192 * FIGURE + FRAME_PAD + (p.y - p0.y) * S,
+                };
+              };
+              const hand = toDest(rig.hand.x, rig.hand.y, rig.hand.z);
+              const tip = toDest(rig.tip.x, rig.tip.y, rig.tip.z);
+              webGrip = { handX: hand.x, handY: hand.y, tipX: tip.x, tipY: tip.y };
+            }
+          } catch (_) {}
         } finally {
           me0.x = holdX;
           me0.y = holdY;
+          me0.face = faceHold;
+          me0.crouchPose = crouchHold;
           ctx.restore();
           ctx = sc;
         }
-        const step = Math.PI / 4;
-        const target = me0.gaze != null ? me0.gaze : me0.face;
-        const delta = Math.atan2(Math.sin(target - me0.face), Math.cos(target - me0.face));
-        const headAng = me0.face + Math.max(-step, Math.min(step, delta));
         return {
           name,
           url: c.toDataURL('image/png'),
           w: FRAME_W,
           h: FRAME_H,
           web: {
-            bodyView: Dolls.spriteFacing(me0.face, null, false),
-            headView: Dolls.spriteFacing(headAng, null, false),
+            bodyView: bodyViewDrawn,
+            headView: headViewDrawn,
+            handX: webGrip && webGrip.handX,
+            handY: webGrip && webGrip.handY,
+            tipX: webGrip && webGrip.tipX,
+            tipY: webGrip && webGrip.tipY,
             hair: me0.hair,
             blink: (() => {
               const t = time + 0 * 0.76;
@@ -777,7 +823,7 @@ async function run() {
       const moments = [];
       const allShots = [];
       const specs = QUICK
-        ? SPECS.filter(s => s.who === 'knight' || s.who === 'mage')
+        ? SPECS.filter(s => s.who === 'knight' || s.who === 'mage' || s.who === 'ranger' || s.who === 'engineer')
         : PARTY
           ? SPECS.filter(s => PARTY_WHO[s.who])
           : SPECS;
@@ -850,8 +896,99 @@ async function run() {
           me0.inspectAllViews = false;
           mouseAlongFace(face);
           const shots = [];
+          const fillInput = me => {
+            const maxhp = me.maxhp || 100;
+            const atk = me.atk;
+            const input = {
+              face: me.face,
+              stride: me.stride || 0,
+              clock: time,
+              partyIndex: 0,
+              hp: maxhp > 0 ? me.hp / maxhp : 0,
+              sprint: !!me.sprint,
+              sliding: !!me.sliding,
+              crouch: me.crouch || me.crouchPose ? 1 : 0,
+              blocking: !!me.blocking,
+              guardT: me.guardT || 0,
+              bobWalk: !!me.bobWalk,
+              leftStep: !!me.leftStep,
+              cid,
+              still: !!me.still,
+              roll: me.hp <= 0 ? Math.PI * 0.45 : 0,
+              hurt: !!me.hurtT,
+              winded: !!me.windedUntil || (me.c && me.sta < me.c.stamina * 0.1),
+              weaponId: (me.eq && (me.eq.weapon || me.eq.hand)) || undefined,
+              secondaryId: (me.eq && me.eq.secondary) || undefined,
+              radius: me.r || 0.3,
+              gaze: me.gaze,
+              bowDraw: me.bowDraw || 0,
+              bowDrawing: !!me.bowDrawing,
+              aimBlend: me.aimBlend || 0,
+              expression: me.expression || undefined,
+              help: me.help || 0,
+              fallT: me.hp <= 0 ? me.fallT || 2 : undefined,
+              firedAt: me.firedAt,
+              reloading: !!me.reloading,
+              reloadLeft: me.reloadLeft || me.reload || 0,
+              loadPose: me.loadPose || undefined,
+            };
+            if (atk) {
+              input.atk = {
+                t: atk.t,
+                wind: atk.wind,
+                strike: atk.strike,
+                rec: atk.rec,
+                fig: atk.fig != null ? !!atk.fig : true,
+                n: (me.combo ? me.combo.n : 0) + 1,
+                dir: atk.dir,
+                face: atk.face,
+                turn: atk.turn,
+                fromEffort: atk.fromEffort,
+                fromCrouch: atk.fromCrouch,
+                crouch: atk.fig && typeof atk.fig === 'object' ? atk.fig.crouch : atk.crouch,
+                from: atk.from,
+                keys: Array.isArray(atk.pose) ? atk.pose : undefined,
+              };
+              input.still = false;
+            }
+            return input;
+          };
+          const gifOpts = () => ({
+            className: cid,
+            subclass: spec.subclass || cid,
+            feminine: g.tag === 'f',
+            tier: 1,
+            customHair: false,
+            hair,
+            eyeColor: window.__dollEyeColor,
+          });
+          const chainSwing = (o, side, n) => {
+            o.sta = 1e6;
+            o.atk = null;
+            o.combo = null;
+            o.swingFrom = null;
+            startSwing(o, side);
+            for (let k = 0; k < n; k++) {
+              if (!o.atk || !o.combo) break;
+              o.atk.t = o.atk.wind + o.atk.strike + o.atk.rec * 0.9;
+              o.swingFrom = {
+                from: comboPose(o.atk, o.atk.t),
+                fromEffort: swingEffort(o.atk),
+                fromCrouch: swingCrouch(o.atk),
+              };
+              o.combo.until = Infinity;
+              o.atk = null;
+              startSwing(o, side);
+            }
+            if (o.atk) {
+              o.atk.t = o.atk.wind + o.atk.strike * 0.45;
+              o.atk.fig = o.atk.fig || true;
+            }
+          };
           const pose = (label, setup, extra) => {
             me0.atk = null;
+            me0.combo = null;
+            me0.swingFrom = null;
             me0.blocking = false;
             me0.guardT = 0;
             me0.bobWalk = false;
@@ -868,6 +1005,13 @@ async function run() {
             me0.windedUntil = 0;
             me0.expression = null;
             me0.aimBlend = 0;
+            me0.bowDrawing = false;
+            me0.bowDraw = 0;
+            me0.help = 0;
+            me0.reloading = false;
+            me0.reloadLeft = 0;
+            me0.firedAt = -1;
+            me0.loadPose = null;
             me0.face = face;
             me0.gaze = face;
             time = 1.6;
@@ -875,44 +1019,7 @@ async function run() {
             if (me0.gaze == null) me0.gaze = me0.face;
             mouseAlongFace(me0.face);
             const shot = Object.assign(snapLive(label, me0), { cid: who, gender: g.tag, label, tier: extra && extra.tier || 1, view: extra && extra.view || 2 });
-            const atk = me0.atk;
-            const maxhp = me0.maxhp || 100;
-            shot.input = {
-              face: me0.face,
-              stride: me0.stride || 0,
-              clock: time,
-              partyIndex: 0,
-              hp: maxhp > 0 ? me0.hp / maxhp : 0,
-              sprint: !!me0.sprint,
-              sliding: !!me0.sliding,
-              crouch: me0.crouch || me0.crouchPose ? 1 : 0,
-              blocking: !!me0.blocking,
-              guardT: me0.guardT || 0,
-              bobWalk: !!me0.bobWalk,
-              leftStep: !!me0.leftStep,
-              cid,
-              still: !!me0.still,
-              roll: me0.hp <= 0 ? Math.PI * 0.45 : 0,
-              hurt: !!me0.hurtT,
-              winded: !!me0.windedUntil || (me0.c && me0.sta < me0.c.stamina * 0.1),
-              weaponId: me0.eq && (me0.eq.weapon || me0.eq.hand) || undefined,
-              secondaryId: me0.eq && me0.eq.secondary || undefined,
-              radius: me0.r || 0.3,
-              gaze: me0.gaze,
-              bowDraw: me0.bowDraw || 0,
-              bowDrawing: !!me0.bowDrawing,
-            };
-            if (atk) {
-              shot.input.atk = {
-                t: atk.t,
-                wind: atk.wind,
-                strike: atk.strike,
-                rec: atk.rec,
-                fig: true,
-                n: (me0.combo && me0.combo.n) || 1,
-              };
-              shot.input.still = false;
-            }
+            shot.input = fillInput(me0);
             shot.opts = {
               className: cid,
               subclass: spec.subclass || cid,
@@ -977,7 +1084,15 @@ async function run() {
           pose('getup', o => {
             o.hp = 20;
             o.down = 0.4;
+            o.crouchPose = 1;
+            o.crouch = true;
             o.still = true;
+          });
+          pose('revive', o => {
+            o.hp = 0;
+            o.help = 0.5;
+            o.fallT = 2;
+            o.expression = 'death';
           });
           pose('walkFrac', o => {
             o.bobWalk = true;
@@ -996,7 +1111,7 @@ async function run() {
               startSwing(o, 'right');
               if (o.atk) {
                 o.atk.t = o.atk.wind + o.atk.strike * 0.45;
-                o.atk.fig = true;
+                o.atk.fig = o.atk.fig || true;
               }
             } catch (_) {}
             o.hurtT = 1;
@@ -1043,38 +1158,15 @@ async function run() {
             }
             me0.eq.body = ladder[1] || me0.eq.body;
           }
-          if (cid !== 'mage') {
-            for (let n = 0; n < (QUICK || PARTY ? 1 : 5); n++) {
-              pose('cut' + n, o => {
-                try {
-                  o.sta = 1e6;
-                  o.atk = null;
-                  o.combo = null;
-                  startSwing(o, 'right');
-                  if (o.atk) {
-                    o.combo.until = Infinity;
-                    o.atk.face = o.face;
-                    o.atk.t = o.atk.wind + o.atk.strike * 0.45;
-                    for (let k = 0; k < n; k++) {
-                      o.combo.n = k + 1;
-                    }
-                    o.atk.fig = o.atk.fig || true;
-                  }
-                } catch (_) {}
-              });
-            }
+          for (let n = 0; n < (QUICK || PARTY ? 1 : 5); n++) {
+            pose('cut' + n, o => {
+              try {
+                chainSwing(o, 'right', n);
+              } catch (_) {}
+            });
           }
           const gif = [];
-          const gifWho = { knight: true, mage: true, cleric: true, barbarian: true };
-          const gifOpts = () => ({
-            className: cid,
-            subclass: spec.subclass || cid,
-            feminine: g.tag === 'f',
-            tier: 1,
-            customHair: false,
-            hair,
-            eyeColor: window.__dollEyeColor,
-          });
+          const gifWho = { knight: true, mage: true, cleric: true, barbarian: true, ranger: true, engineer: true };
           if (gifWho[who]) {
             me0.hp = me0.maxhp || 100;
             me0.sta = (me0.c && me0.c.stamina) || 1e6;
@@ -1097,24 +1189,7 @@ async function run() {
               me0.stride = (u % 0.5) * 2 * AUD.stepDistance;
               time = 1.6 + i / 30;
               const fr = Object.assign(snapLive('gif', me0), { i, cid: who, gender: g.tag, label: 'walkGif' });
-              fr.input = {
-                face: me0.face,
-                stride: me0.stride || 0,
-                clock: time,
-                partyIndex: 0,
-                hp: me0.maxhp ? me0.hp / me0.maxhp : 1,
-                sprint: false,
-                sliding: false,
-                crouch: 0,
-                blocking: false,
-                bobWalk: true,
-                leftStep: !!me0.leftStep,
-                cid,
-                still: false,
-                weaponId: me0.eq && me0.eq.weapon,
-                secondaryId: me0.eq && me0.eq.secondary,
-                radius: me0.r || 0.3,
-              };
+              fr.input = fillInput(me0);
               fr.opts = Object.assign(gifOpts(), {
                 bodyView: fr.web && fr.web.bodyView,
                 headView: fr.web && fr.web.headView,
@@ -1130,11 +1205,7 @@ async function run() {
               me0.stride = (u % 0.5) * 2 * AUD.stepDistance;
               time = 1.6 + i / 30;
               const fr = Object.assign(snapLive('gif', me0), { i: 24 + i, cid: who, gender: g.tag, label: 'runGif' });
-              fr.input = {
-                face: me0.face, stride: me0.stride, clock: time, partyIndex: 0, hp: me0.maxhp ? me0.hp / me0.maxhp : 1, sprint: true, sliding: false,
-                crouch: 0, blocking: false, bobWalk: true, leftStep: !!me0.leftStep, cid, still: false,
-                weaponId: me0.eq && me0.eq.weapon, secondaryId: me0.eq && me0.eq.secondary, radius: me0.r || 0.3,
-              };
+              fr.input = fillInput(me0);
               fr.opts = Object.assign(gifOpts(), {
                 bodyView: fr.web && fr.web.bodyView,
                 headView: fr.web && fr.web.headView,
@@ -1150,11 +1221,7 @@ async function run() {
               me0.gaze = me0.face;
               time = 1.6 + i / 30;
               const fr = Object.assign(snapLive('gif', me0), { i: 36 + i, cid: who, gender: g.tag, label: 'turnGif' });
-              fr.input = {
-                face: me0.face, stride: 0, clock: time, partyIndex: 0, hp: me0.maxhp ? me0.hp / me0.maxhp : 1, sprint: false, sliding: false,
-                crouch: 0, blocking: false, bobWalk: false, leftStep: false, cid, still: true,
-                weaponId: me0.eq && me0.eq.weapon, secondaryId: me0.eq && me0.eq.secondary, radius: me0.r || 0.3,
-              };
+              fr.input = fillInput(me0);
               fr.opts = Object.assign(gifOpts(), {
                 bodyView: fr.web && fr.web.bodyView,
                 headView: fr.web && fr.web.headView,
@@ -1175,18 +1242,10 @@ async function run() {
               if (me0.atk) {
                 const tot = me0.atk.wind + me0.atk.strike + me0.atk.rec;
                 me0.atk.t = (i / 15) * tot;
-                me0.atk.fig = true;
               }
               time = 1.6 + i / 30;
               const fr = Object.assign(snapLive('gif', me0), { i: 44 + i, cid: who, gender: g.tag, label: 'atkGif' });
-              fr.input = {
-                face: me0.face, stride: 0, clock: time, partyIndex: 0, hp: me0.maxhp ? me0.hp / me0.maxhp : 1, sprint: false, sliding: false,
-                crouch: 0, blocking: false, bobWalk: false, leftStep: false, cid, still: false,
-                weaponId: me0.eq && me0.eq.weapon, secondaryId: me0.eq && me0.eq.secondary, radius: me0.r || 0.3,
-              };
-              if (me0.atk) {
-                fr.input.atk = { t: me0.atk.t, wind: me0.atk.wind, strike: me0.atk.strike, rec: me0.atk.rec, fig: true, n: 1 };
-              }
+              fr.input = fillInput(me0);
               fr.opts = Object.assign(gifOpts(), {
                 bodyView: fr.web && fr.web.bodyView,
                 headView: fr.web && fr.web.headView,
@@ -1195,6 +1254,83 @@ async function run() {
               allShots.push(fr);
             }
             me0.atk = null;
+            me0.face = face;
+            me0.gaze = face;
+            const pushGif = (label, i, setup) => {
+              setup(me0);
+              time = 1.6 + i / 30;
+              const fr = Object.assign(snapLive('gif', me0), { i, cid: who, gender: g.tag, label });
+              fr.input = fillInput(me0);
+              fr.opts = Object.assign(gifOpts(), {
+                bodyView: fr.web && fr.web.bodyView,
+                headView: fr.web && fr.web.headView,
+              });
+              gif.push(fr);
+              allShots.push(fr);
+            };
+            me0.still = true;
+            me0.bobWalk = false;
+            me0.sprint = false;
+            me0.stride = 0;
+            me0.blocking = true;
+            me0.guardT = 1;
+            me0.aimBlend = 0;
+            me0.bowDrawing = false;
+            me0.expression = null;
+            for (let i = 0; i < 12; i++) pushGif('blockGif', i, () => {});
+            me0.blocking = false;
+            me0.guardT = 0;
+            if (who === 'ranger') {
+              me0.bowDrawing = true;
+              for (let i = 0; i < 16; i++) {
+                pushGif('bowGif', i, o => {
+                  o.bowDraw = (i / 15) * 0.55;
+                  o.bowDrawing = true;
+                  o.still = true;
+                });
+              }
+              me0.bowDrawing = false;
+              me0.bowDraw = 0;
+            }
+            if (who === 'engineer') {
+              for (let i = 0; i < 8; i++) {
+                pushGif('gunGif', i, o => {
+                  o.aimBlend = i / 7;
+                  o.still = true;
+                  o.firedAt = -1;
+                  o.reloading = false;
+                  o.reloadLeft = 0;
+                });
+              }
+              pushGif('gunGif', 8, o => {
+                o.aimBlend = 1;
+                o.firedAt = time;
+                o.still = true;
+              });
+              for (let i = 0; i < 7; i++) {
+                pushGif('gunGif', 9 + i, o => {
+                  o.aimBlend = 0;
+                  o.firedAt = -1;
+                  o.reloading = true;
+                  o.reloadLeft = 0.8;
+                  o.still = true;
+                });
+              }
+              me0.reloading = false;
+              me0.reloadLeft = 0;
+              me0.aimBlend = 0;
+            }
+            if (who === 'mage' || who === 'cleric') {
+              for (let i = 0; i < 12; i++) {
+                pushGif('castGif', i, o => {
+                  o.expression = 'aim';
+                  o.aimBlend = 1;
+                  o.still = true;
+                });
+              }
+              me0.expression = null;
+              me0.aimBlend = 0;
+            }
           }
           moments.push({ cid: who, gender: g.tag, shots, gif });
         }
@@ -1301,13 +1437,18 @@ async function run() {
     }
     pics.push({ name, w: crop.w, h: crop.h, x: ox, y: oy, k, px: crop.px });
   }
-  console.log(`captured ${Object.keys(captured.parts).length} unique parts, packing ${pics.length}`);
-  const packed = pics.length ? appendDollPics(pics) : { nNew: 0, total: 0, first: 0, bytes: 0 };
+  const atlasNow = compare.parseAtlas();
+  const haveDoll = Object.keys(atlasNow).some(n => n.startsWith('doll_knight_'));
+  const wantPack = process.argv.includes('--pack') || !haveDoll;
+  console.log(`captured ${Object.keys(captured.parts).length} unique parts, packing ${pics.length}${wantPack ? '' : ' (skip: atlas already has doll cells)'}`);
+  const packed = wantPack && pics.length ? appendDollPics(pics) : { nNew: 0, total: +(fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8').match(/sheets = (\d+)/) || [, 0])[1], first: 0, bytes: 0 };
   console.log(`doll sheets ${packed.nNew} first=${packed.first} total=${packed.total} rgba ${(packed.bytes / 1e6).toFixed(2)} MB`);
-  const aliased = aliasHeadLooks();
-  console.log(`head-space look aliases ${aliased}`);
-  const weaponAlias = aliasWeaponPics();
-  console.log(`weapon id aliases ${weaponAlias}`);
+  if (wantPack) {
+    const aliased = aliasHeadLooks();
+    console.log(`head-space look aliases ${aliased}`);
+    const weaponAlias = aliasWeaponPics();
+    console.log(`weapon id aliases ${weaponAlias}`);
+  }
 
   const jobs = (captured.allShots || []).filter(s => s.input && s.opts);
   compare.writeJobs(
@@ -1382,6 +1523,15 @@ async function run() {
       return;
     }
     const m = mismatch(live, dollPx);
+    const artToDest = (x, y) => ({ x: x * FIGURE + FRAME_PAD, y: y * FIGURE + FRAME_PAD });
+    let handErr = null,
+      tipErr = null;
+    if (plan && plan.gripX != null && web.handX != null) {
+      const dh = artToDest(plan.gripX, plan.gripY);
+      const dt = artToDest(plan.tipX, plan.tipY);
+      handErr = Math.hypot(dh.x - web.handX, dh.y - web.handY);
+      tipErr = Math.hypot(dt.x - web.tipX, dt.y - web.tipY);
+    }
     report.push({
       cid: shot.cid,
       gender: shot.gender,
@@ -1392,6 +1542,12 @@ async function run() {
       headView: plan && plan.headView,
       webBody: web.bodyView,
       webHead: web.headView,
+      handErr,
+      tipErr,
+      webHand: web.handX != null ? [web.handX, web.handY] : null,
+      dollHand: plan && plan.gripX != null ? artToDest(plan.gripX, plan.gripY) : null,
+      webTip: web.tipX != null ? [web.tipX, web.tipY] : null,
+      dollTip: plan && plan.tipX != null ? artToDest(plan.tipX, plan.tipY) : null,
       ...m,
     });
   });
@@ -1409,12 +1565,41 @@ async function run() {
     );
   }
   console.log(`... ${report.length} rows total`);
+  const motion = {};
+  for (const row of report) {
+    if (row.handErr == null && row.tipErr == null) continue;
+    const action = String(row.label).replace(/Gif$/, '').replace(/\d+$/, '');
+    const key = `${row.cid} ${action}`;
+    const cur = motion[key] || { cid: row.cid, action, hand: 0, tip: 0, n: 0 };
+    cur.hand = Math.max(cur.hand, row.handErr || 0);
+    cur.tip = Math.max(cur.tip, row.tipErr || 0);
+    cur.n += 1;
+    motion[key] = cur;
+  }
+  const motionRows = Object.values(motion).sort((a, b) => b.tip - a.tip || b.hand - a.hand);
+  fs.writeFileSync(path.join(ART, 'doll-motion.json'), JSON.stringify(motionRows, null, 2));
+  console.log('worst weapon-tip / hand error (dest px, FIGURE=2 padded frame):');
+  for (const row of motionRows) {
+    console.log(`  ${row.cid} ${row.action}: tip ${row.tip.toFixed(1)}px  hand ${row.hand.toFixed(1)}px  (${row.n} frames)`);
+  }
 
   const gifSets = {};
   for (const set of captured.moments) gifSets[`${set.cid}-${set.gender}`] = set;
-  writeGifs(gifSets);
-  writeGrids(captured.moments);
-  writeCloseups(report, jobs);
+  try {
+    writeGifs(gifSets);
+  } catch (e) {
+    console.log('writeGifs', e && e.message);
+  }
+  try {
+    writeGrids(captured.moments);
+  } catch (e) {
+    console.log('writeGrids', e && e.message);
+  }
+  try {
+    writeCloseups(report, jobs);
+  } catch (e) {
+    console.log('writeCloseups', e && e.message);
+  }
 
   const beforeSheets = packed.total;
   let strip = {
@@ -1425,7 +1610,7 @@ async function run() {
     keepIdle: [],
     dropSample: [],
   };
-  if (!QUICK && !PARTY) {
+  if (!QUICK && !PARTY && wantPack) {
     strip = compare.stripPartyFilms(pack, writeNamedSheet);
     console.log(`stripped ${strip.dropped} party films, kept ${strip.kept} pics, sheets ${strip.sheets}, rgba ${(strip.bytes / 1e6).toFixed(2)} MB`);
     console.log('kept idle sample', strip.keepIdle.join(', '));
@@ -1501,7 +1686,10 @@ def pad(im, label):
     d.text((4, 2), label, fill=(240, 230, 210), font=font)
     return bg
 
-manifest = json.load(open(os.path.join(art, "doll-gifs.json")))
+manifest = json.load(open("/tmp/doll-gifs.json"))
+out = "/tmp/dollgifs"
+os.makedirs(out, exist_ok=True)
+os.makedirs(art, exist_ok=True)
 for name, spec in manifest.items():
     frames = []
     for fr in spec["frames"]:
@@ -1516,14 +1704,26 @@ for name, spec in manifest.items():
         pair.paste(b, (live.width + 8, 0))
         frames.append(pair)
     if frames:
-        frames[0].save(os.path.join(art, name), save_all=True, append_images=frames[1:], duration=33, loop=0)
+        path = os.path.join(out, name)
+        frames[0].save(path, save_all=True, append_images=frames[1:], duration=33, loop=0)
         print("gif", name, len(frames), "frames")
+        dest = os.path.join(art, name.replace(".gif", "-pose.gif") if os.path.exists(os.path.join(art, name)) else name)
+        try:
+            import shutil
+            shutil.copy2(path, dest)
+            print("copied", dest)
+        except OSError as e:
+            print("copy skipped", dest, e)
 `;
   const clips = {
     walkGif: 'walk',
     runGif: 'run',
     turnGif: 'turn',
     atkGif: 'attack',
+    blockGif: 'block',
+    bowGif: 'bow',
+    gunGif: 'gun',
+    castGif: 'cast',
   };
   const manifest = {};
   for (const [key, set] of Object.entries(gifSets)) {
@@ -1536,14 +1736,14 @@ for name, spec in manifest.items():
     for (const [clip, frames] of Object.entries(by)) {
       manifest[`doll-${key}-${clip}.gif`] = { frames };
     }
-    const want = set.shots.filter(s => ['stand', 'walk', 'run', 'cut0', 'cast', 'crouch'].includes(s.label));
+    const want = set.shots.filter(s => ['stand', 'walk', 'run', 'cut0', 'cast', 'crouch', 'block', 'slide', 'getup', 'down'].includes(s.label));
     if (want.length) {
       manifest[`doll-${key}-moments.gif`] = {
         frames: want.map(s => ({ live: s.url, doll: s.dollUrl || s.url })),
       };
     }
   }
-  fs.writeFileSync(path.join(ART, 'doll-gifs.json'), JSON.stringify(manifest));
+  fs.writeFileSync('/tmp/doll-gifs.json', JSON.stringify(manifest));
   fs.writeFileSync('/tmp/doll-gifs.py', py);
   execFileSync('python3', ['/tmp/doll-gifs.py'], { stdio: 'inherit' });
 }

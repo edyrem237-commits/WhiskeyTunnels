@@ -2,6 +2,32 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (az) — Party attack, block, bow, gun and cast follow web poses
+
+A rest sword that never moved through a swing was worse than the old films. `WeaponPose` now runs web `comboPose` (Hermite keys from `WeaponAnims.styles`) for every class and held shape that has a style — blade, blunt, dagger, staff, book, fists — at the same wind/strike/rec clocks as `Swing`. Combo step `n` is 1-based on Roblox (`combo.n+1`); chained steps keep the previous blade as `from` (web `swingFrom`). `angDiff` matches `js/10-input.js` (`a−b` on the short arc), so recover lands on rest and the guard stance points the same way as web.
+
+Block/parry uses `guard.stance` hand `[ahead, right, height]` and weapon `a`/`tilt`. Bows use `{a:0,z:0,ext:1.3}` plus `bowStringPoint` / draw 0..0.55s. Muskets use `musketPose` (aimBlend, recoil 0.2s, reload bob). Cast is mood `aim` + aimBlend 1. Crouch, slide, down, get-up and revive use `DollPose` / `FallPose` from `js/59-falls.js`. Eating and drinking have no web body pose. Back facings stay gameplay views `{1,2,3,5,6,7}`. Hurt flash is `Color3.new(1+hurt*0.55)` (decal multiply stand-in for web `flashing()` add). Mage stowed dagger is still `a=0,z=42`, face `2.356`.
+
+**Compare (same facing, view, clock, pose, whole figure, weapon + mouth):** dest-px grip. Worst weapon-tip / hand on a full swing: knight atk **0.6 / 0.2**, engineer **0.3 / 0.0**, cleric **0.2 / 0.0**, barbarian **0.2 / 0.1**, mage **0.2 / 0.0**, ranger **0.1 / 0.0**, bard/carpenter cut **0.2 / 0.0**. Block **0.0 / 0.0** every class. Bow **0.0 / 0.0**. Gun **0.1 / 0.0**. Cast **0.1 / 0.0**. Down/revive ~**4 px** (weapon hidden). Stand outline after packing origin: knight **182**, engineer **134**, mage **225** (dagger angle), ranger **3872** (2D bow vs 3D string). Pixel miss on attack is still tens of thousands: web 3D `Weapons2D` + smear vs packed identity sprite; outline vs fill is that gap, not the grip.
+
+**Size:** dropped unused `hair_*` / `eyes_*` / `mouth_*` / `beard_*` overlays (**736** keys: 600+58+58+20). Live `Looks.lookPic` reads `doll_look_*` only; tests keep an OR-fallback; `dump-review.luau` still names `hair_m_spiky_2` as a debug emit, not an atlas load. Party walk/cut films were already gone. Squeeze trimmed empty pixels and aliased identical cells (each name keeps its own origin). Atlas **140 → 117** sheets, **9314 → 8578** pics. Place **87.87 MiB** (`rojo build`) — above 85, under 100. Outfit `Diff_*` is 33 MiB and still used. Extra foe `left`/`right`/`thrust` films: **960** cells, about **5.5 MiB** of sheet luau / previously ~**16 MB** packed; **87.87 + 16 > 100**, so armed dungeon swings still use the `over` cell.
+
+- **Not this stage:** Studio play-test. 3D imported weapon models. Spear/thrown styles (none in web `WeaponAnims`). Extra foe swing dirs. Menu growth.
+- **Tests:** `luau --codegen test.luau -a quick` (sword moves, combo recover → rest, attack mouth 2.8, block raises, bowDrawFrac, musketPose). `node tools/roblox-doll.js` (30 fps GIFs).
+- **Frame cost:** 5 party × 17 layers + 60 foe films = **145** visible; script **0.27 → 0.34 ms**/frame. Budget 90 + 60.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox party swings, blocks, bows and guns match the web poses',
+  'Zombie Waves on Roblox now moves each party weapon through the web combo, guard, bow draw and musket aim, with the mouth open on a strike.',
+  ['Zombie Waves', 'Party attacks and blocks on Roblox now follow the web poses.'],
+]
+```
+
 ## 2026-12-29 (ay) — Zombies and dungeon foes use web FoeArt frames every draw
 
 Web `js/59-foeart.js` paints parts once into a baked canvas and stamps one image (`WALK=8`, `IDLE=4`, `WIND=4`, `STRIKE=3`, `REC=3`). Roblox was showing only the 8 walk cells (even k plus `_w1/3/5/7`), so attacks and idle looked like a frozen walk. This stage films the missing idle/wind/strike/rec/hurt cells (claws also land + odd fall; armed also block) at 2×, keeps **one ImageLabel per foe**, and sends pose `n` plus look 0–31 in the existing horde packet (look used to wrap at `*16`, so troll 19 drew as bomber). `FoePose` ports `count` / `pick` / ownPace recover windows from web. Health, damage, speed, AI and hit clocks are unchanged.

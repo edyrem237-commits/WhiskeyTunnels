@@ -58,8 +58,9 @@ local function ease(t: number): number
 	return 1 - (u * u) / 2
 end
 
+-- js/10-input.js: angDiff(a, b) = a − b on the short arc (atan2 of a − b, not b − a).
 local function angDiff(a: number, b: number): number
-	return math.atan2(math.sin(b - a), math.cos(b - a))
+	return math.atan2(math.sin(a - b), math.cos(a - b))
 end
 
 local function lerpP(p: Pose, q: Pose, k: number): Pose
@@ -181,9 +182,10 @@ function WeaponPose.poseAt(opts: {
 	strike: number,
 	rec: number,
 	keys: { { number } }?,
+	from: Pose?,
 }): Pose
 	if opts.fig and opts.keys then
-		return WeaponPose.comboPose(opts.keys, opts.t, opts.wind, opts.strike, opts.rec)
+		return WeaponPose.comboPose(opts.keys, opts.t, opts.wind, opts.strike, opts.rec, opts.from)
 	end
 	local P = WeaponAnims.poses[opts.dir or "right"] or WeaponAnims.poses.right
 	local rest = WeaponPose.rest()
@@ -197,10 +199,52 @@ function WeaponPose.poseAt(opts: {
 	return lerpP(degPose(P.finish), rest, ease(math.min(1, (t - opts.wind - opts.strike) / math.max(1e-4, opts.rec))))
 end
 
+local MUSKET_Z = 18 -- js/07-combat.js MUSKET_Z (game px)
+
+function WeaponPose.musketPose(o: DollPose.PoseIn): Pose
+	local aim = DollPose.clamp(o.aimBlend or 0, 0, 1)
+	local a = 0.42 * (1 - aim)
+	local z = -15 * (1 - aim)
+	local handZ = MUSKET_Z - 6 * (1 - aim)
+	local ext = 1
+	if o.bayonetAction then
+		local p = 0.5
+		local tilt = math.sin(math.pi * (if o.bayonetAction == "fixing" then p else 1 - p))
+		a = 0.42 * (1 - tilt) - 0.12 * tilt
+		z = -15 + 33 * tilt
+		handZ = MUSKET_Z - 6 + 8 * tilt
+	elseif o.bayonetFixed then
+		a, z, handZ = 0.1, -3, MUSKET_Z - 2
+	end
+	if (o.bayonetMeleeT or 0) > 0 then
+		local dur = o.bayonetMeleeDur or 0.45
+		local t = DollPose.clamp(1 - (o.bayonetMeleeT or 0) / dur, 0, 1)
+		local lunge = if t < 0.25 then t / 0.25 elseif t < 0.55 then 1 else math.max(0, 1 - (t - 0.55) / 0.45)
+		ext = 1 + 0.9 * lunge
+		a, z, handZ = 0, 0, MUSKET_Z
+	end
+	if not o.bayonetAction and not o.bayonetFixed and not ((o.bayonetMeleeT or 0) > 0) then
+		local recoil = DollPose.clamp(1 - (o.clock - (o.firedAt or -1)) / 0.2, 0, 1)
+		if recoil > 0 then
+			ext -= recoil * 0.36
+			z += recoil * 7
+		elseif (o.reloading == true or (o.reloadLeft or 0) > 0) and aim < 0.2 then
+			z = 18 + 4 * math.sin(o.clock * 5)
+			a = 0.28
+		end
+	end
+	local lp = o.loadPose
+	if lp and lp.w > 0.01 then
+		a += (lp.a - a) * lp.w
+		z += (lp.z - z) * lp.w
+		handZ += (lp.handZ - handZ) * lp.w
+	end
+	return { a = a, z = z, ext = ext, handZ = handZ }
+end
+
 function WeaponPose.current(o: DollPose.PoseIn, shape: string?, twoHanded: boolean?): Pose
 	if shape == "musket" then
-		-- js/13-anim.js musketPose carry (aimBlend 0): a=0.42, z=-15, ext=1
-		return { a = 0.42, z = -15, ext = 1 }
+		return WeaponPose.musketPose(o)
 	end
 	if o.bowDrawing then
 		return { a = 0, z = 0, ext = 1.3 }
@@ -210,30 +254,31 @@ function WeaponPose.current(o: DollPose.PoseIn, shape: string?, twoHanded: boole
 	end
 	local attack = o.atk
 	if not attack then
-		if o.blocking then
-			-- party block uses rest + guardRig, not blockPose (blockPose is enemies)
-			return WeaponPose.rest()
-		end
 		return WeaponPose.rest()
 	end
 	local style = WeaponPose.styleFor(shape, twoHanded)
 	local n = attack.n or 1
 	local step = style.steps[n] or style.steps[1]
 	return WeaponPose.poseAt({
-		fig = true,
-		dir = step.dir,
+		fig = attack.fig ~= false,
+		dir = attack.dir or (if step then step.dir else nil),
 		t = attack.t,
 		wind = attack.wind,
 		strike = attack.strike,
 		rec = attack.rec,
-		keys = step.pose,
+		keys = attack.keys or (if step then step.pose else nil),
+		from = attack.from,
 	})
 end
 
 -- Screen-pixel grip offset (js/24-characters.js offset) with default view grips [0,0].
-function WeaponPose.offset(motion: DollPose.Motion, lift: number, crouch: number, handZ: number, side: number): (number, number)
+-- `handZ` nil is web `Dolls.offset(o, side, null)`: view grips only.
+function WeaponPose.offset(motion: DollPose.Motion, lift: number, crouch: number, handZ: number?, side: number): (number, number)
+	if handZ == nil then
+		return 0, 0
+	end
 	local bodyScale = GAME_SCALE -- design.body = 1
-	local armHeight = handZ - 57 * bodyScale
+	local armHeight = (handZ :: number) - 57 * bodyScale
 	local sway = math.sin(motion.lean) * armHeight
 	return sway, (lift + crouch * DollPose.crouchDrop) * bodyScale + armHeight * (1 - math.cos(motion.lean))
 end
@@ -274,17 +319,22 @@ function WeaponPose.artGrip(
 	gy = 192 + (gy - 192) / GAME_SCALE
 	local pitch = DollPose.clamp(math.atan2(((pose.z or 0) * ZS) / WU_Z, 0.85), -1.25, 1.25)
 	if o.blocking and (o.guardT or 0) > 0 then
+		-- js/07-guard.js guardRig / guardPoint. Mix world hand into the stance, then the same art projection as rest.
 		local k = ease(DollPose.clamp(o.guardT or 0, 0, 1))
 		local P = WeaponAnims.guard.stance
 		local faceG = face - P.twist * k
-		local toX = math.cos(faceG) * P.hand[1] - math.sin(faceG) * P.hand[2]
-		local toY = math.sin(faceG) * P.hand[1] + math.cos(faceG) * P.hand[2]
-		local toZ = (height * P.hand[3]) / WU_Z
+		local dxG, dyG = WeaponPose.offset(motion, lift, o.crouch or 0, height * P.hand[3], s)
+		local axG, ayG = WeaponPose.offset(motion, lift, o.crouch or 0, nil, s)
+		local sway = (dxG - axG) / (2 * HW)
+		local toX = math.cos(faceG) * P.hand[1] - math.sin(faceG) * P.hand[2] + sway
+		local toY = math.sin(faceG) * P.hand[1] + math.cos(faceG) * P.hand[2] - sway
+		local toZ = (height * P.hand[3] - (dyG - ayG)) / WU_Z
 		local wx = hx + (toX - hx) * k
 		local wy = hy + (toY - hy) * k
 		local wz = hz + (toZ - hz) * k
 		gx = 64 + ((wx - wy) * HW) / GAME_SCALE
 		gy = 192 + ((wx + wy) * HH - wz * WU_Z) / GAME_SCALE
+		hx, hy, hz = wx, wy, wz
 		ang = ang + angDiff(faceG + P.a * math.pi / 180, ang) * k
 		pitch = pitch + ((P.tilt * math.pi / 180) - pitch) * k
 	end
@@ -324,9 +374,15 @@ function WeaponPose.grip2(shape: string?, L: number): number
 	return math.min(0.14, L * 0.14)
 end
 
--- Support glove on a two-handed weapon (localPt along fwd * grip2).
-function WeaponPose.supportHand(grip: ArtGrip, shape: string?): (number, number)
-	local f = WeaponPose.grip2(shape, grip.L)
+-- js/13-anim.js bowStringPoint: along the bow, pulled back with the draw.
+function WeaponPose.bowStringPoint(o: DollPose.PoseIn): number
+	local frac = if o.bowDrawing then WeaponPose.bowDrawFrac(o.bowDraw) else 0
+	return -0.02 - 0.38 * frac
+end
+
+-- Support glove on a two-handed weapon (localPt along fwd * grip2). Bow uses the string.
+function WeaponPose.supportHand(grip: ArtGrip, shape: string?, o: DollPose.PoseIn?): (number, number)
+	local f = if shape == "bow" and o then WeaponPose.bowStringPoint(o) else WeaponPose.grip2(shape, grip.L)
 	local frac = if grip.L > 1e-6 then f / grip.L else 0
 	return grip.x + (grip.tx - grip.x) * frac, grip.y + (grip.ty - grip.y) * frac
 end
@@ -351,18 +407,23 @@ function WeaponPose.behind(face: number, poseA: number): boolean
 	return math.cos(ang) + math.sin(ang) < -0.05
 end
 
+-- Packed bow cells use floor(frac * 16) where frac is draw seconds / BOW_DRAW.fullDraw (0.55).
+function WeaponPose.bowDrawFrac(bowDraw: number?): number
+	return DollPose.clamp((bowDraw or 0) / 0.55, 0, 1)
+end
+
 function WeaponPose.weaponPic(shape: string?, bowDraw: number?, itemId: string?): string
 	if type(itemId) == "string" and itemId ~= "" then
 		local byId = `doll_weapon_{itemId}`
 		if shape == "bow" then
-			local d = math.floor(DollPose.clamp(bowDraw or 0, 0, 1) * 16 + 0.5)
+			local d = math.floor(WeaponPose.bowDrawFrac(bowDraw) * 16 + 0.5)
 			return `doll_weapon_{itemId}_{d}`
 		end
 		return byId
 	end
 	local sh = shape or "sword"
 	if sh == "bow" then
-		local d = math.floor(DollPose.clamp(bowDraw or 0, 0, 1) * 16 + 0.5)
+		local d = math.floor(WeaponPose.bowDrawFrac(bowDraw) * 16 + 0.5)
 		return `doll_weapon_bow_{d}`
 	end
 	return `doll_weapon_{sh}`

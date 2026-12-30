@@ -160,6 +160,7 @@ function Panels.modeNeed(mode: string): { number }
 	elseif mode == "looks" then
 		return Panels.sheetsMatching(function(name)
 			return string.find(name, "^hair_") ~= nil
+				or string.find(name, "^doll_look_") ~= nil
 				or string.find(name, "^beard_") ~= nil
 				or string.find(name, "^eyes_") ~= nil
 				or string.find(name, "^mouth_") ~= nil
@@ -397,7 +398,8 @@ function Panels.size(name: string): (number, number)
 end
 
 -- Stands the named picture with its feet at a spot. `clear` is 0 for solid to 1 for unseen; `roll` tips it over its feet.
--- `flash` 0..1 is the web hurt overlay (a red tint, not a different body). `squash` scales height (ship-drop FALLS).
+-- `flash` 0..1 is web flashing(): lighter 0.55 (add the body to itself). Decal Color3 is multiply; values
+-- above 1 are the closest HDR stand-in for that add. `squash` scales height (ship-drop FALLS).
 -- `tint` is an optional death/armor colour on the decal.
 function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?, squash: number?, tint: Color3?, dye: Content?, dyeArt: { w: number, h: number, ox: number, oy: number }?)
 	local p = pictures[name]
@@ -473,7 +475,9 @@ function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, r
 			face.Color3 = tint
 		elseif panel.flash ~= hurt then
 			panel.flash = hurt
-			face.Color3 = Color3.new(1, 1 - hurt * 0.45, 1 - hurt * 0.55)
+			-- web flashing() lighter 0.55 → src * (1 + 0.55). Multiply Color3 > 1 is the decal equivalent of that add.
+			local b = 1 + hurt * 0.55
+			face.Color3 = Color3.new(b, b, b)
 		end
 	end
 	if squash and squash ~= 1 then
@@ -612,7 +616,9 @@ function Panels.showDoll(
 	local hurt = flash or 0
 	if face and panel.flash ~= hurt then
 		panel.flash = hurt
-		face.Color3 = Color3.new(1, 1 - hurt * 0.45, 1 - hurt * 0.55)
+		-- web flashing() lighter 0.55 → src * (1 + 0.55)
+		local b = 1 + hurt * 0.55
+		face.Color3 = Color3.new(b, b, b)
 	end
 	local ox = -(px - 64) * STUDS_PER_PIXEL
 	local oy = (192 - py) * STUDS_PER_PIXEL

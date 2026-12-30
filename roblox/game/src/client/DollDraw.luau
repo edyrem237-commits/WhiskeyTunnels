@@ -7,7 +7,9 @@ local Atlas = require(Shared.data.Atlas)
 local Clothes = require(Shared.Clothes)
 local Doll = require(Shared.Doll)
 local DollPose = require(Shared.DollPose)
+local Gear = require(Shared.Gear)
 local Looks = require(Shared.Looks)
+local WeaponPose = require(Shared.WeaponPose)
 
 local Panels = require(script.Parent.Panels)
 
@@ -20,6 +22,9 @@ export type Figure = {
 	dollState: DollPose.ViewState?,
 	dollCreated: number?,
 	class: string?,
+	swingFrom: WeaponPose.Pose?,
+	swingN: number?,
+	comboFrom: WeaponPose.Pose?,
 }
 
 local created = 0
@@ -51,6 +56,21 @@ function DollDraw.body(
 )
 	if f.dollState == nil then
 		f.dollState = DollPose.newState()
+	end
+	if o.atk then
+		local n = o.atk.n or 1
+		if n > 1 then
+			if f.swingN ~= n then
+				f.comboFrom = f.swingFrom
+			end
+			if o.atk.from == nil then
+				o.atk.from = f.comboFrom
+			end
+		end
+		f.swingN = n
+	else
+		f.swingN = 0
+		f.comboFrom = nil
 	end
 	local feminine = Looks.feminine(look)
 	local tier = Clothes.visualTier(bodyId)
@@ -95,6 +115,10 @@ function DollDraw.body(
 	end
 	for i = #plan.layers + 1, #dolls do
 		hide(dolls[i])
+	end
+	if o.atk then
+		local item = if type(o.weaponId) == "string" then Gear.item(o.weaponId) else nil
+		f.swingFrom = WeaponPose.current(o, if item then item.shape else "sword", item ~= nil and item.twoHanded == true)
 	end
 	return plan
 end

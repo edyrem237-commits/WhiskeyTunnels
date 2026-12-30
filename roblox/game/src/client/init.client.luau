@@ -2364,6 +2364,25 @@ local function drawParty(dt: number, people: { Vector3 })
 				radius = Numbers.knight.size,
 				hurt = f.hurtT > 0,
 				winded = fact(facts, "Stamina", 1) < 0.1,
+				aimBlend = (function()
+					local b = facts:GetAttribute("AimBlend")
+					if type(b) == "number" then
+						return b
+					end
+					local aimTime = facts:GetAttribute("AimTime")
+					if type(aimTime) ~= "number" then
+						aimTime = me:GetAttribute("AimTime")
+					end
+					if type(aimTime) == "number" then
+						return 1
+					end
+					return if castingNow then 1 else 0
+				end)(),
+				help = fact(facts, "Help", 0),
+				fallT = if down then math.max(0.92, f.clock % 8) else nil,
+				expression = if castingNow then "aim" else nil,
+				reloadLeft = fact(facts, "Reload", 0),
+				reloading = fact(facts, "Reload", 0) > 0,
 			}
 			local heldW = facts:GetAttribute("Weapon")
 			if type(heldW) == "string" and heldW ~= "" then
@@ -2379,7 +2398,11 @@ local function drawParty(dt: number, people: { Vector3 })
 			local bowDraw = facts:GetAttribute("BowDraw")
 			if type(bowDraw) == "number" then
 				dollIn.bowDraw = bowDraw
-				dollIn.bowDrawing = bowDraw > 0.02
+				dollIn.bowDrawing = facts:GetAttribute("BowDrawing") == true or bowDraw > 0.02
+			end
+			local firedAt = facts:GetAttribute("FiredAt")
+			if type(firedAt) == "number" then
+				dollIn.firedAt = firedAt
 			end
 			if player == me then
 				local cam = workspace.CurrentCamera

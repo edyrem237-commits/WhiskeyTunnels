@@ -74,7 +74,11 @@ local function listed(prefix: string): { string }
 end
 
 function Looks.hairs(): { string }
-	local ids = listed("hair_")
+	-- Packed as doll_look_hair_* (head-space). The old hair_* overlays are dropped from the atlas.
+	local ids = listed("doll_look_hair_")
+	if #ids == 0 then
+		ids = listed("hair_")
+	end
 	if #ids == 0 then
 		return { "m_spiky", "f_twintails" }
 	end
@@ -82,7 +86,10 @@ function Looks.hairs(): { string }
 end
 
 function Looks.beards(): { string }
-	local ids = listed("beard_")
+	local ids = listed("doll_look_beard_")
+	if #ids == 0 then
+		ids = listed("beard_")
+	end
 	if not table.find(ids, "none") then
 		table.insert(ids, 1, "none")
 	end
@@ -90,7 +97,10 @@ function Looks.beards(): { string }
 end
 
 function Looks.eyes(): { string }
-	local ids = listed("eyes_")
+	local ids = listed("doll_look_eyes_")
+	if #ids == 0 then
+		ids = listed("eyes_")
+	end
 	for _, id in { "m_default", "f_default" } do
 		if not table.find(ids, id) then
 			table.insert(ids, 1, id)
@@ -100,7 +110,10 @@ function Looks.eyes(): { string }
 end
 
 function Looks.mouths(): { string }
-	local ids = listed("mouth_")
+	local ids = listed("doll_look_mouth_")
+	if #ids == 0 then
+		ids = listed("mouth_")
+	end
 	for _, id in { "m_default", "f_default" } do
 		if not table.find(ids, id) then
 			table.insert(ids, 1, id)
@@ -206,6 +219,11 @@ function Looks.pic(kind: string, id: string, dir: number): string?
 		return nil
 	end
 	local d = dir // 1 % 8
+	for _, name in { `doll_look_{kind}_{id}_{d}`, `doll_look_{kind}_{id}_{d - d % 2}` } do
+		if Atlas.pics[name] then
+			return name
+		end
+	end
 	local names = {
 		`{kind}_{id}_{d}`,
 		`{kind}_{id}_{d - d % 2}`,
