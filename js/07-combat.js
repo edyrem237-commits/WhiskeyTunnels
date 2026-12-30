@@ -629,6 +629,7 @@ function flinch(e) {
   const F = SW.flinch;
   if (!F || e.hp <= 0 || e.st !== 'wind' || time < (e.flinchReady || 0) || flinchResists(e)) return;
   e.flinchReady = time + F.immunity;
+  e.tktCut = true; // js/41-tickets.js
   e.st = 'rec';
   e.t = F.seconds;
   e.anim = null;
