@@ -355,13 +355,10 @@ input[type='range'] {
   background-size: contain;
   background-repeat: no-repeat;
   z-index: -1;
-  /* no baked gameplay shot while the live menu fight boots (js/64-attract.js); the still picture only with .menu-still-window */
-  background-color: var(--backdrop);
-  background-image: radial-gradient(
-    ellipse 85% 75% at 50% 42%,
-    color-mix(in srgb, var(--slate) 55%, transparent),
-    var(--backdrop) 78%
-  );
+}
+/* still window picture only (js/64-attract.js); live fight uses .menu-live-plate inside .menu-live-glass */
+#menu:not(.menu-still-window):not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before {
+  display: none;
 }
 /* The width follows the height too, so the arch above the menu always has room at its own proportions. */
 .menu-shell {
@@ -418,6 +415,30 @@ input[type='range'] {
   aspect-ratio: 608 / 843;
   z-index: -1;
   visibility: hidden; /* it keeps its size, which the fight is drawn at */
+  pointer-events: none;
+}
+.menu-live-glass,
+.menu-live-frame {
+  position: absolute;
+  inset: 0;
+}
+.menu-live-glass {
+  isolation: isolate;
+  overflow: hidden;
+  mask-mode: alpha;
+}
+.menu-live-plate {
+  position: absolute;
+  inset: 0;
+  background-color: var(--backdrop);
+  background-image: radial-gradient(
+    ellipse 85% 75% at 50% 42%,
+    color-mix(in srgb, var(--slate) 55%, transparent),
+    var(--backdrop) 78%
+  );
+}
+#menu.menu-still-window .menu-live-plate {
+  display: none;
 }
 #menu:not([data-screen='home']) .menu-live,
 #menu.fight-behind .menu-live {
@@ -429,8 +450,11 @@ input[type='range'] {
 /* The full-screen canvas still renders the fight for copy; hide it so only the masked pane shows. */
 html:has(#menu.fight-window[data-screen='home']) #c {
   visibility: hidden;
+  pointer-events: none;
 }
 .menu-live canvas {
+  position: relative;
+  display: block;
   width: 100%;
   height: 100%;
   cursor: inherit;
@@ -440,11 +464,13 @@ html:has(#menu.fight-window[data-screen='home']) #c {
 #menu.fight-ready.fight-window .menu-live canvas {
   opacity: 1;
 }
-.menu-live:after {
-  content: '';
-  position: absolute;
-  inset: 0;
+#menu.fight-ready.fight-window .menu-live-plate {
+  visibility: hidden;
+}
+.menu-live-frame {
+  z-index: 1;
   background: center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 #menu.fight-behind[data-screen='home'] {
   background: linear-gradient(90deg, color-mix(in srgb, var(--backdrop) 85%, transparent), transparent 62%);

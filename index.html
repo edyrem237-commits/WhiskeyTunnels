@@ -80,11 +80,10 @@
       #menu.menu-still-window:not([data-screen='party']) .menu-shell:before {
         background-image: var(--art-window, url('ui/window.webp?v=__BUILD__'));
       }
-      .menu-shell .menu-live:after {
+      .menu-shell .menu-live-frame {
         background-image: var(--art-frame);
       }
-      #menu:not(.menu-still-window):not([data-screen='party']) .menu-shell:before,
-      .menu-shell .menu-live canvas {
+      #menu:not(.menu-still-window):not([data-screen='party']) .menu-live-glass {
         -webkit-mask-image: var(--art-window-glass);
         mask-image: var(--art-window-glass);
         -webkit-mask-position: center;
@@ -219,7 +218,13 @@
           document.getElementById('loadGate').remove();
       </script>
       <div class="menu-shell">
-        <div class="menu-live" aria-hidden="true"><canvas id="menuFight"></canvas></div>
+        <div class="menu-live" aria-hidden="true">
+          <div class="menu-live-glass">
+            <div class="menu-live-plate" aria-hidden="true"></div>
+            <canvas id="menuFight"></canvas>
+          </div>
+          <div class="menu-live-frame" aria-hidden="true"></div>
+        </div>
         <header class="menu-title">
           <h1>Whiskey<br /><em>Tunnels</em></h1>
         </header>

@@ -637,18 +637,13 @@ async function draw({ theme, view, up }) {
     if (theme !== 'brass') gem(g, 304, { gothic: 26, runes: 30, embers: 62 }[theme], 10, C('accent'));
     return g.canvas;
   }
-  /** White wherever the frame art is transparent — matches the real opening (index.html). */
-  function glassFromFrame(frameCanvas) {
+  /** The live menu opening shape (same path as openWindow / classic ui/window.webp cutout). */
+  const GLASS_OPEN =
+    'M33 843V290Q36 250 60 211Q95 160 140 124Q210 74 304 36Q398 74 468 124Q513 160 548 211Q572 250 575 290V843Z';
+  function glassMask() {
     const g = sheet(608, 843);
-    g.drawImage(frameCanvas, 0, 0);
-    const src = g.getImageData(0, 0, 608, 843),
-      out = g.createImageData(608, 843);
-    for (let i = 0; i < src.data.length; i += 4) {
-      const on = src.data[i + 3] < 32 ? 255 : 0;
-      out.data[i] = out.data[i + 1] = out.data[i + 2] = 255;
-      out.data[i + 3] = on;
-    }
-    g.putImageData(out, 0, 0);
+    g.fillStyle = '#fff';
+    g.fill(new Path2D(GLASS_OPEN));
     return g.canvas;
   }
   const url = c => c.toDataURL('image/webp', 0.86);
@@ -658,7 +653,7 @@ async function draw({ theme, view, up }) {
     back: url(back()),
     window: url(await windowArt()),
     frame: url(frameCanvas),
-    glass: url(glassFromFrame(frameCanvas)),
+    glass: url(glassMask()),
   };
 }
 
@@ -785,22 +780,17 @@ async function openWindow() {
     await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'networkidle' });
     await page.waitForFunction(() => window.WT_DEV && recRun.names, null, { timeout: 60000 });
     const view = await captureAttractView(page);
-    const classic = await compositeClassicWindow(page, view);
-    fs.writeFileSync(path.join(out, '..', 'window.webp'), Buffer.from(classic.split(',')[1], 'base64'));
-    const frameUrl = await page.evaluate(openWindow);
-    fs.writeFileSync(path.join(out, '..', 'window-frame.webp'), Buffer.from(frameUrl.split(',')[1], 'base64'));
+    const classic = await lab.page.evaluate(draw, { theme: 'classic', view, up: 0 });
+    for (const [k, file] of [
+      ['window', 'window.webp'],
+      ['frame', 'window-frame.webp'],
+      ['glass', 'window-glass.webp'],
+    ])
+      fs.writeFileSync(path.join(out, '..', file), Buffer.from(classic[k].split(',')[1], 'base64'));
     await browser.close();
     server.close();
     live = true;
   }
-  if (!live) {
-    const url = await lab.page.evaluate(openWindow);
-    fs.writeFileSync(path.join(out, '..', 'window-frame.webp'), Buffer.from(url.split(',')[1], 'base64'));
-  }
-  const frameForGlass =
-    'data:image/webp;base64,' + fs.readFileSync(path.join(out, '..', 'window-frame.webp')).toString('base64');
-  const classicGlass = await lab.page.evaluate(glassFromFrameUrl, frameForGlass);
-  fs.writeFileSync(path.join(out, '..', 'window-glass.webp'), Buffer.from(classicGlass.split(',')[1], 'base64'));
   await lab.close();
   if (lab.errors.length) {
     console.log(lab.errors.join('\n'));

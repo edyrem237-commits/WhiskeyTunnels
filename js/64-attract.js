@@ -22,7 +22,9 @@ const ATTRACT_PARTY = [
 let attractOn = false, // there is a scene to go on with
   attractWait = 0, // seconds since the last step
   attractAge = 0,
-  attractRnd = null;
+  attractRnd = null,
+  attractGlassMask = /** @type {HTMLImageElement | null} */ (null),
+  attractGlassSrc = '';
 const attractCam = { x: 0, y: 0, turn: 0, shift: 0 };
 const attractPane = /** @type {HTMLCanvasElement} */ (document.getElementById('menuFight')),
   attractCalm = matchMedia('(prefers-reduced-motion: reduce)'),
@@ -41,9 +43,36 @@ function attractStillWindow() {
   if (menu.dataset.screen !== 'home') return true;
   return place !== 'window' && place !== 'behind';
 }
+function attractGlassUrl() {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--art-window-glass').trim();
+  const m = raw.match(/url\((['"]?)(.+?)\1\)/);
+  return m ? m[2] : 'ui/window-glass.webp';
+}
+/** ui/*-window-glass.webp: canvas masks alone are unreliable, so the pane is clipped when copied. */
+function attractLoadGlassMask() {
+  const src = attractGlassUrl();
+  if (src === attractGlassSrc && attractGlassMask?.complete) return;
+  attractGlassSrc = src;
+  attractGlassMask = null;
+  const i = new Image();
+  i.onload = () => (attractGlassMask = i);
+  i.src = src;
+}
+function attractCopyPane() {
+  const w = attractPane.width,
+    h = attractPane.height,
+    ctx = attractPane.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(cv, 0, 0, w, h);
+  if (!attractGlassMask?.complete) return;
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(attractGlassMask, 0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-over';
+}
 function attractSyncWindow() {
   menu.classList.toggle('menu-still-window', attractStillWindow());
   if (!menu.classList.contains('fight-window')) menu.classList.remove('fight-ready');
+  attractLoadGlassMask();
 }
 /** Called by the game loop every frame. */
 function attractFrame(dt) {
@@ -66,8 +95,8 @@ function attractFrame(dt) {
   const step = Math.min(attractWait, 0.05);
   attractWait = 0;
   // the window is hidden on narrow screens, and some themes have none
-  const pane = attractPane.parentElement;
-  if (place === 'window' && !pane.offsetWidth) return;
+  const live = attractPane.closest('.menu-live');
+  if (place === 'window' && (!live || !live.offsetWidth)) return;
   attractStep(step, place);
   menu.classList.toggle('fight-window', place === 'window');
   menu.classList.toggle('fight-behind', place === 'behind');
@@ -84,7 +113,7 @@ function attractStep(dt, place) {
     if (!attractOn || attractAge > ATTRACT_FRESH) attractBoot();
     rnd = attractRnd;
     attractAge += dt;
-    const box = place === 'window' ? attractPane.parentElement.getBoundingClientRect() : null;
+    const box = place === 'window' ? attractPane.closest('.menu-live').getBoundingClientRect() : null;
     if (box) {
       const w = Math.max(1, Math.round(box.width / pageShrink)),
         h = Math.max(1, Math.round(box.height / pageShrink));
@@ -100,7 +129,7 @@ function attractStep(dt, place) {
     attractLook(dt);
     attractDraw();
     if (box) {
-      attractPane.getContext('2d').drawImage(cv, 0, 0, attractPane.width, attractPane.height, 0, 0, attractPane.width, attractPane.height); // prettier-ignore
+      attractCopyPane();
       menu.classList.add('fight-ready');
     }
   } finally {

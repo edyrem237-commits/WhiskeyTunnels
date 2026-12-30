@@ -18,22 +18,36 @@ module.exports = async ({ liveMenu, base, check, watch }) => {
   );
   check(
     await page.evaluate(() => {
-      const mask = getComputedStyle(attractPane).maskImage || getComputedStyle(attractPane).webkitMaskImage || '';
-      return /window-glass\.webp/.test(mask);
+      const glass = attractPane.closest('.menu-live-glass'),
+        mask = getComputedStyle(glass).maskImage || getComputedStyle(glass).webkitMaskImage || '';
+      return glass && /window-glass\.webp/.test(mask);
     }),
-    'the attract canvas is masked to the glass opening, not the full window rectangle'
+    'the live scene wrapper is masked to the glass opening, not the full window rectangle'
   );
   check(
     await page.evaluate(() => {
-      const live = attractPane.parentElement,
-        frame = getComputedStyle(live, ':after').maskImage || getComputedStyle(live, ':after').webkitMaskImage;
-      return !frame || frame === 'none';
+      const frame = document.querySelector('.menu-live-frame'),
+        mask = getComputedStyle(frame).maskImage || getComputedStyle(frame).webkitMaskImage;
+      return frame && (!mask || mask === 'none');
     }),
     'the frame overlay on the menu window is not masked'
   );
   check(
+    await page.evaluate(() => attractPane.parentElement.classList.contains('menu-live-glass')),
+    'the attract canvas sits inside the masked glass wrapper'
+  );
+  check(
     await page.evaluate(() => getComputedStyle(document.getElementById('c')).visibility === 'hidden'),
     'the full-screen game canvas is hidden while the fight shows in the menu window'
+  );
+  check(
+    await page.evaluate(() => {
+      const a = attractPane.getContext('2d').getImageData(6, 6, 1, 1).data[3];
+      const b = attractPane.getContext('2d').getImageData(attractPane.width - 7, 6, 1, 1).data[3];
+      const c = attractPane.getContext('2d').getImageData(attractPane.width >> 1, (attractPane.height * 0.55) | 0, 1, 1).data[3];
+      return a < 16 && b < 16 && c > 128;
+    }),
+    'the attract pane is transparent outside the glass and opaque inside the opening'
   );
   const still = await liveMenu({ viewport: { width: 1280, height: 720 } });
   watch(still, 'menu-window-still');
