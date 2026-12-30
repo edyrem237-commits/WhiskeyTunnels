@@ -2,6 +2,16 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (cf) — Arrow terrain before body; one overlap pass
+
+Web `projLoop` (`js/11-update.js`) kills a shot with `projectileTerrainHit` (solidT / tree top, not `blocked`) on the new sub-step point **before** the body loop. Terrain now wins that sub-step and the bolt stays on the blocking tile (web only rewinds AoE). Bow/crossbow/musket spawn on the shooter like `js/07-combat.js`, including companion `shootMissile` (that path still used a 0.4 muzzle). Overlap is one hash of party + horde, `A.r+B.r`, both halves queued, one `moveBody` each — z-z LOD-gated, party always `sepBodyActive`. A biting zombie is still outside the body sum (`td - r < reach - 0.1`). Walking, sliding and the slide jump are unchanged.
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat, carpenter melee.
+- **Tests:** `luau --codegen test.luau -a quick` (tree arrow misses a body on the same tile; one summed pile shove). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` walk/slide/slideJump. 20-seed `--stand` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (cd) — Body-radius collision; arrow lifetime per sub-step; fort outlines
 
 Web `moveBody` (`js/05-physics.js`) tests four corners at the creature’s radius and slides along walls. Roblox walking used a single-point `Field.passable`, so zombies packed into trees and corridors. Shared `Field.moveBody` now does the same radius, sub-steps, unstick, and axis slide for the horde, companions, overlap, and the player (client prediction and server `SimMove.locomote`, matching web `moveBody(m, m.vx*dt, m.vy*dt)`). Forts use `fortPen` thickness instead of a full tile, including carpenter field barricades, so the horde can stand on a spiked piece. Projectile life ticks inside each flight sub-step the way `projLoop` does, so an arrow can expire mid-frame instead of always finishing the step. Bow, crossbow and musket bolts use web `r: 0.15` (they were 0.35, the ballista size), so they can miss a body the fat bolt still overlapped. Barricade and floor spikes multiply by `Fort.skill` (`fortPerLevel`).

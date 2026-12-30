@@ -4,6 +4,7 @@ local Config = require("./src/shared/Config")
 local Field = require("./src/shared/Field")
 local Check = require("./check")
 local Game = require("./src/shared/Game")
+local Magic = require("./src/shared/Magic")
 local Fort = require("./src/shared/Fort")
 local Orders = require("./src/shared/Orders")
 local Skills = require("./src/shared/Skills")
@@ -159,6 +160,137 @@ do
 	local slide = { x = tx + 0.5, y = ty - 0.5, z = Field.elev(tx + 0.5, ty - 0.5), r = 0.27, kind = { size = 0.27 } }
 	Field.moveBody(slide, 0.3, 0.4)
 	assert(slide.x > tx + 0.5 + 0.1, "moveBody slides along a wall on the free axis")
+
+	-- js/11-update.js projLoop: terrainHit (solidT / tree top) before the body loop.
+	local treeShot = {
+		x = tx + 0.5,
+		y = ty + 0.5,
+		z = 0.55,
+		aim3d = true,
+		z0 = 0.55,
+		tz = 0.5,
+		aimDist = 8,
+	}
+	assert(Magic.terrainHit(treeShot :: any) == "wall", "a chest-height arrow dies on the tree tile (not blocked())")
+	local dummy: any = {
+		slot = 1,
+		name = "zombie",
+		kind = Numbers.zombie,
+		look = 0,
+		x = tx + 0.5,
+		y = ty + 0.5,
+		face = 0,
+		hp = 95,
+		maxHp = 95,
+		level = 1,
+		bite = 6,
+		state = "chase",
+		side = 0,
+		t = 0,
+		stun = 0,
+		dazed = 0,
+		slow = 0,
+		hurt = 0,
+		pushX = 0,
+		pushY = 0,
+		z = 0,
+	}
+	local shooter: any = { id = 1, x = tx + 0.5, y = ty - 3.5, z = 0 }
+	local run: any = {
+		members = { shooter },
+		zombies = { dummy },
+		fuses = {},
+		shots = {
+			{
+				id = 1,
+				spell = "bow",
+				x = tx + 0.5,
+				y = ty - 0.2,
+				goX = 0,
+				goY = 12,
+				left = 1,
+				size = 0.15,
+				by = shooter,
+				aim3d = true,
+				z = 0.55,
+				z0 = 0.55,
+				tz = 0.5,
+				aimDist = 8,
+				arc = 0,
+				traveled = 0,
+				hurt = 10,
+			},
+		},
+		shotId = 1,
+		news = {},
+		clock = 0,
+		fires = { tiles = {}, burnt = {}, count = 0, tick = 0 },
+	}
+	local hits = 0
+	Magic.step(run, {
+		hit = function()
+			hits += 1
+		end,
+	} :: any, 1 / 30)
+	assert(hits == 0, "terrain wins the sub-step even when a body is also in range")
+	local miss = false
+	for _, n in run.news do
+		if n[1] == "arrowMiss" and (n[4] == "wall" or n[4] == "tree") then
+			miss = true
+		end
+	end
+	assert(miss, "the arrow records a wall/tree miss, not a body hit")
+end
+
+do
+	-- js/11-update.js overlap: queue both halves, one moveBody. Immediate per-zombie pushes shove the knight extra.
+	local g = Game.new(true)
+	local m = g:join(1)
+	local hx, hy = 112.5, 40.5
+	m.x, m.y, m.z = hx, hy, Field.elev(hx, hy)
+	m.lastX, m.lastY = hx, hy
+	local function dummy(slot: number, x: number, y: number): any
+		return {
+			slot = slot,
+			name = "zombie",
+			kind = Numbers.zombie,
+			look = 0,
+			x = x,
+			y = y,
+			face = 0,
+			hp = 95,
+			maxHp = 95,
+			level = 1,
+			bite = 6,
+			state = "wind",
+			side = 0,
+			t = 0.4,
+			stun = 0,
+			dazed = 0,
+			slow = 0,
+			hurt = 0,
+			pushX = 0,
+			pushY = 0,
+			burn = 0,
+			burnTick = 0,
+			target = m,
+			stillX = x,
+			stillY = y,
+			still = 0,
+			lonely = 0,
+			tfCommit = 0,
+			chokeT = 0,
+			stuck = false,
+			stuckT = 0.6,
+			z = m.z,
+		}
+	end
+	g.zombies = { dummy(1, hx + 0.2, hy), dummy(2, hx + 0.2, hy), dummy(3, hx + 0.2, hy) }
+	g:step(1 / Config.simRate)
+	-- Three identical overlaps: knight slides west, not three times as far as one half-step.
+	local gone = hx - m.x
+	assert(gone > 0.02, "the pile still separates the knight")
+	assert(gone < 0.35, "one summed push, not one shove per zombie")
 end
 
 do

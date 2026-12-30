@@ -214,22 +214,21 @@ function Magic.aim3DHeight(shot: Common.Shot, traveled: number): number
 	return z
 end
 
--- js/05-physics.js projectileTerrainHit: solids only below their top; ledges only when above the shot.
+-- js/05-physics.js projectileTerrainHit: solidT(tile) below its top; not blocked()/collides().
+-- Forts that block shots are a separate projLoop test, before this.
 function Magic.terrainHit(shot: Common.Shot): string?
-	if not shot.aim3d then
-		return if Field.solid(shot.x, shot.y) then "wall" else nil
-	end
 	local SIZE = Field.size
 	local tx, ty = math.floor(shot.x), math.floor(shot.y)
 	if tx < 0 or ty < 0 or tx >= SIZE or ty >= SIZE then
 		return "wall"
 	end
-	local z = shot.z or 0
-	if Field.baseSolid(shot.x, shot.y) then
-		return if z < Field.solidTopZ(shot.x, shot.y) then "wall" else nil
+	-- web solidAt / solidT: walls, trees (plants a–z), keep. Not Field.solid forts.
+	local tileSolid = Field.baseSolid(shot.x, shot.y) or Field.isTree(shot.x, shot.y)
+	if not shot.aim3d then
+		return if tileSolid then "wall" else nil
 	end
-	if Field.solid(shot.x, shot.y) then
-		-- forts / props: web blocksShots is separate; a low wall still stops a low shot
+	local z = shot.z or 0
+	if tileSolid then
 		return if z < Field.solidTopZ(shot.x, shot.y) then "wall" else nil
 	end
 	local surf = Field.elev(shot.x, shot.y)
@@ -443,12 +442,12 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 			shot.traveled = (shot.traveled or 0) + speed2d * dt / steps
 			shot.z = Magic.aim3DHeight(shot, shot.traveled or 0)
 		end
-		-- js/11-update.js projLoop: life ticks per sub-step; remaining sub-steps do not run.
+		-- js/11-update.js projLoop per sub-step: move, aim3d z, life, forts, terrainHit, THEN bodies.
+		-- Terrain wins when the new point is in a solid tile, even if a body is also in range this sub-step.
+		-- Do not rewind: web leaves the bolt on the blocking tile (aoe is the only rewind).
 		shot.left -= dt / steps
 		local terrain = Magic.terrainHit(shot)
 		if terrain then
-			shot.x -= shot.goX * dt / steps
-			shot.y -= shot.goY * dt / steps
 			local miss = shot :: any
 			miss.missWhy = terrain
 			lands(run, rules, shot, nil)

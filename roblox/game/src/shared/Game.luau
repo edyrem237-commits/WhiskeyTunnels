@@ -1286,8 +1286,9 @@ local function fireBolt(self: Game, m: Member, x: number, y: number, face: numbe
 	local shot: Common.Shot = {
 		id = self.shotId,
 		spell = tag,
-		x = x + c * 0.4,
-		y = y + sn * 0.4,
+		-- js/07-combat.js arrows/bullets spawn on the shooter; spell bolts keep the 0.4 muzzle.
+		x = x + c * (if tag == "bow" or tag == "crossbow" or tag == "musket" then 0 else 0.4),
+		y = y + sn * (if tag == "bow" or tag == "crossbow" or tag == "musket" then 0 else 0.4),
 		goX = c * speed,
 		goY = sn * speed,
 		left = range / math.max(1, speed),
@@ -3409,66 +3410,82 @@ local function stepZombies(self: Game, dt: number)
 		blast(self, { x = z.x, y = z.y, t = 0, by = nil, bite = z.bite, level = z.level })
 	end
 
-	-- nobody stands inside anybody: each overlap pushes both halfway out of it
-	local all = self.zombies
-	local n = #all
-	local first: { [number]: number }, after = {}, table.create(n, 0)
-	local outX, outY = table.create(n, 0), table.create(n, 0)
-	for i, z in all do
-		local cell = z.y // 1 * GRID + z.x // 1
+	-- js/11-update.js: one spatial hash of party + horde, A.r+B.r, both halves queued, one moveBody each.
+	-- Party is always sepBodyActive. Attack range (td - r < reach - 0.1) is outside the body sum.
+	local horde = self.zombies
+	local nP, nH = #living, #horde
+	local N = nP + nH
+	local bodies: { any } = table.create(N)
+	local isZ: { boolean } = table.create(N, false)
+	local outX, outY = table.create(N, 0), table.create(N, 0)
+	for i, m in living do
+		bodies[i] = m
+		outX[i], outY[i] = 0, 0
+	end
+	for i, z in horde do
+		bodies[nP + i] = z
+		isZ[nP + i] = true
+		outX[nP + i], outY[nP + i] = 0, 0
+	end
+	local first: { [number]: number }, after = {}, table.create(N, 0)
+	for i = 1, N do
+		local o = bodies[i]
+		local cell = o.y // 1 * GRID + o.x // 1
 		after[i] = first[cell] or 0
 		first[cell] = i
 	end
-	for i, z in all do
-		if not sepZombieActive(self, z, living) then
+	for i = 1, N do
+		local A = bodies[i]
+		if (A :: any).hp <= 0 then
 			continue
 		end
-		local cx, cy, size = z.x // 1, z.y // 1, z.kind.size
-		local rad = if zombieLodStep(z, living) >= 4 then 0 else 1
+		if isZ[i] and not sepZombieActive(self, A :: Zombie, living) then
+			continue
+		end
+		local cx, cy = A.x // 1, A.y // 1
+		local rad = if isZ[i] and zombieLodStep(A :: Zombie, living) >= 4 then 0 else 1
+		local rA = if isZ[i] then (A :: Zombie).kind.size else (A :: Member).size
 		for gy = cy - rad, cy + rad do
 			for gx = cx - rad, cx + rad do
 				local j = first[gy * GRID + gx] or 0
 				while j ~= 0 do
 					if j > i then
-						local other = all[j]
-						if not sepPairOk(self, z, other, living) then
-							j = after[j]
-							continue
-						end
-						local dx, dy = other.x - z.x, other.y - z.y
-						local d = dx * dx + dy * dy
-						local room = size + other.kind.size
-						if d < room * room and d > 0 then
-							d = math.sqrt(d)
-							local push = (room - d) / 2 / d
-							outX[i] -= dx * push
-							outY[i] -= dy * push
-							outX[j] += dx * push
-							outY[j] += dy * push
+						local B = bodies[j]
+						-- Party–party stays the AI-initiated loop below (held Mage must not be walked).
+						if (B :: any).hp > 0 and (isZ[i] or isZ[j]) then
+							local pairOk = not isZ[i] or not isZ[j] or sepPairOk(self, A :: Zombie, B :: Zombie, living)
+							if pairOk then
+								local rB = if isZ[j] then (B :: Zombie).kind.size else (B :: Member).size
+								local dx, dy = B.x - A.x, B.y - A.y
+								local d = dx * dx + dy * dy
+								local room = rA + rB
+								if d < room * room and d > 0 then
+									d = math.sqrt(d)
+									local push = (room - d) / 2 / d
+									outX[i] -= dx * push
+									outY[i] -= dy * push
+									outX[j] += dx * push
+									outY[j] += dy * push
+								end
+							end
 						end
 					end
 					j = after[j]
 				end
 			end
 		end
-		for _, m in living do
-			local dx, dy = z.x - m.x, z.y - m.y
-			local d = dx * dx + dy * dy
-			local room = size + m.size
-			if d < room * room and d > 0 then
-				d = math.sqrt(d)
-				local halfX, halfY = dx / d * (room - d) / 2, dy / d * (room - d) / 2
-				outX[i] += halfX
-				outY[i] += halfY
-				if m.mind and not self:piloted(m) then
-					Companion.shift(m, -halfX, -halfY)
-				else
-					Field.moveBody(m, -halfX, -halfY)
-				end
+	end
+	for i = 1, N do
+		local dx, dy = outX[i], outY[i]
+		if dx ~= 0 or dy ~= 0 then
+			local o = bodies[i]
+			if isZ[i] then
+				(o :: any).r = (o :: Zombie).kind.size
 			end
+			Field.moveBody(o, dx, dy)
 		end
 	end
-	-- js/11-update.js: party overlaps push both halfway, including the held body.
+	-- js/11-update.js party overlaps: AI companions initiate, both halves, including the held body.
 	for _, m in living do
 		if m.mind and not self:piloted(m) then
 			for _, other in living do
@@ -3482,14 +3499,6 @@ local function stepZombies(self: Game, dt: number)
 					end
 				end
 			end
-		end
-	end
-	for i, z in all do
-		local dx, dy = outX[i], outY[i]
-		if dx ~= 0 or dy ~= 0 then
-			local zr = z :: any
-			zr.r = z.kind.size
-			Field.moveBody(z, dx, dy)
 		end
 	end
 end

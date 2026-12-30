@@ -1016,8 +1016,9 @@ local function shootMusket(run: Run, m: Member, mind: Mind, foe: Zombie)
 		local shot: any = {
 			id = run.shotId,
 			spell = "musket",
-			x = m.x + c * 0.4,
-			y = m.y + s * 0.4,
+			-- js/07-combat.js bullets spawn on the shooter, not a 0.4 muzzle.
+			x = m.x,
+			y = m.y,
 			goX = ca * speed,
 			goY = sa * speed,
 			left = range / math.max(1, speed),
@@ -1083,8 +1084,9 @@ local function shootMissile(run: Run, rules: Rules, m: Member, foe: Zombie): boo
 	local shot: Common.Shot = {
 		id = run.shotId,
 		spell = if shape == "crossbow" then "crossbow" else "bow",
-		x = m.x + c * 0.4,
-		y = m.y + s * 0.4,
+		-- js/07-combat.js arrows spawn on the shooter; Magic.fireShot keeps 0.4 for spells.
+		x = m.x,
+		y = m.y,
 		goX = c * speed,
 		goY = s * speed,
 		left = range / math.max(1, speed),
