@@ -509,7 +509,9 @@ devRoot.innerHTML = '<button id="devTab" type="button">DEV · F4</button><aside 
 document.body.append(devRoot);
 const devPanel = /** @type {HTMLElement} */ (devRoot.querySelector('#devPanel'));
 const devInRun = () =>
-  state !== 'menu' && (sandbox || mode === 'devtest') && !(typeof cutscenePreviewMode !== 'undefined' && cutscenePreviewMode);
+  state !== 'menu' &&
+  (sandbox || mode === 'devtest') &&
+  !(typeof cutscenePreviewMode !== 'undefined' && cutscenePreviewMode);
 /** Make an element with properties and children. */
 function devEl(tag, props = {}, ...kids) {
   const e = Object.assign(document.createElement(tag), props);
