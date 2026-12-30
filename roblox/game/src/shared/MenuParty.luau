@@ -41,7 +41,7 @@ MenuParty.PARENT = {
 }
 
 export type Member = { class: string, subclass: string, looks: string }
-export type Spec = { mode: string, map: string, members: { Member } }
+export type Spec = { mode: string, map: string, members: { Member }, seed: number? }
 
 function MenuParty.parentOf(id: string): string
 	return MenuParty.PARENT[id] or id
@@ -64,7 +64,12 @@ function MenuParty.blankMember(classId: string, looks: string?): Member
 	}
 end
 
-function MenuParty.fromMenu(mode: string, mapId: string, party: { { class: string, subclass: string?, looks: string? } }): Spec
+function MenuParty.fromMenu(
+	mode: string,
+	mapId: string,
+	party: { { class: string, subclass: string?, looks: string? } },
+	seed: number?
+): Spec
 	local members: { Member } = {}
 	for i, slot in party do
 		if i > MenuParty.MAX then
@@ -83,11 +88,13 @@ function MenuParty.fromMenu(mode: string, mapId: string, party: { { class: strin
 	elseif mode ~= "delve" then
 		play = "waves"
 	end
-	return { mode = play, map = map, members = members }
+	local land = if type(seed) == "number" then math.clamp(math.floor(seed), 1, 2147483646) else 7
+	return { mode = play, map = map, members = members, seed = land }
 end
 
 function MenuParty.encode(spec: Spec): string
-	local lines = { `{spec.mode} {spec.map} {#spec.members}` }
+	local seed = spec.seed or 7
+	local lines = { `{spec.mode} {spec.map} {#spec.members} {seed}` }
 	for _, m in spec.members do
 		table.insert(lines, `{m.class} {m.subclass} {m.looks}`)
 	end
@@ -103,11 +110,12 @@ function MenuParty.decode(raw: string?): Spec?
 	if not head then
 		return nil
 	end
-	local mode, map, countS = string.match(head, "^(%S+)%s+(%S+)%s+(%d+)$")
+	local mode, map, countS, seedS = string.match(head, "^(%S+)%s+(%S+)%s+(%d+)%s*(%d*)$")
 	if not mode or not MenuParty.MODES[mode] or not map or not MenuParty.MAPS[map] then
 		return nil
 	end
 	local n = math.clamp(tonumber(countS) or 0, 1, MenuParty.MAX)
+	local seed = math.clamp(tonumber(seedS) or 7, 1, 2147483646)
 	local members: { Member } = {}
 	for i = 2, math.min(#lines, n + 1) do
 		local classId, sub, looks = string.match(lines[i], "^(%S+)%s+(%S+)%s+(.*)$")
@@ -130,7 +138,7 @@ function MenuParty.decode(raw: string?): Spec?
 	if #members == 0 then
 		return nil
 	end
-	return { mode = mode, map = map, members = members }
+	return { mode = mode, map = map, members = members, seed = seed }
 end
 
 return MenuParty

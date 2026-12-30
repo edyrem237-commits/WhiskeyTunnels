@@ -64,7 +64,8 @@ MenuCopy.touchOff = "Off"
 MenuCopy.genders = { "Male", "Female", "Unspecified", "Nonbinary" }
 MenuCopy.openClasses = { "knight", "mage", "cleric", "barbarian", "engineer", "ranger", "bard" }
 MenuCopy.defaultParty = { "knight", "mage", "cleric", "barbarian" }
-MenuCopy.lookTabs = { "Hair", "Eyes", "Brows", "Mouth", "Beard", "Mustache", "Marks", "Extras" }
+-- Hair/eyes/mouth/beard change the doll. Hide tabs that do not paint yet (brows, mustache, marks, extras).
+MenuCopy.lookTabs = { "Hair", "Eyes", "Mouth", "Beard" }
 
 MenuCopy.classes = {
 	knight = {

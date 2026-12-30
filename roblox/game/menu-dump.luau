@@ -48,7 +48,7 @@ for _, pack in MenuView.proofStates() do
 			local text = if n.text then string.format('"text":"%s",', esc(n.text)) else ""
 			print(
 				string.format(
-					'{"id":"%s","kind":"%s","x":%s,"y":%s,"w":%s,"h":%s,%s"role":"%s","on":%s,"size":%s,"themeArt":"%s","align":"%s","who":"%s","pic":"%s","fill":%s}%s',
+					'{"id":"%s","kind":"%s","x":%s,"y":%s,"w":%s,"h":%s,%s"role":"%s","on":%s,"size":%s,"themeArt":"%s","align":"%s","who":"%s","pic":"%s","looks":"%s","seed":%s,"fill":%s}%s',
 					n.id,
 					n.kind,
 					num(n.x),
@@ -63,6 +63,8 @@ for _, pack in MenuView.proofStates() do
 					n.align or "",
 					n.who or "",
 					n.pic or "",
+					esc(n.looks or ""),
+					tostring(n.seed or 0),
 					tostring(n.fill or 0),
 					comma
 				)

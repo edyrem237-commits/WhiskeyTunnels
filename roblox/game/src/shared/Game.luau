@@ -122,6 +122,7 @@ function Game.new(friends: boolean?)
 		carryBatches = {} :: { { w: number, total: number, n: number, feature: string? } },
 		guns = {} :: { Engineer.Gun },
 		mapId = Field.id,
+		waveSeed = 7,
 		waveLane = 0,
 		laneLeft = 0,
 		mode = "waves" :: string, -- waves | delve
@@ -1550,6 +1551,7 @@ function Game.applyMenuParty(self: Game, coded: string): boolean
 	if not applyOutfit(self, player, spec.members[1].subclass, false) then
 		return false
 	end
+	self.waveSeed = spec.seed or 7
 	self:setLooks(player, spec.members[1].looks)
 	for i = 2, #spec.members do
 		local bot = bots[i - 1]
@@ -3351,7 +3353,7 @@ function Game.takeStairs(self: Game, m: Member): boolean
 		self.kit.coins += 200
 		self.mode = "waves"
 		self.delveFloor = 0
-		Field.load(Maps.get("field"))
+		Field.load(Maps.get("field", self.waveSeed or 7))
 		self.mapId = Field.id
 		Field.clearPropSolid()
 		self.phase, self.timer = "rest", W.intermission
@@ -3360,7 +3362,7 @@ function Game.takeStairs(self: Game, m: Member): boolean
 			mem.lastX, mem.lastY = mem.x, mem.y
 		end
 		table.insert(self.news, { "won", Delve.floors, self.delveKills })
-		table.insert(self.news, { "map", Field.id })
+		table.insert(self.news, { "map", Field.id, self.waveSeed or 7 })
 		return true
 	end
 	self.delveFloor += 1
@@ -3504,27 +3506,27 @@ function Game.restart(self: Game)
 		self.stairs = nil
 		table.clear(self.furniture)
 		Field.clearPropSolid()
-		Field.load(Maps.get("field"))
+		Field.load(Maps.get("field", self.waveSeed or 7))
 		self.mapId = Field.id
 		for _, mem in self.members do
 			mem.x, mem.y = Field.home[1] + 0.5, Field.home[2] + 0.5
 			mem.lastX, mem.lastY = mem.x, mem.y
 		end
-		table.insert(self.news, { "map", Field.id })
+		table.insert(self.news, { "map", Field.id, self.waveSeed or 7 })
 	end
 	table.insert(self.news, { "restart" })
 end
 
-function Game.setMap(self: Game, id: string): boolean
+function Game.setMap(self: Game, id: string, seed: number?): boolean
 	if self.phase ~= "rest" then
 		return false
 	end
 	self.begun = true
-	local data = Maps.get(id)
-	local nextId = data.id or id
-	if Field.id == nextId then
-		return true
+	if id ~= "islands" and id ~= "delve" then
+		local land = if type(seed) == "number" then seed else (self.waveSeed or 7)
+		self.waveSeed = math.clamp(math.floor(land), 1, 2147483646)
 	end
+	local data = Maps.get(id, self.waveSeed)
 	Field.load(data)
 	self.mapId = Field.id
 	self.flow, self.flowRun = nil, nil
@@ -3534,7 +3536,7 @@ function Game.setMap(self: Game, id: string): boolean
 		m.lastX, m.lastY = m.x, m.y
 	end
 	Ships.reset(Ships.forMap(Field.id))
-	table.insert(self.news, { "map", Field.id })
+	table.insert(self.news, { "map", Field.id, self.waveSeed or 7 })
 	return true
 end
 
@@ -3637,19 +3639,19 @@ local function stepArrivals(self: Game, dt: number)
 end
 
 -- Boot menu: Waves, The Islands, or Dungeons. Does not start the rest timer until this runs.
-function Game.beginPlay(self: Game, id: string): boolean
+function Game.beginPlay(self: Game, id: string, seed: number?): boolean
 	if id == "delve" then
 		return self:startDelve()
 	end
 	self.begun = true
+	if type(seed) == "number" then
+		self.waveSeed = math.clamp(math.floor(seed), 1, 2147483646)
+	end
 	if id == "islands" then
 		return self:setMap("islands")
 	end
 	if id == "field" or id == "waves" then
-		if Field.id ~= "field" then
-			return self:setMap("field")
-		end
-		return true
+		return self:setMap("field", self.waveSeed or 7)
 	end
 	return false
 end
