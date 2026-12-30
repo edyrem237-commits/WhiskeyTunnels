@@ -6593,6 +6593,10 @@
         "xpGrowth": 1.05
       }
     },
+    "lastFew": {
+      "percent": 10,
+      "outline": "#5ce8ff"
+    },
     "stuckSeconds": 12,
     "lonelySeconds": 90,
     "decaySeconds": 4,

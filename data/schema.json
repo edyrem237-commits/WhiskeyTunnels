@@ -24992,6 +24992,21 @@
           "required": ["rounds", "levelsPerRound", "clearLevels", "counts", "hits", "bite", "fortPerLevel", "endless"],
           "additionalProperties": false
         },
+        "lastFew": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "number",
+              "minimum": 0
+            },
+            "outline": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          },
+          "required": ["percent", "outline"],
+          "additionalProperties": false
+        },
         "stuckSeconds": {
           "type": "number",
           "minimum": 0
@@ -25456,6 +25471,7 @@
         "spawnPortion",
         "hitDamage",
         "tiers",
+        "lastFew",
         "stuckSeconds",
         "lonelySeconds",
         "decaySeconds",

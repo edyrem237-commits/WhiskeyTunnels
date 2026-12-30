@@ -1578,6 +1578,11 @@ const versionNotes = [
     ['Zombie Waves', 'Gather supplies along the shore.'],
   ],
   [
+    'Last zombies highlighted',
+    'In Zombie Waves, once every zombie in a wave has arrived and only the last tenth remain (three left in a wave of twenty-five), each survivor gets a bright outline you can see through trees and walls, plus a small arrow on the screen edge when they are off-screen. Skipped waves still track their own leftovers. Co-op shows the same markers from the host counts.',
+    ['Zombie Waves', 'The last few zombies in a wave are easier to spot.'],
+  ],
+  [
     'Clean edge on the menu window',
     'The window on the main menu no longer shows slivers while the live fight plays: no leftover picture outside the Mahogany iron or thread beside its left post, and no gaps through the Brass and Runestone frames or the gems.',
     ['Menus', 'A window on the main menu has cleaner edges.'],
