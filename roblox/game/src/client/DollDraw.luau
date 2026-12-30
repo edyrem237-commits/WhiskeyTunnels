@@ -29,6 +29,13 @@ export type Figure = {
 
 local created = 0
 
+local function tint3(t: Looks.Tint?): Color3?
+	if not t then
+		return nil
+	end
+	return Color3.new(t.R, t.G, t.B)
+end
+
 function DollDraw.created(): number
 	return created
 end
@@ -90,6 +97,8 @@ function DollDraw.body(
 		f.dolls = {}
 	end
 	local dolls = f.dolls :: { Panels.Panel }
+	local hairTint = Looks.hairMul(look, f.class, o.partyIndex)
+	local clothTint = Looks.clothMul(f.class, look.clothColor)
 	for i, layer in plan.layers do
 		local p = dolls[i]
 		if not p then
@@ -97,6 +106,12 @@ function DollDraw.body(
 			dolls[i] = p
 			created += 1
 			f.dollCreated = (f.dollCreated or 0) + 1
+		end
+		local layerTint = layer.tint
+		if layer.kind == "hair" or layer.kind == "rear-tail" or layer.kind == "beard" then
+			layerTint = { hairTint.R, hairTint.G, hairTint.B }
+		elseif clothTint and (layer.kind == "coat" or layer.kind == "mantle") then
+			layerTint = { clothTint.R, clothTint.G, clothTint.B }
 		end
 		Panels.showDoll(
 			p,
@@ -110,7 +125,9 @@ function DollDraw.body(
 			flash,
 			layer.z,
 			layer.ox,
-			layer.oy
+			layer.oy,
+			layer.alpha,
+			layerTint
 		)
 	end
 	for i = #plan.layers + 1, #dolls do
@@ -118,7 +135,7 @@ function DollDraw.body(
 	end
 	if o.atk then
 		local item = if type(o.weaponId) == "string" then Gear.item(o.weaponId) else nil
-		f.swingFrom = WeaponPose.current(o, if item then item.shape else "sword", item ~= nil and item.twoHanded == true)
+		f.swingFrom = WeaponPose.current(o, if item then item.shape else "sword", Gear.twoHanded(item))
 	end
 	return plan
 end
@@ -217,6 +234,13 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 		im.Visible = true
 		im.ZIndex = box.ZIndex + i
 		Panels.picture(im, L.pic)
+		if L.kind == "hair" or L.kind == "rear-tail" or L.kind == "beard" then
+			im.ImageColor3 = tint3(Looks.hairMul(look, className, partyIndex)) :: Color3
+		elseif L.kind == "coat" or L.kind == "mantle" then
+			im.ImageColor3 = tint3(Looks.clothMul(className, look.clothColor)) or Color3.new(1, 1, 1)
+		else
+			im.ImageColor3 = Color3.new(1, 1, 1)
+		end
 		local k = math.max(1e-6, pic[8] or 1)
 		local ox = pic[6] or pic[4] / 2
 		local oy = pic[7] or pic[5]

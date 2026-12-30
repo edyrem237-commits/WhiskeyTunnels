@@ -178,11 +178,26 @@ Looks.classSlot = {
 }
 Looks.mouthDefault = { Male = "m_default", Female = "f_default" }
 Looks.eyesDefault = { Male = "m_default", Female = "f_default" }
+-- js/19-hair.js HAIR_DEFAULT_COLORS, indexed by party slot.
+Looks.hairDefaultColors = { "dark_brown", "blonde", "black", "auburn", "silver", "ginger" }
+-- Overlay `hair_{id}` cells were filmed at dark_brown. Class idle hair uses the slot default.
+Looks.hairBaked = "dark_brown"
+-- Creator clothes-color cycle (web villager `o.color`; class outfits keep their filmed palette).
+Looks.clothColors = { "default", "ivory", "wine", "forest", "navy", "soot" }
+Looks.clothHex = {
+	default = "",
+	ivory = "#e8dcc8",
+	wine = "#6b2430",
+	forest = "#2d5a3d",
+	navy = "#243656",
+	soot = "#2a2a2c",
+}
 
 export type Look = {
 	gender: string,
 	hair: string,
 	hairColor: string?,
+	clothColor: string?,
 	eyes: string?,
 	eyeColor: string?,
 	mouth: string?,
@@ -205,6 +220,8 @@ function Looks.blank(gender: string?, index: number?): Look
 	return {
 		gender = g,
 		hair = Looks.defaultHair(g, index),
+		hairColor = Looks.defaultHairColor(index),
+		clothColor = "default",
 		eyes = Looks.eyesDefault[g],
 		mouth = Looks.mouthDefault[g],
 		beard = "none",
@@ -213,6 +230,128 @@ function Looks.blank(gender: string?, index: number?): Look
 		blemish = "none",
 		faceAcc = "none",
 	}
+end
+
+function Looks.defaultHairColor(index: number?): string
+	local i = math.max(0, math.floor(index or 0))
+	return Looks.hairDefaultColors[(i % #Looks.hairDefaultColors) + 1]
+end
+
+function Looks.hairHex(id: string?): string
+	local colors = (MenuStats :: any).hairColors or {}
+	if type(id) == "string" and string.sub(id, 1, 1) == "#" and #id == 7 then
+		return string.lower(id)
+	end
+	if type(id) == "string" and type(colors[id]) == "string" then
+		return colors[id]
+	end
+	return colors.dark_brown or "#3b2718"
+end
+
+function Looks.hairColorOf(look: Look, index: number?): string
+	local id = look.hairColor
+	if type(id) == "string" and id ~= "" then
+		return id
+	end
+	return Looks.defaultHairColor(index)
+end
+
+function Looks.hairColorIds(): { string }
+	-- js/19-hair.js HAIR_COLOR_IDS insertion order.
+	return {
+		"black",
+		"dark_brown",
+		"brown",
+		"auburn",
+		"ginger",
+		"blonde",
+		"ash_blonde",
+		"silver",
+		"white",
+		"dark_blue",
+		"rose_pink",
+		"coral",
+		"ruby",
+		"red_orange",
+		"peach",
+		"lilac",
+		"violet",
+		"plum",
+		"periwinkle",
+		"cobalt",
+		"sky_blue",
+		"turquoise",
+		"teal",
+		"emerald",
+		"seafoam",
+		"lime",
+		"lemon",
+		"copper",
+		"steel_blue",
+		"slate",
+	}
+end
+
+local function hexRgb(hex: string): (number, number, number)
+	local h = hex
+	if string.sub(h, 1, 1) == "#" then
+		h = string.sub(h, 2)
+	end
+	local n = tonumber(h, 16) or 0
+	return ((n // 65536) % 256) / 255, ((n // 256) % 256) / 255, (n % 256) / 255
+end
+
+-- Packed cell is filmed at `baked`. ImageColor3 / Decal.Color3 multiply; values above 1
+-- brighten (Panels.show documents this for hurt flash). One shared cell + tint, no extra art.
+-- Table, not Color3, so CLI tests (no Roblox APIs) can check the numbers.
+export type Tint = { R: number, G: number, B: number }
+
+function Looks.colorMul(bakedHex: string, targetHex: string): Tint
+	local br, bg, bb = hexRgb(bakedHex)
+	local tr, tg, tb = hexRgb(targetHex)
+	return {
+		R = tr / math.max(br, 1 / 255),
+		G = tg / math.max(bg, 1 / 255),
+		B = tb / math.max(bb, 1 / 255),
+	}
+end
+
+function Looks.hairMul(look: Look, className: string?, index: number?): Tint
+	local target = Looks.hairHex(Looks.hairColorOf(look, index))
+	local bakedId = Looks.hairBaked
+	if Looks.hairOnFilm(look, className) then
+		local slot = 0
+		if className and Looks.classSlot[className] ~= nil then
+			slot = Looks.classSlot[className] :: number
+		elseif index then
+			slot = index
+		end
+		bakedId = Looks.defaultHairColor(slot)
+	end
+	local baked = Looks.hairHex(bakedId)
+	if string.lower(target) == string.lower(baked) then
+		return { R = 1, G = 1, B = 1 }
+	end
+	return Looks.colorMul(baked, target)
+end
+
+function Looks.clothMul(className: string?, clothColor: string?): Tint?
+	local id = clothColor or "default"
+	if id == "" or id == "default" then
+		return nil
+	end
+	local hex = Looks.clothHex[id]
+	if type(hex) ~= "string" or hex == "" then
+		if string.sub(id, 1, 1) == "#" then
+			hex = id
+		else
+			return nil
+		end
+	end
+	local Clothes = require("./Clothes") :: any
+	local pal = Clothes.of(className or "knight")
+	local baked = if pal and type(pal.cloth) == "string" then pal.cloth else "#9b403a"
+	return Looks.colorMul(baked, hex)
 end
 
 function Looks.feminine(o: Look): boolean
@@ -462,6 +601,8 @@ function Looks.encode(o: Look): string
 		o.brows or "default",
 		o.blemish or "none",
 		o.faceAcc or "none",
+		o.hairColor or "",
+		o.clothColor or "",
 	}, ",")
 end
 
@@ -480,6 +621,12 @@ function Looks.decode(s: string?): Look
 	look.brows = p[7] or "default"
 	look.blemish = p[8] or "none"
 	look.faceAcc = p[9] or "none"
+	if p[10] and p[10] ~= "" then
+		look.hairColor = p[10]
+	end
+	if p[11] and p[11] ~= "" then
+		look.clothColor = p[11]
+	end
 	return look
 end
 

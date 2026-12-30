@@ -2,7 +2,7 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-30 (bf) — Arrow height, carpenter axe, soak formation
+## 2026-12-30 (bh) — Arrow height, carpenter axe, soak formation
 
 Bows, crossbows, muskets and spell bolts now use web `aimProjectile3D` for hits and misses: launch 0.55, chest 0.5, clear 0.3, tree top 1.8, body height feet−0.15..+1.2. A carpenter only throws at a ranged foe in the 4–8 band (web `aiClassAbility`), not at melee walkers. Companion target pick skips the dead. Party spawn matches web `placeParty` (0.8-tile grid from the home tile, knight at i=0). Held bodies get `rts` from web `makeMember`. Party overlap pushes the held body too (web `moveBody` on both). Soak stand pins the web cursor on the knight (`steerFacing` 0.15 deadzone) so formation uses spawn face 0, not Playwright’s corner mouse. `tools/roblox-parity.js` finds luau with `--help` (0.751 has no `-e`).
 
@@ -11,6 +11,54 @@ Bows, crossbows, muskets and spell bolts now use web `aimProjectile3D` for hits 
 - **Sizes:** no new packed pictures.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-30 (bg) — Menu volumes, hair colour, behind-the-menu fight
+
+Settings > Sound has web’s five rows (Master volume, Effects, Interface, Ambience and horde, Music), each 0–1 in 0.05 steps, default 1. A row only changes that bus; play multiplies `master × bus` (sounds.json mix is not applied, so 100% stays as loud as before). Saved on the player as `Volumes` like key binds; Reset restores all 1 and the window fight.
+
+Hair colour is web’s 30 `HAIR_COLORS` swatches on Appearance > Hair. Packed cells stay the filmed brown; ImageColor3 / Decal multiply is `target / dark_brown` (values above 1 brighten). No extra atlas bytes. Looks CSV field 10 carries `hairColor` so other players see it; 9-field strings still decode. Creator Color cycles villager cloth (default, ivory, wine, forest, navy, soot) on coat/mantle the same way (field 11).
+
+Theme “Behind the whole menu” fills the screen with the attract fight and hides the window frame, like web `SET.menuFight = behind`. “In the window” stays in the arch.
+
+Party knight uses match overlay `hair_m_spiky` at web portrait face π/4, feet 0.91, scale 0.85 — the 73×69 spike cell, not the 200×176 class-film hair that made the head large and the hair flat.
+
+- **Not this stage:** Studio play-test of ViewportFrame attract behind the chrome, live bus mix in Studio, clothing tint on class outfits (creator villager coat is still knight T1). Multiply-tint is not web’s vector fill+shade (mean error vs a fill-approx 17–67 on six colours; identity dark_brown is 0).
+- **Tests:** `luau --codegen test.luau -a quick` (SoundsVol bump/gain/encode/reset, vol:sfx dest, hairColor encode, 9-field decode, blonde G>1, lookcolor:ginger, clothcolor ivory, fight:behind full-screen no frame, party overlay `hair_m_spiky`). `node tools/roblox-hair-tint.js` (six colours, 0 extra atlas bytes).
+- **Sizes:** place **72.56 MiB** (`rojo build`, 76081716 bytes) after merging two-handed/enemy-swing atlas. Extra atlas for colour **0**. Hard limit 100 MB; this stage under 95 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu volumes, hair colour and behind-the-menu fight',
+  'Spirit Tunnels on Roblox now has web’s five sound rows, hair and clothes colour on looks, and the attract fight behind the whole menu.',
+  ['Zombie Waves', 'The Roblox menus now have separate sound sliders, hair colour, and the fight behind the menu.'],
+]
+```
+
+## 2026-12-30 (bf) — Two-handed grips, attack faces, smear, and enemy side swings
+
+Ranger’s second hand now reaches the bowstring (web `bowStringPoint` / `grip2`); after the shot the packed draw cell stays (`bowDrawStep` snaps to filmed 0/4/8/12/16 so a missing `_7` no longer falls through to a tiny class still). Classes ExtraItems that omitted `twoHanded` now match web defaults.json for bow, crossbow, musket and staff. Compare measures both hands plus weapon span and angle. Attack / hurt / block drop brows (web fierce +4 / tired +3) and open the mouth (scale 2.8). Strike draws a cheap gray smear (four tinted weapon stamps, web `#d9dde0` α 0.42×fade, strike through rec+0.16). Outfit `Diff_*` films (504 files, 33 MiB) dropped: live party already uses packed `doll_{class}_{gender}_{tier}_{view}_{kind}` for T1–T5. That room packed armed-dungeon `left`/`right`/`thrust` wind×4 strike×3 rec×3 (1554 cells; 6 undead frames that clip at FIGURE stay on `over`). Zombies still use `over` (claws, no DIRS).
+
+**Compare (`node tools/roblox-doll.js --quick`, 554 jobs, both hands + span + angle):** bow **0.0 / 0.0 / 36.2 px / 0.0°**; crossbow **0.0 / 0.0 / 24.8 px / 0.0°**; musket full-aim and reload **0**; musket **partial aimBlend** worst **hand1 3.3 / hand2 109.8 / span 108 / 60.1°** (web 3D tip vs doll during the raise); two-hand claymore grip/hands/tip **9.5 px**, span **126 px** (2D packed identity vs 3D `Weapons2D` length), angle **0.0°**; axe / mace / book / 1H sword hands **≤0.1**, span 68–157 px is the same 2D-vs-3D size gap. Knight T1–T5 stand miss **1756 / 1753 / 1749 / 1740 / 1735**, walk **1522 / 1497 / 1490 / 1478 / 1474** (same ballpark; T5 plate matches web without Diff_*).
+
+- **Not this stage:** Studio play-test. 3D imported weapons. Musket raise in-between. Web’s open-cavity mouth (packed mouth is a scaled closed line). Web’s 3D smear ribbon (Roblox uses four gray stamps). Staff GIF (same `Gear.twoHanded` path as bow). Six clipped undead extra-dir cells.
+- **Tests:** `luau --codegen test.luau -a quick` (twoHanded, bow string hand, fierce/tired brows, smear, Doll.has T1–T5 all 8 classes both genders, goblin/troll left/right/thrust cells). `node tools/roblox-doll.js --quick`.
+- **Sizes:** atlas **117 → 155** sheets. Place **72.61 MiB** (`rojo build`, 76133166 bytes). Hard limit 100 MB; this stage under 95 MB. Diff_* −33 MiB, extra foe dirs +~17.5 MiB luau.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox two-handed grips, faces and enemy side swings',
+  'Spirit Tunnels on Roblox now puts both hands on bows, crossbows, guns and two-handed blades, opens the attack face, draws a gray swing trail, and plays dungeon enemy side and thrust swings.',
+  ['Zombie Waves', 'Party two-handed weapons and dungeon enemy swings on Roblox now follow the web poses more closely.'],
+]
+```
 
 ## 2026-12-30 (be) — Last menu polish before play
 

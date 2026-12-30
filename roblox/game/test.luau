@@ -552,6 +552,107 @@ do
 		end
 	end
 	assert(sawAttract, "home window has the attract fight")
+
+	-- Per-bus volumes (web SET.vol names and defaults).
+	local SoundsVol = require("./src/shared/SoundsVol")
+	assert(SoundsVol.defaults().master == 1 and SoundsVol.defaults().sfx == 1 and SoundsVol.defaults().ui == 1)
+	assert(SoundsVol.defaults().ambience == 1 and SoundsVol.defaults().music == 1)
+	SoundsVol.reset()
+	SoundsVol.bump("sfx", -1)
+	assert(math.abs(SoundsVol.get().sfx - 0.95) < 1e-9, "Effects steps by 0.05")
+	assert(SoundsVol.get().master == 1, "Effects does not change Master")
+	assert(math.abs(SoundsVol.gain("sfx") - 0.95) < 1e-9, "bus gain is master × bus")
+	SoundsVol.set("master", 0.5)
+	assert(math.abs(SoundsVol.gain("sfx") - 0.475) < 1e-9, "master ducks every bus")
+	assert(SoundsVol.gain("ui") == 0.5, "untouched bus still follows master")
+	local coded = SoundsVol.encode()
+	SoundsVol.reset()
+	assert(SoundsVol.get().sfx == 1, "Reset restores 1")
+	SoundsVol.setAll(SoundsVol.decode(coded))
+	assert(math.abs(SoundsVol.get().sfx - 0.95) < 1e-9, "volumes round-trip")
+	SoundsVol.reset()
+	local soundSet = MenuView.apply(MenuView.apply(MenuView.blank(), "overlay:settings"), "settings:sound")
+	local sfxDown = MenuView.apply(soundSet, "vol:sfx:-")
+	assert(sfxDown.vol and math.abs(sfxDown.vol.sfx - 0.95) < 1e-9, "sound row dest changes Effects")
+	assert(sfxDown.vol.master == 1, "sound row dest does not change Master")
+	local soundNodes = MenuView.layout(1920, 1080, sfxDown)
+	local sfxPct, masterPct, sfxFill
+	for _, n in soundNodes do
+		if n.id == "volPct_sfx" then
+			sfxPct = n.text
+		end
+		if n.id == "volPct_master" then
+			masterPct = n.text
+		end
+		if n.id == "volTrack_sfx" then
+			sfxFill = n.fill
+		end
+		if n.id == "volDown_sfx" then
+			assert(n.dest == "vol:sfx:-", "Effects minus has its own dest")
+		end
+	end
+	assert(sfxPct == "95%", "Effects label shows 95%")
+	assert(masterPct == "100%", "Master label stays 100%")
+	assert(sfxFill and math.abs(sfxFill - 0.95) < 1e-9, "Effects slider fill follows the bus")
+
+	-- Hair colour encode so other players see it; ImageColor3 multiply from filmed dark_brown.
+	local Looks = require("./src/shared/Looks")
+	local blonde = Looks.blank("Male", 0)
+	blonde.hairColor = "blonde"
+	local sent = Looks.encode(blonde)
+	local got = Looks.decode(sent)
+	assert(got.hairColor == "blonde", "looks string carries hairColor")
+	assert(Looks.decode(Looks.encode(Looks.blank("Male", 0))).hairColor == "dark_brown", "old-style decode keeps slot default")
+	local old = Looks.decode("Male,m_spiky,m_default,m_default,none,none,default,none,none")
+	assert(old.hairColor == "dark_brown", "9-field looks still decode")
+	local mul = Looks.hairMul(blonde, "knight", 0)
+	assert(mul.G > 1, "blonde brightens packed dark_brown (Color3 > 1)")
+	local same = Looks.hairMul(Looks.blank("Male", 0), "knight", 0)
+	assert(math.abs(same.R - 1) < 1e-6 and math.abs(same.G - 1) < 1e-6, "default dark_brown is an identity tint")
+	local looksHair = MenuView.apply(MenuView.apply(party, "tab:looks"), "lookcolor:ginger")
+	assert(Looks.decode(looksHair.party[1].looks).hairColor == "ginger", "hair swatch writes the slot")
+	local lookColorNodes = MenuView.layout(1920, 1080, looksHair)
+	local sawGinger, sawBlonde = false, false
+	for _, n in lookColorNodes do
+		if n.id == "hairCol_ginger" then
+			sawGinger = n.on == true
+		end
+		if n.id == "hairCol_blonde" then
+			sawBlonde = true
+		end
+	end
+	assert(sawGinger, "ginger swatch is lit")
+	assert(sawBlonde, "hair tab shows colour swatches")
+	local creatorColor = MenuView.apply(MenuView.apply(MenuView.blank(), "creator"), "clothcolor:cycle")
+	assert(creatorColor.clothColor == "ivory", "creator clothes colour cycles")
+	assert(Looks.decode(creatorColor.party[1].looks).clothColor == "ivory", "clothes colour is in looks")
+
+	-- Behind the whole menu: full-screen attract, no window frame (web fight-behind).
+	local behind = MenuView.apply(MenuView.blank(), "fight:behind")
+	local behindNodes = MenuView.layout(1920, 1080, behind)
+	local attract, frame, sill
+	for _, n in behindNodes do
+		if n.id == "attract" then
+			attract = n
+		end
+		if n.id == "frame" then
+			frame = n
+		end
+		if n.id == "sill" then
+			sill = n
+		end
+	end
+	assert(attract, "behind still has the fight")
+	assert(attract.w >= 1900 and attract.h >= 1000, "behind fills the screen, not the window")
+	assert(not frame and not sill, "behind hides the window frame like web")
+	local windowed = MenuView.layout(1920, 1080, MenuView.blank())
+	local winAttract
+	for _, n in windowed do
+		if n.id == "attract" then
+			winAttract = n
+		end
+	end
+	assert(winAttract and winAttract.w < 800, "in the window stays in the window")
 	local phoneParty = MenuView.layout(844, 390, party)
 	-- Web at 390px scrolls the arch off; Roblox fits the 5-col class list instead of a 10px box.
 	local looksParty = MenuView.apply(party, "tab:looks")
@@ -1007,8 +1108,9 @@ do
 		return not (bot < 20 or top > 110)
 	end
 	local defaultLook = Looks.blank("Male", 0)
+	-- Party portrait uses the match overlay cell `hair_m_spiky` at web's π/4 facing.
 	local portrait = Doll.plan({
-		face = math.pi * 0.5,
+		face = math.pi / 4,
 		stride = 0,
 		clock = 1.6,
 		partyIndex = 0,
@@ -1020,13 +1122,14 @@ do
 		subclass = "knight",
 		feminine = false,
 		tier = 1,
-		customHair = not Looks.hairOnFilm(defaultLook, "knight"),
+		customHair = true,
 		hair = defaultLook.hair,
 		eyes = defaultLook.eyes,
 		mouth = defaultLook.mouth,
 	})
 	local pHair = hairLayer(portrait)
 	assert(pHair, "party portrait has a hair layer")
+	assert(string.find(pHair.pic, "hair_m_spiky", 1, true), "party portrait uses match overlay hair_m_spiky, got " .. tostring(pHair.pic))
 	assert(hairOverlapsHead(pHair), "portrait hair sits inside the head tile, not on the chest")
 	assert(portrait.blink ~= true, "menu pose uses open resting eyes")
 	local hasWeapon = false
@@ -1539,6 +1642,60 @@ do
 	assert(math.abs((rw.py or 0) - (bw.py or 0)) > 4, "block raises the weapon from rest")
 	assert(DollPose.mood({ face = 0, stride = 0, clock = 1, atk = { t = 0.1, wind = 0.1, strike = 0.1, rec = 0.1, fig = true, n = 1 } }) == "attack")
 	assert(DollPose.mouthScale("attack") == 2.8)
+	assert(Gear.twoHanded(Gear.item("shortbow")) == true, "ranger shortbow is two-handed in web defaults")
+	assert(Gear.twoHanded(Gear.item("crossbow")) == true)
+	assert(Gear.twoHanded(Gear.item("musket")) == true)
+	assert(Gear.twoHanded(Gear.item("iron_sword")) ~= true, "arming sword stays one-handed")
+	assert(Gear.twoHanded(Gear.item("knight_claymore")) == true)
+	assert(Gear.twoHanded(Gear.item("two_handed_axe")) == true)
+	assert(WeaponPose.bowDrawStep(0) == 0)
+	assert(WeaponPose.bowDrawStep(0.55) == 16)
+	assert(WeaponPose.bowDrawStep(0.55 * 7 / 16) == 8, "unfilmed bow frame snaps to a packed 0/4/8/12/16 cell")
+	assert(WeaponPose.resolvePic("bow", 0.2, "shortbow") == "doll_weapon_shortbow_4")
+	local bowPlan = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "shortbow",
+		bowDrawing = true, bowDraw = 0.55,
+	}, DollPose.newState(), { className = "ranger", feminine = false, tier = 1 })
+	assert(bowPlan.hand2X ~= nil and bowPlan.gripX ~= nil)
+	assert(math.abs((bowPlan.hand2X :: number) - (bowPlan.gripX :: number)) + math.abs((bowPlan.hand2Y :: number) - (bowPlan.gripY :: number)) < 40, "drawn string hand stays on the bow")
+	local bowPic = nil
+	for _, L in bowPlan.layers do
+		if L.kind == "weapon" or L.kind == "weapon-back" then
+			bowPic = L.pic
+		end
+	end
+	assert(bowPic ~= nil and string.find(bowPic, "shortbow"), "drawn bow uses the packed shortbow cell, not the class still")
+	local function browPy(plan): number?
+		for _, L in plan.layers do
+			if L.kind == "brows" then
+				return L.py
+			end
+		end
+		return nil
+	end
+	assert((browPy(strikeW) or 0) > (browPy(restW) or 0) + 2, "attack brows drop like web fierce +4")
+	local hurtW = Doll.plan({
+		face = math.pi / 4, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+		hurt = true,
+	}, DollPose.newState(), { className = "knight", feminine = false, tier = 1 })
+	assert((browPy(hurtW) or 0) > (browPy(restW) or 0) + 1, "hurt brows drop like web tired +3")
+	assert((mouthSy(hurtW) or 1) > 1.5, "hurt mouth opens")
+	local aimBrows = browPy(blockW)
+	assert((aimBrows or 0) > (browPy(restW) or 0) + 2, "block/aim brows drop like web fierce")
+	assert(strikeW.smear ~= nil and #(strikeW.smear :: any) >= 4, "strike dumps the web smear ribbon")
+	local smearN = 0
+	for _, L in strikeW.layers do
+		if L.kind == "smear" then
+			smearN += 1
+		end
+	end
+	assert(smearN >= 1, "strike draws cheap smear stamps")
+	for _, who in { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard", "carpenter" } do
+		for t = 1, 5 do
+			assert(Doll.has(who, false, t, 2), `{who} T{t} M doll coat is packed`)
+			assert(Doll.has(who, true, t, 2), `{who} T{t} F doll coat is packed`)
+		end
+	end
 	assert(math.abs(WeaponPose.bowDrawFrac(0.55) - 1) < 1e-6, "full draw is 0.55s")
 	local mp = WeaponPose.musketPose({ face = 0, stride = 0, clock = 1.6, aimBlend = 1 })
 	assert(math.abs(mp.a) < 0.05 and math.abs(mp.z) < 1, "shouldered musket is level")
@@ -1746,7 +1903,13 @@ do
 	assert(Atlas.pics["foe0_00_idle0"] and Atlas.pics["foe0_00_wind3"] and Atlas.pics["foe0_00_strike1"] and Atlas.pics["foe0_00_rec0"], "zombie idle/wind/strike/rec filmed")
 	assert(Atlas.pics["foe2_00_idle0"] and Atlas.pics["foe2_00_strike1"], "runner extra poses filmed")
 	assert(Atlas.pics["foe10_00_wind0"] and Atlas.pics["foe10_00_strike1"], "goblin wind/strike filmed")
+	assert(Atlas.pics["foe10_00_wind0left"] and Atlas.pics["foe10_00_strike1right"] and Atlas.pics["foe10_00_rec0thrust"], "goblin left/right/thrust swings filmed")
 	assert(Atlas.pics["foe19_00_idle0"] and Atlas.pics["foe19_00_wind3"] and Atlas.pics["foe19_00_strike1"], "troll extra poses filmed")
+	assert(Atlas.pics["foe19_00_wind0left"] and Atlas.pics["foe19_00_strike0thrust"], "troll left/thrust swings filmed")
+	local goblinLeft = Pose.zombie({ look = 10, face = 0, state = 1, n = 0, side = 0, walked = 0, falling = false })
+	assert(goblinLeft == "foe10_00_wind0left", `goblin side-0 wind uses left cell, got {goblinLeft}`)
+	local goblinThrust = Pose.zombie({ look = 10, face = 0, state = 2, n = 1, side = 3, walked = 0, falling = false })
+	assert(goblinThrust == "foe10_00_strike1thrust", `goblin side-3 strike uses thrust cell, got {goblinThrust}`)
 	assert(Packet.each == 10, "pose n rides the 10th byte")
 	local fall = Pose.zombie({ look = 0, face = 0, state = 3, walked = 0, falling = true, fallAge = 0.2 })
 	assert(Pose.has(fall), "zombie fall has an atlas picture")
@@ -2474,6 +2637,9 @@ do
 		assert(OutfitDiff.clothesKey("knight", "knight_chain_mail", true) == "knight|knight|2|f")
 		local diffsIdx = (require :: any)("./src/shared/data/OutfitDiffs")
 		assert(type(diffsIdx) == "table")
+		if not next(diffsIdx) then
+			print("outfit-diff skipped: Diff_* dropped; live party uses packed doll T1–T5")
+		else
 		local checkFile = (require :: any)("./OutfitDiffCheck")
 		assert(type(checkFile) == "table" and type(checkFile.cells) == "table")
 		local tol = checkFile.tol or 48
@@ -2612,6 +2778,7 @@ do
 		assert(worst <= tol, `clothing pixel mismatch {worst} over stated tol {tol}`)
 		assert(sampled > 0)
 		print(string.format("outfit-diff pal128 tol %d worst %d check cells %d", tol, worst, sampled))
+		end
 
 		assert(not table.find(PlayStart.artModes("waves"), "clothes"), "clothes pack is not on the waves boot path")
 		assert(not table.find(PlayStart.artModes("islands"), "clothes"), "clothes pack is not on the islands boot path")

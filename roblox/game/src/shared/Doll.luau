@@ -48,7 +48,11 @@ export type Layer = {
 	-- Cell origin override (overlay pics whose Atlas origin is feet, not the head pivot).
 	ox: number?,
 	oy: number?,
+	alpha: number?,
+	tint: { number }?,
 }
+
+export type SmearPt = { ex: number, ey: number, ix: number, iy: number }
 
 export type Plan = {
 	layers: { Layer },
@@ -63,8 +67,14 @@ export type Plan = {
 	gripY: number?,
 	tipX: number?,
 	tipY: number?,
+	hand1X: number?,
+	hand1Y: number?,
 	hand2X: number?,
 	hand2Y: number?,
+	span: number?,
+	ang: number?,
+	smearFade: number?,
+	smear: { SmearPt }?,
 }
 
 local function picName(who: string, gender: string, tier: number, view: number, kind: string): string
@@ -183,7 +193,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	end
 	local item0 = Gear.item(weaponId0)
 	local shape0 = if item0 then item0.shape else nil
-	local two0 = if item0 then item0.twoHanded == true else false
+	local two0 = Gear.twoHanded(item0)
 	if o.atk and o.atk.fig and o.atk.crouch == nil then
 		local st = WeaponPose.styleFor(shape0, two0)
 		local step = st.steps[o.atk.n or 1] or st.steps[1]
@@ -464,7 +474,12 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local browsPic = Atlas.pics[`doll_face_brows_{gender}_{headView}`] and `doll_face_brows_{gender}_{headView}`
 		or pickExact(who, gender, tier, headView, "brows")
 	if browsPic and not back then
-		addM("brows", headView, M_head, browsPic)
+		-- js/24-characters.js face(): fierce (aim/attack/sprint) translate +4; tired +3.
+		local fierce = mood == "aim" or mood == "attack" or mood == "sprint"
+		local tired = mood == "low health" or mood == "winded" or mood == "hurt"
+		local browDrop = if fierce then 4 elseif tired then 3 else 0
+		local M_brows = if browDrop ~= 0 then Affine.mul(M_head, Affine.t(0, browDrop)) else M_head
+		addM("brows", headView, M_brows, browsPic)
 	end
 
 	local mouthPic = Atlas.pics[`doll_face_mouth_{gender}_{headView}`] and `doll_face_mouth_{gender}_{headView}`
@@ -512,7 +527,58 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	-- Web drawBlade: weapon, then Dolls.hand on the grip, then the other glove (two-handed support or free hand).
+	-- Web drawBladeSmear: gray ribbon of the outer blade, strike through rec+0.16.
+	local smearFade = if showWeapon then WeaponPose.smearFade(o, shape, twoHanded) else nil
+	local smearPts: { SmearPt }? = nil
+	if smearFade and smearFade > 0.02 and o.atk then
+		local attack = o.atk
+		local fromT = math.min(attack.t, attack.wind + attack.strike)
+		local pts: { SmearPt } = {}
+		for i = 18, 0, -3 do
+			local sampleT = math.max(attack.wind, fromT - i * 0.009)
+			local sampleO = table.clone(weaponO)
+			sampleO.atk = table.clone(attack)
+			sampleO.atk.t = sampleT
+			local sp = WeaponPose.current(sampleO, shape, twoHanded)
+			local sg = WeaponPose.artGrip(sampleO, sp, motion, lift, shape, reach, o.radius, WeaponPose.artH)
+			local depth = 0.04 + 0.55 * (1 - i / 18)
+			local ix = sg.tx + (sg.x - sg.tx) * depth
+			local iy = sg.ty + (sg.y - sg.ty) * depth
+			table.insert(pts, { ex = sg.tx, ey = sg.ty, ix = ix, iy = iy })
+			if i % 6 == 0 then
+				local a = 0.42 * smearFade * (1 - i / 18)
+				if a > 0.04 and Atlas.pics[weaponPic] then
+					local sScale = if sg.span > 1e-3 then sg.span / WeaponPose.canonLen(shape, twoHanded) else 1
+					local M_s = Affine.mul(
+						Affine.t(sg.x, sg.y),
+						Affine.mul(
+							Affine.r(sg.ang),
+							Affine.mul(Affine.s(sScale, sScale * (sg.flip or 1)), Affine.t(-WeaponPose.picX, -WeaponPose.picY))
+						)
+					)
+					local px, py, angle, sx, sy = Affine.place(M_s, 80, 76)
+					z += 1
+					table.insert(layers, {
+						kind = "smear",
+						pic = weaponPic,
+						px = px,
+						py = py,
+						angle = angle,
+						sx = sx,
+						sy = sy,
+						z = z * 0.012,
+						ox = 80,
+						oy = 76,
+						alpha = a,
+						tint = { 0.85, 0.867, 0.878 }, -- #d9dde0
+					})
+				end
+			end
+		end
+		smearPts = pts
+	end
+
+	-- Web drawBlade: weapon, then Dolls.hand on the grip (bow 0.09), then the other glove.
 	if showStow and not bodyBack then
 		addStow()
 	end
@@ -526,6 +592,8 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 			else Affine.t(hx - 64, hy - 96)
 		addM(kind, bodyView, M_hand, handPic)
 	end
+	local hand1X: number? = nil
+	local hand1Y: number? = nil
 	local hand2X: number? = nil
 	local hand2Y: number? = nil
 	if hpFrac > 0 then
@@ -533,9 +601,12 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 			-- Web menu / creator: characterCanvas armed=false, fists on hips.
 			addHand("hand", 80, 142, 1)
 			addHand("hand-2", 48, 142, -1)
+			hand1X, hand1Y = 80, 142
 			hand2X, hand2Y = 48, 142
 		else
-			addHand("hand", grip.x, grip.y, 1)
+			local hx, hy = WeaponPose.primaryHand(grip, shape)
+			addHand("hand", hx, hy, 1)
+			hand1X, hand1Y = hx, hy
 			if twoHanded then
 				local sx, sy = WeaponPose.supportHand(grip, shape, o)
 				addHand("hand-2", sx, sy, -1)
@@ -561,8 +632,14 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		gripY = grip.y,
 		tipX = grip.tx,
 		tipY = grip.ty,
+		hand1X = hand1X,
+		hand1Y = hand1Y,
 		hand2X = hand2X,
 		hand2Y = hand2Y,
+		span = grip.span,
+		ang = grip.ang,
+		smearFade = smearFade,
+		smear = smearPts,
 	}
 end
 
@@ -598,16 +675,27 @@ function Doll.dump(plan: Plan): string
 	if plan.gripX ~= nil then
 		table.insert(
 			lines,
-			`grip\t{plan.gripX}\t{plan.gripY}\t{plan.tipX}\t{plan.tipY}\t{plan.hand2X or ""}\t{plan.hand2Y or ""}`
+			`grip\t{plan.gripX}\t{plan.gripY}\t{plan.tipX}\t{plan.tipY}\t{plan.hand2X or ""}\t{plan.hand2Y or ""}\t{plan.span or ""}\t{plan.ang or ""}\t{plan.hand1X or ""}\t{plan.hand1Y or ""}`
 		)
+	end
+	if plan.smear and plan.smearFade then
+		local bits = { `smear\t{plan.smearFade}` }
+		for _, p in plan.smear do
+			table.insert(bits, `{p.ex}\t{p.ey}\t{p.ix}\t{p.iy}`)
+		end
+		table.insert(lines, table.concat(bits, "\t"))
 	end
 	for _, m in plan.missing do
 		table.insert(lines, `missing\t{m}`)
 	end
 	for _, layer in plan.layers do
+		local tint = ""
+		if layer.tint then
+			tint = `{layer.tint[1]},{layer.tint[2]},{layer.tint[3]}`
+		end
 		table.insert(
 			lines,
-			`layer\t{layer.kind}\t{layer.pic}\t{layer.px}\t{layer.py}\t{layer.angle}\t{layer.sx}\t{layer.sy}\t{layer.z}\t{layer.ox or ""}\t{layer.oy or ""}`
+			`layer\t{layer.kind}\t{layer.pic}\t{layer.px}\t{layer.py}\t{layer.angle}\t{layer.sx}\t{layer.sy}\t{layer.z}\t{layer.ox or ""}\t{layer.oy or ""}\t{layer.alpha or ""}\t{tint}`
 		)
 	end
 	return table.concat(lines, "\n")
