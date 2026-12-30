@@ -80,19 +80,32 @@ def rgb(arr):
     return tuple(int(c) for c in arr)
 
 
-def font(size, bold=False):
+def font(size, bold=False, serif=False):
     size = max(9, int(size or 14))
+    # Proof of the live menu: Garamond≈Cormorant headings, Gotham≈system-ui body.
     names = [
-        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
     ]
+    if serif:
+        names = [
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        ] + names
     if bold:
-        names[0:0] = [
-            "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
-        ]
+        names[0:0] = (
+            [
+                "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+            ]
+            if serif
+            else [
+                "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            ]
+        )
     for name in names:
         if os.path.exists(name):
             try:
@@ -142,20 +155,37 @@ def text_size(draw, text, fnt):
     return box[2] - box[0], box[3] - box[1]
 
 
-def draw_centered(draw, box, text, fill, size, align="center"):
+def draw_centered(draw, box, text, fill, size, align="center", serif=False, wrap=False, top=False):
     x, y, w, h = box
     if not text:
         return
-    fnt = font(size, bold=True)
-    lines = str(text).split("\n")
+    fnt = font(size, bold=not wrap, serif=serif)
+    raw = str(text).split("\n")
+    lines = []
+    for line in raw:
+        if wrap and w > 16:
+            words = line.split(" ")
+            cur = ""
+            for word in words:
+                trial = (cur + " " + word).strip()
+                tw, _ = text_size(draw, trial, fnt)
+                if cur and tw > w - 10:
+                    lines.append(cur)
+                    cur = word
+                else:
+                    cur = trial
+            if cur:
+                lines.append(cur)
+        else:
+            lines.append(line)
     heights = []
     widths = []
     for line in lines:
         tw, th = text_size(draw, line, fnt)
         widths.append(tw)
         heights.append(th)
-    total_h = sum(heights) + max(0, len(lines) - 1) * 2
-    cy = y + (h - total_h) / 2
+    total_h = sum(heights) + max(0, len(lines) - 1) * 4
+    cy = y + 2 if top else y + (h - total_h) / 2
     for i, line in enumerate(lines):
         tw = widths[i]
         if align == "left":
@@ -165,7 +195,7 @@ def draw_centered(draw, box, text, fill, size, align="center"):
         else:
             tx = x + (w - tw) / 2
         draw.text((tx, cy), line, fill=fill, font=fnt)
-        cy += heights[i] + 2
+        cy += heights[i] + (4 if top else 2)
 
 
 MAP_CACHE = {}
@@ -179,28 +209,42 @@ GROUND_COL = {
 }
 
 
-def paint_map(dst, box, who):
+def paint_map(dst, box, who, attract=False, seed=7):
     x, y, w, h = [int(v) for v in box]
     if w < 4 or h < 4:
         return
-    cols, rows = max(16, min(48, w // 4)), max(12, min(36, h // 4))
-    key = (who or "field", cols, rows)
+    seed = int(seed or 7)
+    key = (who or "field", w, h, bool(attract), seed)
     cells = MAP_CACHE.get(key)
     if cells is None:
         script = GAME / "dump-map-preview.luau"
-        script.write_text(
-            "\n".join(
-                [
-                    "--!strict",
-                    'local MapPreview = require("./src/shared/MapPreview")',
-                    f'local cells = MapPreview.raster("{who or "field"}", {cols}, {rows})',
-                    "for _, c in cells do",
-                    '  print(string.format("%d %d %.3f %.3f %.3f", c.x, c.y, c.r, c.g, c.b))',
-                    "end",
-                    "",
-                ]
-            )
-        )
+        if attract:
+            src = [
+                "--!strict",
+                'local IslandDock = require("./src/shared/IslandDock")',
+                'local MapPreview = require("./src/shared/MapPreview")',
+                f"local cols = math.max(32, math.min(140, math.floor({w} / 4)))",
+                f"local rows = math.max(24, math.min(110, math.floor({h} / 4)))",
+                "local cells = IslandDock.preview(cols, rows)",
+                'print(string.format("GRID %d %d", cols, rows))',
+                "for _, c in cells do",
+                '  print(string.format("%d %d %.3f %.3f %.3f", c.x, c.y, c.r, c.g, c.b))',
+                "end",
+                "",
+            ]
+        else:
+            src = [
+                "--!strict",
+                'local MapPreview = require("./src/shared/MapPreview")',
+                f'local cols, rows = MapPreview.gridSize({w}, {h}, false)',
+                f'local cells = MapPreview.raster("{who or "field"}", cols, rows, {seed}, false)',
+                'print(string.format("GRID %d %d", cols, rows))',
+                "for _, c in cells do",
+                '  print(string.format("%d %d %.3f %.3f %.3f", c.x, c.y, c.r, c.g, c.b))',
+                "end",
+                "",
+            ]
+        script.write_text("\n".join(src))
         env = os.environ.copy()
         env["PATH"] = "/tmp/luau:" + env.get("PATH", "")
         r = subprocess.run(
@@ -212,19 +256,24 @@ def paint_map(dst, box, who):
             timeout=30,
         )
         cells = []
+        cols, rows = 1, 1
         if r.returncode == 0:
             for line in r.stdout.splitlines():
                 p = line.split()
-                if len(p) == 5:
+                if p[:1] == ["GRID"] and len(p) == 3:
+                    cols, rows = int(p[1]), int(p[2])
+                elif len(p) == 5:
                     cells.append((int(p[0]), int(p[1]), float(p[2]), float(p[3]), float(p[4])))
-        MAP_CACHE[key] = cells
+        MAP_CACHE[key] = (cells, cols, rows)
+    else:
+        cells, cols, rows = MAP_CACHE[key]
     if not cells:
         overlay = Image.new("RGBA", (w, h), (40, 48, 32, 255))
         dst.alpha_composite(overlay, (x, y))
         return
-    tile = Image.new("RGBA", (w, h), (40, 48, 32, 255))
+    tile = Image.new("RGBA", (w, h), (16, 20, 23, 255))
     td = ImageDraw.Draw(tile)
-    cw, ch = w / cols, h / rows
+    cw, ch = w / max(1, cols), h / max(1, rows)
     for cx, cy, cr, cg, cb in cells:
         td.rectangle(
             ((cx - 1) * cw, (cy - 1) * ch, cx * cw + 1, cy * ch + 1),
@@ -245,7 +294,7 @@ def load_doll(name):
     return None
 
 
-def paste_doll(dst, box, pic_name, who=""):
+def paste_doll(dst, box, pic_name, who="", bust=False, clip_box=None):
     img = (
         load_doll("plan_" + (who or ""))
         or load_doll(pic_name)
@@ -258,12 +307,25 @@ def paste_doll(dst, box, pic_name, who=""):
     if w < 2 or h < 2:
         return False
     src_w, src_h = img.size
-    scale = min(w / src_w, h / src_h) * 0.92
+    if bust:
+        # Same as MenuDoll.bust: art y=8 (hair) near the top, 100 px through the chin.
+        span = 100
+        hair = 0.06
+        pin = 8
+        scale = min(w, h) / span
+        nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
+        im = img.resize((nw, nh), Image.Resampling.NEAREST)
+        ox = int(x + w * 0.5 - 64 * scale)
+        oy = int(y + h * hair - pin * scale)
+        paste_clip(dst, im, ox, oy, box)
+        return True
+    # Same as MenuDoll.portrait: 0.70 of fit so the head stays in the arch opening.
+    scale = min(w / ART_W, h / ART_H) * 0.70
     nw, nh = max(1, int(src_w * scale)), max(1, int(src_h * scale))
     im = img.resize((nw, nh), Image.Resampling.NEAREST)
-    ox = x + (w - nw) // 2
-    oy = y + int(h * 0.92) - nh
-    paste_clip(dst, im, ox, oy, box)
+    ox = int(x + w * 0.5 - 64 * scale)
+    oy = int(y + h * 0.96 - ART_H * scale)
+    paste_clip(dst, im, ox, oy, clip_box or box)
     return True
 
 
@@ -372,10 +434,48 @@ def render(pack):
     frame = rgb(pack["frame"])
     textc = rgb(pack["text"])
     edge = tuple(max(0, c - 20) for c in frame)
+    look_pane = None
+    for n in pack["nodes"]:
+        if n.get("role") == "lookPane" or n.get("id") in ("lookPane", "partyBody"):
+            look_pane = (n["x"], n["y"], n["w"], n["h"])
+            break
+
+    def in_look_pane(n):
+        if not look_pane:
+            return True
+        px, py, pw, ph = look_pane
+        return n["y"] + 2 >= py and n["y"] < py + ph
+
+    def pane_child(n):
+        if not look_pane:
+            return False
+        px, py, pw, ph = look_pane
+        nid = n.get("id") or ""
+        role = n.get("role") or ""
+        if nid in ("mapPick", "mapArt", "start") or role in ("primary", "attract", "window", "frame", "backdrop"):
+            return False
+        return n["y"] + 2 >= py
+
+    def skip_below_pane(n):
+        if not look_pane or not pane_child(n):
+            return False
+        px, py, pw, ph = look_pane
+        return n["y"] >= py + ph - 2
+
     for n in pack["nodes"]:
         x, y, nw, nh = n["x"], n["y"], n["w"], n["h"]
         box = (x, y, nw, nh)
         kind, role = n["kind"], n.get("role") or ""
+        if skip_below_pane(n):
+            if kind == "panel" and (n.get("themeArt") or "") == "arch" and look_pane:
+                cap = load_art(pack.get("artArch") or "arch")
+                if cap:
+                    px, py, pw, ph = look_pane
+                    cw, ch = nw * 1.08, nw * (197 / 490)
+                    # Live cap: AnchorPoint bottom, so it hangs above the portrait into the pane.
+                    cap_box = (x - nw * 0.04, y + 2 - ch, cw, ch)
+                    paste_fit(img, cap, cap_box)
+            continue
         align = n.get("align") or ""
         if kind == "image":
             key = n.get("themeArt") or ""
@@ -396,19 +496,46 @@ def render(pack):
             if art:
                 paste_fit(img, art, box, crop=(role == "backdrop" or role == "themeThumb"))
             if role == "character":
-                paste_doll(img, box, n.get("pic") or "", n.get("who") or "")
+                paste_doll(img, box, n.get("pic") or "", n.get("who") or "", clip_box=(0, 0, w, h))
+            elif role == "bust":
+                paste_doll(img, box, n.get("pic") or "", n.get("who") or "", bust=True)
             elif role == "attract":
+                ix, iy, iw, ih = int(x), int(y), int(nw), int(nh)
+                under = img.crop((ix, iy, ix + iw, iy + ih)).convert("RGBA")
+                paint_map(img, box, "islands", attract=True)
                 party = ["plan_attract_1", "plan_attract_2", "plan_attract_3", "plan_attract_4"]
-                scale = min(nw / 420, nh / 300)
-                dw = 128 * scale
-                dh = 192 * scale
+                spots = [(0.42, 0.58), (0.55, 0.52), (0.36, 0.70), (0.64, 0.66)]
+                # Web ATTRACT_ZOOM: ~12.5 iso-widths across the window, person ~2.2 tiles.
+                tile = min(nw, nh) / 12.5
+                scale = tile * 2.2 / ART_H
+                dw = max(8, 128 * scale)
+                dh = max(12, 192 * scale)
                 for i, name in enumerate(party):
-                    clump = 0.38 + (i - 2.5) * 0.07
-                    dx = x + nw * clump - dw / 2
-                    dy = y + nh * (0.82 + (i % 2) * 0.04) - dh
-                    paste_doll(img, (dx, dy, dw, dh), name)
+                    sx, sy = spots[i]
+                    dx = x + nw * sx - dw / 2
+                    dy = y + nh * sy - dh
+                    paste_doll(img, (dx, dy, dw, dh), name, clip_box=(x, y, nw, nh))
+                foes = [im for name, im in DOLLS.items() if name.startswith("foe")]
+                spots = [
+                    (0.28, 0.48), (0.70, 0.44), (0.22, 0.66), (0.78, 0.62),
+                    (0.48, 0.40), (0.58, 0.78), (0.34, 0.36), (0.62, 0.34),
+                    (0.18, 0.54), (0.82, 0.52), (0.40, 0.74), (0.72, 0.70),
+                ]
+                if foes:
+                    zw = max(8, 48 * scale)
+                    zh = zw * 1.4
+                    for i, (sx, sy) in enumerate(spots):
+                        zimg = foes[i % len(foes)]
+                        zim = zimg.resize((int(zw), int(zh)), Image.Resampling.NEAREST)
+                        paste_clip(img, zim, int(x + nw * sx - zw / 2), int(y + nh * sy - zh), (x, y, nw, nh))
+                # Web masks the fight to window.webp's outline; keep wood outside the arch.
+                win_art = load_art(pack.get("artWindow") or "window")
+                if win_art is not None and iw > 4 and ih > 4:
+                    mask = win_art.resize((iw, ih), Image.Resampling.NEAREST).split()[-1]
+                    over = img.crop((ix, iy, ix + iw, iy + ih)).convert("RGBA")
+                    img.paste(Image.composite(over, under, mask), (ix, iy))
             elif role == "mapPreview":
-                paint_map(img, box, n.get("who") or "field")
+                paint_map(img, box, n.get("who") or "field", seed=n.get("seed") or 7)
             elif role == "class" or (n.get("id") or "").startswith("class_"):
                 pass
         elif kind == "panel":
@@ -426,6 +553,19 @@ def render(pack):
             else:
                 thick = 4 if role == "dialog" else 7 if role == "card" else 8
                 draw.rectangle((x, y, x + nw, y + nh), fill=slate, outline=frame, width=thick)
+                art_key = n.get("themeArt") or ""
+                if art_key == "arch":
+                    cap = load_art(pack.get("artArch") or "arch")
+                    if cap:
+                        cw, ch = nw * 1.08, nw * (197 / 490)
+                        # Overlap the box so the arch frames the character, not a cap floating above it.
+                        cap_box = (x - nw * 0.04, y - ch * 0.32, cw, ch)
+                        paste_fit(img, cap, cap_box, crop=False)
+                        if look_pane and pane_child(n):
+                            # Cover any cap that spilled onto the reserved Start bar.
+                            px, py, pw, ph = look_pane
+                            if y + nh > py + ph:
+                                draw.rectangle((x, py + ph, x + nw, y + nh + 4), fill=slate)
         elif kind == "button":
             fill = on if n.get("on") or role == "primary" else face
             tc = ink if n.get("on") or role == "primary" else paper
@@ -439,7 +579,8 @@ def render(pack):
                     draw.rectangle((x, y, x + nw, y + nh), fill=fill, outline=edge)
                 al = align or ("left" if role in ("class", "roster") else "center")
                 label = n.get("text") or ""
-                pad_x = 8
+                pad_x = 12 if n.get("id") == "mapPick" else 8
+                serif_btn = role not in ("keycap", "link")
                 if role == "class":
                     cid = (n.get("id") or "").replace("class_", "")
                     icon = load_art("icon_" + cid)
@@ -449,21 +590,84 @@ def render(pack):
                         pad_x = 40
                 if role == "roster":
                     pad_x = min(52, nh + 4)
+                    if "\n" in label:
+                        lines = label.split("\n")
+                        clipped = []
+                        fnt = font(n.get("size") or 14, bold=True)
+                        for line in lines:
+                            t = line
+                            while t and text_size(draw, t, fnt)[0] > nw - pad_x - 10:
+                                t = t[:-1]
+                            if t != line and t:
+                                t = t[:-1] + "…"
+                            clipped.append(t)
+                        label = "\n".join(clipped)
+                if role == "lookHead":
+                    if not in_look_pane(n):
+                        continue
+                    coded = n.get("looks") or ""
+                    hair = ""
+                    if coded:
+                        parts = coded.split(",")
+                        hair = parts[1] if len(parts) > 1 else coded
+                    img_name = f"plan_hair_{hair}" if hair else ""
+                    clip = look_pane
+                    pasted = paste_doll(
+                        img, box, img_name, n.get("who") or "knight", bust=True, clip_box=clip
+                    )
+                    if not pasted:
+                        paste_doll(img, box, n.get("pic") or "", n.get("who") or "knight", bust=True, clip_box=clip)
+                    label = ""
+                if role == "lookTile":
+                    pic = n.get("pic") or ""
+                    cell = CELLS.get(pic) if pic else None
+                    if cell:
+                        paste_fit(img, cell["im"], (x + 2, y + 2, nw - 4, nh - 4))
+                    elif n.get("who"):
+                        draw_centered(draw, box, n.get("who") or "", tc, 10, "center")
+                    label = ""
+                if role == "swatch":
+                    hexcol = n.get("pic") or ""
+                    if hexcol.startswith("#") and len(hexcol) >= 7:
+                        fill = (int(hexcol[1:3], 16), int(hexcol[3:5], 16), int(hexcol[5:7], 16))
+                        draw.rectangle((x, y, x + nw, y + nh), fill=fill, outline=edge)
+                    label = ""
                 if al == "left":
-                    draw_centered(draw, (x + pad_x - 8, y, nw - pad_x, nh), label, tc, n.get("size") or 16, "left")
+                    draw_centered(draw, (x + pad_x - 8, y, nw - pad_x, nh), label, tc, n.get("size") or 16, "left", serif=serif_btn)
                 else:
-                    draw_centered(draw, box, label, tc, n.get("size") or 16, al)
+                    draw_centered(draw, box, label, tc, n.get("size") or 16, al, serif=serif_btn)
         elif kind == "title":
-            f = font(n.get("size") or 36)
-            draw.text((x, y), pack["title1"] + "\n" + pack["title2"], fill=paper, font=f)
+            draw_centered(
+                draw,
+                box,
+                pack["title1"] + "\n" + pack["title2"],
+                paper,
+                n.get("size") or 36,
+                "center",
+                serif=True,
+            )
         elif kind == "label":
+            if str(n.get("id") or "").startswith("swatchLab") and not in_look_pane(n):
+                continue
             col = textc if role == "body" else paper
             al = align or ("center" if role == "center" else "left")
-            if role == "body":
-                fnt = font(n.get("size") or 16, bold=True)
-                draw.text((x, y), n.get("text") or "", fill=col, font=fnt)
+            nid = str(n.get("id") or "")
+            if nid == "kit" or nid.startswith("swatchLab"):
+                draw_centered(
+                    draw,
+                    box,
+                    n.get("text") or "",
+                    col,
+                    n.get("size") or 14,
+                    al,
+                    wrap=False,
+                    serif=nid.startswith("swatchLab"),
+                    top=nid == "kit",
+                )
+            elif role == "body":
+                draw_centered(draw, box, n.get("text") or "", col, n.get("size") or 16, al, wrap=True)
             else:
-                draw_centered(draw, box, n.get("text") or "", col, n.get("size") or 14, al)
+                draw_centered(draw, box, n.get("text") or "", col, n.get("size") or 14, al, serif=True)
     return img.convert("RGB")
 
 
@@ -630,9 +834,22 @@ def side_by_side(sim, web, label):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    dump_dolls()
+    if "--skip-dolls" in sys.argv:
+        for path in DOLL_DIR.glob("*.png"):
+            im = Image.open(path).convert("RGBA")
+            DOLLS[path.stem] = im
+            CELLS[path.stem] = {"im": im, "w": im.width, "h": im.height, "ox": im.width / 2, "oy": im.height, "k": 1}
+    else:
+        dump_dolls()
     packs = dump_layouts()
-    shots = web_shots()
+    shots = {}
+    if "--skip-web" not in sys.argv:
+        shots = web_shots()
+    else:
+        for pack in packs:
+            path = OUT / f"web-{pack['name']}-{pack['size']}.png"
+            if path.exists():
+                shots[(pack["name"], pack["size"])] = path
     for pack in packs:
         sim = render(pack)
         sim_path = OUT / f"sim-{pack['name']}-{pack['size']}.png"

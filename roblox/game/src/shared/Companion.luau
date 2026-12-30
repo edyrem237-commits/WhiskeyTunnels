@@ -10,6 +10,7 @@ local Orders = require("./Orders")
 local Numbers = require("./data/Numbers")
 local Classes = require("./data/Classes")
 local Bow = require("./Bow")
+local Crossbow = require("./Crossbow")
 local Bard = require("./Bard")
 local Engineer = require("./Engineer")
 local Gear = require("./Gear")
@@ -987,6 +988,129 @@ local function shootMusket(run: Run, m: Member, mind: Mind, foe: Zombie)
 	end
 end
 
+-- js/07-combat.js attackSpeedOf: 1 + haste + rage + the snare. Dual Wield is a player toggle.
+local function attackSpeedOf(m: Member): number
+	return math.max(0.05, 1 + m.stats.haste + Companion.rage(m) * Rage.attackSpeed + Bard.amount(m.tunes, "quick"))
+end
+
+-- Web startSwing ranged (bow / crossbow): pay stamina, spawn a projectile, set reload. AI has no draw
+-- (bowMetrics is null) and no extra mind.cast. Reload is w.reload / attackSpeedOf, crossbow also the knight spike.
+local function shootMissile(run: Run, rules: Rules, m: Member, foe: Zombie): boolean
+	local it = Gear.item(Gear.weaponOf(m))
+	if not it then
+		return false
+	end
+	local shape = it.shape
+	if shape ~= "bow" and shape ~= "crossbow" then
+		return false
+	end
+	if m.swing.n > 0 or (m.reload or 0) > 0 then
+		return false
+	end
+	local staCost = rules.cost(m, it.staminaCost or 0)
+	if staCost > 0 and m.stamina < staCost then
+		return false
+	end
+	if staCost > 0 then
+		m.stamina -= staCost
+		m.rest = math.max(m.rest, 0.7) -- web useSta: staT = 0.7 pauses regen
+	end
+	m.face = math.atan2(foe.y - m.y, foe.x - m.x)
+	local speed = (it :: any).projectileSpeed or (if shape == "crossbow" then Crossbow.speed() else Bow.shotSpeed(m))
+	local range = (it :: any).range or (if shape == "crossbow" then Crossbow.range() else Bow.shotRange(m))
+	local haste = attackSpeedOf(m)
+	local reload = (it :: any).reload or (if shape == "crossbow" then 2.6 else 1)
+	if shape == "crossbow" then
+		reload = Crossbow.reloadSeconds(Gear.weaponOf(m), m.level)
+	end
+	run.shotId += 1
+	local c, s = math.cos(m.face), math.sin(m.face)
+	local pierce = if shape == "crossbow" then math.max(0, Crossbow.maxTargets(Gear.weaponOf(m)) - 1) else math.max(0, Bow.maxTargets(m) - 1)
+	table.insert(run.shots, {
+		id = run.shotId,
+		spell = "bow",
+		x = m.x + c * 0.4,
+		y = m.y + s * 0.4,
+		goX = c * speed,
+		goY = s * speed,
+		left = range / math.max(1, speed),
+		size = 0.15, -- web projectile r
+		by = m,
+		pierce = pierce,
+		hurt = it.damage * (1 + (m.stats and m.stats.damage or 0)),
+		seen = {},
+	})
+	m.reload = reload / haste
+	m.firedAt = run.clock
+	table.insert(run.news, { "bolt", m.id, m.face })
+	return true
+end
+
+local function missileHeld(m: Member): boolean
+	local sh = Gear.shape(m)
+	return sh == "bow" or sh == "crossbow"
+end
+
+-- js/43-downed.js aiRetreat: behind ctrl.face × 3, swap to a ranged second weapon, shoot from there.
+local function fallback(run: Run, rules: Rules, m: Member, mind: Mind, ctrl: Member, far: number): boolean
+	local any = m :: any
+	if not low(m) then
+		if any.fellBack then
+			any.hand = any.fellBack
+			any.fellBack = nil
+		end
+		return false
+	end
+	local it = Gear.item(Gear.weaponOf(m))
+	local ranged = it ~= nil and type((it :: any).range) == "number"
+	local otherId = if m.eq then m.eq.secondary else nil
+	local other = if otherId then Gear.item(otherId) else nil
+	if not ranged and other and type((other :: any).range) == "number" and not any.fellBack then
+		any.fellBack = any.hand or "weapon"
+		any.hand = "secondary"
+		m.weapon = otherId
+	end
+	local tx = ctrl.x - math.cos(ctrl.face) * 3
+	local ty = ctrl.y - math.sin(ctrl.face) * 3
+	if apart(m, { x = tx, y = ty }) > 0.6 then
+		if Field.clear(m.x, m.y, tx, ty) then
+			walk(m, math.atan2(ty - m.y, tx - m.x), far)
+		else
+			trail(run, m, ctrl, far)
+		end
+	end
+	local foe: Zombie? = nil
+	local bd = 9.0
+	for _, z in run.zombies do
+		if z.hp > 0 then
+			local d = apart(z, m)
+			if d < bd then
+				foe, bd = z, d
+			end
+		end
+	end
+	if foe then
+		local wit = Gear.item(Gear.weaponOf(m))
+		if wit and type((wit :: any).range) == "number" and Field.clear(m.x, m.y, foe.x, foe.y) then
+			m.face = math.atan2(foe.y - m.y, foe.x - m.x)
+			local s = if Musket.held(m) then Bayonet.of(m) else nil
+			if s and s.fixed then
+				local reach = (wit.reach or 1.65) + Bayonet.T.reachBonus
+				if apart(foe, m) > reach then
+					Bayonet.toggle(m)
+				end
+			elseif m.swing.n == 0 then
+				if Musket.held(m) then
+					shootMusket(run, m, mind, foe)
+				else
+					shootMissile(run, rules, m, foe)
+				end
+			end
+		end
+	end
+	return true
+end
+
 -- js/06-build.js aiBuild: walk to an unfinished or damaged fort and Fort.work.
 local function fortJob(run: Run, m: Member, leader: Member, far: number, dt: number): boolean
 	if not Orders.allowsBuild(m) then
@@ -1320,25 +1444,14 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		pace = 0
 	end
 	local healer = mind.class == "cleric"
-	local back = low(m)
-	-- Drink before falling back. Web's potion scene heals on the first frame; skipping useItem
-	-- while `low` left Roblox waiting until they were no longer low (they never drank).
+	-- js/11-update.js: aiRetreat, then return unless clerical (items and fights wait). Web
+	-- backs off behind ctrl.face, not last-walk heading.
+	local back = fallback(run, rules, m, mind, ctrl, far)
+	if back and not healer then
+		return
+	end
 	guard(run, m, mind)
 	useItem(run, m, mind)
-	if back then
-		-- badly hurt: behind the leader
-		local spot = { x = leader.x - math.cos(leader.heading) * 3, y = leader.y - math.sin(leader.heading) * 3 }
-		if apart(m, spot) > 0.6 then
-			if Field.clear(m.x, m.y, spot.x, spot.y) then
-				walk(m, math.atan2(spot.y - m.y, spot.x - m.x), far)
-			else
-				trail(run, m, leader, far)
-			end
-		end
-		if not healer then
-			return
-		end
-	end
 	local foe = pick(run, m, mind, leader, ctrl)
 	if healer then
 		local t: Turn = { run = run, rules = rules, m = m, mind = mind, leader = leader, far = far, dt = dt }
@@ -1347,24 +1460,8 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 	elseif foe and mind.class == "mage" and mind.cast <= 0 then
 		castFire(run, m, mind, foe)
-	-- Web engineer AI places a turret then keeps fighting. Camping an auto gun is what
-	-- left them 6.6 tiles from the horde; only walk to a manual swivel that needs a gunner.
-	elseif mind.class == "engineer" and Orders.allowsBuild(m) then
-		local guns = (run :: any).guns
-		if type(guns) == "table" then
-			local g = Engineer.near(guns, m, m.id)
-			if g and g.auto ~= true then
-				m.helping = true
-				if foe then
-					m.face = math.atan2(foe.y - m.y, foe.x - m.x)
-				end
-				local d = apart({ x = g.x, y = g.y }, m)
-				if d > 1.2 then
-					walk(m, math.atan2(g.y - m.y, g.x - m.x), far)
-					return
-				end
-			end
-		end
+	-- Web places a swivel/glyph turret in aiClassAbility then keeps fighting (js/11-update.js
+	-- has no walk-to-gun). Camping the piece left them ~6.5 tiles from the horde.
 	elseif mind.class == "ranger" and Musket.held(m) then
 		local s = Bayonet.of(m)
 		if not foe then
@@ -1436,41 +1533,21 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 				end
 			end
 		end
-	elseif foe and mind.class == "ranger" and Bow.held(m) and Orders.allowsRanged(m) then
-		-- js/11-update.js ranged: keepMin = max(2.5, band.min), walk in only past min(range*0.9, band.max+2), then shoot and return.
+	elseif foe and missileHeld(m) and Orders.allowsRanged(m) then
+		-- js/11-update.js: any w.range (bow or crossbow), not ranger-only. keepMin, startSwing, return.
 		local d = apart(foe, m)
 		local a = math.atan2(foe.y - m.y, foe.x - m.x)
 		local bandR = Orders.band(m)
 		local keepMin = math.max(2.5, bandR.min)
-		local range = Bow.shotRange(m)
+		local it = Gear.item(Gear.weaponOf(m))
+		local range = if it and (it :: any).range then (it :: any).range elseif Bow.held(m) then Bow.shotRange(m) else Crossbow.range()
 		if d < keepMin then
 			walk(m, a, -far)
 		elseif d > math.min(range * 0.9, bandR.max + 2) then
 			walk(m, a, far)
 		end
-		if mind.cast <= 0 and (m.reload or 0) <= 0 and d > 2 and d < range and Field.clear(m.x, m.y, foe.x, foe.y) then
-			m.face = a
-			run.shotId += 1
-			local speed = Bow.shotSpeed(m)
-			local c, s = math.cos(m.face), math.sin(m.face)
-			table.insert(run.shots, {
-				id = run.shotId,
-				spell = "bow",
-				x = m.x + c * 0.4,
-				y = m.y + s * 0.4,
-				goX = c * speed,
-				goY = s * speed,
-				left = range / speed,
-				size = 0.15, -- web projectile r
-				by = m,
-				pierce = math.max(0, Bow.maxTargets(m) - 1),
-				hurt = Bow.damage(m),
-				seen = {},
-			})
-			m.reload = Bow.reloadOf(m)
-			m.firedAt = run.clock
-			mind.cast = 0.8
-			table.insert(run.news, { "bolt", m.id, m.face })
+		if (m.reload or 0) <= 0 and Field.clear(m.x, m.y, foe.x, foe.y) then
+			shootMissile(run, rules, m, foe)
 		end
 		return
 	elseif mind.class == "bard" then

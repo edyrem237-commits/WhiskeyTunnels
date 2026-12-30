@@ -466,8 +466,10 @@ do
 	for _, n in home do
 		ids[n.id] = true
 	end
-	assert(ids.play and ids.settings and ids.creator and ids.news and ids.credits and ids.window)
-	assert(not ids.campaign and not ids.editor and not ids.multiplayer)
+	assert(ids.play and ids.multiplayer and ids.settings and ids.creator and ids.news and ids.credits and ids.frame)
+	assert(ids.attract, "home fight sits in the arch")
+	assert(not ids.window, "baked window.webp dungeon must not cover the live dock")
+	assert(not ids.campaign and not ids.editor)
 	local phone = MenuView.layout(844, 390, MenuView.blank())
 	for _, n in phone do
 		assert(n.id ~= "window", "phone hides the arched window like the web menu")
@@ -540,7 +542,7 @@ do
 		end
 	end
 	assert(creatorPic, "character creator draws the body")
-	assert(creatorSwatch, "character creator shows look swatches")
+	assert(creatorSwatch, "character creator shows look tiles")
 	for _, n in home do
 		if n.role == "attract" then
 			sawAttract = true
@@ -551,19 +553,21 @@ do
 	end
 	assert(sawAttract, "home window has the attract fight")
 	local phoneParty = MenuView.layout(844, 390, party)
-	local phoneChar = false
-	for _, n in phoneParty do
-		if n.role == "character" then
-			phoneChar = true
-		end
-	end
-	assert(phoneChar, "phone party setup still shows a character")
+	-- Web at 390px scrolls the arch off; Roblox fits the 5-col class list instead of a 10px box.
 	local looksParty = MenuView.apply(party, "tab:looks")
 	local lookNodes = MenuView.layout(1920, 1080, looksParty)
+	local sawHair, sawBrows = false, false
 	for _, n in lookNodes do
 		local t = n.text or ""
-		assert(t ~= "Brows" and t ~= "Mustache" and t ~= "Marks" and t ~= "Extras", "unpacked look tabs stay hidden: " .. t)
+		if t == "Hair" then
+			sawHair = true
+		end
+		if t == "Brows" or t == "Mustache" or t == "Marks" or t == "Extras" then
+			sawBrows = true
+		end
 	end
+	assert(sawHair, "party appearance shows Hair")
+	assert(not sawBrows, "hide Brows / Mustache / Marks / Extras until the doll paints them")
 	local guest = MenuView.blank()
 	guest.guest = true
 	local guestHome = MenuView.layout(1920, 1080, guest)
@@ -589,7 +593,7 @@ do
 	local delve = MenuView.apply(nxt, "party:delve")
 	local _, dungeonAction = MenuView.apply(delve, "start")
 	assert(dungeonAction == "delve")
-	local fonts = { classic = "Fondamento", gothic = "Antique", brass = "Garamond", runes = "Antique", embers = "Fondamento", plain = "SourceSans" }
+	local fonts = { classic = "Garamond", gothic = "Garamond", brass = "Garamond", runes = "Garamond", embers = "Garamond", plain = "Gotham" }
 	for id, font in fonts do
 		assert(MenuView.displayFont(id) == font, "theme " .. id .. " uses " .. font)
 	end
@@ -597,6 +601,70 @@ do
 	assert(order[1] == "play")
 	assert(MenuView.nextFocus(home, "play", 1) ~= "play")
 	print("menu layout: " .. #MenuView.SIZES .. " sizes × " .. #MenuView.proofStates() .. " screens")
+	local MenuStats = require("./src/shared/MenuStats")
+	local MenuCopy = require("./src/shared/MenuCopy")
+	local Numbers = require("./src/shared/data/Numbers")
+	assert(MenuCopy.openClasses[5] == "engineer" and MenuCopy.openClasses[6] == "ranger", "web class order: Engineer before Ranger")
+	assert(MenuStats.open[5] == "engineer" and MenuStats.open[6] == "ranger")
+	local base = Numbers.scaling.base
+	assert(math.abs(base - MenuStats.base) < 1e-9, "MenuStats.base matches Numbers.scaling.base")
+	for _, id in MenuCopy.openClasses do
+		local c = MenuCopy.classes[id]
+		local shown = MenuStats.shown[id]
+		assert(shown, "MenuStats has " .. id)
+		assert(shown.health == math.round(c.hp * base), id .. " Health must be round(hp * SC.base), not raw hp")
+		assert(shown.stamina == math.round(c.stamina), id .. " Stamina is maxSta at the menu (raw stamina)")
+	end
+	assert(MenuStats.shown.knight.health == 30, "Knight Health on the menu is 30, not 120")
+	for _, id in MenuCopy.openClasses do
+		local kit = MenuStats.kits[id]
+		local c = MenuCopy.classes[id]
+		assert(kit and kit.name == c.name, id .. " class name comes from web data")
+		assert(kit.blurb == c.blurb, id .. " blurb comes from web data")
+		local want = {}
+		for _, name in kit.items do
+			table.insert(want, "•  " .. name)
+		end
+		assert(MenuView.kitLines(c.items, id) == table.concat(want, "\n"), id .. " kit lines must match MenuStats from web items")
+	end
+	local healthLab
+	for _, n in partyDesk do
+		if n.id == "statV_Health" then
+			healthLab = n.text
+		end
+	end
+	assert(healthLab == "30", "party card Health reads " .. tostring(healthLab) .. ", web is 30")
+	local homeIds = {}
+	for _, n in home do
+		homeIds[n.id] = true
+	end
+	assert(homeIds.multiplayer, "home list has Multiplayer where web does")
+	local phoneClass, phoneBard = 0, false
+	local classXs = {}
+	for _, n in phoneParty do
+		if string.sub(n.id, 1, 6) == "class_" then
+			phoneClass += 1
+			if n.id == "class_bard" then
+				phoneBard = true
+			end
+			classXs[n.x] = true
+		end
+	end
+	local cols = 0
+	for _ in classXs do
+		cols += 1
+	end
+	assert(phoneBard and phoneClass == 7, "phone class list shows all seven, including Bard")
+	assert(cols >= 5, "phone classes use five columns like web minmax(150px), got " .. cols)
+	local phoneAdd, phoneRoster1
+	for _, n in phoneParty do
+		if n.id == "partyAdd" then
+			phoneAdd = n
+		elseif n.id == "roster1" then
+			phoneRoster1 = n
+		end
+	end
+	assert(phoneAdd and phoneRoster1 and phoneAdd.y > phoneRoster1.y + 8, "phone +Add wraps to its own row like web")
 	local phoneHome = MenuView.layout(844, 390, MenuView.blank())
 	assert(not MenuView.namedOverlap(phoneHome, "title", "archCap"), "phone home: arch must not cover SPIRIT TUNNELS")
 	local nav = MenuView.find(phoneHome, "nav")
@@ -619,7 +687,21 @@ do
 			phonePartyPane = n
 		end
 	end
-	assert(phonePartyPane and phonePartyPane.h > 80, "phone party class list sits on a panel that fills the column")
+	assert(phonePartyPane and phonePartyPane.h > 50, "phone party class list sits on a panel")
+	local phonePortrait, phoneKit, phoneHealth, phoneBody
+	for _, n in phoneParty do
+		if n.id == "portraitArt" then
+			phonePortrait = true
+		elseif n.id == "kit" then
+			phoneKit = true
+		elseif n.id == "statV_Health" then
+			phoneHealth = n.text
+		elseif n.id == "partyBody" then
+			phoneBody = n
+		end
+	end
+	assert(phoneBody and phoneBody.role == "lookPane", "phone party scrolls portrait, classes, stats and kit")
+	assert(phonePortrait and phoneKit and phoneHealth == "30", "phone party can reach the character, stats and kit")
 	local maps = MenuView.layout(1920, 1080, MenuView.apply(party, "overlay:maps"))
 	local sawMapPic, sawSeed
 	for _, n in maps do
@@ -633,12 +715,87 @@ do
 	assert(sawMapPic and sawSeed, "map choice shows a picture and the seed")
 	local creatorGrid = MenuView.layout(1920, 1080, MenuView.apply(MenuView.blank(), "creator"))
 	local lookTiles = 0
+	local namedHead
 	for _, n in creatorGrid do
-		if n.role == "lookTile" then
+		if n.role == "lookHead" then
 			lookTiles += 1
+			local lab = MenuView.find(creatorGrid, "swatchLab_Hair_" .. string.gsub(n.id, "^swatch_Hair_", ""))
+			if lab and lab.text == "Spiky" then
+				namedHead = true
+			end
+			assert(n.looks and n.looks ~= "", "look heads encode a look, not an internal id as the label")
+			assert(n.text == "", "look heads never print f_bob / m_spiky")
+		end
+		if n.id == "clothes" then
+			assert(n.text and string.find(n.text, "Class clothes", 1, true), "creator clothes are class clothes when villager art is not packed")
 		end
 	end
 	assert(lookTiles >= 4, "creator shows a grid of look faces")
+	assert(namedHead, "creator hair tiles use web display names, not internal ids")
+	local phoneCreator = MenuView.layout(844, 390, MenuView.apply(MenuView.blank(), "creator"))
+	local phoneLook = 0
+	for _, n in phoneCreator do
+		if n.role == "lookHead" then
+			phoneLook += 1
+		end
+	end
+	assert(phoneLook >= 4, "phone creator still shows look tiles, got " .. phoneLook)
+	local phoneClassY, phonePortY, phoneBody, phoneStart, phoneBardBtn
+	for _, n in phoneParty do
+		if n.id == "class_knight" then
+			phoneClassY = n.y
+		elseif n.id == "portraitArt" then
+			phonePortY = n.y
+		elseif n.id == "partyBody" then
+			phoneBody = n
+		elseif n.id == "start" then
+			phoneStart = n
+		elseif n.id == "class_bard" then
+			phoneBardBtn = n
+		end
+	end
+	assert(phoneClassY and phonePortY and phoneClassY < phonePortY, "phone party: classes sit above the character like web")
+	assert(phoneBody and phoneStart and phoneBody.y + phoneBody.h <= phoneStart.y + 2, "phone party: body ends above the Start bar")
+	if phoneBardBtn and phoneStart then
+		assert(phoneBardBtn.y + phoneBardBtn.h <= phoneStart.y + 1, "phone party: Bard is not under Start")
+	end
+	local phoneClassPane = MenuView.find(phoneParty, "classPane")
+	local phonePort = MenuView.find(phoneParty, "portrait")
+	if phoneClassPane and phonePort then
+		local capH = math.floor(phonePort.w * 197 / 490)
+		assert(phonePort.y >= phoneClassPane.y + phoneClassPane.h + capH, "phone party: arch cap has room above the portrait, not over the classes")
+	end
+	if phoneBardBtn and phonePort then
+		assert(phoneBardBtn.y + phoneBardBtn.h <= phonePort.y - 4, "phone party: Bard sits above the arch, not under it")
+	end
+	local lab = MenuView.find(creatorGrid, "swatchLab_Hair_m_spiky")
+	assert(lab and lab.h >= 18, "creator tile labels have a full line of height")
+	local mapArt = MenuView.find(partyDesk, "mapArt")
+	local mapPick = MenuView.find(partyDesk, "mapPick")
+	assert(mapArt and mapPick and mapPick.x >= mapArt.x + mapArt.w - 1, "laptop map label sits beside the picture, not on it")
+	local kit = MenuView.find(partyDesk, "kit")
+	assert(kit and kit.h >= 48, "laptop kit box is tall enough for Iron sword and Torch")
+	local kitText = kit.text or ""
+	local kitN = 1
+	for _ in string.gmatch(kitText, "\n") do
+		kitN += 1
+	end
+	assert(kitN >= 2, "laptop kit is one item per line")
+	assert(kit.h >= kitN * 22, "laptop kit lines do not share a row")
+	local arch = MenuView.find(partyDesk, "portrait")
+	local art = MenuView.find(partyDesk, "portraitArt")
+	assert(arch and art and art.y >= arch.y - 1, "laptop character stays inside the arch")
+	local FoePose = require("./src/shared/FoePose")
+	local foePic = FoePose.pic({
+		look = 0,
+		face = math.pi * 0.5,
+		state = 0,
+		walked = 0.4,
+		falling = false,
+		clock = 1.6,
+		still = 0,
+	})
+	assert(Atlas.pics[foePic], "home fight foes use a packed FoePose.pic cell: " .. tostring(foePic))
 	local keysPage = MenuView.apply(MenuView.blank(), "overlay:settings")
 	keysPage.settingsTab = "keys"
 	local keyNodes = MenuView.layout(1920, 1080, keysPage)
@@ -677,7 +834,7 @@ do
 	assert(DollPose.blinkClosed(1.6, 1) == false, "slot 1 at 1.6s is open")
 end
 
----------- map preview timing (baked field, not live waveLand) ----------
+---------- map preview timing (live WaveLand, same as the run) ----------
 do
 	local MapPreview = require("./src/shared/MapPreview")
 	local t0 = os.clock()
@@ -689,8 +846,207 @@ do
 	t0 = os.clock()
 	local rast = MapPreview.raster("field", 48, 32)
 	local rastMs = (os.clock() - t0) * 1000
-	assert(#top > 100 and #iso > 100 and #rast > 100, "map preview draws the packed field")
-	print(string.format("map preview: top-down %.2f ms, iso-step2 %.2f ms (%d strips), raster %.2f ms", topMs, isoMs, #iso, rastMs))
+	assert(#top > 100 and #iso > 100 and #rast > 100, "map preview draws live WaveLand")
+	local snow, water = 0, 0
+	for _, p in rast do
+		if p.r > 0.7 and p.g > 0.7 then
+			snow += 1
+		end
+		if p.b > 0.45 and p.r < 0.35 then
+			water += 1
+		end
+	end
+	assert(snow > 20, "procedural picture uses snow colours, not green grass for *")
+	assert(water > 5, "procedural picture shows the river")
+	print(string.format("map preview: top-down %.2f ms, iso-step2 %.2f ms (%d strips), raster %.2f ms snow %d water %d", topMs, isoMs, #iso, rastMs, snow, water))
+	local a = MapPreview.sample("field", 24, 16, 7)
+	local b = MapPreview.sample("field", 24, 16, 99)
+	local same = 0
+	for i = 1, math.min(#a, #b) do
+		if a[i].r == b[i].r and a[i].g == b[i].g and a[i].b == b[i].b then
+			same += 1
+		end
+	end
+	assert(same < #a * 0.85, "seed 7 and 99 paint different field pictures")
+end
+
+---------- WaveLand seed matches the run Field.load uses ----------
+do
+	local WaveLand = require("./src/shared/WaveLand")
+	local Maps = require("./src/shared/Maps")
+	local MenuParty = require("./src/shared/MenuParty")
+	local PlayStart = require("./src/shared/PlayStart")
+	local Game = require("./src/shared/Game")
+	local seeds = { 7, 1, 42, 99, 12345, 481516, 999999, 2024, 314159, 65536 }
+	local prevGround: string? = nil
+	for _, seed in seeds do
+		local land = WaveLand.toMap(seed)
+		local viaMaps = Maps.get("field", seed)
+		assert(land.size == 144)
+		assert(#land.ground == 144 and #land.height == 144 and #land.plants == 144)
+		assert(land.ground[1] == viaMaps.ground[1], "Maps.get field uses WaveLand.toMap")
+		assert(land.height[72] == viaMaps.height[72])
+		assert(#land.spawns > 8)
+		assert(land.home[1] == 72 and land.home[2] == 72)
+		if prevGround then
+			assert(land.ground[40] ~= prevGround, "seed " .. seed .. " is a different land")
+		end
+		prevGround = land.ground[40]
+	end
+	local seven = WaveLand.toMap(7)
+	local other = WaveLand.toMap(99)
+	assert(seven.spawns[1][1] ~= other.spawns[1][1] or seven.spawns[1][2] ~= other.spawns[1][2] or seven.ground[50] ~= other.ground[50])
+	local coded = MenuParty.encode({
+		mode = "waves",
+		map = "field",
+		members = { MenuParty.blankMember("knight") },
+		seed = 99,
+	})
+	assert(string.match(coded, "^waves field 1 99"), "encode puts the seed on the first line")
+	local spec = MenuParty.decode(coded)
+	assert(spec and spec.seed == 99)
+	local g = Game.new(true)
+	g.begun = false
+	local host = g:join(11)
+	assert(PlayStart.begin(g, host.id, "waves", coded))
+	assert(g.waveSeed == 99, "PlayStart.begin loads the menu seed")
+	assert(Field.ground(10, 39) == string.sub(other.ground[40], 11, 11), "the run Field is WaveLand(99), not packed Field.json")
+	assert(Field.spawns[1][1] == other.spawns[1][1] and Field.spawns[1][2] == other.spawns[1][2])
+	g:setMap("field", 7)
+	assert(g.waveSeed == 7)
+	assert(Field.ground(10, 39) == string.sub(seven.ground[40], 11, 11), "changing the seed reloads the land")
+	assert(Field.spawns[1][1] == seven.spawns[1][1] and Field.spawns[1][2] == seven.spawns[1][2])
+	Field.load(Maps.field)
+end
+
+---------- IslandDock attract snapshot restores Field; hair overlays sit on the head ----------
+do
+	local IslandDock = require("./src/shared/IslandDock")
+	local Doll = require("./src/shared/Doll")
+	local DollPose = require("./src/shared/DollPose")
+	local Looks = require("./src/shared/Looks")
+	local before = Field.id
+	local tileN = 0
+	IslandDock.withIslands(function()
+		assert(Field.id == "islands", "attract builds from The Islands")
+		tileN = #IslandDock.tiles()
+		assert(tileN > 80, "dock crop has ground tiles")
+		assert(#IslandDock.pieces() > 0, "dock crop has prefabs")
+	end)
+	assert(Field.id == before, "attract restore leaves Field as the boot map, not islands")
+	assert(Field.id ~= "islands", "menu attract must not leave the client's Field as islands")
+	local dock = IslandDock.preview(48, 36)
+	assert(#dock == 48 * 36, "dock preview fills the window")
+	local mid = dock[18 * 48 + 24]
+	assert(mid, "dock preview has a centre pixel")
+	assert(mid.r + mid.g > 0.55, "dock preview is warm wood/sand, not gray stone (got " .. string.format("%.2f %.2f %.2f", mid.r, mid.g, mid.b) .. ")")
+	assert(mid.b < mid.r + 0.08, "dock preview is not a blue-gray dungeon floor")
+	local plankN = 0
+	for _, p in dock do
+		if p.r > 0.35 and p.r < 0.62 and p.g > 0.28 and p.g < p.r and p.b < p.g then
+			plankN += 1
+		end
+	end
+	assert(plankN > 80, "dock preview paints plank-coloured road tiles, got " .. plankN)
+
+	local function hairLayer(plan): any
+		for _, L in plan.layers do
+			if L.kind == "hair" then
+				return L
+			end
+		end
+		return nil
+	end
+	local function hairOverlapsHead(L): boolean
+		local pic = Atlas.pics[L.pic]
+		assert(pic, "hair pic is packed: " .. tostring(L.pic))
+		local k = pic[8] or 1
+		local top = L.py - (pic[7] / k)
+		local bot = top + pic[5] / k
+		return not (bot < 20 or top > 110)
+	end
+	local defaultLook = Looks.blank("Male", 0)
+	local portrait = Doll.plan({
+		face = math.pi * 0.5,
+		stride = 0,
+		clock = 1.6,
+		partyIndex = 0,
+		still = true,
+		menuPose = true,
+		weaponId = "none",
+	}, DollPose.newState(), {
+		className = "knight",
+		subclass = "knight",
+		feminine = false,
+		tier = 1,
+		customHair = not Looks.hairOnFilm(defaultLook, "knight"),
+		hair = defaultLook.hair,
+		eyes = defaultLook.eyes,
+		mouth = defaultLook.mouth,
+	})
+	local pHair = hairLayer(portrait)
+	assert(pHair, "party portrait has a hair layer")
+	assert(hairOverlapsHead(pHair), "portrait hair sits inside the head tile, not on the chest")
+	assert(portrait.blink ~= true, "menu pose uses open resting eyes")
+	local hasWeapon = false
+	for _, L in portrait.layers do
+		if L.kind == "weapon" or L.kind == "weapon-back" then
+			hasWeapon = true
+		end
+	end
+	assert(not hasWeapon, "menu pose draws no weapon")
+	local nHair = 0
+	for _, hairId in Looks.hairs("Male") do
+		local look = Looks.blank("Male", 0)
+		look.hair = hairId
+		local plan = Doll.plan({
+			face = math.pi * 0.5,
+			stride = 0,
+			clock = 1.6,
+			partyIndex = 0,
+			still = true,
+			menuPose = true,
+			weaponId = "none",
+		}, DollPose.newState(), {
+			className = "knight",
+			subclass = "knight",
+			feminine = false,
+			tier = 1,
+			customHair = true,
+			hair = hairId,
+			eyes = look.eyes,
+			mouth = look.mouth,
+		})
+		local H = hairLayer(plan)
+		assert(H, "hairstyle " .. hairId .. " draws a hair layer")
+		assert(hairOverlapsHead(H), "hairstyle " .. hairId .. " hair is inside the head tile")
+		nHair += 1
+	end
+	assert(nHair >= 20, "tested every packed male hairstyle, got " .. nHair)
+	local femN = 0
+	for _, hairId in Looks.hairs("Female") do
+		local plan = Doll.plan({
+			face = math.pi * 0.5,
+			stride = 0,
+			clock = 1.6,
+			partyIndex = 0,
+			still = true,
+			menuPose = true,
+			weaponId = "none",
+		}, DollPose.newState(), {
+			className = "knight",
+			subclass = "knight",
+			feminine = true,
+			tier = 1,
+			customHair = true,
+			hair = hairId,
+		})
+		local H = hairLayer(plan)
+		assert(H, "female hairstyle " .. hairId .. " draws a hair layer")
+		assert(hairOverlapsHead(H), "female hairstyle " .. hairId .. " hair is inside the head tile")
+		femN += 1
+	end
+	assert(femN >= 10, "tested female hairstyles, got " .. femN)
 end
 
 ---------- party of 7 vs 4 doll plan cost (before the cap was 7) ----------
@@ -5789,6 +6145,77 @@ do
 		assert(who.weapon == "crossbow", "bowman starts with the web crossbow")
 		cycle("nun")
 		assert(who.rts.dist == "far", "nun stands far like web alternateStats.aiDist")
+	end
+
+	-- Web js/43-downed.js aiRetreat: behind ctrl.face × 3, not last-walk heading.
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local mage = memberOf(g, "mage")
+		assert(mage)
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		knight.x, knight.y, knight.heading, knight.face = hx, hy, math.pi / 2, 0
+		mage.x, mage.y = hx, hy
+		mage.hp = mage.maxHp * 0.18
+		g.zombies = {}
+		local x0, y0 = mage.x, mage.y
+		for _ = 1, math.floor(1.5 / DT) do
+			g:steer(knight, 0, 0)
+			g:step(DT)
+			table.clear(g.news)
+		end
+		local gone = math.sqrt((mage.x - x0) ^ 2 + (mage.y - y0) ^ 2)
+		assert(gone > 1, "low mage walks more than a tile toward behind ctrl.face")
+		-- face 0 (east): behind is (x-3, y). heading π/2 would have been (x, y-3).
+		assert(mage.x < hx - 0.4, "retreat is behind ctrl.face (west)")
+		assert(math.abs(mage.y - hy) < 1.2, "retreat is not behind last-walk heading")
+	end
+
+	-- Web startSwing ranged: bow/crossbow pay stamina and set reload; no invented mind.cast.
+	-- Bowman (crossbow) uses the same w.range path as ranger (bow).
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		local who: Game.Member? = nil
+		for _, m in g.members do
+			if m.mind then
+				who = m
+				break
+			end
+		end
+		assert(who)
+		local n = 0
+		while who.subclass ~= "bowman" and n < 16 do
+			g:cycleClass(who.id)
+			n += 1
+		end
+		assert(who.subclass == "bowman" and who.weapon == "crossbow")
+		local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
+		who.x, who.y, who.lastX, who.lastY = hx, hy, hx, hy
+		knight.x, knight.y = hx, hy
+		who.reload = 0
+		who.stamina = who.maxStamina
+		Orders.ensure(who)
+		local z = zed(g, hx + 4, hy, 80)
+		z.state = "chase"
+		g.zombies = { z }
+		local sta0 = who.stamina
+		local shots = 0
+		for _ = 1, math.floor(0.5 / DT) do
+			g:step(DT)
+			for _, news in g.news do
+				if news[1] == "bolt" then
+					shots += 1
+				end
+			end
+			table.clear(g.news)
+		end
+		assert(shots >= 1, "bowman companion fires the crossbow")
+		assert(who.stamina < sta0, "web startSwing pays stamina for a ranged shot")
+		assert((who.reload or 0) > 0, "reload is set from the weapon, not mind.cast")
+		assert((who.mind :: any).cast <= 0, "AI bow/crossbow does not invent a 0.8s cast")
 	end
 
 	-- Mid-fight switch: health, credit, reload, orders stay on that body.

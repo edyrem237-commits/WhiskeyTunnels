@@ -2,7 +2,7 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2026-12-30 (az) — Party attack, block, bow, gun and cast follow web poses
+## 2026-12-30 (bd) — Party attack, block, bow, gun and cast follow web poses
 
 A rest sword that never moved through a swing was worse than the old films. `WeaponPose` now runs web `comboPose` (Hermite keys from `WeaponAnims.styles`) for every class and held shape that has a style — blade, blunt, dagger, staff, book, fists — at the same wind/strike/rec clocks as `Swing`. Combo step `n` is 1-based on Roblox (`combo.n+1`); chained steps keep the previous blade as `from` (web `swingFrom`). `angDiff` matches `js/10-input.js` (`a−b` on the short arc), so recover lands on rest and the guard stance points the same way as web.
 
@@ -10,9 +10,9 @@ Block/parry uses `guard.stance` hand `[ahead, right, height]` and weapon `a`/`ti
 
 **Compare (same facing, view, clock, pose, whole figure, weapon + mouth):** dest-px grip. Worst weapon-tip / hand on a full swing: knight atk **0.6 / 0.2**, engineer **0.3 / 0.0**, cleric **0.2 / 0.0**, barbarian **0.2 / 0.1**, mage **0.2 / 0.0**, ranger **0.1 / 0.0**, bard/carpenter cut **0.2 / 0.0**. Block **0.0 / 0.0** every class. Bow **0.0 / 0.0**. Gun **0.1 / 0.0**. Cast **0.1 / 0.0**. Down/revive ~**4 px** (weapon hidden). Stand outline after packing origin: knight **182**, engineer **134**, mage **225** (dagger angle), ranger **3872** (2D bow vs 3D string). Pixel miss on attack is still tens of thousands: web 3D `Weapons2D` + smear vs packed identity sprite; outline vs fill is that gap, not the grip.
 
-**Size:** dropped unused `hair_*` / `eyes_*` / `mouth_*` / `beard_*` overlays (**736** keys: 600+58+58+20). Live `Looks.lookPic` reads `doll_look_*` only; tests keep an OR-fallback; `dump-review.luau` still names `hair_m_spiky_2` as a debug emit, not an atlas load. Party walk/cut films were already gone. Squeeze trimmed empty pixels and aliased identical cells (each name keeps its own origin). Atlas **140 → 117** sheets, **9314 → 8578** pics. Place **87.87 MiB** (`rojo build`) — above 85, under 100. Outfit `Diff_*` is 33 MiB and still used. Extra foe `left`/`right`/`thrust` films: **960** cells, about **5.5 MiB** of sheet luau / previously ~**16 MB** packed; **87.87 + 16 > 100**, so armed dungeon swings still use the `over` cell.
+**Size:** extra overlay *sheets* dropped (no second copy of the pixels). `hair_*` / `eyes_*` / `mouth_*` / `beard_*` stay as **736** atlas *names* pointing at the same `doll_look_*` cells with feet origin (`oy + 108×k`) so menu `Looks.pic` still finds unshifted hair. `dump-review.luau` `emit("hair-default", "hair_m_spiky_2")` is a debug name, not a second sheet. Party walk/cut films were already gone. Squeeze trimmed empty pixels and aliased identical cells (each name keeps its own origin). Atlas **140 → 117** sheets. Place **87.92 MiB** (`rojo build` 92188327 bytes) — above 85, under 100. Outfit `Diff_*` is 33 MiB and still used. Extra foe `left`/`right`/`thrust` films: **960** cells, about **16 MB** packed; **87.87 + 16 > 100**, so armed dungeon swings still use the `over` cell.
 
-- **Not this stage:** Studio play-test. 3D imported weapon models. Spear/thrown styles (none in web `WeaponAnims`). Extra foe swing dirs. Menu growth.
+- **Not this stage:** Studio play-test. 3D imported weapon models. Spear/thrown styles (none in web `WeaponAnims`). Extra foe swing dirs.
 - **Tests:** `luau --codegen test.luau -a quick` (sword moves, combo recover → rest, attack mouth 2.8, block raises, bowDrawFrac, musketPose). `node tools/roblox-doll.js` (30 fps GIFs).
 - **Frame cost:** 5 party × 17 layers + 60 foe films = **145** visible; script **0.27 → 0.34 ms**/frame. Budget 90 + 60.
 
@@ -25,6 +25,79 @@ Block/parry uses `guard.stance` hand `[ahead, right, height]` and weapon `a`/`ti
   'Roblox party swings, blocks, bows and guns match the web poses',
   'Zombie Waves on Roblox now moves each party weapon through the web combo, guard, bow draw and musket aim, with the mouth open on a strike.',
   ['Zombie Waves', 'Party attacks and blocks on Roblox now follow the web poses.'],
+]
+```
+
+## 2026-12-30 (bc) — Menu hair, pose, phone bar, Islands dock window
+
+`forceHair` was dropping packed class hair then placing `doll_look_hair_*` (oy shifted −108k for idle-film feet) on `M_head`, so the overlay sat on the chest and every portrait looked bald. Overlays now use `hair_{id}` (unshifted). Default slot hair is the packed class layer. Bust crop pins art y=8 through the chin so tiles show the style. Every male and female hairstyle has a hair layer inside the head tile (luau). Menu / creator pass `menuPose` to DollDraw: open eyes (`clock` 1.6), no weapon, hands on hips. Phone party: classes first, arch cap sits below the class row, `partyBody` clips above the map/Start bar. Laptop: kit one item per line, map label padded beside the thumb, character scaled inside the arch. Creator tile labels are a full line; clothes read **Class clothes** (villager coat is not packed). Home window is a client-only ViewportFrame of the Islands dock at web ATTRACT_ZOOM; 2D fallback/`IslandDock.preview` uses IslandPaint (Islands `=` roads are web’s plank boards) plus prefabs, party and zombies. Field is restored; it stops when the menu closes. No server / Game.luau.
+
+- **Not this stage:** Studio play-test. Hair/clothing tints (packed cells are already coloured). Villager coat sheet. Web attract’s live Game sim (spells, campfire FX). Proof PNGs cannot show ViewportFrame (they show the same IslandDock.preview the live fallback uses).
+- **Tests:** `luau --codegen test.luau -a quick` (hair-in-head-tile, menuPose, IslandDock restores Field and paints plank-coloured dock, phone class-then-portrait with arch below Bard, map beside thumb, kit line height).
+- **Sizes:** place **90.43 MiB** (`rojo build`, 94824935 bytes). No new packed pictures. Hard limit 100 MB; this stage under 95 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu hair, pose and Islands dock window',
+  'Spirit Tunnels on Roblox now draws the chosen hairstyle on menu portraits and creator tiles, uses web’s unarmed menu pose, and shows The Islands dock in the home window without touching the run.',
+  ['Zombie Waves', 'The Roblox menu portraits and home window match the web menu more closely.'],
+]
+```
+
+## 2026-12-29 (bb) — Menu seed is the run; creator heads; home dock fight
+
+The Zombie Field seed on the menu is the land you play. `waveLand` from web `js/04-world.js` is now `WaveLand.luau` (same mulberry32, hash2D, fbm2D, trees, river, spawn ring). Changing the seed, New random map, or Start sends that seed through `MenuParty.encode` → `PlayStart.begin` → `Game.setMap` → `Field.load(Maps.get("field", seed))` → news `map(id, seed)` so every client loads the same land. The preview is `MapPreview.raster` of that generator. Ten seeds (7, 1, 42, 99, 12345, 481516, 999999, 2024, 314159, 65536) match web tiles, heights and spawns (`mapSum` / `spawnN` / cell samples). Packed `Field.json` is no longer the run. Islands keep their authored map; seed controls hide there.
+
+Creator look tiles are live `DollDraw.stampGui` heads (`MenuDoll.bust`), web hair names, a scrolling 72px grid, only visible rows stamped. Brows / Mustache / Marks / Extras and hair-colour swatches stay hidden until they paint. Name, gender, clothes, turn and randomize sit on the left. Default clothes are web’s Plain clothes. The arch sits on the portrait box. Chat is hidden while the menu is open. Class and button type uses Garamond (web `--display`). Phone party scrolls to the character, stats and kit. Home Islands is a close dock crop of the same picture as the map thumbnail, clipped inside the arch, with moving party and foes.
+
+- **Not this stage:** Studio play-test. Hair/clothing tints on DollDraw (separate; character agent owns that file). Villager coat sheet (plain clothes currently draw knight T1). Doll rest pose is still the packed weapon hold, not web’s hands-on-hips. Attract is the Islands close iso + stamped dolls/foes, not a live Game sim.
+- **Tests:** `luau --codegen test.luau -a quick` (WaveLand 10 seeds, PlayStart seed 99 reloads Field, look heads, phone scroll). `node tools/dump-waveland.js` vs `roblox/game/dump-waveland.luau` — 10/10 match. `node tools/check-roblox-data.js`.
+- **Sizes:** place **90.42 MiB** (`rojo build`, 94816273 bytes). No new packed pictures. Hard limit 100 MB; this stage under 95 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox Zombie Field seed is the map you play',
+  'Spirit Tunnels on Roblox now builds the procedural field from the same seed as the web game, so the menu picture, New random map, and the run are one land.',
+  ['Zombie Waves', 'The Roblox menu seed now builds the map you fight on.'],
+]
+```
+
+## 2026-12-29 (ba) — Party AI: retreat uses facing, bow/crossbow match startSwing
+
+Badly hurt companions fall back behind `ctrl.face` (web `aiRetreat`), not last-walk `heading`. From there they still shoot a ranged weapon. Bow and crossbow companions both use web’s `w.range` path: pay stamina, set reload from `w.reload / attackSpeedOf` (crossbow also the knight spike), no extra `mind.cast`. Bowman with a crossbow actually fires. Engineers place a turret then keep fighting like web — they do not camp the gun.
+
+- **Not this stage:** Studio play-test / `.rbxl`. `aimProjectile3D` (arrows stay 2D). Perched platforms.
+- **Tests:** `luau --codegen test.luau -a quick` (retreat behind face, bowman crossbow pays stamina and reloads, no invented cast). `node tools/roblox-party-parity.js` (20 seeds, mean ± SE).
+- **Still vs web:** 30 Hz vs 60 Hz. RNGs differ. 2D arrows vs web 3D aim.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+## 2026-12-29 (az) — Main menu equal-to-web: numbers, maps, party, home, creator
+
+Class Health is `round(hp * SC.base)` (Knight 30, not 120); Engineer sits before Ranger, same as web `Object.keys(CL)`. `tools/roblox-game.js menu` writes `MenuStats.luau` from `defaults.json` and the look lists; the luau check fails if the card disagrees. Map pictures use web snow/forest/water colours, trees, the party mark and zombie spawns on the packed Field/Islands the run loads. Seed is typed or rolled. Party arch is 44% of width so the character stands in the tall frame; blurbs wrap; subclass and weapon sit in the arch; roster tabs are head-and-shoulders; the map button is bottom-left with its picture and seed. Phone classes are five columns including Bard; ally names ellipsis. Headings use **Garamond** (closest built-in to Cormorant/Georgia); body and buttons use **Gotham / GothamBold** (closest to system-ui 400/600). Home puts Multiplayer where web does (Roblox invite); the window shows The Islands at web zoom with party members via `DollDraw.stampGui` and foes via `FoePose.pic`. Creator look tiles use packed `doll_look_*` (head coordinates). Claude save/comment and the level editor stay out. MenuDoll is a thin wrapper around `DollDraw.stampGui` so the menu cannot drift from the game.
+
+- **Not this stage:** Studio play-test. Live per-seed `waveLand` (other seeds still show packed seed-7 Field). Hair-colour tints, brows/mustache/marks/extras art, clothing-colour tints (lists and controls are there; the doll drawer does not paint them). Attract is Islands iso + stamped dolls/foes, not a live Game sim. Web P2P lobby; level editor.
+- **Character agent:** look-picker tiles still need a head-and-shoulders bust per style (web draws the face with that hair); tiles now use `doll_look_*` overlays, not film `hair_*`. Packed look tiles for `brows_*` / `mustache_*` / `blemish_*` / `acc_*`. Hair-colour and clothing-colour tints on DollDraw. Attract window is not the live Islands Game at `ATTRACT_ZOOM 16/22`.
+- **Tests:** `luau --codegen test.luau -a quick` (Health 30, Engineer before Ranger, MenuStats vs web formula, five phone class columns + Bard, snow/water map pixels, look tabs, Multiplayer on home, MenuDoll calls stampGui). `node tools/check-roblox-data.js`.
+- **Sizes:** place **90.41 MiB** (`rojo build`, 94803112 bytes). FoeArt (ay) was **91 MB**. This stage adds **no packed pictures** — only luau — so the place did not grow. Hard limit 100 MB.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
+**Suggested web `versionNotes` line (do not commit on this branch):**
+
+```
+[
+  'Roblox menu class numbers and map pictures match the web',
+  'Spirit Tunnels on Roblox now shows web class Health, Engineer before Ranger, the packed map you fight on, and the web party/home/creator layout.',
+  ['Zombie Waves', 'The Roblox menu now uses the web class numbers and map pictures.'],
 ]
 ```
 
@@ -60,7 +133,7 @@ The 40,000-pixel rest misses were mostly a bad test: web treated the doll as `ct
 
 **Looked at 4× and 30 fps GIFs (knight, mage, cleric, barbarian walk/run/turn/attack):** front rest/walk for knight/cleric/barbarian/engineer/bard/carpenter is in the slight-edge band (outline ~90–150). Mage rest/walk ~3.3k — dagger is present on both sides but a few degrees off. Ranger rest/walk ~5–7k — bow string/angle. **Not done:** block (mage 67692), cuts/attack GIFs (weapon still in rest while web swings; mouth stays idle), hurt flash, ranger bow, mage dagger angle.
 
-- **Not this stage:** Studio play-test. Attack/block/cut pose match. 3D imported weapon models. Editing MenuDoll (call `DollDraw.stampGui` instead).
+- **Not this stage:** Studio play-test. Attack/block/cut pose match. 3D imported weapon models.
 - **Tests:** `luau --codegen test.luau -a quick` (two gloves; mage stowed dagger; clock-0 eyes open; `hairOnFilm(look, className)` slot default; instance budget 90). `node tools/roblox-doll.js` (1126 jobs, 0 setup skips). `node tools/check-roblox-data.js`.
 - **Sizes:** atlas **111 sheets** / 8122 pics (136 item weapons, 736 head-space look aliases). Place **76 MB** (`rojo build`). Frame parts: 5 party × 17 kinds = 85 doll layers + 60 zombie films = 145 visible; budget 90 + 60.
 - **Menu:** `DollDraw.stampGui(box, { className, look, feetX, feetY, scale, partyIndex, clock = 0, stride = 0, prefix = "d", weaponId, secondaryId, tier, face })`.
@@ -95,7 +168,7 @@ The avatar is hidden on server and client, again after appearance loads, includi
 
 - **Not this stage:** Studio play-test / `.rbxl`. Outfit Diff_* layers. MenuDoll.
 - **Tests:** `luau --codegen test.luau -a quick` (8a4ce51 mix writes Mage hair on the Knight card and leaves Texture hair visible; current hide + draw looks fail that; Knight→each companion and back, companion→companion, walk/crouch/slide/block/down/death, two players; parts-based dolls and picture fallback; no hair without a body at the held spot).
-- **Reproduced:** yes — original custom hair at screen centre is the local avatar’s hair (and any overlay left on the Humanoid) after snap-to-pilot, not only the parked Knight wearing the wrong look.
+- **Reproduced:** likely cause from a mock (avatar Handle/Texture/layered clothes still visible after snap-to-pilot), not Studio. Call it likely until the owner plays it.
 
 **Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
 

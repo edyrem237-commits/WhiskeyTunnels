@@ -82,9 +82,45 @@ for _, name in names do
 	end
 end
 
--- MenuDoll.drawOne: Doll.plan with running clock, party slot, packed px / k.
+-- South cells (faceDir 2) for the creator grid. Cap hair so the dump stays small.
+local function dumpLookKind(kind: string, ids: { string }, cap: number)
+	local n = 0
+	for _, id in ids do
+		local pic = Looks.lookPic(kind, id, 2) or Looks.pic(kind, id, 2)
+		if pic then
+			dumpCell(pic)
+			n += 1
+			if n >= cap then
+				break
+			end
+		end
+	end
+end
+dumpLookKind("hair", Looks.hairs(), 80)
+dumpLookKind("eyes", Looks.eyes(), 32)
+dumpLookKind("mouth", Looks.mouths(), 32)
+dumpLookKind("beard", Looks.beards(), 16)
+local FoePose = require("./src/shared/FoePose")
+for look = 0, 4 do
+	for _, state in { 0, 1, 2 } do
+		local name = FoePose.pic({
+			look = look,
+			face = math.pi * 0.5,
+			state = state,
+			n = 1,
+			walked = 0.4,
+			falling = false,
+			clock = 1.6,
+			still = 0,
+		})
+		dumpCell(name)
+	end
+end
+
+-- MenuDoll.drawOne: Doll.plan with open eyes, menu pose, packed px / k.
 local CLOCK = 1.6
 local jobs = {
+	{ name = "plan_villager", class = "knight", subclass = "knight", gender = "Male", index = 0, stride = 0 },
 	{ name = "plan_knight", class = "knight", subclass = "knight", gender = "Male", index = 0, stride = 0 },
 	{ name = "plan_mage", class = "mage", subclass = "mage", gender = "Female", index = 1, stride = 0 },
 	{ name = "plan_cleric", class = "cleric", subclass = "cleric", gender = "Male", index = 2, stride = 0 },
@@ -103,24 +139,62 @@ local jobs = {
 for _, job in jobs do
 	local look = Looks.blank(job.gender, job.index)
 	local view = DollPose.newState()
+	local menu = job.stride <= 0.02
 	local plan = Doll.plan({
 		face = math.pi * 0.5,
 		stride = job.stride,
 		clock = CLOCK,
 		partyIndex = job.index,
 		still = job.stride <= 0.02,
+		menuPose = menu,
+		weaponId = if menu then "none" else nil,
 	}, view, {
 		className = job.class,
 		subclass = job.subclass,
 		feminine = Looks.feminine(look),
 		tier = 1,
-		customHair = not Looks.hairOnFilm(look),
+		customHair = not Looks.hairOnFilm(look, job.class),
 		hair = look.hair,
 		eyes = look.eyes,
 		mouth = look.mouth,
 		beard = look.beard,
 	})
 	print(`PLAN {job.name}`)
+	print(Doll.dump(plan))
+	print("END")
+	for _, L in plan.layers do
+		dumpCell(L.pic)
+	end
+end
+
+-- Creator look-grid: one bust plan per visible hair (web display names, live Doll.plan).
+local hairs = Looks.hairs("Male")
+for i, hairId in hairs do
+	if i > 24 then
+		break
+	end
+	local look = Looks.blank("Male", 0)
+	look.hair = hairId
+	local plan = Doll.plan({
+		face = math.pi * 0.5,
+		stride = 0,
+		clock = CLOCK,
+		partyIndex = 0,
+		still = true,
+		menuPose = true,
+		weaponId = "none",
+	}, DollPose.newState(), {
+		className = "knight",
+		subclass = "knight",
+		feminine = false,
+		tier = 1,
+		customHair = true,
+		hair = look.hair,
+		eyes = look.eyes,
+		mouth = look.mouth,
+		beard = look.beard,
+	})
+	print(`PLAN plan_hair_{hairId}`)
 	print(Doll.dump(plan))
 	print("END")
 	for _, L in plan.layers do

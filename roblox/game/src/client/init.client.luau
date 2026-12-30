@@ -1669,11 +1669,11 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 		Effects.clear()
 		MageOrbs.clear()
 	end,
-	map = function(id)
+	map = function(id, seed)
 		if type(id) ~= "string" then
 			return
 		end
-		Field.load(Maps.get(id))
+		Field.load(Maps.get(id, if type(seed) == "number" then seed else nil))
 		Vision.reset()
 		Fog.clear()
 		Trees.clear()

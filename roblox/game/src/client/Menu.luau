@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MenuView = require(Shared.MenuView)
+local MenuStats = require(Shared.MenuStats)
 local Themes = require(Shared.Themes)
 local Looks = require(Shared.Looks)
 local Keys = require(Shared.Keys)
@@ -16,18 +17,26 @@ local Panels = require(script.Parent.Panels)
 local Sounds = require(script.Parent.Sounds)
 local UiArt = require(script.Parent.UiArt)
 local MenuDoll = require(script.Parent.MenuDoll)
+local MenuAttract = require(script.Parent.MenuAttract)
 local MapPreview = require(Shared.MapPreview)
 
 local Menu = {}
 
+-- Web headings: Cormorant/Georgia → Garamond. Body/buttons: system-ui 400/600 → Gotham/GothamBold.
 local FONTS: { [string]: Enum.Font } = {
-	Fondamento = Enum.Font.Fondamento,
-	Antique = Enum.Font.Antique,
 	Garamond = Enum.Font.Garamond,
-	SourceSans = Enum.Font.SourceSans,
-	display = Enum.Font.Fondamento,
-	body = Enum.Font.SourceSans,
+	Gotham = Enum.Font.Gotham,
+	GothamBold = Enum.Font.GothamBold,
+	Fondamento = Enum.Font.Garamond,
+	Antique = Enum.Font.Garamond,
+	SourceSans = Enum.Font.Gotham,
+	display = Enum.Font.Garamond,
+	body = Enum.Font.Gotham,
 }
+
+local function bodyFont(bold: boolean?): Enum.Font
+	return if bold then Enum.Font.GothamBold else Enum.Font.Gotham
+end
 
 local look = Looks.blank("Male", 0)
 local state = MenuView.blank()
@@ -67,7 +76,7 @@ local function pal()
 end
 
 local function displayFont(): Enum.Font
-	return FONTS[MenuView.displayFont(state.theme)] or Enum.Font.Fondamento
+	return FONTS[MenuView.displayFont(state.theme)] or Enum.Font.Garamond
 end
 
 local function viewport(): (number, number)
@@ -110,8 +119,9 @@ local function styleButton(b: TextButton, n: MenuView.Node, p: any)
 	b.Selectable = true
 	b.BorderSizePixel = 0
 	b.TextWrapped = true
-	b.Font = if n.font == "body" or n.role == "link" or n.role == "roster" or n.role == "keycap"
-		then Enum.Font.SourceSansBold
+	-- Web `#menu button` uses var(--display) serif (Cormorant/Georgia → Garamond).
+	b.Font = if n.font == "body" or n.role == "keycap" or n.role == "link"
+		then bodyFont(n.role ~= "link")
 		else displayFont()
 	b.TextSize = n.size or 20
 	b.Text = n.text or ""
@@ -119,6 +129,12 @@ local function styleButton(b: TextButton, n: MenuView.Node, p: any)
 		then Enum.TextXAlignment.Left
 		else Enum.TextXAlignment.Center
 	b.TextYAlignment = Enum.TextYAlignment.Center
+	if n.id == "mapPick" then
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 10)
+		pad.PaddingRight = UDim.new(0, 8)
+		pad.Parent = b
+	end
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Thickness = 1
@@ -141,9 +157,11 @@ local function styleButton(b: TextButton, n: MenuView.Node, p: any)
 			b.TextColor3 = Color3.new(1, 1, 1)
 			stroke.Color = Color3.fromRGB(210, 88, 92)
 		elseif n.role == "class" and not n.on then
-			b.BackgroundTransparency = 1
+			b.BackgroundTransparency = 0.28
+			b.BackgroundColor3 = p.face
 			b.TextColor3 = p.paper
-			stroke.Thickness = 0
+			stroke.Color = p.edge
+			stroke.Thickness = 1
 		else
 			b.BackgroundTransparency = 0
 			b.BackgroundColor3 = p.face
@@ -187,7 +205,7 @@ local function applyLooks(dest: string)
 	elseif dest == "look:Beard" then
 		look.beard = Looks.cycle(Looks.beards(), look.beard, 1)
 	elseif dest == "look:randomize" then
-		look.hair = Looks.cycle(Looks.hairs(), look.hair, 1 + math.random(3))
+		look.hair = Looks.cycle(Looks.hairs(state.gender), look.hair, 1 + math.random(3))
 		look.eyes = Looks.cycle(Looks.eyes(), look.eyes, 1 + math.random(2))
 		look.mouth = Looks.cycle(Looks.mouths(), look.mouth, 1 + math.random(2))
 		if Looks.feminine(look) then
@@ -198,7 +216,41 @@ local function applyLooks(dest: string)
 	end
 end
 
+local function stampLookHead(b: TextButton)
+	if b:GetAttribute("stamped") then
+		return
+	end
+	local who = b:GetAttribute("who")
+	if type(who) ~= "string" or who == "" then
+		who = "knight"
+	end
+	local coded = b:GetAttribute("looks")
+	local face = if type(coded) == "string" and coded ~= "" then Looks.decode(coded) else look
+	face.gender = state.gender
+	b:SetAttribute("stamped", true)
+	pcall(MenuDoll.bust, b, MenuParty.parentOf(who), who, face, 0, 0, true)
+end
+
+local function stampVisibleHeads(pane: ScrollingFrame)
+	local y0 = pane.CanvasPosition.Y
+	local view = pane.AbsoluteWindowSize.Y
+	if view < 8 then
+		view = pane.AbsoluteSize.Y
+	end
+	local y1 = y0 + view
+	for _, ch in pane:GetChildren() do
+		if ch:IsA("TextButton") and ch:GetAttribute("lookHead") then
+			local y = ch.Position.Y.Offset
+			local h = ch.Size.Y.Offset
+			if y + h >= y0 - 16 and y <= y1 + 16 then
+				stampLookHead(ch)
+			end
+		end
+	end
+end
+
 function Menu.paint()
+	pcall(MenuAttract.stop)
 	local vw, vh = viewport()
 	local nodes = MenuView.layout(vw, vh, state)
 	clearKids()
@@ -208,6 +260,8 @@ function Menu.paint()
 	if not root.Visible then
 		return
 	end
+	local lookPane: ScrollingFrame? = nil
+	local lookPaneRect: MenuView.Rect? = nil
 	for _, n in nodes do
 		local pos = UDim2.fromOffset(n.x, n.y)
 		local size = UDim2.fromOffset(n.w, n.h)
@@ -221,14 +275,17 @@ function Menu.paint()
 			if n.role == "class" then
 				local cid = string.match(n.id, "^class_(.+)$")
 				if cid then
+					local side = math.max(18, math.min(32, n.h - 6))
 					local icon = Instance.new("ImageLabel")
-					icon.BackgroundTransparency = 1
-					icon.Size = UDim2.fromOffset(28, 28)
-					icon.Position = UDim2.fromOffset(6, math.max(4, (n.h - 28) / 2))
+					icon.BackgroundColor3 = Color3.fromRGB(236, 228, 210)
+					icon.BackgroundTransparency = 0.15
+					icon.BorderSizePixel = 0
+					icon.Size = UDim2.fromOffset(side, side)
+					icon.Position = UDim2.fromOffset(4, math.max(2, (n.h - side) / 2))
 					icon.Parent = b
-					applyArt(icon, "icon_" .. cid)
+					pcall(Panels.picture, icon, "emblem_" .. cid)
 					b.TextXAlignment = Enum.TextXAlignment.Left
-					b.Text = "     " .. (n.text or "")
+					b.Text = "      " .. (n.text or "")
 				end
 			end
 			if n.role == "roster" then
@@ -236,6 +293,24 @@ function Menu.paint()
 				pad.PaddingLeft = UDim.new(0, math.min(52, n.h + 4))
 				pad.PaddingRight = UDim.new(0, 6)
 				pad.Parent = b
+				b.TextTruncate = Enum.TextTruncate.AtEnd
+				b.TextWrapped = false
+			end
+			if n.role == "swatch" and n.who then
+				local hex = ((MenuStats :: any).hairColors or {})[n.who]
+				if type(hex) == "string" and string.sub(hex, 1, 1) == "#" then
+					local n24 = tonumber(string.sub(hex, 2), 16) or 0
+					b.BackgroundColor3 = Color3.fromRGB((n24 // 65536) % 256, (n24 // 256) % 256, n24 % 256)
+					b.BackgroundTransparency = 0
+					b.Text = ""
+				end
+			end
+			if n.role == "lookHead" then
+				b.Text = ""
+				b.ClipsDescendants = true
+				b:SetAttribute("lookHead", true)
+				b:SetAttribute("who", n.who or "knight")
+				b:SetAttribute("looks", n.looks or "")
 			end
 			if n.pic and n.pic ~= "" then
 				local tile = Instance.new("ImageLabel")
@@ -257,6 +332,10 @@ function Menu.paint()
 				end
 			end)
 			widgets[n.id] = b
+			if lookPane and lookPaneRect and n.y >= lookPaneRect.y - 1 and n.role ~= "primary" and n.id ~= "mapPick" and n.id ~= "mapArt" and n.id ~= "start" then
+				b.Parent = lookPane
+				b.Position = UDim2.fromOffset(n.x - lookPaneRect.x, n.y - lookPaneRect.y)
+			end
 		elseif n.kind == "title" then
 			local t = Instance.new("TextLabel")
 			t.BackgroundTransparency = 1
@@ -266,7 +345,7 @@ function Menu.paint()
 			t.TextSize = n.size or 36
 			t.TextColor3 = p.paper
 			t.Text = MenuView.TITLE_LINE1 .. "\n" .. MenuView.TITLE_LINE2
-			t.TextXAlignment = Enum.TextXAlignment.Left
+			t.TextXAlignment = Enum.TextXAlignment.Center
 			t.TextYAlignment = Enum.TextYAlignment.Bottom
 			t.Parent = root
 			local line = Instance.new("Frame")
@@ -281,13 +360,14 @@ function Menu.paint()
 			t.BackgroundTransparency = 1
 			t.Position = pos
 			t.Size = size
-			t.Font = if n.font == "display" then displayFont() else Enum.Font.SourceSansBold
+			t.Font = if n.font == "display" then displayFont() else bodyFont(n.role ~= "body")
 			t.TextSize = n.size or 14
 			t.TextColor3 = if n.role == "body" then p.text else p.paper
 			t.Text = n.text or ""
-			t.TextWrapped = true
+			t.TextWrapped = n.id ~= "kit" and string.sub(n.id, 1, 9) ~= "swatchLab"
+			t.TextTruncate = Enum.TextTruncate.AtEnd
 			t.TextXAlignment = if n.role == "center" then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
-			t.TextYAlignment = Enum.TextYAlignment.Top
+			t.TextYAlignment = if n.role == "body" then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
 			if n.role == "muted" then
 				t.TextSize = n.size or 12
 				t.TextXAlignment = Enum.TextXAlignment.Center
@@ -295,14 +375,74 @@ function Menu.paint()
 			if n.align == "center" or n.role == "center" then
 				t.TextXAlignment = Enum.TextXAlignment.Center
 			end
-			t.TextYAlignment = Enum.TextYAlignment.Center
 			t.Parent = root
+			if lookPane and lookPaneRect and n.y >= lookPaneRect.y - 1 then
+				t.Parent = lookPane
+				t.Position = UDim2.fromOffset(n.x - lookPaneRect.x, n.y - lookPaneRect.y)
+			end
+		elseif n.kind == "input" then
+			local box = Instance.new("TextBox")
+			box.Name = n.id
+			box.Position = pos
+			box.Size = size
+			box.Font = bodyFont(false)
+			box.TextSize = n.size or 15
+			box.TextColor3 = p.paper
+			box.PlaceholderText = if n.id == "lookSearch" then "Search" elseif n.id == "charName" then "Name" elseif n.id == "mapSeed" then "Seed" else ""
+			box.Text = if n.id == "lookSearch"
+				then (state.lookSearch or "")
+				elseif n.id == "charName"
+				then (state.charName or "")
+				elseif n.id == "mapSeed"
+				then tostring(state.seed or 7)
+				else (n.text or "")
+			box.ClearTextOnFocus = false
+			box.BackgroundColor3 = p.face
+			box.BorderSizePixel = 0
+			box.TextXAlignment = Enum.TextXAlignment.Left
+			box.Parent = root
+			local pad = Instance.new("UIPadding")
+			pad.PaddingLeft = UDim.new(0, 8)
+			pad.Parent = box
+			box.FocusLost:Connect(function()
+				if n.id == "mapSeed" then
+					Menu.go("mapseed:" .. (tonumber(box.Text) or state.seed or 7))
+				elseif n.id == "lookSearch" then
+					Menu.go("looksearch:" .. box.Text)
+				elseif n.id == "charName" then
+					Menu.go("charname:" .. box.Text)
+				end
+			end)
 		elseif n.kind == "panel" then
-			local f = Instance.new("Frame")
+			local f: Frame
+			if n.role == "lookPane" then
+				local sf = Instance.new("ScrollingFrame")
+				sf.Name = n.id
+				sf.Position = pos
+				sf.Size = size
+				sf.BorderSizePixel = 0
+				sf.BackgroundColor3 = p.slate
+				sf.BackgroundTransparency = 0.15
+				sf.ScrollBarThickness = 6
+				sf.AutomaticCanvasSize = Enum.AutomaticSize.Y
+				sf.CanvasSize = UDim2.fromOffset(0, 0)
+				sf.ScrollingDirection = Enum.ScrollingDirection.Y
+				sf.ClipsDescendants = true
+				sf.Parent = root
+				lookPane = sf
+				lookPaneRect = MenuView.rect(n.x, n.y, n.w, n.h)
+				continue
+			end
+			f = Instance.new("Frame")
+			f.Name = n.id
 			f.Position = pos
 			f.Size = size
 			f.BorderSizePixel = 0
 			f.Parent = root
+			if lookPane and lookPaneRect and n.y >= lookPaneRect.y - 1 then
+				f.Parent = lookPane
+				f.Position = UDim2.fromOffset(n.x - lookPaneRect.x, n.y - lookPaneRect.y)
+			end
 			if n.role == "dim" then
 				f.BackgroundColor3 = Color3.fromRGB(11, 8, 8)
 				f.BackgroundTransparency = 0.19
@@ -351,15 +491,24 @@ function Menu.paint()
 				im.BackgroundTransparency = 0
 			end
 			im.Parent = root
+			if lookPane and lookPaneRect and n.y >= lookPaneRect.y - 1 and n.role ~= "attract" and n.role ~= "window" and n.role ~= "frame" and n.id ~= "mapArt" then
+				im.Parent = lookPane
+				im.Position = UDim2.fromOffset(n.x - lookPaneRect.x, n.y - lookPaneRect.y)
+			end
 			if n.role == "themeThumb" and n.who then
 				applyArt(im, UiArt.themePic(n.who, "window"))
-			elseif n.role == "mapPreview" then
-				im.BackgroundColor3 = Color3.fromRGB(40, 48, 32)
+			elseif n.role == "attract" then
+				im.BackgroundColor3 = Color3.fromRGB(33, 63, 78)
 				im.BackgroundTransparency = 0
 				im.ClipsDescendants = true
-				local cols = math.max(16, math.min(48, math.floor(n.w / 4)))
-				local rows = math.max(12, math.min(36, math.floor(n.h / 4)))
-				local cells = MapPreview.raster(n.who or "field", cols, rows)
+			elseif n.role == "mapPreview" then
+				local mapId = n.who or "field"
+				local br, bg, bb = MapPreview.back(mapId)
+				im.BackgroundColor3 = Color3.new(br, bg, bb)
+				im.BackgroundTransparency = 0
+				im.ClipsDescendants = true
+				local cols, rows = MapPreview.gridSize(n.w, n.h, false)
+				local cells = MapPreview.raster(mapId, cols, rows, n.seed or state.seed, false)
 				local cw, ch = n.w / cols, n.h / rows
 				for _, cell in cells do
 					local px = Instance.new("Frame")
@@ -372,10 +521,12 @@ function Menu.paint()
 			elseif n.themeArt and n.themeArt ~= "" then
 				applyArt(im, UiArt.themePic(state.theme, n.themeArt))
 			end
-			if n.role == "character" or n.role == "window" or n.role == "attract" then
+			if n.role == "window" or n.role == "attract" or n.role == "bust" then
 				im.ClipsDescendants = true
+			elseif n.role == "character" then
+				im.ClipsDescendants = false
 			end
-			if n.role == "character" then
+			if n.role == "character" or n.role == "bust" then
 				local rosterAt = string.match(n.id, "^rosterArt(%d+)$")
 				local slotN = if rosterAt then (tonumber(rosterAt) or 1) else (if state.screen == "creator" then 1 else state.edit + 1)
 				local slot = state.party[slotN]
@@ -386,19 +537,38 @@ function Menu.paint()
 					face.gender = state.gender
 				end
 				local idx = slotN - 1
+				local bust = n.role == "bust"
 				task.defer(function()
 					if im.Parent then
-						pcall(MenuDoll.portrait, im, MenuParty.parentOf(who), who, face, idleClock, idx)
+						if bust then
+							pcall(MenuDoll.bust, im, MenuParty.parentOf(who), who, face, idleClock, idx)
+						else
+							pcall(MenuDoll.portrait, im, MenuParty.parentOf(who), who, face, idleClock, idx)
+						end
 					end
 				end)
 			elseif n.role == "attract" then
 				task.defer(function()
 					if im.Parent then
-						pcall(MenuDoll.attract, im, idleClock)
+						local ok = pcall(MenuAttract.mount, im)
+						if not ok then
+							pcall(MenuDoll.attract, im, idleClock)
+						end
 					end
 				end)
 			end
 		end
+	end
+	if lookPane then
+		local pane = lookPane
+		task.defer(function()
+			if pane.Parent then
+				stampVisibleHeads(pane)
+			end
+		end)
+		pane:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			stampVisibleHeads(pane)
+		end)
 	end
 	if progressWords then
 		local bar = Instance.new("TextLabel")
@@ -486,6 +656,12 @@ function Menu.go(dest: string)
 			onClass(state.edit, cid)
 		end
 	end
+	if action == "friends" then
+		pcall(function()
+			game:GetService("SocialService"):PromptGameInvite(player)
+		end)
+		return
+	end
 	if action and onPlay then
 		if onLooks then
 			onLooks(Looks.encode(look))
@@ -540,12 +716,22 @@ function Menu.settingsShown(): boolean
 	return state.overlay == "settings"
 end
 
+local function setChatVisible(on: boolean)
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat, on)
+	end)
+	pcall(function()
+		game:GetService("TextChatService").ChatWindowConfiguration.Enabled = on
+	end)
+end
+
 function Menu.show()
 	open = true
 	state.screen = "home"
 	state.overlay = nil
 	gui.Enabled = true
 	root.Visible = true
+	setChatVisible(false)
 	Menu.paint()
 	pcall(function()
 		task.spawn(function()
@@ -562,6 +748,8 @@ function Menu.hide()
 	state.overlay = nil
 	root.Visible = false
 	waitingAction = nil
+	pcall(MenuAttract.stop)
+	setChatVisible(true)
 	pcall(function()
 		GuiService.SelectedObject = nil
 	end)
@@ -719,22 +907,8 @@ RunService.Heartbeat:Connect(function(dt)
 		if not ch:IsA("GuiObject") then
 			continue
 		end
-		if ch.Name == "attract" then
+		if ch.Name == "attract" and not MenuAttract.shown() then
 			pcall(MenuDoll.attract, ch, idleClock)
-		elseif ch.Name == "portraitArt" or ch.Name == "creatorArt" then
-			local slot = state.party[if state.screen == "creator" then 1 else state.edit + 1]
-			local who = if slot then (slot.subclass or slot.class) else "knight"
-			local face = if slot and slot.looks then Looks.decode(slot.looks) else look
-			local idx = if state.screen == "creator" then 0 else state.edit
-			pcall(MenuDoll.portrait, ch, MenuParty.parentOf(who), who, face, idleClock, idx)
-		elseif string.sub(ch.Name, 1, 9) == "rosterArt" then
-			local i = tonumber(string.sub(ch.Name, 10))
-			local member = i and state.party[i]
-			if member then
-				local who = member.subclass or member.class
-				local face = if member.looks then Looks.decode(member.looks) else look
-				pcall(MenuDoll.portrait, ch, MenuParty.parentOf(who), who, face, idleClock, i - 1)
-			end
 		end
 	end
 end)

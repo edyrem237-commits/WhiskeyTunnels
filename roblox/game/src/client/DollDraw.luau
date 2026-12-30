@@ -155,6 +155,8 @@ export type GuiArgs = {
 	prefix: string?,
 	weaponId: string?,
 	secondaryId: string?,
+	forceHair: boolean?,
+	menuPose: boolean?,
 }
 
 local function guiLayer(box: GuiObject, name: string): ImageLabel
@@ -189,12 +191,13 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 		still = stride <= 0.02,
 		weaponId = args.weaponId,
 		secondaryId = args.secondaryId,
+		menuPose = args.menuPose == true,
 	}, DollPose.newState(), {
 		className = className,
 		subclass = args.subclass,
 		feminine = Looks.feminine(look),
 		tier = args.tier or 1,
-		customHair = not Looks.hairOnFilm(look, className),
+		customHair = args.forceHair == true or not Looks.hairOnFilm(look, className),
 		eyes = look.eyes,
 		eyeColor = Looks.eyeColorTag(look, className),
 		mouth = look.mouth,
@@ -217,6 +220,12 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 		local k = math.max(1e-6, pic[8] or 1)
 		local ox = pic[6] or pic[4] / 2
 		local oy = pic[7] or pic[5]
+		-- Untrimmed doll_look_hair_* aliases subtracted 108k from oy for idle-film
+		-- feet. Trimmed cells keep a small negative oy (head-space); only the huge
+		-- alias needs the +108*k lift, or the overlay parks on the chest.
+		if oy < -1000 and string.sub(L.pic, 1, 15) == "doll_look_hair_" then
+			oy = oy + 108 * k
+		end
 		im.AnchorPoint = Vector2.new(ox / math.max(1, pic[4]), oy / math.max(1, pic[5]))
 		im.Position = UDim2.fromOffset(args.feetX + (L.px - 64) * args.scale, args.feetY + (L.py - DollPose.artH) * args.scale)
 		im.Size = UDim2.fromOffset((pic[4] / k) * args.scale * math.abs(L.sx), (pic[5] / k) * args.scale * math.abs(L.sy))

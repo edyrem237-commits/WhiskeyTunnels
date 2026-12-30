@@ -240,7 +240,8 @@ end
 
 function IslandLook.band(x: number, y: number): string
 	local g = Field.ground(x, y)
-	if g == "w" then
+	-- Web islandTile: type 9 (road `=`) and piers (`w`) are islandPlanks.
+	if g == "w" or g == "=" then
 		return "plank"
 	end
 	if g == "#" then

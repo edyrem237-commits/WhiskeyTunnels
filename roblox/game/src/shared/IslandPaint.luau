@@ -175,9 +175,10 @@ function IslandPaint.rgbAt(X: number, Y: number): (number, number, number)
 	if g == "#" then
 		return shade(ISLE.rock or { 107, 102, 92 }, 0.92 + hash2(tx, ty, 11) * 0.16)
 	end
-	if g == "w" then
+	if g == "w" or g == "=" then
 		local function deck(a: number, b: number): boolean
-			return Field.ground(a, b) == "w"
+			local t = Field.ground(a, b)
+			return t == "w" or t == "="
 		end
 		local function span(dx: number, dy: number): number
 			local n = 1

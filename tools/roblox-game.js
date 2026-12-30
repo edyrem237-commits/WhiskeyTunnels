@@ -2033,9 +2033,41 @@ function squeezeAtlas() {
       .join('\n')}\n\t} :: { [string]: { number } }`
   );
   fs.writeFileSync(atlasPath, atlas);
+  const nAlias = emitLookAliases();
   console.log(
-    `squeeze: ${Object.keys(pics).length} pics, dropped unused among ${oldSheets} sheets → ${total} (core ${core} → ${newCore}), bzip2`
+    `squeeze: ${Object.keys(pics).length} pics, dropped unused among ${oldSheets} sheets → ${total} (core ${core} → ${newCore}), bzip2; look aliases ${nAlias}`
   );
+}
+
+// Idle-film overlay names (`hair_{id}`) share pixels with `doll_look_hair_*`.
+// Only the origin differs: feet = head + 108 art px (canvas 192−84). Menu Looks.pic
+// prefers the unshifted names so custom hair sits on the head, not the chest.
+function emitLookAliases() {
+  const HEAD_TO_FEET = 108;
+  const atlasPath = path.join(OUT, 'Atlas.luau');
+  let atlas = fs.readFileSync(atlasPath, 'utf8');
+  const pics = {};
+  for (const m of atlas.matchAll(/\["([^"]+)"\] = \{ ([^}]+) \}/g)) {
+    pics[m[1]] = m[2];
+  }
+  const extra = [];
+  for (const [name, body] of Object.entries(pics)) {
+    const m = name.match(/^doll_look_(hair|eyes|mouth|beard)_(.+)$/);
+    if (!m) continue;
+    const alias = `${m[1]}_${m[2]}`;
+    if (pics[alias]) continue;
+    const at = body.split(',').map(s => +s.trim());
+    const k = at[7] == null ? 1 : at[7];
+    at[6] = Math.round(at[6] + HEAD_TO_FEET * k);
+    extra.push(`\t\t["${alias}"] = { ${at.join(', ')} },`);
+  }
+  if (!extra.length) return 0;
+  atlas = atlas.replace(
+    /\n\t\} :: \{ \[string\]: \{ number \} \}/,
+    `\n${extra.join('\n')}\n\t} :: { [string]: { number } }`
+  );
+  fs.writeFileSync(atlasPath, atlas);
+  return extra.length;
 }
 
 function dropAtlasPrefixes(prefixes) {
@@ -2620,13 +2652,91 @@ if (process.argv[2] === 'clothes' || process.argv[2] === 'clothes-mask' || proce
   return;
 }
 
+/** Menu class numbers, kits, look lists and hair colours from the web data. Fail the Roblox check if they drift. */
+function writeMenuStats() {
+  const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/defaults.json'), 'utf8'));
+  const hairSrc = fs.readFileSync(path.join(__dirname, '../js/19-hair.js'), 'utf8');
+  const faceSrc = fs.readFileSync(path.join(__dirname, '../js/19-face.js'), 'utf8');
+  const beardSrc = fs.readFileSync(path.join(__dirname, '../js/19-beards.js'), 'utf8');
+  const keysOf = (src, name) => {
+    const m = src.match(new RegExp(`const ${name} = \\{([\\s\\S]*?)\\n\\};`));
+    if (!m) return [];
+    return [...m[1].matchAll(/^\s{2}([A-Za-z0-9_]+):/gm)].map(x => x[1]);
+  };
+  const hairColors = {};
+  const hairBlock = hairSrc.match(/const HAIR_COLORS = \{([\s\S]*?)\n\};/);
+  if (hairBlock) {
+    for (const row of hairBlock[1].matchAll(/^\s{2}([A-Za-z0-9_]+):\s*'([^']+)'/gm)) hairColors[row[1]] = row[2];
+  }
+  const OFF = { darkpriest: true };
+  const base = D.scaling.base;
+  const open = Object.keys(D.classes).filter(id => !OFF[id]);
+  const shown = {};
+  const kits = {};
+  const kitName = raw => {
+    const out = [];
+    for (const part of String(raw || '').split(',')) {
+      const trimmed = part.trim();
+      const m = trimmed.match(/^(.*?)\s+[x×](\d+)$/);
+      const id = (m ? m[1] : trimmed).trim();
+      const n = m ? Number(m[2]) : 1;
+      const name = (D.items[id] && D.items[id].name) || id.replace(/_/g, ' ');
+      out.push(n > 1 ? `${name}  ×  ${n}` : name);
+    }
+    return out;
+  };
+  for (const id of open) {
+    const c = D.classes[id];
+    const health = Math.round(c.hp * base);
+    shown[id] = {
+      health,
+      stamina: Math.round(c.stamina),
+      mana: Math.round(c.mana || 0),
+      ink: Math.round(c.ink || 0),
+      healthBar: Math.max(150 * base, health),
+      staminaBar: 150,
+    };
+    kits[id] = {
+      name: c.name,
+      blurb: c.blurb,
+      items: kitName(c.items),
+    };
+  }
+  const body =
+    NOTE +
+    `return ${luau({
+      base,
+      open,
+      shown,
+      kits,
+      hairColors,
+      brows: keysOf(faceSrc, 'BROW_STYLES'),
+      mustache: keysOf(beardSrc, 'MUSTACHE_STYLES'),
+      marks: keysOf(faceSrc, 'BLEMISH_STYLES'),
+      extras: keysOf(faceSrc, 'FACE_ACC_STYLES'),
+    })}\n`;
+  fs.writeFileSync(path.join(__dirname, '../roblox/game/src/shared/MenuStats.luau'), body);
+  console.log('MenuStats', open.join(','), 'knight health', shown.knight.health);
+}
+
 if (process.argv[2] === 'patch-numbers') {
   patchNumbersFromWebDefaults();
+  writeMenuStats();
+  process.exit(0);
+}
+
+if (process.argv[2] === 'menu') {
+  writeMenuStats();
   process.exit(0);
 }
 
 if (process.argv[2] === 'squeeze') {
   squeezeAtlas();
+  process.exit(0);
+}
+
+if (process.argv[2] === 'look-aliases') {
+  console.log('look aliases', emitLookAliases());
   process.exit(0);
 }
 

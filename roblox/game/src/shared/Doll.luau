@@ -303,7 +303,8 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local grip = WeaponPose.artGrip(weaponO, pose, motion, lift, shape, reach, o.radius, WeaponPose.artH)
 	local weaponBack = WeaponPose.behind(weaponO.face, pose.a)
 	local weaponPic = WeaponPose.resolvePic(shape, o.bowDraw, weaponId)
-	local showWeapon = hpFrac > 0 and item ~= nil
+	local menuPose = o.menuPose == true
+	local showWeapon = hpFrac > 0 and item ~= nil and not menuPose
 	local secondaryId = o.secondaryId
 	if (type(secondaryId) ~= "string" or secondaryId == "") and shape == "book" then
 		-- Web makeMember: a book with no secondary is given a dagger.
@@ -495,15 +496,19 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	-- Packed class hair is the party-slot default. Player-chosen styles use head-space overlays.
+	-- Packed class hair is the party-slot default. Player-chosen styles overlay
+	-- `hair_{id}` when packed, else trimmed `doll_look_hair_*` (cell origin).
 	if opts.customHair ~= true then
 		addM("hair", headView, M_head)
 	else
-		local hairPic = Looks.lookPic("hair", opts.hair or "", headView)
+		local hairPic = Looks.pic("hair", opts.hair or "", headView)
 		if hairPic then
 			addM("hair", headView, M_head, hairPic)
 		else
-			table.insert(missing, `hair {opts.hair or "?"} v{headView}`)
+			addM("hair", headView, M_head)
+			if not pickExact(who, gender, tier, headView, "hair") then
+				table.insert(missing, `hair {opts.hair or "?"} v{headView}`)
+			end
 		end
 	end
 
@@ -524,15 +529,22 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local hand2X: number? = nil
 	local hand2Y: number? = nil
 	if hpFrac > 0 then
-		addHand("hand", grip.x, grip.y, 1)
-		if twoHanded then
-			local sx, sy = WeaponPose.supportHand(grip, shape, o)
-			addHand("hand-2", sx, sy, -1)
-			hand2X, hand2Y = sx, sy
+		if menuPose then
+			-- Web menu / creator: characterCanvas armed=false, fists on hips.
+			addHand("hand", 80, 142, 1)
+			addHand("hand-2", 48, 142, -1)
+			hand2X, hand2Y = 48, 142
 		else
-			local fx, fy = WeaponPose.freeHand(weaponO, motion, lift, WeaponPose.artH, -1)
-			addHand("hand-2", fx, fy, -1)
-			hand2X, hand2Y = fx, fy
+			addHand("hand", grip.x, grip.y, 1)
+			if twoHanded then
+				local sx, sy = WeaponPose.supportHand(grip, shape, o)
+				addHand("hand-2", sx, sy, -1)
+				hand2X, hand2Y = sx, sy
+			else
+				local fx, fy = WeaponPose.freeHand(weaponO, motion, lift, WeaponPose.artH, -1)
+				addHand("hand-2", fx, fy, -1)
+				hand2X, hand2Y = fx, fy
+			end
 		end
 	end
 
