@@ -51,6 +51,7 @@
     "js/10-input.js",
     "js/11-update.js",
     "js/41-foes.js",
+    "js/41-tickets.js",
     "js/43-downed.js",
     "js/59-falls.js",
     "js/60-tally.js",

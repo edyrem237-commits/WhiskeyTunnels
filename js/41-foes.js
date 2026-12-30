@@ -80,8 +80,8 @@ function foeAim(e, tgt) {
     lead = 0.8; // not perfect: a sharp turn still dodges
   return { x: tgt.x + s.vx * t * lead, y: tgt.y + s.vy * t * lead };
 }
-/** The archetype's own move for this frame. True when it took over from the plain chase. */
-function foeThink(e, tgt, td, a, sp, dt, sees) {
+/** The archetype's own move for this frame. True when it took over from the plain chase. `go`: may attack in melee. */
+function foeThink(e, tgt, td, a, sp, dt, sees, go = true) {
   const b = e.b,
     ai = b.ai;
   if (!ai) return false;
@@ -125,7 +125,7 @@ function foeThink(e, tgt, td, a, sp, dt, sees) {
   }
 
   if (ai === 'heavy') {
-    if (!sees) return false;
+    if (!sees || !go) return false;
     if (e.cdA <= 0 && td < b.reach + 0.5) {
       e.cdA = 7;
       e.face = a;
