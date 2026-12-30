@@ -1641,6 +1641,15 @@ return {
 		immuneTypes = { "troll", "brute", "zombie_armored" },
 		immuneFlags = { "sturdy", "boss", "elite" },
 	},
+	perch = {
+		zMin = 0.9,
+		riseMin = 1,
+		heightGap = 0.7,
+		formZ = 0.55,
+		over = 1.3,
+		from = 1.4,
+		fromDist = 2.5,
+	},
 	water = 0.35,
 	jump = {
 		cost = 12,

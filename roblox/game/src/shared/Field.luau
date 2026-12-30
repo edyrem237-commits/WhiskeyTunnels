@@ -156,6 +156,20 @@ end
 function Field.elev(x: number, y: number): number
 	return Field.height(x, y) * 0.5
 end
+-- js/05-physics.js floorZAt: terrain plus a finished platform or steps (js/06-build.js fortRise).
+local fortRiseAt: ((number, number) -> number)? = nil
+
+function Field.setFortRise(fn: ((number, number) -> number)?)
+	fortRiseAt = fn
+end
+
+function Field.floorZ(x: number, y: number): number
+	local ez = Field.elev(x, y)
+	if fortRiseAt then
+		return ez + fortRiseAt(x, y)
+	end
+	return ez
+end
 -- Plant bytes a–z are trees (Field.load). Web treeTopAt falls back to 1.8 with no species.
 function Field.isTree(x: number, y: number): boolean
 	local ch = Field.plant(x, y)
@@ -343,7 +357,8 @@ function Field.solidAtFor(x: number, y: number, z: number, grounded: boolean): b
 		return true
 	end
 	local maxStep = if grounded then WALK_STEP else AIR_STEP
-	if ez > z + maxStep then
+	local fz = Field.floorZ(x, y)
+	if fz > z + maxStep then
 		return true
 	end
 	return false
@@ -403,9 +418,9 @@ function Field.blocked(o: any, x: number, y: number): boolean
 	local r = radiusOf(o)
 	local z = o.z
 	if type(z) ~= "number" then
-		z = Field.elev(o.x, o.y)
+		z = Field.floorZ(o.x, o.y)
 	end
-	local gZ = Field.elev(o.x, o.y)
+	local gZ = Field.floorZ(o.x, o.y)
 	local grounded = z <= gZ + 0.05
 	if Field.collides(x, y, r, z, grounded) then
 		return true
@@ -425,14 +440,14 @@ function Field.moveBody(o: any, dx: number, dy: number)
 	o.r = r
 	local z = o.z
 	if type(z) ~= "number" then
-		z = Field.elev(o.x, o.y)
+		z = Field.floorZ(o.x, o.y)
 		o.z = z
 	end
-	local gZ = Field.elev(o.x, o.y)
+	local gZ = Field.floorZ(o.x, o.y)
 	local grounded = z <= gZ + 0.05
 	if grounded and Field.collides(o.x, o.y, r, z, true) then
 		unstick(o, r)
-		gZ = Field.elev(o.x, o.y)
+		gZ = Field.floorZ(o.x, o.y)
 	end
 	local mag = math.sqrt(dx * dx + dy * dy)
 	local steps = if mag > 0.12 then math.min(24, math.ceil(mag / 0.1)) else 1
@@ -440,13 +455,13 @@ function Field.moveBody(o: any, dx: number, dy: number)
 	for _ = 1, steps do
 		if not Field.blocked(o, o.x + sx, o.y) then
 			o.x += sx
-			gZ = Field.elev(o.x, o.y)
+			gZ = Field.floorZ(o.x, o.y)
 		elseif o.vx then
 			o.vx = 0
 		end
 		if not Field.blocked(o, o.x, o.y + sy) then
 			o.y += sy
-			gZ = Field.elev(o.x, o.y)
+			gZ = Field.floorZ(o.x, o.y)
 		elseif o.vy then
 			o.vy = 0
 		end
@@ -454,7 +469,7 @@ function Field.moveBody(o: any, dx: number, dy: number)
 		if grounded and math.abs(gZ - z) <= WALK_STEP and gZ ~= z then
 			o.z = gZ
 			z = gZ
-			gZ = Field.elev(o.x, o.y)
+			gZ = Field.floorZ(o.x, o.y)
 		end
 	end
 end

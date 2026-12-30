@@ -58,7 +58,7 @@ export type Mover = {
 }
 
 function SimMove.groundZ(x: number, y: number): number
-	return Field.height(x, y) * 0.5
+	return Field.floorZ(x, y)
 end
 
 function SimMove.onGround(m: Mover): boolean

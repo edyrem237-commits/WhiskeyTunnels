@@ -6,6 +6,7 @@
 local Common = require("./Common")
 local Field = require("./Field")
 local Fire = require("./Fire")
+local Fort = require("./Fort")
 local Numbers = require("./data/Numbers")
 
 local Spells, M = Numbers.companions.spells, Numbers.companions.magic
@@ -446,6 +447,19 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 		-- Terrain wins when the new point is in a solid tile, even if a body is also in range this sub-step.
 		-- Do not rewind: web leaves the bolt on the blocking tile (aoe is the only rewind).
 		shot.left -= dt / steps
+		-- js/11-update.js projLoop: forts with blocksShots, unless shotOver (perch).
+		if shot.spell ~= "ballista" then
+			local f = Fort.at(shot.x, shot.y)
+			if f then
+				local d = (Numbers :: any).build and (Numbers :: any).build[f.kind]
+				if d and d.blocksShots and not Fort.shotOver(shot, f) then
+					local miss = shot :: any
+					miss.missWhy = "fort"
+					lands(run, rules, shot, nil)
+					return false
+				end
+			end
+		end
 		local terrain = Magic.terrainHit(shot)
 		if terrain then
 			local miss = shot :: any

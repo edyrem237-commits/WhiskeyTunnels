@@ -1332,6 +1332,7 @@ function patchNumbersFromWebDefaults() {
   text = patchPerkScreen(text, D);
   text = patchMeleeCombat(text, D);
   text = patchTickets(text, D);
+  text = patchPerch(text, D);
   fs.writeFileSync(file, text);
   writeSkillsFromJson();
   patchAssistSpacingFile(path.join(__dirname, '../roblox/game/src/shared/data/Classes.luau'), D);
@@ -1350,6 +1351,17 @@ function patchTickets(text, D) {
     return text.replace(/\n\ttickets = \{[\s\S]*?\n\t\},/, block);
   }
   return text.replace(/(\n\tknight = \{)/, `${block}$1`);
+}
+
+/** Web js/06-build.js perched / shotOver and js/11-update.js climb, hold, zombie above. */
+function patchPerch(text, D) {
+  const P = D.build && D.build.perch;
+  if (!P) return text;
+  const block = `\n\tperch = ${luau(P, '\t')},`;
+  if (/\n\tperch = \{/.test(text)) {
+    return text.replace(/\n\tperch = \{[\s\S]*?\n\t\},/, block);
+  }
+  return text.replace(/(\n\twater = )/, `${block}$1`);
 }
 
 /** Web #330: sword.flinch, assist.spacing, and enemy sturdy flags. Never hand-edit Numbers.luau. */

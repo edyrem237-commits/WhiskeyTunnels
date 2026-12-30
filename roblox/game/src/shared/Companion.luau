@@ -1109,6 +1109,21 @@ local function missileHeld(m: Member): boolean
 	return sh == "bow" or sh == "crossbow"
 end
 
+-- js/11-update.js: weapon.range or m.c.spells — climb and hold the platform with ctrl.
+local function shooterOrCaster(m: Member): boolean
+	local it = Gear.item(Gear.weaponOf(m))
+	if it and type((it :: any).range) == "number" then
+		return true
+	end
+	local spells = m.stats and m.stats.spells
+	if type(spells) == "table" then
+		for _ in spells do
+			return true
+		end
+	end
+	return false
+end
+
 -- js/43-downed.js aiRetreat: behind ctrl.face × 3, swap to a ranged second weapon, shoot from there.
 local function fallback(run: Run, rules: Rules, m: Member, mind: Mind, ctrl: Member, far: number): boolean
 	local any = m :: any
@@ -1578,7 +1593,7 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 			local d = apart(foe, m)
 			local a = math.atan2(foe.y - m.y, foe.x - m.x)
 			local distId = if m.rts then (m.rts :: any).dist else "mid"
-			local charge = Bayonet.chargeRange(distId == "far", false)
+			local charge = Bayonet.chargeRange(distId == "far", Fort.perched(m) or Orders.holding(m))
 			local inRange = d <= charge + (if s.close then Bayonet.T.chargeSlack else 0)
 			local led = d <= Bayonet.T.closeIn + Bayonet.T.chargeSlack or apart(foe, ctrl) <= Bayonet.T.leash
 			s.close = Orders.allowsMelee(m) and inRange and led and Field.clear(m.x, m.y, foe.x, foe.y)
@@ -1643,9 +1658,10 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		local keepMin = math.max(2.5, bandR.min)
 		local it = Gear.item(Gear.weaponOf(m))
 		local range = if it and (it :: any).range then (it :: any).range elseif Bow.held(m) then Bow.shotRange(m) else Crossbow.range()
-		if d < keepMin then
+		local high = Fort.perched(m)
+		if not high and d < keepMin then
 			walk(m, a, -far)
-		elseif d > math.min(range * 0.9, bandR.max + 2) then
+		elseif not high and d > math.min(range * 0.9, bandR.max + 2) then
 			walk(m, a, far)
 		end
 		if (m.reload or 0) <= 0 and Field.clear(m.x, m.y, foe.x, foe.y) then
@@ -1663,6 +1679,22 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	if not foe or m.blocking then
 		if fortJob(run, m, leader, far, dt) then
 			return
+		end
+		-- js/11-update.js: shooters/casters climb with ctrl and stay; else stepFlow for |Δz|>formZ.
+		local P = (Numbers :: any).perch
+		local formZ = if P then P.formZ else 0.55
+		if Fort.perched(ctrl) and shooterOrCaster(m) then
+			if not Fort.perched(m) then
+				trail(run, m, ctrl, far)
+			end
+			return
+		elseif #Fort.pieces > 0 then
+			local tx = if form then form.x else ctrl.x
+			local ty = if form then form.y else ctrl.y
+			if math.abs(Field.floorZ(tx, ty) - (m.z or 0)) > formZ and math.abs((ctrl.z or 0) - (m.z or 0)) > formZ then
+				trail(run, m, ctrl, far)
+				return
+			end
 		end
 		if form then
 			if apart(m, form) > 0.55 and Field.clear(m.x, m.y, form.x, form.y) then
@@ -1684,6 +1716,7 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	local distId = if m.rts then (m.rts :: any).dist else kit.distance
 	local it = Gear.item(Gear.weaponOf(m))
 	local ranged = it ~= nil and type((it :: any).range) == "number"
+	local high = Fort.perched(m)
 	local closeMelee = (distId == "close" or Orders.focusFoe(m) ~= nil)
 		and kit.melee
 		and Orders.allowsMelee(m)
@@ -1694,9 +1727,9 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 	elseif band.min <= d and d <= band.max then
 		-- in the ordered band
-	elseif d < band.min then
+	elseif not high and d < band.min then
 		walk(m, a, -far)
-	elseif d > band.max then
+	elseif not high and d > band.max then
 		walk(m, a, far)
 	end
 	if kit.melee and not m.playing and Orders.allowsMelee(m) and d < kit.reach + foe.kind.size and mind.think <= 0 and m.swing.n == 0 then

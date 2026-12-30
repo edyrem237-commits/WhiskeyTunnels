@@ -2,6 +2,20 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-30 (cj) — Platforms lift the floor; bowman is a crossbow
+
+Web platforms and steps (`build.platform.rise` 1, `steps.rise` 0.5) raise `floorZAt`, so anyone on a finished platform is `perched` (z > 0.9 and rise ≥ 1). Shooters and casters climb with you by the steps (`formZ` 0.55), hold their place, and come down the same way; shots pass over a wall (`shotOver`: z > base+1.3, or z0 ≥ base+1.4 from within 2.5 tiles); zombies cannot reach (`heightGap` 0.7). Roblox `Field.elev` was terrain only, so z never rose and none of that ran. Floor is now terrain plus `Fort.rise`, numbers from `build.perch` through the data tool.
+
+Bowman shots/min (46.9 vs 20.0) was the soak parenting Bowman to Ranger, so web used a shortbow (1 s). Bowman is the Knight's alternate and starts with a crossbow (`alternateItems`). One 20 s trace after that: both fire a crossbow every 2.6 s (7 shots, 21/min). Reload and draw already matched; not ported.
+
+Wave 1–5, 10 seeds, stand, knight held, vs web `593edb72`: both die on wave 1. Outside 1 SE: kills 128 vs 92, potions 3.0 vs 0.9, retreats 5.9 vs 3.9, duration 38 s vs 49 s. Roblox counts 3 companion lifts every seed; web 0 (the dead leave the party). Small knight crowding from (ci) left as-is.
+
+- **Not this stage:** Studio play. Drawing, menu, Knight combat. Stand wipes on wave 1, so waves 2–5 were not reached.
+- **Tests:** `luau --codegen test.luau -a quick` (walk onto steps then platform; side-step blocked; shotOver from the platform). `node tools/check-roblox-data.js`. Bowman trace and 10-seed `--waves5` vs web `593edb72`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (ci) — Horde paths pay for water and diagonals
 
 Web `flowCost` (`js/05-physics.js`) counts a water tile as `1 / water.speedMultiplier` (about 2.86) and a diagonal step as 1.414 times that, so the horde takes a bridge or the bank when that is quicker. Roblox `Field.flow` charged every neighbour 1, so zombies waded the river (seed 1: 6% of walk time in water vs 1% on web). Paths now use the same water and diagonal costs. Spawn cadence, lurch speed, knockback, and the party walking into the horde already matched. 40-seed dNear is now 5.07/5.07/4.33/4.40 vs web 4.87/5.06/4.39/4.16 (was 5.69/5.52/4.77/4.89); knight crowd 0.77 vs 1.06 (was 0.37 vs 1.08).

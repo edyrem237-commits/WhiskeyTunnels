@@ -65,6 +65,51 @@ function Fort.at(x: number, y: number): Piece?
 	return nil
 end
 
+-- js/06-build.js fortRise: finished platform (1) or steps (0.5).
+function Fort.rise(x: number, y: number): number
+	local f = Fort.at(x, y)
+	if not f then
+		return 0
+	end
+	local d = B[f.kind]
+	return if d and type((d :: any).rise) == "number" then (d :: any).rise else 0
+end
+
+-- js/06-build.js perched: a finished platform (rise >= riseMin) with z > zMin.
+function Fort.perched(m: { x: number, y: number, z: number? }): boolean
+	local P = (Numbers :: any).perch
+	local zMin = if P then P.zMin else 0.9
+	local riseMin = if P then P.riseMin else 1
+	return #Fort.pieces > 0 and (m.z or 0) > zMin and Fort.rise(m.x, m.y) >= riseMin
+end
+
+-- js/06-build.js fortBase: terrain under the piece (Roblox has no bridge decks here).
+function Fort.base(f: Piece): number
+	return Field.elev(f.x, f.y)
+end
+
+-- js/06-build.js shotOver: over the wall, or fired from a platform right behind it.
+function Fort.shotOver(p: { x: number, y: number, z: number?, z0: number?, by: any? }, f: Piece): boolean
+	local P = (Numbers :: any).perch
+	local over = if P then P.over else 1.3
+	local from = if P then P.from else 1.4
+	local fromDist = if P then P.fromDist else 2.5
+	local base = Fort.base(f)
+	if (p.z or 0) > base + over then
+		return true
+	end
+	local z0 = p.z0
+	if type(z0) ~= "number" or z0 < base + from then
+		return false
+	end
+	local src = p.by
+	if type(src) ~= "table" or type(src.x) ~= "number" then
+		return false
+	end
+	local dx, dy = src.x - f.x, src.y - f.y
+	return math.sqrt(dx * dx + dy * dy) < fromDist
+end
+
 function Fort.missingHp(): number
 	local lost = 0
 	for _, f in Fort.pieces do
@@ -376,5 +421,7 @@ function Fort.tickSpikes(clock: number, dt: number, zombies: { { x: number, y: n
 	end
 	return changed
 end
+
+Field.setFortRise(Fort.rise)
 
 return Fort

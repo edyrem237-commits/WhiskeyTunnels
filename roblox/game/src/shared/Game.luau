@@ -127,6 +127,7 @@ function Game.new(friends: boolean?)
 	table.clear(Fort.pieces)
 	Field.setFortBlock(Fort.blocks)
 	Field.setFortCost(Fort.pathCost)
+	Field.setFortRise(Fort.rise)
 	Vision.reset()
 	Tickets.reset()
 	local self = setmetatable({
@@ -3381,7 +3382,10 @@ local function stepZombies(self: Game, dt: number)
 				-- #343 tickets: web updateZombie holds at td<approach (2.5) via ticketHold
 				-- (ring zombieRing+r ~1.97, shuffle, spread). ticketFor only queues inside
 				-- 2.5. Farther than 2.5 they chase / stepFlow, then hold once they arrive.
-				local above = ((target.z or 0) - (z.z or 0) > 0.7) and ((target.z or 0) > 0.9)
+				-- js/11-update.js: forts.length && tgt.z-e.z > perch.heightGap && perched(tgt)
+				local P = (Numbers :: any).perch
+				local heightGap = if P then P.heightGap else 0.7
+				local above = ((target.z or 0) - (z.z or 0) > heightGap) and Fort.perched(target)
 				local midFort = Fort.at((z.x + target.x) / 2, (z.y + target.y) / 2)
 				local clear = not wall and not midFort
 				local pace = kind.speed
@@ -4018,6 +4022,7 @@ end
 function Game.bootKit(self: Game)
 	Field.setFortBlock(Fort.blocks)
 	Field.setFortCost(Fort.pathCost)
+	Field.setFortRise(Fort.rise)
 	bindFortMove(self)
 	Ships.reset(Ships.forMap(Field.id))
 	if not self.kit.gamble then

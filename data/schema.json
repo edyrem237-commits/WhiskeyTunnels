@@ -25372,6 +25372,57 @@
           "type": "number",
           "minimum": 0
         },
+        "perch": {
+          "description": "Raised platforms (js/06-build.js perched, shotOver; js/11-update.js climb / hold / zombie above). Numbers match the web literals.",
+          "type": "object",
+          "properties": {
+            "zMin": {
+              "description": "perched: (m.z || 0) > zMin",
+              "type": "number",
+              "minimum": 0
+            },
+            "riseMin": {
+              "description": "perched: fortRise >= riseMin (a finished platform)",
+              "type": "number",
+              "minimum": 0
+            },
+            "heightGap": {
+              "description": "Zombies cannot reach when tgt.z - e.z > heightGap and the target is perched",
+              "type": "number",
+              "minimum": 0
+            },
+            "formZ": {
+              "description": "Shooters and casters stepFlow up or down when |ctrl.z - m.z| > formZ",
+              "type": "number",
+              "minimum": 0
+            },
+            "over": {
+              "description": "shotOver: projectile z > fortBase + over",
+              "type": "number",
+              "minimum": 0
+            },
+            "from": {
+              "description": "shotOver: launched from a platform, z0 >= fortBase + from",
+              "type": "number",
+              "minimum": 0
+            },
+            "fromDist": {
+              "description": "shotOver: hypot(src, fort) < fromDist",
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "zMin",
+            "riseMin",
+            "heightGap",
+            "formZ",
+            "over",
+            "from",
+            "fromDist"
+          ],
+          "additionalProperties": false
+        },
         "wall": {
           "type": "object",
           "properties": {
@@ -25926,6 +25977,7 @@
         "refund",
         "pathCostPerHp",
         "pathCostMin",
+        "perch",
         "wall",
         "gate",
         "barricade",

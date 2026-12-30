@@ -21,6 +21,7 @@ local DT = 1 / Config.simRate
 local argv = { ... }
 local QUICK = argv[1] == "quick"
 local TRACE = argv[1] == "trace"
+local WAVES5 = argv[1] == "waves5"
 local STAND = argv[1] == "stand"
 local NOCLASS = false
 for _, a in argv do
@@ -955,6 +956,20 @@ if TRACE then
 	dumpTick(g, knight, 0)
 	local clock = 0
 	local frames = math.floor(seconds / DT + 0.5)
+	local shotLog: { any } = {}
+	local weapons = {}
+	for _, mem in g.members do
+		local it = Gear.item(Gear.weaponOf(mem))
+		table.insert(weapons, {
+			id = mem.id,
+			class = classOf(mem),
+			weapon = Gear.weaponOf(mem),
+			shape = if it then it.shape else "",
+			reload = if it then ((it :: any).reload or 0) else 0,
+			range = if it then ((it :: any).range or 0) else 0,
+		})
+	end
+	emit("weapons", weapons)
 	for _ = 1, frames do
 		clock += DT
 		absClock += DT
@@ -962,9 +977,33 @@ if TRACE then
 		g:steer(body, 0, 0)
 		g:step(DT)
 		hordeTick(g, absClock, DT)
+		for _, n in g.news do
+			local kind = n[1]
+			local actor = n[2]
+			local spell = n[3]
+			if kind == "shot" then
+				actor = n[8]
+			end
+			if kind == "bolt" or (kind == "shot" and (spell == "bow" or spell == "musket" or spell == "crossbow")) then
+				for _, mem in g.members do
+					if mem.id == actor then
+						table.insert(shotLog, {
+							t = tonumber(string.format("%.3f", clock)),
+							class = classOf(mem),
+							kind = kind,
+							spell = if kind == "shot" then spell else "bolt",
+							reload = tonumber(string.format("%.3f", mem.reload or 0)),
+							firedAt = mem.firedAt,
+						})
+						break
+					end
+				end
+			end
+		end
 		dumpTick(g, knight, clock)
 		table.clear(g.news)
 	end
+	emit("shots", shotLog)
 	local n5, n25, s5, s25, nRec = 0, 0, 0, 0, 0
 	for _, rec in recs do
 		nRec += 1
@@ -992,6 +1031,72 @@ if TRACE then
 		partyIn = if acc.partyN > 0 then acc.partyIn / acc.partyN else 0,
 	})
 	print("ok roblox ai trace")
+	return
+end
+
+if WAVES5 then
+	local nSeeds = math.floor(tonumber(argv[2]) or 10)
+	local cap = tonumber(argv[3]) or 900
+	for seed = 1, nSeeds do
+		local g, knight = startRun(seed)
+		local body = switchToClass(g, knight, "knight")
+		warmup(g, knight, body)
+		body = g:pilotOf(knight.id) or knight
+		local accs: { Acc } = {}
+		for _, m in g.members do
+			table.insert(accs, accOf(m, body.id))
+		end
+		local clock = 0
+		local dieWave: number? = nil
+		local maxWave = g.wave
+		while clock < cap do
+			clock += DT
+			body = g:pilotOf(knight.id) or knight
+			local d = drive(g, body, "stand", clock)
+			applyDrive(g, body, d)
+			g:step(DT)
+			tickAcc(g, accs, body, DT)
+			table.clear(g.news)
+			if g.wave > maxWave then
+				maxWave = g.wave
+			end
+			if g.phase == "lost" or g.phase == "offer" then
+				dieWave = g.wave
+				break
+			end
+			if g.phase == "rest" and g.wave >= 5 then
+				break
+			end
+		end
+		local kills, potions, revives, retreats = 0, 0, 0, 0
+		for _, a in accs do
+			kills += a.kills
+			potions += a.potions
+			revives += a.revives
+			retreats += a.retreats
+		end
+		emit("waves", {
+			seed = seed,
+			dieWave = dieWave,
+			wave = g.wave,
+			phase = g.phase,
+			seconds = tonumber(string.format("%.1f", clock)),
+			kills = kills,
+			potions = potions,
+			revives = revives,
+			retreats = retreats,
+			standing = (function()
+				local n = 0
+				for _, m in g.members do
+					if m.hp > 0 and m.down <= 0 and not m.dead then
+						n += 1
+					end
+				end
+				return n
+			end)(),
+		})
+	end
+	print("ok roblox waves5")
 	return
 end
 

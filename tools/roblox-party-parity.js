@@ -22,6 +22,8 @@ const shots = path.join(root, 'smoke-shots');
 const QUICK = process.argv.includes('--quick');
 const STAND = process.argv.includes('--stand');
 const NOCLASS = process.argv.includes('--noclass');
+const TRACE_BOWMAN = process.argv.includes('--trace-bowman');
+const WAVES5 = process.argv.includes('--waves5');
 const WEB_HZ = process.argv.includes('--web30') ? 30 : Number(process.env.PARTY_WEB_HZ) || 60;
 const RBX_HZ = process.argv.includes('--rbx60') ? 60 : Number(process.env.PARTY_RBX_HZ) || 30;
 const SEEDS = Number(process.env.PARTY_SEEDS) || (QUICK ? 2 : 20);
@@ -97,7 +99,7 @@ const FUNCTION_MAP = [
   ['js/44-abilities.js supporting', 'N/A (campaign)'],
   ['js/54-orders.js orderRows / apply', 'Orders.rows / Orders.apply'],
   ['js/11-update.js knight as AI after ~', 'KnightAuto.act → Companion.act (block, retreat, items, keepFoe, close melee)'],
-  ['js/11-update.js perched platforms', 'missing (no 3D perch)'],
+  ['js/11-update.js perched platforms', 'Fort.perched / Companion climb-hold / Field.floorZ'],
   ['js/51-glyphcast.js companion glyph (m.c.glyphs && allow.magic)', 'Game.glyph; default glyph_engineer has magic=false so unused'],
 ];
 
@@ -115,13 +117,13 @@ function col(rows, key) {
 }
 
 function parseLuau(out) {
-  const bags = { share: [], class: [], order: [], scene: [], menu: null, menuPhone: null, hud: null, defs: null, switch: null };
+  const bags = { share: [], class: [], order: [], scene: [], waves: [], menu: null, menuPhone: null, hud: null, defs: null, switch: null };
   for (const line of out.split('\n')) {
     if (!line.startsWith('JSON ')) continue;
     const sp = line.indexOf(' ', 5);
     const kind = line.slice(5, sp);
     const payload = JSON.parse(line.slice(sp + 1));
-    if (kind === 'share' || kind === 'class' || kind === 'order' || kind === 'scene') bags[kind].push(payload);
+    if (kind === 'share' || kind === 'class' || kind === 'order' || kind === 'scene' || kind === 'waves') bags[kind].push(payload);
     else bags[kind] = payload;
   }
   return bags;
@@ -158,7 +160,7 @@ const WEB_BOOT = `
   };
   window.__setClass = function (want) {
     const PARENT = {
-      nun: 'cleric', bowman: 'ranger', musketeer: 'ranger', mage_musketeer: 'ranger',
+      nun: 'cleric', bowman: 'knight', musketeer: 'ranger', mage_musketeer: 'ranger',
       glyph_engineer: 'engineer', carpenter: 'engineer',
     };
     const helper = party.find(p => p !== ctrl);
@@ -1078,7 +1080,276 @@ async function shotsOfMenu(browser, webPage, menu, menuPhone) {
   }
 }
 
+function intervals(times) {
+  const gaps = [];
+  for (let i = 1; i < times.length; i++) gaps.push(times[i] - times[i - 1]);
+  return gaps;
+}
+
+async function runWebBowmanTrace(page, seed, seconds) {
+  await page.evaluate(
+    ({ seed, boot }) => {
+      eval(boot);
+      window.__bootFight(seed, 'knight,mage,cleric,barbarian');
+      window.__setClass('bowman');
+      window.__switchToClass('knight');
+      window.__behavior = 'stand';
+      window.__clock = 0;
+      window.__warmup();
+      window.__accs = party.map(() => ({
+        shotHits: 0,
+        shotMiss: 0,
+        missWhy: {},
+        spikeDealt: 0,
+        hits: 0,
+        taken: 0,
+        hp: 0,
+        swings: 0,
+        shots: 0,
+        casts: 0,
+        kills: 0,
+        kills0: 0,
+        xp: 0,
+        xp0: 0,
+        fortsWas: 0,
+        builds: 0,
+        axes: 0,
+        hadAxe: false,
+        retreat: 0,
+        retreats: 0,
+        wasLow: false,
+        potions: 0,
+        potionN: 0,
+        bandN: 0,
+        items: 0,
+        heals: 0,
+        switches: 0,
+        foe: null,
+        dLead: 0,
+        dLeadN: 0,
+        dFoe: 0,
+        dFoeN: 0,
+        dNear: 0,
+        dNearN: 0,
+        crowd: 0,
+        crowdN: 0,
+        targeted: 0,
+        ties: 0,
+        tieWins: 0,
+        wasDown: false,
+        reviveWait: 0,
+        revives: 0,
+      }));
+      window.__shotLog = [];
+      window.__weapons = party.map(m => {
+        const w = typeof weapon === 'function' ? weapon(m) : {};
+        return {
+          class: m.subclass || m.cid,
+          weapon: typeof weaponId === 'function' ? weaponId(m) : '',
+          shape: w.shape || '',
+          reload: w.reload || 0,
+          range: w.range || 0,
+        };
+      });
+    },
+    { seed, boot: WEB_BOOT }
+  );
+  const frames = Math.round(seconds * WEB_HZ);
+  const chunk = 30;
+  for (let i = 0; i < frames; i += chunk) {
+    const n = Math.min(chunk, frames - i);
+    await page.evaluate(n => {
+      for (let k = 0; k < n; k++) {
+        const before = party.map(m => m.firedAt);
+        window.__stepOnce();
+        for (let i = 0; i < party.length; i++) {
+          const m = party[i];
+          if (m.firedAt !== before[i] && m.firedAt === time) {
+            const w = typeof weapon === 'function' ? weapon(m) : {};
+            window.__shotLog.push({
+              t: window.__clock,
+              class: m.subclass || m.cid,
+              shape: w.shape || '',
+              reloadLeft: (m.reloads && m.reloads[typeof weaponId === 'function' ? weaponId(m) : '']) || 0,
+              firedAt: m.firedAt,
+            });
+          }
+        }
+      }
+    }, n);
+  }
+  return page.evaluate(() => ({ weapons: window.__weapons, shots: window.__shotLog }));
+}
+
+async function runWebWaves5(page, seed, capSeconds) {
+  await page.evaluate(
+    ({ seed, boot }) => {
+      eval(boot);
+      window.__bootFight(seed, 'knight,mage,cleric,barbarian');
+      window.__switchToClass('knight');
+      window.__behavior = 'stand';
+      window.__clock = 0;
+      window.__warmup();
+      window.__accs = party.map(m => {
+        return {
+          class: m.subclass || m.cid,
+          kills0: (m.tally && m.tally.kills) || 0,
+          kills: 0,
+          potions: 0,
+          potionN: (m.inv || []).filter(x => x.id === 'health_potion').length,
+          bandN: (m.inv || []).filter(x => x.id === 'bandage').length,
+          revives: 0,
+          retreats: 0,
+          wasLow: false,
+          wasDown: false,
+          hp: m.hp,
+        };
+      });
+    },
+    { seed, boot: WEB_BOOT }
+  );
+  const capFrames = Math.round(capSeconds * WEB_HZ);
+  const chunk = 60;
+  let clock = 0;
+  let dieWave = null;
+  let waveNow = 1;
+  let phase = 'fight';
+  let standing = 4;
+  for (let i = 0; i < capFrames; i += chunk) {
+    const snap = await page.evaluate(n => {
+      window.__behavior = 'stand';
+      for (let k = 0; k < n; k++) {
+        if (typeof state !== 'undefined' && state === 'dead') break;
+        window.__stepOnce();
+      }
+      const accs = window.__accs || [];
+      for (let i = 0; i < party.length; i++) {
+        const m = party[i];
+        const a = accs.find(x => x.class === (m.subclass || m.cid)) || accs[i];
+        if (!a) continue;
+        a.kills = ((m.tally && m.tally.kills) || 0) - a.kills0;
+        const pots = (m.inv || []).filter(x => x.id === 'health_potion').length;
+        if (pots < a.potionN) a.potions += a.potionN - pots;
+        a.potionN = pots;
+        const low = m.hp > 0 && m.hp < m.maxhp * 0.25;
+        if (low && !a.wasLow) a.retreats += 1;
+        a.wasLow = low;
+        const down = m.hp <= 0 || m.downT > 0;
+        if (a.wasDown && !down) a.revives += 1;
+        a.wasDown = down;
+      }
+      const standing = party.filter(p => p.hp > 0).length;
+      return {
+        clock: window.__clock,
+        wave,
+        wphase,
+        state,
+        standing,
+        kills: accs.reduce((s, a) => s + (a.kills || 0), 0),
+        potions: accs.reduce((s, a) => s + (a.potions || 0), 0),
+        revives: accs.reduce((s, a) => s + (a.revives || 0), 0),
+        retreats: accs.reduce((s, a) => s + (a.retreats || 0), 0),
+      };
+    }, Math.min(chunk, capFrames - i));
+    clock = snap.clock;
+    waveNow = snap.wave;
+    phase = snap.wphase;
+    standing = snap.standing;
+    if (snap.state === 'dead') {
+      dieWave = snap.wave;
+      return { seed, dieWave, wave: snap.wave, phase: snap.wphase, seconds: clock, kills: snap.kills, potions: snap.potions, revives: snap.revives, retreats: snap.retreats, standing: snap.standing };
+    }
+    if (snap.wphase === 'build' && snap.wave >= 5) {
+      return { seed, dieWave: null, wave: snap.wave, phase: snap.wphase, seconds: clock, kills: snap.kills, potions: snap.potions, revives: snap.revives, retreats: snap.retreats, standing: snap.standing };
+    }
+  }
+  return { seed, dieWave, wave: waveNow, phase, seconds: clock, kills: 0, potions: 0, revives: 0, retreats: 0, standing, cap: true };
+}
+
+function printWavesTable(web, rbx) {
+  const keys = ['dieWave', 'kills', 'potions', 'revives', 'retreats', 'seconds'];
+  console.log('\n## Wave 1–5 (10 seeds, stand, knight held)  mean ± SE — flag if |Δ| > 1 SE of the difference\n');
+  console.log('metric | web | rbx | Δ | 1 SE | outside?');
+  console.log('---|---|---|---|---|---');
+  for (const k of keys) {
+    const wv = web.map(r => (k === 'dieWave' ? r.dieWave || r.wave : r[k])).filter(v => typeof v === 'number');
+    const rv = rbx.map(r => (k === 'dieWave' ? r.dieWave || r.wave : r[k])).filter(v => typeof v === 'number');
+    const wm = mean(wv),
+      rm = mean(rv);
+    const d = (rm || 0) - (wm || 0);
+    const dse = Math.sqrt(se(wv) ** 2 + se(rv) ** 2);
+    const out = Math.abs(d) > dse && dse > 0;
+    console.log(`${k} | ${meanSe(wv, 2)} | ${meanSe(rv, 2)} | ${fmt(d, 2)} | ${fmt(dse, 2)} | ${out ? 'YES' : 'no'}`);
+  }
+  console.log('\nseed | web die | rbx die | web kills | rbx kills | web pot | rbx pot | web rev | rbx rev | web ret | rbx ret');
+  console.log('---|---|---|---|---|---|---|---|---|---|---');
+  const n = Math.max(web.length, rbx.length);
+  for (let i = 0; i < n; i++) {
+    const w = web[i] || {};
+    const r = rbx[i] || {};
+    console.log(
+      `${w.seed || r.seed || i + 1} | ${w.dieWave == null ? `ok w${w.wave}` : w.dieWave} | ${r.dieWave == null ? `ok w${r.wave}` : r.dieWave} | ${w.kills} | ${r.kills} | ${w.potions} | ${r.potions} | ${w.revives} | ${r.revives} | ${w.retreats} | ${r.retreats}`
+    );
+  }
+}
+
 (async () => {
+  if (TRACE_BOWMAN || WAVES5) {
+    const mode = TRACE_BOWMAN ? 'trace-bowman' : 'waves5';
+    console.log(`party parity  ${mode}  seeds=${WAVES5 ? SEEDS : 1}  webHz=${WEB_HZ}  rbxHz=${RBX_HZ}`);
+    const luauArgs = TRACE_BOWMAN
+      ? ['--codegen', 'parity-party.luau', '-a', 'trace', '1', String(SECONDS || 20), 'bowman', RBX_HZ === 60 ? 'hz60' : 'hz30']
+      : ['--codegen', 'parity-party.luau', '-a', 'waves5', String(SEEDS), '900', RBX_HZ === 60 ? 'hz60' : 'hz30'];
+    const luauOut = execFileSync(luauBin(), luauArgs, {
+      cwd: path.join(root, 'roblox/game'),
+      encoding: 'utf8',
+      maxBuffer: 16e6,
+      timeout: WAVES5 ? 3600000 : 180000,
+    });
+    const rbx = parseLuau(luauOut);
+    const { server, base } = await serve();
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on('pageerror', e => console.error('web pageerror', e.message));
+    await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.waitForFunction(() => window.WT_DEV, null, { timeout: 30000 });
+    await page.evaluate(() => {
+      window.__game.paused = true;
+    });
+    try {
+      if (TRACE_BOWMAN) {
+        const web = await runWebBowmanTrace(page, 1, SECONDS || 20);
+        const rbxShots = rbx.shots || [];
+        const webBow = (web.shots || []).filter(s => s.class === 'bowman');
+        const rbxBow = rbxShots.filter(s => s.class === 'bowman');
+        console.log('\n## Weapons\n');
+        console.log('web', JSON.stringify(web.weapons, null, 2));
+        console.log('rbx', JSON.stringify(rbx.weapons, null, 2));
+        console.log(`\nweb bowman shots: ${webBow.length}  rbx: ${rbxBow.length}`);
+        console.log('web times', webBow.map(s => fmt(s.t, 3)).join(', '));
+        console.log('rbx times', rbxBow.map(s => fmt(s.t, 3)).join(', '));
+        const wg = intervals(webBow.map(s => s.t));
+        const rg = intervals(rbxBow.map(s => s.t));
+        console.log(`web interval mean ${fmt(mean(wg), 3)}s  rbx ${fmt(mean(rg), 3)}s`);
+        console.log(`web shots/min ${(webBow.length / (SECONDS || 20)) * 60}  rbx ${(rbxBow.length / (SECONDS || 20)) * 60}`);
+        console.log('web shapes', [...new Set(webBow.map(s => s.shape))].join(','));
+      } else {
+        const web = [];
+        for (let seed = 1; seed <= SEEDS; seed++) {
+          console.log(`web seed ${seed}...`);
+          web.push(await runWebWaves5(page, seed, 900));
+          console.log(web[web.length - 1]);
+        }
+        printWavesTable(web, rbx.waves);
+      }
+    } finally {
+      await browser.close();
+      server.close();
+    }
+    console.log(`ok ${mode}`);
+    return;
+  }
+
   console.log(`party parity  seeds=${SEEDS}  seconds=${SECONDS}  quick=${QUICK}  webHz=${WEB_HZ}  rbxHz=${RBX_HZ}  noclass=${NOCLASS}`);
   console.log('\n## Web AI function → Roblox counterpart\n');
   for (const [web, rbx] of FUNCTION_MAP) console.log(`- ${web}  →  ${rbx}`);

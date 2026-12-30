@@ -69,6 +69,63 @@ do
 end
 
 do
+	-- js/06-build.js perched / fortRise; js/05-physics.js floorZAt; js/11-update.js climb and shotOver.
+	local P = (Numbers :: any).perch
+	assert(P, "Numbers.perch from data/defaults.json build.perch")
+	assert(P.zMin == 0.9 and P.riseMin == 1 and P.heightGap == 0.7)
+	assert(P.formZ == 0.55 and P.over == 1.3 and P.from == 1.4 and P.fromDist == 2.5)
+	local g = Game.new()
+	local m = g:join(1)
+	local function openStrip(): (number?, number?)
+		for y = m.y - 8, m.y + 8 do
+			for x = m.x - 8, m.x + 8 do
+				local ok = true
+				for dx = 0, 2 do
+					local px, py = x + dx, y
+					if Field.solid(px, py, true) or Field.water(px, py) or Fort.at(px, py) then
+						ok = false
+						break
+					end
+				end
+				if ok then
+					return x + 0.5, y + 0.5
+				end
+			end
+		end
+		return nil, nil
+	end
+	local sx, sy = openStrip()
+	assert(sx and sy, "three open tiles for steps + platform")
+	local steps = Fort.place("steps", sx, sy, "wood", 1)
+	local plat = Fort.place("platform", sx + 1, sy, "wood", 1)
+	assert(steps and plat)
+	steps.built, steps.effort = true, steps.effortMax
+	plat.built, plat.effort = true, plat.effortMax
+	assert(Fort.rise(sx + 1, sy) == 1, "platform rise 1")
+	assert(Fort.rise(sx, sy) == 0.5, "steps rise 0.5")
+	local groundZ = Field.elev(sx - 1, sy)
+	assert(math.abs(Field.floorZ(sx + 1, sy) - (Field.elev(sx + 1, sy) + 1)) < 1e-9)
+	local walker = { x = sx - 1, y = sy, z = groundZ, r = 0.3 }
+	Field.moveBody(walker, 1.05, 0)
+	assert((walker.z or 0) >= groundZ + 0.45, `walk onto steps lifts z, got {walker.z}`)
+	Field.moveBody(walker, 1.05, 0)
+	assert((walker.z or 0) >= groundZ + 0.9, `walk onto platform lifts z, got {walker.z}`)
+	assert(Fort.perched(walker), "standing on a platform is perched")
+	local side = { x = sx + 1, y = sy - 1.2, z = Field.elev(sx + 1, sy - 1.2), r = 0.3 }
+	local sideZ = side.z
+	Field.moveBody(side, 0, 0.9)
+	assert((side.z or 0) < sideZ + 0.6, "cannot step onto a platform from the side")
+	local wall = Fort.place("wall", sx + 2, sy, "wood", 1)
+	assert(wall)
+	wall.built, wall.effort = true, wall.effortMax
+	local loft = { x = plat.x, y = plat.y, z = Field.floorZ(plat.x, plat.y), z0 = Field.floorZ(plat.x, plat.y) + 0.55, by = walker }
+	assert(Fort.shotOver(loft, wall), "a shot from the platform passes over the wall")
+	local groundShot = { x = wall.x, y = wall.y, z = 0.55, z0 = 0.55, by = { x = sx - 2, y = sy } }
+	assert(not Fort.shotOver(groundShot, wall), "a ground shot does not pass over the wall")
+	table.clear(Fort.pieces)
+end
+
+do
 	local g = Game.new()
 	local m = g:join(1)
 	m.face = 0
