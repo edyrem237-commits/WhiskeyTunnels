@@ -132,6 +132,7 @@ export type GuiArgs = {
 	weaponId: string?,
 	secondaryId: string?,
 	forceHair: boolean?,
+	menuPose: boolean?,
 }
 
 local function guiLayer(box: GuiObject, name: string): ImageLabel
@@ -166,6 +167,7 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 		still = stride <= 0.02,
 		weaponId = args.weaponId,
 		secondaryId = args.secondaryId,
+		menuPose = args.menuPose == true,
 	}, DollPose.newState(), {
 		className = className,
 		subclass = args.subclass,
@@ -194,6 +196,11 @@ function DollDraw.stampGui(box: GuiObject, args: GuiArgs): Doll.Plan
 		local k = math.max(1e-6, pic[8] or 1)
 		local ox = pic[6] or pic[4] / 2
 		local oy = pic[7] or pic[5]
+		-- doll_look_hair_* aliases subtract 108k from oy for idle-film feet. M_head
+		-- already sits at the head, so that shift parks the overlay on the chest.
+		if oy < 0 and string.sub(L.pic, 1, 15) == "doll_look_hair_" then
+			oy = oy + 108 * k
+		end
 		im.AnchorPoint = Vector2.new(ox / math.max(1, pic[4]), oy / math.max(1, pic[5]))
 		im.Position = UDim2.fromOffset(args.feetX + (L.px - 64) * args.scale, args.feetY + (L.py - DollPose.artH) * args.scale)
 		im.Size = UDim2.fromOffset((pic[4] / k) * args.scale * math.abs(L.sx), (pic[5] / k) * args.scale * math.abs(L.sy))

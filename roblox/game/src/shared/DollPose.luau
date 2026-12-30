@@ -175,6 +175,8 @@ export type PoseIn = {
 	weaponId: string?,
 	secondaryId: string?,
 	radius: number?,
+	-- Web characterCanvas(..., armed=false): no blade, both gloves at the hips.
+	menuPose: boolean?,
 }
 
 -- js/24-characters.js movementPose. `clock` is web `time`.

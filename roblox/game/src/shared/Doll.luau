@@ -248,7 +248,8 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	local grip = WeaponPose.artGrip(o, pose, motion, lift, shape, reach, o.radius, WeaponPose.artH)
 	local weaponBack = WeaponPose.behind(o.face, pose.a)
 	local weaponPic = WeaponPose.resolvePic(shape, o.bowDraw, weaponId)
-	local showWeapon = hpFrac > 0 and item ~= nil
+	local menuPose = o.menuPose == true
+	local showWeapon = hpFrac > 0 and item ~= nil and not menuPose
 	local secondaryId = o.secondaryId
 	if (type(secondaryId) ~= "string" or secondaryId == "") and shape == "book" then
 		-- Web makeMember: a book with no secondary is given a dagger.
@@ -438,15 +439,21 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		end
 	end
 
-	-- Packed class hair is the party-slot default. Player-chosen styles use head-space overlays.
+	-- Packed class hair is the party-slot default. Player-chosen styles use the
+	-- idle-film `hair_{id}_{d}` cell (feet origin). `doll_look_hair_*` is the same
+	-- pixels with oy shifted by -108k for idle-film feet placement; on M_head that
+	-- shift puts the overlay on the chest and forceHair looks bald.
 	if opts.customHair ~= true then
 		addM("hair", headView, M_head)
 	else
-		local hairPic = Looks.lookPic("hair", opts.hair or "", headView)
+		local hairPic = Looks.pic("hair", opts.hair or "", headView)
 		if hairPic then
 			addM("hair", headView, M_head, hairPic)
 		else
-			table.insert(missing, `hair {opts.hair or "?"} v{headView}`)
+			addM("hair", headView, M_head)
+			if not pickExact(who, gender, tier, headView, "hair") then
+				table.insert(missing, `hair {opts.hair or "?"} v{headView}`)
+			end
 		end
 	end
 
@@ -465,13 +472,19 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		addM(kind, bodyView, M_hand, handPic)
 	end
 	if hpFrac > 0 then
-		addHand("hand", grip.x, grip.y, 1)
-		if twoHanded then
-			local sx, sy = WeaponPose.supportHand(grip, shape)
-			addHand("hand-2", sx, sy, -1)
+		if menuPose then
+			-- Web menu / creator: characterCanvas armed=false, fists on hips.
+			addHand("hand", 80, 142, 1)
+			addHand("hand-2", 48, 142, -1)
 		else
-			local fx, fy = WeaponPose.freeHand(o, motion, lift, WeaponPose.artH, -1)
-			addHand("hand-2", fx, fy, -1)
+			addHand("hand", grip.x, grip.y, 1)
+			if twoHanded then
+				local sx, sy = WeaponPose.supportHand(grip, shape)
+				addHand("hand-2", sx, sy, -1)
+			else
+				local fx, fy = WeaponPose.freeHand(o, motion, lift, WeaponPose.artH, -1)
+				addHand("hand-2", fx, fy, -1)
+			end
 		end
 	end
 
