@@ -1578,6 +1578,21 @@ const versionNotes = [
     ['Zombie Waves', 'Gather supplies along the shore.'],
   ],
   [
+    'Last zombies highlighted',
+    'In Zombie Waves, once every zombie in a wave has arrived and only the last tenth remain (three left in a wave of twenty-five), each survivor gets a bright outline you can see through trees and walls, plus a small arrow on the screen edge when they are off-screen. Skipped waves still track their own leftovers. Co-op shows the same markers from the host counts.',
+    ['Zombie Waves', 'The last few zombies in a wave are easier to spot.'],
+  ],
+  [
+    'Projectile collision',
+    'Projectiles now use a small world collision radius separate from enemy hit radius, pass over low props (fences, boulders, stumps, bushes, crates, water), collide with tree trunks and tall prop bases instead of full sprites, spawn safely outside walls, slip past near-miss corners, and sweep continuously so fast shots never skip obstacles or hit enemies behind walls. Added F4 debug view and co-op projectile stop syncing.',
+    ['Ranged combat', 'Arrows, bullets, and spells glide past low cover and edges instead of snagging unexpectedly.'],
+  ],
+  [
+    'Main menu music always resumes',
+    'Ensured music_menu always starts and resumes whenever returning to the main menu, on tab refocus, or after a blocked play attempt by tracking wanted music, adding _ensureMusicPlaying() recovery in js/sound.js, guarding musicSlot() on visible menu state, and starting music_menu synchronously in showMenu() and the Load gate.',
+    ['Sound', 'Main menu music reliably resumes when returning to the menu.'],
+  ],
+  [
     'Skip wave safeguards',
     'In Zombie Waves, N only works when the HUD allows it: during the break, or mid-fight once every zombie for this wave has arrived and at most three are still up (including carry). Hold N to confirm; the bar shows your hold and, in co-op, how many players agree. One skip at a time until the next wave has fully spawned. Skipping never counts as clearing: no wave XP, unlocks, best-wave bump, Last Stand recharge, or Island shipwreck payout credit for that wave. Wood, iron, heal, driftwood and salvage still pay once every zombie from that wave is dead. Boss waves (stretch ends) cannot be skipped, nor can you skip into a boss while zombies remain. Disabled while someone is down or dead, at the supply post, or in dialogue or a cutscene.',
     ['Zombie Waves', 'Skip wave is gated, hold-to-confirm, and never counts as a clear.'],
@@ -2533,6 +2548,10 @@ function showMenu() {
   buildMenu();
   menuScreen('home');
   menu.style.display = 'flex';
+  if (typeof WT_SND !== 'undefined') {
+    WT_SND.setMusic('music_menu');
+    WT_SND.unlock();
+  }
   playButton.focus();
 }
 function goLabel() {
@@ -2607,6 +2626,7 @@ state = 'menu';
       return !!cur && cur.id === 'music_menu' && !cur.el.paused && cur.el.currentTime > 0;
     };
     await WT_SND.unlock();
+    WT_SND.setMusic('music_menu');
     // never keep anyone out: a browser without sound, or a failed download, opens the menu after a few seconds
     for (let i = 0; i < 100 && WT_SND.ctx && !playing(); i++) await new Promise(done => setTimeout(done, 50));
     open();
@@ -2678,6 +2698,22 @@ window.__game = {
   set paused(v) {
     loopPaused = !!v;
   },
+  get projDebug() {
+    return PROJ_DEBUG.on;
+  },
+  set projDebug(v) {
+    PROJ_DEBUG.on = !!v;
+  },
+  PROJ_DEBUG,
+  PROJ,
+  get projs() {
+    return projs;
+  },
+  sweepProjectileWorld,
+  placeProjectileSpawn,
+  projectileBlockerShapesInTile,
+  projectileWorldRadius,
+  projectileEnemyRadius,
   get party() {
     return party;
   },

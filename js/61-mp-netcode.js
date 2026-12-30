@@ -19,6 +19,10 @@ const MP = {
   zombieSeedSnap: 0,
   guestInterp: new Map(),
   edgeLatch: 0,
+  projStops: [],
+  projStopSeq: 0,
+  lastGuestStopSeq: 0,
+  lastProjStops: [],
 };
 
 const MP_SNAP_ZOMBIE_CAP = 480;
@@ -249,6 +253,57 @@ function applyGuestSnap(snap) {
   if (snap.waveKit) applyWaveKitSnap(snap.waveKit);
   if (snap.intensity && typeof applyIntensitySnap === 'function') applyIntensitySnap(snap.intensity);
   if (snap.forts) syncGuestForts(snap.forts);
+  if (snap.projs) {
+    projs.length = 0;
+    for (const r of snap.projs) {
+      const p = {
+        id: r[0],
+        x: r[1],
+        y: r[2],
+        z: r[3],
+        vx: r[4],
+        vy: r[5],
+        team: r[6] ? 'enemy' : 'party',
+        kind: r[7] || 'arrow',
+        aim3d: !!r[8],
+        look: r[9] || 0,
+        px: r[10],
+        py: r[11],
+        pz: r[12],
+        r: r[13] || 0.15,
+        life: 1,
+        hits: new Set(),
+      };
+      projs.push(p);
+      if (typeof projDebugRecord === 'function') projDebugRecord(p, p.px, p.py, p.pz, p.x, p.y, p.z, null);
+    }
+  }
+  if (snap.projStops) {
+    for (const s of snap.projStops) {
+      const seq = s[0];
+      if (seq <= MP.lastGuestStopSeq) continue;
+      MP.lastGuestStopSeq = seq;
+      MP.lastProjStops.push({
+        seq,
+        id: s[1],
+        x: s[2],
+        y: s[3],
+        z: s[4],
+        reason: s[5],
+        kind: s[6],
+        team: s[7] ? 'enemy' : 'party',
+      });
+      if (MP.lastProjStops.length > 64) MP.lastProjStops.shift();
+      if (typeof projDebugRecord === 'function') {
+        projDebugRecord({ id: s[1], team: s[7] ? 'enemy' : 'party', kind: s[6] }, s[2], s[3], s[4], s[2], s[3], s[4], {
+          stop: s[5],
+        });
+      }
+      if (s[5] !== 'expire' && s[5] !== 'enemy' && typeof fx !== 'undefined') {
+        fx.push({ kind: 'puff', x: s[2], y: s[3], gz: s[4], t: 0.18, c: s[6] === 'fire' ? '#ff8a3d' : '#d8d2c5' });
+      }
+    }
+  }
   if (typeof cutsceneMpApplySnap === 'function') cutsceneMpApplySnap(snap);
 }
 
@@ -320,6 +375,40 @@ function syncGuestForts(rows) {
   }
 }
 
+function mpRecordProjStop(p, reason, x, y, z) {
+  if (typeof MP === 'undefined' || MP.role !== 'host' || !MP.running) return;
+  MP.projStops.push([
+    ++MP.projStopSeq,
+    (p && p.id) || 0,
+    +x.toFixed(3),
+    +y.toFixed(3),
+    +(z || 0).toFixed(3),
+    reason || 'wall',
+    (p && p.kind) || 'arrow',
+    p && p.team === 'enemy' ? 1 : 0,
+  ]);
+  if (MP.projStops.length > 64) MP.projStops.shift();
+}
+
+function packProj(p) {
+  return [
+    p.id || 0,
+    +p.x.toFixed(3),
+    +p.y.toFixed(3),
+    +(p.z || 0).toFixed(3),
+    +p.vx.toFixed(2),
+    +p.vy.toFixed(2),
+    p.team === 'enemy' ? 1 : 0,
+    p.kind || 'arrow',
+    p.aim3d ? 1 : 0,
+    p.look || 0,
+    +(p.px != null ? p.px : p.x).toFixed(3),
+    +(p.py != null ? p.py : p.y).toFixed(3),
+    +(p.pz != null ? p.pz : p.z || 0).toFixed(3),
+    +(p.r || 0).toFixed(2),
+  ];
+}
+
 function buildHostSnap() {
   return {
     t: 'snap',
@@ -338,6 +427,8 @@ function buildHostSnap() {
     waveKit: waveKitSnap(),
     intensity: typeof intensitySnapExtra === 'function' ? intensitySnapExtra() : null,
     forts: forts.length ? forts.map(packFort) : null,
+    projs: projs.length ? projs.slice(0, 120).map(packProj) : [],
+    projStops: MP.projStops.length ? MP.projStops.slice() : null,
     cutscene: typeof cutsceneMpSnap === 'function' ? cutsceneMpSnap() : null,
   };
 }
@@ -654,6 +745,7 @@ function hostNetTick(dt) {
     MP.snapAccum = 0;
     const snap = buildHostSnap();
     MP.transport.broadcast(snap);
+    MP.projStops.length = 0;
   }
 }
 
@@ -703,6 +795,10 @@ function mpDisconnectCleanup(hostLeft) {
   MP.running = false;
   MP.hostDropped = false;
   MP.edgeLatch = 0;
+  MP.projStops.length = 0;
+  MP.projStopSeq = 0;
+  MP.lastGuestStopSeq = 0;
+  MP.lastProjStops.length = 0;
   if (MP._guestHelloTimer) {
     clearInterval(MP._guestHelloTimer);
     MP._guestHelloTimer = null;
@@ -847,6 +943,8 @@ window.WT_MP = {
   syncGuestPartySlotsFromRoster,
   syncGuestForts,
   packFort,
+  packProj,
+  mpRecordProjStop,
   mpGuestControlledMember,
   mpBindGuestCtrl,
   mpBindHostCtrl,

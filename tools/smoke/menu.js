@@ -20,6 +20,33 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     await gated.evaluate(() => !document.querySelector('#menu .menu-shell').inert && WT_SND.music.id === 'music_menu'),
     'Load opens the main menu with its music'
   );
+  // Enter Dungeons, then return via Escape -> Exit to main menu: menu music must resume
+  await gated.click('#play');
+  await gated.locator('#modes button', { hasText: 'Dungeons' }).click();
+  await gated.click('#go');
+  await gated.waitForFunction(() => window.__game && window.__game.state === 'play' && WT_SND.music.cur === null);
+  await gated.keyboard.press('Escape');
+  await gated.waitForSelector('#sMenu', { state: 'visible' });
+  await gated.click('#sMenu');
+  await gated.waitForFunction(
+    () =>
+      window.__game &&
+      window.__game.state === 'menu' &&
+      WT_SND.music.id === 'music_menu' &&
+      WT_SND.music.cur?.id === 'music_menu' &&
+      !WT_SND.music.cur.el.paused
+  );
+  // Simulate a paused/blocked play attempt and verify unlock recovers it
+  await gated.evaluate(() => {
+    WT_SND.music.cur.el.pause();
+    WT_SND.music.cur.blocked = true;
+  });
+  await gated.evaluate(() => WT_SND.unlock());
+  await gated.waitForFunction(() => WT_SND.music.cur?.id === 'music_menu' && !WT_SND.music.cur.el.paused);
+  check(
+    await gated.evaluate(() => WT_SND.music.cur?.id === 'music_menu' && !WT_SND.music.cur.el.paused),
+    'main menu music resumes on return from a run and after a blocked play'
+  );
   await gated.close();
   await page.goto(base);
   await page.waitForFunction(() => window.__game && window.__game.state === 'menu');

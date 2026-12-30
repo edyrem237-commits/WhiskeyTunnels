@@ -111,6 +111,7 @@ let mode = 'dungeon',
   dungeonPal = null, // per-tile bleak palette id for dungeon floors
   nextE,
   nextP,
+  nextProjId = 0,
   hashHead,
   hashNext,
   pushX = new Float32Array(0), // separation pushes summed per body (11-update.js)

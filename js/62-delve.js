@@ -490,6 +490,7 @@ function bossSpecial(e, move) {
         kind = e.b.bolt || 'earth',
         p = { x: e.x, y: e.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, team: 'enemy', kind, dmg: e.b.damage * 0.6, life: 1.8, r: 0.14, src: e }; // prettier-ignore
       applyAim3D(p, aimProjectile3D(e, e.x + Math.cos(a) * 7, e.y + Math.sin(a) * 7, speed, { hintZ: e.z, angle: a }));
+      placeProjectileSpawn(e, a, PROJ.spawnForward, p);
       projs.push(p);
     }
   } else if (move === 'blink') {

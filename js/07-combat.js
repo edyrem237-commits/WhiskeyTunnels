@@ -444,6 +444,11 @@ function startSwing(m, dir) {
       );
     }
     if (musket && isMageMusketeer(m)) fireRunes(m, wid, shot, angle);
+    placeProjectileSpawn(m, angle, PROJ.spawnForward, shot);
+    if (fx.length && fx[fx.length - 1].kind === 'tracer') {
+      fx[fx.length - 1].x0 = shot.x;
+      fx[fx.length - 1].y0 = shot.y;
+    }
     projs.push(shot);
     return;
   }

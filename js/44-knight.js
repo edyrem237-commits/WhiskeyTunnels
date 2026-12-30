@@ -130,10 +130,10 @@ function knightReflectProjectile(def, p) {
   const spd = A.reflectSpeed || 36;
   const ang = Math.atan2(p.vy, p.vx) + Math.PI;
   const dmg = Math.max(1, Math.round(p.dmg * (A.reflectDamageMul || 0.85)));
-  return {
+  const refl = {
     x: def.x,
     y: def.y,
-    z: def.z || 0,
+    z: (def.z || 0) + PROJECTILE_LAUNCH_Z,
     vx: Math.cos(ang) * spd,
     vy: Math.sin(ang) * spd,
     r: p.r || 0.2,
@@ -147,6 +147,7 @@ function knightReflectProjectile(def, p) {
     traveled: 0,
     by: def,
   };
+  return placeProjectileSpawn(def, ang, PROJ.spawnForward, refl);
 }
 
 /** Duelist: knight riposte upgrade and Execution finisher require tree nodes (see #323 / #324 hooks). */
