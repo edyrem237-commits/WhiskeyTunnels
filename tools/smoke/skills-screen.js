@@ -42,6 +42,18 @@ module.exports = async ({ browser, base, check, watch }) => {
   });
   check(treeTab.dotTree && treeTab.tab === 'tree', 'Tree tab opens the dot skill tree ' + JSON.stringify(treeTab));
 
+  const back = await page.evaluate(() => {
+    // the Class paths button, where it is drawn over the dot tree
+    const b = skillsPaneToggleLayout({ x: 8, y: 8, w: VW - 16 })[0];
+    mouse.sx = b.x + b.w / 2;
+    mouse.sy = b.y + b.h / 2;
+    skillClick(0);
+    const pane = skillsTreePane();
+    skillsSetTreePane('dots');
+    return pane;
+  });
+  check(back === 'paths', 'the Class paths button leads back from the dot tree ' + back);
+
   await page.keyboard.press('u');
   check(await page.evaluate(() => !skillsOpen), 'U closes the dot tree');
 

@@ -189,9 +189,8 @@ function cutscenePreviewEnterWorld(id, opts = {}) {
   if (at > 0) cutsceneFastForwardTo(at);
 }
 function cutscenePreviewDrawEndCard() {
-  if (cutscenePreviewMode || cutscene) return;
+  if (!cutscenePreviewFinished) return;
   ctx.save();
-  beginUi();
   const w = Math.min(360, VW - 48),
     h = 44,
     y = VH - h - 24;
@@ -431,7 +430,6 @@ function cutsceneCamera() {
 function cutsceneDrawSkipHud() {
   if (!cutscene || cutscenePreviewMode) return;
   ctx.save();
-  beginUi();
   const w = Math.min(320, VW - 40),
     y = VH - 42;
   if (!cutEscT || cutEscT < 0.08) {

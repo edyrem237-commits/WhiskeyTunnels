@@ -1548,6 +1548,21 @@ const versionNotes = [
     ['Combat', 'Enemies in a crowd take turns attacking instead of all swinging at once.'],
   ],
   [
+    'Phone health and hotbar back',
+    'On phones, and anywhere the render scale was lowered, health, stamina, mana and the hotbar were missing: the cutscene preview’s “Scene finished · Esc to close” card showed during normal play and wiped the rest of the screen text. The card now shows only in the editor’s preview, and dialogue in cutscenes is no longer wiped either.',
+    ['Interface', 'The bottom bars show again on phones.'],
+  ],
+  [
+    'Leave the Spell tree again',
+    'On the levels screen, the Class paths and Spell tree buttons above the dot tree were drawn lower than the spot that answered a tap or click, so a Galvanian Knight who opened the empty Spell tree could not get back to their paths.',
+    ['Interface', 'The buttons that switch between skill trees answer where they are drawn.'],
+  ],
+  [
+    'Companions jump barricades',
+    'Zombie Waves: party members no longer get stuck on the low one-tile barricades. They jump over them, and their paths now cross them instead of going the long way round. Walls and gates work as before, and zombies still have to break through.',
+    ['Over the barricade', 'Your party can now hop the low barricades.'],
+  ],
+  [
     'Main menu window mask',
     'The live fight in the main menu window is masked to the glass opening on `.menu-live-scene` and the loading plate; the still `*-window.webp` picture never shows while the fight is live, and an iron-only live overlay (`*-frame-overlay.webp`, derived from each theme’s `*-frame.webp` with baked still scenery stripped) draws on top with plain wood outside the arch; glass masks are cut from the same frame so the scene meets the iron. `#c` stays hidden in window mode. Regenerate with `node tools/theme-art.js`.',
     ['Interface', 'The menu window fight stays inside the arch.'],
