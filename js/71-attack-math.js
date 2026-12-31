@@ -200,6 +200,7 @@ function attackMathFrom(D, opts) {
       hs,
       time: wind + strike + rec * (st.link || 0) + hs,
       timeFollow: wind * follow + strike + rec * (st.link || 0) + hs,
+      timeToHit: wind + strike * (s.land || 0),
       damage: w.damage * (cls.meleeDamage || 1) * s.damage,
     };
   }

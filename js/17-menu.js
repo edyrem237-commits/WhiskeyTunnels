@@ -1653,6 +1653,11 @@ const versionNotes = [
     'The Codex now fills follow-through, Quick Nock, reload timers, the Shoulder Charge lane, glyphs and the rest from the live game instead of leaving them unknown, and the catalogue file is packed so the menu loads less.',
     ['Menus', 'The Codex lists more of each attack’s real numbers, and the menu loads less data.'],
   ],
+  [
+    'Faster Barbarian swings',
+    'Barbarian greataxe swings (every tier, every combo step including the finisher) wind up and land sooner. The pause after a swing is the same as before, so the string is snappier without becoming a blur. Damage per second is a little higher, still within a small band of the old numbers. Other classes are unchanged.',
+    ['Combat', 'Barbarian axe swings land sooner, with the same pause between them.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
