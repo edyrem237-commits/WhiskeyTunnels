@@ -236,7 +236,7 @@ horde.OnClientEvent:Connect(function(packet: buffer)
 			end
 			z = {
 				x = x, y = y, high = groundAt(x, y), fromX = x, fromY = y, fromT = now - 1 / Config.sendRate, toX = x, toY = y, toT = now, face = face, look = look, said = 0, state = state, side = side,
-				walked = slot % 4, heard = now, panel = Panels.take(), hp = hp or 1, air = air or 0, bar = nil :: BillboardGui?,
+				walked = slot % 4, heard = now, panel = Panels.take("zombie", `z{slot}`), hp = hp or 1, air = air or 0, bar = nil :: BillboardGui?,
 				fallKind = Falls.pick(look * 19 + slot),
 				n = n or 0, still = 9,
 			}
@@ -418,7 +418,7 @@ local function figureOf(id: number, name: string, class: string?): Figure
 	local combo = if kit then kit.combo else nil
 	if not f then
 		f = {
-			panel = Panels.take(), swing = Swing.new(combo, if combo then combo.reset * 2 else nil), face = math.pi / 4,
+			panel = Panels.take("doll", `fig{id}`), swing = Swing.new(combo, if combo then combo.reset * 2 else nil), face = math.pi / 4,
 			walked = 0, last = nil, roll = 0, name = name, art = Pose.prefix(class), class = class or "knight",
 			npc = class ~= nil,
 			feet = nil, x = -99, y = -99, high = 0, fromX = -99, fromY = -99, fromT = 0, toX = -99, toY = -99, toT = 0,
@@ -452,7 +452,7 @@ local function showLayer(f: Figure, key: string, picName: string?, at: Vector3, 
 		return
 	end
 	if not p then
-		p = Panels.take()
+		p = Panels.take("doll", key)
 		f.layers[key] = p
 	end
 	Panels.show(p, picName, at + Vector3.new(0, 0.04, 0), 0, roll, flash, nil, tint)
@@ -2831,7 +2831,7 @@ local function drawShips()
 	local clock = os.clock()
 	for i, s in list do
 		if not shipPanels[i] then
-			shipPanels[i] = Panels.take()
+			shipPanels[i] = Panels.take("ship", `ship{i}`)
 			shipPartPanels[i] = {}
 		end
 		local dir = Ships.heading(s.face)
@@ -2853,7 +2853,7 @@ local function drawShips()
 		end
 		for k, part in parts do
 			if not bucket[k] then
-				bucket[k] = Panels.take()
+				bucket[k] = Panels.take("ship", `ship{i}p{k}`)
 			end
 			local frame = Ships.partFrame(part, clock)
 			local uv = Panels.shipPart(s.kind, dir, part, frame)

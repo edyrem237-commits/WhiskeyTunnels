@@ -7,6 +7,7 @@ local Atlas = require(Shared.data.Atlas)
 local Clothes = require(Shared.Clothes)
 local Doll = require(Shared.Doll)
 local DollPose = require(Shared.DollPose)
+local DrawPool = require(Shared.DrawPool)
 local Gear = require(Shared.Gear)
 local Looks = require(Shared.Looks)
 local WeaponPose = require(Shared.WeaponPose)
@@ -108,34 +109,19 @@ function DollDraw.body(
 		f.dolls = nil
 	end
 	local byKey = f.dollByKey :: { [string]: Panels.Panel }
-	local used: { [string]: boolean } = {}
 	local hairTint = Looks.hairMul(look, f.class, o.partyIndex)
 	local clothTint = Looks.clothMul(f.class, look.clothColor)
-	local smearN = 0
-	local order = ""
-	for _, layer in plan.layers do
-		local key = layer.kind
-		if layer.kind == "smear" then
-			smearN += 1
-			key = "smear:" .. smearN
-		end
-		used[key] = true
-		order ..= key .. "\n"
-		local p = byKey[key]
-		if not p then
-			p = Panels.take()
-			byKey[key] = p
+	local order, _ = DrawPool.apply(byKey, plan.layers, {
+		take = function(owner: string, key: string)
 			created += 1
 			f.dollCreated = (f.dollCreated or 0) + 1
-		end
-		local weaponish = string.find(layer.kind, "weapon", 1, true) ~= nil
-		if weaponish and not WeaponPose.picOk(layer.pic) then
-			hide(p)
-			continue
-		end
-		if layer.kind == "smear" and (layer.pic == nil or layer.pic == "") then
-			Panels.showSmear(p, feet, layer.px, layer.py, layer.angle, layer.sx, layer.sy, layer.alpha, layer.z, layer.tint)
-		else
+			return Panels.take(owner, key)
+		end,
+		show = function(p: Panels.Panel, layer: DrawPool.Layer, _owner: string, _key: string)
+			if layer.kind == "smear" and (layer.pic == nil or layer.pic == "") then
+				Panels.showSmear(p, feet, layer.px, layer.py, layer.angle, layer.sx, layer.sy, layer.alpha, layer.z, layer.tint)
+				return
+			end
 			local layerTint = layer.tint
 			if layer.kind == "hair_fill" or layer.kind == "rear-tail_fill" or layer.kind == "tail_fill" then
 				local fill = Looks.hairFillMul(look, o.partyIndex)
@@ -173,24 +159,17 @@ function DollDraw.body(
 				layer.alpha,
 				layerTint
 			)
-		end
-	end
-	for key, p in byKey do
-		if not used[key] then
-			hide(p)
-		end
-	end
+		end,
+		hide = hide,
+	})
 	-- Restack only when the kind list shuffled (turn, ~, smear). Same-dir walk
 	-- keeps last sibling order.
 	if f.dollPaint ~= order then
 		f.dollPaint = order
-		smearN = 0
+		local smearN = 0
 		for _, layer in plan.layers do
-			local key = layer.kind
-			if layer.kind == "smear" then
-				smearN += 1
-				key = "smear:" .. smearN
-			end
+			local key
+			key, smearN = DrawPool.keyOf(layer.kind, smearN)
 			local p = byKey[key]
 			if p then
 				Panels.paintOrder(p)

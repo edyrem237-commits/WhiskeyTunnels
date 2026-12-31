@@ -38,7 +38,7 @@ function Plants.boot()
 	for _, t in IslandPaint.grassTiles() do
 		local x, y = t[1], t[2]
 		local i = y * Field.size + x
-		local panel = Panels.take()
+		local panel = Panels.take("plant", `p{i}`)
 		local feet = Vector3.new((x + 0.5) * TILE, Field.height(x, y) * STEP, (y + 0.5) * TILE)
 		Panels.show(panel, picName(x, y), feet, 0)
 		plants[i] = panel

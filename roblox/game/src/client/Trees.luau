@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Field = require(Shared.Field)
 local Vision = require(Shared.Vision)
+local TreeKind = require(Shared.TreeKind)
 local Panels = require(script.Parent.Panels)
 
 local TILE = Config.tile
@@ -16,16 +17,6 @@ type Tree = { panel: Panels.Panel, name: string, feet: Vector3, half: number, ta
 local trees: { [number]: Tree } = {}
 local spare: { Panels.Panel } = {}
 local Trees = {}
-
--- stands of one kind, with a few strays
-local function kind(x: number, y: number): number
-	local stray = (x * 73856093 + y * 19349663) % 97
-	if stray < 24 then
-		return stray % 4
-	end
-	local n = math.noise(x / 11, y / 11, 4.2)
-	return if n < -0.12 then 2 elseif n < 0.1 then 0 elseif n < 0.3 then 3 else 1
-end
 
 local lastX, lastY, turnNo = -99, -99, 0
 
@@ -42,8 +33,8 @@ function Trees.clear()
 end
 
 function Trees.warm(n: number)
-	for _ = 1, n do
-		local p = Panels.take()
+	for i = 1, n do
+		local p = Panels.take("tree", `warm{i}`)
 		Panels.park(p)
 		table.insert(spare, p)
 	end
@@ -54,14 +45,16 @@ local function gather(spotX: number, spotY: number)
 	for y = math.max(0, spotY - ROUND), math.min(Field.size - 1, spotY + ROUND + DOWN) do
 		for x = math.max(0, spotX - ROUND), math.min(Field.size - 1, spotX + ROUND + DOWN) do
 			-- what is far to the left or right never shows
-			if math.abs((x - spotX) - (y - spotY)) < 21 and Field.solid(x, y) and Field.ground(x, y) ~= "#" then
+			if math.abs((x - spotX) - (y - spotY)) < 21 and Field.isTree(x, y) then
 				local i = y * Field.size + x
 				local t = trees[i]
 				if not t then
-					local name = `tree{kind(x, y)}_{if Field.ground(x, y) == "*" then 1 else 0}`
+					local name = TreeKind.pic(x, y, Field.ground(x, y) == "*")
 					local wide, tall = Panels.size(name)
 					local feet = Vector3.new((x + 0.5) * TILE, Field.height(x, y) * Config.step, (y + 0.5) * TILE)
-					local panel = table.remove(spare) or Panels.take()
+					local panel = table.remove(spare) or Panels.take("tree", `t{i}`)
+					panel.owner = "tree"
+					panel.ownerId = `t{i}`
 					t = { panel = panel, name = name, feet = feet, half = wide / 2, tall = tall, clear = 0, seen = 0 }
 					trees[i] = t
 					Panels.show(t.panel, name, feet, 0)

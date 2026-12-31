@@ -17,8 +17,8 @@ local Panels = require(script.Parent.Panels)
 
 local TILE, STEP = Config.tile, Config.step
 
-local supply = Panels.take()
-local gamble = Panels.take()
+local supply = Panels.take("prop", "supply")
+local gamble = Panels.take("prop", "gamble")
 local dropPanels: { [string]: Panels.Panel } = {}
 local gambleX, gambleY = -1, -1
 local gambleOpen = false
@@ -89,7 +89,7 @@ function Props.syncDrops(folder: Folder?)
 		seen[child.Name] = true
 		local panel = dropPanels[child.Name]
 		if not panel then
-			panel = Panels.take()
+			panel = Panels.take("pickup", child.Name)
 			dropPanels[child.Name] = panel
 		end
 		local pic = "slot_weapon"
@@ -149,7 +149,7 @@ function Props.delveDecor(list: { any }, stairsX: number?, stairsY: number?, ope
 	for _, d in list do
 		local pic = `dprop_{d.kind}`
 		if Atlas.pics[pic] then
-			local panel = Panels.take()
+			local panel = Panels.take("prop", `dprop_{d.kind}`)
 			table.insert(decorPanels, panel)
 			table.insert(decorSpots, { name = pic, x = d.x, y = d.y })
 			local z0 = Field.height(d.x, d.y) * STEP

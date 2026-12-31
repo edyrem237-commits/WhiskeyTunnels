@@ -224,7 +224,7 @@ local function step(dt: number)
 	for i = 1, FOE_N do
 		local p = foes[i]
 		if not p then
-			p = Panels.take()
+			p = Panels.take("zombie", `attract{i}`)
 			foes[i] = p
 		end
 		adopt(p, world :: WorldModel)

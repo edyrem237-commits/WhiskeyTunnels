@@ -14,6 +14,7 @@ local Ships = require(Shared.Ships)
 local ArtScale = require(Shared.ArtScale)
 local SheetLoad = require(Shared.SheetLoad)
 local SheetSize = require(Shared.SheetSize)
+local SpriteKind = require(Shared.SpriteKind)
 
 local Panels = {}
 
@@ -395,6 +396,8 @@ export type Panel = {
 	dollH: number?,
 	dollAlpha: number?,
 	dollTint: { number }?,
+	owner: string,
+	ownerId: string,
 }
 
 local folder = Instance.new("Folder")
@@ -407,12 +410,14 @@ local inWorld: { BasePart }, inWorldCf: { CFrame } = {}, {}
 local spare: { Panel } = {}
 local made = 0
 
-function Panels.take(): Panel
+function Panels.take(owner: string?, ownerId: string?): Panel
 	local used = table.remove(spare)
 	if used then
 		if used.part.Parent == nil then
 			used.part.Parent = folder
 		end
+		used.owner = owner or ""
+		used.ownerId = ownerId or ""
 		return used
 	end
 	made += 1
@@ -425,15 +430,31 @@ function Panels.take(): Panel
 	part.Transparency = 1
 	part.CFrame = AWAY
 	part.Parent = folder
-	return { part = part, decals = {}, name = "", sheet = 0, clear = 0, flash = 0, frame = AWAY, dye = nil, dyeDecal = nil, smear = false }
+	return {
+		part = part,
+		decals = {},
+		name = "",
+		sheet = 0,
+		clear = 0,
+		flash = 0,
+		frame = AWAY,
+		dye = nil,
+		dyeDecal = nil,
+		smear = false,
+		dollW = nil,
+		dollH = nil,
+		dollAlpha = nil,
+		dollTint = nil,
+		owner = owner or "",
+		ownerId = ownerId or "",
+	}
 end
 
+-- Park first: leftover name/UV on a recycled zombie is how trees drew foe cells.
 function Panels.give(panel: Panel)
-	if panel.frame ~= AWAY then
-		table.insert(moved, panel.part)
-		table.insert(frames, AWAY)
-		panel.frame = AWAY
-	end
+	Panels.park(panel)
+	panel.owner = ""
+	panel.ownerId = ""
 	table.insert(spare, panel)
 end
 
@@ -479,6 +500,17 @@ function Panels.park(panel: Panel)
 	panel.clear = 1
 end
 
+local function rejectSwap(panel: Panel, name: string): boolean
+	if panel.owner == "" or name == "" then
+		return false
+	end
+	if SpriteKind.allows(panel.owner, name) then
+		return false
+	end
+	Panels.park(panel)
+	return true
+end
+
 -- Later siblings draw on top when billboard depths are close. Kind-keyed
 -- pooling creates `tail` only after a back→front turn, so a late tail part
 -- covered the face (Wandering Mage rear hair on S). Restack in painter order.
@@ -501,17 +533,14 @@ end
 -- above 1 are the closest HDR stand-in for that add. `squash` scales height (ship-drop FALLS).
 -- `tint` is an optional death/armor colour on the decal.
 function Panels.show(panel: Panel, name: string, feet: Vector3, clear: number, roll: number?, flash: number?, squash: number?, tint: Color3?, dye: Content?, dyeArt: { w: number, h: number, ox: number, oy: number }?)
+	if rejectSwap(panel, name) then
+		return
+	end
 	local p = pictures[name]
 	if not p then
-		-- Trees share sheets with idle films. Falling back to idle_0 stamps a
-		-- knight (or a UV mosaic of outfits) onto every pine. Hide instead.
-		if ArtScale.treeName(name) then
-			return
-		end
-		p = pictures["idle_0"]
-		name = "idle_0"
-	end
-	if not p then
+		-- Never idle_0: that stamped a knight film (outfits) onto trees, forts,
+		-- and any missing world pic. Park so a recycled zombie cell cannot stay.
+		Panels.park(panel)
 		return
 	end
 	local tall = p.size * Vector3.new(1, squash or 1, 1)
@@ -661,6 +690,9 @@ function Panels.showDoll(
 		panel.part.Transparency = 1
 		panel.part.Color = Color3.new(1, 1, 1)
 	end
+	if rejectSwap(panel, name) then
+		return
+	end
 	local p = pictures[name]
 	if not p then
 		-- Missing / not-yet-loaded cell: park this layer. Leaving the last picture
@@ -770,6 +802,7 @@ function Panels.showSmear(
 		panel.dyeDecal.Transparency = 1
 	end
 	panel.smear = true
+	panel.owner = "smear"
 	panel.name = ""
 	panel.sheet = 0
 	local see = math.clamp(alpha or 1, 0, 1)

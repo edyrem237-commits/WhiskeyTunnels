@@ -40,11 +40,16 @@ function Forts.frame(dim: number?, nightTint: number?)
 			name = BuildKinds.pic(kind, "wood", open)
 		end
 		if not Atlas.pics[name] then
-			name = "idle_0"
+			-- Do not stamp idle_0 (knight film) on a fort.
+			local leftover = drawn[child.Name]
+			if leftover then
+				Panels.park(leftover)
+			end
+			continue
 		end
 		local panel = drawn[child.Name]
 		if not panel then
-			panel = Panels.take()
+			panel = Panels.take("fort", child.Name)
 			drawn[child.Name] = panel
 		end
 		local hp = child:GetAttribute("Hp")
@@ -76,7 +81,7 @@ function Forts.frame(dim: number?, nightTint: number?)
 			end
 			local panel = drawn[child.Name]
 			if not panel then
-				panel = Panels.take()
+				panel = Panels.take("doll", child.Name)
 				drawn[child.Name] = panel
 			end
 			local fx, fy = child.Position.X / TILE, child.Position.Z / TILE

@@ -49,7 +49,7 @@ local Effects = {}
 function Effects.play(name: string, at: Vector3)
 	local film = FILMS[name]
 	if film and #films < MOST then
-		table.insert(films, { panel = Panels.take(), name = name, at = at, age = 0, length = film.seconds, frames = film.frames })
+		table.insert(films, { panel = Panels.take("effect", name), name = name, at = at, age = 0, length = film.seconds, frames = film.frames })
 	end
 end
 function Effects.shot(id: number, spell: string, x: number, y: number, goX: number, goY: number, level: number)
@@ -60,7 +60,7 @@ function Effects.shot(id: number, spell: string, x: number, y: number, goX: numb
 		name = `fire_bolt1_{d}`
 	end
 	shots[id] = {
-		panel = Panels.take(), name = name, at = spot(x, y, HAND), go = Vector3.new(goX, 0, goY) * TILE,
+		panel = Panels.take("projectile", name), name = name, at = spot(x, y, HAND), go = Vector3.new(goX, 0, goY) * TILE,
 		left = 1.5, spell = spell, tier = tier,
 	}
 	if spell == "fireball" then
@@ -310,7 +310,7 @@ local function pour(s: Stream, dt: number)
 		local way = Vector3.new(math.cos(a), 0, math.sin(a))
 		local go = way * (fire.range / life * (1.05 + math.random() * 0.25) * TILE)
 		table.insert(blobs, {
-			panel = Panels.take(), name = `stream{s.tier}{if math.random() < 0.3 then "a" else "b"}`,
+			panel = Panels.take("projectile", "stream"), name = `stream{s.tier}{if math.random() < 0.3 then "a" else "b"}`,
 			at = s.from + Vector3.new(0, HAND, 0) + way * 0.45 * TILE + go * math.random() * dt, go = go, age = 0, life = life,
 		})
 	end
@@ -366,7 +366,7 @@ function Effects.frame(dt: number, middle: Vector3)
 		f.left -= dt
 		local seen = f.left > 0 and (f.at - middle).Magnitude < 13 * TILE
 		if seen then
-			local panel = f.panel or Panels.take()
+			local panel = f.panel or Panels.take("effect", f.name)
 			f.panel = panel
 			local film = FILMS[f.name]
 			local frame = ((clock / film.seconds + f.start) % 1 * film.frames) // 1
