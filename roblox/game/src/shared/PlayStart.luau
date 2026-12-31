@@ -8,9 +8,14 @@
 -- HUD, sprites, or loading text.
 
 local Boot = require("./Boot")
+local Doll = require("./Doll")
+local DollPose = require("./DollPose")
 local Gear = require("./Gear")
+local Looks = require("./Looks")
 local MenuParty = require("./MenuParty")
+local OutfitDiff = require("./OutfitDiff")
 local WeaponPose = require("./WeaponPose")
+local WarmPool = require("./WarmPool")
 
 local PlayStart = {}
 
@@ -69,6 +74,69 @@ function PlayStart.weaponPics(party: string?): { string }
 		end
 	end
 	return out
+end
+
+-- T2+ dye keys for the active party. T1 film that already matches is nil (no job).
+function PlayStart.clothesKeys(party: string?): { string }
+	local spec = if type(party) == "string" then MenuParty.decode(party) else nil
+	if not spec then
+		return {}
+	end
+	local out: { string } = {}
+	local seen: { [string]: boolean } = {}
+	for _, m in spec.members do
+		local look = Looks.decode(m.looks)
+		local key = OutfitDiff.clothesKey(m.class, nil, Looks.feminine(look))
+		if key and not seen[key] then
+			seen[key] = true
+			table.insert(out, key)
+		end
+	end
+	return out
+end
+
+-- Idle doll cells for the active party so the first in-match plan does not unpack.
+function PlayStart.dollPics(party: string?): { string }
+	local spec = if type(party) == "string" then MenuParty.decode(party) else nil
+	if not spec then
+		return {}
+	end
+	local out: { string } = {}
+	local seen: { [string]: boolean } = {}
+	for i, m in spec.members do
+		local look = Looks.decode(m.looks)
+		local plan = Doll.plan({
+			face = math.pi * 0.5,
+			stride = 0,
+			clock = 1.6,
+			still = true,
+			cid = m.class,
+			hp = 1,
+			partyIndex = i - 1,
+		}, DollPose.newState(), {
+			className = m.class,
+			subclass = m.subclass,
+			feminine = Looks.feminine(look),
+			tier = 1,
+			customHair = not Looks.hairOnFilm(look, m.class),
+			hair = look.hair,
+			eyes = look.eyes,
+			mouth = look.mouth,
+			beard = look.beard,
+		})
+		for _, layer in plan.layers do
+			local pic = layer.pic
+			if type(pic) == "string" and pic ~= "" and not seen[pic] then
+				seen[pic] = true
+				table.insert(out, pic)
+			end
+		end
+	end
+	return out
+end
+
+function PlayStart.poolNeed(partyN: number?): number
+	return WarmPool.playPanels(partyN or 4)
 end
 
 -- Sheet packs to finish behind the loading overlay before Wave 1. Never includes

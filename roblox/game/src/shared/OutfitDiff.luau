@@ -435,6 +435,29 @@ function OutfitDiff.step()
 	end
 end
 
+-- Sheets still queued. Play must be 0 after Load; a leftover is a mid-fight hitch.
+function OutfitDiff.pending(): number
+	local n = 0
+	for _, job in jobs do
+		if not job.ready then
+			n += #job.queue
+		end
+	end
+	return n
+end
+
+-- Finish every held job. `pause` (task.wait) keeps Studio alive during Load.
+function OutfitDiff.finish(pause: (() -> ())?)
+	local guard = 0
+	while OutfitDiff.busy() and guard < 400 do
+		OutfitDiff.step()
+		guard += 1
+		if pause then
+			pause()
+		end
+	end
+end
+
 function OutfitDiff.clothesKey(className: string?, body: string?, feminine: boolean): string?
 	local base = Clothes.dyeKey(className, body)
 	if not base then

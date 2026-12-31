@@ -77,6 +77,12 @@ function DrawBudget.dollPanels(partyN: number): number
 	return Doll.instanceBudget(partyN)
 end
 
+-- World sprites Load mints so a late-wave fight never grows the pool.
+function DrawBudget.playPanels(partyN: number): number
+	local WarmPool = require("./WarmPool")
+	return WarmPool.playPanels(partyN)
+end
+
 -- Widget paint calls must not allocate.
 function DrawBudget.crossbowSession(paints: number): number
 	local widgets = DrawBudget.crossbowWidgets()
