@@ -34,7 +34,9 @@ function subclassProfile(cid, subclass) {
   if (!c || !subclass || subclass === cid) return null;
   if (subclass === c.alternate) return Object.assign({ items: c.alternateItems }, c.alternateStats);
   const extra = CLASS_EXTRA_SUBCLASSES[cid] && CLASS_EXTRA_SUBCLASSES[cid][subclass];
-  return extra ? Object.assign({}, extra) : null;
+  if (!extra) return null;
+  const stats = cid === 'engineer' && subclass === 'glyph_engineer' ? c.glyphEngineerStats : null;
+  return Object.assign({}, extra, stats || null);
 }
 /** Subclass ids offered in party setup (base class first). */
 if (typeof WT_G !== 'undefined') WT_G.CLASS_EXTRA_SUBCLASSES = CLASS_EXTRA_SUBCLASSES;

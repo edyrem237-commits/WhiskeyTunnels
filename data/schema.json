@@ -558,6 +558,9 @@
             },
             "spike": {
               "type": "string"
+            },
+            "canBuild": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -581,7 +584,8 @@
             "hpPerLevel",
             "staminaPerLevel",
             "manaPerLevel",
-            "spike"
+            "spike",
+            "canBuild"
           ],
           "additionalProperties": false
         },
@@ -707,6 +711,29 @@
             },
             "spike": {
               "type": "string"
+            },
+            "glyphEngineerStats": {
+              "type": "object",
+              "properties": {
+                "hp": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "meleeDamage": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "meleeSpeed": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "blockCost": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["hp", "meleeDamage", "meleeSpeed", "blockCost"],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -733,7 +760,8 @@
             "alternate",
             "alternateItems",
             "alternateStats",
-            "spike"
+            "spike",
+            "glyphEngineerStats"
           ],
           "additionalProperties": false
         },
@@ -17368,6 +17396,10 @@
                       "crouch": {
                         "type": "number",
                         "minimum": 0
+                      },
+                      "maxTargets": {
+                        "type": "number",
+                        "minimum": 0
                       }
                     },
                     "required": [
@@ -17388,9 +17420,27 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "maxTargets": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "fullCleave": {
+                  "type": "number",
+                  "minimum": 0
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps",
+                "maxTargets",
+                "fullCleave"
+              ],
               "additionalProperties": false
             },
             "greatsword": {
@@ -17684,9 +17734,27 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "maxTargets": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "fullCleave": {
+                  "type": "number",
+                  "minimum": 0
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps",
+                "maxTargets",
+                "fullCleave"
+              ],
               "additionalProperties": false
             },
             "greataxe": {
@@ -17832,9 +17900,27 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "maxTargets": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "fullCleave": {
+                  "type": "number",
+                  "minimum": 0
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps",
+                "maxTargets",
+                "fullCleave"
+              ],
               "additionalProperties": false
             },
             "mace": {
@@ -17980,9 +18066,27 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "maxTargets": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "fullCleave": {
+                  "type": "number",
+                  "minimum": 0
                 }
               },
-              "required": ["shapes", "twoHanded", "reset", "link", "smear", "assist", "steps"],
+              "required": [
+                "shapes",
+                "twoHanded",
+                "reset",
+                "link",
+                "smear",
+                "assist",
+                "steps",
+                "maxTargets",
+                "fullCleave"
+              ],
               "additionalProperties": false
             },
             "hammer": {
@@ -18801,6 +18905,10 @@
         "openingShot": {
           "type": "number",
           "minimum": 0
+        },
+        "maxTargets": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
@@ -18815,7 +18923,8 @@
         "dumpTime",
         "burstDelay",
         "stepStamina",
-        "openingShot"
+        "openingShot",
+        "maxTargets"
       ],
       "additionalProperties": false
     },
@@ -19828,6 +19937,9 @@
             "tier": {
               "type": "number",
               "minimum": 0
+            },
+            "brandZombies": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -19842,7 +19954,8 @@
             "brandGap",
             "brandPool",
             "speed",
-            "tier"
+            "tier",
+            "brandZombies"
           ],
           "additionalProperties": false
         }
@@ -28938,6 +29051,297 @@
         "tallPropBase"
       ],
       "additionalProperties": false
+    },
+    "abilities": {
+      "type": "object",
+      "properties": {
+        "shoulderCharge": {
+          "type": "object",
+          "properties": {
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "dist": {
+              "type": "number",
+              "minimum": 0
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stun": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knock": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["cooldown", "dist", "time", "stun", "knock", "damage"],
+          "additionalProperties": false
+        },
+        "throwingAxe": {
+          "type": "object",
+          "properties": {
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["cooldown", "range", "speed", "damage"],
+          "additionalProperties": false
+        },
+        "markTarget": {
+          "type": "object",
+          "properties": {
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bonus": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["cooldown", "time", "bonus"],
+          "additionalProperties": false
+        },
+        "swivelGun": {
+          "type": "object",
+          "properties": {
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "shots": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            },
+            "back": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["cooldown", "hp", "shots", "range", "reload", "damage", "boltSpeed", "pierce", "back"],
+          "additionalProperties": false
+        },
+        "glyphTurret": {
+          "type": "object",
+          "properties": {
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bolts": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reload": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "boltSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierce": {
+              "type": "number",
+              "minimum": 0
+            },
+            "idle": {
+              "type": "number",
+              "minimum": 0
+            },
+            "back": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["cooldown", "hp", "bolts", "range", "reload", "damage", "boltSpeed", "pierce", "idle", "back"],
+          "additionalProperties": false
+        },
+        "quickBarricade": {
+          "type": "object",
+          "properties": {
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ahead": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tiles": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["cooldown", "hp", "time", "ahead", "tiles"],
+          "additionalProperties": false
+        },
+        "rage": {
+          "type": "object",
+          "properties": {
+            "max": {
+              "type": "number",
+              "minimum": 0
+            },
+            "time": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "attackSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["max", "time", "damage", "attackSpeed", "speed"],
+          "additionalProperties": false
+        },
+        "works": {
+          "type": "object",
+          "properties": {
+            "woodHp": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ironCost": {
+              "type": "number",
+              "minimum": 0
+            },
+            "overdrive": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tap": {
+              "type": "number",
+              "minimum": 0
+            },
+            "carpenterRepair": {
+              "type": "number",
+              "minimum": 0
+            },
+            "carpenterBuild": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fieldCap": {
+              "type": "number",
+              "minimum": 0
+            },
+            "barricadeSpike": {
+              "type": "number",
+              "minimum": 0
+            },
+            "barricadeSlow": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "woodHp",
+            "ironCost",
+            "overdrive",
+            "reach",
+            "tap",
+            "carpenterRepair",
+            "carpenterBuild",
+            "fieldCap",
+            "barricadeSpike",
+            "barricadeSlow"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "shoulderCharge",
+        "throwingAxe",
+        "markTarget",
+        "swivelGun",
+        "glyphTurret",
+        "quickBarricade",
+        "rage",
+        "works"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -28975,7 +29379,8 @@
     "trees",
     "plants",
     "build",
-    "projectiles"
+    "projectiles",
+    "abilities"
   ],
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",

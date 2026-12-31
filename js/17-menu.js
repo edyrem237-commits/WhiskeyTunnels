@@ -1638,6 +1638,11 @@ const versionNotes = [
     'In Zombie Waves, last hits no longer decide who levels. Every member who qualifies in a wave gets the same XP, paid as the party removes zombies. You qualify by dealing a tenth of a fair share of the wave’s health, healing a tenth of a member’s missing health, blocking a tenth of your own max health, keeping a buff on fighting allies for ten seconds, or reviving an ally — and by being present for half the wave (half the time since you returned if you were revived or joined mid-wave). Turret, trap and fire damage counts for whoever placed or lit it, up to half the damage bar. The clear bonus and the warmup catch-up floor stay. Kill points and on-kill perks are unchanged. Other modes still use last-hit XP.',
     ['Zombie Waves', 'Experience is shared by who takes part, not by who lands the last hit.'],
   ],
+  [
+    'Class rebalance',
+    'Rebalanced classes globally via data/defaults.json (including new abilities, rage, works, and glyphEngineerStats blocks): Knight stays ~30-31 DPS with light cleave (2 on thrust, 3 on slashes); Barbarian is now ~28 DPS (~56 dmg every ~2s) with heavy sweeping Sapper greataxe swings that deal full damage to up to 6 targets, move speed 3.0, and no building role; Carpenter ~19-20 DPS; Engineer and Glyph Engineer ~22 DPS averaged with buffed Swivel Gun / Glyph Turret; Cleric Smite 12 and Nun Smite 16 per zombie with Holy Brand now applying to zombies (same per-ally cooldown and pool); plain musket pierce capped at 3 targets. Companions and co-op share the exact same values.',
+    ['Combat balance', 'Classes, cleaves, turrets, and holy magic have been tuned for clearer roles.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -1,18 +1,21 @@
 // Engineer (manual iron), Glyph Engineer (automated runes), Carpenter (wood): field pieces, wave build bonuses, companions.
 // Numbers: ABIL in js/44-abilities.js, WORKS.
 
-const WORKS = {
-  woodHp: 1.5,
-  ironCost: 0.5,
-  overdrive: 1.5,
-  reach: 2.2,
-  tap: 0.35,
-  carpenterRepair: 2,
-  carpenterBuild: 1.5,
-  fieldCap: 3,
-  barricadeSpike: 10,
-  barricadeSlow: 0.45,
-};
+const WORKS = Object.assign(
+  {
+    woodHp: 1.5,
+    ironCost: 0.5,
+    overdrive: 1.5,
+    reach: 2.2,
+    tap: 0.35,
+    carpenterRepair: 2,
+    carpenterBuild: 1.5,
+    fieldCap: 3,
+    barricadeSpike: 10,
+    barricadeSlow: 0.45,
+  },
+  (typeof D !== 'undefined' && D && D.abilities && D.abilities.works) || null
+);
 const isCarpenter = m => m.cid === 'engineer' && m.subclass === 'carpenter';
 const isGlyphEngineer = m => m.cid === 'engineer' && m.subclass === 'glyph_engineer';
 const isBaseEngineer = m => m.cid === 'engineer' && !isCarpenter(m) && !isGlyphEngineer(m);

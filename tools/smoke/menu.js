@@ -431,7 +431,7 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
         for (let i = 0; i < 48; i++) update(1 / 60);
         return ents.map(e => e.maxhp - e.hp);
       });
-      check(result.join(',') === '175,100,100,100,100,0', 'musket damage through six targets: ' + result);
+      check(result.join(',') === '175,100,100,0,0,0', 'musket damage through six targets: ' + result);
       await page.mouse.up({ button: 'right' });
       await page.keyboard.press('r');
       for (const [key, hand] of [

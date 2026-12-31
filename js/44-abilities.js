@@ -1,34 +1,34 @@
 // The class abilities of Barbarian, Engineer, Carpenter and Ranger (E), the Barbarian's rage, and companions who hold back.
 // Numbers: ABIL and RAGE.
 
+const _AB = /** @type {any} */ ((typeof D !== 'undefined' && D && D.abilities) || {});
 const ABIL = {
-  shoulderCharge: { cooldown: 10, dist: 4.5, time: 0.32, stun: 0.8, knock: 1.5, damage: 0.6 },
-  throwingAxe: { cooldown: 8, range: 8, speed: 14, damage: 0.8 },
-  markTarget: { cooldown: 12, time: 8, bonus: 0.15 },
-  swivelGun: {
-    cooldown: 32,
-    hp: 85,
-    shots: 12,
-    range: 10,
-    reload: 0.9,
-    damage: 0.95,
-    boltSpeed: 18,
-    pierce: 2,
-    back: 5,
-  },
-  glyphTurret: {
-    cooldown: 28,
-    hp: 65,
-    bolts: 10,
-    range: 7.5,
-    reload: 1.15,
-    damage: 0.55,
-    boltSpeed: 15,
-    pierce: 1,
-    idle: 45,
-    back: 4,
-  },
-  quickBarricade: { cooldown: 16, hp: 60, time: 12, ahead: 1.6, tiles: 3 },
+  shoulderCharge: Object.assign(
+    { cooldown: 10, dist: 4.5, time: 0.32, stun: 0.8, knock: 1.5, damage: 0.6 },
+    _AB.shoulderCharge
+  ),
+  throwingAxe: Object.assign({ cooldown: 8, range: 8, speed: 14, damage: 0.8 }, _AB.throwingAxe),
+  markTarget: Object.assign({ cooldown: 12, time: 8, bonus: 0.15 }, _AB.markTarget),
+  swivelGun: Object.assign(
+    { cooldown: 32, hp: 85, shots: 12, range: 10, reload: 0.9, damage: 2.25, boltSpeed: 18, pierce: 2, back: 5 },
+    _AB.swivelGun
+  ),
+  glyphTurret: Object.assign(
+    {
+      cooldown: 28,
+      hp: 65,
+      bolts: 10,
+      range: 7.5,
+      reload: 1.15,
+      damage: 1.38,
+      boltSpeed: 15,
+      pierce: 1,
+      idle: 45,
+      back: 4,
+    },
+    _AB.glyphTurret
+  ),
+  quickBarricade: Object.assign({ cooldown: 16, hp: 60, time: 12, ahead: 1.6, tiles: 3 }, _AB.quickBarricade),
 };
 const CLASS_ABILITY = {
   barbarian: ['shoulderCharge'],
@@ -38,7 +38,7 @@ const CLASS_ABILITY = {
   ranger: ['markTarget'],
 };
 /** Rage: a Barbarian's kills build it, each stack adding swing damage, attack speed and walking speed. */
-const RAGE = { max: 5, time: 6, damage: 0.05, attackSpeed: 0.03, speed: 0.02 };
+const RAGE = Object.assign({ max: 5, time: 6, damage: 0.05, attackSpeed: 0.03, speed: 0.02 }, _AB.rage);
 const rageOf = m => (m.rageT > 0 ? m.rage || 0 : 0);
 function feedRage(m) {
   if (m.cid !== 'barbarian' || m.classless) return;

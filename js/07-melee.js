@@ -166,6 +166,8 @@ function applyStep(a, style, n) {
   a.pose = S.pose;
   a.fig = S;
   a.smear = style.smear;
+  a.maxTargets = S.maxTargets ?? style.maxTargets ?? 0;
+  a.fullCleave = S.fullCleave ?? style.fullCleave ?? 1;
   a.finisher = n === style.steps.length - 1;
 }
 /** How far out a swing connects, from the swinger's middle to the enemy's edge. */
