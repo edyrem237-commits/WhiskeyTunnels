@@ -1660,8 +1660,8 @@ const versionNotes = [
   ],
   [
     'Codex melee kits',
-    'The Codex Melee list is now one box per weapon family (swords, greataxes, maces and the rest) with a Tier selector for that ladder’s real weapon names and a Character level selector at the weapon levels (Lvl 1, 8, 15, 20). Combo steps sit inside the box. Ranged bows, crossbows and muskets use the same kit box. Rage, Shoulder Charge and path skills stay as their own rows.',
-    ['Menus', 'The Codex groups melee weapons into kits you can switch by tier and level.'],
+    'The Codex Melee list is now one box per weapon family (swords, greataxes, maces and the rest) with a Tier selector for that ladder’s real weapon names and a Character level selector at the weapon levels (Lvl 1, 8, 15, 20). Combo steps sit inside the box. Each kit shows generalized single-target and AoE DPS for the whole combo (full stamina, no Rage). Dummy tables round to one decimal and mark when a layout is capped at fewer targets; on-screen Campaign/Waves and Dungeons hit damage is labelled plainly. Ranged bows, crossbows and muskets use the same kit box. Rage, Shoulder Charge and path skills stay as their own rows.',
+    ['Menus', 'The Codex groups melee weapons into kits, with a simple single-target and crowd DPS.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');

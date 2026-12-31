@@ -42,13 +42,31 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     const sliderHidden = !!(
       document.getElementById('codexLevelLabel') && document.getElementById('codexLevelLabel').hidden
     );
+    const head = document.querySelector('.codex-headline');
+    const dpsText = document.querySelector('.codex-dps') && document.querySelector('.codex-dps').textContent;
+    const dpsNums = [...document.querySelectorAll('.codex-dps b')]
+      .map(b => b.textContent.trim())
+      .filter(n => n !== 'Burst' && n !== 'Sustained');
     return {
       title: document.querySelector('#codexCard h3') && document.querySelector('#codexCard h3').textContent,
       names,
       lv,
       steps,
       sliderHidden,
-      dps: document.querySelector('.codex-dps') && document.querySelector('.codex-dps').textContent,
+      dps: dpsText,
+      dpsNums,
+      single:
+        head &&
+        head.querySelector('[data-kind="single"] b') &&
+        head.querySelector('[data-kind="single"] b').textContent,
+      aoe: head && head.querySelector('[data-kind="aoe"] b') && head.querySelector('[data-kind="aoe"] b').textContent,
+      aoeLab:
+        head &&
+        head.querySelector('[data-kind="aoe"] small') &&
+        head.querySelector('[data-kind="aoe"] small').textContent,
+      oneDecimal: dpsNums.length > 0 && dpsNums.every(n => n === 'unknown' || /^\d+\.\d$/.test(n)),
+      capped: dpsText && /capped at/.test(dpsText),
+      shown: document.querySelector('.codex-meta') && document.querySelector('.codex-meta').textContent,
     };
   });
   check(
@@ -57,8 +75,20 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
       kit.names.includes('Steel sword') &&
       kit.lv.join() === 'Lvl 1,Lvl 8,Lvl 15,Lvl 20' &&
       kit.steps.length >= 3 &&
-      kit.sliderHidden,
-    'Melee Swords box has tier names, combo steps and Lvl 1/8/15/20 ' + JSON.stringify(kit)
+      kit.sliderHidden &&
+      kit.single &&
+      kit.aoe &&
+      /^\d+\.\d$/.test(kit.single) &&
+      /^\d+\.\d$/.test(kit.aoe) &&
+      kit.single !== kit.aoe &&
+      /Cluster/.test(kit.aoeLab) &&
+      /capped at/.test(kit.aoeLab) &&
+      kit.oneDecimal &&
+      kit.capped &&
+      /On-screen hit/.test(kit.shown) &&
+      /Campaign\/Waves/.test(kit.shown) &&
+      !/power-tier/.test(kit.shown),
+    'Melee Swords box has tier names, combo steps, Lvl 1/8/15/20 and headline DPS ' + JSON.stringify(kit)
   );
   await page.screenshot({ path: path.join(shots, 'codex-melee.png') });
 
@@ -98,7 +128,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     };
   });
   check(
-    lvl8.pressed === 'Lvl 8' && lvl8.after && lvl8.after.includes('level 8') && lvl8.after !== lvl8.before,
+    lvl8.pressed === 'Lvl 8' && lvl8.after && /On-screen hit \(Lvl 8\)/.test(lvl8.after) && lvl8.after !== lvl8.before,
     'character level Lvl 8 updates on-screen numbers ' + JSON.stringify(lvl8)
   );
 
@@ -133,18 +163,25 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     const bows = document.querySelector('#codexList li[data-id="family:ranged:bow"]');
     if (bows) bows.click();
     const tier = /** @type {HTMLSelectElement} */ (document.getElementById('codexTier'));
+    const head = document.querySelector('.codex-headline');
     return {
       names: [...document.querySelectorAll('#codexList li strong')].map(e => e.textContent),
       title: document.querySelector('#codexCard h3') && document.querySelector('#codexCard h3').textContent,
       weapons: tier ? [...tier.options].map(o => o.textContent.trim()) : [],
       sliderHidden: !!(document.getElementById('codexLevelLabel') && document.getElementById('codexLevelLabel').hidden),
+      single:
+        head &&
+        head.querySelector('[data-kind="single"] b') &&
+        head.querySelector('[data-kind="single"] b').textContent,
     };
   });
   check(
     ranged.title === 'Bows' &&
       ranged.weapons[0] === 'Shortbow' &&
       ranged.weapons.includes('Yew longbow') &&
-      ranged.sliderHidden,
+      ranged.sliderHidden &&
+      ranged.single &&
+      /^\d+\.\d$/.test(ranged.single),
     'Ranged uses the same kit box for bows ' + JSON.stringify(ranged)
   );
 
@@ -153,9 +190,17 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await page.click('.codex-presets button[data-preset="ring"]');
   const ring = await page.evaluate(() => {
     const dps = document.querySelector('.codex-dps');
-    return { preset: dps && dps.getAttribute('data-preset'), text: dps && dps.textContent };
+    const aoe = document.querySelector('.codex-headline [data-kind="aoe"] small');
+    return {
+      preset: dps && dps.getAttribute('data-preset'),
+      text: dps && dps.textContent,
+      aoe: aoe && aoe.textContent,
+    };
   });
-  check(ring.preset === 'ring', 'switching the dummy preset updates the card DPS ' + JSON.stringify(ring));
+  check(
+    ring.preset === 'ring' && ring.aoe && /Ring/.test(ring.aoe),
+    'switching the dummy preset updates the card DPS ' + JSON.stringify(ring)
+  );
 
   await page.getByRole('tab', { name: 'Magic' }).click();
   const magic = await page.evaluate(() => ({

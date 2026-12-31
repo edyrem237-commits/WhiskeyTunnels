@@ -2657,6 +2657,39 @@ body.mp-chat-lobby #mpChat[data-touch='1'] {
   gap: 6px;
   margin: 0 0 10px;
 }
+.codex-headline {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.codex-headline div {
+  border: 1px solid var(--edge);
+  padding: 8px 10px;
+}
+.codex-headline span {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted, #b8b0a0);
+}
+.codex-headline b {
+  display: block;
+  font-size: 22px;
+  color: var(--paper);
+  margin: 2px 0;
+}
+.codex-headline small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted, #b8b0a0);
+}
+.codex-dps i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted, #b8b0a0);
+}
 .codex-body {
   display: grid;
   grid-template-columns: minmax(220px, 34%) 1fr;

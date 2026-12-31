@@ -310,6 +310,54 @@ function setCodexPreset(id) {
   if (codexIsOpen()) renderCodexCard();
 }
 
+function fmtDps(v) {
+  if (typeof v !== 'number' || !isFinite(v)) return 'unknown';
+  return v.toFixed(1);
+}
+function fmtShown(v) {
+  if (typeof v !== 'number' || !isFinite(v)) return 'unknown';
+  const n = Math.abs(v) >= 100 ? Math.round(v) : +v.toFixed(1);
+  const s = String(n);
+  return Math.abs(n) >= 1000 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : s;
+}
+function dpsRowOf(table, n) {
+  return table && (table[n] || table[String(n)]);
+}
+function comboTable(a) {
+  return (a && a.comboDps) || (a && a.dummyDps) || null;
+}
+
+const CODEX_SHOWN_TIP =
+  'On-screen damage is stored × 0.25 × the level curve. Campaign/Waves use the power-tier curve; Dungeons use 1.44^(level−1).';
+
+function headlineDps(a) {
+  const table = comboTable(a);
+  if (!table) return '';
+  const single = dpsRowOf(table[codexPreset] || table.cluster, 1);
+  const crowdN = 5;
+  const aoe = dpsRowOf(table[codexPreset], crowdN);
+  const preset = (codexPresets().find(p => p.id === codexPreset) || {}).name || codexPreset;
+  const hit = aoe && typeof aoe.targets === 'number' ? aoe.targets : null;
+  const aoeLab =
+    hit == null
+      ? preset
+      : hit < crowdN
+        ? preset + ', capped at ' + hit + ' of ' + crowdN + ' targets'
+        : preset + ', ' + hit + ' targets';
+  return `<div class="codex-headline">
+    <div data-kind="single">
+      <span>Single-target DPS</span>
+      <b>${fmtDps(single && single.sustained)}</b>
+      <small>whole combo, full stamina, no Rage</small>
+    </div>
+    <div data-kind="aoe">
+      <span>AoE DPS</span>
+      <b>${fmtDps(aoe && aoe.sustained)}</b>
+      <small>${aoeLab}</small>
+    </div>
+  </div>`;
+}
+
 function dpsBlock(a) {
   const dps = a.dummyDps && a.dummyDps[codexPreset];
   if (!dps) return '<p class="note">No dummy DPS for this entry.</p>';
@@ -317,7 +365,8 @@ function dpsBlock(a) {
     .map(n => {
       const r = dps[n] || dps[String(n)];
       if (!r) return '';
-      return `<span>${n}</span><b>${r.burst}</b><b>${r.sustained}</b>`;
+      const cap = typeof r.targets === 'number' && r.targets < n ? ` <i>capped at ${r.targets}</i>` : '';
+      return `<span>${n}${cap}</span><b>${fmtDps(r.burst)}</b><b>${fmtDps(r.sustained)}</b>`;
     })
     .join('');
   return `<div class="codex-dps" data-preset="${codexPreset}"><span></span><b>Burst</b><b>Sustained</b>${rows}</div>`;
@@ -341,9 +390,13 @@ function shownBlockHtml(a) {
   const lv = kitSection() ? snapWeaponLevel(codexLevel) : Math.min(codexLevel, 20);
   const shownLv = a.shown && (a.shown[lv] || a.shown[String(lv)]);
   const shown = a.shown && (a.shown[Math.min(codexLevel, 20)] || a.shown[String(Math.min(codexLevel, 20))]);
+  const row = shownLv || shown;
   const zh = a.zombieHits && typeof a.zombieHits === 'object' ? a.zombieHits : null;
+  const shownLine = row
+    ? `<p title="${CODEX_SHOWN_TIP}">On-screen hit (Lvl ${shownLv ? lv : codexLevel}): <b>${fmtShown(row.powerTier)}</b> Campaign/Waves, <b>${fmtShown(row.dungeon)}</b> Dungeons</p>`
+    : '';
   return `
-    ${shownLv ? `<p>On-screen at level ${lv}: power-tier ${shownLv.powerTier}, dungeon ${shownLv.dungeon}. ${a.shownLevel || ''}</p>` : shown ? `<p>On-screen (level ${codexLevel}): power-tier ${shown.powerTier}, dungeon ${shown.dungeon}.</p>` : ''}
+    ${shownLine}
     ${zh ? `<p>Hits to kill a zombie at waves 1 / 10 / 20: ${zh[1]} / ${zh[10]} / ${zh[20]}.</p>` : ''}
     ${a.cost ? `<p>Cost: ${a.cost.kind || ''}${a.cost.amount != null ? ' ' + a.cost.amount : ''}${a.cost.note ? ' — ' + a.cost.note : ''}</p>` : ''}
     ${a.formula && a.formula !== 'unknown' ? `<p>Formula: ${a.formula}</p>` : ''}
@@ -481,6 +534,7 @@ function renderFamilyCard(row) {
       </label>
       <span class="codex-lv-wrap"><span class="codex-lv-lab">Character level</span>${levelButtons()}</span>
     </div>
+    ${headlineDps(a)}
     ${
       combo
         ? `<div class="codex-steps" role="group" aria-label="Combo steps">${kit
