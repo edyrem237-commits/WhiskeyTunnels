@@ -59,6 +59,10 @@ function castTurnUndeadPlain(m) {
   m.abilityCd.turnUndead = S.turnUndeadCooldown || 20;
   sfx('clerical', m);
   spellArea(m.x, m.y, TURN_UNDEAD.radius * (S.turnUndeadRadius || 1.5), TURN_UNDEAD, 'clerical', m, { from: m });
+  if (pathHas(m, 'consecration')) {
+    const C = PSK().consecration;
+    pathZone(m, m, C.radius, C.duration, 'clerical', { undeadOnly: true, undeadDamage: C.damage, slowTime: C.slow });
+  }
   if (m === ctrl) say(m, 'Turn Undead!', ELCOL.clerical || '#7ee07e', 0.9);
   return true;
 }
@@ -96,7 +100,7 @@ function gainLevelPerks(m, from, to) {
 
 // Everything a level-down has to rebuild from a fresh member. Equipment, position and looks are left alone.
 const LEVEL_KEYS =
-  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp sta mana ink known slots mem spell spikeDone tree treePts treeNew points pathPts knightSk rangerSk'.split(
+  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp sta mana ink known slots mem spell spikeDone tree treePts treeNew points pathPts knightSk rangerSk pathSk pathPick'.split(
     ' '
   );
 /** Back to a fresh level 1 member of the same class. */
@@ -222,6 +226,7 @@ const hasOverchannel = m => !!(m && m.add && m.add.overchannel > 0);
  */
 function payMana(m, cost) {
   const c = manaCostOf(m, cost);
+  if (cost > 0) pathOnCast(m);
   if (
     typeof traitAdd === 'function' &&
     traitAdd(m, 'idleCastDmg') &&
@@ -275,4 +280,5 @@ function onPartyKill(killer, victim) {
   if (killer.add.hpOnKill) killer.hp = Math.min(killer.maxhp, killer.hp + killer.add.hpOnKill);
   if (killer.add.staOnKill) killer.sta = Math.min(maxSta(killer), killer.sta + killer.add.staOnKill);
   if (typeof traitOnEnemyKill === 'function') traitOnEnemyKill(killer, victim);
+  pathOnKill(killer, victim);
 }

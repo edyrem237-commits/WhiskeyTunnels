@@ -130,9 +130,16 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
 
   // Author two class-specific boards, then test cross-tab notes and a real JSON download.
   await ed.click('[data-tab="skills"]');
-  // Barbarian has no authored tree in data/skills.json (Knight and Ranger preload trees).
+  // Every class ships with a tree: clear the Barbarian's to draw one from nothing.
   await ed.selectOption('#draftClass', 'barbarian');
   const board = ed.locator('#draftCanvas');
+  const yes = d => d.accept();
+  ed.on('dialog', yes);
+  while (await board.locator('button').count()) {
+    await board.locator('button').first().click({ force: true });
+    await ed.click('#draftDelete');
+  }
+  ed.off('dialog', yes);
   await board.click({ position: { x: 100, y: 110 } });
   await ed.fill('#draftName', 'Scout');
   await ed.fill('#draftEntry', 'Spot hidden paths');
@@ -187,8 +194,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   const exported = JSON.parse(fs.readFileSync(await file.path(), 'utf8')).classes;
   check(
     exported.barbarian.tree.nodes[1].level === 3 &&
-      exported.barbarian.tree.links[0].from === 1 &&
-      exported.barbarian.tree.links[0].to === 2 &&
+      exported.barbarian.tree.links[0].from === exported.barbarian.tree.nodes[0].id &&
+      exported.barbarian.tree.links[0].to === exported.barbarian.tree.nodes[1].id &&
       exported.barbarian.skills.nodes[0].entry === 'Active tracking skill' &&
       exported.ranger.notes.levels[2] === 'Level two' &&
       exported.ranger.notes.floors[1] === 'First floor',

@@ -98,7 +98,7 @@ function uiCloseLayer() {
 const guardHeld = m => !m.ai && !!keys[KB.block] && canBlock(m) && m.sta > 0;
 function canBlock(m) {
   return (
-    (m.hand === 'weapon' || m.hand === 'secondary') &&
+    (m.hand === 'weapon' || m.hand === 'secondary' || (m.hand === 'spell' && pathHas(m, 'spellGuard'))) &&
     !weapon(m).range &&
     !buildOn &&
     !invOpen &&
@@ -402,6 +402,7 @@ addEventListener('keydown', e => {
   // Q: glyph users hold to draw and let go to cast (js/51-glyphcast.js); others use their ultimate
   if (k === KB.ultimate && !buildOn && !invOpen) {
     if (ctrl.c.glyphs) openBook();
+    else if (typeof MP !== 'undefined' && MP.running && MP.role === 'guest') mpLatchInputEdge(512);
     else if (canOpenMagicRadial(ctrl))
       triggerAbility(ctrl); // E is their radial, so their class abilities live on Q
     else triggerUltimate(ctrl);
@@ -617,11 +618,17 @@ cv.addEventListener('mousedown', e => {
   }
   // Spell hand (picked from the E radial): hold left click to aim (or lay a firewall, or pray), let go to cast; right click cancels
   if (ctrl.hand === 'spell' && !burst) {
-    if (e.button === 2) {
+    if (e.button === 2 && !(KB.block === 'mouse2' && canBlock(ctrl))) {
       aiming = false;
       fireLay = null;
       ctrl.prayerT = 0;
       cancelHeld(ctrl);
+      return;
+    }
+    if (e.button === 2) {
+      // Spell Guard (js/44-paths.js)
+      keys.mouse2 = true;
+      ctrl.parryT = SW.parryWindow + (ctrl.add ? ctrl.add.parryWindow || 0 : 0);
       return;
     }
     if (e.button !== 0) return;

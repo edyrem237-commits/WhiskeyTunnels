@@ -170,6 +170,8 @@ declare function guestNetSendInput(dt: number): void;
 declare function guestInterpTick(dt: number): void;
 declare function mpLeaveLobby(): void;
 declare function mpLatchInputEdge(bit: number): void;
+declare function mpAskSpend(kind: string, id: any): boolean;
+declare function updateGamepad(dt: number): void;
 declare function mpGuestControlledMember(): any | null;
 declare function mpBindGuestCtrl(): boolean;
 declare function mpBindHostCtrl(): boolean;
