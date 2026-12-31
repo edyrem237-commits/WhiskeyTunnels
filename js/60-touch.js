@@ -292,6 +292,12 @@ const touchCastKey = action => ({
   },
   drop: () => (touchCast = null),
 });
+/** What the ability button says: the class ability in use, and how long until it is ready. */
+function touchAbilityWord(own) {
+  const id = own.includes(ctrl.activeAbility) ? ctrl.activeAbility : own[0],
+    cd = (ctrl.abilityCd && ctrl.abilityCd[id]) || 0;
+  return ABILITY_NAME[id].split(' ').pop() + (cd > 0 ? ' ' + Math.ceil(cd) : '');
+}
 touchButton('ability', touchPads, touchCastKey('ability'));
 touchButton('path', touchPads, touchCastKey('pathAbility'));
 touchButton('ultimate', touchPads, touchCastKey('ultimate'));
@@ -786,7 +792,8 @@ function touchDraw(now) {
     kind = play ? touchWeapon() : '',
     magic = canOpenMagicRadial(ctrl),
     cool = id => (ctrl.abilityCd && ctrl.abilityCd[id]) || 0,
-    ability = activeAbility(ctrl),
+    late = pathCapstone(ctrl), // js/44-paths.js
+    ability = late || activeAbility(ctrl),
     pathWait =
       ability === 'kickOff' && typeof rangerSkillData === 'function'
         ? rangerSkillData(ctrl).kickCd || 0
@@ -795,7 +802,8 @@ function touchDraw(now) {
           : 0,
     wait = pathWait > 0 ? ' ' + Math.ceil(pathWait) : '',
     classE = classAbilities(ctrl).length > 0,
-    pathAb = unlockedAbilities(ctrl).length > 0,
+    // the path key falls back to the class ability, which has its own button already
+    pathAb = !!late || ABILITY_IDS.some(id => ctrl.abilities && ctrl.abilities[id]),
     heartOn = typeof hasRangerSkill === 'function' && rangerShortbow(ctrl) && hasRangerSkill(ctrl, 'heartseeker'),
     heartCd = heartOn && typeof rangerSkillData === 'function' ? rangerSkillData(ctrl).heartCd || 0 : 0;
   show(
@@ -816,13 +824,19 @@ function touchDraw(now) {
   show(
     'ability',
     play && (magic || classE || isBard(ctrl)),
-    magic ? 'Spells' : isBard(ctrl) ? 'Music' : classE ? 'Mark' : 'Ability' + wait
+    magic ? 'Spells' : isBard(ctrl) ? 'Music' : classE ? touchAbilityWord(classAbilities(ctrl)) : 'Ability' + wait
   );
   show('path', play && pathAb, ability ? (ABILITY_NAME[ability] || 'Skill').split(' ')[0] + wait : 'Skill' + wait);
   show(
     'ultimate',
     play && (magic || !!ctrl.c.glyphs || heartOn),
-    ctrl.c.glyphs ? 'Glyph' : heartOn ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '') : 'Ultimate' + wait
+    ctrl.c.glyphs
+      ? 'Glyph'
+      : ctrl.abilities.turnUndead
+        ? 'Turn' + (cool('turnUndead') > 0 ? ' ' + Math.ceil(cool('turnUndead')) : '')
+        : heartOn
+          ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '')
+          : 'Ultimate' + wait
   );
   show(
     'execution',

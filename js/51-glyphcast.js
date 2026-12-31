@@ -76,6 +76,7 @@ function castDark(m, x, y, scale, R, drain = scale, echo = false) {
       { x, y },
       { col: ELCOL.dark, kb: echo ? 0 : 1.5, by: m, noZombieHit: echo, die: 'dark' }
     );
+  if (!echo) pathDarkHit(m, hit);
   if (drain && hit.length && m.hp > 0) {
     // Dark Priest level 5 spike: dark glyphs heal for double.
     let each = g.damage * drain * g.drain * (spikeIs(m, 'darkpriest') ? SPK().darkDrain || 2 : 1);
@@ -86,7 +87,7 @@ function castDark(m, x, y, scale, R, drain = scale, echo = false) {
       m.hp / m.maxhp <= (LV.traitVoidHealHp || 0.5)
     )
       each *= 1 + traitAdd(m, 'voidGlyphHeal');
-    m.hp = Math.min(m.maxhp, m.hp + Math.round(each * Math.min(hit.length, g.drainHits)));
+    drainHeal(m, Math.round(each * Math.min(hit.length, g.drainHits)));
   }
 }
 function castCrossEight(m, x, y, scale, R, echo = false) {
@@ -170,6 +171,7 @@ function castGlyph(m, shape) {
   say(m, label + (shape.trap ? ' set' : '') + ' ' + acc + '% ACC', ELCOL[s.el] || '#f0ede4', 1.1);
   if (shape.trap) setTrap(m, s);
   else slamGlyph(m, s);
+  if (!chain && (s.el === 'light' || s.el === 'dark')) m.lastGlyph = s.el;
   practiceGlyph(m, s.el);
   if (chain) practiceGlyph(m, 'dark');
   return true;
@@ -179,7 +181,7 @@ function castGlyph(m, shape) {
 function setTrap(m, s) {
   const mine = traps.filter(t => t.by === m);
   // one too many: the oldest goes (its cost is not given back)
-  if (mine.length >= GL.trap.max) traps.splice(traps.indexOf(mine[0]), 1);
+  if (mine.length >= trapsAllowed(m)) traps.splice(traps.indexOf(mine[0]), 1);
   traps.push(Object.assign(s, { by: m, z: targetFloorZAt(s.x, s.y), armT: GL.trap.armTime }));
   sfx('glyph_draw', s);
 }
@@ -254,7 +256,7 @@ function pageShape() {
 function closeBook(cast) {
   if (!book) return false;
   endStroke();
-  const shape = cast && ctrl ? pageShape() : null;
+  const shape = cast && ctrl ? pageShape() || quickGlyph(ctrl, book) : null;
   book = null;
   return !!shape && castGlyph(ctrl, shape);
 }
@@ -442,7 +444,7 @@ function drawBook() {
     set = traps.filter(t => t.by === m).length;
   [
     ['INSTANT', !glyphTrapMode],
-    ['FLOOR TRAP ' + set + '/' + GL.trap.max, glyphTrapMode],
+    ['FLOOR TRAP ' + set + '/' + trapsAllowed(ctrl), glyphTrapMode],
   ].forEach(([label, on], i) => {
     const bx = L.tab.x + i * half;
     drawUiTile(bx, L.tab.y, half - 2, L.tab.h, { on: !!on });

@@ -645,7 +645,8 @@ function hud() {
       );
     }
     const vAbility = activeAbility(ctrl);
-    const pathKey = classAbilities(ctrl).length ? 'pathAbility' : 'ability';
+    const pathKey = ABIL[vAbility || ''] || !classAbilities(ctrl).length ? 'ability' : 'pathAbility';
+    drawCapstoneTile(ctrl, !!vAbility);
     if (vAbility === 'dualWield') {
       const on = !!ctrl.dualWieldOn;
       const bw = 210,
@@ -946,4 +947,24 @@ function devBarClick(sx, sy) {
     return true;
   }
   return false;
+}
+
+/** A path ability's tile, above the class ability's when there is one: its key, its name and how long it still rests. */
+function drawCapstoneTile(m, above) {
+  const id = pathCapstone(m);
+  if (!id) return;
+  const cd = m.abilityCd[id] || 0,
+    w = 210,
+    h = 26,
+    x = VW - w - 16,
+    y = VH - (VW < 990 ? 168 : 72) - (above ? 60 : 0);
+  drawUiTile(x, y, w, h, { cur: cd <= 0, accent: PATH_ABILITIES[id].color });
+  if (cd > 0) {
+    ctx.fillStyle = UI.lift;
+    ctx.fillRect(x + 1, y + 1, Math.round((w - 2) * (1 - cd / PSK()[id].cooldown)), h - 2);
+  }
+  ctx.textAlign = 'left';
+  ctx.font = uiText(11, true);
+  ctx.fillStyle = cd > 0 ? UI.bright : UI.paper;
+  ctx.fillText('[' + keyName(KB.pathAbility) + '] ' + ABILITY_NAME[id].toUpperCase() + (cd > 0 ? '  ' + Math.ceil(cd) + 's' : ''), x + 9, y + 17); // prettier-ignore
 }

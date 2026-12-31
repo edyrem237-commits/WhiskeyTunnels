@@ -158,16 +158,20 @@ function stormLeap(m, s, hits) {
 }
 
 // ---------- mercy ----------
-const shieldMax = p => p.maxhp * FOCUS.mercy.share;
+const shieldMax = (p, m) => p.maxhp * shieldShare(m); // js/44-paths.js
 const shieldOf = p => (p && p.mercy && p.mercy.t > 0 ? p.mercy.v : 0);
 /** Whether m's healing could still do something for p: they are hurt, or m can shield them. */
 const canMend = (m, p) =>
-  p.hp < p.maxhp || (twistOf(m) === 'mercy' && (shieldOf(p) < shieldMax(p) - 0.01 || p.mercy.t < FOCUS.mercy.time / 2));
+  p.hp < p.maxhp ||
+  (shieldShare(m) > 0 && (shieldOf(p) < shieldMax(p, m) - 0.01 || p.mercy.t < FOCUS.mercy.time / 2)) ||
+  (pathHas(m, 'inkblood') && m.ink < m.c.ink);
 /** Healing p had no use for, given by m. It earns no XP and pushes no infection back. */
 function spareHeal(m, p, spare) {
-  if (!(spare > 0) || twistOf(m) !== 'mercy') return;
+  if (!(spare > 0)) return;
+  spareInk(m, spare);
+  if (!shieldShare(m)) return;
   const was = shieldOf(p);
-  p.mercy = { v: Math.min(shieldMax(p), was + spare), t: FOCUS.mercy.time };
+  p.mercy = { v: Math.max(was, Math.min(shieldMax(p, m), was + spare)), t: FOCUS.mercy.time };
   if (!was) fx.push({ kind: 'ring', x: p.x, y: p.y, r: 0.6, t: 0.4, c: '#bfeccb' });
 }
 /** What is left of a hit after p's shield took its part. */

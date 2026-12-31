@@ -44,7 +44,9 @@ function addBuff(m, k, v, t, by = null) {
   else b.t = Math.max(b.t, t);
 }
 function tickBuffs(m, dt) {
-  if (m.spellCd) for (const id in m.spellCd) m.spellCd[id] = Math.max(0, m.spellCd[id] - dt * (1 + tuneOf(m, 'quick')));
+  if (m.spellCd)
+    for (const id in m.spellCd)
+      m.spellCd[id] = Math.max(0, m.spellCd[id] - dt * (1 + tuneOf(m, 'quick') + closeCast(m)));
   if (!m.buffs) return;
   for (const k in m.buffs) m.buffs[k].t -= dt;
   const r = buffVal(m, 'regen');
@@ -89,6 +91,7 @@ function spellHit(t, s, el, from, base, scale = 1, opt = {}) {
     t.ky += Math.sin(a) * kb * scale;
   }
   if (s.brandTime && !undead && t.team === 'enemy' && t.hp > 0) brand(t, s, from.src || from);
+  if (s.brandTime && undead && t.hp > 0 && pathHas(from.src || from, 'judgement')) t.judgeT = PSK().judgement.seconds;
   if (s.burnTime) t.burn = Math.max(t.burn || 0, s.burnTime);
   if (s.slowTime) t.slowT = Math.max(t.slowT || 0, s.slowTime);
   if (s.stun) {
@@ -663,6 +666,7 @@ function updateSpellWorld(dt) {
 function resetSpellWorld() {
   spellZones = [];
   spellEvents = [];
+  shockTraps = [];
   echoes = [];
   resetHeld();
 }

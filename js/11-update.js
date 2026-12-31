@@ -472,7 +472,7 @@ function updateMemberMove(m, dt) {
       castSpell(m, fireCast[ri(0, fireCast.length - 1)], foe.x, foe.y, foe.z || 0)
     ) {
       if (m.channel) m.channel.target = foe; // the flame follows them
-      m.castT = 1.6;
+      m.castT = 1.6 / (1 + closeCast(m));
     } else if (
       allow.magic &&
       foe &&
@@ -483,7 +483,7 @@ function updateMemberMove(m, dt) {
       m.ink >= GL.dark.ink
     ) {
       castGlyph(m, { el: rnd() < 0.5 ? 'light' : 'dark', scale: 1, cx: foe.x, cy: foe.y });
-      m.castT = 2.2;
+      m.castT = 2.2 * (pathHas(m, 'quickScript') ? PSK().quickScript.companion : 1);
     }
   }
   if (foe && !m.blocking) {
@@ -648,8 +648,10 @@ function updateZombie(e, dt) {
         return;
       }
       if (e.tf) {
-        if (e.tf.hp > 0)
+        if (e.tf.hp > 0) {
           fortHit(e.tf, b.damage * (e.might || 1) * (e.type === 'zombie_armored' ? WV.armored.pieceMultiplier : 1));
+          pathFortStruck(e.tf, e);
+        }
         e.tf = null;
       } else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + 0.2) {
         const had = e.target.hp;
@@ -858,6 +860,7 @@ function updateBallista(f, dt) {
     f.cd = 0.25;
     return;
   }
+  best = gunFocus(f) || best;
   const a = Math.atan2(best.y - f.y, best.x - f.x),
     sp = f.d.boltSpeed;
   f.aim = a;
@@ -1235,6 +1238,7 @@ function updateEnemy(e, dt) {
         projs.push(ebolt);
       } else if (e.tf) {
         fortHit(e.tf, b.damage * (e.might || 1));
+        pathFortStruck(e.tf, e);
         e.tf = null;
       } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
       if (e.st === 'stun') return; // staggered by the block
@@ -1342,6 +1346,34 @@ function updateWeatherAndTime(dt) {
   tickWeatherFx(dt);
   if (typeof tickWaveMapFx === 'function') tickWaveMapFx(dt);
 }
+/** Effects and floating words run out. */
+function tickFx(dt) {
+  for (const f of fx) {
+    f.t -= dt;
+    if (f.kind === 'foefall') fallDead(f, dt);
+    if (f.kind === 'smoke' || f.kind === 'dark_smoke' || f.kind === 'blaze') {
+      f.x += (f.vx || 0) * dt;
+      f.y += (f.vy || 0) * dt;
+      f.z = (f.z || 0) + (f.vz || 0) * dt;
+      f.vx = (f.vx || 0) * Math.pow(0.2, dt);
+      f.vy = (f.vy || 0) * Math.pow(0.2, dt);
+    } else if (f.kind === 'splash') {
+      f.x += (f.vx || 0) * dt;
+      f.y += (f.vy || 0) * dt;
+      f.vz = (f.vz || 0) - 140 * dt;
+      f.z = Math.max(0, (f.z || 0) + f.vz * dt);
+    } else if (FX_NEW.has(f.kind)) fxStep(f, dt);
+  }
+  keepIf(fx, f => f.t > 0);
+  for (const t of texts) {
+    t.t -= dt;
+    t.z += dt * 0.8;
+  }
+  keepIf(texts, t => t.t > 0);
+  // a burning horde makes thousands of damage numbers: drop the oldest numbers past the cap, never words
+  let over = texts.length - TEXTS_MAX;
+  if (over > 0) keepIf(texts, t => over <= 0 || !t.num || !over--);
+}
 function update(dt) {
   audioFrame(dt);
   tickLastFalls(dt);
@@ -1368,6 +1400,7 @@ function update(dt) {
     guestInterpTick(dt);
     if (typeof mpGuestAnimTick === 'function') mpGuestAnimTick(dt);
     updateAimView(dt);
+    tickFx(dt);
     bannerT -= dt;
     if (wavesMode()) waveSkipHoldTick(dt);
     return;
@@ -1758,31 +1791,7 @@ function update(dt) {
     fadingMotes(dt);
     keepIf(puddles, pd => pd.t > 0);
   }
-  for (const f of fx) {
-    f.t -= dt;
-    if (f.kind === 'foefall') fallDead(f, dt);
-    if (f.kind === 'smoke' || f.kind === 'dark_smoke' || f.kind === 'blaze') {
-      f.x += (f.vx || 0) * dt;
-      f.y += (f.vy || 0) * dt;
-      f.z = (f.z || 0) + (f.vz || 0) * dt;
-      f.vx = (f.vx || 0) * Math.pow(0.2, dt);
-      f.vy = (f.vy || 0) * Math.pow(0.2, dt);
-    } else if (f.kind === 'splash') {
-      f.x += (f.vx || 0) * dt;
-      f.y += (f.vy || 0) * dt;
-      f.vz = (f.vz || 0) - 140 * dt;
-      f.z = Math.max(0, (f.z || 0) + f.vz * dt);
-    } else if (FX_NEW.has(f.kind)) fxStep(f, dt);
-  }
-  keepIf(fx, f => f.t > 0);
-  for (const t of texts) {
-    t.t -= dt;
-    t.z += dt * 0.8;
-  }
-  keepIf(texts, t => t.t > 0);
-  // a burning horde makes thousands of damage numbers: drop the oldest numbers past the cap, never words
-  let over = texts.length - TEXTS_MAX;
-  if (over > 0) keepIf(texts, t => over <= 0 || !t.num || !over--);
+  tickFx(dt);
   // exits
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
   updateVoid(dt);

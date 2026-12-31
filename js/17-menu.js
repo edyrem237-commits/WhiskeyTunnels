@@ -1626,6 +1626,14 @@ const versionNotes = [
     ],
   ],
   [
+    'Class paths',
+    'The Mage, Cleric, Barbarian, Engineer and Bard now have three paths each on the Levels screen, like the Knight and Ranger: a skill at level 3, one at 10 and an ability at 18. Mage: Elementalist (combine elements), Battlemage (fight up close), Sage (slow and hold). Cleric: Mender, Exorcist, Guardian. Barbarian: Berserker, Warbreaker, Juggernaut. Engineer, also for the Carpenter and Glyph Engineer: Gunner, Fortifier, Tinkerer. Bard: Warsong, Lullaby, Troubadour. The ability is on Y (Settings can move it), on the Skill button on phones and on Y of a controller; Turn Undead stays on Q. Companions use theirs by themselves. Bosses can’t be stunned, shoved, put to sleep or finished off by them. In co-op the host works everything out, and friends now see the effects, their own levels and cooldowns, and can spend their points. New: play with a controller, in fights and on the Levels screen.',
+    [
+      'Classes',
+      'Three new paths each for the Mage, Cleric, Barbarian, Engineer and Bard, with a new ability at level 18. You can also play with a controller.',
+    ],
+  ],
+  [
     'Zombie Waves share XP',
     'In Zombie Waves, last hits no longer decide who levels. Every member who qualifies in a wave gets the same XP, paid as the party removes zombies. You qualify by dealing a tenth of a fair share of the wave’s health, healing a tenth of a member’s missing health, blocking a tenth of your own max health, keeping a buff on fighting allies for ten seconds, or reviving an ally — and by being present for half the wave (half the time since you returned if you were revived or joined mid-wave). Turret, trap and fire damage counts for whoever placed or lit it, up to half the damage bar. The clear bonus and the warmup catch-up floor stay. Kill points and on-kill perks are unchanged. Other modes still use last-hit XP.',
     ['Zombie Waves', 'Experience is shared by who takes part, not by who lands the last hit.'],
@@ -2698,6 +2706,7 @@ function frame(now) {
   try {
     tickRenderScale(raw);
     if (touch) touchFrame();
+    if (typeof updateGamepad === 'function') updateGamepad(dt);
     recFrame(dt);
     const t0 = performance.now();
     if (devGod) devTick();

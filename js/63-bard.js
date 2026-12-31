@@ -53,6 +53,7 @@ const helpedBy = (m, bard) =>
 const playingWalk = m => {
   if (m.hand === 'instrument' || m.playing) {
     let k = m.playing ? D.bard.instruments[m.playing.id].walk : D.bard.instruments[m.instrument]?.walk || 1;
+    if (m.playing && !seatOf(m) && pathHas(m, 'lightFeet')) k = Math.max(1, k);
     if (typeof traitAdd === 'function') k *= 1 + traitAdd(m, 'playWalk');
     return k;
   }
@@ -64,6 +65,7 @@ const hearers = m => party.filter(p => p.hp > 0 && dist(p, m) <= tuneRange(m));
 function giveTune(m, kind, id, seconds, by) {
   const had = (m.tunes ||= {})[kind];
   if (kind === 'rhythm' && had && had.t > 0 && had.by !== by) return;
+  if (had && had.id !== id) fadeTune(m, had);
   m.tunes[kind] = { id, t: seconds, by };
 }
 
@@ -130,7 +132,9 @@ function updateBard(m, dt) {
     stealthNoise(m, D.bard.noise);
   }
   const I = D.bard.instruments[p.id];
-  if (I.kind === 'rhythm') for (const o of hearers(m)) giveTune(o, 'rhythm', p.id, 0.3, m);
+  if (I.kind === 'rhythm')
+    for (const o of hearers(m))
+      giveTune(o, 'rhythm', p.id, 0.3 + (pathHas(m, 'fadingNote') ? PSK().fadingNote.seconds : 0), m);
   else if (p.t >= D.bard.songSeconds) {
     for (const o of hearers(m)) {
       const lasts = D.bard.songLasts + (typeof traitAdd === 'function' ? traitAdd(m, 'songExtend') : 0);
@@ -138,6 +142,7 @@ function updateBard(m, dt) {
       texts.push({ x: o.x, y: o.y, z: 1.5, s: I.name, c: I.color, t: 1 });
     }
     fx.push({ kind: 'ring', x: m.x, y: m.y, r: tuneRange(m), t: 0.5, c: I.color });
+    m.lastSong = p.id;
     if (m === ctrl) say(m, BUFF_TEXT[I.buff](I.amount) + ', ' + D.bard.songLasts + 's', '#f0ede4', 1.6);
     stopPlaying(m);
   }
@@ -235,6 +240,7 @@ function bardAccent(m) {
     const w = traitAdd(m, 'wardOnBeat');
     for (const o of hearers(m)) if (o !== m) addBuff(o, 'ward', w, w, m);
   }
+  pathAccent(m, good);
   if (m === ctrl) {
     say(m, good ? 'On the beat!' : 'Accent', '#f0ede4', 0.7);
     joltCamera(good ? 3 : 1.5);
@@ -607,18 +613,18 @@ function drawTunes() {
 function drawTuneChips(m, x, y) {
   if (!m.tunes) return;
   if (mode === 'waves' && m.infection > 0) x += 118;
-  for (const kind of ['song', 'rhythm']) {
+  for (const kind of ['song', 'rhythm', 'linger']) {
     const t = m.tunes[kind];
     if (!t) continue;
     const I = D.bard.instruments[t.id],
-      w = kind === 'song' ? 54 : 30;
+      w = kind === 'rhythm' ? 30 : 54;
     drawSlate(x, y, w, 24, I.color);
     ctx.save();
     ctx.translate(x + 15, y + 12);
     ctx.scale(0.72, 0.72);
     INSTRUMENT_ART[t.id](0);
     ctx.restore();
-    if (kind === 'song') {
+    if (kind !== 'rhythm') {
       ctx.textAlign = 'left';
       ctx.fillStyle = UI.paper;
       ctx.font = uiText(12, true);

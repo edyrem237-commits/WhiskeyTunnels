@@ -663,7 +663,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
     const bc =
       def.team === 'party' ? (def.c.blockCost || 1) * (1 - Math.min(0.7, (def.mul && def.mul.blockCost) || 0)) : 1;
     // a much stronger attacker drains a weaker guard by as much as it out-levels it
-    const cost = dmg * gap(att, def) * SW.blockCostPerDamage * bc,
+    const cost = pathBlockCost(def, dmg * gap(att, def) * SW.blockCostPerDamage * bc),
       had = def.sta ?? 0;
     def.sta = Math.max(0, had - cost);
     def.staT = 0.7;
@@ -779,12 +779,13 @@ function damage(t, dmg, src, o = {}) {
       if (att.sprintShot && traitAdd(att, 'sprintShotBonus')) dmg *= 1 + traitAdd(att, 'sprintShotBonus');
     }
   }
+  if (att && att.team === 'party' && t.team === 'enemy') dmg *= pathHitMul(att, t, src, o);
   if (att && att.traitIdleCast) att.traitIdleCast = false;
   if (att && att.sprintShot) att.sprintShot = false;
   dmg *= gap(att, t);
   if (t.team === 'enemy') dmg *= 1 + tuneOf(att, 'power');
   if (t.team === 'party') {
-    dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard'));
+    dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard')) * pathGuardMul(t, src, att);
     if (typeof knightCoverMul === 'function') dmg *= knightCoverMul(t, src);
     if (typeof rangerTryPerfectDodge === 'function') dmg = rangerTryPerfectDodge(t, dmg);
   }
@@ -829,6 +830,7 @@ function damage(t, dmg, src, o = {}) {
     if (by) t.lastBy = by;
   }
   if (t.brand && src !== t) brandPay(t, att); // not from burning
+  pathAfterHit(t, src, att);
   t.flash = 0.12;
   t.hurtT = 0.2;
   if (t.hp > 0 && zombieStrikeQualifies(t, dmg, src, o)) zombieStrikeHit(t);
@@ -861,6 +863,7 @@ function damage(t, dmg, src, o = {}) {
       if (isMember(att) && att === src) refundSwing(att); // a kill with the swing itself
       if (isMember(att) && !o.proj && att.team === 'party') gainAggression(att, !!(att.atk && att.atk.finisher));
       onPartyKill(t.lastBy, t);
+      pathFoeDies(t);
       waveKill(t);
       delveKill(t);
       gainXp(enemyXp(t), t.lastBy);
@@ -923,6 +926,7 @@ function healXp(m, hp, patient) {
   if (patient) pushInfection(patient, m, hp);
   if (hp > 0) waveActed(m);
   if (hp > 0 && typeof traitOnHeal === 'function') traitOnHeal(m, patient || m, hp);
+  pathOnHeal(m, patient, hp);
   if (mode === 'waves') {
     if (hp > 0 && typeof waveShareOnHeal === 'function') waveShareOnHeal(m, hp, patient);
     return;
@@ -1091,6 +1095,11 @@ function activeAbility(m) {
 }
 // Equip an unlocked V ability. Leaving Dual Wield switches it off.
 function equipAbility(m, id) {
+  if (PATH_ABILITIES[id]) {
+    if (!pathHas(m, id)) return false;
+    m.pathPick = id;
+    return true;
+  }
   if (!unlockedAbilities(m).includes(id)) return false;
   if (id !== 'dualWield') m.dualWieldOn = false;
   m.activeAbility = id;
@@ -1279,11 +1288,14 @@ function applyTreeNodeEffect(m, n) {
   if (/Arrow\s+Rain/i.test(entry) && /ability/i.test(entry)) m.abilities.arrowRain = true;
   if (n.key && typeof knightSkillUnlock === 'function') knightSkillUnlock(m, n.key);
   if (n.key && typeof rangerSkillUnlock === 'function') rangerSkillUnlock(m, n.key);
+  if (n.key) pathSkillUnlock(m, n.key);
   // The first ability unlocked equips itself on V.
   if (!before && unlockedAbilities(m).length) m.activeAbility = unlockedAbilities(m)[0];
 }
 // Which V ability a node grants, or null.
 function treeNodeAbility(n) {
+  const own = String((n && n.key) || '').split('.')[1];
+  if (own && PATH_ABILITIES[own]) return own;
   const text = String((n && n.entry) || '');
   if (!/ability/i.test(text)) return null;
   if (/Sword\s+Flurry/i.test(text)) return 'swordFlurry';
