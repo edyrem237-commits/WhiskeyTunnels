@@ -359,7 +359,12 @@ declare var AttackMath: any;
 declare var ATTACK_CLASSES_OFF: string[];
 declare var ATTACK_CLASS_EXTRA: any;
 declare var ATTACK_LEGEND: Record<string, string>;
+declare var ATTACK_DATA_FORMAT: string;
 declare function attackMathFrom(D: any, opts?: any): any;
+declare function packAttackData(full: any): any;
+declare function expandAttackData(packed: any): any;
+declare function adoptAttackData(raw: any): any;
+declare function formatPackedAttackData(packed: any): string;
 interface Window {
   __game: any;
   WT_DEV: any;

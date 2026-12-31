@@ -1648,6 +1648,11 @@ const versionNotes = [
     'The main menu now has a Codex of every attack at base values: melee, ranged and magic, with damage, speed, reach, dummy DPS on switchable layouts (line, cluster, ring, wedge) and a live preview on dummies. The same card sits on the Levels screen. Public players cannot open the Dev lab; the preview uses it internally.',
     ['Menus', 'A Codex on the main menu lists every attack and can preview it.'],
   ],
+  [
+    'Codex numbers',
+    'The Codex now fills follow-through, Quick Nock, reload timers, the Shoulder Charge lane, glyphs and the rest from the live game instead of leaving them unknown, and the catalogue file is packed so the menu loads less.',
+    ['Menus', 'The Codex lists more of each attack’s real numbers, and the menu loads less data.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

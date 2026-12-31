@@ -41,6 +41,8 @@ var ATTACK_LEGEND = {
   W_u: 'Global melee wind-up (`sword.windup`).',
   W_r: 'Global melee recovery (`sword.recover`).',
   F: 'Opening-step wind-up (`sword.firstStrikeWind`, step 0 only).',
+  Ft: 'Level 5 Follow-through (knight, barbarian, carpenter): a landed strike makes the next wind-up × `levels.spike.followWindup` (0.1) if it starts within `followWindow` (0.4 s). Dummy DPS for those classes is the mash with hits landing.',
+  Qn: 'Level 5 Quick Nock (ranger bows): a hit grants one instant full-draw shot with no reload for `quickNockTime` (1.5 s). Dummy DPS counts that extra shot per cycle.',
   L: 'Combo link: the next step may cut this share of recovery (`style.link`).',
   H: 'Hit-stop credited in chained DPS (`steps[i].hitStop * 0.8`), matching class-rebalance.',
   sp: 'Swing speed: M_s × W_s. Full stamina (velocity 1). No Rage, Dual Wield, or perks.',
@@ -119,6 +121,9 @@ function attackMathFrom(D, opts) {
     sleepSong: 1,
     grandEncore: 1,
   };
+  // Party radius and dash contact from js/03-party.js / js/44-abilities.js (cited, not guessed).
+  const PARTY_R = 0.3;
+  const CHARGE_CONTACT = 0.35;
 
   function levelPowerDungeon(level) {
     return Math.pow(SC.perLevel || 1.44, level - 1);
@@ -144,24 +149,38 @@ function attackMathFrom(D, opts) {
   const pierceShare = n =>
     Math.max((SW.pierce && SW.pierce.min) || 0.1, Math.pow((SW.pierce && SW.pierce.keep) || 0.5, n));
 
+  function hasFollowThroughClass(m) {
+    return !!(m && (m.cid === 'knight' || m.cid === 'barbarian' || m.id === 'carpenter'));
+  }
+
   /**
    * Chained melee DPS. Same formula as tools/smoke/class-rebalance.js (full stamina, no Rage).
+   * Pass `follow` for the level-5 Follow-through mash (hits landing).
    * @param {{ meleeDamage?: number, meleeSpeed?: number }} cls
    * @param {{ damage: number, speed: number }} w
    * @param {{ steps: any[], link?: number }} st
+   * @param {boolean} [follow]
    */
-  function chainDps(cls, w, st) {
+  function chainDps(cls, w, st, follow) {
     const sp = (cls.meleeSpeed || 1) * w.speed;
-    let dmg = 0,
-      t = 0;
-    for (let i = 0; i < st.steps.length; i++) {
-      const s = st.steps[i];
+    const followMul = spike.followWindup || 0.1;
+    const window = spike.followWindow || 0.4;
+    const parts = st.steps.map((s, i) => {
       const wind = (SW.windup / sp) * s.wind * (i === 0 ? SW.firstStrikeWind || 1 : 1);
       const strike = (0.13 / Math.sqrt(sp)) * s.strike;
       const rec = (SW.recover / sp) * s.recover;
       const hs = (s.hitStop || 0) * 0.8;
-      dmg += w.damage * (cls.meleeDamage || 1) * s.damage;
-      t += wind + strike + rec * (st.link || 0) + hs;
+      return { wind, strike, rec, hs, dmg: w.damage * (cls.meleeDamage || 1) * s.damage };
+    });
+    const last = parts[parts.length - 1];
+    const loopFollow = !!(follow && last && last.rec * (st.link || 0) + last.hs < window);
+    let dmg = 0,
+      t = 0;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      const wind = follow && (i > 0 || loopFollow) ? p.wind * followMul : p.wind;
+      dmg += p.dmg;
+      t += wind + p.strike + p.rec * (st.link || 0) + p.hs;
     }
     return { avgHit: dmg / st.steps.length, avgTime: t / st.steps.length, dps: dmg / t, totalDmg: dmg, totalTime: t };
   }
@@ -326,15 +345,40 @@ function attackMathFrom(D, opts) {
     } else if (kind === 'line') {
       const range = spec.range || 10;
       const maxT = spec.maxTargets || 1;
+      const pass = spec.pass || 1;
       const along = pts
         .map((p, i) => ({ i, x: p[0], y: p[1], dist: Math.hypot(p[0], p[1]) }))
         .filter(p => p.x > 0 && p.x <= range && Math.abs(p.y) <= 0.4 + dummyR)
         .sort((a, b) => a.x - b.x);
-      for (let i = 0; i < Math.min(maxT, along.length); i++) hits.push({ i: along[i].i, share: 1 });
+      for (let i = 0; i < Math.min(maxT, along.length); i++) hits.push({ i: along[i].i, share: pass });
+    } else if (kind === 'lane') {
+      const length = spec.range || 4.5;
+      const half = spec.half != null ? spec.half : PARTY_R + CHARGE_CONTACT;
+      const ox = spec.ox || 0;
+      const oy = spec.oy || 0;
+      pts.forEach((p, i) => {
+        const x = p[0] - ox;
+        const y = p[1] - oy;
+        const closestX = Math.max(0, Math.min(length, x));
+        if (Math.hypot(x - closestX, y) <= half + dummyR) hits.push({ i, share: 1 });
+      });
+    } else if (kind === 'tiles') {
+      const centers = spec.centers || [[spec.ox || 0, spec.oy || 0]];
+      const half = spec.half != null ? spec.half : 0.55;
+      pts.forEach((p, i) => {
+        for (const c of centers) {
+          if (Math.hypot(p[0] - c[0], p[1] - c[1]) <= half + dummyR) {
+            hits.push({ i, share: 1 });
+            break;
+          }
+        }
+      });
     } else if (kind === 'aoe') {
       const r = spec.radius || 0;
+      const ox = spec.ox || 0;
+      const oy = spec.oy || 0;
       pts.forEach((p, i) => {
-        if (Math.hypot(p[0], p[1]) <= r + dummyR) hits.push({ i, share: 1 });
+        if (Math.hypot(p[0] - ox, p[1] - oy) <= r + dummyR) hits.push({ i, share: 1 });
       });
     } else if (kind === 'cone') {
       const range = spec.range || 6;
@@ -477,7 +521,8 @@ function attackMathFrom(D, opts) {
         const ms = meleeStyleOf(w);
         if (!ms) continue;
         const st = ms.style;
-        const chain = chainDps(m, w, st);
+        const follow = hasFollowThroughClass(m);
+        const chain = chainDps(m, w, st, follow);
         for (let i = 0; i < st.steps.length; i++) {
           const s = st.steps[i];
           const t = stepTimes(m, w, st, i);
@@ -492,12 +537,6 @@ function attackMathFrom(D, opts) {
             fullCleave: full,
           };
           const unknown = [];
-          const follow = (m.cid === 'knight' || m.cid === 'barbarian' || m.id === 'carpenter') && true;
-          if (follow)
-            addUnknown(
-              unknown,
-              'Level 5 Follow-through skips most of the next wind-up when a strike landed in the last 0.4 s; dummy DPS below is the chained string without that skip.'
-            );
           const dps = packDps(t.damage, chain.totalTime / st.steps.length, 'melee', meleeSpec);
           // Per-step card uses that step's damage; dummy DPS uses the string cadence so a mash of the style is comparable.
           const comboSpec = {
@@ -535,11 +574,14 @@ function attackMathFrom(D, opts) {
             },
             timing: {
               wind: round(t.wind),
+              windFollow: round(t.timeFollow - t.strike - t.rec * (st.link || 0) - t.hs),
               strike: round(t.strike),
               recover: round(t.rec),
               hitStop: s.hitStop || 0,
               cycle: round(t.time),
               comboTime: round(chain.totalTime),
+              followWindow: follow ? spike.followWindow || 0.4 : 0,
+              followWindup: follow ? spike.followWindup || 0.1 : 1,
               reset: st.reset,
               link: st.link,
             },
@@ -553,8 +595,9 @@ function attackMathFrom(D, opts) {
             },
             control: { knockback: s.knockback || 0, stun: 0 },
             support: null,
-            formula:
-              'd_i = D_w × M_d × S_d; t_i = (W_u / sp) × S_w × F₀ + (0.13 / √sp) × S_k + (W_r / sp) × S_r × L + H',
+            formula: follow
+              ? 'd_i = D_w × M_d × S_d; t_i as melee; chained dummy DPS uses Follow-through (Ft) on the mash with hits landing'
+              : 'd_i = D_w × M_d × S_d; t_i = (W_u / sp) × S_w × F₀ + (0.13 / √sp) × S_k + (W_r / sp) × S_r × L + H',
             unknown,
             comboDps,
           };
@@ -569,7 +612,8 @@ function attackMathFrom(D, opts) {
     if (fists) {
       for (const m of members) {
         const w = Object.assign({ name: 'Unarmed', shape: 'fist', tier: 1, twoHanded: false }, UN);
-        const chain = chainDps(m, w, fists);
+        const follow = hasFollowThroughClass(m);
+        const chain = chainDps(m, w, fists, follow);
         for (let i = 0; i < fists.steps.length; i++) {
           const s = fists.steps[i];
           const t = stepTimes(m, w, fists, i);
@@ -599,16 +643,20 @@ function attackMathFrom(D, opts) {
               recover: round(t.rec),
               cycle: round(t.time),
               comboTime: round(chain.totalTime),
+              followWindow: follow ? spike.followWindow || 0.4 : 0,
+              followWindup: follow ? spike.followWindup || 0.1 : 1,
             },
             reach: round(w.reach * s.reach * (s.dir === 'thrust' ? 1.2 : 1)),
             arc: s.arc,
             targets: { max: s.maxTargets ?? fists.maxTargets ?? 0, fullCleave: s.fullCleave ?? fists.fullCleave ?? 1 },
             control: { knockback: s.knockback || 0 },
             support: null,
-            formula: 'd_i = D_unarmed × M_d × S_d; same t_i as melee',
+            formula: follow
+              ? 'd_i = D_unarmed × M_d × S_d; chained dummy DPS uses Follow-through (Ft) on the mash with hits landing'
+              : 'd_i = D_unarmed × M_d × S_d; same t_i as melee',
             unknown: [],
           };
-          snapshot(entry, t.damage, t.time, packDps(t.damage, t.time, 'melee', fistSpec));
+          snapshot(entry, t.damage, t.time, packDps(t.damage, chain.totalTime / fists.steps.length, 'melee', fistSpec));
           attacks.push(entry);
         }
       }
@@ -631,44 +679,34 @@ function attackMathFrom(D, opts) {
           dmg = w.damage; // full-draw power 1.0; no class meleeDamage
           kind = 'line';
           maxT = w.maxTargets || 1;
-          if (m.cid === 'ranger')
-            addUnknown(
-              unknown,
-              'Level 5 Quick Nock lets a hit grant one instant full-draw shot with no reload for 1.5 s; extra DPS is unknown.'
-            );
         } else if (shape === 'crossbow') {
           draw = 0;
           const baseReload = w.reload || 2.6;
-          reload = baseReload; // player spans by hand; companion uses this timer. Spike 0.7 at level 5.
+          reload = baseReload;
           cycle = reload;
           dmg = w.damage;
           kind = 'line';
           maxT = w.maxTargets || 2;
-          addUnknown(
-            unknown,
-            'Player manual span time varies with the string pull; cycle uses the item reload timer (companion / AI).'
-          );
         } else {
           draw = 0;
-          const perfect =
-            ML.panTime +
-            ((ML.cockTime + ML.barrelTime + ML.ramTime + ML.fullCockTime + ML.transition * 3) * w.reload) /
-              (ML.baseReload || 7);
-          reload = w.reload; // AI timer
+          reload = w.reload; // AI / companion timer (js/27-musket.js musketAutoReload)
           cycle = reload;
           dmg = w.damage;
           kind = 'line';
           maxT = Math.min(w.maxTargets || 1, ML.maxTargets || 3);
-          addUnknown(
-            unknown,
-            'Player perfect manual reload is about ' +
-              round(perfect, 2) +
-              ' s; dummy DPS uses the item reload timer (companion / AI).'
-          );
         }
         const shotSpec = { range: w.range, maxTargets: maxT };
         const opening = shape === 'musket' ? 1 + (ML.openingShot || 0) : 1;
+        const nockShots = shape === 'bow' && m.cid === 'ranger' ? 2 : 1;
         const dps = packDps(dmg, cycle, kind, shotSpec);
+        if (nockShots > 1 && cycle > 0) {
+          for (const pid of Object.keys(dps))
+            for (const n of Object.keys(dps[pid])) {
+              if (typeof dps[pid][n].burst === 'number') dps[pid][n].burst = round(dps[pid][n].burst * nockShots);
+              if (typeof dps[pid][n].sustained === 'number')
+                dps[pid][n].sustained = round(dps[pid][n].sustained * nockShots);
+            }
+        }
         if (opening !== 1 && cycle > 0) {
           const extra = ((opening - 1) * dmg) / cycle;
           for (const pid of Object.keys(dps))
@@ -696,6 +734,18 @@ function attackMathFrom(D, opts) {
             reload: round(reload),
             cycle: round(cycle),
             projectileSpeed: w.projectileSpeed || 40,
+            quickNockTime: shape === 'bow' && m.cid === 'ranger' ? spike.quickNockTime || 1.5 : 0,
+            playerPerfectReload:
+              shape === 'musket'
+                ? round(
+                    ML.panTime +
+                      ((ML.cockTime + ML.barrelTime + ML.ramTime + ML.fullCockTime + ML.transition * 3) * w.reload) /
+                        (ML.baseReload || 7),
+                    2
+                  )
+                : shape === 'crossbow'
+                  ? round(reload)
+                  : 0,
           },
           reach: w.range,
           arc: null,
@@ -704,10 +754,12 @@ function attackMathFrom(D, opts) {
           support: null,
           formula:
             shape === 'bow'
-              ? 'damage = D_w × drawPower (1 at full draw 0.55 s); cycle = fullDraw + reload / W_s'
+              ? m.cid === 'ranger'
+                ? 'damage = D_w × drawPower (1 at full draw 0.55 s); cycle = fullDraw + reload / W_s; dummy DPS counts one Quick Nock extra shot per cycle (Qn)'
+                : 'damage = D_w × drawPower (1 at full draw 0.55 s); cycle = fullDraw + reload / W_s'
               : shape === 'musket'
-                ? 'damage = D_w, first unhurt target × (1 + openingShot); cycle = item reload (AI) or manual steps'
-                : 'damage = D_w; cycle = item reload / attack speed',
+                ? 'damage = D_w, first unhurt target × (1 + openingShot); cycle = item reload (AI / companion musketAutoReload); playerPerfectReload is musketLoadTime'
+                : 'damage = D_w; cycle = item reload (companion / AI span target, same timer the player latch uses)',
           unknown,
           spike:
             m.cid === 'ranger' && shape === 'musket'
@@ -812,8 +864,10 @@ function attackMathFrom(D, opts) {
             targets: { max: r.balls || musket.maxTargets, note: r.note },
             control: r.id === 'rune:explode' ? { knockback: 'throws off their feet' } : null,
             support: null,
-            formula: r.formula,
-            unknown: ['Mixes of two or three different runes: dummy DPS for mixed loads is unknown.'],
+            formula:
+              r.formula +
+              '; mixes stack from js/27-runes.js (explode radius 2+0.5×(n−1) share 0.75n, pierce +3×n, volley 5+2×(n−1) balls)',
+            unknown: [],
             weapon: { id: 'musket', name: musket.name, tier: 1, shape: 'musket' },
           };
           snapshot(entry, r.damage, cycle, packDps(r.damage, cycle, runeKind, runeSpec));
@@ -842,13 +896,14 @@ function attackMathFrom(D, opts) {
           cost: { kind: 'cooldown', amount: throwAxe.cooldown },
           timing: { cycle: throwAxe.cooldown, speed: throwAxe.speed },
           reach: throwAxe.range,
-          targets: { max: 1, note: 'Returns at 80% damage; no melee pierce falloff.' },
+          targets: { max: 'all on path, both passes', note: 'Hit set clears on return; same damage each way.' },
           control: null,
           support: null,
-          formula: 'damage = D_w × M_d × 0.8; return hit 0.8 of that; cooldown 8 s',
-          unknown: ['Return-path dummy DPS if the axe hits a second target on the way back is unknown.'],
+          formula:
+            'damage = D_w × M_d × 0.8 each pass; hit set clears on return so the same dummy is hit twice (js/44-abilities.js updateAxe)',
+          unknown: [],
         };
-        snapshot(entry, dmg, cycle, packDps(dmg, cycle, 'line', { range: throwAxe.range, maxTargets: 1 }));
+        snapshot(entry, dmg, cycle, packDps(dmg, cycle, 'line', { range: throwAxe.range, maxTargets: 99, pass: 2 }));
         attacks.push(entry);
       }
     }
@@ -876,11 +931,12 @@ function attackMathFrom(D, opts) {
         unknown,
         weapon: spec.weapon || null,
       };
+      const dummyDmg = spec.dummyDamage != null ? spec.dummyDamage : spec.damage;
       snapshot(
         entry,
         spec.damage,
         spec.cycle,
-        packDps(spec.damage, spec.cycle, spec.hitKind || 'aoe', spec.hitSpec || {})
+        scaleDpsDuty(packDps(dummyDmg, spec.cycle, spec.hitKind || 'aoe', spec.hitSpec || {}), spec.duty || 1)
       );
       if (spec.damage == null) {
         entry.stored = { damage: UNKNOWN, cycle: spec.cycle, dps: UNKNOWN };
@@ -905,16 +961,15 @@ function attackMathFrom(D, opts) {
         cost: { kind: 'cooldown', amount: A.cooldown },
         timing: { cycle: A.cooldown, duration: A.time },
         reach: A.dist,
-        targets: { max: UNKNOWN, note: 'Runs through a crowd; brutes, trolls and bosses stop it.' },
+        targets: { max: 'lane', note: 'Runs through a crowd; brutes, trolls and bosses stop it.' },
         control: { stun: A.stun, knockback: A.knock, guardBreak: true },
-        formula: 'damage = D_w × M_d × 0.6 per foe in the lane',
+        formula:
+          'damage = D_w × M_d × 0.6 per foe within party r + 0.35 of the dash path (js/44-abilities.js updateDash)',
         damage: dmg,
         cycle: A.cooldown,
-        hitKind: 'cone',
-        hitSpec: { range: A.dist, arc: 25, penetrate: 20 },
-        unknown: [
-          'Exact lane width for dummy counting is unknown; cone of 25° is a stand-in and flagged if live hits differ by >10%.',
-        ],
+        hitKind: 'lane',
+        hitSpec: { range: A.dist, half: PARTY_R + CHARGE_CONTACT },
+        unknown: [],
       });
     }
     if (AB.markTarget) {
@@ -926,7 +981,7 @@ function attackMathFrom(D, opts) {
         unlock: 'Ranger, level 1 (E). Arrow Rain replaces this when learned.',
         cost: { kind: 'cooldown', amount: AB.markTarget.cooldown },
         timing: { cycle: AB.markTarget.cooldown, duration: AB.markTarget.time },
-        reach: UNKNOWN,
+        reach: 10,
         targets: { max: 1 },
         support: {
           damageTaken: '+' + Math.round(AB.markTarget.bonus * 100) + '% for ' + AB.markTarget.time + ' s, visible',
@@ -952,14 +1007,20 @@ function attackMathFrom(D, opts) {
         timing: { cycle: A.cooldown, shots: A.shots, reload: A.reload },
         reach: A.range,
         targets: { max: (A.pierce || 0) + 1, pierce: A.pierce },
-        formula: 'bolt = D_hammer × M_d × 2.25; 12 shots then cooldown 32 s',
+        formula:
+          'bolt = D_hammer × M_d × 2.25; magazine ' +
+          A.shots +
+          ' shots at reload ' +
+          A.reload +
+          ' s then ability cooldown ' +
+          A.cooldown +
+          ' s; dummy sustained uses magazine/cooldown without overdrive (1.5 while held)',
         damage: shot,
         cycle: A.reload,
         hitKind: 'line',
         hitSpec: { range: A.range, maxTargets: (A.pierce || 0) + 1 },
-        unknown: [
-          'Sustained dummy DPS while a player holds F for 60 s depends on overdrive and is not modeled; burst uses one bolt cycle.',
-        ],
+        duty: (A.shots * A.reload) / A.cooldown,
+        unknown: [],
       });
     }
     if (AB.glyphTurret) {
@@ -977,11 +1038,19 @@ function attackMathFrom(D, opts) {
         timing: { cycle: A.cooldown, shots: A.bolts, reload: A.reload },
         reach: A.range,
         targets: { max: (A.pierce || 0) + 1 },
-        formula: 'bolt = D_hammer × M_d × 1.38; 10 bolts, cooldown 28 s',
+        formula:
+          'bolt = D_hammer × M_d × 1.38; magazine ' +
+          A.bolts +
+          ' bolts at reload ' +
+          A.reload +
+          ' s then ability cooldown ' +
+          A.cooldown +
+          ' s',
         damage: shot,
         cycle: A.reload,
         hitKind: 'line',
         hitSpec: { range: A.range, maxTargets: (A.pierce || 0) + 1 },
+        duty: (A.bolts * A.reload) / A.cooldown,
         unknown: [],
       });
     }
@@ -995,14 +1064,24 @@ function attackMathFrom(D, opts) {
         subclasses: ['carpenter'],
         unlock: 'Carpenter, level 1 (E)',
         cost: { kind: 'cooldown', amount: A.cooldown },
-        timing: { cycle: A.cooldown, duration: A.time },
+        timing: { cycle: 1, duration: A.time, cooldown: A.cooldown },
         reach: A.ahead,
-        targets: { max: UNKNOWN, tiles: A.tiles },
+        targets: { max: 'tiles', tiles: A.tiles },
         control: { slow: (AB.works && AB.works.barricadeSlow) || 0.45 },
-        formula: 'contact damage ' + spikeDmg + ' stored; three tiles, 12 s',
+        formula:
+          'contact damage ' +
+          spikeDmg +
+          '/s on a dummy whose centre is within 0.55 tiles of a barricade (js/44-engineer.js barricadeSpikes); three tiles, ' +
+          A.time +
+          ' s',
         damage: spikeDmg,
-        cycle: A.cooldown,
-        unknown: ['Dummy DPS for walking into spikes depends on pathing; listed as contact damage only.'],
+        cycle: 1,
+        hitKind: 'tiles',
+        hitSpec: {
+          half: 0.55,
+          centers: Array.from({ length: A.tiles }, (_, i) => [A.ahead, i - (A.tiles - 1) / 2]),
+        },
+        unknown: [],
       });
     }
 
@@ -1071,15 +1150,8 @@ function attackMathFrom(D, opts) {
       if (id === 'firewall') {
         stored = s.damagePerSecond || 0;
         cycle = 1;
-        addUnknown(unknown, 'Firewall length is drawn by the player; dummy DPS uses a 1.2-tile radius stand-in.');
+        hit = { kind: 'lane', spec: { range: s.maxRange || 8, half: 0.5 } };
       }
-      if (id === 'lightning')
-        addUnknown(
-          unknown,
-          'Lightning through connected water can hit every soaked foe; dry dummy DPS is the first target only.'
-        );
-      if (id === 'freeze')
-        addUnknown(unknown, 'Freezing a water pool hits everyone in it; dry dummy DPS is the three shards.');
       if (id === 'stream') stored = s.damagePerSecond || 0;
       const mage = members.find(x => x.id === 'mage');
       const cleric = members.find(x => x.id === users[0]);
@@ -1163,6 +1235,12 @@ function attackMathFrom(D, opts) {
       if (id === 'smite')
         return 'zombie = damage + undeadDamage (12 Cleric, 16 Nun with clericalPower 1.5); brand heals allies';
       if (id === 'firebolt') return 'damagePerSecond through up to penetrate 3; manaPerSecond while held';
+      if (id === 'firewall')
+        return 'damagePerSecond along a player-drawn wall; dummy lane uses spells.firewall.maxRange (8) × 0.5-tile half-width';
+      if (id === 'lightning')
+        return 'dry dummy DPS is the first target; connected water can chain to soaked foes (situational, not in dummy layouts)';
+      if (id === 'freeze')
+        return 'dry dummy DPS is the three shards; a frozen water pool hits everyone in it (situational, not in dummy layouts)';
       if (id === 'stream') return 'damagePerSecond, pierce 3 per water bit, shots/s from data';
       if (id === 'earth') return 'one stone every gather s, damage each, up to max 6 held';
       if (s.heal) return 'heal stored; Big Heal also + healPerLevel × caster level (shown at 1 / 8 / 15)';
@@ -1182,14 +1260,14 @@ function attackMathFrom(D, opts) {
       reach: TURN_UNDEAD.radius * (spike.turnUndeadRadius || 1.5),
       targets: { max: 'aoe', undeadOnly: true },
       control: { knockback: TURN_UNDEAD.knockback },
-      formula: 'undeadDamage 30 in radius 4 × 1.5; undead only',
+      formula:
+        'undeadDamage 30 in radius 4 × 1.5; undead only. Gym dummies are not undead so dummy DPS is 0; zombieHits uses the undead damage.',
       damage: TURN_UNDEAD.undeadDamage,
+      dummyDamage: 0,
       cycle: spike.turnUndeadCooldown || 20,
       hitKind: 'aoe',
       hitSpec: { radius: TURN_UNDEAD.radius * (spike.turnUndeadRadius || 1.5) },
-      unknown: [
-        'Dummy lab dummies are not undead; live undead hits are the check, dummy DPS against gym dummies is 0.',
-      ],
+      unknown: [],
     });
 
     // ----- Glyphs -----
@@ -1203,7 +1281,7 @@ function attackMathFrom(D, opts) {
       const G = GL[g.el] || GL[g.id];
       if (!G) continue;
       const dmg = G.damage || G.damagePerHit || 0;
-      const unknown = ['Neater drawings scale damage from powerMin to powerMax; numbers below are at multiplier 1.'];
+      const unknown = [];
       const entry = {
         id: 'glyph:' + g.id,
         name: g.name,
@@ -1214,25 +1292,33 @@ function attackMathFrom(D, opts) {
         subclasses: ['mage'],
         unlock: 'Mage glyphs on Q. Instant or floor trap.',
         cost: { kind: 'mana+ink', mana: G.mana, ink: G.ink },
-        timing: { trapArm: (GL.trap && GL.trap.armTime) || 0.5, cycle: UNKNOWN },
+        timing: {
+          trapArm: (GL.trap && GL.trap.armTime) || 0.5,
+          cycle: UNKNOWN,
+          powerMin: GL.powerMin || 0.6,
+          powerMax: GL.powerMax || 1.7,
+        },
         reach: G.radius,
         targets: { max: 'aoe', drainHits: G.drainHits || 0 },
         control: { stun: G.stun || 0 },
         support: G.drain ? { drain: G.drain } : null,
         formula:
-          'damage × accuracy power in [' +
+          'damage at accuracy multiplier 1 (player drawings scale in [' +
           (GL.powerMin || 0.6) +
           ', ' +
           (GL.powerMax || 1.7) +
-          ']; undead × ' +
+          '] via js/08-magic.js); undead × ' +
           (G.undeadMultiplier || 1),
         unknown,
       };
-      snapshot(entry, dmg, 2, packDps(dmg, 2, 'aoe', { radius: G.radius || 2.6 }));
+      snapshot(entry, dmg, 0, packDps(dmg, 0, 'aoe', { radius: G.radius || 2.6 }));
       entry.timing.cycle = UNKNOWN;
       entry.stored.cycle = UNKNOWN;
       entry.stored.dps = UNKNOWN;
-      addUnknown(entry.unknown, 'Glyph cast cycle depends on drawing time; DPS is unknown.');
+      addUnknown(
+        entry.unknown,
+        'Glyph cast cycle depends on player drawing time; the game has no defined stroke duration, so DPS is unknown.'
+      );
       attacks.push(entry);
     }
 
@@ -1306,12 +1392,12 @@ function attackMathFrom(D, opts) {
         hitKind = 'melee';
         hitSpec = { reach: 1.8, dir: 'thrust', arc: 0.45, maxTargets: 2, fullCleave: 1 };
       } else if (pid === 'execution') {
-        stored = UNKNOWN;
+        const sword = IT.iron_sword;
+        const kn = members.find(x => x.id === 'knight');
+        stored = sword && kn ? sword.damage * (kn.meleeDamage || 1) * (A.heavyHitShare || 0.45) : 0;
         cycle = (A.wind || 0) + (A.strike || 0) + (A.recover || 0);
-        addUnknown(
-          unknown,
-          'Ordinary stunned foes below 30% health die; heavies take heavyHitShare of a swing. Dummies cannot be executed.'
-        );
+        hitKind = 'melee';
+        hitSpec = { reach: 1.8, dir: 'thrust', arc: 0.45, maxTargets: 1, fullCleave: 1 };
       } else if (pid === 'kickOff') {
         stored = 0;
         cycle = A.cooldown || 6.5;
@@ -1320,9 +1406,6 @@ function attackMathFrom(D, opts) {
       } else if (PATH_NONE[pid]) {
         stored = A.damage || 0;
         if (!A.damage) stored = 0;
-        if (pid === 'closingWord') addUnknown(unknown, 'Damage depends on which traps are set.');
-        if (pid === 'prismaticCast')
-          addUnknown(unknown, 'Buffs the next casts; extra damage is unknown without the buff window.');
       }
       const subs = members.filter(x => x.cid === cid).map(x => x.id);
       const entry = {
@@ -1365,11 +1448,18 @@ function attackMathFrom(D, opts) {
           pid === 'sanctuary' || pid === 'distantRevival' || pid === 'rallyingRoar' || pid === 'grandEncore'
             ? { note: (node && node.entry) || '' }
             : null,
-        formula: PATH_SWING[pid]
-          ? 'damage = D_w × M_d × path.damage'
-          : PATH_FLAT[pid]
-            ? 'stored damage from pathSkills'
-            : (node && node.entry) || UNKNOWN,
+        formula:
+          pid === 'execution'
+            ? 'ordinary stunned foes below healthThreshold die; stored is heavyHitShare of a swing (dummies are not executable so dummy DPS is 0)'
+            : pid === 'prismaticCast'
+              ? 'buffs the next casts for pathSkills.prismaticCast.window (2.5 s); no direct damage'
+              : pid === 'closingWord'
+                ? 'trap damage × pathSkills.closingWord.power (1.25); no direct dummy hit'
+                : PATH_SWING[pid]
+                  ? 'damage = D_w × M_d × path.damage'
+                  : PATH_FLAT[pid]
+                    ? 'stored damage from pathSkills'
+                    : (node && node.entry) || UNKNOWN,
         unknown,
         node: node ? { key: node.key, level: node.level, entry: node.entry } : null,
       };
@@ -1378,7 +1468,7 @@ function attackMathFrom(D, opts) {
         typeof stored === 'number' ? stored : 0,
         typeof cycle === 'number' ? cycle : 1,
         packDps(
-          typeof stored === 'number' ? stored : 0,
+          pid === 'execution' ? 0 : typeof stored === 'number' ? stored : 0,
           typeof cycle === 'number' && cycle > 0 ? cycle : 1,
           hitKind,
           hitSpec
@@ -1443,8 +1533,8 @@ function attackMathFrom(D, opts) {
         targets: { max: 'aoe' },
         control: { knockback: A.push, stun: A.stun, onBeat: A.onBeat },
         support: null,
-        formula: 'shove A.push (× onBeat on the beat); no listed damage in data',
-        unknown: ['Accent damage is not in data; treated as control-only.'],
+        formula: 'shove A.push (× onBeat on the beat); bard.accent lists no damage — control only',
+        unknown: [],
       };
       snapshot(entry, 0, A.cooldown, packDps(0, A.cooldown, 'aoe', { radius: A.range }));
       attacks.push(entry);
