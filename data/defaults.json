@@ -6273,13 +6273,7 @@
     "focusedRegenDelay": 3,
     "paths": {
       "knight": [
-        {
-          "id": "vanguard",
-          "name": "Vanguard",
-          "color": "#e08a4a",
-          "icon": "burst",
-          "purpose": "Break up crowds."
-        },
+        { "id": "vanguard", "name": "Vanguard", "color": "#e08a4a", "icon": "burst", "purpose": "Break up crowds." },
         {
           "id": "warden",
           "name": "Warden",
@@ -6316,6 +6310,102 @@
           "color": "#e08a4a",
           "icon": "fan",
           "purpose": "Arrows for a whole crowd."
+        }
+      ],
+      "mage": [
+        {
+          "id": "elementalist",
+          "name": "Elementalist",
+          "color": "#e08a4a",
+          "icon": "burst",
+          "purpose": "Combine the elements."
+        },
+        {
+          "id": "battlemage",
+          "name": "Battlemage",
+          "color": "#d9665c",
+          "icon": "sword",
+          "purpose": "Cast at arm’s length."
+        },
+        { "id": "sage", "name": "Sage", "color": "#8fb0d8", "icon": "eye", "purpose": "Hold the field from afar." }
+      ],
+      "cleric": [
+        {
+          "id": "mender",
+          "name": "Mender",
+          "color": "#7fc98f",
+          "icon": "heart",
+          "purpose": "Keep everyone standing."
+        },
+        {
+          "id": "exorcist",
+          "name": "Exorcist",
+          "color": "#e3c26a",
+          "icon": "flame",
+          "purpose": "Drive out the undead."
+        },
+        {
+          "id": "guardian",
+          "name": "Guardian",
+          "color": "#8fb0d8",
+          "icon": "wall",
+          "purpose": "Stand between them and harm."
+        }
+      ],
+      "darkpriest": [
+        {
+          "id": "plague",
+          "name": "Plague",
+          "color": "#9ab85a",
+          "icon": "plague",
+          "purpose": "Let the sickness spread."
+        },
+        { "id": "siphon", "name": "Siphon", "color": "#d9665c", "icon": "drop", "purpose": "Live off your foes." },
+        { "id": "scribe", "name": "Scribe", "color": "#b98cff", "icon": "quill", "purpose": "Fight with traps." }
+      ],
+      "barbarian": [
+        { "id": "berserker", "name": "Berserker", "color": "#d9665c", "icon": "axe", "purpose": "Cut one foe down." },
+        {
+          "id": "warbreaker",
+          "name": "Warbreaker",
+          "color": "#e08a4a",
+          "icon": "burst",
+          "purpose": "Scatter the crowd."
+        },
+        {
+          "id": "juggernaut",
+          "name": "Juggernaut",
+          "color": "#8fb0d8",
+          "icon": "shield",
+          "purpose": "Refuse to fall."
+        }
+      ],
+      "engineer": [
+        { "id": "gunner", "name": "Gunner", "color": "#e08a4a", "icon": "target", "purpose": "Make the guns count." },
+        { "id": "fortifier", "name": "Fortifier", "color": "#8fb0d8", "icon": "wall", "purpose": "Build to last." },
+        {
+          "id": "tinkerer",
+          "name": "Tinkerer",
+          "color": "#7fc98f",
+          "icon": "hammer",
+          "purpose": "Keep it all running."
+        }
+      ],
+      "bard": [
+        { "id": "warsong", "name": "Warsong", "color": "#d9665c", "icon": "note", "purpose": "Drive them on." },
+        {
+          "id": "lullaby",
+          "name": "Lullaby",
+          "color": "#8fb0d8",
+          "icon": "moon",
+          "purpose": "Take the fight out of them."
+        },
+        {
+          "id": "troubadour",
+          "name": "Troubadour",
+          "color": "#7fc98f",
+          "icon": "boot",
+          "purpose": "Play on the move."
         }
       ]
     }
@@ -6441,6 +6531,72 @@
       "stepRange": 5.5,
       "stepEvery": 7
     }
+  },
+  "pathSkills": {
+    "holdImmunity": 3,
+    "mixedElements": { "bonus": 0.25, "window": 5, "gap": 0.6 },
+    "returningFlow": { "mana": 4 },
+    "prismaticCast": { "cooldown": 24, "ready": 10, "window": 2.5 },
+    "spellGuard": { "manaPerStamina": 0.8 },
+    "closeCasting": { "range": 3.5, "speed": 0.35 },
+    "forcePulse": { "cooldown": 16, "radius": 3.2, "damage": 24, "push": 13, "stun": 0.4 },
+    "stillFocus": { "after": 0.6, "range": 0.25 },
+    "lastingHold": { "last": 0.5 },
+    "slowField": { "cooldown": 26, "range": 9, "radius": 3.6, "duration": 6 },
+    "overflowingGrace": { "share": 0.2 },
+    "leapingLight": { "share": 0.35, "range": 5 },
+    "distantRevival": { "cooldown": 60, "range": 10, "health": 0.35 },
+    "judgement": { "seconds": 6, "bonus": 0.2 },
+    "consecration": { "radius": 3.5, "duration": 6, "damage": 14, "slow": 0.8 },
+    "judgementBeam": { "cooldown": 24, "damage": 40, "undeadDamage": 70, "range": 12, "width": 1.1 },
+    "shelter": { "seconds": 5, "cut": 0.12 },
+    "rebuke": { "range": 2.4, "push": 8, "gap": 2 },
+    "sanctuary": { "cooldown": 40, "radius": 3.5, "duration": 8, "cut": 0.35, "heal": 2 },
+    "contagion": { "seconds": 8, "damage": 4, "spread": 3, "targets": 4 },
+    "wasting": { "seconds": 3 },
+    "outbreak": { "cooldown": 22, "range": 10, "damage": 32, "radius": 2.2 },
+    "inkblood": { "ink": 0.5 },
+    "lingeringDrain": { "seconds": 5, "damage": 3, "heal": 0.4, "targets": 4 },
+    "harvest": { "cooldown": 22, "radius": 4.5, "damage": 20, "heal": 5, "ink": 5, "targets": 6 },
+    "quickScript": { "power": 0.8, "gap": 0.8, "companion": 0.7 },
+    "sparePage": { "traps": 1 },
+    "closingWord": { "cooldown": 18, "power": 1.25 },
+    "relentless": { "perHit": 0.04, "most": 6, "keep": 3 },
+    "recklessRage": { "deal": 0.15, "take": 0.1 },
+    "deathBlow": { "cooldown": 18, "range": 2.4, "damage": 3.2, "finish": 0.3 },
+    "bowlOver": { "stun": 0.7 },
+    "shockingKill": { "radius": 2.2, "stun": 0.6 },
+    "groundStomp": { "cooldown": 18, "radius": 3.4, "damage": 0.9, "stun": 1, "push": 7 },
+    "unstoppable": {},
+    "dreadPresence": { "range": 3, "cut": 0.12 },
+    "rallyingRoar": { "cooldown": 35, "range": 7, "ward": 0.15, "seconds": 8, "stamina": 0.35 },
+    "oiledGears": { "range": 5, "speed": 0.25 },
+    "spotter": { "keep": 6, "bonus": 0.1 },
+    "barrage": { "cooldown": 30, "range": 12, "seconds": 4, "speed": 1.5, "shots": 7, "damage": 0.6 },
+    "reinforced": { "cut": 0.25 },
+    "spikedWalls": { "damage": 10 },
+    "holdFast": { "cooldown": 35, "range": 8, "seconds": 4 },
+    "quickHands": { "repair": 0.6, "mend": 0.04, "range": 3 },
+    "workshop": { "range": 3, "stamina": 3 },
+    "shockTrap": {
+      "cooldown": 20,
+      "arm": 0.6,
+      "trigger": 1,
+      "radius": 2.4,
+      "damage": 30,
+      "stun": 1.2,
+      "lasts": 30,
+      "ahead": 1.2
+    },
+    "battleHymn": { "power": 0.06 },
+    "drivingBeat": { "power": 0.1, "seconds": 5 },
+    "crescendo": { "cooldown": 22, "radius": 4.5, "damage": 45, "push": 11 },
+    "draggingBeat": { "slow": 2.5 },
+    "dirge": { "range": 5, "cut": 0.12 },
+    "sleepSong": { "cooldown": 32, "radius": 4.5, "seconds": 4, "tough": 0.5 },
+    "lightFeet": {},
+    "fadingNote": { "seconds": 8 },
+    "grandEncore": { "cooldown": 45, "seconds": 20, "stamina": 0.25 }
   },
   "rangerSkills": {
     "steadyDraw": {
@@ -6672,9 +6828,14 @@
       "xpScale": 0.28,
       "pointsScale": 0.3
     },
-    "xpFloor": {
-      "levels": [3, 4, 5],
-      "present": 0.5
+    "xpFloor": { "levels": [3, 4, 5], "present": 0.5 },
+    "shareXp": {
+      "damageShare": 0.1,
+      "healShare": 0.1,
+      "blockShare": 0.1,
+      "buffSeconds": 10,
+      "placedCap": 0.5,
+      "perSize": [1, 1, 1, 1]
     },
     "mapSize": 80,
     "treeDensity": 0.16,

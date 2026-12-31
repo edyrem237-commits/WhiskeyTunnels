@@ -150,9 +150,31 @@ function autoSpendTree(m) {
   }
 }
 
+/**
+ * Spend a point on something named by its kind and id, or put an ability on its key. A guest asks the host, who keeps
+ * everyone's levels (js/61-mp-paths.js).
+ */
+function spendPoint(m, kind, id) {
+  if (mpAskSpend(kind, id)) return true;
+  if (kind === 'equip') return equipAbility(m, id);
+  if (kind === 'spell') {
+    const n = usesTree() && skillTreeFor(m.cid).byId.get(id);
+    return !!n && buyDot(m, n);
+  }
+  if (kind === 'skill') {
+    const tree = !m.classless && classSkillTree(m.cid),
+      n = tree && tree.nodes.find(n => n.id === id);
+    return !!n && buyTreeNode(m, tree, n);
+  }
+  const own = kind === 'perk',
+    pk = (own ? classPerks(m) : generalSkills(m)).find(p => p.id === id);
+  return !!pk && (own ? buyClassPerk(m, pk) : buySkill(m, pk));
+}
+
 // ---------- opening the screen by itself ----------
 /** The paths are on screen in a run outside the campaign: the run stands still while you choose. */
-const treeOpen = () => skillsOpen && skillTab === 'paths' && usesTree() && !!ctrl;
+const treeOpen = () =>
+  skillsOpen && skillTab === 'paths' && usesTree() && !!ctrl && !(typeof MP !== 'undefined' && MP.running); // never in co-op
 /** Is there a path skill or spell this member could buy right now? */
 function canChoose(m) {
   const tree = hasPaths(m) && classSkillTree(m.cid);

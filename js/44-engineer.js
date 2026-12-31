@@ -160,6 +160,7 @@ function foldField(f) {
 /** Someone is manning a manual emplacement (hold interact in reach). */
 function manning(f) {
   if (!f.field?.manual) return false;
+  if (barraging(f)) return true;
   for (const m of party) {
     if (m.hp <= 0) continue;
     if (Math.hypot(f.x - m.x, f.y - m.y) > WORKS.reach) continue;
@@ -195,6 +196,8 @@ function barricadeSpikes(f, dt) {
   }
 }
 function turretTarget(f) {
+  const spotted = gunFocus(f);
+  if (spotted) return spotted;
   let best = null,
     bd = f.d.range;
   for (const e of ents) {
@@ -215,7 +218,7 @@ function fireFieldGun(f, A, m, a, e) {
   f.aim = a;
   f.cd = f.d.reload / overdrive(f);
   f.field.idle = 0;
-  if (f.field.left > 0) f.field.left--;
+  if (f.field.left > 0 && !barraging(f)) f.field.left--;
   sfx('ballista', f);
   if (f.field.glyph) fx.push({ kind: 'glyphstamp', x: f.x, y: f.y, z: f.z || 0, el: 'light', chain: false, t: 0.25 });
   const w = IT[m.eq.weapon] || weapon(m),
@@ -297,7 +300,7 @@ function tickOverdrive(m) {
       if (rnd() < 0.12) fx.push({ kind: 'spark', x: f.x, y: f.y, t: 0.16 });
     }
 }
-const overdrive = f => (f.overT > time ? WORKS.overdrive : 1);
+const overdrive = f => (f.overT > time ? WORKS.overdrive : 1) * pathGunRate(f);
 
 // ---------- enemies ----------
 function foeBreaksFort(e, tgt, td) {

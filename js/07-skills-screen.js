@@ -281,9 +281,18 @@ function skillLayout() {
       root = paths.length && classSkillTree(m.cid).nodes.find(n => n.free);
     const block = (cols, most) => {
       // as many columns side by side as keep every name whole
-      const n = Math.max(1, Math.min(cols.length, most, Math.floor(body.w / 168))),
-        gap = 14,
-        cw = (body.w - gap * (n - 1)) / n;
+      const gap = 14,
+        width = n => (body.w - gap * (n - 1)) / n;
+      ctx.font = uiText(13, true);
+      const need = Math.max(
+        ...cols.map(c => {
+          const lanes = c.entries.some(e => e.lane) ? 2 : 1;
+          return 36 + (lanes - 1) * 28 + Math.max(0, ...c.entries.map(e => ctx.measureText(e.name).width));
+        })
+      );
+      let n = Math.max(1, Math.min(cols.length, most, Math.floor(body.w / 168)));
+      while (n > 1 && width(n) < need) n--;
+      const cw = width(n);
       for (let i = 0; i < cols.length; i += n) {
         let deep = 0;
         cols.slice(i, i + n).forEach((c, k) => {
@@ -361,13 +370,17 @@ function skillsAction(m, r) {
   if (!r) return null;
   if (r.state === 'available')
     return r.kind === 'skill'
-      ? { text: 'LEARN · 1 PATH POINT', run: () => buyTreeNode(m, classSkillTree(m.cid), r.ref) }
+      ? { text: 'LEARN · 1 PATH POINT', run: () => spendPoint(m, 'skill', r.ref.id) }
       : r.kind === 'spell'
-        ? { text: 'LEARN · 1 SPELL POINT', run: () => buyDot(m, r.ref) }
-        : { text: 'TAKE · 1 PERK POINT', run: () => (r.kind === 'perk' ? buyClassPerk(m, r.ref) : buySkill(m, r.ref)) };
+        ? { text: 'LEARN · 1 SPELL POINT', run: () => spendPoint(m, 'spell', r.ref.id) }
+        : { text: 'TAKE · 1 PERK POINT', run: () => spendPoint(m, r.kind, r.ref.id) };
   const ability = r.kind === 'skill' && r.state === 'owned' && treeNodeAbility(r.ref);
-  if (ability && pathAbilityOf(m) !== ability)
-    return { text: 'PUT ON ' + keyName(KB.pathAbility), run: () => equipAbility(m, ability) };
+  const late = ability && !!PATH_ABILITIES[ability];
+  if (ability && (late ? pathCapstone(m) : pathAbilityOf(m)) !== ability)
+    return {
+      text: 'PUT ON ' + keyName(KB.pathAbility),
+      run: () => spendPoint(m, 'equip', ability),
+    };
   return null;
 }
 function skillsActionRect(L) {

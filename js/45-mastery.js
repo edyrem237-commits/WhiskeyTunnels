@@ -41,13 +41,18 @@ function withMastery(m, id, fn) {
   const boost = pow !== 1 && !!SP[id] && SP[id].element === 'clerical';
   const dmg = focusDamage(focusItem(m)),
     heal = focusHeal(focusItem(m)),
-    reach = shotReach(m); // the trumpet
+    path = pathCastMods(m), // js/44-paths.js
+    reach = shotReach(m) * (path ? path.far : 1); // the trumpet, and standing still
   // already in place when one cast runs inside another
-  if (!SP[id] || SP[id].asCast || (!up && !boost && dmg === 1 && heal === 1 && reach === 1)) return fn();
+  if (!SP[id] || SP[id].asCast || (!up && !boost && !path && dmg === 1 && heal === 1 && reach === 1)) return fn();
   const base = SP[id],
     s = { ...base, asCast: true };
   if (up) for (const k of up.keys) if (s[k]) s[k] *= up.mul;
   if (reach !== 1) for (const k of UPGRADES.far.keys) if (s[k]) s[k] *= reach;
+  if (path) {
+    for (const k of PATH_FAST_KEYS) if (s[k]) s[k] *= path.fast;
+    for (const k of PATH_LONG_KEYS) if (s[k]) s[k] *= path.long;
+  }
   if (boost) for (const k of CLERIC_POWER_KEYS) if (s[k]) s[k] *= pow;
   if (dmg !== 1) for (const k of DAMAGE_KEYS) if (s[k]) s[k] *= dmg;
   if (heal !== 1) for (const k of HEAL_KEYS) if (s[k]) s[k] *= heal;

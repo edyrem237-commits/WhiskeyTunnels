@@ -81,6 +81,7 @@ function pressAbilityKey(m) {
 }
 /** The path-ability key: Sword Flurry, Kick Off and the like. */
 function triggerPathAbility(m) {
+  if (pathCapstone(m)) return usePathAbility(m); // js/44-path-abilities.js
   return triggerAbility(m, pathAbilityOf(m) || activeAbility(m));
 }
 
@@ -149,15 +150,16 @@ function updateDash(m, dt) {
     if (d.hit.has(e)) continue;
     d.hit.add(e);
     const heavy = !!(e.b.sturdy || e.boss),
+      stun = A.stun + (!heavy && pathHas(m, 'bowlOver') ? PSK().bowlOver.stun : 0),
       // to whichever side of the charge they stand
       side = d.x * (e.y - m.y) - d.y * (e.x - m.x) >= 0 ? 1 : -1,
       kx = heavy ? d.x : d.x * 0.5 - d.y * side,
       ky = heavy ? d.y : d.y * 0.5 + d.x * side;
     e.blocking = false;
     e.guarding = false;
-    e.stunT = Math.max(e.stunT || 0, A.stun);
+    e.stunT = Math.max(e.stunT || 0, stun);
     e.st = 'stun';
-    e.t = A.stun;
+    e.t = stun;
     e.anim = null;
     moveBody(e, kx * A.knock * 0.6, ky * A.knock * 0.6);
     const dmg = weapon(m).damage * (m.c.meleeDamage || 1) * A.damage * (1 + m.mul.damage + rageOf(m) * RAGE.damage);
@@ -219,7 +221,11 @@ function updateAxe(m, dt) {
   for (const e of ents)
     if (e.hp > 0 && !x.hit.has(e) && Math.hypot(e.x - x.x, e.y - x.y) < e.r + 0.35) {
       x.hit.add(e);
-      damage(e, x.w.damage * (m.c.meleeDamage || 1) * A.damage * (1 + m.mul.damage), m, { kb: 2, die: 'axe' });
+      damage(e, x.w.damage * (m.c.meleeDamage || 1) * A.damage * (1 + m.mul.damage), m, {
+        kb: 2,
+        die: 'axe',
+        axe: true,
+      });
     }
   const tx = Math.floor(x.x),
     ty = Math.floor(x.y),
@@ -231,6 +237,7 @@ function updateAxe(m, dt) {
 }
 /** Per member, per frame: cooldowns, the dash, the axe, and a companion deciding to use theirs. */
 function updateClassAbility(m, dt) {
+  updatePaths(m, dt);
   if (m.abilityCd) for (const k in ABIL) if (m.abilityCd[k] > 0) m.abilityCd[k] = Math.max(0, m.abilityCd[k] - dt);
   if (m.dash) updateDash(m, dt);
   if (m.axe) updateAxe(m, dt);
@@ -243,6 +250,7 @@ function updateClassAbility(m, dt) {
   for (const id of classAbilities(m))
     if (!((m.abilityCd[id] || 0) > 0) && allows(m, id) && !(id === 'shoulderCharge' && holding(m)))
       aiClassAbility(m, id);
+  aiPathAbility(m);
 }
 function aiClassAbility(m, id) {
   if (id === 'shoulderCharge') {
@@ -269,12 +277,14 @@ function aiClassAbility(m, id) {
 function tickMarks(dt) {
   for (const e of ents) if (e.markT > 0) e.markT -= dt;
   tickBrands(dt);
+  tickPathWorld(dt);
 }
 function drawAbilities() {
   if (typeof drawKnightExecutionPrompts === 'function') drawKnightExecutionPrompts();
   drawFieldLabels();
   drawPianoLabel();
   drawBrands();
+  drawPaths();
   for (const e of ents)
     if (e.hp > 0 && e.markT > 0) {
       // a mark stays visible through the fog

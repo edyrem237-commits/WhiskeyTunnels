@@ -776,6 +776,8 @@ const MEMBER_SAVED = [
   'glyphCasts',
   'knightSk',
   'rangerSk',
+  'pathSk',
+  'pathPick',
   'pathPts',
   'pointsMig',
 ];
@@ -1060,6 +1062,8 @@ function restoreMember(d) {
   if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(id => SP[id]);
   updateSubclass(m);
   m.refunded = refundLevelPoints(m);
+  // a companion saved before their class had paths
+  if (m.ai && hasPaths(m) && m.pathPts > 0) autoSpendPoints(m);
   return m;
 }
 /** Wood, iron and seeds from a save, ignoring unknown keys and non-numeric amounts. */

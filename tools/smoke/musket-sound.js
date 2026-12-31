@@ -121,15 +121,21 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
         }
         await wait(15);
       }
-      return lo === Infinity ? WT_SND.muffleCutoff() : lo;
+      return lo === Infinity ? null : lo; // null: the page stalled past the whole dip, so nothing was seen
     };
     const t1 = WT_SND.ctx.currentTime;
     WT_SND.muffle();
     await waitAudio(t1, 0.5);
     const mid = WT_SND.muffleCutoff();
-    const t2 = WT_SND.ctx.currentTime;
-    const ok = WT_SND.muffle();
-    const redip = await sampleDip(t2);
+    let t2 = WT_SND.ctx.currentTime;
+    let ok = WT_SND.muffle();
+    let redip = await sampleDip(t2);
+    for (let i = 0; i < 4 && redip === null; i++) {
+      await waitAudio(t2, 0.5); // mid-recovery again
+      t2 = WT_SND.ctx.currentTime;
+      ok = WT_SND.muffle();
+      redip = await sampleDip(t2);
+    }
     await waitAudio(t2, 1.35);
     const end = WT_SND.muffleCutoff();
     const saved = WT_SND.globalLowpass;
@@ -139,7 +145,11 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     return { mid, ok, redip, end, none };
   });
   check(
-    muffleAgain.ok && muffleAgain.redip < 3000 && muffleAgain.end > 18000 && muffleAgain.none === false,
+    muffleAgain.ok &&
+      muffleAgain.redip !== null &&
+      muffleAgain.redip < 3000 &&
+      muffleAgain.end > 18000 &&
+      muffleAgain.none === false,
     'a second musket muffle mid-recovery retriggers cleanly and a missing filter is a no-op ' +
       JSON.stringify(muffleAgain)
   );

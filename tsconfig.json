@@ -60,6 +60,8 @@
     "js/63-bard.js",
     "js/44-abilities.js",
     "js/44-engineer.js",
+    "js/44-paths.js",
+    "js/44-path-abilities.js",
     "js/45-mastery.js",
     "js/63-focus.js",
     "js/63-stream.js",
@@ -147,6 +149,7 @@
     "js/59-devplay.js",
     "js/59-devplays.js",
     "js/52-devlab.js",
-    "js/60-touch.js"
+    "js/60-touch.js",
+    "js/70-gamepad.js"
   ]
 }

@@ -672,7 +672,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
     const bc =
       def.team === 'party' ? (def.c.blockCost || 1) * (1 - Math.min(0.7, (def.mul && def.mul.blockCost) || 0)) : 1;
     // a much stronger attacker drains a weaker guard by as much as it out-levels it
-    const cost = dmg * gap(att, def) * SW.blockCostPerDamage * bc,
+    const cost = pathBlockCost(def, dmg * gap(att, def) * SW.blockCostPerDamage * bc),
       had = def.sta ?? 0;
     def.sta = Math.max(0, had - cost);
     def.staT = 0.7;
@@ -702,6 +702,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
     // a heavy only staggers to a parry made on nearly full stamina
     const braced = att.b && att.b.ai === 'heavy' && had < 0.9 * (def.team === 'party' ? maxSta(def) : def.maxSta || 1);
     if (right && def.parryT > 0 && !braced) {
+      if (typeof waveShareOnBlock === 'function') waveShareOnBlock(def, dmg);
       stagger(att, SW.parryStun + ((def.add && def.add.parryStun) || 0));
       markRiposte(def, att);
       say(def, 'Parry!', '#7fe3ff');
@@ -721,6 +722,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
       return;
     }
     if (right) {
+      if (typeof waveShareOnBlock === 'function') waveShareOnBlock(def, dmg);
       say(def, 'Block', '#9fb0c8', 0.5);
       sfx('block', def);
       guardCaught(def, dir);
@@ -786,12 +788,13 @@ function damage(t, dmg, src, o = {}) {
       if (att.sprintShot && traitAdd(att, 'sprintShotBonus')) dmg *= 1 + traitAdd(att, 'sprintShotBonus');
     }
   }
+  if (att && att.team === 'party' && t.team === 'enemy') dmg *= pathHitMul(att, t, src, o);
   if (att && att.traitIdleCast) att.traitIdleCast = false;
   if (att && att.sprintShot) att.sprintShot = false;
   dmg *= gap(att, t);
   if (t.team === 'enemy') dmg *= 1 + tuneOf(att, 'power');
   if (t.team === 'party') {
-    dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard'));
+    dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard')) * pathGuardMul(t, src, att);
     if (typeof knightCoverMul === 'function') dmg *= knightCoverMul(t, src);
     if (typeof rangerTryPerfectDodge === 'function') dmg = rangerTryPerfectDodge(t, dmg);
   }
@@ -809,9 +812,13 @@ function damage(t, dmg, src, o = {}) {
   // a blow nobody saw coming lands harder; a survivor knows where it came from
   const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
-  if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, t.hp), t)); // no overkill
+  const had = t.hp;
+  if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, had), t)); // no overkill
   if (t.team === 'enemy' && !t.dummy && dmg > 0) waveActed(att);
+  const taken = Math.min(Math.max(0, dmg), Math.max(0, had));
   t.hp -= dmg;
+  if (t.zombie && taken > 0 && typeof waveShareOnDamage === 'function')
+    waveShareOnDamage(att, taken, t, typeof waveSharePlacedHit === 'function' && waveSharePlacedHit(src, o));
   if (t.team === 'party' && typeof knightTryLastStand === 'function') dmg = knightTryLastStand(t, dmg);
   if (t.team === 'party' && t.graceT > 0 && t.hp <= 0) t.hp = 1;
   if (
@@ -832,6 +839,7 @@ function damage(t, dmg, src, o = {}) {
     if (by) t.lastBy = by;
   }
   if (t.brand && src !== t) brandPay(t, att); // not from burning
+  pathAfterHit(t, src, att);
   t.flash = 0.12;
   t.hurtT = 0.2;
   if (t.hp > 0 && zombieStrikeQualifies(t, dmg, src, o)) zombieStrikeHit(t);
@@ -864,6 +872,7 @@ function damage(t, dmg, src, o = {}) {
       if (isMember(att) && att === src) refundSwing(att); // a kill with the swing itself
       if (isMember(att) && !o.proj && att.team === 'party') gainAggression(att, !!(att.atk && att.atk.finisher));
       onPartyKill(t.lastBy, t);
+      pathFoeDies(t);
       waveKill(t);
       delveKill(t);
       gainXp(enemyXp(t), t.lastBy);
@@ -912,19 +921,25 @@ const SKILL_NAME = {
   crouchSpeed: 'Crouch move speed',
   crouchArmor: 'Crouch armour',
 };
-/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive, more to a bard who was helping. */
+/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive, more to a bard who was helping. Zombie Waves pays equal-share XP instead (js/54-wavetiers.js). */
 function gainXp(n, killer) {
+  if (mode === 'waves') return;
   // a companion who is holding back hands you the kill
   if (supporting(killer)) killer = storyPlayer() || killer;
   const share = delving() ? DG.xpShare : LV.teamXpShare;
   for (const m of party)
     addXp(m, m === killer ? n : n * (helpedBy(killer, m) ? Math.max(share, D.bard.xpShare) : share));
 }
-/** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). */
+/** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). Zombie Waves counts the heal toward equal-share qualification instead. */
 function healXp(m, hp, patient) {
   if (patient) pushInfection(patient, m, hp);
   if (hp > 0) waveActed(m);
   if (hp > 0 && typeof traitOnHeal === 'function') traitOnHeal(m, patient || m, hp);
+  pathOnHeal(m, patient, hp);
+  if (mode === 'waves') {
+    if (hp > 0 && typeof waveShareOnHeal === 'function') waveShareOnHeal(m, hp, patient);
+    return;
+  }
   if (m && m.cid === 'cleric' && m.hp > 0 && hp > 0) addXp(m, hp * LV.xpPerHeal);
 }
 function addXp(m, n) {
@@ -1089,6 +1104,11 @@ function activeAbility(m) {
 }
 // Equip an unlocked V ability. Leaving Dual Wield switches it off.
 function equipAbility(m, id) {
+  if (PATH_ABILITIES[id]) {
+    if (!pathHas(m, id)) return false;
+    m.pathPick = id;
+    return true;
+  }
   if (!unlockedAbilities(m).includes(id)) return false;
   if (id !== 'dualWield') m.dualWieldOn = false;
   m.activeAbility = id;
@@ -1277,11 +1297,14 @@ function applyTreeNodeEffect(m, n) {
   if (/Arrow\s+Rain/i.test(entry) && /ability/i.test(entry)) m.abilities.arrowRain = true;
   if (n.key && typeof knightSkillUnlock === 'function') knightSkillUnlock(m, n.key);
   if (n.key && typeof rangerSkillUnlock === 'function') rangerSkillUnlock(m, n.key);
+  if (n.key) pathSkillUnlock(m, n.key);
   // The first ability unlocked equips itself on V.
   if (!before && unlockedAbilities(m).length) m.activeAbility = unlockedAbilities(m)[0];
 }
 // Which V ability a node grants, or null.
 function treeNodeAbility(n) {
+  const own = String((n && n.key) || '').split('.')[1];
+  if (own && PATH_ABILITIES[own]) return own;
   const text = String((n && n.entry) || '');
   if (!/ability/i.test(text)) return null;
   if (/Sword\s+Flurry/i.test(text)) return 'swordFlurry';

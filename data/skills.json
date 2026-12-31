@@ -367,6 +367,930 @@
         "levels": {},
         "floors": {}
       }
+    },
+    "mage": {
+      "className": "Mage",
+      "tree": {
+        "nodes": [
+          {
+            "id": 1,
+            "x": 50,
+            "y": 10,
+            "name": "Scholar’s Oath",
+            "level": 1,
+            "entry": "Yours from the start. Choose a path below.",
+            "icon": "star",
+            "free": true
+          },
+          {
+            "id": 10,
+            "x": 14,
+            "y": 30,
+            "name": "Mixed Elements",
+            "level": 3,
+            "key": "elementalist.mixedElements",
+            "entry": "Passive: Mixed Elements — A second element on the same foe within 5 seconds hits 25% harder.",
+            "icon": "link"
+          },
+          {
+            "id": 11,
+            "x": 14,
+            "y": 48,
+            "name": "Returning Flow",
+            "level": 10,
+            "key": "elementalist.returningFlow",
+            "entry": "Passive: Returning Flow — Every element combo gives back mana.",
+            "icon": "drop"
+          },
+          {
+            "id": 12,
+            "x": 14,
+            "y": 66,
+            "name": "Prismatic Cast",
+            "level": 18,
+            "key": "elementalist.prismaticCast",
+            "entry": "Ability [Y]: Prismatic Cast — Your next cast counts as every element, so each hit is a combo.",
+            "icon": "star"
+          },
+          {
+            "id": 20,
+            "x": 50,
+            "y": 30,
+            "name": "Spell Guard",
+            "level": 3,
+            "key": "battlemage.spellGuard",
+            "entry": "Passive: Spell Guard — You can block with a spell in hand, and mana pays for the guard before stamina does.",
+            "icon": "shield"
+          },
+          {
+            "id": 21,
+            "x": 50,
+            "y": 48,
+            "name": "Close Casting",
+            "level": 10,
+            "key": "battlemage.closeCasting",
+            "entry": "Passive: Close Casting — Spells charge and recharge faster while a foe is within 3.5 tiles.",
+            "icon": "hourglass"
+          },
+          {
+            "id": 22,
+            "x": 50,
+            "y": 66,
+            "name": "Force Pulse",
+            "level": 18,
+            "key": "battlemage.forcePulse",
+            "entry": "Ability [Y]: Force Pulse — A burst that hurts and shoves back every foe around you.",
+            "icon": "wind"
+          },
+          {
+            "id": 30,
+            "x": 82,
+            "y": 30,
+            "name": "Still Focus",
+            "level": 3,
+            "key": "sage.stillFocus",
+            "entry": "Passive: Still Focus — Stand still for a moment and your spells reach 25% farther.",
+            "icon": "target"
+          },
+          {
+            "id": 31,
+            "x": 82,
+            "y": 48,
+            "name": "Lasting Hold",
+            "level": 10,
+            "key": "sage.lastingHold",
+            "entry": "Passive: Lasting Hold — Your slows and firewalls last half again as long.",
+            "icon": "wall"
+          },
+          {
+            "id": 32,
+            "x": 82,
+            "y": 66,
+            "name": "Slow Field",
+            "level": 18,
+            "key": "sage.slowField",
+            "entry": "Ability [Y]: Slow Field — Every foe in an area moves at half speed until it fades.",
+            "icon": "snow"
+          }
+        ],
+        "links": [
+          {
+            "from": 1,
+            "to": 10
+          },
+          {
+            "from": 10,
+            "to": 11
+          },
+          {
+            "from": 11,
+            "to": 12
+          },
+          {
+            "from": 1,
+            "to": 20
+          },
+          {
+            "from": 20,
+            "to": 21
+          },
+          {
+            "from": 21,
+            "to": 22
+          },
+          {
+            "from": 1,
+            "to": 30
+          },
+          {
+            "from": 30,
+            "to": 31
+          },
+          {
+            "from": 31,
+            "to": 32
+          }
+        ],
+        "nextId": 40
+      },
+      "skills": {
+        "nodes": [],
+        "links": []
+      },
+      "notes": {
+        "levels": {},
+        "floors": {}
+      }
+    },
+    "cleric": {
+      "className": "Cleric",
+      "tree": {
+        "nodes": [
+          {
+            "id": 1,
+            "x": 50,
+            "y": 10,
+            "name": "Healer’s Oath",
+            "level": 1,
+            "entry": "Yours from the start. Choose a path below.",
+            "icon": "star",
+            "free": true
+          },
+          {
+            "id": 10,
+            "x": 14,
+            "y": 30,
+            "name": "Overflowing Grace",
+            "level": 3,
+            "key": "mender.overflowingGrace",
+            "entry": "Passive: Overflowing Grace — Healing an ally has no need for becomes a shield on them.",
+            "icon": "shield"
+          },
+          {
+            "id": 11,
+            "x": 14,
+            "y": 48,
+            "name": "Leaping Light",
+            "level": 10,
+            "key": "mender.leapingLight",
+            "entry": "Passive: Leaping Light — Part of every heal jumps to a second hurt ally nearby.",
+            "icon": "bounce"
+          },
+          {
+            "id": 12,
+            "x": 14,
+            "y": 66,
+            "name": "Distant Revival",
+            "level": 18,
+            "key": "mender.distantRevival",
+            "entry": "Ability [Y]: Distant Revival — Lift a downed ally from up to 10 tiles away.",
+            "icon": "cross"
+          },
+          {
+            "id": 20,
+            "x": 50,
+            "y": 30,
+            "name": "Judgement",
+            "level": 3,
+            "key": "exorcist.judgement",
+            "entry": "Passive: Judgement — Smite marks the undead: they take more damage from everyone for a while.",
+            "icon": "target"
+          },
+          {
+            "id": 21,
+            "x": 50,
+            "y": 48,
+            "name": "Consecration",
+            "level": 10,
+            "key": "exorcist.consecration",
+            "entry": "Passive: Consecration — Turn Undead leaves holy ground that burns and slows the undead.",
+            "icon": "burst"
+          },
+          {
+            "id": 22,
+            "x": 50,
+            "y": 66,
+            "name": "Beam of Judgement",
+            "level": 18,
+            "key": "exorcist.judgementBeam",
+            "entry": "Ability [Y]: Beam of Judgement — A beam of light through every foe in a line, far stronger against the undead.",
+            "icon": "bolt"
+          },
+          {
+            "id": 30,
+            "x": 82,
+            "y": 30,
+            "name": "Shelter",
+            "level": 3,
+            "key": "guardian.shelter",
+            "entry": "Passive: Shelter — Allies you heal take less damage for 5 seconds.",
+            "icon": "shield"
+          },
+          {
+            "id": 31,
+            "x": 82,
+            "y": 48,
+            "name": "Rebuke",
+            "level": 10,
+            "key": "guardian.rebuke",
+            "entry": "Passive: Rebuke — Foes that strike a sheltered ally are shoved back.",
+            "icon": "wind"
+          },
+          {
+            "id": 32,
+            "x": 82,
+            "y": 66,
+            "name": "Sanctuary",
+            "level": 18,
+            "key": "guardian.sanctuary",
+            "entry": "Ability [Y]: Sanctuary — A circle where allies take far less damage and slowly heal.",
+            "icon": "cross"
+          }
+        ],
+        "links": [
+          {
+            "from": 1,
+            "to": 10
+          },
+          {
+            "from": 10,
+            "to": 11
+          },
+          {
+            "from": 11,
+            "to": 12
+          },
+          {
+            "from": 1,
+            "to": 20
+          },
+          {
+            "from": 20,
+            "to": 21
+          },
+          {
+            "from": 21,
+            "to": 22
+          },
+          {
+            "from": 1,
+            "to": 30
+          },
+          {
+            "from": 30,
+            "to": 31
+          },
+          {
+            "from": 31,
+            "to": 32
+          }
+        ],
+        "nextId": 40
+      },
+      "skills": {
+        "nodes": [],
+        "links": []
+      },
+      "notes": {
+        "levels": {},
+        "floors": {}
+      }
+    },
+    "darkpriest": {
+      "className": "Dark Priest",
+      "tree": {
+        "nodes": [
+          {
+            "id": 1,
+            "x": 50,
+            "y": 10,
+            "name": "Dark Oath",
+            "level": 1,
+            "entry": "Yours from the start. Choose a path below.",
+            "icon": "moon",
+            "free": true
+          },
+          {
+            "id": 10,
+            "x": 14,
+            "y": 30,
+            "name": "Contagion",
+            "level": 3,
+            "key": "plague.contagion",
+            "entry": "Passive: Contagion — Dark glyphs infect foes. An infected foe that dies passes it on.",
+            "icon": "plague"
+          },
+          {
+            "id": 11,
+            "x": 14,
+            "y": 48,
+            "name": "Wasting",
+            "level": 10,
+            "key": "plague.wasting",
+            "entry": "Passive: Wasting — The infection also slows a foe while it takes hold.",
+            "icon": "hourglass"
+          },
+          {
+            "id": 12,
+            "x": 14,
+            "y": 66,
+            "name": "Outbreak",
+            "level": 18,
+            "key": "plague.outbreak",
+            "entry": "Ability [Y]: Outbreak — Every infected foe nearby bursts, hurting and infecting those around it.",
+            "icon": "burst"
+          },
+          {
+            "id": 20,
+            "x": 50,
+            "y": 30,
+            "name": "Inkblood",
+            "level": 3,
+            "key": "siphon.inkblood",
+            "entry": "Passive: Inkblood — Healing you or an ally has no need for becomes ink.",
+            "icon": "quill"
+          },
+          {
+            "id": 21,
+            "x": 50,
+            "y": 48,
+            "name": "Lingering Drain",
+            "level": 10,
+            "key": "siphon.lingeringDrain",
+            "entry": "Passive: Lingering Drain — Foes hit by a Dark Burst keep leaking life to you for a few seconds.",
+            "icon": "spiral"
+          },
+          {
+            "id": 22,
+            "x": 50,
+            "y": 66,
+            "name": "Harvest",
+            "level": 18,
+            "key": "siphon.harvest",
+            "entry": "Ability [Y]: Harvest — Tear health and ink out of every foe around you.",
+            "icon": "heart"
+          },
+          {
+            "id": 30,
+            "x": 82,
+            "y": 30,
+            "name": "Quick Script",
+            "level": 3,
+            "key": "scribe.quickScript",
+            "entry": "Passive: Quick Script — Let go of an undrawn page to stamp your last Light or Dark glyph at once.",
+            "icon": "quill"
+          },
+          {
+            "id": 31,
+            "x": 82,
+            "y": 48,
+            "name": "Spare Page",
+            "level": 10,
+            "key": "scribe.sparePage",
+            "entry": "Passive: Spare Page — You can keep one more glyph trap on the floor.",
+            "icon": "star"
+          },
+          {
+            "id": 32,
+            "x": 82,
+            "y": 66,
+            "name": "Closing Word",
+            "level": 18,
+            "key": "scribe.closingWord",
+            "entry": "Ability [Y]: Closing Word — Set off all your traps at once, harder than usual.",
+            "icon": "link"
+          }
+        ],
+        "links": [
+          {
+            "from": 1,
+            "to": 10
+          },
+          {
+            "from": 10,
+            "to": 11
+          },
+          {
+            "from": 11,
+            "to": 12
+          },
+          {
+            "from": 1,
+            "to": 20
+          },
+          {
+            "from": 20,
+            "to": 21
+          },
+          {
+            "from": 21,
+            "to": 22
+          },
+          {
+            "from": 1,
+            "to": 30
+          },
+          {
+            "from": 30,
+            "to": 31
+          },
+          {
+            "from": 31,
+            "to": 32
+          }
+        ],
+        "nextId": 40
+      },
+      "skills": {
+        "nodes": [],
+        "links": []
+      },
+      "notes": {
+        "levels": {},
+        "floors": {}
+      }
+    },
+    "barbarian": {
+      "className": "Barbarian",
+      "tree": {
+        "nodes": [
+          {
+            "id": 1,
+            "x": 50,
+            "y": 10,
+            "name": "Clan Oath",
+            "level": 1,
+            "entry": "Yours from the start. Choose a path below.",
+            "icon": "axe",
+            "free": true
+          },
+          {
+            "id": 10,
+            "x": 14,
+            "y": 30,
+            "name": "Relentless",
+            "level": 3,
+            "key": "berserker.relentless",
+            "entry": "Passive: Relentless — Every hit in a row on the same foe lands harder.",
+            "icon": "swords"
+          },
+          {
+            "id": 11,
+            "x": 14,
+            "y": 48,
+            "name": "Reckless Rage",
+            "level": 10,
+            "key": "berserker.recklessRage",
+            "entry": "Passive: Reckless Rage — While Rage is up you deal 15% more damage and take 10% more.",
+            "icon": "flame"
+          },
+          {
+            "id": 12,
+            "x": 14,
+            "y": 66,
+            "name": "Death Blow",
+            "level": 18,
+            "key": "berserker.deathBlow",
+            "entry": "Ability [Y]: Death Blow — A crushing strike on the foe before you. It finishes a weakened lesser foe.",
+            "icon": "skull"
+          },
+          {
+            "id": 20,
+            "x": 50,
+            "y": 30,
+            "name": "Bowl Over",
+            "level": 3,
+            "key": "warbreaker.bowlOver",
+            "entry": "Passive: Bowl Over — Shoulder Charge knocks lesser foes down for longer.",
+            "icon": "boot"
+          },
+          {
+            "id": 21,
+            "x": 50,
+            "y": 48,
+            "name": "Shocking Kill",
+            "level": 10,
+            "key": "warbreaker.shockingKill",
+            "entry": "Passive: Shocking Kill — A kill staggers the foes around it.",
+            "icon": "skull"
+          },
+          {
+            "id": 22,
+            "x": 50,
+            "y": 66,
+            "name": "Ground Stomp",
+            "level": 18,
+            "key": "warbreaker.groundStomp",
+            "entry": "Ability [Y]: Ground Stomp — Slam the ground: every foe around you is hurt, shoved and stunned.",
+            "icon": "hammer"
+          },
+          {
+            "id": 30,
+            "x": 82,
+            "y": 30,
+            "name": "Unstoppable",
+            "level": 3,
+            "key": "juggernaut.unstoppable",
+            "entry": "Passive: Unstoppable — Nothing staggers you while Rage is up.",
+            "icon": "wall"
+          },
+          {
+            "id": 31,
+            "x": 82,
+            "y": 48,
+            "name": "Dread Presence",
+            "level": 10,
+            "key": "juggernaut.dreadPresence",
+            "entry": "Passive: Dread Presence — Foes close to you hit weaker.",
+            "icon": "eye"
+          },
+          {
+            "id": 32,
+            "x": 82,
+            "y": 66,
+            "name": "Rallying Roar",
+            "level": 18,
+            "key": "juggernaut.rallyingRoar",
+            "entry": "Ability [Y]: Rallying Roar — A roar that toughens the whole party, gives back stamina and fills your Rage.",
+            "icon": "note"
+          }
+        ],
+        "links": [
+          {
+            "from": 1,
+            "to": 10
+          },
+          {
+            "from": 10,
+            "to": 11
+          },
+          {
+            "from": 11,
+            "to": 12
+          },
+          {
+            "from": 1,
+            "to": 20
+          },
+          {
+            "from": 20,
+            "to": 21
+          },
+          {
+            "from": 21,
+            "to": 22
+          },
+          {
+            "from": 1,
+            "to": 30
+          },
+          {
+            "from": 30,
+            "to": 31
+          },
+          {
+            "from": 31,
+            "to": 32
+          }
+        ],
+        "nextId": 40
+      },
+      "skills": {
+        "nodes": [],
+        "links": []
+      },
+      "notes": {
+        "levels": {},
+        "floors": {}
+      }
+    },
+    "engineer": {
+      "className": "Engineer",
+      "tree": {
+        "nodes": [
+          {
+            "id": 1,
+            "x": 50,
+            "y": 10,
+            "name": "Builder’s Oath",
+            "level": 1,
+            "entry": "Yours from the start. Choose a path below.",
+            "icon": "gear",
+            "free": true
+          },
+          {
+            "id": 10,
+            "x": 14,
+            "y": 30,
+            "name": "Oiled Gears",
+            "level": 3,
+            "key": "gunner.oiledGears",
+            "entry": "Passive: Oiled Gears — Guns near you fire faster, and a throwing axe recharges faster.",
+            "icon": "gear"
+          },
+          {
+            "id": 11,
+            "x": 14,
+            "y": 48,
+            "name": "Spotter",
+            "level": 10,
+            "key": "gunner.spotter",
+            "entry": "Passive: Spotter — Guns aim at the foe you last hit, and guns and thrown axes hurt it more.",
+            "icon": "eye"
+          },
+          {
+            "id": 12,
+            "x": 14,
+            "y": 66,
+            "name": "Barrage",
+            "level": 18,
+            "key": "gunner.barrage",
+            "entry": "Ability [Y]: Barrage — Your guns fire at a furious pace without using shots. With no gun near, you loose a volley yourself.",
+            "icon": "rain"
+          },
+          {
+            "id": 20,
+            "x": 50,
+            "y": 30,
+            "name": "Reinforced",
+            "level": 3,
+            "key": "fortifier.reinforced",
+            "entry": "Passive: Reinforced — Everything you build takes less damage.",
+            "icon": "shield"
+          },
+          {
+            "id": 21,
+            "x": 50,
+            "y": 48,
+            "name": "Spiked Walls",
+            "level": 10,
+            "key": "fortifier.spikedWalls",
+            "entry": "Passive: Spiked Walls — Foes that strike your builds are hurt in return.",
+            "icon": "pin"
+          },
+          {
+            "id": 22,
+            "x": 50,
+            "y": 66,
+            "name": "Hold Fast",
+            "level": 18,
+            "key": "fortifier.holdFast",
+            "entry": "Ability [Y]: Hold Fast — For a few seconds nothing can damage the builds around you.",
+            "icon": "wall"
+          },
+          {
+            "id": 30,
+            "x": 82,
+            "y": 30,
+            "name": "Quick Hands",
+            "level": 3,
+            "key": "tinkerer.quickHands",
+            "entry": "Passive: Quick Hands — You repair faster, and field pieces near you mend themselves.",
+            "icon": "hammer"
+          },
+          {
+            "id": 31,
+            "x": 82,
+            "y": 48,
+            "name": "Workshop",
+            "level": 10,
+            "key": "tinkerer.workshop",
+            "entry": "Passive: Workshop — Allies beside your finished builds get stamina back.",
+            "icon": "bolt"
+          },
+          {
+            "id": 32,
+            "x": 82,
+            "y": 66,
+            "name": "Shock Trap",
+            "level": 18,
+            "key": "tinkerer.shockTrap",
+            "entry": "Ability [Y]: Shock Trap — Set a trap that stuns and shocks the first foes to step in it.",
+            "icon": "bolt"
+          }
+        ],
+        "links": [
+          {
+            "from": 1,
+            "to": 10
+          },
+          {
+            "from": 10,
+            "to": 11
+          },
+          {
+            "from": 11,
+            "to": 12
+          },
+          {
+            "from": 1,
+            "to": 20
+          },
+          {
+            "from": 20,
+            "to": 21
+          },
+          {
+            "from": 21,
+            "to": 22
+          },
+          {
+            "from": 1,
+            "to": 30
+          },
+          {
+            "from": 30,
+            "to": 31
+          },
+          {
+            "from": 31,
+            "to": 32
+          }
+        ],
+        "nextId": 40
+      },
+      "skills": {
+        "nodes": [],
+        "links": []
+      },
+      "notes": {
+        "levels": {},
+        "floors": {}
+      }
+    },
+    "bard": {
+      "className": "Bard",
+      "tree": {
+        "nodes": [
+          {
+            "id": 1,
+            "x": 50,
+            "y": 10,
+            "name": "Player’s Oath",
+            "level": 1,
+            "entry": "Yours from the start. Choose a path below.",
+            "icon": "note",
+            "free": true
+          },
+          {
+            "id": 10,
+            "x": 14,
+            "y": 30,
+            "name": "Battle Hymn",
+            "level": 3,
+            "key": "warsong.battleHymn",
+            "entry": "Passive: Battle Hymn — Anyone under your music deals a little more damage.",
+            "icon": "sword"
+          },
+          {
+            "id": 11,
+            "x": 14,
+            "y": 48,
+            "name": "Driving Beat",
+            "level": 10,
+            "key": "warsong.drivingBeat",
+            "entry": "Passive: Driving Beat — An accent on the beat makes your hearers hit harder for 5 seconds.",
+            "icon": "burst"
+          },
+          {
+            "id": 12,
+            "x": 14,
+            "y": 66,
+            "name": "Crescendo",
+            "level": 18,
+            "key": "warsong.crescendo",
+            "entry": "Ability [Y]: Crescendo — A blast of sound that hurts and shoves every foe around you.",
+            "icon": "fan"
+          },
+          {
+            "id": 20,
+            "x": 50,
+            "y": 30,
+            "name": "Dragging Beat",
+            "level": 3,
+            "key": "lullaby.draggingBeat",
+            "entry": "Passive: Dragging Beat — Your accents also slow foes.",
+            "icon": "hourglass"
+          },
+          {
+            "id": 21,
+            "x": 50,
+            "y": 48,
+            "name": "Dirge",
+            "level": 10,
+            "key": "lullaby.dirge",
+            "entry": "Passive: Dirge — Foes near you hit weaker while your music plays.",
+            "icon": "skull"
+          },
+          {
+            "id": 22,
+            "x": 50,
+            "y": 66,
+            "name": "Sleep Song",
+            "level": 18,
+            "key": "lullaby.sleepSong",
+            "entry": "Ability [Y]: Sleep Song — Foes around you fall asleep until something hurts them.",
+            "icon": "moon"
+          },
+          {
+            "id": 30,
+            "x": 82,
+            "y": 30,
+            "name": "Light Feet",
+            "level": 3,
+            "key": "troubadour.lightFeet",
+            "entry": "Passive: Light Feet — You walk at full speed while playing.",
+            "icon": "boot"
+          },
+          {
+            "id": 31,
+            "x": 82,
+            "y": 48,
+            "name": "Fading Note",
+            "level": 10,
+            "key": "troubadour.fadingNote",
+            "entry": "Passive: Fading Note — When you change songs, the old one lingers for a while.",
+            "icon": "hourglass"
+          },
+          {
+            "id": 32,
+            "x": 82,
+            "y": 66,
+            "name": "Grand Encore",
+            "level": 18,
+            "key": "troubadour.grandEncore",
+            "entry": "Ability [Y]: Grand Encore — Your last song reaches the whole party at once, wherever they are, with some stamina.",
+            "icon": "cycle"
+          }
+        ],
+        "links": [
+          {
+            "from": 1,
+            "to": 10
+          },
+          {
+            "from": 10,
+            "to": 11
+          },
+          {
+            "from": 11,
+            "to": 12
+          },
+          {
+            "from": 1,
+            "to": 20
+          },
+          {
+            "from": 20,
+            "to": 21
+          },
+          {
+            "from": 21,
+            "to": 22
+          },
+          {
+            "from": 1,
+            "to": 30
+          },
+          {
+            "from": 30,
+            "to": 31
+          },
+          {
+            "from": 31,
+            "to": 32
+          }
+        ],
+        "nextId": 40
+      },
+      "skills": {
+        "nodes": [],
+        "links": []
+      },
+      "notes": {
+        "levels": {},
+        "floors": {}
+      }
     }
   }
 }

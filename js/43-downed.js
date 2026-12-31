@@ -98,6 +98,7 @@ function updateDowned(dt) {
     if (d.p >= DOWN.hold) {
       addTally(by, 'revives');
       waveActed(by);
+      if (typeof waveShareOnRevive === 'function') waveShareOnRevive(by);
       getUp(d, DOWN.hp);
       sfx('level_up');
       continue;

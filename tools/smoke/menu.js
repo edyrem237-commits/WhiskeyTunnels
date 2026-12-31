@@ -795,10 +795,10 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
   );
   check(s.saves.join() === '250,800', 'old editor saves pick up the new wave numbers, edited ones stay');
   check(s.n <= 151 && s.words >= 10, 'floating numbers are capped, words stay');
-  // XP: the killer gets it all, teammates a tenth; burns and fire credit the caster, ballistas the builder; clerics earn from healing
+  // XP (other modes): the killer gets it all, teammates a tenth; burns and fire credit the caster, ballistas the builder; clerics earn from healing. Zombie Waves equal-share is smoke/wave-share-xp.js.
   s = await page.evaluate(() => {
     const g = window.__game;
-    g.setMode('waves');
+    g.setMode('devtest');
     g.startRun();
     g.paused = true;
     const [a, mage, cleric] = [party[0], party[1], party.find(m => m.cid === 'cleric')];

@@ -169,6 +169,8 @@ function fortAt(px, py, pred) {
 /** Hurt a piece, whatever does it. */
 function fortHit(f, dmg) {
   if (f.hp <= 0 || !f.built) return;
+  dmg *= pathFortMul(f);
+  if (!dmg) return void (f.flash = 0.1);
   f.hp -= dmg;
   f.flash = 0.1;
   sfx(f.hp <= 0 ? 'fort_break' : 'fort_hit', f);
@@ -374,6 +376,7 @@ function workOn(f, m, dt) {
   if (!job) return false;
   if (job === 'repair' && isCarpenter(m)) dt *= WORKS.carpenterRepair;
   else dt *= isCarpenter(m) && hasSpike(m) ? SPK().carpenterBuild || WORKS.carpenterBuild : isEngineer(m) ? 1.25 : 1;
+  if (job === 'repair' && pathHas(m, 'quickHands')) dt *= 1 + PSK().quickHands.repair;
   f.workT = time + 0.15;
   if (rnd() < dt * 7) fx.push({ kind: 'spark', x: f.x, y: f.y, t: 0.16 });
   if (job === 'repair') {
