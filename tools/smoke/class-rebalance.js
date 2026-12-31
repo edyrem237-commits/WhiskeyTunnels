@@ -50,13 +50,13 @@ module.exports = async ({ browser, base, check, failures }) => {
 
     ok('Knight stays ~30-31 DPS (best single-target melee)', kn.dps >= 29 && kn.dps <= 32, +kn.dps.toFixed(1));
     ok(
-      'Barbarian is ~28 DPS, ~56 dmg every ~2.0s, speed 3.0, 6 full cleave',
-      ba.dps >= 26 &&
-        ba.dps <= 30 &&
+      'Barbarian is ~32 DPS, ~56 dmg every ~1.7s, speed 3.0, 6 full cleave',
+      ba.dps >= 31 &&
+        ba.dps <= 33.5 &&
         ba.avgHit >= 53 &&
         ba.avgHit <= 59 &&
-        ba.avgTime >= 1.8 &&
-        ba.avgTime <= 2.2 &&
+        ba.avgTime >= 1.65 &&
+        ba.avgTime <= 1.85 &&
         D.classes.barbarian.speed === 3 &&
         SW.styles.greataxe.maxTargets === 6 &&
         SW.styles.greataxe.fullCleave === 6,
