@@ -1658,6 +1658,11 @@ const versionNotes = [
     'Barbarian greataxe swings (every tier, every combo step including the finisher) wind up and land sooner. The pause after a swing is the same as before, so the string is snappier without becoming a blur. Damage per second is a little higher, still within a small band of the old numbers. Other classes are unchanged.',
     ['Combat', 'Barbarian axe swings land sooner, with the same pause between them.'],
   ],
+  [
+    'Codex melee kits',
+    'The Codex Melee list is now one box per weapon family (swords, greataxes, maces and the rest) with a Tier selector for that ladder’s real weapon names and a Character level selector at the weapon levels (Lvl 1, 8, 15, 20). Combo steps sit inside the box. Ranged bows, crossbows and muskets use the same kit box. Rage, Shoulder Charge and path skills stay as their own rows.',
+    ['Menus', 'The Codex groups melee weapons into kits you can switch by tier and level.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
