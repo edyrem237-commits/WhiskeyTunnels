@@ -1788,6 +1788,10 @@ function menuEscapeKey() {
     versionHistory.close();
     return true;
   }
+  if (typeof codexIsOpen === 'function' && codexIsOpen()) {
+    closeCodex();
+    return true;
+  }
   const active = document.activeElement;
   if (
     active instanceof HTMLInputElement ||
@@ -1830,7 +1834,11 @@ function menuScreen(screen) {
   if (typeof attractSyncWindow === 'function') attractSyncWindow();
   menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
   menu.scrollTop = 0;
-  playButton.hidden = versionButton.hidden = creditsButton.hidden = screen !== 'home';
+  playButton.hidden =
+    versionButton.hidden =
+    creditsButton.hidden =
+    document.getElementById('codexButton').hidden =
+      screen !== 'home';
   diffButton.hidden = screen !== 'home' || !diffKnown;
   const sceneCount = document.getElementById('ventureSceneCount');
   sceneCount.hidden = screen !== 'home';

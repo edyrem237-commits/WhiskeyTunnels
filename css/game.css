@@ -513,7 +513,7 @@ html:has(#menu.fight-window[data-screen='home']) #c {
 .menu-nav:before {
   flex: none;
 }
-#menu .menu-nav :is(#versionButton, #creditsButton, #diffButton) {
+#menu .menu-nav :is(#codexButton, #versionButton, #creditsButton, #diffButton) {
   font:
     12px/1.5 system-ui,
     sans-serif;
@@ -526,7 +526,7 @@ html:has(#menu.fight-window[data-screen='home']) #c {
   border-top: 1px solid var(--edge);
   padding: 12px 0 4px;
 }
-#menu .menu-nav :is(#versionButton, #creditsButton, #diffButton):hover {
+#menu .menu-nav :is(#codexButton, #versionButton, #creditsButton, #diffButton):hover {
   background: var(--lift);
 }
 :is(#versionHistory, #credits, #editionDiff, #mapPage) {
@@ -757,7 +757,17 @@ html:has(#menu.fight-window[data-screen='home']) #c {
   letter-spacing: 0.06em;
 }
 #menu[data-screen='multiplayer']
-  :is(.menu-editor, .menu-modes, #play, #openMultiplayer, #openSet, #versionButton, #creditsButton, #diffButton) {
+  :is(
+    .menu-editor,
+    .menu-modes,
+    #play,
+    #openMultiplayer,
+    #openSet,
+    #codexButton,
+    #versionButton,
+    #creditsButton,
+    #diffButton
+  ) {
   display: none;
 }
 #menu[data-screen='multiplayer'] .menu-nav .screen-label {
@@ -912,7 +922,7 @@ html:has(#menu.fight-window[data-screen='home']) #c {
   #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
     padding-bottom: 10px;
   }
-  #menu .menu-nav :is(#versionButton, #creditsButton, #diffButton) {
+  #menu .menu-nav :is(#codexButton, #versionButton, #creditsButton, #diffButton) {
     font-size: 11px;
     letter-spacing: 0.02em;
     padding: 6px 0 2px;
@@ -2499,4 +2509,237 @@ body.mp-chat-lobby #mpChat {
 }
 body.mp-chat-lobby #mpChat[data-touch='1'] {
   max-width: 100%;
+}
+
+/* Codex (js/72-codex.js) */
+#menu .menu-nav #codexButton {
+  font:
+    12px/1.5 system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  margin-top: clamp(2px, 1.7 * var(--vh), 20px);
+  background: transparent;
+  color: var(--paper);
+  border: 0;
+  border-top: 1px solid var(--edge);
+  padding: 12px 0 4px;
+}
+#menu .menu-nav #codexButton:hover {
+  background: var(--lift);
+}
+#codex {
+  width: min(1100px, 96 * var(--vw));
+  height: min(760px, 94 * var(--vh));
+  max-height: 94 * var(--vh);
+  padding: 0;
+  color: var(--paper);
+  background: var(--slate);
+  border: 6px double var(--edge);
+  box-shadow: 0 12px 42px #0009;
+}
+#codex::backdrop {
+  background: #0b0808cf;
+}
+#codex header {
+  padding: 16px 20px 10px;
+  border-bottom: 1px solid var(--edge);
+}
+#codex h2 {
+  font: clamp(22px, 4 * var(--vw), 32px) var(--display);
+  margin: 0 80px 6px 0;
+  border: 0;
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+#codex header form {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+#codex .note {
+  margin: 0 0 10px;
+  color: var(--muted, #b8b0a0);
+  max-width: 70ch;
+}
+.codex-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+#codexSections {
+  display: flex;
+  gap: 4px;
+}
+#codexSections button {
+  min-height: 32px;
+  font-size: 12px;
+  box-shadow: 2px 2px 0 #000;
+  background: var(--face, #1c1916);
+  color: var(--paper);
+}
+#codexSections button[aria-selected='true'] {
+  background: var(--on);
+  color: var(--ink);
+}
+.codex-filters label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.codex-filters select,
+.codex-filters input[type='search'] {
+  min-height: 32px;
+  width: auto;
+  margin: 0;
+}
+.codex-filters input[type='search'] {
+  flex: 1;
+  min-width: 140px;
+  padding: 6px 10px;
+  background: #0a0908;
+  color: var(--paper);
+  border: 2px solid var(--edge);
+  font: inherit;
+}
+#codexLevel {
+  width: 90px;
+}
+.codex-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 34%) 1fr;
+  height: calc(100% - 150px);
+  min-height: 280px;
+}
+#codexList {
+  margin: 0;
+  padding: 8px 0;
+  overflow: auto;
+  list-style: none;
+  border-right: 1px solid var(--edge);
+}
+#codexList li {
+  margin: 0;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--line);
+}
+#codexList li[aria-selected='true'] {
+  background: var(--lift);
+}
+#codexList li.locked {
+  opacity: 0.55;
+}
+#codexList strong {
+  display: block;
+  font-size: 14px;
+}
+#codexList span {
+  display: block;
+  font-size: 11px;
+  color: #b8b0a0;
+}
+#codexCard {
+  overflow: auto;
+  padding: 16px 20px 24px;
+}
+#codexCard.locked {
+  opacity: 0.72;
+}
+.codex-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+}
+.codex-tags i {
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--edge);
+  padding: 2px 6px;
+}
+.codex-bars {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.codex-bar {
+  cursor: pointer;
+}
+.codex-bar label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.codex-bar .track {
+  height: 10px;
+  background: var(--face, #1c1916);
+  border: 1px solid var(--edge);
+}
+.codex-bar .fill {
+  height: 100%;
+  background: var(--on);
+  max-width: 100%;
+}
+.codex-bar .num {
+  display: none;
+  font-size: 13px;
+  color: var(--paper);
+  margin-top: 2px;
+}
+.codex-bar.open .num,
+.codex-bar:hover .num,
+.codex-bar:focus-visible .num {
+  display: block;
+}
+.codex-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.codex-presets button {
+  min-height: 32px;
+  font-size: 12px;
+  background: var(--face, #1c1916);
+  color: var(--paper);
+  box-shadow: 2px 2px 0 #000;
+}
+.codex-presets button[aria-pressed='true'] {
+  background: var(--on);
+  color: var(--ink);
+}
+.codex-dps {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 4px 12px;
+  font-size: 13px;
+  margin: 8px 0 12px;
+}
+.codex-dps b {
+  color: var(--paper);
+}
+.codex-meta p {
+  margin: 4px 0;
+}
+#codexPreviewBtn {
+  margin-top: 12px;
+}
+@media (max-width: 720px) {
+  .codex-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 36% 1fr;
+  }
+  #codexList {
+    border-right: 0;
+    border-bottom: 1px solid var(--edge);
+  }
 }

@@ -636,6 +636,11 @@ function drawSkillsDetail(m, L, r) {
   }
   const action = skillsAction(m, r),
     b = skillsActionRect(L);
+  if (typeof drawCodexSkillCard === 'function' && r) {
+    const cardH = 92;
+    const box = { x, y: b.y - cardH - 8, w, h: cardH };
+    if (box.y > y + 8) drawCodexSkillCard(m, box, r);
+  }
   ctx.font = uiText(12, true);
   if (action) {
     const on = skillsHot(b);
@@ -671,6 +676,15 @@ function skillClick(button) {
     if (skillsHot(skillsActionRect(L)) && skillsAction(ctrl, skillsTarget(L))) {
       skillsSel = skillsTarget(L).id; // stay on it once it is bought
       skillsAct();
+      return;
+    }
+    if (
+      typeof cycleCodexPreset === 'function' &&
+      typeof attackForSkill === 'function' &&
+      attackForSkill(skillsTarget(L))
+    ) {
+      cycleCodexPreset(1);
+      sfx('ui_click');
     }
     return;
   }
@@ -694,6 +708,11 @@ function skillsNavKey(k, e) {
     const r = skillsTarget(skillLayout());
     if (r) skillsSel = r.id;
     if (!e.repeat) skillsAct();
+    return true;
+  }
+  if ((k === '[' || k === ']') && typeof cycleCodexPreset === 'function') {
+    cycleCodexPreset(k === ']' ? 1 : -1);
+    sfx('ui_click');
     return true;
   }
   const way = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }[k];
