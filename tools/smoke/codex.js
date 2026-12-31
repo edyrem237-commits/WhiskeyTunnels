@@ -29,6 +29,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   );
   await page.screenshot({ path: path.join(shots, 'codex-melee.png') });
 
+  await page.click('#codexList li[data-id^="melee:"]');
   await page.click('.codex-presets button[data-preset="ring"]');
   const ring = await page.evaluate(() => {
     const dps = document.querySelector('.codex-dps');
@@ -58,11 +59,37 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   }));
   check(locked.class === 'knight' && +locked.level === 3, 'class and level filters take ' + JSON.stringify(locked));
 
+  await page.getByRole('tab', { name: 'Melee' }).click();
+  await page.selectOption('#codexClass', '');
+  await page.click('#codexList li[data-id^="melee:"]');
+  await page.click('#codexPreviewBtn');
+  const preview = await page.evaluate(async () => {
+    await new Promise(r => setTimeout(r, 700));
+    return {
+      on: typeof codexPreviewOn === 'function' && codexPreviewOn(),
+      dummies: ents.filter(e => e.dummy).length,
+      sandbox: !!sandbox,
+      hud: !!(document.getElementById('codexPreviewHud') && !document.getElementById('codexPreviewHud').hidden),
+    };
+  });
+  check(
+    preview.on && preview.dummies >= 1 && preview.sandbox && preview.hud,
+    'live preview loops the attack on dummies ' + JSON.stringify(preview)
+  );
+  await page.screenshot({ path: path.join(shots, 'codex-preview.png') });
+  await page.keyboard.press('Escape');
+  check(
+    await page.evaluate(() => !codexPreviewOn() && document.getElementById('menu').style.display !== 'none'),
+    'Escape closes the preview and returns to the menu'
+  );
+
+  await page.click('#codexButton');
+  await page.waitForSelector('#codex[open]');
   await page.keyboard.press('Escape');
   check(!(await page.locator('#codex').isVisible()), 'Escape closes the Codex');
 
-  await page.goto(base + 'index.html?stage=devtest&class=mage&level=10&noaudio=1', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => window.__game && window.__game.state === 'play' && ctrl);
+  await page.goto(base + 'index.html?dev=gym&class=mage&level=10&noaudio=1', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__game && window.__game.state === 'play' && ctrl && ctrl.cid === 'mage');
   const card = await page.evaluate(() => {
     skillsOpen = true;
     skillTab = 'paths';

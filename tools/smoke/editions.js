@@ -34,7 +34,7 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
     const why = r.failure().errorText;
     if (why !== 'net::ERR_ABORTED') check(false, `request failed: ${r.url()} ${why}`);
   });
-  const ready = () => page.waitForFunction(() => window.WT_DEV && typeof touchFrame === 'function', null, { timeout: 30000 }); // prettier-ignore
+  const ready = () => page.waitForFunction(() => window.__game && typeof touchFrame === 'function', null, { timeout: 30000 }); // prettier-ignore
 
   await page.goto(base + '?dev=gym&join=ABC123');
   await ready();
@@ -47,6 +47,38 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
   }));
   check(open.edition === 'public' && open.menu && open.search === '?join=ABC123', 'it opens at once, without test links, and keeps invites'); // prettier-ignore
   check(open.modes.join() === 'dungeon,waves' && !open.shown, 'and leaves out what is home only: ' + open.modes); // prettier-ignore
+  const lab = await page.evaluate(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F4', bubbles: true }));
+    const root = document.getElementById('devlab');
+    return {
+      wt: typeof window.WT_DEV,
+      hidden: !root || root.hidden || !root.getClientRects().length,
+      panel: !!(root && root.querySelector('#devPanel') && !root.querySelector('#devPanel').hidden),
+    };
+  });
+  check(
+    lab.wt === 'undefined' && lab.hidden && !lab.panel,
+    'public has no Dev lab console, tab or F4 panel ' + JSON.stringify(lab)
+  );
+  await page.click('#codexButton');
+  await page.waitForSelector('#codex[open]');
+  await page.click('#codexPreviewBtn');
+  const preview = await page.evaluate(async () => {
+    await new Promise(r => setTimeout(r, 600));
+    return {
+      on: typeof codexPreviewOn === 'function' && codexPreviewOn(),
+      dummies: ents.filter(e => e.dummy).length,
+      sandbox: !!sandbox,
+      wt: typeof window.WT_DEV,
+    };
+  });
+  check(
+    preview.on && preview.dummies > 0 && preview.sandbox && preview.wt === 'undefined',
+    'public Codex preview runs on dummies without exposing the lab ' + JSON.stringify(preview)
+  );
+  await page.screenshot({ path: path.join(shots, 'editions-public-codex.png') });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !codexPreviewOn() && document.getElementById('menu').style.display !== 'none');
   await page.click('#play');
   await page.screenshot({ path: path.join(shots, 'editions-public.png') });
   await page.evaluate(async () => {
@@ -71,6 +103,10 @@ module.exports = async ({ browser, check, watch, shots, root }) => {
   await page.locator('#wtGate input').press('e');
   await ready();
   check(await page.locator('#menu').isVisible(), 'the word opens it');
+  check(
+    await page.evaluate(() => typeof window.WT_DEV === 'object' && !!window.WT_DEV.load),
+    'home still exposes the Dev lab to scripts'
+  );
   await page.screenshot({ path: path.join(shots, 'editions-home.png') });
   // the dialogue page, as the editor's button opens it: it has no boot.js, so it opens the lock itself
   await page.goto(base + 'next/editor.html');

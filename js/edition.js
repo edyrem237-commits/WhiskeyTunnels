@@ -10,6 +10,7 @@ var WT_HOME_ONLY = {
   names: ['Campaign', 'Dev Test and test links', 'editor and edit mode', 'character creator', 'full version notes'],
   parts: [
     '.menu-editor',
+    '#devlab',
     '#ventureSceneCount',
     '[data-search^="edit mode"]',
     '#versionPhrase',

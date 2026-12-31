@@ -394,7 +394,12 @@ function drawCodexSkillCard(m, box, row) {
   y += 22;
   ctx.fillStyle = UI.dim;
   ctx.font = uiText(10);
-  ctx.fillText('← → layout   tap bars in Codex', x, y, w);
+  ctx.fillText(
+    'tap: layout   ' + (typeof codexPreviewOpen === 'function' ? 'hold: preview' : 'open Codex for numbers'),
+    x,
+    y,
+    w
+  );
   y += 8;
   return y - y0;
 }

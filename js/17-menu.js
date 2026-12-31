@@ -1643,6 +1643,11 @@ const versionNotes = [
     'Rebalanced classes globally via data/defaults.json (including new abilities, rage, works, and glyphEngineerStats blocks): Knight stays ~30-31 DPS with light cleave (2 on thrust, 3 on slashes); Barbarian is now ~28 DPS (~56 dmg every ~2s) with heavy sweeping Sapper greataxe swings that deal full damage to up to 6 targets, move speed 3.0, and no building role; Carpenter ~19-20 DPS; Engineer and Glyph Engineer ~22 DPS averaged with buffed Swivel Gun / Glyph Turret; Cleric Smite 12 and Nun Smite 16 per zombie with Holy Brand now applying to zombies (same per-ally cooldown and pool); plain musket pierce capped at 3 targets. Companions and co-op share the exact same values.',
     ['Combat balance', 'Classes, cleaves, turrets, and holy magic have been tuned for clearer roles.'],
   ],
+  [
+    'Attack Codex',
+    'The main menu now has a Codex of every attack at base values: melee, ranged and magic, with damage, speed, reach, dummy DPS on switchable layouts (line, cluster, ring, wedge) and a live preview on dummies. The same card sits on the Levels screen. Public players cannot open the Dev lab; the preview uses it internally.',
+    ['Menus', 'A Codex on the main menu lists every attack and can preview it.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -2723,12 +2728,18 @@ function frame(now) {
     recFrame(dt);
     const t0 = performance.now();
     if (devGod) devTick();
-    if (devSpeed === 1) update(dt);
-    else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
+    const scale =
+      typeof codexPreviewTimeScale === 'function' && codexPreviewTimeScale() != null
+        ? codexPreviewTimeScale()
+        : devSpeed;
+    if (scale === 1) update(dt);
+    else for (let i = 0, n = Math.ceil(scale); i < n; i++) update((dt * scale) / n);
+    if (typeof codexPreviewTick === 'function') codexPreviewTick(dt * (scale == null ? 1 : scale));
     if (typeof attractFrame === 'function') attractFrame(dt);
     const t1 = performance.now();
     // Settings and the keyboard map cover the game, so there is nothing to draw behind them
     if (!settingsOpen() && state !== 'menu') recDraw();
+    if (typeof drawCodexPreview === 'function') drawCodexPreview();
     if (perf.sync) perfFlush();
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {
@@ -3030,35 +3041,36 @@ window.__game = {
   },
 };
 // Dev-test gym API (only meaningful on the dev-test stage): jump between bays, set time, weather and torch.
-window.WT_DEV = {
-  get bays() {
-    return devBays().map(b => ({ id: b.id, label: b.label, x: b.x, y: b.y, rect: b.rect.slice() }));
-  },
-  get currentBay() {
-    return devBayCur;
-  },
-  tpBay,
-  setTime(t) {
-    dayTime = ((Number(t) % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
-    computeVis();
-    return dayTime;
-  },
-  setWeather(t) {
-    if (!WEATHER_TYPES.includes(t)) return false;
-    weather.type = t;
-    weather.timer = 1e9; // hold the chosen weather for inspection
-    if (t === 'thunder') weather.flashT = 0.15;
-    snapWeatherFx();
-    updateWeatherAudio();
-    return true;
-  },
-  setTorch,
-  /** Put the controlled member at level n (see setMemberLevel); going down refunds all skill ranks. */
-  setLevel(n) {
-    return ctrl ? setMemberLevel(ctrl, n) : 0;
-  },
-  setPartyLevel,
-  get isNight() {
-    return isNight();
-  },
-};
+if (WT_EDITION !== 'public')
+  window.WT_DEV = {
+    get bays() {
+      return devBays().map(b => ({ id: b.id, label: b.label, x: b.x, y: b.y, rect: b.rect.slice() }));
+    },
+    get currentBay() {
+      return devBayCur;
+    },
+    tpBay,
+    setTime(t) {
+      dayTime = ((Number(t) % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
+      computeVis();
+      return dayTime;
+    },
+    setWeather(t) {
+      if (!WEATHER_TYPES.includes(t)) return false;
+      weather.type = t;
+      weather.timer = 1e9; // hold the chosen weather for inspection
+      if (t === 'thunder') weather.flashT = 0.15;
+      snapWeatherFx();
+      updateWeatherAudio();
+      return true;
+    },
+    setTorch,
+    /** Put the controlled member at level n (see setMemberLevel); going down refunds all skill ranks. */
+    setLevel(n) {
+      return ctrl ? setMemberLevel(ctrl, n) : 0;
+    },
+    setPartyLevel,
+    get isNight() {
+      return isNight();
+    },
+  };

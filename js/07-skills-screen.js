@@ -678,14 +678,7 @@ function skillClick(button) {
       skillsAct();
       return;
     }
-    if (
-      typeof cycleCodexPreset === 'function' &&
-      typeof attackForSkill === 'function' &&
-      attackForSkill(skillsTarget(L))
-    ) {
-      cycleCodexPreset(1);
-      sfx('ui_click');
-    }
+    if (skillCardBeginHold()) return;
     return;
   }
   const r = skillsHot(L.body) && L.rows.find(skillsHot);
@@ -693,6 +686,37 @@ function skillClick(button) {
   skillsSel = r.id;
   sfx('ui_click');
 }
+let skillCardHoldT = 0;
+function skillCardBeginHold() {
+  if (skillCardHoldT) {
+    clearTimeout(skillCardHoldT);
+    skillCardHoldT = 0;
+  }
+  const L = skillLayout();
+  if (!skillsHot(L.detail) || skillsHot(skillsActionRect(L))) return false;
+  const r = skillsTarget(L);
+  const a = typeof attackForSkill === 'function' && attackForSkill(r);
+  if (!a) return false;
+  skillCardHoldT = setTimeout(() => {
+    skillCardHoldT = 0;
+    if (typeof codexPreviewOpen === 'function') {
+      skillsOpen = false;
+      codexPreviewOpen(a);
+    }
+  }, 400);
+  return true;
+}
+function skillCardEndHold() {
+  if (!skillCardHoldT) return false;
+  clearTimeout(skillCardHoldT);
+  skillCardHoldT = 0;
+  if (typeof cycleCodexPreset === 'function') {
+    cycleCodexPreset(1);
+    sfx('ui_click');
+  }
+  return true;
+}
+
 /** Arrows choose, Enter takes, Tab turns the page. True when the key was for this screen. */
 function skillsNavKey(k, e) {
   k = k.toLowerCase();
@@ -713,6 +737,14 @@ function skillsNavKey(k, e) {
   if ((k === '[' || k === ']') && typeof cycleCodexPreset === 'function') {
     cycleCodexPreset(k === ']' ? 1 : -1);
     sfx('ui_click');
+    return true;
+  }
+  if (k === 'p' && typeof attackForSkill === 'function' && typeof codexPreviewOpen === 'function') {
+    const a = attackForSkill(skillsTarget(skillLayout()));
+    if (a) {
+      skillsOpen = false;
+      codexPreviewOpen(a);
+    }
     return true;
   }
   const way = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] }[k];
