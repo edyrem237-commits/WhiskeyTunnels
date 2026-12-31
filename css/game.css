@@ -352,13 +352,16 @@ input[type='range'] {
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before {
   content: '';
   position: absolute;
-  inset: 0 5% 0 50%;
+  left: 50%;
+  right: 5%;
+  top: 0;
+  bottom: 0;
   margin: auto;
-  /* sized to the art (608 x 843) so the sill sits right under it, centered in the screen */
-  height: min(88 * var(--vh), 62 * var(--vw), 990px);
-  aspect-ratio: 608 / 843;
+  /* sized to the art (608 x 843); whole pixels keep the frame, mask and emblem aligned at every scale */
+  width: var(--menu-window-w);
+  height: var(--menu-window-h);
   background-position: center;
-  background-size: contain;
+  background-size: 100% 100%;
   background-repeat: no-repeat;
   z-index: -1;
   /* no baked gameplay shot while the live menu fight boots (js/64-attract.js); the still picture only with .menu-still-window */
@@ -426,10 +429,13 @@ input[type='range'] {
 /* The live fight (js/64-attract.js): in the window, cut to the glass and with the frame drawn over it, or behind the menu. */
 .menu-live {
   position: absolute;
-  inset: 0 5% 0 50%;
+  left: 50%;
+  right: 5%;
+  top: 0;
+  bottom: 0;
   margin: auto;
-  height: min(88 * var(--vh), 62 * var(--vw), 990px);
-  aspect-ratio: 608 / 843;
+  width: var(--menu-window-w);
+  height: var(--menu-window-h);
   z-index: -1;
   visibility: hidden; /* it keeps its size, which the fight is drawn at */
 }
@@ -479,16 +485,21 @@ html:has(#menu.fight-window[data-screen='home']) #c {
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:after {
   content: '';
   position: absolute;
-  inset: 0 5% 0 50%;
+  left: 50%;
+  right: 5%;
+  top: 0;
+  bottom: 0;
   margin: auto;
   height: 14px;
-  width: calc(min(88 * var(--vh), 62 * var(--vw), 990px) * 0.745);
-  translate: 0 calc(min(88 * var(--vh), 62 * var(--vw), 990px) / 2);
+  width: calc(var(--menu-window-w) * 0.745);
+  translate: 0 calc(var(--menu-window-h) / 2);
   background: var(--frame);
   border: 1px solid var(--line);
   box-shadow: 0 8px 16px #0006;
 }
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell {
+  --menu-window-h: round(min(88 * var(--vh), 62 * var(--vw), 990px), 1px);
+  --menu-window-w: round(calc(var(--menu-window-h) * 608 / 843), 1px);
   display: flex;
   flex-direction: column;
   justify-content: center;
