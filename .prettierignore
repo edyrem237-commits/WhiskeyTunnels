@@ -3,3 +3,5 @@ package-lock.json
 smoke-shots
 js/vendor
 site/
+data/attack-data.json
+docs/attack-data.md

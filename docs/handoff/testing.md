@@ -45,7 +45,7 @@ The panel also has **Moments** (jump there, or watch the way there and take over
 
 ## Checks and tests
 
-- `npm run check`: Prettier, ESLint, TypeScript type checking of the plain JS, a check that no two scripts on a page share a top-level name, and the data check. `npm run fix` formats and fixes what it can.
+- `npm run check`: Prettier, ESLint, TypeScript type checking of the plain JS, a check that no two scripts on a page share a top-level name, the data check, and a rebuild of the attack catalogue that fails when `data/attack-data.json` or `docs/attack-data.md` is stale. `npm run attack-data` writes those files. `npm run fix` formats and fixes what it can.
 - `npm test`: every test in parts, several at a time, printing only what failed. `npm test -- editor` runs the parts with that in their name, `--failed` the ones that failed last time, `--verbose` prints every check. The full output of a part is in the OS temp folder `whiskeytunnels-test/`.
   - `smoke/*` (`tools/smoke/`): one file per feature, played in the page; fails on any page error. A new file there is a new part by itself; it needs nothing from the others.
   - `matrix/*` (`tools/test-matrix.js`): the rules against each other (weapon x enemy, spell x target, biome x fire, dungeons, loot, musket reload and more).

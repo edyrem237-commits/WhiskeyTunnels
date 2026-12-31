@@ -3,7 +3,7 @@ module.exports = async ({ browser, base, check, failures }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.on('pageerror', e => failures.push('class-rebalance pageerror: ' + e.message));
   await page.goto(base + 'index.html?stage=devtest&noaudio=1', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => window.__game && window.WT_MP && window.WT_DEFAULTS.abilities);
+  await page.waitForFunction(() => window.__game && window.WT_MP && window.WT_DEFAULTS.abilities && window.AttackMath);
 
   const res = await page.evaluate(() => {
     const D = window.WT_DEFAULTS;
@@ -11,21 +11,13 @@ module.exports = async ({ browser, base, check, failures }) => {
     const out = [];
     const ok = (name, cond, detail) => out.push({ name, ok: !!cond, detail });
 
-    const chainDps = (cls, w, st) => {
-      const sp = (cls.meleeSpeed || 1) * w.speed;
-      let dmg = 0,
-        t = 0;
-      for (let i = 0; i < st.steps.length; i++) {
-        const s = st.steps[i];
-        const wind = (SW.windup / sp) * s.wind * (i === 0 ? SW.firstStrikeWind : 1);
-        const strike = (0.13 / Math.sqrt(sp)) * s.strike;
-        const rec = (SW.recover / sp) * s.recover;
-        const hs = (s.hitStop || 0) * 0.8;
-        dmg += w.damage * (cls.meleeDamage || 1) * s.damage;
-        t += wind + strike + rec * st.link + hs;
-      }
-      return { avgHit: dmg / st.steps.length, avgTime: t / st.steps.length, dps: dmg / t };
-    };
+    const chainDps = (cls, w, st) => AttackMath.chainDps(cls, w, st);
+
+    ok(
+      'AttackMath.chainDps is the shared melee formula',
+      typeof AttackMath.chainDps === 'function',
+      typeof AttackMath.chainDps
+    );
 
     // 1. All numbers live in data
     ok(

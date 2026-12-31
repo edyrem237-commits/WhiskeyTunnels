@@ -339,9 +339,15 @@ declare function armoredFlankOpen(e: any, m: any): boolean;
 declare function smiteWorthy(e: any): boolean;
 declare function aiCleric(m: any, sp: number, dt: number, foe: any, allow: any, held: boolean): boolean;
 
+declare var AttackMath: any;
+declare var ATTACK_CLASSES_OFF: string[];
+declare var ATTACK_CLASS_EXTRA: any;
+declare var ATTACK_LEGEND: Record<string, string>;
+declare function attackMathFrom(D: any, opts?: any): any;
 interface Window {
   __game: any;
   WT_DEV: any;
+  WT_ATTACK_DATA: any;
 }
 interface Performance {
   /** Chrome only */
