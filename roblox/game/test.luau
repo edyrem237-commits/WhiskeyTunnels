@@ -4450,6 +4450,12 @@ do
 		for _, img in destroyed do
 			assert(img.alive == false)
 		end
+		assert(OutfitDiff.pending() == 0)
+		OutfitDiff.hold(mageKey)
+		assert(OutfitDiff.pending() > 0, "Load still has dye sheets until finish")
+		OutfitDiff.finish()
+		assert(OutfitDiff.pending() == 0 and OutfitDiff.ready(mageKey), "finish drains the queue before Play")
+		OutfitDiff.release(mageKey)
 		-- Clothing pixels vs the web drawing: stated pal128 max-channel tolerance in OutfitDiffCheck.
 		local sampled = 0
 		local worst = 0
@@ -7501,6 +7507,17 @@ do
 				table.insert(lookNames, name)
 			end
 		end
+		for _, name in PlayStart.weaponPics(defaultParty) do
+			table.insert(lookNames, name)
+		end
+		for _, name in PlayStart.dollPics(defaultParty) do
+			table.insert(lookNames, name)
+		end
+		assert(#PlayStart.dollPics(defaultParty) >= 4, "idle doll cells for the four party members")
+		assert(type(PlayStart.clothesKeys(defaultParty)) == "table")
+		local WarmPoolPlay = require("./src/shared/WarmPool")
+		assert(PlayStart.poolNeed(4) >= WarmPoolPlay.zombies())
+		assert(PlayStart.poolNeed(4) == WarmPoolPlay.playPanels(4))
 		local lookSheets = SheetLoad.sheetsForPics(lookNames, Atlas.pics)
 		assert(#lookSheets >= 1, "Play pre-warm has party look sheets")
 		for _, pack in PlayStart.warmModes("waves", defaultParty) do
@@ -7514,6 +7531,42 @@ do
 		-- Map switch uses the same loadMode list (artModes), creator uses loadMode("looks").
 		SheetLoad.loadList(lookSheets)
 		assert(loads == 2 + #lookSheets, "map/creator re-entry hits cache")
+	end
+
+	do
+		local SheetSize = require("./src/shared/SheetSize")
+		local WarmPool = require("./src/shared/WarmPool")
+		SheetSize.reset()
+		local loads = 0
+		SheetSize.bind(function(n: number)
+			loads += 1
+			return 1024, 1024
+		end)
+		local unique = SheetSize.uniqueSheets(Atlas.pics)
+		local naive = 0
+		for _ in Atlas.pics do
+			naive += 1
+		end
+		assert(#unique < naive / 8, "sheet cache is once per sheet, not once per cell")
+		for _, n in unique do
+			SheetSize.get(n)
+		end
+		local first = loads
+		for _, n in unique do
+			SheetSize.get(n)
+		end
+		assert(loads == first and SheetSize.cached() == #unique, "sheet size lookups hit the cache")
+		assert(WarmPool.zombies() == 250)
+		assert(WarmPool.playPanels(4) >= WarmPool.zombies() + WarmPool.TREES + WarmPool.BODIES)
+		local grew = WarmPool.growThenFight(WarmPool.zombies(), 2, WarmPool.zombies())
+		local warmed = WarmPool.warmThenFight(WarmPool.playPanels(4), 2, WarmPool.zombies())
+		assert(grew.made == WarmPool.zombies(), "old path mints the horde on first sight")
+		assert(warmed.made == WarmPool.playPanels(4), "Load mints the budget once")
+		assert(warmed.made > grew.made)
+		local fightGrew = WarmPool.growThenFight(WarmPool.zombies(), 1, WarmPool.zombies())
+		assert(fightGrew.made == WarmPool.zombies())
+		assert(warmed.live == WarmPool.zombies())
+		SheetSize.reset()
 	end
 
 	-- The live place waits on the menu: rest must not expire, then Play Dungeons must enter the dungeon.
@@ -7751,6 +7804,17 @@ do
 	assert(burst.spawned <= 40 * DrawBudget.burstParts())
 	assert(DrawBudget.burstParts() == 1 + 1 + FireFx.shards + FireFx.sparks + FireFx.smoke)
 	assert(DrawBudget.crossbowSession(400) == 1, "crossbow widget is one slate, not per paint")
+	assert(DrawBudget.playPanels(4) >= 250)
+	assert(DrawBudget.playPanels(4) == PlayStart.poolNeed(4))
+	local PerfBench = require("./src/shared/PerfBench")
+	local report = PerfBench.run()
+	assert(#report.rows == 8)
+	for i, name in PerfBench.SECTIONS do
+		assert(report.rows[i].name == name, `F3 section {name}`)
+		assert(report.rows[i].before >= 0 and report.rows[i].after >= 0)
+	end
+	assert(report.zombies == 250 and report.wave == 20)
+	PerfBench.print(report)
 end
 
 ---------- A: damage credit + B: orders equal to web ----------

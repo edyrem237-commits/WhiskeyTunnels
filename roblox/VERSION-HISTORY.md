@@ -2,6 +2,19 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-31 (cs) — Load pre-warm, pooled sprites, fewer mid-fight hitches
+
+Anthony's F3 on the 87 MB place showed ~53 fps, 18.8 ms, and 8 hitches in 0.5 s. Sheet UV looked up WaitForChild once per atlas cell (~19k), DyeRun still stepped a sheet during play, and zombie/tree/FX/HP-bar pools grew with Instance.new in the horde.
+
+Play's Load wait now finishes the active party's idle doll cells, T2+ dye jobs, and pre-sized sprite/fog/tree/FX/HP-bar/tell pools (wave maxAlive 250 plus bodies, dolls, effects, trees, forts). Sheet size is cached per unique sheet. Per-frame: BulkMoveTo for world panels, fog, and dust; skip Size/UV/Color when the same cell is already showing; park zombies outside vision; no mid-fight sheet unpack, dye, or pool mint on the Load budget. What is drawn (cells, order, size, position) is unchanged; movement feel is unchanged.
+
+Luau `PerfBench` prints F3 section ms (sim dye party vis zom fx flush hud) for a 250-zombie wave-20 scene, naive vs Load-warmed.
+
+- **Tests:** `luau --codegen test.luau -a quick` (SheetSize unique vs naive, WarmPool grow vs fill, OutfitDiff.finish/pending, PlayStart.dollPics/poolNeed, PerfBench 8 sections). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` movement.
+- **Sizes:** no new packed pictures. Place stays under 100 MB. Uploading sheets as Roblox image assets (Assets scope) is still the way to drop unpack+EditableImage from Load; not done here (API key lacks that scope).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-31 (cr) — Wandering Mage rear hair over the face
 
 Anthony's Studio shot of `c68a78c` showed the default Female Wandering Mage (slot-1 `f_long` class-film tail) facing the camera with a brown hair slab covering the face.
