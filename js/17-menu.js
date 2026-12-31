@@ -1659,15 +1659,14 @@ const versionNotes = [
     ['Combat', 'Barbarian axe swings land sooner, with the same pause between them.'],
   ],
   [
-<<<<<<< HEAD
     'Codex melee kits',
     'The Codex Melee list is now one box per weapon family (swords, greataxes, maces and the rest) with a Tier selector for that ladder’s real weapon names and a Character level selector at the weapon levels (Lvl 1, 8, 15, 20). Combo steps sit inside the box. Each kit shows generalized single-target and AoE DPS for the whole combo (full stamina, no Rage). Dummy tables round to one decimal and mark when a layout is capped at fewer targets; on-screen Campaign/Waves and Dungeons hit damage is labelled plainly. Ranged bows, crossbows and muskets use the same kit box. Rage, Shoulder Charge and path skills stay as their own rows.',
     ['Menus', 'The Codex groups melee weapons into kits, with a simple single-target and crowd DPS.'],
-=======
+  ],
+  [
     'Main menu window emblem',
     'The shield emblem on the main menu gothic window is centered on the arch apex again: the window layer uses whole-pixel 608×843 sizing so the frame, glass mask, and still window picture stay aligned instead of drifting with subpixel layout.',
     ['Menus', 'The emblem atop the main menu window is centered on the arch.'],
->>>>>>> cd0914a2 (Center the main menu window emblem on the arch apex at every size.)
   ],
 ];
 const versionButton = document.getElementById('versionButton');
