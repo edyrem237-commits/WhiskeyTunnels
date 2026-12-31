@@ -399,6 +399,7 @@ function devScenes() {
 }
 /** Load a scene by id. Returns the state snapshot; throws on an unknown id or a scene that can't be built. */
 function devLoad(id, opts = {}) {
+  if (WT_EDITION === 'public') return;
   const scene = devScenes().find(s => s.id === id);
   if (!scene) throw new Error('unknown dev scene: ' + id);
   // leave whatever was on screen
@@ -509,6 +510,7 @@ devRoot.innerHTML = '<button id="devTab" type="button">DEV · F4</button><aside 
 document.body.append(devRoot);
 const devPanel = /** @type {HTMLElement} */ (devRoot.querySelector('#devPanel'));
 const devInRun = () =>
+  WT_EDITION !== 'public' &&
   state !== 'menu' &&
   (sandbox || mode === 'devtest') &&
   !(typeof cutscenePreviewMode !== 'undefined' && cutscenePreviewMode);
@@ -783,6 +785,7 @@ function devSync() {
     /** @type {HTMLInputElement} */ (devPanel.querySelector('#' + id)).checked = !!v;
 }
 function devOpen(open) {
+  if (WT_EDITION === 'public') return false;
   if (open && !devInRun()) return false;
   if (open) devBuildPanel();
   devPanel.hidden = !open;
@@ -804,7 +807,7 @@ devRoot.addEventListener('click', e => {
 addEventListener(
   'keydown',
   e => {
-    if (e.key !== 'F4' || e.altKey || !devInRun()) return;
+    if (e.key !== 'F4' || e.altKey || !devInRun() || WT_EDITION === 'public') return;
     e.preventDefault();
     e.stopPropagation();
     devOpen(devPanel.hidden);
@@ -818,47 +821,48 @@ setInterval(() => {
 }, 250);
 
 // ---------- scripts and links ----------
-Object.assign(window.WT_DEV, {
-  scenes: () => devScenes().map(({ id, group, label }) => ({ id, group, label })),
-  load: devLoad,
-  link: devLink,
-  state: devState,
-  report: devReport,
-  replay: recReplay,
-  bugFile: recFile,
-  play: devPlay,
-  plays: () => Object.entries(DEV_PLAYS).map(([id, p]) => ({ id, label: p.label })),
-  moments: devMoments,
-  goTo: devGoTo,
-  goNow: devGoNow,
-  view: devSetView,
-  shot: devShot,
-  both: devBoth,
-  strip: devStrip,
-  step: devStep,
-  spawn: (type, count, dummy) => devSpawn(type, count, dummy).length,
-  clear: devClear,
-  give: devGive,
-  allSpells: devAllSpells,
-  rich: devRich,
-  hurt: devHurtParty,
-  setClass: (cid, subclass) => !!devSetClass(ctrl, cid, subclass),
-  god(on) {
-    devGod = !!on;
-  },
-  freeze(on) {
-    devFreeze = !!on;
-  },
-  speed(v) {
-    devSpeed = Math.max(0, Number(v) || 0);
-  },
-  open: devOpen,
-});
+if (WT_EDITION !== 'public')
+  Object.assign(window.WT_DEV, {
+    scenes: () => devScenes().map(({ id, group, label }) => ({ id, group, label })),
+    load: devLoad,
+    link: devLink,
+    state: devState,
+    report: devReport,
+    replay: recReplay,
+    bugFile: recFile,
+    play: devPlay,
+    plays: () => Object.entries(DEV_PLAYS).map(([id, p]) => ({ id, label: p.label })),
+    moments: devMoments,
+    goTo: devGoTo,
+    goNow: devGoNow,
+    view: devSetView,
+    shot: devShot,
+    both: devBoth,
+    strip: devStrip,
+    step: devStep,
+    spawn: (type, count, dummy) => devSpawn(type, count, dummy).length,
+    clear: devClear,
+    give: devGive,
+    allSpells: devAllSpells,
+    rich: devRich,
+    hurt: devHurtParty,
+    setClass: (cid, subclass) => !!devSetClass(ctrl, cid, subclass),
+    god(on) {
+      devGod = !!on;
+    },
+    freeze(on) {
+      devFreeze = !!on;
+    },
+    speed(v) {
+      devSpeed = Math.max(0, Number(v) || 0);
+    },
+    open: devOpen,
+  });
 // index.html?dev=<scene id>[&class=&level=&seed=&time=&weather=&god=&freeze=&talk=&party=]
 {
   const q = new URLSearchParams(location.search),
-    id = q.get('dev'),
-    moment = q.get('moment');
+    id = WT_EDITION === 'public' ? null : q.get('dev'),
+    moment = WT_EDITION === 'public' ? null : q.get('moment');
   if (moment) {
     // index.html?moment=<name>[&watch=1]: play up to a moment, then hand over
     menu.style.display = 'none';

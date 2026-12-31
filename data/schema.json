@@ -29342,6 +29342,76 @@
         "works"
       ],
       "additionalProperties": false
+    },
+    "codex": {
+      "type": "object",
+      "properties": {
+        "dummyCounts": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "dummyPresets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "blurb": {
+                "type": "string"
+              },
+              "dummies": {
+                "type": "object",
+                "properties": {
+                  "1": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -20
+                      }
+                    }
+                  },
+                  "5": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -20
+                      }
+                    }
+                  },
+                  "20": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": -20
+                      }
+                    }
+                  }
+                },
+                "required": ["1", "5", "20"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["id", "name", "blurb", "dummies"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["dummyCounts", "dummyPresets"],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -29380,7 +29450,8 @@
     "plants",
     "build",
     "projectiles",
-    "abilities"
+    "abilities",
+    "codex"
   ],
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",

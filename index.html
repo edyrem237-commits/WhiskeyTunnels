@@ -251,6 +251,7 @@
             <output id="ventureSceneCount" class="venture-scene-count"></output>
             <p id="offlineNote" role="status" hidden></p>
             <button id="scenesButton" aria-haspopup="dialog" aria-controls="scenesReplay" hidden>Scenes</button>
+            <button id="codexButton" aria-haspopup="dialog" aria-controls="codex">Codex</button>
             <button id="versionButton" aria-haspopup="dialog" aria-controls="versionHistory">Version history</button>
             <button id="creditsButton" aria-haspopup="dialog" aria-controls="credits">Credits</button>
             <button id="diffButton" aria-haspopup="dialog" aria-controls="editionDiff" hidden></button>
@@ -262,6 +263,30 @@
               <form method="dialog"><button autofocus>Close</button></form>
             </header>
             <ul id="scenesList" tabindex="0"></ul>
+          </dialog>
+          <dialog id="codex" aria-labelledby="codexTitle">
+            <header>
+              <h2 id="codexTitle">Codex</h2>
+              <form method="dialog"><button type="submit">Close</button></form>
+              <p class="note">
+                Every attack at base values — no perks, path passives, mastery or focus. Bars first; hover or tap for
+                numbers. Rage is listed on its own.
+              </p>
+              <div class="codex-filters">
+                <div id="codexSections" role="tablist" aria-label="Attack kind"></div>
+                <label
+                  >Class
+                  <select id="codexClass"></select
+                ></label>
+                <label>Level <input id="codexLevel" type="range" min="1" max="20" value="20" /></label>
+                <output id="codexLevelV">20</output>
+                <input id="codexSearch" type="search" placeholder="Find an attack" autocomplete="off" />
+              </div>
+            </header>
+            <div class="codex-body">
+              <ul id="codexList" tabindex="0" aria-label="Attacks"></ul>
+              <article id="codexCard"></article>
+            </div>
           </dialog>
           <dialog id="versionHistory" aria-labelledby="versionTitle">
             <header>
@@ -671,6 +696,7 @@
         'js/sound.js',
         'js/models.js',
         'js/01-config.js',
+        'js/71-attack-math.js',
         'js/02-core.js',
         'js/03-party.js',
         'js/04-world.js',
@@ -801,6 +827,8 @@
         'js/57-history.js',
         'js/16-recorder.js',
         'js/17-menu.js',
+        'js/72-codex.js',
+        'js/73-codex-preview.js',
         'js/23-keymap.js',
         'js/35-editmode.js',
         'js/36-editlook.js',

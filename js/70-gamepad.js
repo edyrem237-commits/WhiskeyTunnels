@@ -78,7 +78,8 @@ function updateGamepad(dt) {
     padKey('Escape', true);
     padKey('Escape', false);
   }
-  if (state === 'play' && skillsOpen) padLevels(left, hit);
+  if (typeof codexIsOpen === 'function' && codexIsOpen()) padCodex(left, hit);
+  else if (state === 'play' && skillsOpen) padLevels(left, hit);
   else if (state === 'play' && !settingsOpen()) padPlay(left, right, down, hit);
   else padRelease();
   pad.buttons.forEach((b, i) => (padWas[i] = down(i)));
@@ -120,6 +121,18 @@ function padPlay(left, right, down, hit) {
       padKey(KB[action], false);
     }
 }
+function padCodex(left, hit) {
+  padRelease();
+  const press = key => {
+    padKey(key, true);
+    padKey(key, false);
+  };
+  for (const [i, key] of Object.entries(PAD_LEVELS)) if (hit(+i)) press(key);
+  if (hit(1)) press('Escape');
+  if (padStep || Math.max(Math.abs(left.x), Math.abs(left.y)) < 0.6) return;
+  padStep = PAD.repeat;
+  press(Math.abs(left.x) > Math.abs(left.y) ? (left.x > 0 ? 'ArrowRight' : 'ArrowLeft') : left.y > 0 ? 'ArrowDown' : 'ArrowUp'); // prettier-ignore
+}
 function padLevels(left, hit) {
   padRelease();
   const press = key => {
@@ -128,6 +141,13 @@ function padLevels(left, hit) {
   };
   for (const [i, key] of Object.entries(PAD_LEVELS)) if (hit(+i)) press(key);
   if (hit(1)) press(KB.skills);
+  if (hit(2) && typeof attackForSkill === 'function' && typeof codexPreviewOpen === 'function') {
+    const a = attackForSkill(skillsTarget(skillLayout()));
+    if (a) {
+      skillsOpen = false;
+      codexPreviewOpen(a);
+    }
+  }
   if (padStep || Math.max(Math.abs(left.x), Math.abs(left.y)) < 0.6) return;
   padStep = PAD.repeat;
   press(Math.abs(left.x) > Math.abs(left.y) ? (left.x > 0 ? 'ArrowRight' : 'ArrowLeft') : left.y > 0 ? 'ArrowDown' : 'ArrowUp'); // prettier-ignore

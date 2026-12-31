@@ -436,6 +436,7 @@ function bannerBox() {
 }
 function hud() {
   if (!party) return;
+  if (typeof codexPreviewOn === 'function' && codexPreviewOn()) return;
   if (typeof drawMpConnHud === 'function') drawMpConnHud();
   if (typeof drawMpChatHud === 'function') drawMpChatHud();
   drawAggressionMeter();

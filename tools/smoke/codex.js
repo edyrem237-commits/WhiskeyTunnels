@@ -1,0 +1,112 @@
+/** Codex catalogue: filters, preset DPS, and the Levels-screen card. */
+const path = require('path');
+
+module.exports = async ({ browser, base, check, watch, shots }) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(page, 'codex');
+  await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__game && window.WT_ATTACK_DATA && typeof openCodex === 'function');
+
+  check(await page.locator('#codexButton').isVisible(), 'the main menu has a Codex button');
+  await page.click('#codexButton');
+  await page.waitForSelector('#codex[open]');
+  const home = await page.evaluate(() => {
+    const list = [...document.querySelectorAll('#codexList li')];
+    const dps = document.querySelector('.codex-dps');
+    const presets = [...document.querySelectorAll('.codex-presets button')].map(b => b.textContent.trim());
+    return {
+      open: document.getElementById('codex').open,
+      section: document.querySelector('#codexSections button[aria-selected="true"]').textContent.trim(),
+      n: list.length,
+      first: list[0] && list[0].querySelector('strong').textContent,
+      presets,
+      dps: dps && dps.getAttribute('data-preset'),
+    };
+  });
+  check(
+    home.open && home.section === 'Melee' && home.n > 20 && home.presets.join() === 'Line,Cluster,Ring,Wedge',
+    'Codex opens from the menu with dummy presets ' + JSON.stringify(home)
+  );
+  await page.screenshot({ path: path.join(shots, 'codex-melee.png') });
+
+  await page.click('#codexList li[data-id^="melee:"]');
+  await page.click('.codex-presets button[data-preset="ring"]');
+  const ring = await page.evaluate(() => {
+    const dps = document.querySelector('.codex-dps');
+    return { preset: dps && dps.getAttribute('data-preset'), text: dps && dps.textContent };
+  });
+  check(ring.preset === 'ring', 'switching the dummy preset updates the card DPS ' + JSON.stringify(ring));
+
+  await page.getByRole('tab', { name: 'Magic' }).click();
+  const magic = await page.evaluate(() => ({
+    n: document.querySelectorAll('#codexList li').length,
+    name: document.querySelector('#codexCard h3') && document.querySelector('#codexCard h3').textContent,
+    section: document.querySelector('#codexSections button[aria-selected="true"]').textContent.trim(),
+  }));
+  check(magic.section === 'Magic' && magic.n > 5, 'Magic section lists spells ' + JSON.stringify(magic));
+  await page.screenshot({ path: path.join(shots, 'codex-magic.png') });
+
+  await page.selectOption('#codexClass', 'knight');
+  await page.evaluate(() => {
+    const el = /** @type {HTMLInputElement} */ (document.getElementById('codexLevel'));
+    el.value = '3';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const locked = await page.evaluate(() => ({
+    locked: document.querySelectorAll('#codexList li.locked').length,
+    class: document.getElementById('codexClass').value,
+    level: document.getElementById('codexLevel').value,
+  }));
+  check(locked.class === 'knight' && +locked.level === 3, 'class and level filters take ' + JSON.stringify(locked));
+
+  await page.getByRole('tab', { name: 'Melee' }).click();
+  await page.selectOption('#codexClass', '');
+  await page.click('#codexList li[data-id^="melee:"]');
+  await page.click('#codexPreviewBtn');
+  const preview = await page.evaluate(async () => {
+    await new Promise(r => setTimeout(r, 700));
+    return {
+      on: typeof codexPreviewOn === 'function' && codexPreviewOn(),
+      dummies: ents.filter(e => e.dummy).length,
+      sandbox: !!sandbox,
+      hud: !!(document.getElementById('codexPreviewHud') && !document.getElementById('codexPreviewHud').hidden),
+    };
+  });
+  check(
+    preview.on && preview.dummies >= 1 && preview.sandbox && preview.hud,
+    'live preview loops the attack on dummies ' + JSON.stringify(preview)
+  );
+  await page.screenshot({ path: path.join(shots, 'codex-preview.png') });
+  await page.keyboard.press('Escape');
+  check(
+    await page.evaluate(() => !codexPreviewOn() && document.getElementById('menu').style.display !== 'none'),
+    'Escape closes the preview and returns to the menu'
+  );
+
+  await page.click('#codexButton');
+  await page.waitForSelector('#codex[open]');
+  await page.keyboard.press('Escape');
+  check(!(await page.locator('#codex').isVisible()), 'Escape closes the Codex');
+
+  await page.goto(base + 'index.html?dev=gym&class=mage&level=10&noaudio=1', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__game && window.__game.state === 'play' && ctrl && ctrl.cid === 'mage');
+  const card = await page.evaluate(() => {
+    skillsOpen = true;
+    skillTab = 'paths';
+    const row = skillLayout().rows.find(r => r.kind === 'spell' && r.ref && r.ref.spell);
+    if (row) skillsSel = row.id;
+    const atk = row && attackForSkill(row);
+    return {
+      id: row && row.id,
+      has: !!atk,
+      name: atk && atk.name,
+      dps: atk && atk.dummyDps && Object.keys(atk.dummyDps),
+    };
+  });
+  check(
+    card.has && card.dps && card.dps.includes('cluster'),
+    'the Levels screen maps a spell to a Codex attack ' + JSON.stringify(card)
+  );
+  await page.screenshot({ path: path.join(shots, 'codex-skills.png') });
+  await page.close();
+};

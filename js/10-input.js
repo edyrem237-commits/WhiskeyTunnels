@@ -13,6 +13,10 @@ const uiDismissKey = k => k === 'escape' || k === KB.settings;
 /** Shut one overlay during play. Returns true when something closed. */
 function uiCloseLayer() {
   if (state !== 'play') return false;
+  if (typeof codexPreviewOn === 'function' && codexPreviewOn()) {
+    codexPreviewClose();
+    return true;
+  }
   if (dialogue?.log !== undefined) {
     toggleHistory(false);
     return true;
@@ -710,6 +714,7 @@ addEventListener('mouseup', e => {
     if (state === 'play' && ctrl) orderReleaseAt(pageX(e), pageY(e));
   }
   if (e.button === 0) {
+    if (typeof skillCardEndHold === 'function' && skillCardEndHold()) return;
     if (memOpen && ctrl) spellListRelease();
     if (grabbed && !grabbed.key) endGrab();
     if (held && invOpen && state === 'play' && !overInvPanels()) dropHeld(); // dragged out of the satchel

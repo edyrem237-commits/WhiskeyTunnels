@@ -339,9 +339,31 @@ declare function armoredFlankOpen(e: any, m: any): boolean;
 declare function smiteWorthy(e: any): boolean;
 declare function aiCleric(m: any, sp: number, dt: number, foe: any, allow: any, held: boolean): boolean;
 
+declare function openCodex(opts?: any): void;
+declare function closeCodex(): void;
+declare function codexIsOpen(): boolean;
+declare function drawCodexSkillCard(m: any, box: any, row: any): number;
+declare function attackForSkill(row: any): any;
+declare function cycleCodexPreset(dir: number): void;
+declare function setCodexPreset(id: string): void;
+declare var codexPreset: string;
+declare function codexPreviewOpen(entry: any): void;
+declare function codexPreviewClose(): void;
+declare function codexPreviewOn(): boolean;
+declare function codexPreviewTimeScale(): number | null;
+declare function codexPreviewTick(dt: number): void;
+declare function drawCodexPreview(): void;
+declare function skillCardBeginHold(): boolean;
+declare function skillCardEndHold(): boolean;
+declare var AttackMath: any;
+declare var ATTACK_CLASSES_OFF: string[];
+declare var ATTACK_CLASS_EXTRA: any;
+declare var ATTACK_LEGEND: Record<string, string>;
+declare function attackMathFrom(D: any, opts?: any): any;
 interface Window {
   __game: any;
   WT_DEV: any;
+  WT_ATTACK_DATA: any;
 }
 interface Performance {
   /** Chrome only */

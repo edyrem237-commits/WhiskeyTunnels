@@ -57,28 +57,32 @@ async function WT_boot(scripts) {
     get('data/story.json'),
     get('data/village.json'),
     get('data/origins.json'),
+    get('data/attack-data.json').catch(() => null),
     loadCutscenes,
   ])
-    .then(([defaults, schema, maps, anims, sounds, skills, prefabs, story, village, origins, cutscenes]) => {
-      window.WT_ORIGINS_DEFAULT = origins;
-      window.WT_CUTSCENES_DEFAULT = cutscenes || {};
-      window.WT_VILLAGE_DEFAULT = village || {};
-      window.WT_STORY_DEFAULT = story || {};
-      window.WT_SOUNDS_DEFAULT = sounds;
-      window.WT_SKILLS_DEFAULT = skills;
-      window.WT_PREFABS_DEFAULT = (prefabs && prefabs.prefabs) || {};
-      window.WT_DEFAULTS = defaults;
-      window.WT_SCHEMA = schema;
-      window.WT_LEGEND = maps.legend;
-      window.WT_MAPS_DEFAULT = maps.maps;
-      window.WT_ANIMS_SAVED = anims.actions || {};
-      for (const src of scripts) {
-        const s = document.createElement('script');
-        s.src = src + '?v=' + WT_V;
-        s.async = false; // run in the listed order
-        document.body.append(s);
+    .then(
+      ([defaults, schema, maps, anims, sounds, skills, prefabs, story, village, origins, attackData, cutscenes]) => {
+        window.WT_ORIGINS_DEFAULT = origins;
+        window.WT_ATTACK_DATA = attackData;
+        window.WT_CUTSCENES_DEFAULT = cutscenes || {};
+        window.WT_VILLAGE_DEFAULT = village || {};
+        window.WT_STORY_DEFAULT = story || {};
+        window.WT_SOUNDS_DEFAULT = sounds;
+        window.WT_SKILLS_DEFAULT = skills;
+        window.WT_PREFABS_DEFAULT = (prefabs && prefabs.prefabs) || {};
+        window.WT_DEFAULTS = defaults;
+        window.WT_SCHEMA = schema;
+        window.WT_LEGEND = maps.legend;
+        window.WT_MAPS_DEFAULT = maps.maps;
+        window.WT_ANIMS_SAVED = anims.actions || {};
+        for (const src of scripts) {
+          const s = document.createElement('script');
+          s.src = src + '?v=' + WT_V;
+          s.async = false; // run in the listed order
+          document.body.append(s);
+        }
       }
-    })
+    )
     .catch(err => {
       const p = document.createElement('pre');
       p.style.cssText =
