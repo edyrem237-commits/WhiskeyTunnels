@@ -2,6 +2,17 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-31 (cr) — Wandering Mage rear hair over the face
+
+Anthony's Studio shot of `c68a78c` showed the default Female Wandering Mage (slot-1 `f_long` class-film tail) facing the camera with a brown hair slab covering the face.
+
+Kind-keyed pooling creates `tail` only after a N/NW/NE → S/SW/SE turn, so that 188×270 rear-hair part was a later sibling than skin/eyes. Billboard depths of 0.012 studs lost to the cell's AABB, and `back = headView or bodyView` could still stamp `rear-tail` on a front coat. Head now stays on the same hemisphere as the body (`nearestFront` when the body faces SE/S/SW; web `back = j > 4`), unused rear-tail parks, shown parts restack in painter order, and layer Z is 0.08. Movement feel unchanged.
+
+- **Tests:** `luau --codegen test.luau -a quick` (every party class × hair sample: front views have a face and never draw a back-dir / rear-tail cell above it; leftover north state then south; ~ mage→knight). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` movement. Simulated Mage 8-dir contact: `dump-mage-contact.luau`.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-30 (cq) — Hair-as-sword, Wave 1 chase, paper-doll polish
 
 Anthony's Studio play of `bef0f01` (`SpiritTunnels-dec30-v5.rbxl`) showed a hair sprite in the sword slot, zombies ignoring the PC, and paper dolls that needed a pass on all 8 facings.

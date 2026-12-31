@@ -2948,6 +2948,117 @@ do
 			end
 		end
 	end
+
+	-- Studio c68a78c: Wandering Mage (default Female f_long) south/camera had the
+	-- class-film tail / rear-tail cell covering the face. Web face() is j<=4;
+	-- backHair/tail under the coat on front, rear-tail only after skin on back.
+	local FRONT_DIRS = {
+		{ "S", math.pi * 0.5 },
+		{ "SW", 3 * math.pi / 4 },
+		{ "SE", math.pi / 4 },
+		{ "E", 0 },
+		{ "W", math.pi },
+	}
+	local PARTY_CLASSES = { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard", "carpenter" }
+	local HAIR_SAMPLE = { "f_long", "f_twintails", "f_ponytail", "m_swept", "m_spiky", "m_ponytail" }
+	local function faceIndex(plan): number?
+		for i, L in plan.layers do
+			if L.kind == "eyes" or L.kind == "mouth" or L.kind == "brows" then
+				return i
+			end
+		end
+		return nil
+	end
+	local function isBackDirHair(pic: string): boolean
+		return string.find(pic, "_5_rear", 1, true) ~= nil
+			or string.find(pic, "_6_rear", 1, true) ~= nil
+			or string.find(pic, "_7_rear", 1, true) ~= nil
+			or string.find(pic, "_5_hair", 1, true) ~= nil
+			or string.find(pic, "_6_hair", 1, true) ~= nil
+			or string.find(pic, "_7_hair", 1, true) ~= nil
+			or string.find(pic, "_5_tail", 1, true) ~= nil
+			or string.find(pic, "_6_tail", 1, true) ~= nil
+			or string.find(pic, "_7_tail", 1, true) ~= nil
+			or string.find(pic, "_5_rear-tail", 1, true) ~= nil
+			or string.find(pic, "_6_rear-tail", 1, true) ~= nil
+			or string.find(pic, "_7_rear-tail", 1, true) ~= nil
+	end
+	local function assertFrontFace(plan, label: string)
+		local faceI = faceIndex(plan)
+		assert(faceI, `{label} has a face layer`)
+		for i, L in plan.layers do
+			local rearKind = string.sub(L.kind, 1, 9) == "rear-tail"
+			if (rearKind or isBackDirHair(L.pic)) and i > faceI then
+				error(`{label} draws {L.kind}/{L.pic} above the face`)
+			end
+		end
+	end
+	assert(DollPose.nearestFront(math.pi / 2) == 3 or DollPose.nearestFront(math.pi / 2) == 2, "nearestFront of south is a front view")
+	assert(not DollPose.backView(DollPose.nearestFront(math.pi / 2)))
+	local leftover = DollPose.newState()
+	leftover.head = 6
+	leftover.body = 6
+	local mageSouth = Doll.plan({
+		face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, partyIndex = 1, hp = 1, weaponId = "none",
+	}, leftover, { className = "mage", feminine = true, tier = 1, customHair = false, hair = "f_long" })
+	assert(not DollPose.backView(mageSouth.headView), "south mage does not keep a leftover north headView")
+	assertFrontFace(mageSouth, "mage f_long S after north state")
+	local stTurn = DollPose.newState()
+	Doll.plan({
+		face = -math.pi * 0.5, stride = 0, clock = 1.0, still = true, partyIndex = 1, hp = 1, weaponId = "none",
+	}, stTurn, { className = "mage", feminine = true, tier = 1, customHair = false, hair = "f_long" })
+	local afterTurn = Doll.plan({
+		face = math.pi * 0.5, stride = 0, clock = 2.0, still = true, partyIndex = 1, hp = 1, weaponId = "none",
+	}, stTurn, { className = "mage", feminine = true, tier = 1, customHair = false, hair = "f_long" })
+	assertFrontFace(afterTurn, "mage f_long S after drawing N")
+	for _, className in PARTY_CLASSES do
+		for _, hairId in HAIR_SAMPLE do
+			local female = string.sub(hairId, 1, 2) == "f_"
+			for _, overlay in { false, true } do
+				for _, row in FRONT_DIRS do
+					local plan = Doll.plan({
+						face = row[2], stride = 0, clock = 1.6, still = true, partyIndex = 1, hp = 1, weaponId = "none",
+					}, DollPose.newState(), {
+						className = className,
+						feminine = female,
+						tier = 1,
+						customHair = overlay,
+						hair = hairId,
+						hairColor = if overlay then "blonde" else "dark_brown",
+					})
+					local label = `{className} {hairId} {if overlay then "overlay" else "film"} {row[1]}`
+					if not DollPose.backView(plan.headView) then
+						assertFrontFace(plan, label)
+						assert(plan.headView <= 4 or table.find(DollPose.frontViews, plan.headView), `{label} head is a front cell`)
+					end
+				end
+				for _, view in { 1, 2, 3 } do
+					local plan = Doll.plan({
+						face = math.pi * 0.5, stride = 0, clock = 1.6, still = true, partyIndex = 1, hp = 1, weaponId = "none",
+					}, DollPose.newState(), {
+						className = className,
+						feminine = female,
+						tier = 1,
+						customHair = overlay,
+						hair = hairId,
+						headView = view,
+						bodyView = view,
+					})
+					assertFrontFace(plan, `{className} {hairId} forced v{view}`)
+				end
+			end
+		end
+	end
+	-- ~ class switch: leftover north mage state into a south knight must still show a face.
+	local switchState = DollPose.newState()
+	Doll.plan({
+		face = -math.pi * 0.5, stride = 0, clock = 1.0, still = true, partyIndex = 0, hp = 1, weaponId = "none",
+	}, switchState, { className = "mage", feminine = true, tier = 1, customHair = false, hair = "f_long" })
+	local switched = Doll.plan({
+		face = math.pi * 0.5, stride = 0, clock = 2.0, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+	}, switchState, { className = "knight", feminine = false, tier = 1, customHair = true, hair = "m_spiky" })
+	assertFrontFace(switched, "knight south after ~ from north mage")
+
 	local function browPy(plan): number?
 		for _, L in plan.layers do
 			if L.kind == "brows" then

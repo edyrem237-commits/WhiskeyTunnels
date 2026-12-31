@@ -243,16 +243,21 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 	if opts.headView ~= nil then
 		headView = opts.headView
 	end
-	-- Gaze toward the mouse (often the camera) can pull headView onto SE/S while
-	-- the body stays N/NW/NE. Web face() uses that head index; on Roblox the
-	-- front-eye cell then stamps across the back of the hair. Keep the head on a
-	-- back cell whenever the body is facing away.
-	if opts.headView == nil and DollPose.backView(bodyView) and not DollPose.backView(headView) then
-		local keep = if state.head and DollPose.backView(state.head) then state.head else nil
-		headView = DollPose.nearestBack(headAng, keep)
+	-- Web `back = j > 4` (head index only). Gaze toward the mouse can pull a
+	-- front head onto a N/NW/NE body (giant eyes) or leave a back head on a
+	-- SE/S/SW coat (rear-tail over the face). Keep head and body on the same
+	-- hemisphere; painter order then matches drawBody.
+	if opts.headView == nil then
+		if DollPose.backView(bodyView) and not DollPose.backView(headView) then
+			local keep = if state.head and DollPose.backView(state.head) then state.head else nil
+			headView = DollPose.nearestBack(headAng, keep)
+		elseif not DollPose.backView(bodyView) and DollPose.backView(headView) then
+			local keep = if state.head and not DollPose.backView(state.head) then state.head else nil
+			headView = DollPose.nearestFront(headAng, keep)
+		end
 	end
 	state.head = headView
-	local back = DollPose.backView(headView) or DollPose.backView(bodyView)
+	local back = DollPose.backView(headView)
 	-- Web mood() uses hp/maxhp. init.client passes 0..1; compare jobs used to pass 0..100.
 	local hpFrac = o.hp or 1
 	if hpFrac > 1 then
@@ -308,7 +313,8 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 			angle = angle,
 			sx = sx,
 			sy = sy,
-			z = z * 0.012,
+			-- 0.012 lost to perspective AABB of tall rear-hair (mage f_long tail).
+			z = z * 0.08,
 			ox = cellOx,
 			oy = cellOy,
 		})
@@ -700,7 +706,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 				angle = math.atan2(dy, dx),
 				sx = len,
 				sy = thick,
-				z = z * 0.012,
+				z = z * 0.08,
 				alpha = alpha,
 				tint = tint,
 			})
@@ -748,7 +754,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 				angle = 0,
 				sx = glowR * 2,
 				sy = glowR * 2,
-				z = z * 0.012,
+				z = z * 0.08,
 				alpha = (if top then 0.55 else 0.4) * smearFade,
 				tint = { 169 / 255, 220 / 255, 1 }, -- GLOW_STEEL #a9dcff
 			})
@@ -771,7 +777,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 						angle = math.atan2(dy, dx),
 						sx = len,
 						sy = thick,
-						z = z * 0.012,
+						z = z * 0.08,
 						alpha = 0.42 * smearFade,
 						tint = { 0.85, 0.867, 0.878 }, -- #d9dde0
 					})
@@ -791,7 +797,7 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 						angle = math.atan2(dy, dx),
 						sx = len,
 						sy = 1.2,
-						z = z * 0.012,
+						z = z * 0.08,
 						alpha = 0.85 * smearFade,
 						tint = { 1, 1, 1 },
 					})

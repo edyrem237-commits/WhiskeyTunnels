@@ -441,6 +441,18 @@ function Panels.park(panel: Panel)
 	panel.clear = 1
 end
 
+-- Later siblings draw on top when billboard depths are close. Kind-keyed
+-- pooling creates `tail` only after a back→front turn, so a late tail part
+-- covered the face (Wandering Mage rear hair on S). Restack in painter order.
+function Panels.paintOrder(panel: Panel)
+	local part = panel.part
+	local parent = part.Parent
+	if parent then
+		part.Parent = nil
+		part.Parent = parent
+	end
+end
+
 function Panels.size(name: string): (number, number)
 	local p = pictures[name]
 	return p.wide, p.tall

@@ -20,6 +20,7 @@ export type Figure = {
 	dollByKey: { [string]: Panels.Panel }?,
 	dollState: DollPose.ViewState?,
 	dollCreated: number?,
+	dollPaint: string?,
 	class: string?,
 	swingFrom: WeaponPose.Pose?,
 	swingN: number?,
@@ -111,6 +112,7 @@ function DollDraw.body(
 	local hairTint = Looks.hairMul(look, f.class, o.partyIndex)
 	local clothTint = Looks.clothMul(f.class, look.clothColor)
 	local smearN = 0
+	local order = ""
 	for _, layer in plan.layers do
 		local key = layer.kind
 		if layer.kind == "smear" then
@@ -118,6 +120,7 @@ function DollDraw.body(
 			key = "smear:" .. smearN
 		end
 		used[key] = true
+		order ..= key .. "\n"
 		local p = byKey[key]
 		if not p then
 			p = Panels.take()
@@ -175,6 +178,23 @@ function DollDraw.body(
 	for key, p in byKey do
 		if not used[key] then
 			hide(p)
+		end
+	end
+	-- Restack only when the kind list shuffled (turn, ~, smear). Same-dir walk
+	-- keeps last sibling order.
+	if f.dollPaint ~= order then
+		f.dollPaint = order
+		smearN = 0
+		for _, layer in plan.layers do
+			local key = layer.kind
+			if layer.kind == "smear" then
+				smearN += 1
+				key = "smear:" .. smearN
+			end
+			local p = byKey[key]
+			if p then
+				Panels.paintOrder(p)
+			end
 		end
 	end
 	if o.atk then
