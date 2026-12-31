@@ -314,7 +314,7 @@ function orderRows(m) {
   if (isMageMusketeer(m)) own('runes', 'Inscribe runes');
   own('melee', musket ? 'Bayonet charges' : 'Fight hand to hand');
   for (const id of classAbilities(m)) own(id, 'Use ' + ABILITY_NAME[id]);
-  if (canBuild()) own('build', 'Build and repair');
+  if (canBuild() && memberCanBuild(m)) own('build', 'Build and repair');
   own('items', 'Use potions and bandages');
   return rows;
 }

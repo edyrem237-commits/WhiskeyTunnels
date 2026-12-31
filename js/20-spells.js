@@ -88,7 +88,8 @@ function spellHit(t, s, el, from, base, scale = 1, opt = {}) {
     t.kx += Math.cos(a) * kb * scale;
     t.ky += Math.sin(a) * kb * scale;
   }
-  if (s.brandTime && !undead && t.team === 'enemy' && t.hp > 0) brand(t, s, from.src || from);
+  if (s.brandTime && (!undead || (s.brandZombies && t.zombie)) && t.team === 'enemy' && t.hp > 0)
+    brand(t, s, from.src || from);
   if (s.burnTime) t.burn = Math.max(t.burn || 0, s.burnTime);
   if (s.slowTime) t.slowT = Math.max(t.slowT || 0, s.slowTime);
   if (s.stun) {

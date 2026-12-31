@@ -1625,6 +1625,11 @@ const versionNotes = [
       'The Levels screen is clearer, and there are separate points for paths, perks and spells. Spent points are returned once.',
     ],
   ],
+  [
+    'Class rebalance',
+    'Rebalanced classes globally via data/defaults.json (including new abilities, rage, works, and glyphEngineerStats blocks): Knight stays ~30-31 DPS with light cleave (2 on thrust, 3 on slashes); Barbarian is now ~28 DPS (~56 dmg every ~2s) with heavy sweeping Sapper greataxe swings that deal full damage to up to 6 targets, move speed 3.0, and no building role; Carpenter ~19-20 DPS; Engineer and Glyph Engineer ~22 DPS averaged with buffed Swivel Gun / Glyph Turret; Cleric Smite 12 and Nun Smite 16 per zombie with Holy Brand now applying to zombies (same per-ally cooldown and pool); plain musket pierce capped at 3 targets. Companions and co-op share the exact same values.',
+    ['Combat balance', 'Classes, cleaves, turrets, and holy magic have been tuned for clearer roles.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

@@ -438,7 +438,14 @@ function startSwing(m, dir) {
       life: (w.range * shotReach(m)) / shotSpeed,
       dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m) * (bowMetrics ? bowMetrics.power : 1) * rangerDmgMul,
       // Projectile collision counts extra targets beyond the first hit.
-      pierce: splitTag ? 0 : w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0) + rangerPierce,
+      pierce: splitTag
+        ? 0
+        : w.shape === 'musket'
+          ? Math.min(
+              w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0) + rangerPierce,
+              (ML.maxTargets ?? 3) - 1
+            )
+          : w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0) + rangerPierce,
       hits: new Set(),
       look,
       rangerTag: splitTag || undefined,
@@ -589,7 +596,9 @@ function updateSwing(m, dt, foes) {
     if (struck.length > 1)
       struck.sort((p, q) => Number(q === a.aimed) - Number(p === a.aimed) || dist(p, m) - dist(q, m));
     for (const e of struck) {
-      const dmg = a.dmg * pierceShare(a.hit.size);
+      if (a.maxTargets > 0 && a.hit.size >= a.maxTargets) break;
+      const full = a.fullCleave || 1;
+      const dmg = a.hit.size < full ? a.dmg : a.dmg * pierceShare(a.hit.size - (full - 1));
       a.hit.add(e);
       const look = powerLook(m);
       meleeHit(m, e, dmg, a.dir, look >= 2 ? (a.kb ?? 3) * powerKnock(m) : a.kb);

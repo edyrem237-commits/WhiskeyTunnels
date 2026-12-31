@@ -365,8 +365,11 @@ function fortNeeds(f) {
   if (f.up !== null) return 'iron';
   return f.hp < f.maxhp - 0.5 && (res.wood > 0 || f.owed < 0) ? 'repair' : '';
 }
+/** Whether this party member can build or repair fortifications (Barbarian cannot). */
+const memberCanBuild = m => !!(m && m.c && m.c.canBuild !== false);
 /** m works on the piece for dt seconds. False when there is nothing to do. */
 function workOn(f, m, dt) {
+  if (!memberCanBuild(m)) return false;
   const job = fortNeeds(f);
   if (!job) return false;
   if (job === 'repair' && isCarpenter(m)) dt *= WORKS.carpenterRepair;
@@ -428,14 +431,14 @@ function setNoWay(m, f, seconds) {
 }
 /** Holding the interact key works on whatever is closest. */
 function tickBuildEffort(m, dt) {
-  if (!m || m.hp <= 0 || invOpen || radial || orderMenu || skillsOpen || book || healRad) return false;
+  if (!memberCanBuild(m) || m.hp <= 0 || invOpen || radial || orderMenu || skillsOpen || book || healRad) return false;
   if (!keys[KB.interact] || !forts.length || !canBuild()) return false;
   const f = nearestWork(m);
   return !!f && workOn(f, m, dt);
 }
 /** A companion with nothing to fight builds and repairs near you. True while they are at it. */
 function aiBuild(m, sp, dt) {
-  if (!forts.length || !canBuild()) return false;
+  if (!forts.length || !canBuild() || !memberCanBuild(m)) return false;
   let J = m.job;
   if (J && (!forts.includes(J.f) || !fortNeeds(J.f) || Math.hypot(J.f.x - ctrl.x, J.f.y - ctrl.y) > BU.helpRange + 3))
     J = m.job = null;
