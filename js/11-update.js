@@ -1650,6 +1650,7 @@ function update(dt) {
           if (refl) {
             t.sta -= p.dmg * gap(attackerOf(p), t) * SW.blockCostPerDamage * 0.5;
             t.staT = 0.7;
+            if (typeof waveShareOnBlock === 'function') waveShareOnBlock(t, p.dmg);
             say(t, 'Parry!', '#7fe3ff', 0.5);
             guardCaught(t, t.blockDir, SW.guard.parryHold);
             projs.push(refl);
@@ -1660,6 +1661,7 @@ function update(dt) {
           }
           t.sta -= p.dmg * gap(attackerOf(p), t) * SW.blockCostPerDamage;
           t.staT = 0.7;
+          if (typeof waveShareOnBlock === 'function') waveShareOnBlock(t, p.dmg);
           say(t, 'Block', '#9fb0c8', 0.5);
           guardCaught(t, t.blockDir);
           p.life = 0;

@@ -1633,6 +1633,11 @@ const versionNotes = [
       'Three new paths each for the Mage, Cleric, Barbarian, Engineer and Bard, with a new ability at level 18. You can also play with a controller.',
     ],
   ],
+  [
+    'Zombie Waves share XP',
+    'In Zombie Waves, last hits no longer decide who levels. Every member who qualifies in a wave gets the same XP, paid as the party removes zombies. You qualify by dealing a tenth of a fair share of the wave’s health, healing a tenth of a member’s missing health, blocking a tenth of your own max health, keeping a buff on fighting allies for ten seconds, or reviving an ally — and by being present for half the wave (half the time since you returned if you were revived or joined mid-wave). Turret, trap and fire damage counts for whoever placed or lit it, up to half the damage bar. The clear bonus and the warmup catch-up floor stay. Kill points and on-kill perks are unchanged. Other modes still use last-hit XP.',
+    ['Zombie Waves', 'Experience is shared by who takes part, not by who lands the last hit.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
