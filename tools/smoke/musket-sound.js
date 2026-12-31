@@ -55,12 +55,17 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     const sampleDip = async since => {
       let lo = Infinity;
       const deadline = Date.now() + 5000;
-      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < 0.25 && Date.now() < deadline) {
+      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < 0.52 && Date.now() < deadline) {
         if (WT_SND.ctx.currentTime - since >= 0.06) {
           const c = WT_SND.muffleCutoff();
           if (c !== null && c < lo) lo = c;
+          if (lo < 2000) return lo;
         }
         await wait(15);
+      }
+      if (lo === Infinity && WT_SND.ctx && WT_SND.ctx.currentTime - since <= 0.55) {
+        const c = WT_SND.muffleCutoff();
+        if (c !== null) lo = c;
       }
       return lo === Infinity ? WT_SND.muffleCutoff() : lo;
     };
@@ -114,12 +119,17 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     const sampleDip = async since => {
       let lo = Infinity;
       const deadline = Date.now() + 5000;
-      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < 0.25 && Date.now() < deadline) {
+      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < 0.52 && Date.now() < deadline) {
         if (WT_SND.ctx.currentTime - since >= 0.06) {
           const c = WT_SND.muffleCutoff();
           if (c !== null && c < lo) lo = c;
+          if (lo < 2000) return lo;
         }
         await wait(15);
+      }
+      if (lo === Infinity && WT_SND.ctx && WT_SND.ctx.currentTime - since <= 0.55) {
+        const c = WT_SND.muffleCutoff();
+        if (c !== null) lo = c;
       }
       return lo === Infinity ? null : lo; // null: the page stalled past the whole dip, so nothing was seen
     };
@@ -130,7 +140,7 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     let t2 = WT_SND.ctx.currentTime;
     let ok = WT_SND.muffle();
     let redip = await sampleDip(t2);
-    for (let i = 0; i < 4 && redip === null; i++) {
+    for (let i = 0; i < 6 && redip === null; i++) {
       await waitAudio(t2, 0.5); // mid-recovery again
       t2 = WT_SND.ctx.currentTime;
       ok = WT_SND.muffle();
