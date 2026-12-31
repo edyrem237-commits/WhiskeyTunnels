@@ -693,6 +693,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
     // a heavy only staggers to a parry made on nearly full stamina
     const braced = att.b && att.b.ai === 'heavy' && had < 0.9 * (def.team === 'party' ? maxSta(def) : def.maxSta || 1);
     if (right && def.parryT > 0 && !braced) {
+      if (typeof waveShareOnBlock === 'function') waveShareOnBlock(def, dmg);
       stagger(att, SW.parryStun + ((def.add && def.add.parryStun) || 0));
       markRiposte(def, att);
       say(def, 'Parry!', '#7fe3ff');
@@ -712,6 +713,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
       return;
     }
     if (right) {
+      if (typeof waveShareOnBlock === 'function') waveShareOnBlock(def, dmg);
       say(def, 'Block', '#9fb0c8', 0.5);
       sfx('block', def);
       guardCaught(def, dir);
@@ -800,9 +802,13 @@ function damage(t, dmg, src, o = {}) {
   // a blow nobody saw coming lands harder; a survivor knows where it came from
   const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
-  if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, t.hp), t)); // no overkill
+  const had = t.hp;
+  if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, had), t)); // no overkill
   if (t.team === 'enemy' && !t.dummy && dmg > 0) waveActed(att);
+  const taken = Math.min(Math.max(0, dmg), Math.max(0, had));
   t.hp -= dmg;
+  if (t.zombie && taken > 0 && typeof waveShareOnDamage === 'function')
+    waveShareOnDamage(att, taken, t, typeof waveSharePlacedHit === 'function' && waveSharePlacedHit(src, o));
   if (t.team === 'party' && typeof knightTryLastStand === 'function') dmg = knightTryLastStand(t, dmg);
   if (t.team === 'party' && t.graceT > 0 && t.hp <= 0) t.hp = 1;
   if (
@@ -903,19 +909,24 @@ const SKILL_NAME = {
   crouchSpeed: 'Crouch move speed',
   crouchArmor: 'Crouch armour',
 };
-/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive, more to a bard who was helping. */
+/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive, more to a bard who was helping. Zombie Waves pays equal-share XP instead (js/54-wavetiers.js). */
 function gainXp(n, killer) {
+  if (mode === 'waves') return;
   // a companion who is holding back hands you the kill
   if (supporting(killer)) killer = storyPlayer() || killer;
   const share = delving() ? DG.xpShare : LV.teamXpShare;
   for (const m of party)
     addXp(m, m === killer ? n : n * (helpedBy(killer, m) ? Math.max(share, D.bard.xpShare) : share));
 }
-/** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). */
+/** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). Zombie Waves counts the heal toward equal-share qualification instead. */
 function healXp(m, hp, patient) {
   if (patient) pushInfection(patient, m, hp);
   if (hp > 0) waveActed(m);
   if (hp > 0 && typeof traitOnHeal === 'function') traitOnHeal(m, patient || m, hp);
+  if (mode === 'waves') {
+    if (hp > 0 && typeof waveShareOnHeal === 'function') waveShareOnHeal(m, hp, patient);
+    return;
+  }
   if (m && m.cid === 'cleric' && m.hp > 0 && hp > 0) addXp(m, hp * LV.xpPerHeal);
 }
 function addXp(m, n) {

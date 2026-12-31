@@ -76,6 +76,11 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
     out.hpMix = fromW1 ? [Math.abs(fromW1.maxhp / EN.zombie.hp - hpW1) < 0.02 ? 1 : 0, wave > 1 ? 1 : 0] : [0, 0];
     reset();
     wavePointsEarned = 0;
+    wphase = 'fight';
+    wave = 2;
+    waveTotal = 10;
+    resetWaveShare();
+    tickWaveShare(20);
     const m1 = waveHp(1);
     spawnEnemy('zombie', a.x + 5, a.y, m1);
     const cz = ents[ents.length - 1];
@@ -84,6 +89,8 @@ module.exports = async ({ browser, base, check, sim, shots }) => {
     cz.waveCarryTotal = 100;
     cz.hp = 1;
     cz.aggro = true;
+    a.waveDmg = waveShareDmgNeed();
+    waveShareTryPay(a);
     const pts0 = wavePointsEarned;
     const xp0 = a.xp;
     damage(cz, cz.hp, a, { by: a });

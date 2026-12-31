@@ -25041,6 +25041,41 @@
           "required": ["levels", "present"],
           "additionalProperties": false
         },
+        "shareXp": {
+          "description": "Zombie Waves equal-share XP. Qualifiers each get the same XP as zombies are removed. damageShare of a fair share of the wave's health, healShare of a member's missing health, blockShare of your max health, buffSeconds of a buff on fighting allies, or a revive, plus present for xpFloor.present of the round (or of the time since a mid-wave return). Turret, trap and fire damage counts up to placedCap of the damage threshold. perSize tunes leveling for party size 1, 2, 3, 4+.",
+          "type": "object",
+          "properties": {
+            "damageShare": {
+              "type": "number",
+              "minimum": 0
+            },
+            "healShare": {
+              "type": "number",
+              "minimum": 0
+            },
+            "blockShare": {
+              "type": "number",
+              "minimum": 0
+            },
+            "buffSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "placedCap": {
+              "type": "number",
+              "minimum": 0
+            },
+            "perSize": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "required": ["damageShare", "healShare", "blockShare", "buffSeconds", "placedCap", "perSize"],
+          "additionalProperties": false
+        },
         "mapSize": {
           "type": "number",
           "minimum": 0
@@ -25702,6 +25737,7 @@
         "procedural",
         "prelim",
         "xpFloor",
+        "shareXp",
         "mapSize",
         "treeDensity",
         "clearRadius",

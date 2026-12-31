@@ -6659,6 +6659,14 @@
       "pointsScale": 0.3
     },
     "xpFloor": { "levels": [3, 4, 5], "present": 0.5 },
+    "shareXp": {
+      "damageShare": 0.1,
+      "healShare": 0.1,
+      "blockShare": 0.1,
+      "buffSeconds": 10,
+      "placedCap": 0.5,
+      "perSize": [1, 1, 1, 1]
+    },
     "mapSize": 80,
     "treeDensity": 0.16,
     "clearRadius": 9,

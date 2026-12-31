@@ -437,6 +437,8 @@ function reviveDead() {
   m.ai = true;
   addTally(ctrl, 'revives');
   waveActed(ctrl);
+  if (typeof waveShareRejoin === 'function') waveShareRejoin(m);
+  if (typeof waveShareOnRevive === 'function') waveShareOnRevive(ctrl);
   say(m, 'Back up', '#7ee07e', 1.2);
   sfx('level_up');
 }
