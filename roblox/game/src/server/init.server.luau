@@ -28,6 +28,7 @@ local Musket = require(Shared.Musket)
 local Bayonet = require(Shared.Bayonet)
 local World = require(script.World)
 local HideAvatar = require(Shared.HideAvatar)
+local Act = require(Shared.Act)
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
 local act = ReplicatedStorage:WaitForChild("Act") :: RemoteEvent
@@ -116,12 +117,12 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 	if not m or not knight then
 		return
 	end
-	local face = if type(b) == "number" and b == b and math.abs(b) < 100 then b else m.face
-	local aimed = if type(c) == "number" then c else 0
+	local face = Act.face(b, m.face)
+	local aimed = Act.aimed(c)
 	if what == "attack" then
-		run:attack(m, face, aimed)
+		Act.combat(run, m, what, a, b, c)
 	elseif what == "strike" then
-		run:strike(m, face, aimed)
+		Act.combat(run, m, what, a, b, c)
 	elseif what == "block" then
 		m.face = face
 		run:block(m, a == true, if type(c) == "number" and c >= 0 and c <= 3 then c // 1 else m.side)
@@ -301,7 +302,7 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 	elseif what == "turn" then
 		run:ability(m, face)
 	elseif what == "ability" then
-		run:ability(m, face)
+		Act.combat(run, m, what, a, b, c)
 	elseif what == "execution" then
 		local toward = if type(a) == "number" then a else face
 		local ax = if type(b) == "number" then b else nil

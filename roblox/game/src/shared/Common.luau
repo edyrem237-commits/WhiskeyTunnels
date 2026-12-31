@@ -328,7 +328,7 @@ export type Rules = {
 	hit: (run: any, by: Member, z: Zombie, damage: number, push: number, from: Spot, how: How) -> (),
 	heal: (run: any, by: Member, to: Member, amount: number) -> number,
 	swing: (run: any, m: Member, face: number, held: boolean) -> (),
-	scorch: (run: any, m: Member, damage: number) -> (),
+	scorch: (run: any, m: Member, damage: number, by: Member?) -> (),
 	cost: (m: Member, points: number) -> number,
 }
 

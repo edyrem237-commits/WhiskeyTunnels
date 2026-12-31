@@ -31,6 +31,10 @@ local ClassTree = require("./src/shared/ClassTree")
 local HudView = require("./src/shared/HudView")
 local Atlas = require("./src/shared/data/Atlas")
 local Pixels = require("./src/shared/Pixels")
+local Act = require("./src/shared/Act")
+local CombatLog = require("./src/shared/CombatLog")
+local CombatDraw = require("./src/shared/CombatDraw")
+local Crowd = require("./src/shared/Crowd")
 
 local DT = 1 / Config.simRate
 
@@ -4792,7 +4796,8 @@ do
 	for _ = 1, 90 do
 		g:step(DT)
 	end
-	assert(math.abs(heldMage.x - mageX) < 0.001, "a piloted Mage is still not walked by AI")
+	-- Web allBuf party overlap can nudge the held body; AI walking would move tiles.
+	assert(math.abs(heldMage.x - mageX) < 0.25, "a piloted Mage is still not walked by AI")
 	assert(walked(parked), "companions still walk while you hold someone else")
 	for _, one in others do
 		assert(one.x < mid + 8 - 0.3, "they close on the Mage you hold, not stay put")
@@ -9635,6 +9640,366 @@ do
 		print("  " .. row)
 	end
 	assert(#listed >= 12, "listed Knight→each companion and back on both renderers")
+end
+
+---------- combat hitreg: RemoteEvent packing, rewind, F3 log, shove, rollback ----------
+do
+	local function dummyZ(slot: number, x: number, y: number, hp: number?): any
+		return {
+			slot = slot,
+			name = "zombie",
+			kind = Numbers.zombie,
+			look = 0,
+			x = x,
+			y = y,
+			face = 0,
+			hp = hp or 1e6,
+			maxHp = hp or 1e6,
+			level = 1,
+			bite = 6,
+			state = "stun",
+			side = 0,
+			t = 9,
+			stun = 9,
+			dazed = 0,
+			slow = 0,
+			hurt = 0,
+			pushX = 0,
+			pushY = 0,
+			target = nil,
+			lastBy = nil,
+			burn = 0,
+			burnTick = 0,
+			stillX = x,
+			stillY = y,
+			still = 0,
+			lonely = 0,
+			tf = nil,
+			tfCommit = 0,
+			chokeT = 0,
+			stuck = false,
+			stuckT = 0.6,
+		}
+	end
+
+	local function firePacked(g: any, m: any, ...: any)
+		Act.apply(g, m, Act.pack(...))
+	end
+
+	local function swingOut(g: any, m: any, z: any): number
+		local hp0 = z.hp
+		for _ = 1, 40 do
+			g:step(DT)
+			if z.hp < hp0 then
+				return hp0 - z.hp
+			end
+		end
+		return 0
+	end
+
+	-- Roblox RemoteEvent drops everything after the first nil.
+	do
+		local packed = Act.pack("attack", nil, math.pi / 2, 1)
+		assert(#packed == 1 and packed[1] == "attack", "nil truncation drops face and slot")
+		local keep = Act.pack(Act.fireArgs("attack", 4, math.pi / 2, 1))
+		assert(#keep == 4 and keep[2] == 4 and math.abs(keep[3] - math.pi / 2) < 1e-9 and keep[4] == 1)
+	end
+
+	-- Stationary Knight, dummy to the north: old packing always misses, real Act packing hits.
+	do
+		CombatLog.clear()
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y, m.face, m.stamina = 72, 72, 0, m.maxStamina
+		m.z = Field.elev(m.x, m.y)
+		local z = dummyZ(1, 72, 73.25)
+		g.zombies = { z }
+		g.phase = "fight"
+		g.begun = true
+		local toward = math.pi / 2
+		firePacked(g, m, "attack", nil, toward, 1)
+		firePacked(g, m, "strike", nil, toward, 1)
+		assert(math.abs(m.swing.face) < 0.05, "truncated attack keeps spawn face")
+		assert(swingOut(g, m, z) == 0, "stationary Knight misses a north dummy when RemoteEvent drops face")
+	end
+	do
+		CombatLog.clear()
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y, m.face, m.stamina = 72, 72, 0, m.maxStamina
+		m.z = Field.elev(m.x, m.y)
+		local z = dummyZ(1, 72, 73.25)
+		g.zombies = { z }
+		g.phase = "fight"
+		g.begun = true
+		local toward = math.pi / 2
+		firePacked(g, m, Act.fireArgs("attack", 1, toward, 1))
+		firePacked(g, m, Act.fireArgs("strike", 1, toward, 1))
+		assert(math.abs(m.swing.face - toward) < 0.05, "packed attack aims at the dummy")
+		assert(swingOut(g, m, z) > 0, "stationary Knight hits a dummy through a real Act RemoteEvent")
+		local sawHit = false
+		for _, ev in CombatLog.rows() do
+			if ev.ev == "hit" and ev.dst == 1 then
+				sawHit = true
+			end
+		end
+		assert(sawHit, "F3 combat log records the hit")
+	end
+
+	-- Walk-in: delayed mailbox (moves + attack), still hits.
+	for _, delay in { 6, 10 } do
+		CombatLog.clear()
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y, m.face, m.stamina = 70, 72, 0, m.maxStamina
+		m.z = Field.elev(m.x, m.y)
+		local z = dummyZ(1, 73.4, 72)
+		g.zombies = { z }
+		g.phase = "fight"
+		g.begun = true
+		local inbox: { { t: number, packed: { any } } } = {}
+		local now = 0
+		local function send(...: any)
+			table.insert(inbox, { t = now + delay, packed = Act.pack(...) })
+		end
+		local function drain()
+			local keep = {}
+			for _, ev in inbox do
+				if ev.t <= now then
+					Act.apply(g, m, ev.packed)
+				else
+					table.insert(keep, ev)
+				end
+			end
+			inbox = keep
+		end
+		local seq = 0
+		local attacked = false
+		local cx = m.x
+		for _ = 1, 70 do
+			now += 1
+			seq += 1
+			send("move", seq, 1, 0, 0, false, false, false)
+			cx += Numbers.knight.speed * DT
+			if not attacked and (z.x - cx - z.kind.size) <= 2.05 then
+				send(Act.fireArgs("attack", seq, 0, 1))
+				send(Act.fireArgs("strike", seq, 0, 1))
+				attacked = true
+			end
+			drain()
+			g:step(DT)
+			if z.hp < 1e6 then
+				break
+			end
+		end
+		assert(attacked, `walk-in {delay} sent an attack`)
+		assert(z.hp < 1e6, `walk-in with {delay} ticks input delay still hits`)
+	end
+
+	-- Rewind: current pose is out of range; cut uses the MoveSeq snapshot (~200 ms) and hits.
+	do
+		CombatLog.clear()
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y, m.face, m.stamina = 72, 72, 0, m.maxStamina
+		m.z = Field.elev(m.x, m.y)
+		local z = dummyZ(1, 73.4, 72)
+		g.zombies = { z }
+		g.phase = "fight"
+		g.begun = true
+		local seq = 0
+		for _ = 1, 4 do
+			seq += 1
+			assert(g:applyMove(m, seq, 0, 0, false, false, false, 0))
+			g:step(DT)
+		end
+		local aimSeq = m.inputSeq
+		m.x, m.y = 90, 90
+		z.x, z.y = 10, 10
+		firePacked(g, m, Act.fireArgs("attack", aimSeq, 0, 1))
+		firePacked(g, m, Act.fireArgs("strike", aimSeq, 0, 1))
+		assert(swingOut(g, m, z) > 0, "cut rewinds to the attack MoveSeq and hits")
+	end
+
+	-- Clump of 3 default companions: Knight still lands.
+	do
+		CombatLog.clear()
+		local g = Game.new(true)
+		local m = g:join(1)
+		assert(#g.members == 4, "default party of 4")
+		m.x, m.y, m.face, m.stamina = 72, 72, 0, m.maxStamina
+		m.z = Field.elev(m.x, m.y)
+		for _, p in g.members do
+			if p ~= m then
+				p.x, p.y = m.x + 0.08, m.y
+				p.z = m.z
+			end
+		end
+		g.phase = "fight"
+		g.begun = true
+		g:step(DT)
+		for _, p in g.members do
+			if p ~= m then
+				p.stun = 9
+			end
+		end
+		local z = dummyZ(1, m.x + 1.35, m.y)
+		g.zombies = { z }
+		firePacked(g, m, Act.fireArgs("attack", m.inputSeq or 1, 0, 1))
+		firePacked(g, m, Act.fireArgs("strike", m.inputSeq or 1, 0, 1))
+		assert(swingOut(g, m, z) > 0, "clump with 3 companions still hits")
+	end
+
+	-- Refused swing rolls back the local combo.
+	do
+		local st = Play.startup(1)
+		assert(Play.pressAttack(st) == "swing")
+		assert(st.heldSwing.n > 0)
+		Play.applyNews(st, { { "winded", 1 } })
+		assert(st.heldSwing.n == 0, "refused swing rolls back the local film")
+		local g = Game.new()
+		local m = g:join(1)
+		m.guard = true
+		m.stamina = m.maxStamina
+		g.news = {}
+		g:attack(m, 0, 1, 3)
+		local winded = false
+		for _, n in g.news do
+			if n[1] == "winded" then
+				winded = true
+			end
+		end
+		assert(winded, "guarded attack is a refuse the client can roll back")
+		assert(m.swing.n == 0)
+	end
+
+	-- Companion bite never flashes or saps the Knight.
+	do
+		CombatLog.clear()
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage: any = nil
+		for _, p in g.members do
+			if p.mind and p.mind.class == "mage" then
+				mage = p
+			end
+		end
+		assert(mage)
+		g.phase = "fight"
+		g.begun = true
+		knight.x, knight.y = 10, 10
+		mage.x, mage.y = 16, 10
+		for _, p in g.members do
+			p.stun = 9
+			if p ~= knight and p ~= mage then
+				p.x, p.y = 4, 4
+			end
+		end
+		local z = dummyZ(1, 16.4, 10, 80)
+		z.state, z.t, z.stun, z.target = "wind", 0.001, 0, mage
+		g.zombies = { z }
+		local mageHp, knightHp = mage.hp, knight.hp
+		g:step(DT)
+		assert(mage.hp < mageHp, "mage takes the bite")
+		assert(knight.hp == knightHp, "companion damage does not cut Knight HP")
+		assert(HudView.screenFlash(mage.id, knight.id) == false, "companion damage never flashes the Knight")
+		local bite = false
+		for _, ev in CombatLog.rows() do
+			if ev.ev == "hurt" and ev.kind == "bite" and ev.dst == mage.id and ev.src == 1 then
+				bite = true
+			end
+		end
+		assert(bite, "F3 log tags bite slot on the companion")
+	end
+
+	-- Infection DoT is visible in the F3 log (phantom HP with no fire/bomber).
+	do
+		CombatLog.clear()
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y = 72, 72
+		m.infection = 1
+		m.sick = 0.99
+		local hp0 = m.hp
+		for _ = 1, 40 do
+			g:step(DT)
+			if m.hp < hp0 then
+				break
+			end
+		end
+		assert(m.hp < hp0, "infection drains")
+		local infect = false
+		for _, ev in CombatLog.rows() do
+			if ev.ev == "hurt" and ev.kind == "infect" and ev.dst == m.id then
+				infect = true
+			end
+		end
+		assert(infect, "F3 log tags infection DoT")
+	end
+
+	-- Web bite tie-break: equal d² prefers the first party member (Knight).
+	do
+		local g = Game.new(true)
+		local knight = g:join(1)
+		g.phase = "fight"
+		g.begun = true
+		knight.x, knight.y = 20, 20
+		for _, p in g.members do
+			p.x, p.y = 20, 20
+			p.stun = 9
+		end
+		local z = dummyZ(1, 20.5, 20, 80)
+		z.state, z.t, z.stun = "chase", 0, 0
+		g.zombies = { z }
+		g:step(DT)
+		assert(z.target == knight, "equal d² keeps the first party member (Knight)")
+	end
+
+	-- Draw unlit melee enemies.
+	assert(CombatDraw.inMelee(72, 73, 72, 72), "dummy in melee draws unlit")
+	assert(not CombatDraw.inMelee(80, 80, 72, 72), "far unlit stays parked")
+	assert(CombatDraw.showUnlit(72.5, 72, { { x = 72, y = 72 } }))
+
+	-- Web crowd shove: overlapping companion pushes the held body; client predicts the same half.
+	do
+		local px, py = Crowd.halfPush(72, 72, 0.3, 72.05, 72, 0.3)
+		assert(px < 0, "held body is shoved away from a companion on the right")
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local mage: any = nil
+		for _, p in g.members do
+			if p.mind and p.mind.class == "mage" then
+				mage = p
+			end
+		end
+		assert(mage)
+		knight.x, knight.y = 72, 72
+		mage.x, mage.y = 72.05, 72
+		local kx = knight.x
+		g:step(DT)
+		assert(math.abs(knight.x - kx) > 0.001, "web party overlap shoves the held Knight")
+	end
+
+	-- Double-hit: one swing, one hit news on the same dummy.
+	do
+		CombatLog.clear()
+		local g = Game.new()
+		local m = g:join(1)
+		m.x, m.y, m.face, m.stamina = 72, 72, 0, m.maxStamina
+		local z = dummyZ(1, 73.4, 72)
+		g.zombies = { z }
+		g.phase = "fight"
+		firePacked(g, m, Act.fireArgs("attack", 1, 0, 1))
+		firePacked(g, m, Act.fireArgs("strike", 1, 0, 1))
+		swingOut(g, m, z)
+		local hits = 0
+		for _, ev in CombatLog.rows() do
+			if ev.ev == "hit" and ev.dst == 1 then
+				hits += 1
+			end
+		end
+		assert(hits == 1, "no double hits on one swing")
+	end
 end
 
 if not ({ ... })[1] then

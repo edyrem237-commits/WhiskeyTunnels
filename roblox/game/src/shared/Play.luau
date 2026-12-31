@@ -157,10 +157,21 @@ function Play.noteSwing(st: State, id: number, n: number, toward: number)
 	f.face = toward
 end
 
+-- Server refused this swing (winded / stun / guard): drop the local combo film.
+function Play.noteWinded(st: State, id: number)
+	if not Play.usesLocalCombo(id, st.pilotId) then
+		return
+	end
+	st.heldSwing:stop()
+	st.swingN = 0
+end
+
 function Play.applyNews(st: State, news: { { any } })
 	for _, n in news do
 		if n[1] == "swing" then
 			Play.noteSwing(st, n[2], n[3], n[4])
+		elseif n[1] == "winded" then
+			Play.noteWinded(st, n[2])
 		elseif n[1] == "pilot" and n[2] == st.selfId then
 			Play.snapTo(st, n[3])
 		end

@@ -50,6 +50,7 @@ local Looks = require("./Looks")
 local MenuParty = require("./MenuParty")
 local Dev = require("./Dev")
 local Orb = require("./Orb")
+local CombatLog = require("./CombatLog")
 
 local apart, turn, standing = Common.apart, Common.turn, Common.standing
 
@@ -197,6 +198,7 @@ function Game.new(friends: boolean?)
 		devGod = false,
 		guestPick = {} :: { [number]: number },
 		guestLooks = {} :: { [number]: string },
+		poseRing = {} :: { any },
 	}, Game)
 	bindFortMove(self)
 	return self
@@ -1240,10 +1242,55 @@ local function aimLunge(self: Game, m: Member)
 	m.glideCovered = 0
 end
 
+local POSE_CAP_SECONDS = 0.2
+
+local function snapPoses(self: Game)
+	local snap = { clock = self.clock, seq = {} :: { [number]: number }, mem = {} :: { [number]: any }, zom = {} :: { [number]: any } }
+	for _, mem in self.members do
+		snap.seq[mem.id] = mem.inputSeq or 0
+		snap.mem[mem.id] = { x = mem.x, y = mem.y, z = mem.z or 0, face = mem.face }
+	end
+	for _, z in self.zombies do
+		snap.zom[z.slot] = { x = z.x, y = z.y }
+	end
+	local ring = self.poseRing
+	table.insert(ring, snap)
+	local cap = math.ceil(POSE_CAP_SECONDS * Config.simRate) + 1
+	while #ring > cap do
+		table.remove(ring, 1)
+	end
+end
+
+local function poseAt(self: Game, m: Member, seq: number?): any?
+	if type(seq) ~= "number" then
+		return nil
+	end
+	local ring = self.poseRing
+	local exact: any = nil
+	local older: any = nil
+	for _, snap in ring do
+		if self.clock - snap.clock > POSE_CAP_SECONDS + 1e-4 then
+			continue
+		end
+		local s = snap.seq[m.id]
+		if type(s) ~= "number" then
+			continue
+		end
+		-- First (oldest) snap at this seq: later idle ticks keep the same seq but a new pose.
+		if s == seq and exact == nil then
+			exact = snap
+		elseif s < seq then
+			older = snap
+		end
+	end
+	return exact or older
+end
+
 local function beginSwing(self: Game, m: Member, face: number, held: boolean)
 	local share = m.stamina / m.maxStamina
 	if not pay(m, costOf(m, Gear.swingCostPoints(m)), 0.7) then
 		table.insert(self.news, { "winded", m.id })
+		CombatLog.push({ ev = "refuse", kind = "winded", dst = m.id, seq = (m :: any).cutSeq })
 		return
 	end
 	-- Web startSwing + choreograph: combo from the equipped weapon, not a parent-kit film.
@@ -1491,10 +1538,14 @@ function Game.xbMove(_self: Game, m: Member, dx: number, dy: number, _sx: number
 end
 
 -- The button goes down. The swing waits at the end of its wind-up until it is let go.
-function Game.attack(self: Game, m: Member, face: number, aimed: number)
+-- `seq` is the client's MoveSeq at the click, for lag-compensated cut (capped ~200 ms).
+function Game.attack(self: Game, m: Member, face: number, aimed: number, seq: number?)
 	if not standing(m) or m.stun > 0 or m.guard or m.knightExec then
+		table.insert(self.news, { "winded", m.id })
+		CombatLog.push({ ev = "refuse", kind = "blocked", dst = m.id, seq = seq })
 		return
 	end
+	(m :: any).cutSeq = seq or m.inputSeq or 0
 	m.pressing, m.nextFace, m.nextAimed = true, face, aimed
 	if Crossbow.held(m) then
 		shootCrossbow(self, m, face)
@@ -2344,7 +2395,16 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 				(z :: any).tktCut = true -- js/07-combat.js flinch → js/41-tickets.js
 			end
 		end
-		table.insert(self.news, { "hit", z.slot, shown(damage, z.level), m.id, plated, how })
+		local kind = if m.mind then "companion" else how
+		table.insert(self.news, { "hit", z.slot, shown(damage, z.level), m.id, plated, how, (m :: any).cutSeq or m.inputSeq or 0 })
+		CombatLog.push({
+			ev = "hit",
+			kind = kind,
+			src = m.id,
+			dst = z.slot,
+			dmg = shown(damage, z.level),
+			seq = (m :: any).cutSeq or m.inputSeq or 0,
+		})
 		return
 	end
 	if how == "swing" and not m.knightExec then
@@ -2437,6 +2497,21 @@ local function cut(self: Game, m: Member)
 		arc, reach, damage = sweep.arc, sweep.reach, sweep.dmg
 	end
 	local struck: { Struck } = {}
+	local savedM: { x: number, y: number, z: number }? = nil
+	local savedZ: { [any]: { x: number, y: number } }? = nil
+	local snap = poseAt(self, m, (m :: any).cutSeq)
+	if snap and snap.mem[m.id] then
+		savedM = { x = m.x, y = m.y, z = m.z or 0 }
+		m.x, m.y, m.z = snap.mem[m.id].x, snap.mem[m.id].y, snap.mem[m.id].z
+		savedZ = {}
+		for _, z in self.zombies do
+			local p = snap.zom[z.slot]
+			if p then
+				savedZ[z] = { x = z.x, y = z.y }
+				z.x, z.y = p.x, p.y
+			end
+		end
+	end
 	for _, z in self.zombies do
 		local dx, dy = z.x - m.x, z.y - m.y
 		local d = math.sqrt(dx * dx + dy * dy)
@@ -2446,6 +2521,21 @@ local function cut(self: Game, m: Member)
 				table.insert(struck, { z = z, d = if z.slot == m.aimed then -1 else d })
 			end
 		end
+	end
+	local who = m :: any
+	if #struck == 0 then
+		local nearest = math.huge
+		for _, z in self.zombies do
+			if z.hp > 0 then
+				local d = math.sqrt((z.x - m.x) ^ 2 + (z.y - m.y) ^ 2) - z.kind.size
+				if d < nearest then
+					nearest = d
+				end
+			end
+		end
+		who.reachMiss = if nearest < math.huge then math.max(0, nearest - reach) else reach
+	else
+		who.reachMiss = 0
 	end
 	table.sort(struck, function(a: Struck, b: Struck)
 		return a.d < b.d
@@ -2460,6 +2550,14 @@ local function cut(self: Game, m: Member)
 		if K and not (m :: any).riposteAnnounced then
 			(m :: any).riposteAnnounced = true
 			table.insert(self.news, { "riposteHit", m.id, K.hitCueSeconds or 0.85 })
+		end
+	end
+	if savedM then
+		m.x, m.y, m.z = savedM.x, savedM.y, savedM.z
+	end
+	if savedZ then
+		for z, p in savedZ do
+			z.x, z.y = p.x, p.y
 		end
 	end
 end
@@ -2541,7 +2639,8 @@ local function die(self: Game, m: Member)
 end
 
 -- `power` is the attacker's level gap and bite; `from` is where it came from, and nothing for an illness.
-local function hurtMember(self: Game, m: Member, damage: number, from: { x: number, y: number }?, push: number)
+-- `kind` is bite / infect / fire / blast / trap / companion for F3; `src` is a zombie slot or member id.
+local function hurtMember(self: Game, m: Member, damage: number, from: { x: number, y: number }?, push: number, kind: string?, src: number?)
 	if (self :: any).devGod == true then
 		return
 	end
@@ -2579,7 +2678,15 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 		m.pushX = (m.pushX or 0) + math.cos(away) * push
 		m.pushY = (m.pushY or 0) + math.sin(away) * push
 	end
-	table.insert(self.news, { "hurt", m.id, shown(damage, fightLevel(self, m)), away, push, hard })
+	local tag = kind or "hurt"
+	table.insert(self.news, { "hurt", m.id, shown(damage, fightLevel(self, m)), away, push, hard, tag, src or 0 })
+	CombatLog.push({
+		ev = "hurt",
+		kind = tag,
+		src = src or 0,
+		dst = m.id,
+		dmg = shown(damage, fightLevel(self, m)),
+	})
 	if m.hp > 0 then
 		return
 	end
@@ -2647,7 +2754,7 @@ local function bite(self: Game, z: Zombie, m: Member)
 		end
 	end
 	local had = m.hp
-	hurtMember(self, m, damage * gap, z, push)
+	hurtMember(self, m, damage * gap, z, push, "bite", z.slot)
 	if m.hp < had and m.hp > 0 then
 		if m.infection <= 0 then
 			table.insert(self.news, { "infected", m.id })
@@ -2667,7 +2774,7 @@ local function blast(self: Game, at: Fuse)
 		local d = apart(m, at) - m.size
 		if standing(m) and d < reach then
 			local fall = 1 - 0.5 * math.max(0, d) / reach
-			hurtMember(self, m, Numbers.bomber.damage * fall * gapOn(self, at.level, at.bite, m), at, 6)
+			hurtMember(self, m, Numbers.bomber.damage * fall * gapOn(self, at.level, at.bite, m), at, 6, "blast", 0)
 		end
 	end
 	local hit = Waves.health(math.max(1, self.wave)) * W.bomber.hordeHealth
@@ -2758,12 +2865,12 @@ local function stepInfection(self: Game, m: Member, dt: number)
 	if m.sick >= 1 then
 		m.sick -= 1
 		local worst = (m.infection - Infection.sickAt) / (1 - Infection.sickAt)
-		hurtMember(self, m, m.maxHp * Infection.drainPerSecond * worst, nil, 0)
+		hurtMember(self, m, m.maxHp * Infection.drainPerSecond * worst, nil, 0, "infect", 0)
 	end
 end
 
-local function scorch(self: Game, m: Member, damage: number)
-	hurtMember(self, m, damage, nil, 0)
+local function scorch(self: Game, m: Member, damage: number, by: Member?)
+	hurtMember(self, m, damage, nil, 0, "fire", if by then by.id else 0)
 end
 local RULES: Common.Rules = { hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any }
 
@@ -3023,6 +3130,14 @@ local function stepMember(self: Game, m: Member, dt: number)
 	end
 	local ended, again = m.swing:tick(dt, if m.knightExec then false else m.guard)
 	if ended then
+		if (m.struck or 0) == 0 and not m.knightExec then
+			local miss = (m :: any).reachMiss
+			if type(miss) == "number" then
+				local seq = (m :: any).cutSeq or m.inputSeq or 0
+				table.insert(self.news, { "miss", m.id, seq, miss })
+				CombatLog.push({ ev = "miss", kind = "swing", src = m.id, seq = seq, miss = miss })
+			end
+		end
 		if m.knightExec then
 			m.knightExec = nil
 			again = false
@@ -3030,6 +3145,8 @@ local function stepMember(self: Game, m: Member, dt: number)
 		m.knightRip = nil
 		;(m :: any).riposteAnnounced = nil
 		;(m :: any).specialAtk = nil
+		;(m :: any).cutSeq = nil
+		;(m :: any).reachMiss = nil
 		local learns = not m.mind or m.mind.class == "barbarian"
 		if learns and m.struck > 0 and m.level >= Numbers.levels.spike then
 			m.follow = Numbers.levels.followWindow
@@ -3559,8 +3676,8 @@ local function stepZombies(self: Game, dt: number)
 				while j ~= 0 do
 					if j > i then
 						local B = bodies[j]
-						-- Party–party stays the AI-initiated loop below (held Mage must not be walked).
-						if (B :: any).hp > 0 and (isZ[i] or isZ[j]) then
+						-- Web allBuf: party + horde, both halves. Party–party is the same push as zombie pairs.
+						if (B :: any).hp > 0 then
 							local pairOk = not isZ[i] or not isZ[j] or sepPairOk(self, A :: Zombie, B :: Zombie, living)
 							if pairOk then
 								local rB = if isZ[j] then (B :: Zombie).kind.size else (B :: Member).size
@@ -3589,24 +3706,10 @@ local function stepZombies(self: Game, dt: number)
 			local o = bodies[i]
 			if isZ[i] then
 				(o :: any).r = (o :: Zombie).kind.size
+			else
+				(o :: any).r = (o :: Member).size
 			end
 			Field.moveBody(o, dx, dy)
-		end
-	end
-	-- js/11-update.js party overlaps: AI companions initiate, both halves, including the held body.
-	for _, m in living do
-		if m.mind and not self:piloted(m) then
-			for _, other in living do
-				local d, room = apart(m, other), m.size + other.size
-				if other ~= m and d < room and d > 0 then
-					local px = (m.x - other.x) / d * (room - d) / 2
-					local py = (m.y - other.y) / d * (room - d) / 2
-					Companion.shift(m, px, py)
-					if not (other.mind and not self:piloted(other)) then
-						Field.moveBody(other, -px, -py)
-					end
-				end
-			end
 		end
 	end
 end
@@ -4369,7 +4472,7 @@ function Game.step(self: Game, dt: number)
 				sp.up = 0.4
 				for _, mem in self.members do
 					if standing(mem) and Common.apart(mem, sp) < 0.7 then
-						hurtMember(self, mem, dg.trapDamage or 22, nil, 0)
+						hurtMember(self, mem, dg.trapDamage or 22, nil, 0, "trap", 0)
 					end
 				end
 				for _, z in self.zombies do
@@ -4403,7 +4506,7 @@ function Game.step(self: Game, dt: number)
 		end
 		for _, mem in self.members do
 			if standing(mem) and Common.apart(mem, b) < b.r then
-				hurtMember(self, mem, (b.by and b.by.kind.damage) or 10, b.by, 2)
+				hurtMember(self, mem, (b.by and b.by.kind.damage) or 10, b.by, 2, "blast", 0)
 			end
 		end
 	end
@@ -4551,6 +4654,7 @@ function Game.step(self: Game, dt: number)
 	-- Flying before zombies move made arrows hit every time; web misses ~20% on moving bodies.
 	Magic.step(self :: any, RULES, dt)
 	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt, self:weaponPlace())
+	snapPoses(self)
 end
 
 function Game.weaponPlace(self: Game): Gear.Place

@@ -76,6 +76,10 @@ local act = ReplicatedStorage:WaitForChild("Act") :: RemoteEvent
 -- the 200th register failed to allocate. Requires stay in the chunk; the rest
 -- of the client runs in clientMain so each function stays under the limit.
 local function clientMain()
+local Act = require(Shared.Act)
+local CombatLog = require(Shared.CombatLog)
+local CombatDraw = require(Shared.CombatDraw)
+local Crowd = require(Shared.Crowd)
 local TILE, STEP = Config.tile, Config.step
 -- data/defaults.json water.sink: body drawn that share of its height below the surface.
 local me = Players.LocalPlayer
@@ -966,7 +970,7 @@ local function pressAttack()
 	end
 	if type(wid) == "string" and Gear.item(wid) and Gear.item(wid).shape == "crossbow" then
 		local toward, slot = aim(feetNow)
-		act:FireServer("attack", nil, toward, slot)
+		act:FireServer(Act.fireArgs("attack", inputSeq, toward, slot))
 		return
 	end
 	if pendingOrder then
@@ -997,7 +1001,7 @@ local function pressAttack()
 		end
 		return
 	end
-	act:FireServer("attack", nil, toward, slot)
+	act:FireServer(Act.fireArgs("attack", inputSeq, toward, slot))
 end
 -- Letting go strikes: a held wind-up is aimed again.
 local function letGo()
@@ -1018,7 +1022,7 @@ local function letGo()
 		end
 		swing.held = false
 	end
-	act:FireServer("strike", nil, toward, slot)
+	act:FireServer(Act.fireArgs("strike", inputSeq, toward, slot))
 end
 
 ---------- keys, buttons and pads ----------
@@ -1099,7 +1103,7 @@ local function hold(what: string, on: boolean)
 				})
 			elseif cls == "ranger" or cls == "engineer" or cls == "bard" or cls == "barbarian" or cls == "knight" then
 				local toward = aim(feetNow)
-				act:FireServer("ability", nil, toward)
+				act:FireServer(Act.fireArgs("ability", inputSeq, toward, 0))
 			end
 		else
 			if SpellRadial.isOpen() then
@@ -1573,8 +1577,10 @@ end
 local function floorAt(x: number, y: number): Vector3
 	return Vector3.new(x * TILE, groundAt(x, y), y * TILE)
 end
-local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> () } = {
-	hit = function(slot, damage, by, plated, how)
+local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any, g: any) -> () } = {
+	hit = function(slot, damage, by, plated, how, seq)
+		local kind = if type(by) == "number" and by < 0 then "companion" else (how or "swing")
+		CombatLog.push({ ev = "hit", kind = kind, src = by, dst = slot, dmg = damage, seq = seq })
 		struck(slot, damage, by, plated, how, false)
 	end,
 	die = function(slot, damage, away, by, how)
@@ -1653,7 +1659,8 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 			play("parry")
 		end
 	end,
-	hurt = function(id, damage, away, strength, hard)
+	hurt = function(id, damage, away, strength, hard, kind, src)
+		CombatLog.push({ ev = "hurt", kind = kind or "hurt", src = src, dst = id, dmg = damage })
 		local at = chest(id)
 		if at then
 			Hud.number(damage, at, "hurt", HudView.hurtNumberOther(id, me.UserId, pilotId()))
@@ -1671,6 +1678,19 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any) -> 
 				shake = 0.5
 			end
 		end
+	end,
+	winded = function(id)
+		CombatLog.push({ ev = "refuse", kind = "winded", dst = id })
+		if Play.usesLocalCombo(id, pilotId()) then
+			swing:stop()
+			knightRipAtk = nil
+			execAtk = nil
+			Hud.say("", "Winded", 1)
+			play("winded")
+		end
+	end,
+	miss = function(id, seq, tiles)
+		CombatLog.push({ ev = "miss", kind = "swing", src = id, seq = seq, miss = tiles })
 	end,
 	block = function(id)
 		guarded(id, "block")
@@ -2094,7 +2114,7 @@ local function control(dt: number)
 			begin(toward, slot)
 			-- where it goes; the server knows from the press that it is wanted
 			if not held.attack then
-				act:FireServer("strike", nil, toward, slot)
+				act:FireServer(Act.fireArgs("strike", inputSeq, toward, slot))
 			end
 		end
 	end
@@ -2222,8 +2242,22 @@ local function control(dt: number)
 		if sample.jump then
 			play("jump")
 		end
-		-- Knockback the predictor does apply; crowd separation stays server-only.
+		-- Knockback the predictor does apply. Web party overlap also shoves the held body; predict that half.
 		local goX, goY = push.X * STEP_DT / TILE, push.Z * STEP_DT / TILE
+		do
+			local others: { { x: number, y: number, size: number } } = {}
+			for _, one in everyone() do
+				if one.id ~= pilotId() and fact(one.facts, "Hp", 0) > 0 then
+					local f = one.figure
+					if f and type(f.x) == "number" then
+						table.insert(others, { x = f.x, y = f.y, size = Numbers.knight.size })
+					end
+				end
+			end
+			local px, py = Crowd.partyPush(pred.x, pred.y, Numbers.knight.size, others)
+			goX += px
+			goY += py
+		end
 		push *= 0.02 ^ STEP_DT
 		if swing.n > 0 then
 			local part = swing:glide() - covered
@@ -2739,7 +2773,16 @@ local function drawZombies(dt: number, people: { Vector3 })
 			end
 		end
 		-- Web draws enemies only on vis tiles (js/12-render.js). Park the rest; pose still updates.
+		-- Melee-range foes still draw when unlit so a swing at your feet is visible.
 		local hidden = not Vision.lit(z.x, z.y)
+		if hidden then
+			for _, p in people do
+				if CombatDraw.inMelee(z.x, z.y, p.X / TILE, p.Z / TILE) then
+					hidden = false
+					break
+				end
+			end
+		end
 		if hidden and not dropping then
 			if z.shownLit ~= false then
 				Panels.park(z.panel)

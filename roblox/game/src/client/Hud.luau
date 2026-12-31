@@ -23,6 +23,7 @@ local Themes = require(Shared.Themes)
 local Pose = require(Shared.Pose)
 local Inv = require(Shared.Inv)
 local OrdersMenu = require(Shared.OrdersMenu)
+local CombatLog = require(Shared.CombatLog)
 
 -- the web game's colours (js/09-themes.js)
 local IVORY = Color3.fromRGB(240, 237, 228)
@@ -1411,7 +1412,7 @@ function Hud.perfSample(dt: number, mode: string, err: number)
 	local secLine = if #bits > 0 then table.concat(bits, "  ") else "—"
 	perfBox().Text =
 		string.format(
-			"PERF  %.0f fps  %.1f ms\nhitch %d in %.1fs  = dropped frames\nSNAP  keep %d  lerp %d  hard %d\nerr %.2f tiles  = server tug\nms/frame  %s\nlerp/hard while walking = motion hitch\nhitch with keep = GPU/CPU spike\nF3 hide",
+			"PERF  %.0f fps  %.1f ms\nhitch %d in %.1fs  = dropped frames\nSNAP  keep %d  lerp %d  hard %d\nerr %.2f tiles  = server tug\nms/frame  %s\nlerp/hard while walking = motion hitch\nhitch with keep = GPU/CPU spike\n%s\nF3 hide",
 			fps,
 			ms,
 			perfHitch,
@@ -1420,7 +1421,8 @@ function Hud.perfSample(dt: number, mode: string, err: number)
 			perfLerp,
 			perfHard,
 			err,
-			secLine
+			secLine,
+			CombatLog.format()
 		)
 	perfAccum, perfFrames, perfHitch = 0, 0, 0
 	perfKeep, perfLerp, perfHard = 0, 0, 0

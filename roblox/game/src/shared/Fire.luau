@@ -142,7 +142,7 @@ function Fire.step(run: Run, rules: Common.Rules, dt: number)
 			local f = fires.tiles[place(m.x, m.y)]
 			if f and Common.standing(m) then
 				m.burn = math.max(m.burn, 1.2)
-				rules.scorch(run, m, math.round((if f.light then 1 else 4) * F.levels[f.rank].damage))
+				rules.scorch(run, m, math.round((if f.light then 1 else 4) * F.levels[f.rank].damage), f.by)
 			end
 		end
 	end

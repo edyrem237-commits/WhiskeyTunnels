@@ -2,6 +2,15 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-31 (cu) — Knight swings land; F3 combat log
+
+Studio swings always missed, even standing still, because `FireServer("attack", nil, face, slot)` is a Roblox RemoteEvent: everything after the first nil is dropped, so the server never got facing or the aimed zombie and `cut` used spawn face. Attack/strike/ability now send MoveSeq in that slot. `cut` rewinds party and horde poses to that seq for ~200 ms (no double hits). F3 lists the last ~20 hurt/hit/miss/refuse lines with kind + source (bite slot, infect, fire, blast, trap, companion). Companion overlap uses the web crowd hash (both halves) and the client predicts the held body's half. A refused swing (`winded`) rolls back the local combo. Enemies in melee still draw when unlit. Web: mage/ground fire does hurt the player; bite ties prefer the Knight. Phantom belt HP with no fire/bomber is unseen bites and infection — both now show in F3. Movement feel unchanged.
+
+- **Tests:** `luau --codegen test.luau -a quick` (Act packing miss vs hit, 8-tick delayed walk-in, rewind, 3-companion clump, refuse rollback, companion bite does not flash the Knight, infection log, draw melee, party shove). `node tools/check-roblox-data.js`. `node tools/roblox-parity.js` movement.
+- **Sizes:** no new packed pictures.
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-31 (ct) — Draw-layer parity and sprite identity
 
 Studio kept showing swapped sprites (zombies as pines, hair in the sword slot, knight film on forts) because pooled parts recycled UV without an owner, and missing pics fell back to `idle_0`. Every panel now carries owner kind + cell; `give` parks first; `show` refuses a picture whose family does not match the owner. Dolls paint through the same kind-keyed `DrawPool.apply` the CLI tests use, so Load pre-warm / BulkMoveTo still hit those rules. Trees gather `Field.isTree` tiles (web `map[i]===2`), not forts. Web Playwright golden (`tools/roblox-draw-golden.js`, 912 cases) compared to live `Doll.plan` + pool: 57 quick cases match kind/order/cell/flip. Old give/`idle_0` path still reports 8 swap bugs; the live path is clean after spawn/kill/stream/`~`/weapon swap. Movement feel unchanged.
