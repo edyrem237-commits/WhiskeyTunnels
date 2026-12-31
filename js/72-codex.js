@@ -1,11 +1,44 @@
 // Codex: a catalogue of every attack at base values. Opened from the main menu; a smaller card sits on the
 // Levels screen for the selected skill. Dummy DPS uses the named presets in data.codex (line, cluster, ring, wedge).
 // Live preview (js/73-codex-preview.js) is optional: the Preview button is hidden until that script loads.
+// Melee (and ranged weapon kits) group by family: one box with a Tier selector and weapon-level Character level.
 
 const CODEX_SECTIONS = [
   { id: 'melee', name: 'Melee' },
   { id: 'ranged', name: 'Ranged' },
   { id: 'magic', name: 'Magic' },
+];
+const CODEX_FAMILY_NAMES = {
+  blade: 'Swords',
+  greatsword: 'Greatswords',
+  axe: 'Axes',
+  greataxe: 'Greataxes',
+  mace: 'Maces',
+  hammer: 'Hammers',
+  knife: 'Knives',
+  staff: 'Staves',
+  tome: 'Tomes',
+  fists: 'Unarmed',
+  bayonet: 'Bayonets',
+  bow: 'Bows',
+  crossbow: 'Crossbows',
+  musket: 'Muskets',
+};
+const CODEX_FAMILY_ORDER = [
+  'blade',
+  'greatsword',
+  'axe',
+  'greataxe',
+  'mace',
+  'hammer',
+  'knife',
+  'staff',
+  'tome',
+  'fists',
+  'bayonet',
+  'bow',
+  'crossbow',
+  'musket',
 ];
 let codexSel = '';
 let codexSection = 'melee';
@@ -14,6 +47,8 @@ let codexLevel = 20;
 let codexQuery = '';
 let codexPreset = 'cluster';
 let codexReveal = ''; // bar id whose numbers stay open after a tap
+let codexWeapon = '';
+let codexStep = 0;
 
 const codexPage = () => /** @type {HTMLDialogElement} */ (document.getElementById('codex'));
 const codexIsOpen = () => !!(codexPage() && codexPage().open);
@@ -37,6 +72,25 @@ function codexFind(id) {
     (codexData().rage && codexData().rage.id === id ? codexData().rage : null)
   );
 }
+function weaponLevels() {
+  const lv = codexData().levels && codexData().levels.weapons;
+  return lv && lv.length ? lv.slice() : [1, 8, 15, 20];
+}
+function kitSection() {
+  return codexSection === 'melee' || codexSection === 'ranged';
+}
+function snapWeaponLevel(n) {
+  const lv = weaponLevels();
+  if (lv.includes(n)) return n;
+  let best = lv[lv.length - 1] || 20,
+    dist = 99;
+  for (const x of lv)
+    if (Math.abs(x - n) < dist) {
+      best = x;
+      dist = Math.abs(x - n);
+    }
+  return best;
+}
 function attackOpenLevel(a) {
   if (a && a.node && a.node.level) return a.node.level;
   const m = String((a && a.unlock) || '').match(/level\s+(\d+)/i);
@@ -53,20 +107,173 @@ function attackLocked(a) {
   if (!attackForClass(a, codexClass)) return false;
   return attackOpenLevel(a) > codexLevel;
 }
+function subclassName(sid) {
+  const row = (codexData().subclasses || []).find(s => s.id === sid);
+  return (row && row.name) || sid || '';
+}
+function weaponKey(a) {
+  return (a.weapon && a.weapon.id) || '';
+}
+function familyKindOf(a) {
+  if (!a) return null;
+  if (a.kind === 'combo' && a.style) return a.style;
+  if (a.kind === 'bayonet') return 'bayonet';
+  if (a.section === 'ranged' && a.weapon && (a.kind === 'bow' || a.kind === 'musket' || a.kind === 'crossbow'))
+    return a.kind;
+  return null;
+}
+function queryHitsAttack(a, q) {
+  if (!q) return true;
+  const hay = [a.name, a.id, (a.tags || []).join(' '), a.unlock || '', (a.weapon && a.weapon.name) || ''];
+  return hay.join(' ').toLowerCase().includes(q);
+}
+
+function preferredWeaponAttack(list, wid) {
+  const hits = list.filter(a => weaponKey(a) === wid);
+  if (!hits.length) return null;
+  if (codexClass) return hits.find(a => attackForClass(a, codexClass)) || hits[0];
+  return hits.find(a => a.subclasses && a.classes && a.subclasses[0] === a.classes[0]) || hits[0];
+}
+
+function familyRow(section, fam, attacks) {
+  const sorted = attacks.slice().sort((a, b) => {
+    const ta = (a.weapon && a.weapon.tier) || 99;
+    const tb = (b.weapon && b.weapon.tier) || 99;
+    if (ta !== tb) return ta - tb;
+    const na = (a.weapon && a.weapon.name) || a.name;
+    const nb = (b.weapon && b.weapon.name) || b.name;
+    if (na !== nb) return na.localeCompare(nb);
+    return (a.step || 0) - (b.step || 0);
+  });
+  const weapons = [];
+  const seen = new Set();
+  for (const a of sorted) {
+    const id = weaponKey(a);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const pick = preferredWeaponAttack(sorted, id) || a;
+    weapons.push({
+      id,
+      name: (pick.weapon && pick.weapon.name) || pick.name,
+      tier: (pick.weapon && pick.weapon.tier) || 1,
+      subclass: (pick.subclasses && pick.subclasses[0]) || '',
+    });
+  }
+  return {
+    id: 'family:' + section + ':' + fam,
+    type: 'family',
+    section,
+    fam,
+    name: CODEX_FAMILY_NAMES[fam] || fam,
+    attacks: sorted,
+    weapons,
+    classes: [...new Set(sorted.flatMap(a => a.classes || []))],
+    subclasses: [...new Set(sorted.flatMap(a => a.subclasses || []))],
+  };
+}
+
+function queryHitsFamily(row, q) {
+  if (!q) return true;
+  if (row.name.toLowerCase().includes(q) || String(row.fam).toLowerCase().includes(q)) return true;
+  if (row.weapons.some(w => (w.name + ' ' + w.id).toLowerCase().includes(q))) return true;
+  return row.attacks.some(a => queryHitsAttack(a, q));
+}
+
+function familyAttack(row, wid, step) {
+  const id = wid || (row.weapons[0] && row.weapons[0].id);
+  const kit = row.attacks.filter(a => weaponKey(a) === id);
+  const pool = kit.length ? kit : row.attacks;
+  const want = step == null ? 0 : step;
+  return (
+    preferredWeaponAttack(
+      pool.filter(a => (a.step == null && want === 0) || a.step === want),
+      id
+    ) ||
+    preferredWeaponAttack(pool, id) ||
+    pool[0]
+  );
+}
 
 function filteredCodex() {
   const q = codexQuery.trim().toLowerCase();
-  const list = [];
+  const rows = [];
   const rage = codexData().rage;
-  if (codexSection === 'melee' && rage && (!q || /rage/.test((rage.name + rage.id).toLowerCase()))) list.push(rage);
+  if (
+    codexSection === 'melee' &&
+    rage &&
+    attackForClass(rage, codexClass) &&
+    (!q || queryHitsAttack(rage, q) || /rage/.test(q))
+  )
+    rows.push(rage);
+
+  const grouped = new Map();
+  const leftovers = [];
   for (const a of codexAttacks()) {
     if (a.section !== codexSection) continue;
     if (codexClass && !attackForClass(a, codexClass)) continue;
-    if (q && !(a.name + ' ' + a.id + ' ' + (a.tags || []).join(' ') + ' ' + (a.unlock || '')).toLowerCase().includes(q))
-      continue;
-    list.push(a);
+    const fam = kitSection() ? familyKindOf(a) : null;
+    if (fam) {
+      if (!grouped.has(fam)) grouped.set(fam, []);
+      grouped.get(fam).push(a);
+    } else leftovers.push(a);
   }
-  return list;
+  const order = CODEX_FAMILY_ORDER.filter(k => grouped.has(k));
+  for (const k of grouped.keys()) if (!order.includes(k)) order.push(k);
+  for (const k of order) {
+    const row = familyRow(codexSection, k, grouped.get(k));
+    if (queryHitsFamily(row, q)) rows.push(row);
+  }
+  for (const a of leftovers) if (queryHitsAttack(a, q)) rows.push(a);
+  return rows;
+}
+
+function applySearchWeapon(row) {
+  if (!row || row.type !== 'family') return;
+  const q = codexQuery.trim().toLowerCase();
+  if (!q) return;
+  const hit = row.weapons.find(w => w.name.toLowerCase().includes(q) || w.id.toLowerCase().includes(q));
+  if (hit) codexWeapon = hit.id;
+}
+
+function adoptCodexSel(rows) {
+  if (rows.some(r => r.id === codexSel)) {
+    const on = rows.find(r => r.id === codexSel);
+    if (on && on.type === 'family') {
+      applySearchWeapon(on);
+      if (!on.weapons.some(w => w.id === codexWeapon)) codexWeapon = (on.weapons[0] && on.weapons[0].id) || '';
+    }
+    return;
+  }
+  const fromAttack = rows.find(r => r.type === 'family' && r.attacks.some(a => a.id === codexSel));
+  if (fromAttack) {
+    const a = fromAttack.attacks.find(x => x.id === codexSel);
+    codexSel = fromAttack.id;
+    codexWeapon = weaponKey(a);
+    if (a.step != null) codexStep = a.step;
+    applySearchWeapon(fromAttack);
+    return;
+  }
+  if (!rows.length) {
+    codexSel = '';
+    return;
+  }
+  const first = rows[0];
+  codexSel = first.id;
+  if (first.type === 'family') {
+    applySearchWeapon(first);
+    if (!first.weapons.some(w => w.id === codexWeapon)) codexWeapon = (first.weapons[0] && first.weapons[0].id) || '';
+  }
+}
+
+function codexActiveRow() {
+  const rows = filteredCodex();
+  return rows.find(r => r.id === codexSel) || rows[0] || null;
+}
+function codexActiveAttack() {
+  const row = codexActiveRow();
+  if (!row) return null;
+  if (row.type === 'family') return familyAttack(row, codexWeapon, codexStep);
+  return row;
 }
 
 function barFill(kind, a) {
@@ -103,6 +310,54 @@ function setCodexPreset(id) {
   if (codexIsOpen()) renderCodexCard();
 }
 
+function fmtDps(v) {
+  if (typeof v !== 'number' || !isFinite(v)) return 'unknown';
+  return v.toFixed(1);
+}
+function fmtShown(v) {
+  if (typeof v !== 'number' || !isFinite(v)) return 'unknown';
+  const n = Math.abs(v) >= 100 ? Math.round(v) : +v.toFixed(1);
+  const s = String(n);
+  return Math.abs(n) >= 1000 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : s;
+}
+function dpsRowOf(table, n) {
+  return table && (table[n] || table[String(n)]);
+}
+function comboTable(a) {
+  return (a && a.comboDps) || (a && a.dummyDps) || null;
+}
+
+const CODEX_SHOWN_TIP =
+  'On-screen damage is stored × 0.25 × the level curve. Campaign/Waves use the power-tier curve; Dungeons use 1.44^(level−1).';
+
+function headlineDps(a) {
+  const table = comboTable(a);
+  if (!table) return '';
+  const single = dpsRowOf(table[codexPreset] || table.cluster, 1);
+  const crowdN = 5;
+  const aoe = dpsRowOf(table[codexPreset], crowdN);
+  const preset = (codexPresets().find(p => p.id === codexPreset) || {}).name || codexPreset;
+  const hit = aoe && typeof aoe.targets === 'number' ? aoe.targets : null;
+  const aoeLab =
+    hit == null
+      ? preset
+      : hit < crowdN
+        ? preset + ', capped at ' + hit + ' of ' + crowdN + ' targets'
+        : preset + ', ' + hit + ' targets';
+  return `<div class="codex-headline">
+    <div data-kind="single">
+      <span>Single-target DPS</span>
+      <b>${fmtDps(single && single.sustained)}</b>
+      <small>whole combo, full stamina, no Rage</small>
+    </div>
+    <div data-kind="aoe">
+      <span>AoE DPS</span>
+      <b>${fmtDps(aoe && aoe.sustained)}</b>
+      <small>${aoeLab}</small>
+    </div>
+  </div>`;
+}
+
 function dpsBlock(a) {
   const dps = a.dummyDps && a.dummyDps[codexPreset];
   if (!dps) return '<p class="note">No dummy DPS for this entry.</p>';
@@ -110,7 +365,8 @@ function dpsBlock(a) {
     .map(n => {
       const r = dps[n] || dps[String(n)];
       if (!r) return '';
-      return `<span>${n}</span><b>${r.burst}</b><b>${r.sustained}</b>`;
+      const cap = typeof r.targets === 'number' && r.targets < n ? ` <i>capped at ${r.targets}</i>` : '';
+      return `<span>${n}${cap}</span><b>${fmtDps(r.burst)}</b><b>${fmtDps(r.sustained)}</b>`;
     })
     .join('');
   return `<div class="codex-dps" data-preset="${codexPreset}"><span></span><b>Burst</b><b>Sustained</b>${rows}</div>`;
@@ -122,75 +378,48 @@ function presetButtons() {
     .join('')}</div><p class="note">${(codexPresets().find(p => p.id === codexPreset) || {}).blurb || ''}</p>`;
 }
 
-function renderCodexList() {
-  const list = document.getElementById('codexList');
-  const rows = filteredCodex();
-  if (!rows.some(a => a.id === codexSel)) codexSel = rows[0] ? rows[0].id : '';
-  list.replaceChildren(
-    ...rows.map(a => {
-      const li = document.createElement('li');
-      li.dataset.id = a.id;
-      li.setAttribute('aria-selected', String(a.id === codexSel));
-      if (attackLocked(a)) li.classList.add('locked');
-      const name = document.createElement('strong');
-      name.textContent = a.name;
-      const sub = document.createElement('span');
-      sub.textContent = attackLocked(a) ? 'Locked · ' + (a.unlock || '') : a.unlock || a.kind || '';
-      li.append(name, sub);
-      li.onclick = () => {
-        codexSel = a.id;
-        renderCodexList();
-        renderCodexCard();
-      };
-      return li;
-    })
-  );
-  const on = list.querySelector('[aria-selected="true"]');
-  if (on) on.scrollIntoView({ block: 'nearest' });
+function levelButtons() {
+  const lv = kitSection() ? snapWeaponLevel(codexLevel) : codexLevel;
+  if (kitSection()) codexLevel = lv;
+  return `<div class="codex-lv" role="group" aria-label="Character level">${weaponLevels()
+    .map(n => `<button type="button" data-level="${n}" aria-pressed="${n === lv}">Lvl ${n}</button>`)
+    .join('')}</div>`;
 }
 
-function renderCodexCard() {
-  const card = document.getElementById('codexCard');
-  const a = codexFind(codexSel);
-  if (!a) {
-    card.replaceChildren();
-    card.innerHTML = '<p class="note">Pick an attack.</p>';
-    return;
-  }
-  const locked = attackLocked(a);
-  card.classList.toggle('locked', locked);
-  const shown = a.shown && a.shown[Math.min(codexLevel, 20)];
-  const lv = [1, 8, 15, 20].includes(codexLevel) ? codexLevel : 20;
-  const shownLv = a.shown && a.shown[lv];
+function shownBlockHtml(a) {
+  const lv = kitSection() ? snapWeaponLevel(codexLevel) : Math.min(codexLevel, 20);
+  const shownLv = a.shown && (a.shown[lv] || a.shown[String(lv)]);
+  const shown = a.shown && (a.shown[Math.min(codexLevel, 20)] || a.shown[String(Math.min(codexLevel, 20))]);
+  const row = shownLv || shown;
   const zh = a.zombieHits && typeof a.zombieHits === 'object' ? a.zombieHits : null;
-  const previewOn = typeof codexPreviewOpen === 'function';
-  card.innerHTML = `
-    <h3>${a.name}</h3>
-    <p class="note">${locked ? 'Locked. ' : ''}${a.unlock || ''}</p>
-    <div class="codex-tags">${(a.tags || []).map(t => `<i>${t}</i>`).join('')}</div>
-    <div class="codex-bars">
-      ${['damage', 'speed', 'reach', 'targets']
-        .map(
-          k =>
-            `<div class="codex-bar${codexReveal === k ? ' open' : ''}" data-bar="${k}" tabindex="0">
-              <label>${k}<span class="pct"></span></label>
-              <div class="track"><div class="fill" style="width:${Math.round(barFill(k, a) * 100)}%"></div></div>
-              <div class="num">${barLabel(k, a)}</div>
-            </div>`
-        )
-        .join('')}
-    </div>
-    ${presetButtons()}
-    ${dpsBlock(a)}
-    <div class="codex-meta">
-      ${shownLv ? `<p>On-screen at level ${lv}: power-tier ${shownLv.powerTier}, dungeon ${shownLv.dungeon}. ${a.shownLevel || ''}</p>` : shown ? `<p>On-screen (level ${codexLevel}): power-tier ${shown.powerTier}, dungeon ${shown.dungeon}.</p>` : ''}
-      ${zh ? `<p>Hits to kill a zombie at waves 1 / 10 / 20: ${zh[1]} / ${zh[10]} / ${zh[20]}.</p>` : ''}
-      ${a.cost ? `<p>Cost: ${a.cost.kind || ''}${a.cost.amount != null ? ' ' + a.cost.amount : ''}${a.cost.note ? ' — ' + a.cost.note : ''}</p>` : ''}
-      ${a.formula && a.formula !== 'unknown' ? `<p>Formula: ${a.formula}</p>` : ''}
-      ${(a.unknown || []).map(u => `<p class="note">Unknown: ${u}</p>`).join('')}
-    </div>
-    ${previewOn ? '<button type="button" id="codexPreviewBtn">Open live preview</button>' : ''}
+  const shownLine = row
+    ? `<p title="${CODEX_SHOWN_TIP}">On-screen hit (Lvl ${shownLv ? lv : codexLevel}): <b>${fmtShown(row.powerTier)}</b> Campaign/Waves, <b>${fmtShown(row.dungeon)}</b> Dungeons</p>`
+    : '';
+  return `
+    ${shownLine}
+    ${zh ? `<p>Hits to kill a zombie at waves 1 / 10 / 20: ${zh[1]} / ${zh[10]} / ${zh[20]}.</p>` : ''}
+    ${a.cost ? `<p>Cost: ${a.cost.kind || ''}${a.cost.amount != null ? ' ' + a.cost.amount : ''}${a.cost.note ? ' — ' + a.cost.note : ''}</p>` : ''}
+    ${a.formula && a.formula !== 'unknown' ? `<p>Formula: ${a.formula}</p>` : ''}
+    ${(a.unknown || []).map(u => `<p class="note">Unknown: ${u}</p>`).join('')}
   `;
+}
+
+function barsHtml(a) {
+  return `<div class="codex-bars">
+    ${['damage', 'speed', 'reach', 'targets']
+      .map(
+        k =>
+          `<div class="codex-bar${codexReveal === k ? ' open' : ''}" data-bar="${k}" tabindex="0">
+            <label>${k}<span class="pct"></span></label>
+            <div class="track"><div class="fill" style="width:${Math.round(barFill(k, a) * 100)}%"></div></div>
+            <div class="num">${barLabel(k, a)}</div>
+          </div>`
+      )
+      .join('')}
+  </div>`;
+}
+
+function bindCardChrome(card, a) {
   card.querySelectorAll('.codex-bar').forEach(el => {
     el.addEventListener('click', () => {
       const k = el.getAttribute('data-bar');
@@ -204,11 +433,184 @@ function renderCodexCard() {
       renderCodexCard();
     });
   });
+  card.querySelectorAll('[data-level]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      codexLevel = +btn.getAttribute('data-level');
+      const slider = /** @type {HTMLInputElement} */ (document.getElementById('codexLevel'));
+      const out = document.getElementById('codexLevelV');
+      if (slider) slider.value = String(codexLevel);
+      if (out) out.textContent = String(codexLevel);
+      renderCodexList();
+      renderCodexCard();
+    });
+  });
   const pv = document.getElementById('codexPreviewBtn');
   if (pv)
     pv.onclick = () => {
       if (typeof codexPreviewOpen === 'function') codexPreviewOpen(a);
     };
+}
+
+function renderCodexList() {
+  const list = document.getElementById('codexList');
+  const rows = filteredCodex();
+  adoptCodexSel(rows);
+  list.replaceChildren(
+    ...rows.map(row => {
+      const li = document.createElement('li');
+      li.dataset.id = row.id;
+      li.setAttribute('aria-selected', String(row.id === codexSel));
+      const locked = row.type === 'family' ? false : attackLocked(row);
+      if (locked) li.classList.add('locked');
+      const name = document.createElement('strong');
+      name.textContent = row.name;
+      const sub = document.createElement('span');
+      if (row.type === 'family') {
+        const firstW = row.weapons[0] && row.weapons[0].id;
+        const nHit = new Set(row.attacks.filter(a => weaponKey(a) === firstW).map(a => a.step)).size;
+        const combo = row.attacks.some(a => a.kind === 'combo');
+        sub.textContent = combo
+          ? nHit + '-hit combo · ' + row.weapons.length + ' weapon' + (row.weapons.length === 1 ? '' : 's')
+          : row.weapons.length + ' weapon' + (row.weapons.length === 1 ? '' : 's');
+      } else {
+        sub.textContent = locked ? 'Locked · ' + (row.unlock || '') : row.unlock || row.kind || '';
+      }
+      li.append(name, sub);
+      li.onclick = () => {
+        codexSel = row.id;
+        if (row.type === 'family') {
+          applySearchWeapon(row);
+          if (!row.weapons.some(w => w.id === codexWeapon)) codexWeapon = (row.weapons[0] && row.weapons[0].id) || '';
+        }
+        renderCodexList();
+        renderCodexCard();
+      };
+      return li;
+    })
+  );
+  const on = list.querySelector('[aria-selected="true"]');
+  if (on) on.scrollIntoView({ block: 'nearest' });
+}
+
+function renderFamilyCard(row) {
+  const card = document.getElementById('codexCard');
+  if (!row.weapons.some(w => w.id === codexWeapon)) codexWeapon = (row.weapons[0] && row.weapons[0].id) || '';
+  const steps = row.attacks.filter(a => weaponKey(a) === codexWeapon).sort((a, b) => (a.step || 0) - (b.step || 0));
+  const kit = [];
+  const kitSeen = new Set();
+  for (const s of steps) {
+    const k = s.step == null ? -1 : s.step;
+    if (kitSeen.has(k)) continue;
+    kitSeen.add(k);
+    kit.push(
+      preferredWeaponAttack(
+        steps.filter(x => (x.step == null ? -1 : x.step) === k),
+        codexWeapon
+      ) || s
+    );
+  }
+  if (!kit.some(a => (a.step == null ? 0 : a.step) === codexStep))
+    codexStep = kit[0] && kit[0].step != null ? kit[0].step : 0;
+  const a = familyAttack(row, codexWeapon, codexStep) || kit[0];
+  if (!a) {
+    card.replaceChildren();
+    card.innerHTML = '<p class="note">Pick an attack.</p>';
+    return;
+  }
+  const w = row.weapons.find(x => x.id === codexWeapon);
+  const cls = subclassName((w && w.subclass) || (a.subclasses && a.subclasses[0]) || '');
+  const combo = kit.length > 1 || (kit[0] && kit[0].kind === 'combo');
+  const previewOn = typeof codexPreviewOpen === 'function';
+  const locked = attackLocked(a);
+  card.classList.toggle('locked', locked);
+  card.innerHTML = `
+    <h3>${row.name}</h3>
+    <p class="note">${locked ? 'Locked. ' : ''}${cls ? cls + ' · ' : ''}${w ? w.name : a.name}${combo ? ' · ' + kit.length + '-hit combo' : ''}</p>
+    <div class="codex-pick">
+      <label>Tier
+        <select id="codexTier" aria-label="Weapon tier">${row.weapons
+          .map(x => `<option value="${x.id}" ${x.id === codexWeapon ? 'selected' : ''}>${x.name}</option>`)
+          .join('')}</select>
+      </label>
+      <span class="codex-lv-wrap"><span class="codex-lv-lab">Character level</span>${levelButtons()}</span>
+    </div>
+    ${headlineDps(a)}
+    ${
+      combo
+        ? `<div class="codex-steps" role="group" aria-label="Combo steps">${kit
+            .map(s => {
+              const i = s.step == null ? 0 : s.step;
+              const dirs = ['thrust', 'left', 'right', 'over'];
+              const tag = (s.tags || []).includes('finisher')
+                ? 'finisher'
+                : (s.tags && s.tags.find(t => dirs.includes(t))) || '';
+              return `<button type="button" data-step="${i}" aria-pressed="${i === codexStep}">Hit ${i + 1}${tag ? ' · ' + tag : ''}</button>`;
+            })
+            .join('')}</div>`
+        : ''
+    }
+    <div class="codex-tags">${(a.tags || []).map(t => `<i>${t}</i>`).join('')}</div>
+    ${barsHtml(a)}
+    ${presetButtons()}
+    ${dpsBlock(a)}
+    <div class="codex-meta">${shownBlockHtml(a)}</div>
+    ${previewOn ? '<button type="button" id="codexPreviewBtn">Open live preview</button>' : ''}
+  `;
+  const tier = /** @type {HTMLSelectElement} */ (document.getElementById('codexTier'));
+  if (tier)
+    tier.onchange = () => {
+      codexWeapon = tier.value;
+      renderCodexCard();
+    };
+  card.querySelectorAll('[data-step]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      codexStep = +btn.getAttribute('data-step');
+      renderCodexCard();
+    });
+  });
+  bindCardChrome(card, a);
+}
+
+function renderCodexCard() {
+  const card = document.getElementById('codexCard');
+  const row = codexActiveRow();
+  if (!row) {
+    card.replaceChildren();
+    card.innerHTML = '<p class="note">Pick an attack.</p>';
+    return;
+  }
+  if (row.type === 'family') {
+    renderFamilyCard(row);
+    return;
+  }
+  const a = row;
+  const locked = attackLocked(a);
+  card.classList.toggle('locked', locked);
+  const previewOn = typeof codexPreviewOpen === 'function';
+  card.innerHTML = `
+    <h3>${a.name}</h3>
+    <p class="note">${locked ? 'Locked. ' : ''}${a.unlock || ''}</p>
+    ${kitSection() ? `<div class="codex-pick"><span class="codex-lv-wrap"><span class="codex-lv-lab">Character level</span>${levelButtons()}</span></div>` : ''}
+    <div class="codex-tags">${(a.tags || []).map(t => `<i>${t}</i>`).join('')}</div>
+    ${barsHtml(a)}
+    ${presetButtons()}
+    ${dpsBlock(a)}
+    <div class="codex-meta">${shownBlockHtml(a)}</div>
+    ${previewOn ? '<button type="button" id="codexPreviewBtn">Open live preview</button>' : ''}
+  `;
+  bindCardChrome(card, a);
+}
+
+function syncLevelControl() {
+  const discrete = kitSection();
+  const lab = document.getElementById('codexLevelLabel') || document.getElementById('codexLevel').closest('label');
+  const out = document.getElementById('codexLevelV');
+  if (lab) lab.hidden = discrete;
+  if (out) out.hidden = discrete;
+  if (discrete) {
+    codexLevel = snapWeaponLevel(codexLevel);
+    if (out) out.textContent = String(codexLevel);
+  }
 }
 
 function fillCodexFilters() {
@@ -242,6 +644,7 @@ function fillCodexFilters() {
     );
   }
   sel.value = codexClass;
+  syncLevelControl();
 }
 
 function openCodex(opts) {
@@ -286,6 +689,10 @@ function codexNavKey(k, e) {
     const next = rows[at + (k === 'arrowdown' ? 1 : -1)];
     if (next) {
       codexSel = next.id;
+      if (next.type === 'family') {
+        applySearchWeapon(next);
+        if (!next.weapons.some(w => w.id === codexWeapon)) codexWeapon = (next.weapons[0] && next.weapons[0].id) || '';
+      }
       renderCodexList();
       renderCodexCard();
     }
@@ -303,7 +710,7 @@ function codexNavKey(k, e) {
     return true;
   }
   if (k === 'enter' && typeof codexPreviewOpen === 'function') {
-    const a = codexFind(codexSel);
+    const a = codexActiveAttack();
     if (a) codexPreviewOpen(a);
     return true;
   }
