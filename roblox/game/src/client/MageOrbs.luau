@@ -18,6 +18,10 @@ folder.Parent = workspace
 
 local st = MageLight.fresh()
 local parts: { [number]: BasePart } = {}
+local lastAt: { [number]: Vector3 } = {}
+local lastKind: { [number]: string } = {}
+local lastOn: { [number]: boolean } = {}
+local lastPulse: { [number]: number } = {}
 
 local MageOrbs = {}
 
@@ -74,8 +78,16 @@ function MageOrbs.draw(id: number, kind: string?, face: number, x: number, y: nu
 	end
 	local bob, pulse = Orb.bob(time, x, ballState.kind == "fire")
 	local lift = tall * 1.25 + bob * PX
-	part.CFrame = CFrame.new(ballState.x * TILE, high + lift, ballState.y * TILE)
-	paint(part, ballState.kind, ballState.on, pulse)
+	local at = Vector3.new(ballState.x * TILE, high + lift, ballState.y * TILE)
+	local prev = lastAt[id]
+	if prev == nil or (at - prev).Magnitude > 0.02 then
+		part.CFrame = CFrame.new(at)
+		lastAt[id] = at
+	end
+	if lastKind[id] ~= ballState.kind or lastOn[id] ~= ballState.on or lastPulse[id] ~= pulse then
+		paint(part, ballState.kind, ballState.on, pulse)
+		lastKind[id], lastOn[id], lastPulse[id] = ballState.kind, ballState.on, pulse
+	end
 end
 
 function MageOrbs.forget(id: number)
@@ -85,6 +97,7 @@ function MageOrbs.forget(id: number)
 		part:Destroy()
 		parts[id] = nil
 	end
+	lastAt[id], lastKind[id], lastOn[id], lastPulse[id] = nil, nil, nil, nil
 end
 
 function MageOrbs.clear()
@@ -93,6 +106,10 @@ function MageOrbs.clear()
 		part:Destroy()
 		parts[id] = nil
 	end
+	table.clear(lastAt)
+	table.clear(lastKind)
+	table.clear(lastOn)
+	table.clear(lastPulse)
 end
 
 function MageOrbs.created(): number

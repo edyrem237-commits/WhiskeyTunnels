@@ -771,6 +771,23 @@ function Hud.signsDone()
 	signsUsed = 0
 end
 
+-- Mint combat tells during Load so a wind-up mid-fight does not Instance.new.
+function Hud.warm()
+	for i = 1, 16 do
+		if signs[i] then
+			continue
+		end
+		local back = box(over, UDim2.new(), UDim2.fromOffset(22, 20), Vector2.new(0.5, 1))
+		back.BackgroundColor3 = Color3.fromRGB(206, 70, 66)
+		back.BackgroundTransparency = 0
+		back.Visible = false
+		local s = { box = back, label = text(back, UDim2.new(), UDim2.fromScale(1, 1), 19) }
+		s.label.Font = Enum.Font.SourceSansBold
+		s.label.TextColor3 = Color3.new(0, 0, 0)
+		signs[i] = s
+	end
+end
+
 -- The way your guard points: beside the mouse, or on the button of a touch screen.
 local guide = box(over, UDim2.new(), UDim2.fromOffset(22, 20), Vector2.zero)
 guide.BackgroundTransparency = 0

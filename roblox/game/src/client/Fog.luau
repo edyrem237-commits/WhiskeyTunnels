@@ -19,6 +19,8 @@ local pool: { BasePart } = {}
 local placed: { [number]: Cover } = {}
 local turn = 0
 local lastCount = 0
+local moved: { BasePart } = {}
+local frames: { CFrame } = {}
 
 local Fog = {}
 
@@ -68,8 +70,20 @@ function Fog.lastCount(): number
 	return lastCount
 end
 
+function Fog.fill(n: number)
+	local got = table.create(n)
+	for i = 1, n do
+		got[i] = take()
+	end
+	for i = n, 1, -1 do
+		give(got[i])
+	end
+end
+
 function Fog.frame(spotX: number, spotY: number, dim: number, nightTint: number)
 	turn += 1
+	table.clear(moved)
+	table.clear(frames)
 	local strips = Vision.strips(spotX, spotY, dim, nightTint)
 	lastCount = #strips
 	for _, s in strips do
@@ -80,7 +94,8 @@ function Fog.frame(spotX: number, spotY: number, dim: number, nightTint: number)
 		if not had then
 			local part = take()
 			part.Size = Vector3.new(s.w * TILE, 0.16, TILE)
-			part.CFrame = CFrame.new(at)
+			table.insert(moved, part)
+			table.insert(frames, CFrame.new(at))
 			part.Transparency = s.t
 			placed[i] = { part = part, t = s.t, w = s.w, seen = turn, at = at }
 		else
@@ -91,7 +106,8 @@ function Fog.frame(spotX: number, spotY: number, dim: number, nightTint: number)
 			end
 			local d = at - had.at
 			if d:Dot(d) > 0.0025 then
-				had.part.CFrame = CFrame.new(at)
+				table.insert(moved, had.part)
+				table.insert(frames, CFrame.new(at))
 				had.at = at
 			end
 			if math.abs(had.t - s.t) > 0.02 then
@@ -105,6 +121,9 @@ function Fog.frame(spotX: number, spotY: number, dim: number, nightTint: number)
 			give(had.part)
 			placed[i] = nil
 		end
+	end
+	if #moved > 0 then
+		workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end
 

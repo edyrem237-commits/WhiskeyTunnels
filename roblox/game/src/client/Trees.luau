@@ -14,6 +14,7 @@ local ROUND, DOWN = 17, 11 -- tiles kept round the player, and further toward th
 
 type Tree = { panel: Panels.Panel, name: string, feet: Vector3, half: number, tall: number, clear: number, seen: number }
 local trees: { [number]: Tree } = {}
+local spare: { Panels.Panel } = {}
 local Trees = {}
 
 -- stands of one kind, with a few strays
@@ -33,7 +34,19 @@ function Trees.clear()
 		Panels.give(t.panel)
 		trees[i] = nil
 	end
+	for _, p in spare do
+		Panels.give(p)
+	end
+	table.clear(spare)
 	lastX, lastY = -99, -99
+end
+
+function Trees.warm(n: number)
+	for _ = 1, n do
+		local p = Panels.take()
+		Panels.park(p)
+		table.insert(spare, p)
+	end
 end
 local function gather(spotX: number, spotY: number)
 	turnNo += 1
@@ -48,7 +61,8 @@ local function gather(spotX: number, spotY: number)
 					local name = `tree{kind(x, y)}_{if Field.ground(x, y) == "*" then 1 else 0}`
 					local wide, tall = Panels.size(name)
 					local feet = Vector3.new((x + 0.5) * TILE, Field.height(x, y) * Config.step, (y + 0.5) * TILE)
-					t = { panel = Panels.take(), name = name, feet = feet, half = wide / 2, tall = tall, clear = 0, seen = 0 }
+					local panel = table.remove(spare) or Panels.take()
+					t = { panel = panel, name = name, feet = feet, half = wide / 2, tall = tall, clear = 0, seen = 0 }
 					trees[i] = t
 					Panels.show(t.panel, name, feet, 0)
 				end
@@ -58,7 +72,8 @@ local function gather(spotX: number, spotY: number)
 	end
 	for i, t in trees do
 		if t.seen ~= turnNo then
-			Panels.give(t.panel)
+			Panels.park(t.panel)
+			table.insert(spare, t.panel)
 			trees[i] = nil
 		end
 	end

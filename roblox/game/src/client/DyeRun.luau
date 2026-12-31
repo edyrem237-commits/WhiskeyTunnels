@@ -94,6 +94,27 @@ function DyeRun.step()
 	OutfitDiff.step()
 end
 
+function DyeRun.pending(): number
+	return OutfitDiff.pending()
+end
+
+-- Finish every held job during Load. Play then sees busy() == false.
+function DyeRun.finish(pause: (() -> ())?)
+	if not OutfitDiff.busy() then
+		return
+	end
+	bind()
+	OutfitDiff.finish(pause)
+end
+
+function DyeRun.warm(keys: { string }, pause: (() -> ())?)
+	bind()
+	for _, key in keys do
+		OutfitDiff.hold(key)
+	end
+	OutfitDiff.finish(pause)
+end
+
 function DyeRun.clothesKey(className: string?, body: string?, feminine: boolean): string?
 	return OutfitDiff.clothesKey(className, body, feminine)
 end

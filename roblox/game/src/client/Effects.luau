@@ -116,6 +116,31 @@ local spareDust: { Part } = {}
 local spareRings: { Part } = {}
 local madeDust = 0
 local madeRings = 0
+local dustMoved: { BasePart } = {}
+local dustFrames: { CFrame } = {}
+
+local function mintDust(): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	madeDust += 1
+	return p
+end
+
+local function mintRing(): Part
+	local hoop = Instance.new("Part")
+	hoop.Shape = Enum.PartType.Cylinder
+	hoop.Anchored = true
+	hoop.CanCollide = false
+	hoop.CanQuery = false
+	hoop.CanTouch = false
+	hoop.CastShadow = false
+	madeRings += 1
+	return hoop
+end
 
 -- Web js/26-fx.js fireboltBurst: shards, sparks, smoke, scorch. Untextured parts; no extra atlas sheet.
 local FLAME: { Color3 } = {}
@@ -129,13 +154,7 @@ local function speck(name: string, at: Vector3, size: Vector3, color: Color3, li
 	end
 	local p = table.remove(spareDust)
 	if not p then
-		p = Instance.new("Part")
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		madeDust += 1
+		p = mintDust()
 	end
 	p.Name = name
 	p.Material = if kind == "spark" then Enum.Material.Neon else Enum.Material.SmoothPlastic
@@ -150,14 +169,7 @@ function Effects.burst(at: Vector3)
 	-- flame ring
 	local hoop = table.remove(spareRings)
 	if not hoop then
-		hoop = Instance.new("Part")
-		hoop.Shape = Enum.PartType.Cylinder
-		hoop.Anchored = true
-		hoop.CanCollide = false
-		hoop.CanQuery = false
-		hoop.CanTouch = false
-		hoop.CastShadow = false
-		madeRings += 1
+		hoop = mintRing()
 	end
 	hoop.Name = "BurstRing"
 	hoop.Material = Enum.Material.Neon
@@ -226,14 +238,7 @@ function Effects.ring(at: Vector3)
 	end
 	local p = table.remove(spareRings)
 	if not p then
-		p = Instance.new("Part")
-		p.Shape = Enum.PartType.Cylinder
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		madeRings += 1
+		p = mintRing()
 	end
 	p.Name = "WadeRing"
 	p.Shape = Enum.PartType.Cylinder
@@ -275,6 +280,17 @@ end
 
 function Effects.madeParts(): number
 	return madeDust + madeRings
+end
+
+function Effects.warm(dustN: number?, ringN: number?)
+	local dNeed = (dustN or 96) - #spareDust
+	for _ = 1, math.max(0, dNeed) do
+		table.insert(spareDust, mintDust())
+	end
+	local rNeed = (ringN or 24) - #spareRings
+	for _ = 1, math.max(0, rNeed) do
+		table.insert(spareRings, mintRing())
+	end
 end
 
 function Effects.liveParts(): number
@@ -363,6 +379,8 @@ function Effects.frame(dt: number, middle: Vector3)
 			fires[i] = nil
 		end
 	end
+	table.clear(dustMoved)
+	table.clear(dustFrames)
 	for i = #dust, 1, -1 do
 		local d = dust[i]
 		d.age += dt
@@ -374,7 +392,8 @@ function Effects.frame(dt: number, middle: Vector3)
 		else
 			local fade = 1 - d.age / d.life
 			local kind = d.kind
-			d.part.CFrame = d.part.CFrame + Vector3.new(d.vx, d.vy, d.vz) * dt
+			table.insert(dustMoved, d.part)
+			table.insert(dustFrames, d.part.CFrame + Vector3.new(d.vx, d.vy, d.vz) * dt)
 			d.vy -= if kind == "scorch" then 0 else 28 * dt
 			d.vx *= 0.92
 			d.vz *= 0.92
@@ -397,6 +416,9 @@ function Effects.frame(dt: number, middle: Vector3)
 				d.part.Size = Vector3.new(0.55 + d.age * 1.1, 0.08, 0.18 + d.age * 0.4)
 			end
 		end
+	end
+	if #dustMoved > 0 then
+		workspace:BulkMoveTo(dustMoved, dustFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 	for i = #rings, 1, -1 do
 		local r = rings[i]

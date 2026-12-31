@@ -13,6 +13,7 @@ local Pixels = require(Shared.Pixels)
 local Ships = require(Shared.Ships)
 local ArtScale = require(Shared.ArtScale)
 local SheetLoad = require(Shared.SheetLoad)
+local SheetSize = require(Shared.SheetSize)
 
 local Panels = {}
 
@@ -59,6 +60,10 @@ SheetLoad.bind({
 		return n >= 1 and n <= Atlas.sheets
 	end,
 })
+SheetSize.bind(function(n: number): (number, number)
+	local sheet: Pixels.Sheet = (require :: any)(Data:WaitForChild(`Sheet{n}`))
+	return sheet.width, sheet.height
+end)
 
 local function bindTexture(face: Decal | Texture, n: number)
 	local content = SheetLoad.ensure(n)
@@ -306,8 +311,11 @@ function Panels.aim(camera: CFrame)
 	turn = CFrame.lookAt(Vector3.zero, -camera.LookVector, camera.UpVector)
 	-- how far toward the camera a stud under the feet has to come to clear the ground
 	local slope = math.abs(camera.UpVector.Y / camera.LookVector.Y)
+	for _, n in SheetSize.uniqueSheets(Atlas.pics) do
+		SheetSize.get(n)
+	end
 	for name, p in Atlas.pics do
-		local sheet: Pixels.Sheet = (require :: any)(Data:WaitForChild(`Sheet{p[1]}`))
+		local sheetW, sheetH = SheetSize.get(p[1])
 		local w, h = p[4], p[5]
 		local scale = STUDS_PER_PIXEL / (p[8] or 1) -- large ones are kept small
 		local near = NUDGE
@@ -318,8 +326,8 @@ function Panels.aim(camera: CFrame)
 			sheet = p[1],
 			size = Vector3.new(w * scale, h * scale, 0.05),
 			shift = Vector3.new(-(w / 2 - p[6]) * scale, (p[7] - h / 2) * scale, -near),
-			offset = Vector2.new(p[2] / sheet.width, p[3] / sheet.height),
-			scale = Vector2.new(w / sheet.width, h / sheet.height),
+			offset = Vector2.new(p[2] / sheetW, p[3] / sheetH),
+			scale = Vector2.new(w / sheetW, h / sheetH),
 			wide = w * scale,
 			tall = h * scale,
 		}
@@ -338,10 +346,10 @@ function Panels.aim(camera: CFrame)
 				pic.shift = Vector3.new(-(art.w / 2 - art.ox) * spp, (art.oy - art.h / 2) * spp, -NUDGE)
 				pic.wide = art.w * spp
 				pic.tall = art.h * spp
-				local sheet: Pixels.Sheet = (require :: any)(Data:WaitForChild(`Sheet{packed[1]}`))
+				local sheetW, sheetH = SheetSize.get(packed[1])
 				local hullW, hullH = Ships.hullPacked(art, packed)
-				pic.offset = Vector2.new(packed[2] / sheet.width, packed[3] / sheet.height)
-				pic.scale = Vector2.new(hullW / sheet.width, hullH / sheet.height)
+				pic.offset = Vector2.new(packed[2] / sheetW, packed[3] / sheetH)
+				pic.scale = Vector2.new(hullW / sheetW, hullH / sheetH)
 			end
 		end
 	end
@@ -355,7 +363,7 @@ function Panels.shipPart(kind: string, dir: number, part: Ships.Part, frame: num
 	if not packed or not art then
 		return nil
 	end
-	local sheet: Pixels.Sheet = (require :: any)(Data:WaitForChild(`Sheet{packed[1]}`))
+	local sheetW, sheetH = SheetSize.get(packed[1])
 	local k = packed[8] or 1
 	local fi = math.clamp(frame, 1, 4)
 	local fx, fy = part.fx[fi] * k, part.fy[fi] * k
@@ -365,8 +373,8 @@ function Panels.shipPart(kind: string, dir: number, part: Ships.Part, frame: num
 	local dx = (part.x + part.w / 2) * spp
 	local dy = (-part.y - part.h / 2) * spp
 	return {
-		offset = Vector2.new((packed[2] + fx) / sheet.width, (packed[3] + fy) / sheet.height),
-		scale = Vector2.new(fw / sheet.width, fh / sheet.height),
+		offset = Vector2.new((packed[2] + fx) / sheetW, (packed[3] + fy) / sheetH),
+		scale = Vector2.new(fw / sheetW, fh / sheetH),
 		size = Vector3.new(part.w * spp, part.h * spp, 0.05),
 		shift = Vector3.new(dx, dy, -NUDGE - 0.04),
 	}
@@ -383,6 +391,10 @@ export type Panel = {
 	dye: Content?,
 	dyeDecal: Decal?,
 	smear: boolean?,
+	dollW: number?,
+	dollH: number?,
+	dollAlpha: number?,
+	dollTint: { number }?,
 }
 
 local folder = Instance.new("Folder")
@@ -391,13 +403,19 @@ folder.Parent = workspace
 
 -- Everything that moved this frame, moved together by Panels.flush.
 local moved: { BasePart }, frames: { CFrame } = {}, {}
+local inWorld: { BasePart }, inWorldCf: { CFrame } = {}, {}
 local spare: { Panel } = {}
+local made = 0
 
 function Panels.take(): Panel
 	local used = table.remove(spare)
 	if used then
+		if used.part.Parent == nil then
+			used.part.Parent = folder
+		end
 		return used
 	end
+	made += 1
 	local part = Instance.new("Part")
 	part.Anchored = true
 	part.CanCollide = false
@@ -411,10 +429,30 @@ function Panels.take(): Panel
 end
 
 function Panels.give(panel: Panel)
-	table.insert(moved, panel.part)
-	table.insert(frames, AWAY)
-	panel.frame = AWAY
+	if panel.frame ~= AWAY then
+		table.insert(moved, panel.part)
+		table.insert(frames, AWAY)
+		panel.frame = AWAY
+	end
 	table.insert(spare, panel)
+end
+
+function Panels.fill(n: number)
+	local got = table.create(n)
+	for i = 1, n do
+		got[i] = Panels.take()
+	end
+	for i = n, 1, -1 do
+		Panels.give(got[i])
+	end
+end
+
+function Panels.madeCount(): number
+	return made
+end
+
+function Panels.spareCount(): number
+	return #spare
 end
 
 -- Hide a doll/overlay panel without swapping it to idle_0 (that sized leftover
@@ -643,47 +681,62 @@ function Panels.showDoll(
 			shift = Vector3.new(-(w / 2 - originX) * scale * wide, (originY - h / 2) * scale * tall, p.shift.Z - (zNudge or 0))
 		end
 	end
-	-- Always write UV + hide leftover sheet decals. Index-pooled hair on sheet 113
-	-- used to keep ImageRect when this Part became the sword (panel.name already
-	-- equalled the new cell, or the previous hair decal stayed visible).
-	panel.name = name
-	panel.part.Size = size
-	if panel.dyeDecal then
-		panel.dyeDecal.Transparency = 1
-	end
-	for sid, d in panel.decals do
-		if sid ~= p.sheet then
-			d.Transparency = 1
+	-- Same cell on the same sheet: skip Size/UV/decal hide. Kind-keyed pooling
+	-- (not index) is what stopped hair-as-sword; skipping equal writes is safe.
+	local sameCell = panel.name == name and panel.sheet == p.sheet and panel.dollW == size.X and panel.dollH == size.Y
+	if not sameCell then
+		panel.name = name
+		panel.part.Size = size
+		panel.dollW, panel.dollH = size.X, size.Y
+		if panel.dyeDecal then
+			panel.dyeDecal.Transparency = 1
 		end
+		for sid, d in panel.decals do
+			if sid ~= p.sheet then
+				d.Transparency = 1
+			end
+		end
+		if panel.sheet ~= p.sheet then
+			panel.sheet, panel.clear = p.sheet, -1
+		end
+		local decal = panel.decals[p.sheet]
+		if not decal then
+			decal = Instance.new("Decal")
+			decal.Face = Enum.NormalId.Front
+			bindTexture(decal, p.sheet)
+			decal.Parent = panel.part
+			panel.decals[p.sheet] = decal
+		end
+		decal.UVOffset = p.offset
+		decal.UVScale = p.scale
+		decal.Transparency = 0
+		panel.clear = 0
 	end
-	if panel.sheet ~= p.sheet then
-		panel.sheet, panel.clear = p.sheet, -1
-	end
-	local decal = panel.decals[p.sheet]
-	if not decal then
-		decal = Instance.new("Decal")
-		decal.Face = Enum.NormalId.Front
-		bindTexture(decal, p.sheet)
-		decal.Parent = panel.part
-		panel.decals[p.sheet] = decal
-	end
-	decal.UVOffset = p.offset
-	decal.UVScale = p.scale
-	decal.Transparency = 0
-	panel.clear = 0
 	local face = panel.decals[panel.sheet]
 	local hurt = flash or 0
 	local see = if alpha ~= nil then math.clamp(alpha, 0, 1) else 1
 	if face then
-		panel.flash = hurt
-		-- web flashing() lighter 0.55 → src * (1 + 0.55)
-		local b = 1 + hurt * 0.55
-		if tint then
-			face.Color3 = Color3.new(tint[1] * b, tint[2] * b, tint[3] * b)
-		else
-			face.Color3 = Color3.new(b, b, b)
+		local tintSame = tint == nil and panel.dollTint == nil
+			or (
+				tint ~= nil
+				and panel.dollTint ~= nil
+				and tint[1] == panel.dollTint[1]
+				and tint[2] == panel.dollTint[2]
+				and tint[3] == panel.dollTint[3]
+			)
+		if panel.flash ~= hurt or panel.dollAlpha ~= see or not tintSame then
+			panel.flash = hurt
+			panel.dollAlpha = see
+			panel.dollTint = tint
+			-- web flashing() lighter 0.55 → src * (1 + 0.55)
+			local b = 1 + hurt * 0.55
+			if tint then
+				face.Color3 = Color3.new(tint[1] * b, tint[2] * b, tint[3] * b)
+			else
+				face.Color3 = Color3.new(b, b, b)
+			end
+			face.Transparency = 1 - see
 		end
-		face.Transparency = 1 - see
 	end
 	local ox = -(px - 64) * STUDS_PER_PIXEL * world
 	local oy = (192 - py) * STUDS_PER_PIXEL * world
@@ -749,7 +802,8 @@ function Panels.flush()
 	end
 	-- BulkMoveTo only moves parts in Workspace. ViewportFrame WorldModel
 	-- dolls must set CFrame directly or they stay at AWAY.
-	local inWorld: { BasePart }, inWorldCf: { CFrame } = {}, {}
+	table.clear(inWorld)
+	table.clear(inWorldCf)
 	for i, p in moved do
 		if p:IsDescendantOf(workspace) then
 			table.insert(inWorld, p)

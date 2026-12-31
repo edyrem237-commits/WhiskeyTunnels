@@ -65,6 +65,7 @@ local MageOrbs = require(script.MageOrbs)
 local Plants = require(script.Plants)
 local DyeRun = require(script.DyeRun)
 local DollDraw = require(script.DollDraw)
+local Warm = require(script.Warm)
 local play = Sounds.play
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
@@ -177,6 +178,7 @@ type Zombie = {
 	air: number,
 	bar: BillboardGui?,
 	barHp: number?,
+	barFill: Frame?,
 	shownName: string?, shownX: number?, shownY: number?, shownZ: number?, shownClear: number?, shownLit: boolean?,
 	flip: number?, back: number?, ringT: number?, wet: boolean?,
 	fallKind: Falls.Kind?,
@@ -228,7 +230,7 @@ horde.OnClientEvent:Connect(function(packet: buffer)
 		if not z or math.abs(x - z.x) + math.abs(y - z.y) > 5 or z.look ~= look then
 			if z then
 				if z.bar then
-					z.bar:Destroy()
+					Warm.giveBar(z.bar)
 				end
 				Panels.give(z.panel)
 			end
@@ -273,7 +275,7 @@ local function drop(slot: number, away: number?, how: string?)
 		return
 	end
 	if z.bar then
-		z.bar:Destroy()
+		Warm.giveBar(z.bar)
 	end
 	zombies[slot] = nil
 	local slide = if away then Vector3.new(math.cos(away), 0, math.sin(away)) * 5 else Vector3.zero
@@ -705,6 +707,9 @@ Hud.onPlay(function(mode, party)
 		for _, name in PlayStart.weaponPics(coded) do
 			table.insert(lookNames, name)
 		end
+		for _, name in PlayStart.dollPics(coded) do
+			table.insert(lookNames, name)
+		end
 		local lookSheets = Panels.sheetsForPics(lookNames)
 		local stages = math.max(1, #packs + 1)
 		for i, pack in packs do
@@ -717,6 +722,9 @@ Hud.onPlay(function(mode, party)
 			Hud.loading(`Loading {math.floor((#packs + share) / stages * 100)}%`)
 		end)
 		task.wait()
+		Warm.play(coded, function(msg: string)
+			Hud.loading(msg)
+		end)
 	end)
 	if not ok then
 		Hud.loading("The art could not load. (" .. tostring(problem) .. ")")
@@ -2683,7 +2691,8 @@ local function drawZombies(dt: number, people: { Vector3 })
 		if now - z.heard > 0.6 then
 			-- walked out of what the server tells us about
 			if z.bar then
-				z.bar:Destroy()
+				Warm.giveBar(z.bar)
+				z.bar, z.barFill = nil, nil
 			end
 			Panels.give(z.panel)
 			zombies[slot] = nil
@@ -2729,64 +2738,62 @@ local function drawZombies(dt: number, people: { Vector3 })
 				end
 			end
 		end
-		-- Web draws enemies only on vis tiles (js/12-render.js). HP bars go with them.
+		-- Web draws enemies only on vis tiles (js/12-render.js). Park the rest; pose still updates.
 		local hidden = not Vision.lit(z.x, z.y)
-		if dropping then
+		if hidden and not dropping then
+			if z.shownLit ~= false then
+				Panels.park(z.panel)
+				if z.bar then
+					z.bar.Enabled = false
+				end
+				z.shownLit, z.shownName = false, nil
+			end
+		elseif dropping then
 			Panels.show(z.panel, pic, feet, if hidden then 1 else 0, dropRoll, 0, dropSquash)
 			z.shownName = nil
 		else
 			showZombiePanel(z, pic, feet, hidden)
 		end
-		if (z.hp or 1) < 0.999 then
+		if (z.hp or 1) < 0.999 and not hidden then
 			local bar = z.bar
 			if not bar then
-				bar = Instance.new("BillboardGui")
-				bar.Name = "Hp"
-				-- web js/12-actors.js: 30×5 black track, #c63d3d fill, at the feet (s.y + 6)
-				bar.Size = UDim2.fromOffset(30, 5)
-				bar.StudsOffset = Vector3.new(0, 0.55, 0)
-				bar.AlwaysOnTop = true
-				local track = Instance.new("Frame")
-				track.Size = UDim2.fromScale(1, 1)
-				track.BackgroundColor3 = Color3.new(0, 0, 0)
-				track.BorderSizePixel = 0
-				track.Parent = bar
-				local fill = Instance.new("Frame")
-				fill.Name = "Fill"
-				fill.Size = UDim2.fromScale(z.hp, 1)
-				fill.BackgroundColor3 = Color3.fromRGB(198, 61, 61)
-				fill.BorderSizePixel = 0
-				fill.Parent = track
+				bar = Warm.takeBar()
 				bar.Adornee = z.panel.part
 				bar.Parent = z.panel.part
 				z.bar = bar
+				z.barFill = Warm.barFill(bar)
+				z.barHp = nil
 			end
-			local fill = bar:FindFirstChild("Fill", true)
+			local fill = z.barFill
 			local hpNow = math.clamp(z.hp, 0, 1)
-			if fill and fill:IsA("Frame") and z.barHp ~= hpNow then
+			if fill and z.barHp ~= hpNow then
 				z.barHp = hpNow
 				fill.Size = UDim2.fromScale(hpNow, 1)
 			end
-			bar.Enabled = not hidden
+			bar.Enabled = true
 		elseif z.bar then
 			z.bar.Enabled = false
 		end
 		if z.state ~= z.said then
 			z.said = z.state
-			if z.state == 1 then
-				play("enemy_windup", feet)
-			elseif z.state == 2 then
-				play("zombie_attack", feet)
+			if not hidden then
+				if z.state == 1 then
+					play("enemy_windup", feet)
+				elseif z.state == 2 then
+					play("zombie_attack", feet)
+				end
 			end
-		elseif (slot % 17 + math.floor(z.walked)) % 23 < dt * 1.9 then
+		elseif not hidden and (slot % 17 + math.floor(z.walked)) % 23 < dt * 1.9 then
 			play("zombie_groan", feet)
 		end
-		if not hidden and z.state == 1 and (feet - spot).Magnitude < 5 * TILE then
-			Hud.sign(feet + Vector3.new(0, 6.4, 0), z.side)
-		end
-		-- trees must not hide the ones close enough to bite
-		if #people < 16 and (feet - spot).Magnitude < 4 * TILE then
-			table.insert(people, feet)
+		if not hidden then
+			if z.state == 1 and (feet - spot).Magnitude < 5 * TILE then
+				Hud.sign(feet + Vector3.new(0, 6.4, 0), z.side)
+			end
+			-- trees must not hide the ones close enough to bite
+			if #people < 16 and (feet - spot).Magnitude < 4 * TILE then
+				table.insert(people, feet)
+			end
 		end
 	end
 	Hud.signsDone()
@@ -2893,6 +2900,8 @@ end
 
 local sinceHud = 1
 local sinceVis = 1
+local peopleBuf: { Vector3 } = {}
+local visEyes: { Vision.Eye } = {}
 local function updateVision(dt: number)
 	local clock = workspace:GetAttribute("Clock")
 	local nightF = Look.nightFactor(if type(clock) == "number" then clock else 0)
@@ -2908,7 +2917,7 @@ local function updateVision(dt: number)
 	if sinceVis > 1 / 12 then
 		local step = sinceVis
 		sinceVis = 0
-		local eyes: { Vision.Eye } = {}
+		table.clear(visEyes)
 		for _, one in everyone() do
 			if fact(one.facts, "Hp", 0) <= 0 then
 				continue
@@ -2918,7 +2927,7 @@ local function updateVision(dt: number)
 				continue
 			end
 			local px, py = f.feet.X / TILE, f.feet.Z / TILE
-			table.insert(eyes, {
+			table.insert(visEyes, {
 				x = px,
 				y = py,
 				face = f.face,
@@ -2928,7 +2937,7 @@ local function updateVision(dt: number)
 				mz = Field.height(px, py) / 2,
 			})
 		end
-		Vision.compute(eyes, nightF)
+		Vision.compute(visEyes, nightF)
 		Vision.fadeAround(spot.X / TILE, spot.Z / TILE, 28, step)
 		Fog.frame(spot.X / TILE, spot.Z / TILE, dim, nightTint)
 		Props.cover(dim, nightTint)
@@ -2961,18 +2970,18 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	follow(dt)
 	SpellRadial.frame()
 	perfStamp("sim", t0)
-	local people: { Vector3 } = {}
+	table.clear(peopleBuf)
 	t0 = os.clock()
 	DyeRun.step()
 	perfStamp("dye", t0)
 	t0 = os.clock()
-	drawParty(dt, people)
+	drawParty(dt, peopleBuf)
 	perfStamp("party", t0)
 	t0 = os.clock()
 	local fogDim, fogTint = updateVision(dt)
 	perfStamp("vis", t0)
 	t0 = os.clock()
-	drawZombies(dt, people)
+	drawZombies(dt, peopleBuf)
 	drawShips()
 	Forts.frame(fogDim, fogTint)
 	perfStamp("zom", t0)
@@ -2983,7 +2992,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		Sounds.weather(if type(w) == "string" then w else "sunny")
 	end
 	Sounds.listen(spot)
-	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, people, fogDim, fogTint)
+	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, peopleBuf, fogDim, fogTint)
 	Effects.frame(dt, spot)
 	perfStamp("fx", t0)
 	t0 = os.clock()
