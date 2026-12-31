@@ -6,9 +6,16 @@ const fs = require('fs');
 const path = require('path');
 const { loadData, root } = require('./load-data');
 
+const {
+  packAttackData,
+  expandAttackData,
+  formatPackedAttackData,
+  ATTACK_DATA_FORMAT,
+} = require('../js/71-attack-pack');
+
 const JSON_FILE = path.join(root, 'data/attack-data.json');
 const MD_FILE = path.join(root, 'docs/attack-data.md');
-const FORMAT = 'whiskeytunnels-attack-data-v1';
+const FORMAT = ATTACK_DATA_FORMAT;
 
 function catalog() {
   loadData();
@@ -34,7 +41,7 @@ function catalog() {
 }
 
 function jsonText(data) {
-  return JSON.stringify(data, null, 2) + '\n';
+  return formatPackedAttackData(packAttackData(data));
 }
 
 function mdEscape(s) {
@@ -158,13 +165,35 @@ function write(data) {
 
 function check() {
   const next = catalog();
-  const wantJson = jsonText(next);
+  const packed = packAttackData(next);
+  const wantJson = formatPackedAttackData(packed);
   const wantMd = renderMd(next);
   const haveJson = fs.existsSync(JSON_FILE) ? fs.readFileSync(JSON_FILE, 'utf8') : '';
   const haveMd = fs.existsSync(MD_FILE) ? fs.readFileSync(MD_FILE, 'utf8') : '';
   const bad = [];
   if (haveJson !== wantJson) bad.push('data/attack-data.json');
   if (haveMd !== wantMd) bad.push('docs/attack-data.md');
+  const expanded = expandAttackData(packed);
+  if ((expanded.attacks || []).length !== next.attacks.length)
+    bad.push('packed round-trip attack count ' + (expanded.attacks || []).length + ' vs ' + next.attacks.length);
+  else {
+    for (let i = 0; i < next.attacks.length; i++) {
+      const a = next.attacks[i],
+        b = expanded.attacks[i];
+      if (a.id !== b.id) {
+        bad.push('packed round-trip id ' + a.id + ' vs ' + b.id);
+        break;
+      }
+      if (JSON.stringify(a.dummyDps) !== JSON.stringify(b.dummyDps)) {
+        bad.push('packed round-trip dummyDps ' + a.id);
+        break;
+      }
+      if (JSON.stringify(a.stored) !== JSON.stringify(b.stored)) {
+        bad.push('packed round-trip stored ' + a.id);
+        break;
+      }
+    }
+  }
   if (bad.length) {
     console.error('Attack data is stale: ' + bad.join(', ') + '. Run `npm run attack-data` and commit the result.');
     process.exit(1);
