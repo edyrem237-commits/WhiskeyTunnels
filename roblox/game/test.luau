@@ -6802,6 +6802,315 @@ do
 	assert(Atlas.pics.slot_bard_0, "bard loadout slot filmed")
 end
 
+---------- draw-layer parity + sprite identity (real DrawPool path) ----------
+do
+	local SpriteKind = require("./src/shared/SpriteKind")
+	local SpritePool = require("./src/shared/SpritePool")
+	local DrawTrace = require("./src/shared/DrawTrace")
+	local WorldDraw = require("./src/shared/WorldDraw")
+	local TreeKind = require("./src/shared/TreeKind")
+	local Gear = require("./src/shared/Gear")
+	local FoePose = require("./src/shared/FoePose")
+	local Golden = require("./src/shared/data/DrawGolden")
+
+	assert(SpriteKind.family("tree0_0") == "tree")
+	assert(SpriteKind.family("foe0_00_2") == "zombie")
+	assert(SpriteKind.family("doll_weapon_sword") == "weapon")
+	assert(SpriteKind.family("hair_f_long_2") == "hair")
+	assert(SpriteKind.family("doll_mage_f_1_2_hair") == "hair")
+	assert(SpriteKind.family("doll_mage_f_1_2_coat") == "doll")
+	assert(SpriteKind.family("idle_0") == "film")
+	assert(SpriteKind.family("prop_supply_post") == "prop")
+	assert(not SpriteKind.allows("tree", "foe0_00_0"), "tree must not show a zombie cell")
+	assert(not SpriteKind.allows("tree", "idle_0"), "tree must not show a knight film")
+	assert(not SpriteKind.allows("weapon", "hair_f_long_2"), "weapon must not show hair")
+	assert(not SpriteKind.allows("weapon", "doll_mage_f_1_2_hair"), "weapon must not show class-film hair")
+	assert(SpriteKind.allows("zombie", "foe0_00_0"))
+	assert(SpriteKind.allows("tree", "tree2_1"))
+	assert(SpriteKind.ofLayer("weapon-back") == "weapon")
+	assert(SpriteKind.ofLayer("hair_fill") == "hair")
+	assert(SpriteKind.ofLayer("eyes") == "face")
+	assert(SpriteKind.ofLayer("coat") == "doll")
+
+	-- Replay the old Panels bugs and count swaps (report this number).
+	local found = 0
+	local foundWhy: { string } = {}
+	do
+		local legacy = SpritePool.new(true)
+		local z = SpritePool.take(legacy, "zombie", "z1")
+		SpritePool.legacyShow(z, "zombie", "foe0_00_2", 10, 10)
+		SpritePool.give(legacy, z)
+		local t = SpritePool.take(legacy, "tree", "t1")
+		local _, err = SpritePool.legacyShow(t, "tree", "tree_missing", 4, 4, { foe0_00_2 = true })
+		if err then
+			found += 1
+			table.insert(foundWhy, err)
+		end
+		local fort = SpritePool.take(legacy, "fort", "f1")
+		_, err = SpritePool.legacyShow(fort, "fort", "no_such_fort", 1, 1, {})
+		if err then
+			found += 1
+			table.insert(foundWhy, err)
+		end
+		local w = SpritePool.take(legacy, "weapon", "weapon")
+		_, err = SpritePool.legacyShow(w, "weapon", "hair_f_long_2", 0, 0, { hair_f_long_2 = true })
+		if err then
+			found += 1
+			table.insert(foundWhy, err)
+		end
+		local ground = SpritePool.take(legacy, "tree", "t2")
+		_, err = SpritePool.legacyShow(ground, "tree", "idle_0", 2, 2, { idle_0 = true })
+		if err then
+			found += 1
+			table.insert(foundWhy, err)
+		end
+		local stale = SpritePool.swaps(legacy)
+		for _, s in stale do
+			found += 1
+			table.insert(foundWhy, s.why)
+		end
+	end
+	assert(found >= 4, `legacy pool must surface the known swap bugs, got {found}`)
+	print(`sprite-identity: {found} swap bugs in the old give/idle_0 path`)
+	for i, why in foundWhy do
+		if i <= 8 then
+			print(`  - {why}`)
+		end
+	end
+
+	local function weaponOf(className: string, subclass: string?): string
+		return Gear.defaultWeapon({ mind = { class = subclass or className } })
+	end
+
+	local DIR = {
+		E = 0,
+		SE = math.pi / 4,
+		S = math.pi / 2,
+		SW = 3 * math.pi / 4,
+		W = math.pi,
+		NW = -3 * math.pi / 4,
+		N = -math.pi / 2,
+		NE = -math.pi / 4,
+	}
+
+	-- Live pool: spawn / kill / stream / ~ / weapon swap. Real DrawPool keys.
+	do
+		local pool = SpritePool.new()
+		local zBy: { SpritePool.Slot } = {}
+		local trees: { SpritePool.Slot } = {}
+		local function step(label: string)
+			SpritePool.assertClean(pool, label)
+		end
+		for i = 1, 12 do
+			local s = SpritePool.take(pool, "zombie", `z{i}`)
+			local pic = FoePose.pic({ look = (i - 1) % 5, face = 0, state = 0, walked = i, falling = false, still = 9 })
+			assert(SpritePool.show(s, "zombie", `z{i}`, pic, i, 0))
+			table.insert(zBy, s)
+		end
+		step("spawn 12 zombies")
+		local hx, hy = Field.home[1], Field.home[2]
+		local around = WorldDraw.treesAround(hx, hy, 8, 4)
+		for i, spot in around do
+			if i > 24 then
+				break
+			end
+			local s = SpritePool.take(pool, "tree", `t{spot.x}_{spot.y}`)
+			assert(string.find(spot.cell, "^tree"), `{spot.cell} is a tree cell`)
+			assert(SpritePool.show(s, "tree", `t{spot.x}_{spot.y}`, spot.cell, spot.x, spot.y))
+			table.insert(trees, s)
+		end
+		step("stream trees in")
+		for i = 1, 6 do
+			SpritePool.give(pool, zBy[i])
+		end
+		step("kill 6 zombies")
+		-- Recycle those panels as trees (the Studio zombie-as-pine path).
+		for i = 1, 6 do
+			local s = SpritePool.take(pool, "tree", `re{i}`)
+			assert(SpritePool.show(s, "tree", `re{i}`, "tree0_0", 30 + i, 30))
+			table.insert(trees, s)
+		end
+		step("respawn trees on recycled zombie panels")
+		for i = 7, #trees do
+			SpritePool.give(pool, trees[i])
+		end
+		step("camera: trees stream out")
+		for i = 1, 6 do
+			local s = SpritePool.take(pool, "zombie", `rz{i}`)
+			local pic = FoePose.pic({ look = 0, face = math.pi, state = 0, walked = 0, falling = false, still = 2 })
+			assert(SpritePool.show(s, "zombie", `rz{i}`, pic, 8, i))
+		end
+		step("zombies on recycled tree panels")
+
+		local fig: { [string]: SpritePool.Slot } = {}
+		local function paint(className: string, feminine: boolean, hair: string, face: number, weaponId: string, overlay: boolean?, pose: string?)
+			local atk = if pose == "attack"
+				then { t = 0.2, wind = 0.07, strike = 0.22, rec = 0.12, fig = true, n = 1 }
+				else nil
+			local plan = DrawTrace.planOf({
+				className = className,
+				feminine = feminine,
+				hair = hair,
+				customHair = overlay == true,
+				face = face,
+				stride = if pose == "walk" then 1 else 0,
+				still = pose ~= "walk" and pose ~= "attack",
+				weaponId = weaponId,
+				atk = atk,
+				blocking = pose == "block",
+				guardT = if pose == "block" then 1 else nil,
+				hurt = pose == "hurt",
+				hp = if pose == "death" then 0 else 1,
+			})
+			DrawTrace.paint(pool, fig, plan)
+			for _, L in plan.layers do
+				if string.find(L.kind, "weapon", 1, true) then
+					assert(DrawTrace.weaponOk(L.pic), `{className} {L.kind} is not a hair cell ({L.pic})`)
+				end
+				local own = SpriteKind.ofLayer(L.kind)
+				assert(SpriteKind.allows(own, L.pic), `{className} {L.kind} {L.pic} fails identity`)
+			end
+		end
+		local faces = { 0, math.pi / 4, math.pi / 2, 3 * math.pi / 4, math.pi, -3 * math.pi / 4, -math.pi / 2, -math.pi / 4 }
+		for _, face in faces do
+			paint("knight", false, "m_spiky", face, "iron_sword")
+			step(`knight dir {face}`)
+		end
+		for i = #faces, 1, -1 do
+			paint("knight", false, "m_spiky", faces[i], "iron_sword", false, "walk")
+			step(`knight walk back {faces[i]}`)
+		end
+		paint("mage", true, "f_long", math.pi / 2, "tome")
+		step("~ to mage")
+		paint("mage", true, "f_long", math.pi / 2, "iron_sword")
+		step("mage sword swap")
+		paint("mage", true, "f_long", math.pi / 2, "tome", false, "attack")
+		step("mage attack after swap")
+		paint("knight", false, "m_spiky", math.pi / 2, "iron_sword")
+		step("~ back to knight")
+		local leftover = SpritePool.swaps(pool)
+		assert(#leftover == 0, "no stale visible owners after ~ and weapon swap")
+	end
+
+	-- Web golden vs real Doll.plan + DrawPool.
+	assert(type(Golden) == "table" and type(Golden.cases) == "table", "DrawGolden.luau missing; run node tools/roblox-draw-golden.js")
+	local compared, failed = 0, 0
+	local grouped: { [string]: number } = {}
+	local DIR_FACE = DIR
+	for _, case in Golden.cases do
+		if case.q ~= true then
+			continue
+		end
+		compared += 1
+		local face = DIR_FACE[case.dir] or math.pi / 2
+		local weaponId = case.weaponId
+		if type(weaponId) ~= "string" or weaponId == "" then
+			weaponId = weaponOf(case.who, if case.who == "carpenter" then "carpenter" else nil)
+		end
+		local plan = DrawTrace.planOf({
+			className = case.who,
+			feminine = case.gender == "f",
+			hair = case.hair,
+			customHair = case.overlay == true,
+			face = face,
+			stride = if case.pose == "walk" then 1 else 0,
+			still = case.pose ~= "walk" and case.pose ~= "attack",
+			weaponId = weaponId,
+			atk = if case.pose == "attack"
+				then { t = 0.2, wind = 0.07, strike = 0.22, rec = 0.12, fig = true, n = 1 }
+				else nil,
+			blocking = case.pose == "block",
+			guardT = if case.pose == "block" then 1 else nil,
+			hurt = case.pose == "hurt",
+			hp = if case.pose == "death" then 0 else 1,
+			bodyView = case.view,
+			headView = case.view,
+		})
+		local pool = SpritePool.new()
+		local byKey = {}
+		local rbx = DrawTrace.paint(pool, byKey, plan)
+		SpritePool.assertClean(pool, case.id)
+		local bad = DrawTrace.compare(case.id, case.layers, rbx)
+		if #bad > 0 then
+			failed += 1
+			for _, m in bad do
+				grouped[m.field] = (grouped[m.field] or 0) + 1
+			end
+			if failed <= 8 then
+				local m0 = bad[1]
+				print(`  mismatch {case.id}: {m0.field} want {m0.want} got {m0.got} (+{math.max(0, #bad - 1)} more)`)
+			end
+		end
+	end
+	if failed > 0 then
+		local bits = {}
+		for field, n in grouped do
+			table.insert(bits, `{field}×{n}`)
+		end
+		table.sort(bits)
+		error(`draw golden: {failed}/{compared} quick cases failed ({table.concat(bits, ", ")})`)
+	end
+	print(`draw golden: {compared} quick cases, 0 mismatches`)
+
+	-- World occupancy: packed Field.plants (web map[i]===2 via roblox-game.js)
+	-- vs WorldDraw / Trees.gather. Kind/cell stay incomparable (painted tree0..4
+	-- vs flora object.tree). Playwright's lab map is a different seed than the
+	-- packed export, so Golden.trees is overlap-only, not an exact set.
+	do
+		local Maps = require("./src/shared/Maps")
+		Field.load(Maps.field)
+		local hx, hy = Field.home[1], Field.home[2]
+		local rbx = WorldDraw.treesAround(hx, hy)
+		local rbxAt: { [string]: any } = {}
+		for _, t in rbx do
+			rbxAt[`{t.x},{t.y}`] = t
+			assert(Field.isTree(t.x, t.y), `{t.x},{t.y} is not a tree tile`)
+			assert(string.find(t.cell, "^tree"), `Roblox tree cell {t.cell}`)
+			assert(SpriteKind.allows("tree", t.cell))
+		end
+		local want = 0
+		local size = Field.size
+		for y = math.max(0, hy - WorldDraw.ROUND), math.min(size - 1, hy + WorldDraw.ROUND + WorldDraw.DOWN) do
+			for x = math.max(0, hx - WorldDraw.ROUND), math.min(size - 1, hx + WorldDraw.ROUND + WorldDraw.DOWN) do
+				if math.abs((x - hx) - (y - hy)) < WorldDraw.ACROSS and Field.isTree(x, y) then
+					want += 1
+					assert(rbxAt[`{x},{y}`], `gather missed {x},{y}`)
+				end
+			end
+		end
+		assert(want == #rbx, `WorldDraw {#rbx} vs isTree window {want}`)
+		if type(Golden.trees) == "table" then
+			local overlap, missOnField = 0, 0
+			for _, t in Golden.trees do
+				assert(type(t.cell) == "string" and string.find(t.cell, "tree", 1, true), t.cell)
+				if Field.isTree(t.x, t.y) then
+					overlap += 1
+					assert(rbxAt[`{t.x},{t.y}`], `web tree {t.x},{t.y} is a Field tree but gather missed it`)
+				else
+					missOnField += 1
+				end
+			end
+			print(
+				`world trees: {#rbx} Field.isTree tiles; web-lab overlap {overlap} (lab-only {missOnField}); kind/cell incomparable (painted vs flora)`
+			)
+		else
+			print(`world trees: {#rbx} Field.isTree tiles`)
+		end
+	end
+	if type(Golden.props) == "table" then
+		for _, p in Golden.props do
+			if p.kind == "supply" then
+				local s = Field.supply
+				assert(s, "Field.supply")
+				assert(math.abs(s[1] - p.x) <= 1 and math.abs(s[2] - p.y) <= 1, `supply at {s[1]},{s[2]} vs web {p.x},{p.y}`)
+				assert(Atlas.pics[p.cell], p.cell)
+				assert(SpriteKind.allows("prop", p.cell))
+			end
+		end
+	end
+	assert(TreeKind.pic(0, 0, false) == `tree{TreeKind.kind(0, 0)}_0`)
+end
+
 ---------- whole runs, played by a simple bot ----------
 -- It cuts whatever is close and backs off for a moment when several are about to strike. It never blocks or sprints.
 local function play(players: number, friends: boolean): (number, number, number, number, number)

@@ -235,5 +235,54 @@ if (!distM) {
   }
 }
 
+// Draw-layer golden + sprite identity. Written by tools/roblox-draw-golden.js.
+{
+  const golden = path.join(DIR, 'DrawGolden.luau');
+  if (!fs.existsSync(golden)) {
+    console.error('ERROR missing DrawGolden.luau — run node tools/roblox-draw-golden.js');
+    errors += 1;
+  } else {
+    const text = fs.readFileSync(golden, 'utf8');
+    if (!/Written by tools\/roblox-draw-golden\.js/.test(text)) {
+      console.error('ERROR DrawGolden.luau must keep its Written-by-tool header');
+      errors += 1;
+    }
+    if (!/\bcases\s*=/.test(text)) {
+      console.error('ERROR DrawGolden.luau has no cases');
+      errors += 1;
+    }
+  }
+  const panels = readSrc('src/client/Panels.luau');
+  if (/p = pictures\["idle_0"\]/.test(panels) || /name = "idle_0"/.test(panels)) {
+    console.error('ERROR Panels.show must not fall back to idle_0 (knight film on trees/forts)');
+    errors += 1;
+  }
+  if (!/function Panels\.give[\s\S]{0,200}Panels\.park/.test(panels)) {
+    console.error('ERROR Panels.give must park before recycling (stale zombie UV on trees)');
+    errors += 1;
+  }
+  if (!/SpriteKind\.allows/.test(panels)) {
+    console.error('ERROR Panels must reject a picture whose family does not match the part owner');
+    errors += 1;
+  }
+  const dollDraw = readSrc('src/client/DollDraw.luau');
+  if (!/DrawPool\.apply/.test(dollDraw)) {
+    console.error('ERROR DollDraw.body must paint through DrawPool.apply (kind-keyed identity)');
+    errors += 1;
+  }
+  const trees = readSrc('src/client/Trees.luau');
+  if (!/Field\.isTree/.test(trees)) {
+    console.error('ERROR Trees.gather must use Field.isTree (web map[i]===2), not Field.solid forts');
+    errors += 1;
+  }
+  const shared = path.join(GAME, 'src/shared');
+  for (const f of ['SpriteKind.luau', 'SpritePool.luau', 'DrawPool.luau', 'DrawTrace.luau', 'WorldDraw.luau', 'TreeKind.luau']) {
+    if (!fs.existsSync(path.join(shared, f))) {
+      console.error(`ERROR missing src/shared/${f}`);
+      errors += 1;
+    }
+  }
+}
+
 if (errors) process.exit(1);
 console.log('roblox data: ok');

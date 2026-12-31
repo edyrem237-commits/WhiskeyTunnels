@@ -2,6 +2,15 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2026-12-31 (ct) — Draw-layer parity and sprite identity
+
+Studio kept showing swapped sprites (zombies as pines, hair in the sword slot, knight film on forts) because pooled parts recycled UV without an owner, and missing pics fell back to `idle_0`. Every panel now carries owner kind + cell; `give` parks first; `show` refuses a picture whose family does not match the owner. Dolls paint through the same kind-keyed `DrawPool.apply` the CLI tests use, so Load pre-warm / BulkMoveTo still hit those rules. Trees gather `Field.isTree` tiles (web `map[i]===2`), not forts. Web Playwright golden (`tools/roblox-draw-golden.js`, 912 cases) compared to live `Doll.plan` + pool: 57 quick cases match kind/order/cell/flip. Old give/`idle_0` path still reports 8 swap bugs; the live path is clean after spawn/kill/stream/`~`/weapon swap. Movement feel unchanged.
+
+- **Tests:** `luau --codegen test.luau -a quick` (sprite-identity sequence through DrawPool; 57 golden dolls; Field.isTree occupancy). `node tools/check-roblox-data.js`.
+- **Sizes:** no new packed pictures. Golden fixture is tool-written (`DrawGolden.luau`).
+
+**Home vs public:** personal/home list only. Do not publish. `release.json` untouched.
+
 ## 2026-12-31 (cs) — Load pre-warm, pooled sprites, fewer mid-fight hitches
 
 Anthony's F3 on the 87 MB place showed ~53 fps, 18.8 ms, and 8 hitches in 0.5 s. Sheet UV looked up WaitForChild once per atlas cell (~19k), DyeRun still stepped a sheet during play, and zombie/tree/FX/HP-bar pools grew with Instance.new in the horde.
