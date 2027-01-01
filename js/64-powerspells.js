@@ -83,7 +83,7 @@ function powerWallCatch(x, y, look) {
 // ---------- Fireball ----------
 /** The ball in flight: a small sun, with fire torn off behind it. */
 function drawPowerBall(s, p) {
-  const R = p.side || p.echo ? 21 : 34,
+  const R = (p.side || p.echo ? 21 : 34) * (p.big || 1),
     back = screenAngle(p.vx, p.vy) + Math.PI;
   drawGlow(s.x, s.y, R * 8, GLOW_FIRE, 0.85);
   for (let i = 7; i >= 1; i--) {
@@ -135,7 +135,11 @@ function powerBallTrail(p) {
   const gz = p.z != null ? p.z : undefined,
     z = gz != null ? 0 : 18,
     a = Math.atan2(-p.vy, -p.vx);
-  powerFire(p.x, p.y, z, fxRand(16, 26), fxRand(0.25, 0.45), { gz, vx: fxRand(-0.8, 0.8), vy: fxRand(-0.8, 0.8) });
+  powerFire(p.x, p.y, z, fxRand(16, 26) * (p.big || 1), fxRand(0.25, 0.45), {
+    gz,
+    vx: fxRand(-0.8, 0.8),
+    vy: fxRand(-0.8, 0.8),
+  });
   for (let i = 0; i < 4; i++)
     fxSpark(p.x, p.y, z, a + fxRand(-0.8, 0.8), fxRand(1, 6), fxRand(10, 170), { gz, bounces: 1, dur: fxRand(0.3, 0.8) }); // prettier-ignore
   const d = fxRand(0.7, 1.2);

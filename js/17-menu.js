@@ -1729,6 +1729,16 @@ const versionNotes = [
     'Every spell and prayer has its own small icon on the spell wheel, in the spell list, on the strip above the belt, in the prayer queue and on the levels screen. The wheel and list tiles are a little wider to fit them.',
     ['Magic', 'Spells are easier to tell apart at a glance.'],
   ],
+  [
+    'Firebolt goes through',
+    'As your power tier rises in the campaign and Zombie Waves, Firebolt passes through enemies: it hits 2 from level 8 and 4 from level 15, each taking 25% less damage than the one before, with the full burn. Mastering it now offers a quicker cast (every 1.2 s instead of 1.5) where it used to offer a cheaper one, which did nothing for a free spell; anyone who had picked that has the quicker cast now.',
+    ['Magic', 'A first spell grows with you.'],
+  ],
+  [
+    'A heavier Fireball',
+    'Fireball is now a rare, big spell: the ball flies half as fast and looks half again as large, its blast reaches 3.5 tiles instead of 2.6, and it does 250 damage at the centre and 125 at the edge, up from 120 and 60. It reaches as far as before, costs the same and sets no more of the ground alight.',
+    ['Magic', 'A high spell hits harder.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

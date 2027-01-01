@@ -167,7 +167,9 @@ function launchPlain(m, id, s, tx, ty, floorZ) {
       dmg: part.s.damage,
       burn: s.burnTime,
       aoe: s.radius || 0,
-      life: SPELL_LIFE,
+      life: s.life || SPELL_LIFE,
+      big: s.ballSize,
+      fire: s.fireRadius,
       r: s.radius ? 0.26 : el === 'fire' ? 0.14 : 0.18,
       src: m,
       echo: !!s.echo,
@@ -239,7 +241,7 @@ function explode(p) {
     if (!p.echo) e.burn = p.burn || 0;
   }
   if (p.kind === 'fire' && !p.echo && !p.side)
-    igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85), p.src, p.aoe >= 1.6 ? 1.6 : 0.6);
+    igniteArea(p.x, p.y, p.fire || Math.max(1.8, p.aoe * 0.85), p.src, p.aoe >= 1.6 ? 1.6 : 0.6);
 }
 // Firewall: while Magic is held, holding left click lays fire under the cursor. Not on a grid: a point every
 // third of a tile. Each tile of length costs manaPerTile. Each point burns for duration seconds. Anyone can walk through.
