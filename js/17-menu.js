@@ -1679,6 +1679,11 @@ const versionNotes = [
     ['Classes', 'The Knight ranged specialist has a clearer name in the UI.'],
   ],
   [
+    'Rotating airships on The Islands',
+    'The three flying airships over The Islands now rotate slowly in place (alternating clockwise and counter-clockwise, deterministic from match time so co-op guests stay in sync), with their baked 4-frame propellers, wheels and gears animated. The moored pirate steamer stays docked beside the pier with idling wheels. Zombies stay on the turning planks while climbing and walking, then detach cleanly at the launch heading.',
+    ['Zombie Waves', 'The airships over The Islands now turn slowly with spinning propellers and gears.'],
+  ],
+  [
     'Codex on-screen DPS',
     'Codex DPS, dummy burst/sustained tables, combo-step cards and the Levels-screen Codex strip now show on-screen numbers at your chosen character level (stored × 0.25 × the level curve), not stored-only totals. A Campaign/Waves vs Dungeons switch matches in-game scaling; values use the same short number style as combat (4.8k, 1.2M). Stored base values remain in attack data. The menu explains that level alone does not change time-to-kill against an equal-level foe.',
     ['Menus', 'Codex damage numbers follow your chosen level and game mode.'],
