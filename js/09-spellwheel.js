@@ -205,15 +205,15 @@ function drawSpellTile(s, x, y, w, h, o) {
     ctx.fillText('SP', x + w - 11, y + 10);
   }
   // a spell has its picture on the left and its words beside it
-  const pic = s.id && SP[s.id] ? 30 : 0,
+  const pic = s.id && SP[s.id] ? (w < 120 ? 27 : 30) : 0,
     tx = x + pic + (w - pic) / 2 + 1,
     room = w - pic - 8;
-  if (pic) drawSpellIcon(s.id, x + 19, y + h / 2 + (s.special ? 3 : 0), 26, !s.unlocked);
+  if (pic) drawSpellIcon(s.id, x + pic / 2 + 4, y + h / 2 + (s.special ? 3 : 0), pic - 4, !s.unlocked);
   ctx.textAlign = 'center';
   ctx.fillStyle = s.cd > 0 && !o.on ? UI.muted : uiTileInk(o);
   let size = 16;
   ctx.font = uiDisplay(size);
-  while (size > 12 && ctx.measureText(s.name).width > room) ctx.font = uiDisplay(--size);
+  while (size > 11 && ctx.measureText(s.name).width > room) ctx.font = uiDisplay(--size);
   ctx.fillText(s.name, tx, y + h / 2 + (s.sub ? (s.special ? 3 : 0) : 5), room);
   if (!s.sub) return;
   ctx.font = uiText(10);
@@ -260,9 +260,10 @@ function drawRadial() {
 }
 
 // ---------- the spell list ----------
-const LIST_W = 132,
-  LIST_H = 38,
-  LIST_X = 428; // where the list starts, right of the wheel
+const LIST_H = 38;
+/** The list's sizes: tiles `w` wide from `x` on, right of the wheel (centred `cx` in, `r` across, places `cw` wide). */
+const LIST_WIDE = { w: 132, x: 428, cx: 210, r: 138, cw: 124 },
+  LIST_NARROW = { w: 112, x: 408, cx: 200, r: 132, cw: 108 }; // when the wide one would not fit, as on a phone
 /** place: the place on the wheel the next spell clicked goes to. */
 function openSpellList(place = -1) {
   radial = null;
@@ -291,11 +292,17 @@ function spellListRows(m = ctrl) {
 /** Where everything in the list screen is: the wheel on the left, the categories on the right. */
 function spellListLayout() {
   const rows = spellListRows(),
-    fit = Math.max(1, Math.floor((VW - 8 - LIST_X - 14) / (LIST_W + 6))),
-    tall = cols => rows.reduce((h, r) => h + 28 + Math.ceil(r.items.length / cols) * (LIST_H + 6), 0);
-  let cols = Math.min(4, fit);
-  while (cols < fit && 100 + tall(cols) > VH - 8) cols++;
-  const w = LIST_X + cols * (LIST_W + 6) + 14,
+    tall = cols => rows.reduce((h, r) => h + 28 + Math.ceil(r.items.length / cols) * (LIST_H + 6), 0),
+    columns = g => {
+      const fit = Math.max(1, Math.floor((VW - 8 - g.x - 14) / (g.w + 6)));
+      let cols = Math.min(4, fit);
+      while (cols < fit && 100 + tall(cols) > VH - 8) cols++;
+      return cols;
+    };
+  let g = LIST_WIDE,
+    cols = columns(g);
+  if (100 + tall(cols) > VH - 8 || g.x + cols * (g.w + 6) + 14 > VW - 8) cols = columns((g = LIST_NARROW));
+  const w = g.x + cols * (g.w + 6) + 14,
     h = Math.max(430, 100 + tall(cols)),
     x = Math.round(Math.max(4, (VW - w) / 2)),
     y = Math.round(Math.max(4, (VH - h) / 2)),
@@ -303,27 +310,27 @@ function spellListLayout() {
     heads = [];
   ctrl.slots.forEach((id, i) => {
     const a = wheelAngle(i, ctrl.slots.length),
-      cx = x + 210 + Math.cos(a) * 138,
+      cx = x + g.cx + Math.cos(a) * g.r,
       cy = y + h / 2 + 8 + Math.sin(a) * 146;
-    cells.push({ slot: i, id, x: cx - 62, y: cy - 21, w: 124, h: 42 });
+    cells.push({ slot: i, id, x: cx - g.cw / 2, y: cy - 21, w: g.cw, h: 42 });
   });
   let ry = y + 58;
   for (const r of rows) {
-    heads.push({ name: r.name, open: r.open, color: r.cat.color, x: x + LIST_X, y: ry });
+    heads.push({ name: r.name, open: r.open, color: r.cat.color, x: x + g.x, y: ry });
     r.items.forEach((item, k) =>
       cells.push({
         slot: -1,
         id: item.id,
         item,
-        x: x + LIST_X + (k % cols) * (LIST_W + 6),
+        x: x + g.x + (k % cols) * (g.w + 6),
         y: ry + 22 + Math.floor(k / cols) * (LIST_H + 6),
-        w: LIST_W,
+        w: g.w,
         h: LIST_H,
       })
     );
     ry += 28 + Math.ceil(r.items.length / cols) * (LIST_H + 6);
   }
-  return { x, y, w, h, cells, heads };
+  return { x, y, w, h, cells, heads, listX: g.x, wheelX: g.cx, placeW: g.cw };
 }
 const overCell = b => mouse.sx >= b.x && mouse.sx < b.x + b.w && mouse.sy >= b.y && mouse.sy < b.y + b.h;
 const sameCell = (a, b) => !!a && !!b && a.slot === b.slot && a.id === b.id;
@@ -373,7 +380,7 @@ function spellListRelease() {
     c = L.cells.find(overCell);
   if (sameCell(memSel, c)) return; // a click: it stays picked up
   if (c && c.slot >= 0) dropSpell(memSel, c.slot);
-  else if (memSel.slot >= 0 && memSel.id && overCell(L) && mouse.sx > L.x + LIST_X) {
+  else if (memSel.slot >= 0 && memSel.id && overCell(L) && mouse.sx > L.x + L.listX) {
     takeOffSpell(ctrl, memSel.slot);
     memSel = null;
   }
@@ -458,7 +465,7 @@ function drawSpellList() {
   );
   ctx.fillStyle = UI.line;
   ctx.fillRect(L.x + 20, L.y + 44, L.w - 40, 1);
-  ctx.fillRect(L.x + LIST_X - 14, L.y + 56, 1, L.h - 96);
+  ctx.fillRect(L.x + L.listX - 14, L.y + 56, 1, L.h - 96);
   for (const r of L.heads) {
     ctx.textAlign = 'left';
     ctx.font = uiDisplay(17);
@@ -490,7 +497,7 @@ function drawSpellList() {
   }
   const count = ctrl.slots.filter(Boolean).length,
     waiting = memSlot >= 0 || (memSel && memSel.slot >= 0);
-  drawHub(L.x + 210, L.y + L.h / 2 + 8, 124, 42, 'Your wheel', count + ' OF ' + ctrl.slots.length);
+  drawHub(L.x + L.wheelX, L.y + L.h / 2 + 8, 124, 42, 'Your wheel', count + ' OF ' + ctrl.slots.length);
   ctx.textAlign = 'left';
   ctx.font = uiText(12);
   ctx.fillStyle = lockedNear ? UI.bright : UI.text;
@@ -510,5 +517,5 @@ function drawSpellList() {
     L.w - 40
   );
   if (memSel && memSel.down && memSel.id && !sameCell(memSel, hov))
-    drawSpellTile(spellTile(ctrl, memSel.id), mouse.sx - 62, mouse.sy - 21, 124, 42, { cur: true });
+    drawSpellTile(spellTile(ctrl, memSel.id), mouse.sx - L.placeW / 2, mouse.sy - 21, L.placeW, 42, { cur: true });
 }
