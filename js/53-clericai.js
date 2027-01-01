@@ -75,8 +75,11 @@ function partyStable(m) {
 }
 
 /** Can cast `id` now, leaving `reserve` mana behind. */
-const aiCanCast = (m, id, reserve = 0) =>
-  !!SP[id] && spellKnown(m, id) && !spellCdLeft(m, id) && m.mana >= manaCostOf(m, SP[id].mana || 0) + reserve;
+const aiCanCast = (m, id, reserve = 0) => {
+  if (!SP[id] || !spellKnown(m, id) || spellCdLeft(m, id)) return false;
+  const cost = manaCostOf(m, SP[id].mana || 0);
+  return cost <= 0 || m.mana >= cost + reserve;
+};
 
 /** One second of Simple Heal on p. */
 function aiSimpleHeal(m, p) {

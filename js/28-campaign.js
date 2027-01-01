@@ -1060,6 +1060,13 @@ function restoreMember(d) {
   if (m.mastery && typeof m.mastery === 'object')
     for (const id of Object.keys(m.mastery)) if (!SP[id]) delete m.mastery[id];
   if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(id => SP[id]);
+  if (!m.classless && m.c && m.c.clerical) {
+    for (const id of startingSpells(m.c)) {
+      if (!m.known[id]) m.known[id] = true;
+      if (m.discovered && !m.discovered[id]) m.discovered[id] = true;
+      slotSpell(m, id);
+    }
+  }
   updateSubclass(m);
   m.refunded = refundLevelPoints(m);
   // a companion saved before their class had paths

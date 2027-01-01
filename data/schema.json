@@ -19934,9 +19934,16 @@
               "type": "number",
               "minimum": 0
             },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
             "tier": {
               "type": "number",
               "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
             },
             "brandZombies": {
               "type": "boolean"
@@ -19954,7 +19961,9 @@
             "brandGap",
             "brandPool",
             "speed",
+            "cooldown",
             "tier",
+            "starter",
             "brandZombies"
           ],
           "additionalProperties": false

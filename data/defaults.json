@@ -4871,8 +4871,8 @@
       "name": "Firebolt",
       "element": "fire",
       "form": "bolt",
-      "mana": 8,
-      "damage": 32,
+      "mana": 0,
+      "damage": 24,
       "burnTime": 2,
       "knockback": 1.5,
       "speed": 13,
@@ -5031,15 +5031,17 @@
       "name": "Smite",
       "element": "clerical",
       "form": "bolt",
-      "mana": 11,
+      "mana": 0,
       "damage": 4,
       "undeadDamage": 8,
       "brandTime": 5,
       "brandHeal": 1.5,
       "brandGap": 0.6,
-      "brandPool": 18,
+      "brandPool": 9,
       "speed": 14,
+      "cooldown": 1.2,
       "tier": 1,
+      "starter": true,
       "brandZombies": true
     }
   },
@@ -5874,8 +5876,8 @@
     "pathPointLevels": [3, 5, 8, 10, 13, 15, 18, 20],
     "spellPointLevels": {
       "mage": [2, 5, 8, 11, 14, 17],
-      "cleric": [2, 8, 14],
-      "darkpriest": [2, 8, 14]
+      "cleric": [2, 8],
+      "darkpriest": [2, 8]
     },
     "xpPerEnemyHp": 0.2,
     "zombieXp": 0.25,

@@ -309,8 +309,8 @@ module.exports = async ({ browser, base, check, watch }) => {
     'Holy brand: hitting a smitten living enemy heals, each member at most every 0.6 s ' + JSON.stringify(holy)
   );
   check(
-    holy.burning === 0 && holy.total === 18 && holy.gone,
-    'a brand gives 18 health in all, none for burning, and ends'
+    holy.burning === 0 && holy.total === 9 && holy.gone,
+    'a brand gives brandPool (9) health in all, none for burning, and ends'
   );
   // a side niche used to be dug behind a cut-off room corner now and then (depth 4)
   const niches = await page.evaluate(() => {
