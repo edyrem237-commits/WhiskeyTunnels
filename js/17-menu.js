@@ -1739,6 +1739,11 @@ const versionNotes = [
     'Fireball is now a rare, big spell: the ball flies half as fast and looks half again as large, its blast reaches 3.5 tiles instead of 2.6, and it does 250 damage at the centre and 125 at the edge, up from 120 and 60. It reaches as far as before, costs the same and sets no more of the ground alight.',
     ['Magic', 'A high spell hits harder.'],
   ],
+  [
+    'A quieter Firebolt',
+    'When a level 15 or higher Firebolt passes through several enemies, only the first now gets the big blast and the others a small spark. Damage and burn are the same.',
+    ['Visuals', 'A spell is easier on the eyes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
