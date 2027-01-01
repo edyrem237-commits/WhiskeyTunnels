@@ -143,6 +143,28 @@ module.exports = async ({ browser, base, check, watch }) => {
     castSpell(m, 'freeze', at.x + 2.5, at.y, at.z);
     step(0.7);
     r.again = row[0].frozenT > 0;
+    // ground ice outlasts the enemies' freeze, and the one you control slides on it
+    const slide = iced => {
+      m = setup();
+      for (let d = -1; d < 5; d += 0.5) addPuddle(at.x + d, at.y, 0.9, 30);
+      if (iced) for (const p of puddles) p.iceUntil = time + 8;
+      Object.assign(m, { vx: 3, vy: 0 });
+      step(1);
+      return m.x - at.x;
+    };
+    r.slide = [slide(false), slide(true)];
+    m = setup();
+    for (let d = 2; d < 5; d += 0.7) addPuddle(at.x + d, at.y, 0.6, 20);
+    castSpell(m, 'freeze', at.x + 2.5, at.y, at.z);
+    step(5);
+    r.iceStays = puddles.some(p => p.iceUntil > time);
+    // a whip's water dries from view, and the spot stays wet
+    m = setup();
+    addPuddle(at.x + 2, at.y, 0.8, 16);
+    puddles[0].dries = 5;
+    const fresh = waterWidth(puddles[0]);
+    step(6);
+    r.whipDries = [fresh > 0, waterWidth(puddles[0]), isWetAt(at.x + 2, at.y)];
     return r;
   });
   const say = JSON.stringify(out);
@@ -167,5 +189,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(out.pool.froze.join() === 'true,true,false' && !out.pool.party, 'and freezes everyone standing in the pool');
   check(out.pool.t > 3 && out.pool.t < 4.2 && out.burning.t < 2, 'they thaw by themselves, and much faster on fire');
   check(!out.pool.other && !out.again, 'a heavy is out sooner, and nobody is frozen twice in a row');
+  check(out.slide[1] > out.slide[0] * 2 && out.iceStays, 'ground ice stays, and you slide on it ' + say);
+  check(out.whipDries.join() === 'true,0,true', "a whip's water dries from view but still counts " + say);
   await page.close();
 };

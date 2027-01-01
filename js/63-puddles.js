@@ -3,13 +3,15 @@
 // the surface and slow ripples. Its last seconds it fades, thinning from the edge while motes of mana rise from it. Frozen ones turn to cracked ice. Rain puddles
 // (js/22-weather.js) use `ragged` for the same uneven outline. Drawing only: nothing here changes the run.
 const POOL_STEP = 0.2, // tiles between the points the field is measured at
-  POOL_LEVELS = { damp: 0.05, water: 0.3, deep: 0.68 }, // where the field counts as each
+  POOL_LEVELS = { damp: 0.05, water: 0.3 }, // where the field counts as each
   POOL_REDRAW = 0.18, // seconds between new outlines while the water grows
   POOL_TIDY = 1, // and while it only loses puddles that have already faded from sight
   POOL_FADE = 5, // seconds a puddle takes to fade
   POOL_FADE_IN = 0.25,
   POOL_MASK = 4, // the fade is worked out at a quarter of the size
-  PUDDLES_MOST = 130;
+  PUDDLES_MOST = 130,
+  POOL_LOOK = 0.6, // how wide the water is drawn, as a share of a puddle's reach; the damp soil keeps all of it
+  POOL_DRY = 1; // seconds a shallow puddle's water takes to draw in, before only its damp soil is left
 const POOLS = { sign: '', n: 0, at: 0, zoom: 0, groups: [], pics: [], mask: null, blob: null }; // the outlines in use and their pictures
 
 /** Smooth noise from -1 to 1, fixed to the ground. */
@@ -38,12 +40,18 @@ const spotLeft = s =>
     ? fading(s.p.t) * (s.p.at === undefined ? 1 : clamp((time - s.p.at) / POOL_FADE_IN, 0, 1))
     : fading(wetTiles.get(s.i) || 0);
 
+/** How wide a puddle's water is drawn. One with `dries` loses its water that many seconds after it fell, unless iced. */
+function waterWidth(p) {
+  const left = p.dries && !(p.iceUntil > time) ? clamp((p.at + p.dries - time) / POOL_DRY, 0, 1) : 1;
+  return p.r * POOL_LOOK * left;
+}
+
 /** The magic goes back out of the water as it fades: motes of mana that drift up. */
 function fadingMotes(dt) {
   for (const p of puddles) {
     if (p.t > POOL_FADE || p.iceUntil > time || Math.random() > dt * 1.5) continue;
     const a = Math.random() * 6.283,
-      d = Math.sqrt(Math.random()) * p.r,
+      d = Math.sqrt(Math.random()) * p.r * POOL_LOOK,
       x = p.x + Math.cos(a) * d,
       y = p.y + Math.sin(a) * d,
       life = fxRand(0.9, 1.7);
@@ -53,7 +61,7 @@ function fadingMotes(dt) {
 }
 const MOTE_COLS = ['#5fb4ff', '#8fe4ff', '#e2f8ff'];
 
-/** Traces pools on one level of the ground: `spots` are { x, y, r, damp }. */
+/** Traces pools on one level of the ground: `spots` are { x, y, r, w }, r for the damp soil and w for the water. */
 function tracePool(spots, z) {
   let x0 = Infinity,
     y0 = Infinity,
@@ -90,7 +98,8 @@ function tracePool(spots, z) {
         if (q >= 1) continue;
         const left = 1 - (1 - q) * (1 - q);
         dryDamp[j * w + i] *= left;
-        if (!p.damp) dry[j * w + i] *= left;
+        const inner = p.w > 0 ? q * (p.r / p.w) ** 2 : 1;
+        if (inner < 1) dry[j * w + i] *= 1 - (1 - inner) * (1 - inner);
       }
   }
   for (let j = 0; j < h; j++)
@@ -107,7 +116,6 @@ function tracePool(spots, z) {
     z,
     damp: at(dryDamp, POOL_LEVELS.damp).fill,
     ...at(dry, POOL_LEVELS.water),
-    deep: at(dry, POOL_LEVELS.deep).fill,
   };
 }
 
@@ -191,7 +199,7 @@ function drawPuddles(x0, x1, y0, y1) {
   for (const p of puddles)
     if (shown(p.x, p.y)) {
       n++;
-      sum += p.x * 3.1 + p.y * 7.7 + p.r * 13 + (p.iceUntil > time ? 5.3 : 0);
+      sum += p.x * 3.1 + p.y * 7.7 + p.r * 13 + waterWidth(p) * 11 + (p.iceUntil > time ? 5.3 : 0);
     }
   for (const i of wetTiles.keys())
     if (shown(i % MW, (i / MW) | 0)) {
@@ -212,15 +220,15 @@ function drawPuddles(x0, x1, y0, y1) {
     POOLS.at = now;
     POOLS.zoom = HW;
     const by = new Map(); // pools by height, water apart from ice
-    const add = (x, y, r, damp, ice, from) => {
+    const add = (x, y, r, w, ice, from) => {
       const z = elevAt(Math.floor(x), Math.floor(y)),
         key = z * 2 + (ice ? 1 : 0);
       if (!by.has(key)) by.set(key, { z, ice, spots: [] });
-      by.get(key).spots.push({ x, y, r, damp, ...from });
+      by.get(key).spots.push({ x, y, r, w, ...from });
     };
-    for (const p of puddles) if (shown(p.x, p.y)) add(p.x, p.y, p.r, false, p.iceUntil > time, { p });
+    for (const p of puddles) if (shown(p.x, p.y)) add(p.x, p.y, p.r, waterWidth(p), p.iceUntil > time, { p });
     for (const i of wetTiles.keys())
-      if (shown(i % MW, (i / MW) | 0)) add((i % MW) + 0.5, ((i / MW) | 0) + 0.5, 0.7, true, false, { i });
+      if (shown(i % MW, (i / MW) | 0)) add((i % MW) + 0.5, ((i / MW) | 0) + 0.5, 0.7, 0, false, { i });
     POOLS.groups = [...by.values()]
       .sort((a, b) => (a.ice ? 1 : 0) - (b.ice ? 1 : 0))
       .map(g => ({ ...tracePool(g.spots, g.z), ice: g.ice, spots: g.spots }));
@@ -229,7 +237,7 @@ function drawPuddles(x0, x1, y0, y1) {
   if (n) for (const g of POOLS.groups) drawWaterPool(g);
 }
 
-/** The still part of a pool, painted once for each new outline: soil, water, depth and bank. */
+/** The still part of a pool, painted once for each new outline: soil, water and edge. */
 function paintPool(g, n) {
   let x0 = Infinity,
     y0 = Infinity,
@@ -270,12 +278,10 @@ function paintPool(g, n) {
     c.translate(0, -dy);
   };
   paint(g.damp, '#0c1410', 0.4);
-  paint(g.fill, g.ice ? '#6f9db8' : '#33779f', g.ice ? 0.8 : 0.72);
-  paint(g.deep, g.ice ? '#8fb8ce' : '#1f5177', 0.6);
+  // a thin film on the ground: the soil shows through, and there is no depth or bank shadow
+  paint(g.fill, g.ice ? '#6f9db8' : '#5aa0c4', g.ice ? 0.55 : 0.36);
   c.clip(g.fill);
-  // the bank throws a shadow on the far side and the near edge catches the light
-  rim('#081722', 0.55, 3.5 * ZS, 1.6 * ZS);
-  rim('#bfe6fa', 0.45, 1.6 * ZS, -0.9 * ZS);
+  rim('#cfeeff', 0.28, 1.2 * ZS, 0);
 }
 
 /** A soft round spot, solid out to two thirds. */
@@ -392,7 +398,7 @@ function drawWaterTop(g, day) {
   const each = fn => {
     ctx.beginPath();
     for (const p of g.spots)
-      if (!p.damp && p.left > 0.05) fn(p, spotSeed(p, 21), (p.x - p.y) * HW, (p.x + p.y) * HH, p.r * p.left * HW);
+      if (p.w > 0 && p.left > 0.05) fn(p, spotSeed(p, 21), (p.x - p.y) * HW, (p.x + p.y) * HH, p.w * p.left * HW);
   };
   // bands in two sets, one brightening while the other fades
   ctx.fillStyle = '#a9dbf5';
@@ -440,7 +446,7 @@ function drawIceTop(g, day) {
   ctx.beginPath();
   for (const p of g.spots) {
     if (spotSeed(p, 32) > 0.3 || p.left < 0.5) continue;
-    const r = p.r * HW;
+    const r = p.w * HW;
     let a = spotSeed(p, 33) * 6.283,
       x = (p.x - p.y) * HW,
       y = (p.x + p.y) * HH;

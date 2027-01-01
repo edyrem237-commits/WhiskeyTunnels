@@ -4975,6 +4975,8 @@
       "slowTime": 3,
       "knockback": 0.5,
       "freeze": 3.5,
+      "iceTime": 8,
+      "iceGrip": 0.15,
       "waterRange": 16,
       "cooldown": 1.2,
       "tier": 1
