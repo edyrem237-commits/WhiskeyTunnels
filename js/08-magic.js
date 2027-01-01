@@ -109,6 +109,7 @@ function castPlainSpell(m, id, tx, ty, floorZ) {
   const s = SP[id];
   if (!s) return false;
   if (s.form) return castFormSpell(m, id, tx, ty, floorZ); // data-driven spells (js/20-spells.js)
+  if (spellEl(id) === 'clerical') return false; // held, painted or prayed (js/63-divine.js)
   if (!m.c.spells) {
     if (m === ctrl) say(m, 'This class has no spells', '#8c8578');
     return false;
@@ -1122,22 +1123,6 @@ function classifyGlyphQ(strokes, pageDiag) {
 function classify(strokes, pageDiag) {
   return classifyGlyphQ(strokes, pageDiag);
 }
-function ensureAuxCursor() {
-  if (!ctrl) return;
-  if (!auxCursor.active) {
-    const f = front(ctrl, 3.0);
-    auxCursor.x = clamp(f.x, 1, (MW || 10) - 1);
-    auxCursor.y = clamp(f.y, 1, (MH || 10) - 1);
-    auxCursor.active = true;
-  }
-}
-function setAuxCursor(wx, wy) {
-  auxCursor.x = clamp(wx, 0.5, (MW || 10) - 0.5);
-  auxCursor.y = clamp(wy, 0.5, (MH || 10) - 0.5);
-  auxCursor.z = targetFloorZAt(auxCursor.x, auxCursor.y);
-  auxCursor.active = true;
-}
-/** The point-clicking burst glyph, on a spot in the world. */
 function startBurst(wx, wy) {
   const m = ctrl,
     g = GL.burst;
@@ -1210,13 +1195,6 @@ function updateBurst() {
 }
 
 // ---------- modular magic unlock helpers & Clerical spells ----------
-let healHoverTarget = null;
-let healBeam = null; // { from, to } while Simple Heal is actively channeling
-let healTextAcc = 0;
-let fatigueHoverTarget = null;
-let fatigueBeam = null; // { from, to } while Fatigue Sapping is actively channeling
-let fatigueTextAcc = 0;
-
 function magicCatUnlocked(m, cat) {
   if (!m || !cat || !cat.integrated) return false;
   if (cat.clericOnly) return !!m.c.clerical;
@@ -1226,243 +1204,8 @@ function magicSpellUnlocked(m, id) {
   if (!m || !id || !SP[id]) return false;
   const cat = MAGIC_CATEGORIES.find(c => c.spells.includes(id));
   if (!cat) return false;
-  return magicCatUnlocked(m, cat) && spellKnown(m, id);
+  return magicCatUnlocked(m, cat) && riteOpen(m.c, id) && spellKnown(m, id);
 }
 function canOpenMagicRadial(m) {
   return !!(m && (m.c.spells || m.c.clerical));
-}
-function isClericSimpleHeal(m) {
-  return !!(m && m.c.clerical && m.spell === 'simple_heal');
-}
-function isClericFatigueSapping(m) {
-  return !!(m && m.c.clerical && m.spell === 'fatigue_sapping');
-}
-function isClericPrayer(m) {
-  return !!(m && m.c.clerical && m.spell === 'healing_prayer');
-}
-
-// Find the party member under the cursor for targeted Clerical spells (Simple Heal & Fatigue Sapping).
-function clericalAllyHover() {
-  if (!party) return null;
-  let best = null,
-    bestPx = 46;
-  for (const p of party) {
-    if (p.hp <= 0) continue;
-    const s = toScreen(p.x, p.y);
-    const d = Math.hypot(mouse.sx - s.x, mouse.sy - (s.y - 16 * ZS));
-    if (d < bestPx) {
-      bestPx = d;
-      best = p;
-    }
-  }
-  return best;
-}
-function simpleHealHover(m) {
-  return isClericSimpleHeal(m) ? clericalAllyHover() : null;
-}
-function fatigueSappingHover(m) {
-  return isClericFatigueSapping(m) ? clericalAllyHover() : null;
-}
-
-// Simple Heal: max distance 2 tiles, highlight hovered teammate, holding left click heals 2 HP/s & drains 3 mana/s.
-function tickSimpleHeal(m, dt) {
-  return withMastery(m, 'simple_heal', () => tickSimpleHealPlain(m, dt));
-}
-function tickSimpleHealPlain(m, dt) {
-  healBeam = null;
-  if (
-    !isClericSimpleHeal(m) ||
-    m.hand !== 'spell' ||
-    invOpen ||
-    radial ||
-    orderMenu ||
-    skillsOpen ||
-    book ||
-    buildOn ||
-    healRad
-  ) {
-    healHoverTarget = null;
-    healTextAcc = 0;
-    return false;
-  }
-  healHoverTarget = simpleHealHover(m);
-  if (!mouse.l || !healHoverTarget) {
-    healTextAcc = 0;
-    return false;
-  }
-  const sp = SP.simple_heal || { maxRange: 2, healPerSecond: 2, manaPerSecond: 3 };
-  const maxD = sp.maxRange || 2;
-  if (dist(m, healHoverTarget) > maxD) {
-    healTextAcc = 0;
-    return false;
-  }
-  if (!canMend(m, healHoverTarget) || m.mana <= 0) {
-    healTextAcc = 0;
-    return false;
-  }
-  const baseCost = (sp.manaPerSecond || 3) * dt,
-    manaCost =
-      typeof traitHealManaMul === 'function'
-        ? traitHealManaMul(m, healHoverTarget, manaCostOf(m, baseCost))
-        : manaCostOf(m, baseCost);
-  const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
-  m.mana = Math.max(0, m.mana - manaCost * frac);
-  m.lastCast = time;
-  const give = (sp.healPerSecond || 2) * dt * frac,
-    gained = Math.min(healHoverTarget.maxhp - healHoverTarget.hp, give);
-  spareHeal(m, healHoverTarget, give - gained);
-  healHoverTarget.hp += gained;
-  practice(m, 'simple_heal', dt * frac);
-  healXp(m, gained, healHoverTarget);
-  spikeCleanse(m, healHoverTarget);
-  healBeam = { from: m, to: healHoverTarget };
-  healTextAcc += gained;
-  if (healTextAcc >= 1) {
-    const amount = Math.floor(healTextAcc);
-    healTextAcc -= amount;
-    const text = '+' + fmtNum(shown(amount, healHoverTarget));
-    texts.push({ x: healHoverTarget.x, y: healHoverTarget.y, z: 1.35, s: text, c: '#7ee07e', t: 0.65 });
-  }
-  return true;
-}
-
-let fatigueZone = null; // { x, y, r, active, count } while Fatigue Sapping AoE is active
-// Fatigue Sapping overhaul: uses the secondary world cursor (auxCursor) and casts an AoE zone
-// around it that restores stamina to all teammates inside the radius.
-function tickFatigueSapping(m, dt) {
-  return withMastery(m, 'fatigue_sapping', () => tickFatigueSappingPlain(m, dt));
-}
-function tickFatigueSappingPlain(m, dt) {
-  fatigueBeam = null;
-  fatigueZone = null;
-  if (
-    !isClericFatigueSapping(m) ||
-    m.hand !== 'spell' ||
-    invOpen ||
-    radial ||
-    orderMenu ||
-    skillsOpen ||
-    book ||
-    buildOn ||
-    healRad
-  ) {
-    fatigueHoverTarget = null;
-    fatigueTextAcc = 0;
-    if (!book) {
-      auxCursor.active = false;
-      auxCursor.dragging = false;
-    }
-    return false;
-  }
-  ensureAuxCursor();
-  const sp = SP.fatigue_sapping || { maxRange: 5, staminaPerSecond: 5, manaPerSecond: 7, radius: 2.8 };
-  const maxD = sp.maxRange || 5;
-  const rad = sp.radius || 2.8;
-  const dCur = Math.hypot(auxCursor.x - m.x, auxCursor.y - m.y);
-  const inRange = dCur <= maxD;
-  const channeling = mouse.l && inRange && m.mana > 0;
-  fatigueZone = { x: auxCursor.x, y: auxCursor.y, r: rad, inRange, active: false, count: 0 };
-  if (!channeling) {
-    fatigueTextAcc = 0;
-    return false;
-  }
-  const allies = party.filter(p => p.hp > 0 && Math.hypot(p.x - auxCursor.x, p.y - auxCursor.y) <= rad);
-  const needy = allies.filter(p => p.sta < maxSta(p));
-  if (!needy.length) {
-    fatigueZone.active = true;
-    fatigueZone.count = allies.length;
-    return true;
-  }
-  const manaCost = manaCostOf(m, (sp.manaPerSecond || 7) * dt);
-  const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
-  m.mana = Math.max(0, m.mana - manaCost * frac);
-  m.lastCast = time;
-  let totalGained = 0;
-  for (const ally of needy) {
-    const ms = maxSta(ally);
-    const gained = Math.min(ms - ally.sta, (sp.staminaPerSecond || 5) * dt * frac);
-    ally.sta += gained;
-    totalGained += gained;
-  }
-  practice(m, 'fatigue_sapping', dt * frac);
-  fatigueZone.active = true;
-  fatigueZone.count = needy.length;
-  fatigueBeam = { from: m, to: { x: auxCursor.x, y: auxCursor.y } };
-  fatigueTextAcc += totalGained / Math.max(1, needy.length);
-  if (fatigueTextAcc >= 1) {
-    const shown = Math.floor(fatigueTextAcc);
-    fatigueTextAcc -= shown;
-    for (const ally of needy) {
-      texts.push({
-        x: ally.x,
-        y: ally.y,
-        z: 1.35,
-        s: '+' + shown + ' STA',
-        c: '#f3c76a',
-        t: 0.65,
-      });
-    }
-  }
-  return true;
-}
-
-/** A finished Healing Prayer (yours or a companion's): heals everyone in its ring. */
-function finishPrayer(m, sp) {
-  m.prayerT = 0;
-  payMana(m, sp.mana || 55);
-  m.prayerCd = sp.cooldown || 45;
-  const rad = sp.radius || 2.5;
-  sfx('clerical', m);
-  fx.push({ kind: 'ring', x: m.x, y: m.y, r: rad, t: 0.55, c: '#7ee07e' });
-  if (spellLook(m, 'healing_prayer') >= 2)
-    powerPrayer(
-      m,
-      rad,
-      party.filter(p => p.hp > 0 && dist(p, m) <= rad)
-    );
-  for (const p of party) {
-    if (p.hp <= 0 || dist(p, m) > rad) continue;
-    const h = Math.min(sp.heal || 50, p.maxhp - p.hp);
-    p.hp += h;
-    spareHeal(m, p, (sp.heal || 50) - h);
-    healXp(m, h, p);
-    spikeCleanse(m, p);
-    if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.9 });
-  }
-}
-// Healing Prayer: holding E channels for 3.5s (letting go spills progress to 0).
-// Finishing heals all party within 2.5 tiles for 50 HP, costs 55 mana, 45s cooldown.
-function tickHealingPrayer(m, dt) {
-  return withMastery(m, 'healing_prayer', () => tickHealingPrayerPlain(m, dt));
-}
-function tickHealingPrayerPlain(m, dt) {
-  if (!m) return;
-  if (m.prayerCd > 0) m.prayerCd = Math.max(0, m.prayerCd - dt);
-  if (m !== ctrl) return;
-  const sp = SP.healing_prayer || { holdTime: 3.5, radius: 2.5, heal: 50, mana: 55, cooldown: 45 };
-  const holding =
-    isClericPrayer(m) &&
-    m.hand === 'spell' &&
-    mouse.l &&
-    !invOpen &&
-    !radial &&
-    !orderMenu &&
-    !skillsOpen &&
-    !book &&
-    !buildOn &&
-    !healRad;
-  if (!holding) {
-    m.prayerT = 0;
-    return;
-  }
-  if (m.prayerCd > 0 || !spellKnown(m, 'healing_prayer') || !canPayMana(m, sp.mana || 55)) {
-    m.prayerT = 0;
-    return;
-  }
-  m.prayerT = (m.prayerT || 0) + dt;
-  const holdTime = sp.holdTime || 3.5;
-  if (m.prayerT >= holdTime) {
-    finishPrayer(m, sp);
-    say(m, 'Healing Prayer!', '#7ee07e', 1.1);
-  }
 }

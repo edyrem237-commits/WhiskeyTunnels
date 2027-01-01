@@ -191,14 +191,3 @@ function armoredFlankOpen(e, m) {
   if (e.type !== 'zombie_armored') return true;
   return !plateStops(e, m);
 }
-
-/** Worth spending Smite mana on this foe (skip dying stragglers). */
-function smiteWorthy(e) {
-  if (!e || e.hp <= 0) return false;
-  if (e.hp < 14) return false;
-  if (e.type === 'zombie_armored' || e.boss || (e.b && e.b.ai === 'heavy')) return true;
-  if (e.zombie && e.hp > 40) return true;
-  let near = false;
-  for (const p of party) if (p.hp > 0 && dist(e, p) < 3.5) near = true;
-  return near || e.type === 'zombie_runner' || e.type === 'zombie_bomber';
-}

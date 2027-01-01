@@ -293,14 +293,14 @@
                   "type": "number",
                   "minimum": 0
                 },
-                "bonusSpells": {
+                "rite": {
                   "type": "string"
                 },
                 "aiDist": {
                   "type": "string"
                 }
               },
-              "required": ["name", "mana", "meleeDamage", "clericalPower", "bonusSpells", "aiDist"],
+              "required": ["name", "mana", "meleeDamage", "clericalPower", "rite", "aiDist"],
               "additionalProperties": false
             },
             "items": {
@@ -317,6 +317,9 @@
             },
             "clerical": {
               "type": "boolean"
+            },
+            "rite": {
+              "type": "string"
             },
             "meleeDamage": {
               "type": "number",
@@ -366,6 +369,7 @@
             "spells",
             "glyphs",
             "clerical",
+            "rite",
             "meleeDamage",
             "meleeSpeed",
             "blockCost",
@@ -19680,9 +19684,552 @@
           ],
           "additionalProperties": false
         },
+        "heal": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "healPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "healGrowth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "mana",
+            "manaPerSecond",
+            "healPerSecond",
+            "healGrowth",
+            "maxRange",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "melee_divinity": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "toggle": {
+              "type": "boolean"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "regenShare": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "toggle",
+            "mana",
+            "manaPerSecond",
+            "regenShare",
+            "damage",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "divine_barrier": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "health": {
+              "type": "number",
+              "minimum": 0
+            },
+            "segments": {
+              "type": "number",
+              "minimum": 0
+            },
+            "segment": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "mana",
+            "health",
+            "segments",
+            "segment",
+            "thickness",
+            "range",
+            "duration",
+            "cooldown",
+            "bossDamage",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "restore_health": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "prayer": {
+              "type": "boolean"
+            },
+            "restores": {
+              "type": "string"
+            },
+            "share": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "prayer",
+            "restores",
+            "share",
+            "mana",
+            "radius",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "restore_stamina": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "prayer": {
+              "type": "boolean"
+            },
+            "restores": {
+              "type": "string"
+            },
+            "share": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "prayer",
+            "restores",
+            "share",
+            "mana",
+            "radius",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "bless_stamina": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "prayer": {
+              "type": "boolean"
+            },
+            "buff": {
+              "type": "string"
+            },
+            "bonus": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "prayer",
+            "buff",
+            "bonus",
+            "duration",
+            "mana",
+            "radius",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "bless_breath": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "prayer": {
+              "type": "boolean"
+            },
+            "buff": {
+              "type": "string"
+            },
+            "bonus": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "prayer",
+            "buff",
+            "bonus",
+            "duration",
+            "mana",
+            "radius",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "bless_health": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "prayer": {
+              "type": "boolean"
+            },
+            "buff": {
+              "type": "string"
+            },
+            "bonus": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "prayer",
+            "buff",
+            "bonus",
+            "duration",
+            "mana",
+            "radius",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "divine_shield": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "prayer": {
+              "type": "boolean"
+            },
+            "buff": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "prayer",
+            "buff",
+            "duration",
+            "mana",
+            "radius",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
         "simple_heal": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "name": {
               "type": "string"
             },
@@ -19718,6 +20265,7 @@
             }
           },
           "required": [
+            "archived",
             "name",
             "element",
             "mana",
@@ -19733,6 +20281,9 @@
         "big_heal": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "name": {
               "type": "string"
             },
@@ -19782,6 +20333,7 @@
             }
           },
           "required": [
+            "archived",
             "name",
             "element",
             "form",
@@ -19801,6 +20353,9 @@
         "healing_prayer": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "name": {
               "type": "string"
             },
@@ -19836,12 +20391,26 @@
               "minimum": 0
             }
           },
-          "required": ["name", "element", "mana", "heal", "radius", "holdTime", "cooldown", "speed", "tier"],
+          "required": [
+            "archived",
+            "name",
+            "element",
+            "mana",
+            "heal",
+            "radius",
+            "holdTime",
+            "cooldown",
+            "speed",
+            "tier"
+          ],
           "additionalProperties": false
         },
         "fatigue_sapping": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "name": {
               "type": "string"
             },
@@ -19878,6 +20447,7 @@
             }
           },
           "required": [
+            "archived",
             "name",
             "element",
             "mana",
@@ -19893,6 +20463,9 @@
         "smite": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "name": {
               "type": "string"
             },
@@ -19943,6 +20516,7 @@
             }
           },
           "required": [
+            "archived",
             "name",
             "element",
             "form",
@@ -19973,6 +20547,15 @@
         "stream",
         "freeze",
         "lightning",
+        "heal",
+        "melee_divinity",
+        "divine_barrier",
+        "restore_health",
+        "restore_stamina",
+        "bless_stamina",
+        "bless_breath",
+        "bless_health",
+        "divine_shield",
         "simple_heal",
         "big_heal",
         "healing_prayer",
@@ -20305,6 +20888,47 @@
         }
       },
       "required": ["damagePerTier", "healPerTier", "staffShare", "otherChance", "echo", "split", "storm", "mercy"],
+      "additionalProperties": false
+    },
+    "prayer": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cap": {
+          "type": "number",
+          "minimum": 0
+        },
+        "restoreBase": {
+          "type": "number",
+          "minimum": 0
+        },
+        "buffBase": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slack": {
+          "type": "number",
+          "minimum": 0
+        },
+        "join": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shieldHits": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "required": ["max", "cap", "restoreBase", "buffBase", "slack", "join", "shieldHits"],
       "additionalProperties": false
     },
     "clerical": {
@@ -22995,17 +23619,11 @@
             },
             "cleric": {
               "type": "array",
-              "items": {
-                "type": "number",
-                "minimum": 0
-              }
+              "items": {}
             },
             "darkpriest": {
               "type": "array",
-              "items": {
-                "type": "number",
-                "minimum": 0
-              }
+              "items": {}
             }
           },
           "required": ["mage", "cleric", "darkpriest"],
@@ -23072,7 +23690,7 @@
           "type": "number",
           "minimum": 0
         },
-        "traitSmiteHealWindow": {
+        "traitHealStaHp": {
           "type": "number",
           "minimum": 0
         },
@@ -23287,6 +23905,9 @@
                   },
                   "icon": {
                     "type": "string"
+                  },
+                  "archived": {
+                    "type": "boolean"
                   }
                 },
                 "required": ["id", "name", "desc", "add", "amt", "max", "level", "icon"],
@@ -23492,14 +24113,6 @@
               "type": "number",
               "minimum": 0
             },
-            "turnUndeadCooldown": {
-              "type": "number",
-              "minimum": 0
-            },
-            "turnUndeadRadius": {
-              "type": "number",
-              "minimum": 0
-            },
             "crossbowReload": {
               "type": "number",
               "minimum": 0
@@ -23521,8 +24134,6 @@
             "musketPierce",
             "mageMana",
             "darkDrain",
-            "turnUndeadCooldown",
-            "turnUndeadRadius",
             "crossbowReload",
             "bardRange"
           ],
@@ -23629,6 +24240,35 @@
               }
             },
             "cleric": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "archived": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{3,8}$"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "color", "icon", "purpose"],
+                "additionalProperties": false
+              }
+            },
+            "nun": {
               "type": "array",
               "items": {
                 "type": "object",
@@ -23759,7 +24399,7 @@
               }
             }
           },
-          "required": ["knight", "ranger", "mage", "cleric", "darkpriest", "barbarian", "engineer", "bard"],
+          "required": ["knight", "ranger", "mage", "cleric", "nun", "darkpriest", "barbarian", "engineer", "bard"],
           "additionalProperties": false
         }
       },
@@ -23785,7 +24425,7 @@
         "traitBurnSpreadTiles",
         "traitBurnSpreadSeconds",
         "traitTriageHp",
-        "traitSmiteHealWindow",
+        "traitHealStaHp",
         "traitFarShotTiles",
         "traitLowHpThreshold",
         "traitVoidHealHp",
@@ -24496,17 +25136,23 @@
         "overflowingGrace": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "share": {
               "type": "number",
               "minimum": 0
             }
           },
-          "required": ["share"],
+          "required": ["archived", "share"],
           "additionalProperties": false
         },
         "leapingLight": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "share": {
               "type": "number",
               "minimum": 0
@@ -24516,12 +25162,15 @@
               "minimum": 0
             }
           },
-          "required": ["share", "range"],
+          "required": ["archived", "share", "range"],
           "additionalProperties": false
         },
         "distantRevival": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "cooldown": {
               "type": "number",
               "minimum": 0
@@ -24535,12 +25184,15 @@
               "minimum": 0
             }
           },
-          "required": ["cooldown", "range", "health"],
+          "required": ["archived", "cooldown", "range", "health"],
           "additionalProperties": false
         },
         "judgement": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "seconds": {
               "type": "number",
               "minimum": 0
@@ -24550,12 +25202,15 @@
               "minimum": 0
             }
           },
-          "required": ["seconds", "bonus"],
+          "required": ["archived", "seconds", "bonus"],
           "additionalProperties": false
         },
         "consecration": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "radius": {
               "type": "number",
               "minimum": 0
@@ -24573,12 +25228,15 @@
               "minimum": 0
             }
           },
-          "required": ["radius", "duration", "damage", "slow"],
+          "required": ["archived", "radius", "duration", "damage", "slow"],
           "additionalProperties": false
         },
         "judgementBeam": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "cooldown": {
               "type": "number",
               "minimum": 0
@@ -24600,12 +25258,180 @@
               "minimum": 0
             }
           },
-          "required": ["cooldown", "damage", "undeadDamage", "range", "width"],
+          "required": ["archived", "cooldown", "damage", "undeadDamage", "range", "width"],
+          "additionalProperties": false
+        },
+        "sharperDivinity": {
+          "type": "object",
+          "properties": {
+            "bonus": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["bonus"],
+          "additionalProperties": false
+        },
+        "steadyDivinity": {
+          "type": "object",
+          "properties": {
+            "drain": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["drain"],
+          "additionalProperties": false
+        },
+        "zealousKills": {
+          "type": "object",
+          "properties": {
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["mana"],
+          "additionalProperties": false
+        },
+        "thickerBarrier": {
+          "type": "object",
+          "properties": {
+            "health": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["health"],
+          "additionalProperties": false
+        },
+        "lastingBarrier": {
+          "type": "object",
+          "properties": {
+            "seconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["seconds"],
+          "additionalProperties": false
+        },
+        "readyBarrier": {
+          "type": "object",
+          "properties": {
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["cooldown"],
+          "additionalProperties": false
+        },
+        "strongerHeal": {
+          "type": "object",
+          "properties": {
+            "heal": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["heal"],
+          "additionalProperties": false
+        },
+        "longerReach": {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["range"],
+          "additionalProperties": false
+        },
+        "lighterHeal": {
+          "type": "object",
+          "properties": {
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["mana"],
+          "additionalProperties": false
+        },
+        "quickRestoration": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["base"],
+          "additionalProperties": false
+        },
+        "fullerRestoration": {
+          "type": "object",
+          "properties": {
+            "share": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["share"],
+          "additionalProperties": false
+        },
+        "swiftRestoration": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["base"],
+          "additionalProperties": false
+        },
+        "lastingGrace": {
+          "type": "object",
+          "properties": {
+            "seconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["seconds"],
+          "additionalProperties": false
+        },
+        "strongerShield": {
+          "type": "object",
+          "properties": {
+            "hits": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["hits"],
+          "additionalProperties": false
+        },
+        "quickGrace": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["base"],
           "additionalProperties": false
         },
         "shelter": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "seconds": {
               "type": "number",
               "minimum": 0
@@ -24615,12 +25441,15 @@
               "minimum": 0
             }
           },
-          "required": ["seconds", "cut"],
+          "required": ["archived", "seconds", "cut"],
           "additionalProperties": false
         },
         "rebuke": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "range": {
               "type": "number",
               "minimum": 0
@@ -24634,12 +25463,15 @@
               "minimum": 0
             }
           },
-          "required": ["range", "push", "gap"],
+          "required": ["archived", "range", "push", "gap"],
           "additionalProperties": false
         },
         "sanctuary": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "cooldown": {
               "type": "number",
               "minimum": 0
@@ -24661,7 +25493,7 @@
               "minimum": 0
             }
           },
-          "required": ["cooldown", "radius", "duration", "cut", "heal"],
+          "required": ["archived", "cooldown", "radius", "duration", "cut", "heal"],
           "additionalProperties": false
         },
         "contagion": {
@@ -25316,6 +26148,21 @@
         "judgement",
         "consecration",
         "judgementBeam",
+        "sharperDivinity",
+        "steadyDivinity",
+        "zealousKills",
+        "thickerBarrier",
+        "lastingBarrier",
+        "readyBarrier",
+        "strongerHeal",
+        "longerReach",
+        "lighterHeal",
+        "quickRestoration",
+        "fullerRestoration",
+        "swiftRestoration",
+        "lastingGrace",
+        "strongerShield",
+        "quickGrace",
         "shelter",
         "rebuke",
         "sanctuary",
@@ -29100,6 +29947,32 @@
     "abilities": {
       "type": "object",
       "properties": {
+        "turnUndead": {
+          "type": "object",
+          "properties": {
+            "archived": {
+              "type": "boolean"
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["archived", "cooldown", "undeadDamage", "radius", "knockback"],
+          "additionalProperties": false
+        },
         "shoulderCharge": {
           "type": "object",
           "properties": {
@@ -29377,6 +30250,7 @@
         }
       },
       "required": [
+        "turnUndead",
         "shoulderCharge",
         "throwingAxe",
         "markTarget",
@@ -29477,6 +30351,7 @@
     "spells",
     "glyphs",
     "focus",
+    "prayer",
     "clerical",
     "bard",
     "enemies",

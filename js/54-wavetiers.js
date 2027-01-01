@@ -264,6 +264,7 @@ function gradeForts() {
   if (!wavesMode() || !forts.length) return;
   const grade = fortGrade();
   for (const f of forts) {
+    if (f.kind === 'barrier') continue;
     const k = grade / (f.grade || 1);
     if (k <= 1) continue;
     f.hp *= k;

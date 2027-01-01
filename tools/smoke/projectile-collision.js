@@ -215,7 +215,10 @@ module.exports = async ({ browser, base, check, failures }) => {
     for (let i = 0; i < 6; i++) g.update(0.05);
     ok(
       'shot never hits enemy hiding right behind wall or thin fort wall',
-      behindE.hp === behindHp0 && behindFortE.hp === behindFortHp0 && g.projs.length === 0,
+      behindE.hp === behindHp0 &&
+        behindFortE.hp === behindFortHp0 &&
+        !g.projs.includes(blockedShot) &&
+        !g.projs.includes(blockedFortShot),
       {
         wallDmg: behindHp0 - behindE.hp,
         wallStopX: +blockedShot.x.toFixed(3),

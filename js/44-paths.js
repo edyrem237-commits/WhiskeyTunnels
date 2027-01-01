@@ -14,7 +14,7 @@ const PATH_ABILITIES = (() => {
   const out = /** @type {Record<string, { cid: string, name: string, color: string }>} */ ({}),
     classes = (window.WT_SKILLS_DEFAULT && WT_SKILLS_DEFAULT.classes) || {};
   for (const cid in classes)
-    for (const n of classes[cid].tree.nodes) {
+    for (const n of (classSkillTree(cid) || { nodes: [] }).nodes) {
       const [path, id] = String(n.key || '').split('.');
       if (!id || !PSK()[id] || !/^Ability/.test(n.entry || '')) continue;
       const look = ((LV.paths || {})[cid] || []).find(p => p.id === path);
@@ -152,6 +152,7 @@ function wakeFoe(e) {
 // ---------- kills ----------
 /** m made a kill. */
 function pathOnKill(m, victim) {
+  if (pathHas(m, 'zealousKills') && divinityOn(m)) m.mana = Math.min(m.c.mana, m.mana + PSK().zealousKills.mana);
   if (!pathHas(m, 'shockingKill')) return;
   const S = PSK().shockingKill;
   let n = 0;
@@ -330,7 +331,7 @@ function updatePaths(m, dt) {
   if (m.cid !== 'engineer' || !forts.length) return;
   if (pathHas(m, 'quickHands'))
     for (const f of forts)
-      if (f.field && f.hp < f.maxhp && dist(f, m) <= P.quickHands.range)
+      if (f.field && f.kind !== 'barrier' && f.hp < f.maxhp && dist(f, m) <= P.quickHands.range)
         f.hp = Math.min(f.maxhp, f.hp + f.maxhp * P.quickHands.mend * dt);
   if (pathHas(m, 'workshop'))
     for (const p of party)

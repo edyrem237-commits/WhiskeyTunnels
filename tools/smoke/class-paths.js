@@ -58,13 +58,14 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
       CLASS_IDS.filter(c => !['knight', 'ranger'].includes(c)).every(cid => {
         const tree = classSkillTree(cid),
           skills = tree.nodes.filter(n => !n.free),
-          per = LV.paths[cid].map(p => skills.filter(n => n.key.startsWith(p.id + '.')));
+          per = LV.paths[cid].filter(p => !p.archived).map(p => skills.filter(n => n.key.startsWith(p.id + '.')));
         return (
           skills.length === 9 &&
           per.every(
             s =>
               s.map(n => n.level).join() === '3,10,18' &&
-              PATH_ABILITIES[s[2].key.split('.')[1]] &&
+              // the Cleric and the Nun have passives only (tools/smoke/cleric-nun.js)
+              (cid === 'cleric' || PATH_ABILITIES[s[2].key.split('.')[1]]) &&
               s.every(n => PSK()[n.key.split('.')[1]] && SKILL_ICON_LINES[n.icon])
           )
         );
@@ -177,73 +178,6 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
       triggerPathAbility(m);
       updateSpellWorld(0.05);
       return { range: ratio(still, moving) === 1.25, wall: wall === 1.5, slow: slow === 1.5, ice, field: e.slowT > 0, one: spellZones.length === 1 }; // prettier-ignore
-    },
-    all
-  );
-
-  // ---------- Cleric ----------
-  await run(
-    'Mender: spare healing shields, heals jump on, and someone down is lifted from afar',
-    () => {
-      const m = T('cleric', ['overflowingGrace', 'leapingLight', 'distantRevival']);
-      const mk = x => {
-        const p = makeMember({ cid: 'knight', subclass: 'knight', gender: 'Male' }, true);
-        Object.assign(p, { x: m.x + x, y: m.y, z: m.z });
-        party.push(p);
-        return p;
-      };
-      const a = mk(1),
-        b = mk(2);
-      spareHeal(m, a, 1000);
-      const shield = shieldOf(a) / a.maxhp;
-      a.hp = a.maxhp - 40;
-      b.hp = b.maxhp - 40;
-      const was = b.hp;
-      supportAllies([a], { heal: 20, name: 'x' }, m);
-      const jumped = +(b.hp - was).toFixed(1);
-      b.x = m.x + 7;
-      memberDown(b);
-      const down = downed.length === 1;
-      triggerPathAbility(m);
-      return { shield: Math.abs(shield - 0.2) < 0.01, jumped: jumped === 7, down, up: downed.length === 0 && b.hp > 0 };
-    },
-    all
-  );
-  await run(
-    'Exorcist: Smite marks the undead, Turn Undead (still on Q) leaves holy ground, the beam runs through a line',
-    () => {
-      const m = T('cleric', ['judgement', 'consecration', 'judgementBeam']),
-        e = foe(2),
-        far = foe(5);
-      const before = hurt(e, 100, { x: 0, y: 0 });
-      spellHit(e, SP.smite, 'clerical', { x: m.x, y: m.y, src: m });
-      const marked = hurt(e, 100, { x: 0, y: 0, src: m }) / hurt(e, 100, { x: 0, y: 0 });
-      triggerAbility(m);
-      const holy = spellZones.length === 1 && spellZones[0].s.undeadOnly;
-      const hp = [e.hp, far.hp];
-      triggerPathAbility(m);
-      return { before: before > 0, marked: marked > 1.15, holy, line: e.hp < hp[0] - 50 && far.hp < hp[1] - 50 };
-    },
-    all
-  );
-  await run(
-    'Guardian: the healed take less, their attackers are shoved, and a sanctuary shields',
-    () => {
-      const m = T('cleric', ['shelter', 'rebuke', 'sanctuary']),
-        e = foe(1);
-      m.hp = m.maxhp = 5000;
-      const plain = hurt(m, 200, e);
-      healXp(m, 1, m);
-      e.kx = 0;
-      const sheltered = hurt(m, 200, e),
-        shoved = e.kx > 3;
-      time += 9;
-      triggerPathAbility(m);
-      const zone = hurt(m, 200, e);
-      m.hp -= 100;
-      const was = m.hp;
-      updateSpellWorld(0.05);
-      return { less: sheltered < plain, shoved, zone: ratio(zone, plain) < 0.7, heals: m.hp > was };
     },
     all
   );

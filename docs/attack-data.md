@@ -55,7 +55,7 @@ A tight knot in front, for cleave and cones.
 
 ### Ring (`ring`)
 
-Dummies around you, for spins, nova and Turn Undead.
+Dummies around you, for spins and nova.
 
 - **1:** (1.7, 0)
 - **5:** (1.75, 0), (0.54, 1.66), (-1.42, 1.03), (-1.42, -1.03), (0.54, -1.66)
@@ -837,12 +837,15 @@ Barbarian. Each kill grants one stack. damage′ = damage × (1 + R × 0.05); sp
 `spell:stream` | Stream | Spell point or campaign scroll. Opens at level 1 (tier 1). | 8 | 1 | 2 / 2 | 1t 8/4, 3t 24/12, 3t 24/12 | 1t 8/4, 1t 8/4, 3t 24/12 | 1t 8/4, 1t 8/4, 1t 8/4 | 1t 8/4, 3t 24/12, 3t 24/12 | 3/4/14 | 
 `spell:freeze` | Freeze | Spell point or campaign scroll. Opens at level 1 (tier 1). | 6 | 1.2 | 1.5 / 1.5 | 1t 5/2.7, 3t 15/8.1, 3t 15/8.1 | 1t 5/2.7, 3t 15/8.1, 3t 15/8.1 | 1t 5/2.7, 1t 5/2.7, 1t 5/2.7 | 1t 5/2.7, 3t 15/8.1, 3t 15/8.1 | 4/5/19 | 
 `spell:lightning` | Lightning | Spell point or campaign scroll. Opens at level 9 (tier 3). | 45 | 0.8 | 11.3 / 11.3 | 1t 56.25/12, 1t 56.25/12, 1t 56.25/12 | 1t 56.25/12, 1t 56.25/12, 1t 56.25/12 | 1t 56.25/12, 1t 56.25/12, 1t 56.25/12 | 1t 56.25/12, 1t 56.25/12, 1t 56.25/12 | 1/1/3 | 
-`spell:simple_heal` | Simple Heal | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 2t 0/0, 2t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 3t 0/0, 3t 0/0 | unknown | 
-`spell:big_heal` | Big Heal | Spell point or campaign scroll. Opens at level 5 (tier 2). | 28 | 6 | 7 / 7 | 1t 4.667/4.667, 1t 4.667/4.667, 1t 4.667/4.667 | 1t 4.667/4.667, 3t 14/14, 3t 14/14 | 0t 0/0, 0t 0/0, 0t 0/0 | 1t 4.667/4.667, 1t 4.667/4.667, 1t 4.667/4.667 | 1/1/4 | 
-`spell:healing_prayer` | Healing Prayer | Spell point or campaign scroll. Opens at level 10 (tier 3). | 55 | 38 | 13.8 / 13.8 | 1t 1.447/1.447, 3t 4.342/4.342, 3t 4.342/4.342 | 1t 1.447/1.447, 5t 7.237/7.237, 15t 21.711/21.711 | 1t 1.447/1.447, 5t 7.237/7.237, 20t 28.947/28.947 | 1t 1.447/1.447, 5t 7.237/7.237, 6t 8.684/8.684 | 1/1/2 | 
-`spell:fatigue_sapping` | Fatigue Sapping | Spell point or campaign scroll. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 18t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 6t 0/0 | unknown | 
-`spell:smite` | Smite | Spell point or campaign scroll. Opens at level 1 (tier 1). | 12 | 1 | 3 / 3 | 1t 12/12, 1t 12/12, 1t 12/12 | 1t 12/12, 1t 12/12, 1t 12/12 | 1t 12/12, 1t 12/12, 1t 12/12 | 1t 12/12, 1t 12/12, 1t 12/12 | 2/3/10 | 
-`ability:turnUndead` | Turn Undead | Cleric level 5 power spike. Free class ability on the Cleric ability key. 1.5× radius, 20 s cooldown. | 30 | 20 | 7.5 / 7.5 | 1t 0/0, 5t 0/0, 10t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1/1/4 | 
+`spell:heal` | Heal | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 5t 0/0, 8t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | unknown | 
+`spell:melee_divinity` | Melee Divinity | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | unknown | 
+`spell:divine_barrier` | Divine Barrier | Starter spell. Opens at level 1 (tier 1). | 0 | 20 | 0 / 0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | unknown | 
+`spell:restore_health` | Restore Health | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
+`spell:restore_stamina` | Restore Stamina | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
+`spell:bless_stamina` | Max Stamina | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
+`spell:bless_breath` | Stamina Gain | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
+`spell:bless_health` | Max Health | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
+`spell:divine_shield` | Divine Shield | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
 `glyph:light` | Light Ward | Mage glyphs on Q. Instant or floor trap. | 16 | unknown | 4 / 4 | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | 2/2/7 | Glyph cast cycle depends on player drawing time; the game has no defined stroke duration, so DPS is unknown.
 `glyph:dark` | Dark Burst | Mage glyphs on Q. Instant or floor trap. | 14 | unknown | 3.5 / 3.5 | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | 2/2/8 | Glyph cast cycle depends on player drawing time; the game has no defined stroke duration, so DPS is unknown.
 `glyph:burst` | Burst | Mage glyphs on Q. Instant or floor trap. | 9 | unknown | 2.3 / 2.3 | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | 3/3/13 | Glyph cast cycle depends on player drawing time; the game has no defined stroke duration, so DPS is unknown.
@@ -850,9 +853,6 @@ Barbarian. Each kill grants one stack. damage′ = damage × (1 + R × 0.05); sp
 `path:prismaticCast` | Prismatic Cast | Path ability. Level 18. Spend a path point. | 0 | 24 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
 `path:forcePulse` | Force Pulse | Path ability. Level 18. Spend a path point. | 24 | 16 | 6 / 6 | 1t 1.5/1.5, 4t 6/6, 4t 6/6 | 1t 1.5/1.5, 5t 7.5/7.5, 20t 30/30 | 1t 1.5/1.5, 5t 7.5/7.5, 20t 30/30 | 1t 1.5/1.5, 5t 7.5/7.5, 10t 15/15 | 1/2/5 | 
 `path:slowField` | Slow Field | Path ability. Level 18. Spend a path point. | 0 | 26 | 0 / 0 | 1t 0/0, 5t 0/0, 5t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 15t 0/0 | unknown | 
-`path:distantRevival` | Distant Revival | Path ability. Level 18. Spend a path point. | 0 | 60 | 0 / 0 | 1t 0/0, 5t 0/0, 18t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | unknown | 
-`path:judgementBeam` | Beam of Judgement | Path ability. Level 18. Spend a path point. | 40 | 24 | 10 / 10 | 1t 1.667/1.667, 5t 8.333/8.333, 20t 33.333/33.333 | 1t 1.667/1.667, 5t 8.333/8.333, 20t 33.333/33.333 | 1t 1.667/1.667, 5t 8.333/8.333, 20t 33.333/33.333 | 1t 1.667/1.667, 5t 8.333/8.333, 20t 33.333/33.333 | 1/1/3 | 
-`path:sanctuary` | Sanctuary | Path ability. Level 18. Spend a path point. | 0 | 40 | 0 / 0 | 1t 0/0, 5t 0/0, 5t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 13t 0/0 | unknown | 
 `bard:lute` | Lute | Bard: cycle instruments with E, hold left click to play | 0 | 3 | 0 / 0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0/0/0 | 
 `bard:snare` | Snare drum | Bard: cycle instruments with E, hold left click to play | 0 | 0.6 | 0 / 0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0/0/0 | 
 `bard:protoguitar` | Protoguitar | Bard: cycle instruments with E, hold left click to play | 0 | 3 | 0 / 0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0/0/0 | 

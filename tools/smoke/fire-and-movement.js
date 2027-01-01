@@ -299,44 +299,31 @@ module.exports = async ({ browser, base, check }) => {
     const manaAfterC = cleric.mana;
     window.dispatchEvent(new KeyboardEvent('keyup', { key: 'c', code: 'KeyC' }));
 
-    // Test Fatigue Sapping within 5 tiles (place ally 4.2 tiles away: > 2 tiles Simple Heal, <= 5 tiles Fatigue Sapping)
-    g.ents.length = 0; // isolate stamina measurement from AI melee swings
-    cleric.spell = 'fatigue_sapping';
-    cleric.hand = 'spell';
-    cleric.x = 20;
-    cleric.y = 20;
-    ally.x = 24.2;
-    ally.y = 20;
-    ally.sta = 10;
-    ally.staT = 5; // pause passive stamina regen so we measure pure Fatigue Sapping (+5/s)
-    cleric.mana = cleric.c.mana; // start at full mana so net drain (-7/s + 4/s regen = -3/s) is exact
-    const manaBeforeSap = cleric.mana;
-    // Overhauled Fatigue Sapping uses the secondary world cursor (auxCursor) for AoE stamina assist
-    g.setAuxCursor(ally.x, ally.y);
-    g.setMouse(400, 300, true);
-    for (let i = 0; i < 40; i++) {
-      ally.x = 24.2;
-      ally.y = 20;
-      g.update(0.05);
-    }
-    const staAfter = ally.sta;
-    const manaAfter = cleric.mana;
-    // Move auxCursor out of 5-tile range (6.2 tiles away) and verify out-of-range gating
-    g.setAuxCursor(cleric.x + 6.2, cleric.y);
-    g.update(0.05);
-    const farOutOfRange = !!(g.fatigueZone && !g.fatigueZone.inRange);
-    g.setMouse(0, 0, false);
-    return { noClericalFn, noClericalKey, manaAfterC, manaBeforeSap, staAfter, manaAfter, farOutOfRange };
+    // Heal reaches 5 tiles and no farther, 2.5 a second for 2.5 mana
+    g.ents.length = 0;
+    Object.assign(cleric, { spell: 'heal', hand: 'spell', x: 20, y: 20, mana: 50 });
+    const hold = far => {
+      Object.assign(ally, { x: 20 + far, y: 20, hp: ally.maxhp * 0.5 });
+      const was = ally.hp;
+      for (let i = 0; i < 40; i++) {
+        ally.x = 20 + far;
+        ally.y = 20;
+        const s = toScreen(ally.x, ally.y);
+        g.setMouse(s.x, s.y - 16 * ZS, true);
+        g.update(0.05);
+      }
+      g.setMouse(0, 0, false);
+      return ally.hp - was;
+    };
+    return { noClericalFn, noClericalKey, manaAfterC, near: hold(4.2), far: hold(6.2) };
   });
   check(
     clericRes.noClericalFn &&
       clericRes.noClericalKey &&
       clericRes.manaAfterC === 100 &&
-      clericRes.staAfter >= 19.5 &&
-      clericRes.manaAfter < clericRes.manaBeforeSap - 4 &&
-      clericRes.farOutOfRange,
-    'C clerical button/ability is completely removed and Fatigue Sapping AoE restores +5 sta/s for -7 mana/s up to 5 tiles ' +
-      JSON.stringify(clericRes)
+      clericRes.near > 4 &&
+      clericRes.far < 0.5,
+    'C clerical button/ability is completely removed and Heal reaches up to 5 tiles ' + JSON.stringify(clericRes)
   );
 
   // 5. Movement: sprint + Ctrl slides, Space jump reaches >= 1.0 block up & traverses 1-block obstacle, a slide jump is only a little faster than sprinting, capped at 5x base speed

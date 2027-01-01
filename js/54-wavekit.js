@@ -268,7 +268,8 @@ function waveBlast(x, y, z, e, by) {
     const deep = fortPen(f, x, y, FR);
     if (deep <= 0) continue;
     const hp = f.hp;
-    fortHit(f, B.pieceDamage * (e.might || 1) * fallFort(FR - deep));
+    fortHit(f, B.pieceDamage * (e.might || 1) * fallFort(FR - deep), e);
+    if (f.kind === 'barrier') continue; // light, not a wall: nothing to breach or repair
     if (hp > 0 && (f.hp <= 0 || !forts.includes(f))) wallDestroyed = true;
     else if (hp > f.hp) markFortBreachRepair(f.x, f.y, z);
   }
