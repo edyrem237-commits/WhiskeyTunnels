@@ -20,6 +20,7 @@ function previewHud() {
   el.hidden = true;
   el.innerHTML =
     '<p id="codexPreviewLabel"></p>' +
+    '<p id="codexPreviewDps" class="note"></p>' +
     '<div class="codex-preview-row">' +
     '<button type="button" id="codexPreviewClose">Close</button>' +
     '<button type="button" id="codexPreviewSlow">Slow</button>' +
@@ -27,8 +28,9 @@ function previewHud() {
     CODEX_COUNTS.map(n => `<button type="button" data-count="${n}">${n}</button>`).join('') +
     '<span>Layout</span>' +
     '<span id="codexPreviewPresets"></span>' +
-    '<span>Tier</span>' +
+    '<span>Level</span>' +
     '<button type="button" id="codexPreviewTier">1</button>' +
+    '<button type="button" id="codexPreviewMode">Campaign/Waves</button>' +
     '</div>';
   document.body.append(el);
   el.querySelector('#codexPreviewClose').onclick = () => codexPreviewClose();
@@ -47,9 +49,13 @@ function previewHud() {
   });
   el.querySelector('#codexPreviewTier').onclick = () => {
     if (!codexPreview) return;
-    const n = (codexPreview.tier % 4) + 1;
-    codexPreview.tier = n;
+    const wlv = typeof weaponLevels === 'function' ? weaponLevels() : [1, 8, 15, 20];
+    codexPreview.tier = (codexPreview.tier % wlv.length) + 1;
     previewApplyGear();
+    previewSyncHud();
+  };
+  el.querySelector('#codexPreviewMode').onclick = () => {
+    if (typeof cycleCodexPowerMode === 'function') cycleCodexPowerMode(1);
     previewSyncHud();
   };
   return el;
@@ -62,8 +68,16 @@ function previewSyncHud() {
     return;
   }
   el.hidden = false;
+  const plv =
+    typeof codexPreviewTierLevel === 'function' ? codexPreviewTierLevel(codexPreview.tier) : codexPreview.tier;
   document.getElementById('codexPreviewLabel').textContent =
     (codexPreview.entry.name || 'Attack') + ' · ' + (codexPresets().find(p => p.id === codexPreset) || {}).name;
+  const dpsEl = document.getElementById('codexPreviewDps');
+  if (dpsEl)
+    dpsEl.textContent =
+      typeof codexDummyDpsLine === 'function' ? codexDummyDpsLine(codexPreview.entry, plv) : '';
+  const modeBtn = el.querySelector('#codexPreviewMode');
+  if (modeBtn && typeof codexModeLabel === 'function') modeBtn.textContent = codexModeLabel();
   const box = document.getElementById('codexPreviewPresets');
   box.replaceChildren(
     ...codexPresets().map(p => {
@@ -79,7 +93,7 @@ function previewSyncHud() {
       return b;
     })
   );
-  el.querySelector('#codexPreviewTier').textContent = String(codexPreview.tier);
+  el.querySelector('#codexPreviewTier').textContent = 'Lvl ' + plv;
   el.querySelectorAll('[data-count]').forEach(b =>
     b.setAttribute('aria-pressed', String(+b.getAttribute('data-count') === codexPreview.count))
   );
@@ -247,7 +261,11 @@ function previewApplyGear() {
     m.abilityCd[id] = 0;
   }
   if (entry.kind === 'bayonet') m.bayonetFixed = true;
-  setMemberLevel(m, Math.min(20, Math.max(1, (codexPreview.tier - 1) * 5 + 1)));
+  const plv =
+    typeof codexPreviewTierLevel === 'function'
+      ? codexPreviewTierLevel(codexPreview.tier)
+      : Math.min(20, Math.max(1, (codexPreview.tier - 1) * 5 + 1));
+  setMemberLevel(m, plv);
   m.hp = m.maxhp;
   m.sta = maxSta(m);
 }
@@ -322,7 +340,18 @@ function codexPreviewOpen(entry) {
     computeVis();
     previewPlaceParty();
     state = 'play';
-    codexPreview = { entry, keep, slow: CODEX_SLOW, count: 5, wait: 0.2, fromMenu, tier: 1 };
+    codexPreview = {
+      entry,
+      keep,
+      slow: CODEX_SLOW,
+      count: 5,
+      wait: 0.2,
+      fromMenu,
+      tier:
+        typeof codexPreviewTierForLevel === 'function' && typeof codexLevel === 'number'
+          ? codexPreviewTierForLevel(codexLevel)
+          : 1,
+    };
     previewApplyGear();
     previewPlaceDummies();
     ents = ents.filter(e => e.dummy);

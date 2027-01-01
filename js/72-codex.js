@@ -335,12 +335,45 @@ function codexScaleForMember(v, m) {
 function codexOnscreenLab() {
   return 'On-screen · Lvl ' + codexDisplayLevel() + ' · ' + codexModeLabel();
 }
-function fmtDps(v) {
-  if (typeof v !== 'number' || !isFinite(v)) return 'unknown';
-  const n = codexScaleStored(v);
+function fmtDpsNum(n) {
   if (typeof n !== 'number' || !isFinite(n)) return 'unknown';
   if (n >= 1000) return typeof shortNum === 'function' ? shortNum(n) : String(Math.round(n));
   return n.toFixed(1);
+}
+function fmtDpsAt(stored, level) {
+  if (typeof stored !== 'number' || !isFinite(stored)) return 'unknown';
+  return fmtDpsNum(codexScaleStored(stored, level));
+}
+function fmtDps(v) {
+  return fmtDpsAt(v, null);
+}
+/** Dummy DPS burst/sustained at level for preview HUD and other overlays. */
+function codexDummyDpsLine(entry, level) {
+  const dps = entry && entry.dummyDps && entry.dummyDps[codexPreset];
+  const one = dps && (dps[1] || dps['1']);
+  if (!one) return '';
+  return (
+    'On-screen DPS · Lvl ' +
+    level +
+    ' · ' +
+    codexModeLabel() +
+    ': ' +
+    fmtDpsAt(one.burst, level) +
+    ' burst / ' +
+    fmtDpsAt(one.sustained, level) +
+    ' sustained'
+  );
+}
+function codexPreviewTierLevel(tier) {
+  const wlv = weaponLevels();
+  const i = Math.max(0, Math.min((tier || 1) - 1, wlv.length - 1));
+  return wlv[i];
+}
+function codexPreviewTierForLevel(level) {
+  const wlv = weaponLevels();
+  const lv = snapWeaponLevel(level);
+  const i = wlv.indexOf(lv);
+  return i >= 0 ? i + 1 : 1;
 }
 function fmtShown(v) {
   if (typeof v !== 'number' || !isFinite(v)) return 'unknown';
@@ -854,15 +887,12 @@ function drawCodexSkillCard(m, box, row) {
   ctx.fillStyle = UI.muted;
   ctx.font = uiText(11);
   ctx.textAlign = 'right';
-  const burst = one && codexScaleForMember(one.burst, m);
-  const sust = one && codexScaleForMember(one.sustained, m);
-  const fmtSkillDps = n =>
-    typeof n !== 'number' || !isFinite(n)
-      ? '?'
-      : n >= 1000 && typeof shortNum === 'function'
-        ? shortNum(n)
-        : n.toFixed(1);
-  ctx.fillText(one ? 'DPS ' + fmtSkillDps(burst) + ' / ' + fmtSkillDps(sust) : 'no DPS', x + w, y + 10, w * 0.55);
+  ctx.fillText(
+    one ? 'DPS ' + fmtDpsAt(one.burst, lv) + ' / ' + fmtDpsAt(one.sustained, lv) : 'no DPS',
+    x + w,
+    y + 10,
+    w * 0.55
+  );
   ctx.textAlign = 'left';
   y += 22;
   ctx.fillStyle = UI.dim;

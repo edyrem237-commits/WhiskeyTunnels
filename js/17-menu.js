@@ -1689,8 +1689,13 @@ const versionNotes = [
     ['Classes', 'Two classes fight and help their party in new ways.'],
   ],
   [
+    'Nun attacks',
+    'The Nun can fight. Divine Smite (level 1): hold left click for a second and a half and a white beam drops on the cursor, for 90 damage in a small circle and 15 mana. Angel Summon (level 5): a golden cleric of light walks six tiles, sweeps a glaive that does 30 damage and shoves enemies on, and is gone; 25 mana, 15 second wait. Void Circle (level 15): wind it up for two seconds, then let go to dash eight tiles. Ordinary zombies in the way die, bosses take 400, nothing can hurt her on the way, and walls stop her; 50 mana, 60 second wait. A hit while she winds it up stops it and costs nothing. Companions use all three, and so do controller, touch and co-op.',
+    ['Classes', 'One class gets three ways to attack.'],
+  ],
+  [
     'Codex on-screen DPS',
-    'Codex DPS, dummy burst/sustained tables, combo-step cards and the Levels-screen Codex strip now show on-screen numbers at your chosen character level (stored × 0.25 × the level curve), not stored-only totals. A Campaign/Waves vs Dungeons switch matches in-game scaling; values use the same short number style as combat (4.8k, 1.2M). Stored base values remain in attack data. The menu explains that level alone does not change time-to-kill against an equal-level foe.',
+    'Codex DPS, dummy burst/sustained tables, combo-step cards, the Levels-screen Codex strip, and the live-preview HUD now show on-screen numbers at your chosen character level (stored × 0.25 × the level curve), not stored-only totals. A Campaign/Waves vs Dungeons switch matches in-game scaling; values use the same short number style as combat (4.8k, 1.2M). Stored base values remain in attack data. The menu explains that level alone does not change time-to-kill against an equal-level foe.',
     ['Menus', 'Codex damage numbers follow your chosen level and game mode.'],
   ],
 ];

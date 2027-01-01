@@ -613,4 +613,119 @@ module.exports = async ({ browser, base, check, watch }) => {
     wall.shots.join() === 'true,false' && wall.party && !wall.foe && wall.repair === 100 && wall.plain === 10 && wall.boss === 30 && wall.blast && wall.broken && wall.gone && wall.wait === 20 && /20s/.test(wall.cd) && /enemy/.test(wall.onFoe), // prettier-ignore
     JSON.stringify(wall)
   );
+
+  const attack = await page.evaluate(() => {
+    const out = {},
+      tank = (dx, dy = 0, type = 'zombie') => Object.assign(window.foe(type, dx, dy), { hp: 5000, maxhp: 5000, stunT: 99 }), // prettier-ignore
+      lost = e => 5000 - e.hp;
+    const nun = level => {
+      angels = [];
+      const { m } = window.holy('nun', level);
+      m.hand = 'spell';
+      m.spellCd = {};
+      return m;
+    };
+    const cast = (m, id, x, y, secs) => {
+      m.spell = id;
+      window.point(x, y);
+      mouse.l = true;
+      window.step(secs);
+    };
+    const up = () => {
+      mouse.l = false;
+      window.step(0.05);
+    };
+    let m = nun(1);
+    out.levels = [1, 4, 5, 14, 15].map(l => (setMemberLevel(m, l), ['divine_smite', 'angel_summon', 'void_circle'].filter(id => spellKnown(m, id)).length)); // prettier-ignore
+    // Smite: let go early costs nothing, held it lands once
+    m = nun(1);
+    let a = tank(4),
+      b = tank(4, 3),
+      mana = m.mana;
+    cast(m, 'divine_smite', a.x, a.y, 1);
+    up();
+    out.early = [lost(a), Math.round(mana - m.mana)];
+    cast(m, 'divine_smite', a.x, a.y, 1.6);
+    out.smite = [lost(a) > 0, lost(b), !m.cast, mana - m.mana > 10];
+    up();
+    // Angel: walks out, sweeps once, shoves, and leaves
+    m = nun(5);
+    a = tank(6);
+    mana = m.mana;
+    cast(m, 'angel_summon', a.x, a.y, 0.05);
+    up();
+    const body = angels.length === 1 && !ents.includes(angels[0]) && !party.includes(angels[0]);
+    window.step(0.8);
+    const first = lost(a);
+    window.step(0.8);
+    out.angel = [body, first > 0, lost(a) === first, a.x > m.x + 6, angels.length, spellCdLeft(m, 'angel_summon') > 10];
+    // Void Circle: early is nothing, a hit stops it, wound up it dashes and kills
+    m = nun(15);
+    a = tank(2);
+    b = tank(4, 0, 'troll');
+    mana = m.mana;
+    const from = m.x;
+    cast(m, 'void_circle', m.x + 5, m.y, 1);
+    up();
+    out.short = [m.x === from, !m.voidDash, Math.round(mana - m.mana)];
+    cast(m, 'void_circle', m.x + 5, m.y, 1);
+    damage(m, 5, b);
+    out.hit = [!m.cast, Math.round(mana - m.mana), !spellCdLeft(m, 'void_circle')];
+    up();
+    cast(m, 'void_circle', m.x + 5, m.y, 2.2);
+    mouse.l = false;
+    window.step(0.05);
+    const hp = m.hp;
+    damage(m, 50, b);
+    const safe = m.hp === hp;
+    window.step(1);
+    out.dash = [safe, +(m.x - from).toFixed(1), a.hp <= 0, lost(b), spellCdLeft(m, 'void_circle') > 50];
+    // a wall stops the dash
+    m = nun(15);
+    const wx = Math.floor(m.x) + 3,
+      wy = Math.floor(m.y),
+      was = map[wy * MW + wx];
+    map[wy * MW + wx] = 1;
+    startDash(m, m.x + 5, m.y);
+    window.step(1);
+    out.wall = m.x < wx;
+    map[wy * MW + wx] = was;
+    // a companion dashes for three, not for one, and going down drops a charge
+    m = nun(15);
+    tank(3);
+    const one = voidWorth(m, 0);
+    tank(4);
+    tank(5);
+    out.ai = [one, voidWorth(m, 0)];
+    cast(m, 'divine_smite', m.x + 3, m.y, 0.5);
+    endBlessings(m);
+    out.down = !m.cast;
+    up();
+    return out;
+  });
+  check(
+    'Nun offense: Smite at level 1, the Angel at 5, the Void Circle at 15',
+    attack.levels.join() === '1,1,2,2,3',
+    JSON.stringify(attack)
+  );
+  check(
+    'Divine Smite: letting go early spends nothing; held, the beam hits what is under it',
+    attack.early.join() === '0,0' && attack.smite.join() === 'true,0,true,true',
+    JSON.stringify(attack)
+  );
+  check(
+    'Angel Summon: no body, one sweep that shoves, then gone',
+    attack.angel.join() === 'true,true,true,true,0,true',
+    JSON.stringify(attack)
+  );
+  check(
+    'Void Circle: short or interrupted costs nothing; the dash kills zombies, hurts bosses once and nothing hurts her',
+    attack.short.join() === 'true,true,0' && attack.hit.join() === 'true,0,true' && attack.dash[0] && attack.dash[1] > 7 && attack.dash[2] && attack.dash[3] > 0 && attack.dash[4], // prettier-ignore
+    JSON.stringify(attack)
+  );
+  check(
+    'Nun offense: walls stop the dash, companions dash only for a crowd, going down drops the charge',
+    attack.wall && attack.ai.join() === 'false,true' && attack.down,
+    JSON.stringify(attack)
+  );
 };

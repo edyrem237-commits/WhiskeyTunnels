@@ -2870,7 +2870,7 @@ async function suiteFormSpells() {
     g = mx.g;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
-  const handmadeCounts = { fire: 4, water: 3, air: 2, earth: 1, clerical: 9 };
+  const handmadeCounts = { fire: 4, water: 3, air: 2, earth: 1, clerical: 12 };
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)
@@ -3452,7 +3452,7 @@ function suiteSkillTree() {
   ({ party, ctrl } = was);
   const nun = makeMember({ cid: 'cleric', subclass: 'nun', gender: 'Unspecified' }, false),
     prayers = Object.keys(SP).filter(id => SP[id].prayer);
-  ok('a nun knows Heal and all her prayers from the start', Object.keys(nun.known).sort().join() === ['heal', ...prayers].sort().join(), Object.keys(nun.known)); // prettier-ignore
+  ok('a nun knows Heal, her prayers and her three attacks from the start', Object.keys(nun.known).sort().join() === ['heal', 'divine_smite', 'angel_summon', 'void_circle', ...prayers].sort().join(), Object.keys(nun.known)); // prettier-ignore
   setMemberLevel(ai, 1);
   ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 1);
   const eng = mk('engineer'),

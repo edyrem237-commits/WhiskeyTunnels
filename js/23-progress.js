@@ -111,7 +111,12 @@ const ownSpells = c =>
   );
 /** A spell with a `rite` belongs to one clerical class: 'cleric' or 'nun' (`rite` of the class). */
 const riteOpen = (c, id) => !SP[id].rite || SP[id].rite === c.rite;
-const spellKnown = (m, id) => !m || !m.known || !!m.known[id];
+const spellKnown = (m, id) => {
+  const s = SP[id];
+  // an `auto` spell of the class's own rite needs no learning, only the level
+  if (s && s.auto && m && m.c && s.rite === m.c.rite) return m.level >= s.level;
+  return !m || !m.known || !!m.known[id];
+};
 // ---------- spell knowledge (campaign) ----------
 // m.discovered: spells the character has found out about in the story. Known is not castable: a discovered spell
 // shows greyed out in the spell list until it is learned. A member without m.discovered (Dungeons, waves, dev test)
@@ -136,7 +141,7 @@ function discoverCategory(m, catId, maxTier = Infinity) {
 }
 /** Starting spells for a new member: the `starter` tier 1 spells of their categories. */
 function startingSpells(c) {
-  return ownSpells(c).filter(id => SP[id].starter && spellTier(id) <= 1);
+  return ownSpells(c).filter(id => (SP[id].starter && spellTier(id) <= 1) || SP[id].auto);
 }
 // ---------- the eight on the wheel ----------
 // m.slots: the spells on the wheel, in order from the top (null: a free place). m.mem: known spells left off it.
