@@ -378,7 +378,11 @@ function fxCast(m, el, a, plain = false) {
 }
 /** Where a bolt ends on a body, a wall or the ground: at the higher power tiers js/64-power.js takes over. */
 function boltLands(p) {
-  if (p.look >= 2) powerImpact(p);
+  // a top-tier Firebolt passing through: only the first enemy gets the big blast, the rest a small spark
+  const spark = p.spell === 'fire_bolt' && p.look >= 3 && p.landed;
+  p.landed = true;
+  if (spark) fireboltBurst(p);
+  else if (p.look >= 2) powerImpact(p);
   else if (p.spell === 'fire_bolt') fireboltBurst(p);
 }
 /** A tier 1 Firebolt bursting: a small splash of flame, kept well under the tier 2 blast. Only for show. */

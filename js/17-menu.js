@@ -1744,6 +1744,11 @@ const versionNotes = [
     "The Nun's Angel Summon has a look of its own. It is now a tall knight of golden light in full plate, with a closed helm, wide pauldrons, a cloak, wings and a halo, in place of one that looked like a party member. What the spell does has not changed.",
     ['Classes', 'A summoned helper has a look of its own.'],
   ],
+  [
+    'A quieter Firebolt',
+    'When a level 15 or higher Firebolt passes through several enemies, only the first now gets the big blast and the others a small spark. Damage and burn are the same.',
+    ['Visuals', 'A spell is easier on the eyes.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
