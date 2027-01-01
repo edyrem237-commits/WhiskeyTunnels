@@ -115,23 +115,51 @@ const SOOT = ['#0a0908', '#141210', '#1f1c1a', '#2c2825', '#3b3530', '#4d4640'];
 /** Bomber keg: white flash, barrel debris, grey-black soot, scorch, one shock ring at blast radius. */
 function gunpowderBlastFx(x, y, z, radius) {
   const gz = z != null ? z : surfaceZAt(x, y);
-  fireFlash(x, y, radius * 3.4, 0.42);
-  fxGlint(x, y, gz, 92, '#ffffff', gz, 0.24);
-  fxGlint(x, y, gz, 48, '#fffdf0', gz, 0.16);
-  fxAdd({ kind: 'pw_glow', x, y, gz, z: 32, vz: 0, r: 340, a: 0.96, t: 0.05, dur: 0.22 });
-  fxAdd({ kind: 'halo', x, y, gz, z: 36, r: radius * 0.35, c: '#ffffff', t: 0.02, dur: 0.14 });
+  fireFlash(x, y, radius * 5.2, 0.55);
+  fxGlint(x, y, gz, 128, '#ffffff', gz, 0.32);
+  fxGlint(x, y, gz, 72, '#fffdf0', gz, 0.22);
+  fxAdd({ kind: 'pw_glow', x, y, gz, z: 38, vz: 0, r: 420, a: 1, t: 0.04, dur: 0.28 });
+  fxAdd({
+    kind: 'pw_glow',
+    x,
+    y,
+    gz,
+    z: 30,
+    vz: 0,
+    r: 280,
+    a: 0.85,
+    t: 0.02,
+    dur: 0.16,
+    stops: ['#fffdf0ff', '#fffdf066', '#fffdf000'],
+  });
+  fxAdd({ kind: 'halo', x, y, gz, z: 42, r: radius * 0.55, c: '#ffffff', t: 0.18, dur: 0.18 });
+  for (let i = 0; i < 6; i++)
+    fxAdd({
+      kind: 'flame_shard',
+      x,
+      y,
+      z: 34,
+      gz,
+      sz: 22 + i * 2,
+      c: '#fffdf0',
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      t: 0.22,
+      dur: 0.22,
+    });
   fxRing(x, y, 0.08, radius, 4.5, 'rgba(180,172,158,0.75)', 0.42, gz);
   fxAdd({ kind: 'scorch', x, y, r: radius * 0.92, seed: Math.random() * 90, t: 3.6, dur: 3.6 });
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * 6.28;
-    fxSmoke(x, y, 14, a, fxRand(0.15, 1.1), fxRand(6, 22), {
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * 6.28;
+    fxSmoke(x, y, 20, a, fxRand(0.2, 1.4), fxRand(35, 90), {
       gz,
-      sz: fxRand(24, 38),
-      grow: 1.65,
-      c: '#1a1614',
-      alpha: 0.98,
-      drag: 5.5,
-      dur: fxRand(2.1, 3.2),
+      sz: fxRand(42, 68),
+      grow: 2.2,
+      c: i % 3 ? '#0e0c0a' : '#1a1614',
+      alpha: 0.99,
+      drag: 3.8,
+      dur: fxRand(2.4, 3.6),
     });
   }
   for (let i = 0; i < 14; i++) {
@@ -175,17 +203,17 @@ function gunpowderBlastFx(x, y, z, radius) {
       dur: fxRand(0.7, 1.2),
     });
   }
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 48; i++) {
     const a = fxRand(0, 6.28),
       col = SOOT[Math.min(SOOT.length - 1, Math.floor(Math.random() * SOOT.length))];
-    fxSmoke(x, y, 18, a, fxRand(1.2, 5.5), fxRand(25, 75), {
+    fxSmoke(x, y, 22, a, fxRand(0.8, 4.2), fxRand(45, 110), {
       gz,
-      sz: fxRand(10, 20),
-      grow: fxRand(2.2, 3.4),
+      sz: fxRand(18, 36),
+      grow: fxRand(2.6, 3.8),
       c: col,
-      alpha: 0.92,
-      drag: 4.2,
-      dur: fxRand(1.5, 2.8),
+      alpha: 0.96,
+      drag: 3.5,
+      dur: fxRand(2, 3.4),
     });
   }
   for (let i = 0; i < 22; i++)
