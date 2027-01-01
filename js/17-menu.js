@@ -1724,6 +1724,11 @@ const versionNotes = [
     'The Nun has two more prayers. Restore Mana gives everyone else in the circle 35% of their mana back for 20 mana and never fills her own. Max Mana raises the most mana everyone can hold by 20% for 25 seconds, for 30 mana. They follow the same rules as the other prayers. Companions use them, and you can put them on the wheel from the spell list.',
     ['Classes', 'A class has new ways to help its party.'],
   ],
+  [
+    'The angel is a knight',
+    "The Nun's Angel Summon has a look of its own. It is now a tall knight of golden light in full plate, with a closed helm, wide pauldrons, a cloak, wings and a halo, in place of one that looked like a party member. What the spell does has not changed.",
+    ['Classes', 'A summoned helper has a look of its own.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
