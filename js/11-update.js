@@ -463,7 +463,7 @@ function updateMemberMove(m, dt) {
       (ents.some(e => e.hp > 0 && e.boss && dist(e, m) <= 12) ||
         enemiesNear(m.x, m.y, 10).length >= 5 ||
         enemiesNear(foe.x, foe.y, 6).length >= 5);
-    const mageCast = ['fire_bolt', 'firebolt', 'lightning', 'fireball', 'tornado'].filter(id => {
+    const mageCast = ['fire_bolt', 'firebolt', 'lightning', 'fireball', 'tornado', 'tidal_wave'].filter(id => {
       const s = SP[id];
       if (!s || !spellKnown(m, id) || spellCdLeft(m, id)) return false;
       if (isSpecialSpell(id) && !specialOk) return false;
@@ -471,6 +471,7 @@ function updateMemberMove(m, dt) {
       if (need > 0 && m.mana < manaCostOf(m, need)) return false;
       if (s.form === 'stream' && !(foe && dist(foe, m) < s.range * 0.85)) return false;
       if (s.form === 'tornado' && !(foe && dist(foe, m) <= s.range)) return false;
+      if (s.form === 'wave' && !(foe && dist(foe, m) <= s.length - 0.5)) return false;
       if (s.form === 'strike' && !(foe && dist(foe, m) <= (s.range || 9))) return false;
       return true;
     });

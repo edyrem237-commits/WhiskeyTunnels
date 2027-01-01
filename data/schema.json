@@ -19893,6 +19893,80 @@
           ],
           "additionalProperties": false
         },
+        "tidal_wave": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "special": {
+              "type": "boolean"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "length": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "push": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossSlow": {
+              "type": "number",
+              "minimum": 0
+            },
+            "waterTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "special",
+            "mana",
+            "cooldown",
+            "damage",
+            "width",
+            "length",
+            "speed",
+            "push",
+            "bossSlow",
+            "waterTime",
+            "tier"
+          ],
+          "additionalProperties": false
+        },
         "heal": {
           "type": "object",
           "properties": {
@@ -21110,6 +21184,7 @@
         "freeze",
         "lightning",
         "tornado",
+        "tidal_wave",
         "heal",
         "melee_divinity",
         "divine_barrier",

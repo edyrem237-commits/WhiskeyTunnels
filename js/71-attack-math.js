@@ -1095,6 +1095,7 @@ function attackMathFrom(D, opts) {
       air: ['mage'],
       lightning: ['mage'],
       tornado: ['mage'],
+      tidal_wave: ['mage'],
       earth: ['mage'],
       heal: ['cleric', 'nun'],
       melee_divinity: ['cleric'],
@@ -1122,6 +1123,7 @@ function attackMathFrom(D, opts) {
       air: { kind: 'cone', spec: { range: 5, arc: 60, penetrate: 20 } },
       lightning: { kind: 'line', spec: { range: 9, maxTargets: 1 } },
       tornado: { kind: 'aoe', spec: { radius: 1.4 } },
+      tidal_wave: { kind: 'lane', spec: { range: 8, half: 2.5 } },
       earth: { kind: 'line', spec: { range: 12, maxTargets: 1 } },
     };
     function spellTierLevel(id) {
@@ -1292,6 +1294,8 @@ function attackMathFrom(D, opts) {
       }
       if (id === 'tornado')
         return 'damagePerSecond on up to ' + s.catch + ' caught enemies for duration s (× ' + s.fireMult + ' on fire); bosses and heavies only slowed and pulled'; // prettier-ignore
+      if (id === 'tidal_wave')
+        return 'damage once to every enemy in a width × length tile lane; bosses slowed instead of pushed';
       if (id === 'lightning')
         return 'dry dummy DPS is the first target; connected water can chain to soaked foes (situational, not in dummy layouts)';
       if (id === 'freeze')

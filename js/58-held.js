@@ -114,6 +114,7 @@ function resetHeld() {
   flames = [];
   resetStream();
   resetTornado();
+  resetTidalWaves();
   frosts = [];
   whipFades = [];
   whipCracks = [];
@@ -170,6 +171,7 @@ function updateHeld(dt) {
   tickJets(dt);
   tickSurges(dt);
   tickTornadoes(dt);
+  tickTidalWaves(dt);
   tickFrost(dt);
   for (const w of whipFades) w.t -= dt;
   keepIf(whipFades, w => w.t > 0);
@@ -631,6 +633,7 @@ const onFloor = p => toScreenZ(p.x, p.y, p.z);
 function queueHeld() {
   queueJets();
   queueTornadoes();
+  queueTidalWaves();
   queueIce();
   queueDeaths();
   MemberFalls.queue();
@@ -666,6 +669,7 @@ function drawHeld(o) {
   else if (o.fallen) MemberFalls.draw(o.fallen);
   else if (o.strike) drawStrikeBolt(o.strike);
   else if (o.tornado) drawTornado(o.tornado);
+  else if (o.wave) drawWaveLane(o.wave, o.lane);
   else drawFlamePuff(o);
 }
 

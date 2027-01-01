@@ -83,4 +83,49 @@ module.exports = async ({ browser, base, check, watch }) => {
   check('the dead drop out and everyone lands', t.deadOut && !t.over && !t.stuck && !t.inWalls, JSON.stringify(t));
   check('spinning hurts about 8 a second', t.hurt >= 24 && t.hurt <= 60, String(t.hurt));
   check('fire makes a fire tornado', t.onFire && t.burning, JSON.stringify(t));
+
+  const w = await page.evaluate(() => {
+    const { m, at, step, foe } = stormSetup(),
+      r = {};
+    const near = foe(2), side = foe(3, 2.2), out = foe(3, 3.6), far = foe(9.5), boss = foe(4, -1, 'troll'); // prettier-ignore
+    boss.boss = true;
+    fireTiles.set(Math.floor(at.y) * MW + Math.floor(at.x + 3), { x: Math.floor(at.x + 3), y: Math.floor(at.y), life: 99, maxLife: 99, spreadT: 99, heat: 1, baseHeat: 1, boost: 0, intensity: 1, by: m }); // prettier-ignore
+    const mana = m.mana;
+    r.cast = castSpell(m, 'tidal_wave', at.x + 5, at.y, at.z);
+    r.mana = mana - m.mana;
+    r.cd = spellCdLeft(m, 'tidal_wave');
+    step(2);
+    r.hurt = [near, side, out, far, boss].map(e => 9000 - e.hp);
+    r.pushed = near.x - at.x - 2;
+    r.bossMoved = Math.abs(boss.x - at.x - 4);
+    r.bossSlow = boss.slowT > 0;
+    r.wet = near.soakedUntil > time;
+    r.fire = fireTiles.size;
+    r.water = puddles.length;
+    r.party = [m.x - at.x, m.y - at.y, 9];
+    r.party = [m.x - at.x, m.y - at.y];
+    step(5);
+    r.dry = puddles.length;
+    r.left = tidalWaves.length;
+    // a wall stops it
+    m.spellCd = {};
+    m.mana = m.c.mana;
+    ents = [];
+    const wx = Math.floor(at.x + 3);
+    for (let y = Math.floor(at.y) - 4; y <= Math.floor(at.y) + 4; y++) map[y * MW + wx] = 1;
+    const behind = foe(5);
+    castSpell(m, 'tidal_wave', at.x + 5, at.y, at.z);
+    step(2);
+    r.behind = 9000 - behind.hp;
+    return r;
+  });
+  check('Tidal Wave costs 24 mana and waits 18 s', w.cast && w.mana === 24 && w.cd === 18, JSON.stringify(w));
+  check('it hits once, across 5 tiles and 8 out', w.hurt[0] === w.hurt[1] && w.hurt[0] > 0 && w.hurt[0] <= 60 && !w.hurt[2] && !w.hurt[3], JSON.stringify(w.hurt)); // prettier-ignore
+  check('it pushes and soaks, and only slows a boss', w.pushed > 1 && w.bossSlow && w.bossMoved < 0.05 && w.wet, JSON.stringify(w)); // prettier-ignore
+  check(
+    'fire goes out and its water is gone after 5 s',
+    !w.fire && w.water > 10 && !w.dry && !w.left,
+    JSON.stringify(w)
+  );
+  check('the party stays put and a wall stops it', !w.party[0] && !w.party[1] && !w.behind, JSON.stringify(w));
 };
