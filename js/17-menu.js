@@ -1694,11 +1694,6 @@ const versionNotes = [
     ['Classes', 'One class gets three ways to attack.'],
   ],
   [
-<<<<<<< HEAD
-    'Codex on-screen DPS',
-    'Codex DPS, dummy burst/sustained tables, combo-step cards, the Levels-screen Codex strip, and the live-preview HUD now show on-screen numbers at your chosen character level (stored × 0.25 × the level curve), not stored-only totals. A Campaign/Waves vs Dungeons switch matches in-game scaling; values use the same short number style as combat (4.8k, 1.2M). Stored base values remain in attack data. The menu explains that level alone does not change time-to-kill against an equal-level foe.',
-    ['Menus', 'Codex damage numbers follow your chosen level and game mode.'],
-=======
     'Cutscene engine overhaul',
     'Cutscenes now zoom the world properly while keeping letterbox and dialogue crisp, ease cameras cleanly from start to finish with optional follow targets, run concurrent walks/camera pans/fades with a sync barrier, animate actor walk stride and elevation, support lookAt, anchor, emotes wired to portraits, poses, fx, shake, music cues, temporary spawned actors, and multi-line or auto-held dialogue. Ambient weather and time keep moving while combat stays paused. Skipping lands actors at their intended final positions. Co-op guests now sync camera, fades, dialogue, skip counts and clean exit, and touch/gamepad have dedicated skip and advance controls.',
     [
@@ -1718,7 +1713,11 @@ const versionNotes = [
       'Magic',
       'Mage spells are now organized into free fallbacks, everyday casts, and powerful cooldown specials with updated menus and HUD.',
     ],
->>>>>>> origin/main
+  ],
+  [
+    'Codex on-screen DPS',
+    'Codex DPS, dummy burst/sustained tables, combo-step cards, the Levels-screen Codex strip, and the live-preview HUD now show on-screen numbers at your chosen character level (stored × 0.25 × the level curve), not stored-only totals. A Campaign/Waves vs Dungeons switch matches in-game scaling; values use the same short number style as combat (4.8k, 1.2M). Stored base values remain in attack data. The menu explains that level alone does not change time-to-kill against an equal-level foe.',
+    ['Menus', 'Codex damage numbers follow your chosen level and game mode.'],
   ],
 ];
 const versionButton = document.getElementById('versionButton');
