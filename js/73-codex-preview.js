@@ -74,8 +74,7 @@ function previewSyncHud() {
     (codexPreview.entry.name || 'Attack') + ' · ' + (codexPresets().find(p => p.id === codexPreset) || {}).name;
   const dpsEl = document.getElementById('codexPreviewDps');
   if (dpsEl)
-    dpsEl.textContent =
-      typeof codexDummyDpsLine === 'function' ? codexDummyDpsLine(codexPreview.entry, plv) : '';
+    dpsEl.textContent = typeof codexDummyDpsLine === 'function' ? codexDummyDpsLine(codexPreview.entry, plv) : '';
   const modeBtn = el.querySelector('#codexPreviewMode');
   if (modeBtn && typeof codexModeLabel === 'function') modeBtn.textContent = codexModeLabel();
   const box = document.getElementById('codexPreviewPresets');
