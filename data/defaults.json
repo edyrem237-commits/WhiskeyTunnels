@@ -21,7 +21,7 @@
       "alternate": "bowman",
       "alternateItems": "crossbow, torch, bandage x3, bowman_brigandine",
       "alternateStats": {
-        "name": "Bowman",
+        "name": "Crossbowman",
         "aiDist": "mid"
       },
       "hpPerLevel": 10,
