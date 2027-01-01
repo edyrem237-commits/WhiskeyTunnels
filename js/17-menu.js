@@ -1719,6 +1719,11 @@ const versionNotes = [
     "The Nun's Angel Summon is redrawn. A winged cleric in plate with a halo, drawn like your party and turned to golden light, carries a real glaive, draws it back at the end of the walk and brings it round with a streak of light. What the spell does has not changed.",
     ['Classes', 'A summoned helper looks much better.'],
   ],
+  [
+    'Two mana prayers',
+    'The Nun has two more prayers. Restore Mana gives everyone else in the circle 35% of their mana back for 20 mana and never fills her own. Max Mana raises the most mana everyone can hold by 20% for 25 seconds, for 30 mana. They follow the same rules as the other prayers. Companions use them, and you can put them on the wheel from the spell list.',
+    ['Classes', 'A class has new ways to help its party.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

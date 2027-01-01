@@ -1697,7 +1697,9 @@
         "bless_stamina",
         "bless_breath",
         "bless_health",
-        "divine_shield"
+        "divine_shield",
+        "restore_mana",
+        "bless_mana"
       ]
     }
   },

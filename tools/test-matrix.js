@@ -2866,7 +2866,7 @@ async function suiteFormSpells() {
     g = mx.g;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
-  const handmadeCounts = { fire: 4, water: 3, air: 2, earth: 1, clerical: 12 };
+  const handmadeCounts = { fire: 4, water: 3, air: 2, earth: 1, clerical: 14 };
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)

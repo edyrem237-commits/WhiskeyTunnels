@@ -1103,6 +1103,8 @@ function attackMathFrom(D, opts) {
       void_circle: ['nun'],
       restore_health: ['nun'],
       restore_stamina: ['nun'],
+      restore_mana: ['nun'],
+      bless_mana: ['nun'],
       bless_stamina: ['nun'],
       bless_breath: ['nun'],
       bless_health: ['nun'],

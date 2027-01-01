@@ -35,7 +35,7 @@ function traitOnEnemyKill(killer, victim) {
   if (traitAdd(killer, 'rageHpOnKill') && rageOf(killer) > 0)
     killer.hp = Math.min(killer.maxhp, killer.hp + traitAdd(killer, 'rageHpOnKill'));
   if (traitAdd(killer, 'burnKillMana') && killer.c.mana > 0 && (victim.burn || 0) > 0)
-    killer.mana = Math.min(killer.c.mana, killer.mana + traitAdd(killer, 'burnKillMana'));
+    killer.mana = Math.min(maxMana(killer), killer.mana + traitAdd(killer, 'burnKillMana'));
   if (traitAdd(killer, 'inkOnKill') && killer.c.ink > 0)
     killer.ink = Math.min(killer.c.ink, killer.ink + traitAdd(killer, 'inkOnKill'));
   const spread = traitAdd(killer, 'burnSpread');
