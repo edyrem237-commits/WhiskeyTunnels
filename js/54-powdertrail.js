@@ -9,6 +9,8 @@ let powderWaves = [];
 /** @type {Set<any>} who already took trail burn this tick */
 let powderBurnHit = new Set();
 let powderDmgTick = 0;
+/** Ground-hugging flamethrower globs along burning trail (drawn via drawFlamePuff). */
+let powderFlames = [];
 
 function powderCfg() {
   const B = WV && WV.bomber;
@@ -28,6 +30,7 @@ function powderCfg() {
 function resetPowderTrail() {
   powderPieces = [];
   powderWaves = [];
+  powderFlames = [];
   powderBurnHit = new Set();
   powderDmgTick = 0;
 }
@@ -73,6 +76,66 @@ function dropPowderPiece(e) {
 
 function powderPiecesFor(bid) {
   return powderPieces.filter(p => p.bid === bid).sort((a, b) => a.seq - b.seq);
+}
+
+function powderPieceDir(p) {
+  const chain = powderPiecesFor(p.bid);
+  const i = chain.findIndex(q => q === p);
+  if (i > 0) return Math.atan2(p.y - chain[i - 1].y, p.x - chain[i - 1].x);
+  if (i >= 0 && i < chain.length - 1) return Math.atan2(chain[i + 1].y - p.y, chain[i + 1].x - p.x);
+  return 0;
+}
+
+function spawnPowderFlame(p) {
+  const a = powderPieceDir(p),
+    life = 0.24 + rnd() * 0.16,
+    along = 0.9 + rnd() * 1.4;
+  powderFlames.push({
+    by: p.by,
+    x: p.x + (rnd() - 0.5) * 0.14,
+    y: p.y + (rnd() - 0.5) * 0.14,
+    x0: p.x,
+    y0: p.y,
+    dx: Math.cos(a),
+    dy: Math.sin(a),
+    aside: 0,
+    met: [],
+    most: 1,
+    z: p.z != null ? p.z : surfaceZAt(p.x, p.y),
+    h: 5 + rnd() * 11,
+    vx: Math.cos(a) * along + (rnd() - 0.5) * 0.35,
+    vy: Math.sin(a) * along + (rnd() - 0.5) * 0.35,
+    t: life,
+    dur: life,
+    size: 0.52 + rnd() * 0.32,
+    seed: p.seq * 2.17 + p.x * 0.41 + rnd() * 6.28,
+    sag: 1,
+    look: 3,
+  });
+  if (powderFlames.length > 200) powderFlames.splice(0, powderFlames.length - 200);
+}
+
+function tickPowderFlames(dt) {
+  if (!powderFlames.length) return;
+  for (const f of powderFlames) {
+    f.t -= dt;
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+    const age = 1 - Math.max(0, f.t) / f.dur,
+      drag = Math.pow(0.42, dt);
+    f.vx *= drag;
+    f.vy *= drag;
+    f.h = Math.max(3, 14 * (1 - age * 0.75));
+  }
+  keepIf(powderFlames, f => f.t > 0);
+}
+
+function queuePowderFlames() {
+  if (!wavesMode() || !powderFlames.length) return;
+  for (const f of powderFlames) {
+    if (!vis[Math.floor(f.y) * MW + Math.floor(f.x)]) continue;
+    dpush(f.x + f.y + 0.05).held = f;
+  }
 }
 
 function powderBomber(bid) {
@@ -207,6 +270,13 @@ function tickPowderTrail(dt) {
     if (p.burn > 0) p.burn -= dt;
   }
   powderPieces = powderPieces.filter(p => (p.burn > 0 || p.age < C.fade) && p.burn >= -0.05);
+  for (const p of powderPieces) {
+    if (p.burn <= 0) continue;
+    const hot = p.burn / C.burn;
+    if (rnd() < dt * (26 + hot * 30)) spawnPowderFlame(p);
+    if (rnd() < dt * (14 + hot * 18)) spawnPowderFlame(p);
+  }
+  tickPowderFlames(dt);
   tickPowderWaves(dt);
   powderDmgTick -= dt;
   if (powderDmgTick > 0) return;
@@ -340,22 +410,18 @@ function drawPowderTrail() {
   ctx.restore();
 }
 
-/** Burning trail uses drawFlameCluster; unlit grains get a night lift. */
+/** Unlit grains get a night lift (burning trail drawn as powderFlames in drawFlamePuff). */
 function drawPowderTrailBright() {
   if (!wavesMode() || !powderPieces.length) return;
   const nf = nightFactor();
-  const wind = (typeof weather !== 'undefined' && weather && weather.wind) || 0;
   ctx.save();
   for (const p of powderPieces) {
     if (!vis[Math.floor(p.y) * MW + Math.floor(p.x)]) continue;
-    const burning = p.burn > 0;
-    const fade = burning ? clamp(p.burn / powderCfg().burn, 0, 1) : clamp(1 - p.age / powderCfg().fade, 0, 1);
+    if (p.burn > 0) continue;
+    const fade = clamp(1 - p.age / powderCfg().fade, 0, 1);
     if (fade < 0.05) continue;
     const s = toScreenZ(p.x, p.y, p.z || 0);
-    if (burning && typeof drawFlameCluster === 'function') {
-      const hot = p.burn > powderCfg().burn * 0.45 ? 'med' : 'low';
-      drawFlameCluster(s.x, s.y, hot, p.x * 13.7 + p.y * 7.3 + p.seq, 0.44 * fade, fade * (0.88 + nf * 0.12), wind);
-    } else if (nf > 0.08) {
+    if (nf > 0.08) {
       const snow = biomeNameAt(p.x, p.y) === 'snow';
       const seed = p.x * 91.7 + p.y * 53.3 + p.seq * 17.1;
       ctx.globalAlpha = fade * (0.25 + nf * 0.45);

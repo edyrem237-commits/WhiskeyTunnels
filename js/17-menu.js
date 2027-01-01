@@ -1670,7 +1670,7 @@ const versionNotes = [
   ],
   [
     'Bomber powder trails',
-    'Breaching bombers in Zombie Waves now spill gunpowder their whole walk. Death or any fire on the trail sends flame racing back to the keg; burning trail hurts zombies and the party, water washes it away, and companions step off it. Keg blasts match spell-fire smoke and leave a ground scorch with barrel debris; BREACH alerts and sound only when a wall piece is destroyed. Tuned in waves.bomber; co-op syncs the trail.',
+    'Breaching bombers in Zombie Waves now spill gunpowder their whole walk. Death or any fire on the trail sends flame racing back to the keg; burning trail hurts zombies and the party, water washes it away, and companions step off it. Burning trails and keg blasts use the same chunky flamethrower flames and dark smoke as spell fire, with a plain ground scorch and barrel debris; BREACH alerts and sound only when a wall piece is destroyed. Tuned in waves.bomber; co-op syncs the trail.',
     ['Zombie Waves', 'Bombers leave flammable powder trails that can chain-detonate the keg.'],
   ],
 ];

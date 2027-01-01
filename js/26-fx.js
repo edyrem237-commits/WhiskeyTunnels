@@ -112,52 +112,51 @@ function musketPoints(m) {
 }
 const SOOT = ['#0a0908', '#141210', '#1f1c1a', '#2c2825', '#3b3530', '#4d4640'];
 
-/** Bomber keg: same fire/smoke language as emitFireFx; scorch only on the ground (no shock rings). */
+/** Chunky blaze + dark_smoke like the flamethrower; scorch only on the ground (no rings or cracks). */
+function gunpowderStreamBurst(x, y, n, speedLo, speedHi) {
+  const smokeCols = ['#1c1917', '#2b2623', '#3b3530'],
+    blazeCols = ['#e14b4b', '#ff8a3d', '#f3c76a'];
+  for (let i = 0; i < n; i++) {
+    const a = fxRand(0, 6.28),
+      sp = fxRand(speedLo, speedHi);
+    const bdur = 0.26 + fxRand(0.28);
+    fxAdd({
+      kind: 'blaze',
+      x: x + fxRand(-0.45, 0.45),
+      y: y + fxRand(-0.45, 0.45),
+      z: 3 + fxRand(9),
+      vx: Math.cos(a) * sp * 0.55,
+      vy: Math.sin(a) * sp * 0.55,
+      vz: 30 + fxRand(26),
+      size: 8 + fxRand(9),
+      c: blazeCols[i % blazeCols.length],
+      t: bdur,
+      dur: bdur,
+    });
+    const sdur = 0.85 + fxRand(1.35);
+    fxAdd({
+      kind: 'dark_smoke',
+      x: x + fxRand(-0.5, 0.5),
+      y: y + fxRand(-0.5, 0.5),
+      z: 10 + fxRand(16),
+      vx: Math.cos(a) * sp * 0.32,
+      vy: Math.sin(a) * sp * 0.32,
+      vz: 22 + fxRand(22),
+      size: 11 + fxRand(11),
+      c: smokeCols[i % smokeCols.length],
+      t: sdur,
+      dur: sdur,
+    });
+  }
+}
+
 function gunpowderBlastFx(x, y, z, radius) {
   const gz = z != null ? z : surfaceZAt(x, y);
   const R = clamp(radius, 1.2, 3.4);
-  fireFlash(x, y, R * 4.8, 1.05);
-  emitFireFx(x, y, 14);
-  fxGlint(x, y, gz, 22 * R, '#fffdf0', gz, 0.16);
+  fireFlash(x, y, R * 4.2, 0.45);
+  gunpowderStreamBurst(x, y, 34, 1.4, 6);
+  fxGlint(x, y, gz, 10 * R, '#fffdf0', gz, 0.08);
   fxAdd({ kind: 'scorch', x, y, r: R * 0.95, seed: Math.random() * 90, plain: true, t: 3.6, dur: 3.6 });
-  fxAdd({ kind: 'pillar', x, y, r: R * 0.65, h: 72 * R, cols: ['#e14b4b', '#ff8a3d', '#fffdf0'], t: 0.48, dur: 0.48 });
-  const smoke = ['#151210', '#221d1a', '#332c27', '#453c36'],
-    flame = ['#fffdf0', '#ffe07a', '#ff8a3d', '#e14b4b'];
-  for (let i = 0; i < 12; i++) {
-    const d = fxRand(0.9, 1.45);
-    fxAdd({
-      kind: 'ink_smoke',
-      x: x + fxRand(-0.4, 0.4),
-      y: y + fxRand(-0.4, 0.4),
-      z: fxRand(12, 28),
-      vx: Math.cos(i * 1.7) * fxRand(0.6, 2.4),
-      vy: Math.sin(i * 1.7) * fxRand(0.6, 2.4),
-      vz: fxRand(38, 92),
-      drag: 2.6,
-      sz: fxRand(11, 18),
-      grow: 2.4,
-      c: smoke[i % 4],
-      t: d,
-      dur: d,
-    });
-  }
-  for (let i = 0; i < 10; i++) {
-    const d = fxRand(0.32, 0.58);
-    fxAdd({
-      kind: 'flame_shard',
-      x: x + fxRand(-0.35, 0.35),
-      y: y + fxRand(-0.35, 0.35),
-      z: 6,
-      vx: Math.cos(i * 2.1) * fxRand(0.5, 2.2),
-      vy: Math.sin(i * 2.1) * fxRand(0.5, 2.2),
-      vz: fxRand(65, 155),
-      drag: 1,
-      sz: fxRand(11, 18),
-      c: flame[i % 4],
-      t: d,
-      dur: d,
-    });
-  }
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * 6.28 + fxRand(-0.15, 0.15),
       spd = fxRand(3.2, 8.5);

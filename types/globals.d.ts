@@ -247,6 +247,7 @@ declare function powderTrailTouchesFire(x: number, y: number): void;
 declare function dousePowderTrail(wx: number, wy: number, radius: number): number;
 declare function drawPowderTrail(): void;
 declare function drawPowderTrailBright(): void;
+declare function queuePowderFlames(): void;
 declare function powderTrailSnap(): any;
 declare function applyPowderTrailSnap(s: any): void;
 declare function powderTrailDangerAt(x: number, y: number, who: any): number;
