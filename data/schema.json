@@ -27622,6 +27622,42 @@
             "kegSparkHz": {
               "type": "number",
               "minimum": 0
+            },
+            "trailDropSpacing": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trailPowderFade": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trailBurnSeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trailFireSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trailPartyDps": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trailZombieShare": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trailMaxPieces": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trailTouchRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "trailIgniteRadius": {
+              "type": "number",
+              "minimum": 0
             }
           },
           "required": [
@@ -27638,7 +27674,16 @@
             "flankAngleMin",
             "flankAngleMax",
             "plantFuseHz",
-            "kegSparkHz"
+            "kegSparkHz",
+            "trailDropSpacing",
+            "trailPowderFade",
+            "trailBurnSeconds",
+            "trailFireSpeed",
+            "trailPartyDps",
+            "trailZombieShare",
+            "trailMaxPieces",
+            "trailTouchRadius",
+            "trailIgniteRadius"
           ],
           "additionalProperties": false
         },

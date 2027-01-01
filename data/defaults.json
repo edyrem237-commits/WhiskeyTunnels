@@ -5007,7 +5007,7 @@
     },
     "divine_barrier": {
       "name": "Divine Barrier",
-      "desc": "Draw a wall of light, up to three tiles long. Each piece costs mana. It stops enemy shots, your party walks and shoots through it, your enemies have to break it.",
+      "desc": "Draw a wall of light, paid by the piece. Your party passes. It stops enemy shots until they break it.",
       "element": "clerical",
       "rite": "cleric",
       "mana": 25,
@@ -7129,7 +7129,16 @@
       "flankAngleMin": 35,
       "flankAngleMax": 145,
       "plantFuseHz": 4,
-      "kegSparkHz": 10
+      "kegSparkHz": 10,
+      "trailDropSpacing": 0.32,
+      "trailPowderFade": 8,
+      "trailBurnSeconds": 3,
+      "trailFireSpeed": 8,
+      "trailPartyDps": 8,
+      "trailZombieShare": 0.5,
+      "trailMaxPieces": 420,
+      "trailTouchRadius": 0.38,
+      "trailIgniteRadius": 0.42
     },
     "armored": {
       "from": 5,
