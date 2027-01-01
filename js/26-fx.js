@@ -119,30 +119,30 @@ function gunpowderStreamBurst(x, y, n, speedLo, speedHi) {
   for (let i = 0; i < n; i++) {
     const a = fxRand(0, 6.28),
       sp = fxRand(speedLo, speedHi);
-    const bdur = 0.26 + fxRand(0.28);
+    const bdur = fxRand(0.26, 0.54);
     fxAdd({
       kind: 'blaze',
       x: x + fxRand(-0.45, 0.45),
       y: y + fxRand(-0.45, 0.45),
-      z: 3 + fxRand(9),
+      z: fxRand(3, 12),
       vx: Math.cos(a) * sp * 0.55,
       vy: Math.sin(a) * sp * 0.55,
-      vz: 30 + fxRand(26),
-      size: 8 + fxRand(9),
+      vz: fxRand(30, 56),
+      size: fxRand(8, 17),
       c: blazeCols[i % blazeCols.length],
       t: bdur,
       dur: bdur,
     });
-    const sdur = 0.85 + fxRand(1.35);
+    const sdur = fxRand(0.85, 2.2);
     fxAdd({
       kind: 'dark_smoke',
       x: x + fxRand(-0.5, 0.5),
       y: y + fxRand(-0.5, 0.5),
-      z: 10 + fxRand(16),
+      z: fxRand(10, 26),
       vx: Math.cos(a) * sp * 0.32,
       vy: Math.sin(a) * sp * 0.32,
-      vz: 22 + fxRand(22),
-      size: 11 + fxRand(11),
+      vz: fxRand(22, 44),
+      size: fxRand(11, 22),
       c: smokeCols[i % smokeCols.length],
       t: sdur,
       dur: sdur,
@@ -154,7 +154,7 @@ function gunpowderBlastFx(x, y, z, radius) {
   const gz = z != null ? z : surfaceZAt(x, y);
   const R = clamp(radius, 1.2, 3.4);
   fireFlash(x, y, R * 4.2, 0.45);
-  gunpowderStreamBurst(x, y, 34, 1.4, 6);
+  gunpowderStreamBurst(x, y, 40, 1.8, 7.2);
   fxGlint(x, y, gz, 10 * R, '#fffdf0', gz, 0.08);
   fxAdd({ kind: 'scorch', x, y, r: R * 0.95, seed: Math.random() * 90, plain: true, t: 3.6, dur: 3.6 });
   for (let i = 0; i < 12; i++) {

@@ -114,5 +114,16 @@ module.exports = async ({ browser, base, check, watch }) => {
     'BREACH only when a wall piece is destroyed ' + JSON.stringify(s)
   );
 
+  s = await page.evaluate(() => {
+    fx.length = 0;
+    gunpowderBlastFx(20, 20, 0, WV.bomber.blastRadius);
+    update(1 / 60);
+    const blaze = fx.filter(f => f.kind === 'blaze').length;
+    const dark = fx.filter(f => f.kind === 'dark_smoke').length;
+    const nanT = fx.some(f => (f.kind === 'blaze' || f.kind === 'dark_smoke') && !Number.isFinite(f.t));
+    return { blaze, dark, nanT };
+  });
+  check(s.blaze >= 20 && s.dark >= 20 && !s.nanT, 'gunpowder blast blaze and smoke linger ' + JSON.stringify(s));
+
   await page.close();
 };
