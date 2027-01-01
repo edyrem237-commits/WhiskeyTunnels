@@ -1720,6 +1720,11 @@ const versionNotes = [
     ['Classes', 'A summoned helper looks much better.'],
   ],
   [
+    'Two mana prayers',
+    'The Nun has two more prayers. Restore Mana gives everyone else in the circle 35% of their mana back for 20 mana and never fills her own. Max Mana raises the most mana everyone can hold by 20% for 25 seconds, for 30 mana. They follow the same rules as the other prayers. Companions use them, and you can put them on the wheel from the spell list.',
+    ['Classes', 'A class has new ways to help its party.'],
+  ],
+  [
     'A picture for every spell',
     'Every spell and prayer has its own small icon on the spell wheel, in the spell list, on the strip above the belt, in the prayer queue and on the levels screen. The wheel and list tiles are a little wider to fit them.',
     ['Magic', 'Spells are easier to tell apart at a glance.'],

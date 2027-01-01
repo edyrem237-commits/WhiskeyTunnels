@@ -262,7 +262,7 @@ function supportAllies(list, s, src, scale = 1) {
       }
     }
     if (s.stamina) p.sta = Math.min(maxSta(p), p.sta + s.stamina * scale);
-    if (s.manaRestore) p.mana = Math.min(p.c.mana, p.mana + s.manaRestore * scale);
+    if (s.manaRestore) p.mana = Math.min(maxMana(p), p.mana + s.manaRestore * scale);
     if (s.heal) spikeCleanse(src, p);
     if (s.cleanse) {
       p.burn = 0;

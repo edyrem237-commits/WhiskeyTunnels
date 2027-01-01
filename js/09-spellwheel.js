@@ -302,6 +302,8 @@ function spellListLayout() {
   let g = LIST_WIDE,
     cols = columns(g);
   if (100 + tall(cols) > VH - 8 || g.x + cols * (g.w + 6) + 14 > VW - 8) cols = columns((g = LIST_NARROW));
+  // still too tall (a phone): a category this class can't open keeps its name and gives up its places
+  if (100 + tall(cols) > VH - 8) for (const r of rows) if (!r.open) r.items = [];
   const w = g.x + cols * (g.w + 6) + 14,
     h = Math.max(430, 100 + tall(cols)),
     x = Math.round(Math.max(4, (VW - w) / 2)),

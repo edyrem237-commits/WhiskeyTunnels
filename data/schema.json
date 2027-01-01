@@ -20518,6 +20518,133 @@
           ],
           "additionalProperties": false
         },
+        "restore_mana": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "prayer": {
+              "type": "boolean"
+            },
+            "restores": {
+              "type": "string"
+            },
+            "share": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "level": {
+              "type": "number",
+              "minimum": 0
+            },
+            "auto": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "prayer",
+            "restores",
+            "share",
+            "mana",
+            "radius",
+            "tier",
+            "level",
+            "auto"
+          ],
+          "additionalProperties": false
+        },
+        "bless_mana": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "prayer": {
+              "type": "boolean"
+            },
+            "buff": {
+              "type": "string"
+            },
+            "bonus": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "level": {
+              "type": "number",
+              "minimum": 0
+            },
+            "auto": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "prayer",
+            "buff",
+            "bonus",
+            "duration",
+            "mana",
+            "radius",
+            "tier",
+            "level",
+            "auto"
+          ],
+          "additionalProperties": false
+        },
         "simple_heal": {
           "type": "object",
           "properties": {
@@ -20870,6 +20997,8 @@
         "bless_breath",
         "bless_health",
         "divine_shield",
+        "restore_mana",
+        "bless_mana",
         "simple_heal",
         "big_heal",
         "healing_prayer",

@@ -137,7 +137,7 @@ function updateMemberMove(m, dt) {
           dt
     );
   m.sta = Math.min(m.sta, ms);
-  m.mana = Math.min(m.c.mana, m.mana + (m.divinity ? 0 : SP.manaRegen * manaRegenMul(m) * dt));
+  m.mana = Math.min(maxMana(m), m.mana + (m.divinity ? 0 : SP.manaRegen * manaRegenMul(m) * dt));
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
   tickDivine(m, dt);
   tickBuffs(m, dt);

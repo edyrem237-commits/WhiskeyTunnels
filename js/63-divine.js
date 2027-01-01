@@ -435,6 +435,10 @@ function answerPrayer(m, p, id) {
     healXp(m, got, p);
     spikeCleanse(m, p);
     if (got >= 1) texts.push({ x: p.x, y: p.y, z: 1.35, s: '+' + fmtNum(shown(got, p)), c: DIVINE.gold, t: 0.9 });
+  } else if (s.restores === 'mana') {
+    // never her own, or she could pray her mana back for ever
+    if (p !== m && p.c.mana > 0) p.mana = Math.min(maxMana(p), p.mana + maxMana(p) * (s.share + more));
+    waveActed(m);
   } else if (s.restores === 'stamina') {
     p.sta = Math.min(maxSta(p), p.sta + maxSta(p) * (s.share + more));
     waveActed(m);
@@ -458,7 +462,7 @@ function growHealth(p, share) {
   p.maxhp = plain + p.prayHp;
   p.hp = p.hp > 0 ? Math.max(1, part * p.maxhp) : p.hp;
 }
-const BLESSINGS = ['maxStamina', 'staminaGain', 'maxHealth', 'divineShield'];
+const BLESSINGS = ['maxStamina', 'staminaGain', 'maxHealth', 'divineShield', 'maxMana'];
 /** The blessings on p right now: { k, v, t }. */
 const blessingsOn = p => BLESSINGS.filter(k => buffVal(p, k)).map(k => ({ k, v: p.buffs[k].v, t: p.buffs[k].t }));
 function tickBlessings(p) {
@@ -755,7 +759,13 @@ function drawDivine() {
 }
 
 // ---------- what you have on, above the belt ----------
-const PRAYER_SHORT = { maxStamina: 'Stamina', staminaGain: 'Breath', maxHealth: 'Health', divineShield: 'Shield' };
+const PRAYER_SHORT = {
+  maxStamina: 'Stamina',
+  staminaGain: 'Breath',
+  maxHealth: 'Health',
+  divineShield: 'Shield',
+  maxMana: 'Mana',
+};
 /** The strip of a Cleric or a Nun: Divinity and the barrier, or the three places of the queue and how far it is. */
 function drawDivineHud() {
   if (!ctrl || state !== 'play' || ctrl.hp <= 0 || buildOn || invOpen || skillsOpen || memOpen || dialogue) return;
