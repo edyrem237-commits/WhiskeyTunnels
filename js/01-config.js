@@ -152,7 +152,9 @@ const classOn = cid => !CLASSES_OFF.includes(cid);
 const OPEN_CLASS_IDS = CLASS_IDS.filter(classOn);
 const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
 // Every spell in play. One marked `archived` keeps its numbers in data/defaults.json and nothing else.
-const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object' && !SP[k].archived);
+const SPELLS = Object.keys(SP).filter(
+  k => SP[k] && typeof SP[k] === 'object' && !Array.isArray(SP[k]) && !SP[k].archived
+);
 // Magic categories: the headings of the spell list. Only integrated categories/spells can be picked;
 // locked or class-restricted entries stay visible and greyed out so nothing disappears.
 const MAGIC_CATEGORIES = [
@@ -670,9 +672,21 @@ function setRenderScale(k) {
   renderScale = k;
   resize();
 }
-/** Start drawing the world: the scale, and the camera held to whole pixels of the smaller canvas (no seams). */
+/** Start drawing the world: the scale, optional cutscene zoom, and the camera held to whole pixels of the smaller canvas (no seams). */
 function beginWorld() {
   ctx = worldCtx;
+  const z = typeof cutsceneZoom === 'function' ? cutsceneZoom() : 1;
+  if (z !== 1) {
+    ctx.setTransform(
+      renderScale * z,
+      0,
+      0,
+      renderScale * z,
+      (renderScale * VW * (1 - z)) / 2,
+      (renderScale * VH * (1 - z)) / 2
+    );
+    return;
+  }
   const snap = v => {
     const at = Math.ceil(v - 0.5) * renderScale;
     return at - Math.round(at);
@@ -682,7 +696,10 @@ function beginWorld() {
 }
 /** Everything after this is HUD: it goes to the sharp canvas on top when the world is scaled down. */
 function beginUi() {
-  if (renderScale === 1 && uiRes === 1) return;
+  if (renderScale === 1 && uiRes === 1) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return;
+  }
   ctx = uiCtx;
   ctx.setTransform(uiRes, 0, 0, uiRes, 0, 0);
   ctx.clearRect(0, 0, VW, VH);

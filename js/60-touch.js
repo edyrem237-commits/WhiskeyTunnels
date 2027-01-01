@@ -396,6 +396,10 @@ touchButton('remove', touchBar, { up: () => touchBuild(2) });
 touchButton('material', touchBar, touchTapKey('buildMaterial'));
 touchButton('all', touchBar, { up: () => touchPress('e') });
 touchButton('release', touchBar, { up: () => touchPress('r') });
+touchButton('cutskip', touchBar, {
+  down: () => (keys.escape = true),
+  up: () => (keys.escape = false),
+});
 /** Place or remove the line a finger has drawn, or the tile it last touched. */
 const touchBuild = button => {
   if (button === 2) {
@@ -806,13 +810,20 @@ function touchDraw(now) {
     pathAb = !!late || ABILITY_IDS.some(id => ctrl.abilities && ctrl.abilities[id]),
     heartOn = typeof hasRangerSkill === 'function' && rangerShortbow(ctrl) && hasRangerSkill(ctrl, 'heartseeker'),
     heartCd = heartOn && typeof rangerSkillData === 'function' ? rangerSkillData(ctrl).heartCd || 0 : 0;
+  const spellNow = play && kind === 'spell' ? curSpell() : '',
+    spellCd = spellNow ? spellCooldownLeft(ctrl, spellNow) : 0,
+    specCds = magic && ctrl.slots ? ctrl.slots.filter(id => isSpecialSpell(id) && spellCooldownLeft(ctrl, id) > 0) : [],
+    minSpecCd = specCds.length ? Math.min(...specCds.map(id => spellCooldownLeft(ctrl, id))) : 0;
   show(
     'attack',
     play,
     { bow: 'Shoot', crossbow: 'Shoot', musket: 'Shoot', spell: 'Cast', play: 'Play', heal: 'Heal', melee: 'Attack' }[
       kind
-    ] + (kind === 'musket' && isMageMusketeer(ctrl) && volleyLeft(ctrl) ? ' ×' + volleyLeft(ctrl) : '')
+    ] +
+      (kind === 'spell' && spellCd > 0 ? ' ' + Math.ceil(spellCd) : '') +
+      (kind === 'musket' && isMageMusketeer(ctrl) && volleyLeft(ctrl) ? ' ×' + volleyLeft(ctrl) : '')
   );
+  touchButtons.attack.node.classList.toggle('wait', kind === 'spell' && spellCd > 0);
   const drumming = kind === 'play' && instrumentOf(ctrl).kind === 'rhythm';
   show('guard', play && (canBlock(ctrl) || drumming), drumming ? 'Accent' + accentWait(ctrl) : 'Guard');
   show('jump', play, 'Jump');
@@ -824,7 +835,13 @@ function touchDraw(now) {
   show(
     'ability',
     play && (magic || classE || isBard(ctrl)),
-    magic ? 'Spells' : isBard(ctrl) ? 'Music' : classE ? touchAbilityWord(classAbilities(ctrl)) : 'Ability' + wait
+    magic
+      ? 'Spells' + (minSpecCd > 0 ? ' ' + Math.ceil(minSpecCd) : '')
+      : isBard(ctrl)
+        ? 'Music'
+        : classE
+          ? touchAbilityWord(classAbilities(ctrl))
+          : 'Ability' + wait
   );
   show('path', play && pathAb, ability ? (ABILITY_NAME[ability] || 'Skill').split(' ')[0] + wait : 'Skill' + wait);
   show(
@@ -848,7 +865,7 @@ function touchDraw(now) {
     play && typeof isGalvanianKnight === 'function' && isGalvanianKnight(ctrl),
     typeof knightExecPick === 'function' && knightExecPick(ctrl) ? 'Execute' : 'Execute'
   );
-  touchButtons.ability.node.classList.toggle('wait', false);
+  touchButtons.ability.node.classList.toggle('wait', magic && minSpecCd > 0);
   if (touchButtons.path) touchButtons.path.node.classList.toggle('wait', pathWait > 0);
   const xb = play && holdingCrossbow(ctrl) && !crossbowReady(ctrl),
     xld = xb && crossbowLoad(ctrl);
@@ -908,6 +925,12 @@ function touchDraw(now) {
   show('material', mode === 'build', buildMat === 'wood' ? 'Wood' : 'With iron');
   show('all', mode === 'command', 'Select all');
   show('release', mode === 'command' && command && command.sel.size > 0, 'Release');
+  const cutShow =
+    typeof cutscene !== 'undefined' &&
+    !!cutscene &&
+    !(typeof cutscenePreviewMode !== 'undefined' && cutscenePreviewMode);
+  const cutPct = typeof cutEscT !== 'undefined' ? Math.min(100, Math.round((cutEscT / 0.55) * 100)) : 0;
+  show('cutskip', cutShow, cutPct > 10 ? 'Skip ' + cutPct + '%' : 'Hold: Skip');
   // a buzz when you are hit
   if (play && ctrl.hp < touchHp && navigator.vibrate) navigator.vibrate(25);
   touchHp = play ? ctrl.hp : 0;

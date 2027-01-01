@@ -79,7 +79,7 @@ function uiCloseLayer() {
   }
   if (aiming || fireLay) {
     aiming = false;
-    fireLay = null;
+    endFirewall();
     if (ctrl) cancelHeld(ctrl);
     mouse.l = false;
     return true;
@@ -292,6 +292,8 @@ addEventListener('keydown', e => {
     return;
   }
   if (spectating()) return; // down with nobody to take over (js/43-downed.js)
+  if (memOpen && k !== KB.ability && spellListKey(k)) return e.preventDefault();
+  if (radial && k !== KB.ability && radialKey(k)) return e.preventDefault();
   if (waveShopKey(k)) return;
   // reaching for another tool puts the glyph page away, unpaid
   if (book && [KB.ability, KB.inventory, KB.skills].includes(k)) closeBook(false);
@@ -500,7 +502,7 @@ function releaseSpell() {
   if (!aiming) return;
   releaseHeld(ctrl);
   aiming = false;
-  fireLay = null;
+  endFirewall();
   const id = curSpell();
   if (!SP[id].manaPerTile && !isHeldSpell(id)) {
     // Cast toward the height-aware cursor point (floor under the cursor), not the flat z = 0 projection.
@@ -522,6 +524,7 @@ addEventListener('blur', () => {
     mouse.l = aiming = false;
     endChannel(ctrl);
   }
+  endFirewall();
   if (wheelMode && SET.altMode === 'hold') wheelMode = false;
 });
 cv.addEventListener('mousemove', e => {
@@ -615,7 +618,7 @@ cv.addEventListener('mousedown', e => {
   if (ctrl.hand === 'spell' && !burst) {
     if (e.button === 2 && !(KB.block === 'mouse2' && canBlock(ctrl))) {
       aiming = false;
-      fireLay = null;
+      endFirewall();
       cancelHeld(ctrl);
       quitPrayer();
       return;
@@ -629,8 +632,16 @@ cv.addEventListener('mousedown', e => {
     if (e.button !== 0) return;
     mouse.l = true;
     if (canAimSpell(ctrl)) {
-      aiming = true;
-      if (isHeldSpell(curSpell())) startChannel(ctrl, curSpell());
+      const id = curSpell(),
+        s = SP[id];
+      if (s && s.manaPerTile && spellCdLeft(ctrl, id) > 0) {
+        say(ctrl, s.name + ' ' + Math.ceil(spellCdLeft(ctrl, id)) + 's', '#8c8578', 0.6);
+        sfx('ui_denied');
+      } else if (isHeldSpell(id)) {
+        if (startChannel(ctrl, id)) aiming = true;
+      } else {
+        aiming = true;
+      }
     }
     return;
   }
@@ -699,7 +710,7 @@ addEventListener('mouseup', e => {
     if (grabbed && !grabbed.key) endGrab();
     if (held && invOpen && state === 'play' && !overInvPanels()) dropHeld(); // dragged out of the satchel
     mouse.l = false;
-    if (fireLay) fireLay.last = null;
+    endFirewall();
     if (ctrl && ctrl.hand === 'spell' && state === 'play') releaseSpell();
   }
   if (e.button === 0) endStroke();

@@ -11,11 +11,27 @@ const MP_PROGRESS =
 let mpProgressSent = '';
 let mpProgressIn = 0;
 
+function packSpellCd(m) {
+  const out = {};
+  let any = false;
+  if (m && m.spellCd)
+    for (const id in m.spellCd)
+      if (m.spellCd[id] > 0.05) {
+        out[id] = +m.spellCd[id].toFixed(1);
+        any = true;
+      }
+  if (m && m.prayerCd > 0.05) {
+    out._prayer = +m.prayerCd.toFixed(1);
+    any = true;
+  }
+  return any ? out : null;
+}
+
 function packPaths() {
   const out = /** @type {any} */ ({
     m: party.map(m => {
       const id = pathCapstone(m);
-      return [pathGlow(m), id ? +(m.abilityCd[id] || 0).toFixed(1) : 0];
+      return [pathGlow(m), id ? +(m.abilityCd[id] || 0).toFixed(1) : 0, packSpellCd(m)];
     }),
   });
   if (MP.pathFx.length) out.fx = MP.pathFx.splice(0);
@@ -37,10 +53,18 @@ function applyPaths(s) {
   party.forEach((m, i) => {
     const know = s.know && s.know[i];
     if (know) Object.assign(m, know);
-    const [glow, cd] = s.m[i] || [0, 0],
+    const [glow, cd, scd] = s.m[i] || [0, 0, null],
       id = pathCapstone(m);
     m.pathGlow = glow;
     if (id) m.abilityCd[id] = cd;
+    m.spellCd = {};
+    m.prayerCd = 0;
+    if (scd && typeof scd === 'object') {
+      for (const k in scd) {
+        if (k === '_prayer') m.prayerCd = scd[k] || 0;
+        else if (scd[k] > 0) m.spellCd[k] = scd[k];
+      }
+    }
   });
   spellZones = (s.zones || []).map(([x, y, r, t, el]) => ({ x, y, r, t, dur: t, tick: 0, el, s: {}, src: null }));
   shockTraps = (s.traps || []).map(([x, y, arming]) => ({ x, y, armT: arming, t: 1, by: null }));

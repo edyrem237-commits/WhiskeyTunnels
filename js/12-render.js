@@ -355,7 +355,11 @@ function render() {
   lastOcclusion.prefabs.clear();
   lastOcclusion.bridges.clear();
   lastOcclusion.cliffs.clear();
-  const R = Math.ceil(Math.max(VW, VH) / HH / 2) + 2;
+  const cz = typeof cutsceneZoom === 'function' ? cutsceneZoom() : 1;
+  const zInv = cz < 1 ? 1 / cz : 1;
+  const padX = VW * (zInv - 1) * 0.5,
+    padY = VH * (zInv - 1) * 0.5;
+  const R = Math.ceil((Math.max(VW, VH) * zInv) / HH / 2) + 2;
   const cx = Math.floor(camX),
     cy = Math.floor(camY);
   const x0 = Math.max(0, cx - R),
@@ -392,7 +396,7 @@ function render() {
       const kind = t === 2 ? treeKindAt(i) : null,
         side = HW + 4 + (kind ? kind.crownWidth * HW : 0),
         below = kind ? kind.height * Z_PX * 1.2 : solid || flora[i] ? 130 : 4;
-      if (sx < -side || sx > VW + side || sy < -2 * HH - 4 || sy > VH + below) continue;
+      if (sx < -side - padX || sx > VW + side + padX || sy < -2 * HH - 4 - padY || sy > VH + below + padY) continue;
       const v = Math.round(fogSoft[i] * FOG_STEPS) / FOG_STEPS;
       if (v > 0 && nfVis > 0.05 && !solid && !(elev && elev[i] > 0)) {
         if (fireGlow.has(i)) fireFloor.push(sx, sy);
@@ -1461,6 +1465,7 @@ function render() {
   beginUi();
   if (!cutscene) {
     hud();
+    drawSpellHud();
     drawBayonetHud();
     drawMusketLoadHud();
     drawRuneHud();

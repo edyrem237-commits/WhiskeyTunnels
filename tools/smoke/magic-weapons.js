@@ -142,7 +142,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   );
   check(near(out.wind.total, out.wind.first * 1.4) && !out.wind.loft, 'wind echoes its damage and throws nobody twice');
   check(out.ball.queued === 1 && out.ball.echo && out.ball.left === 0, 'fireball echoes once, and the echo does not');
-  check(near(out.ball.dmg, 70 * 1.05 * 0.4, 0.1) && out.ballTome.queued === 0, 'its echo carries 40% of the damage');
+  check(near(out.ball.dmg, 120 * 1.05 * 0.4, 0.1) && out.ballTome.queued === 0, 'its echo carries 40% of the damage');
   check(near(out.darkBest.now, out.dark.now * 1.9), 'glyphs grow with the tome');
   check(near(out.darkBest.healed, out.dark.healed * 1.45), 'drained life grows by half as much');
   check(

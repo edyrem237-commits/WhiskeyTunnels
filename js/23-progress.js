@@ -145,9 +145,47 @@ function startingSpells(c) {
 }
 // ---------- the eight on the wheel ----------
 // m.slots: the spells on the wheel, in order from the top (null: a free place). m.mem: known spells left off it.
+const isSpecialSpell = id => !!(id && SP[id] && SP[id].special);
+const maxWheelSpecials = m => (SP.specialLimits || [5, 9]).filter(lv => ((m && m.level) || 1) >= lv).length;
+const wheelSpecialCount = m => (m && Array.isArray(m.slots) ? m.slots.filter(isSpecialSpell).length : 0);
+const enemyNearForSwap = m =>
+  typeof ents !== 'undefined' &&
+  !!m &&
+  ents.some(e => e.hp > 0 && e.team === 'enemy' && !e.dummy && dist(e, m) < (SP.specialSwapRange || 9));
+/** Move any special spells beyond this member's level limit off the wheel into m.mem (keeps cooldowns). */
+function trimWheelSpecials(m) {
+  if (!m || !Array.isArray(m.slots)) return 0;
+  const lim = maxWheelSpecials(m),
+    off = [];
+  let kept = 0;
+  for (let i = 0; i < m.slots.length; i++) {
+    const id = m.slots[i];
+    if (!isSpecialSpell(id)) continue;
+    if (kept < lim) kept++;
+    else {
+      off.push(id);
+      m.slots[i] = null;
+    }
+  }
+  if (!off.length) return 0;
+  wheelChanged(m, off);
+  if (!m.slots.some(Boolean)) {
+    const fb = m.mem.find(id => !isSpecialSpell(id));
+    if (fb) {
+      m.slots[0] = fb;
+      wheelChanged(m);
+    }
+  }
+  return off.length;
+}
 /** Put a newly learned spell on the first free place of the wheel, else leave it in the spell list. */
 function slotSpell(m, id) {
   if (m.slots.includes(id) || m.mem.includes(id)) return;
+  if (isSpecialSpell(id) && wheelSpecialCount(m) >= maxWheelSpecials(m)) {
+    m.mem.push(id);
+    if (!m.spell) m.spell = m.slots.find(Boolean) || id;
+    return;
+  }
   const free = m.slots.indexOf(null);
   if (free >= 0) m.slots[free] = id;
   else m.mem.push(id);
@@ -163,6 +201,28 @@ function placeSpell(m, id, i) {
   if (!magicSpellUnlocked(m, id) || !(i in m.slots)) return false;
   const from = m.slots.indexOf(id),
     old = m.slots[i];
+  if (from < 0 && (isSpecialSpell(id) || isSpecialSpell(old))) {
+    if (enemyNearForSwap(m)) {
+      if (m === ctrl) {
+        say(m, 'Cannot swap specials while enemies are near', '#8c8578', 0.9);
+        sfx('ui_denied');
+      }
+      return false;
+    }
+    const lim = maxWheelSpecials(m);
+    if (isSpecialSpell(id) && wheelSpecialCount(m) + 1 - (isSpecialSpell(old) ? 1 : 0) > lim) {
+      if (m === ctrl) {
+        say(
+          m,
+          lim === 0 ? 'Specials unlock at level 5' : 'Max ' + lim + ' special' + (lim > 1 ? 's' : '') + ' on the wheel',
+          '#8c8578',
+          1
+        );
+        sfx('ui_denied');
+      }
+      return false;
+    }
+  }
   if (from >= 0) m.slots[from] = old;
   m.slots[i] = id;
   wheelChanged(m, old);
@@ -172,6 +232,13 @@ function placeSpell(m, id, i) {
 function takeOffSpell(m, i) {
   const old = m.slots[i];
   if (!old || m.slots.filter(Boolean).length < 2) return false;
+  if (isSpecialSpell(old) && enemyNearForSwap(m)) {
+    if (m === ctrl) {
+      say(m, 'Cannot swap specials while enemies are near', '#8c8578', 0.9);
+      sfx('ui_denied');
+    }
+    return false;
+  }
   m.slots[i] = null;
   wheelChanged(m, old);
   return true;

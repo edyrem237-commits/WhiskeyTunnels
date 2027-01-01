@@ -390,6 +390,65 @@ function drawHotbar() {
   ctx.restore();
 }
 
+/** Compact strip above the hotbar showing equipped specials and any spell currently on cooldown. */
+function drawSpellHud() {
+  if (!ctrl || state !== 'play' || ctrl.hp <= 0 || !canOpenMagicRadial(ctrl)) return;
+  if (buildOn || invOpen || book || skillsOpen || radial || memOpen || orderMenu || healRad || dialogue) return;
+  const slots = Array.isArray(ctrl.slots) ? ctrl.slots : [];
+  const items = [];
+  for (let i = 0; i < slots.length; i++) {
+    const id = slots[i];
+    if (!id || !SP[id]) continue;
+    const sp = isSpecialSpell(id),
+      cd = spellCooldownLeft(ctrl, id),
+      ch = !!(ctrl.channel && ctrl.channel.id === id && SP[id].maxBurst);
+    if (sp || cd > 0 || ch) items.push({ id, slot: i + 1, sp, cd, cdMax: spellCooldownMax(id), ch });
+  }
+  if (!items.length) return;
+  const gap = 6,
+    bw = beltWidth(),
+    tw = Math.min(136, Math.floor((bw - gap * (items.length - 1)) / items.length)),
+    th = 24,
+    totalW = items.length * tw + gap * (items.length - 1),
+    x0 = Math.round(beltLeft() + (bw - totalW) / 2),
+    y = beltTop() - th - 8;
+  ctx.save();
+  items.forEach((it, idx) => {
+    const s = SP[it.id],
+      col = ELCOL[spellEl(it.id)] || UI.accent,
+      x = x0 + idx * (tw + gap),
+      cur = ctrl.hand === 'spell' && curSpell() === it.id;
+    drawUiTile(x, y, tw, th, { cur: cur || it.ch, accent: col, locked: it.cd > 0 && !cur });
+    if (it.ch && s.maxBurst) {
+      const left = clamp(1 - ctrl.channel.t / s.maxBurst, 0, 1);
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.28;
+      ctx.fillRect(x + 4, y + 1, Math.round((tw - 6) * left), th - 2);
+      ctx.globalAlpha = 1;
+    } else if (it.cd > 0 && it.cdMax > 0) {
+      const frac = clamp(it.cd / it.cdMax, 0, 1);
+      ctx.fillStyle = UI.lift;
+      ctx.fillRect(x + 4, y + th - 4, Math.round((tw - 6) * frac), 3);
+    }
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.font = uiText(10, true);
+    ctx.fillStyle = it.cd > 0 ? UI.muted : UI.paper;
+    const tag = touchOn ? s.name : it.slot + ' ' + s.name;
+    ctx.fillText(tag, x + 8, y + th / 2, tw - 48);
+    ctx.textAlign = 'right';
+    ctx.font = uiText(10, true);
+    const status = it.ch
+      ? Math.max(0, s.maxBurst - ctrl.channel.t).toFixed(1) + 's'
+      : it.cd > 0
+        ? Math.ceil(it.cd) + 's'
+        : 'RDY';
+    ctx.fillStyle = it.ch ? col : it.cd > 0 ? UI.bright : UI.muted;
+    ctx.fillText(status, x + tw - 6, y + th / 2, 38);
+  });
+  ctx.restore();
+}
+
 /** The row of build pieces: how wide each is, and where the row starts. */
 function buildPanel() {
   const n = buildPieces().length,
@@ -588,9 +647,17 @@ function hud() {
         ? K('ability') +
           ' spells   ' +
           (ctrl.hand === 'spell'
-            ? isPrayer(curSpell())
-              ? 'LMB PRAY'
-              : 'hold LMB ' + (SP[curSpell()].name || '').toUpperCase()
+            ? (() => {
+                const sid = curSpell();
+                if (isPrayer(sid)) return 'LMB PRAY';
+                const scd = spellCooldownLeft(ctrl, sid);
+                return (
+                  'hold LMB ' +
+                  (SP[sid].name || '').toUpperCase() +
+                  (isSpecialSpell(sid) ? ' [SPECIAL]' : '') +
+                  (scd > 0 ? ' (CD ' + Math.ceil(scd) + 'S)' : isSpecialSpell(sid) ? ' (READY)' : '')
+                );
+              })()
             : 'pick a spell to cast') +
           (ctrl.c.rite ? '   ' + K('ultimate') + (ctrl.c.rite === 'nun' ? ' pray' : ' Divinity') : '')
         : null,

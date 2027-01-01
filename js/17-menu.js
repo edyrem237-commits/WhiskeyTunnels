@@ -1694,9 +1694,31 @@ const versionNotes = [
     ['Classes', 'One class gets three ways to attack.'],
   ],
   [
+<<<<<<< HEAD
     'Codex on-screen DPS',
     'Codex DPS, dummy burst/sustained tables, combo-step cards, the Levels-screen Codex strip, and the live-preview HUD now show on-screen numbers at your chosen character level (stored × 0.25 × the level curve), not stored-only totals. A Campaign/Waves vs Dungeons switch matches in-game scaling; values use the same short number style as combat (4.8k, 1.2M). Stored base values remain in attack data. The menu explains that level alone does not change time-to-kill against an equal-level foe.',
     ['Menus', 'Codex damage numbers follow your chosen level and game mode.'],
+=======
+    'Cutscene engine overhaul',
+    'Cutscenes now zoom the world properly while keeping letterbox and dialogue crisp, ease cameras cleanly from start to finish with optional follow targets, run concurrent walks/camera pans/fades with a sync barrier, animate actor walk stride and elevation, support lookAt, anchor, emotes wired to portraits, poses, fx, shake, music cues, temporary spawned actors, and multi-line or auto-held dialogue. Ambient weather and time keep moving while combat stays paused. Skipping lands actors at their intended final positions. Co-op guests now sync camera, fades, dialogue, skip counts and clean exit, and touch/gamepad have dedicated skip and advance controls.',
+    [
+      'Campaign',
+      'Cutscenes have smooth zooming, parallel movement, expressive portraits, and better skip and co-op support.',
+    ],
+  ],
+  [
+    'Shallow water and slippery ice',
+    'Water from Stream, Water Whip and Freeze now lies on the ground as a thin, see-through film, drawn smaller than before, with the damp soil round it kept. Water Whip’s water dries from view after five seconds and leaves the damp patch. Ice from Freeze now stays on the ground for eight seconds, and the character you control slides on it: slower to get going, to turn and to stop.',
+    ['Magic', 'Water looks shallower, and ice is slippery.'],
+  ],
+  [
+    'Magic rework: fallbacks and specials',
+    'Mage magic is now split into free fallbacks, everyday spells and specials. Codex math counts mana regen on non-cooldown spells and models burst/cooldown specials. Fallback: Firebolt (0 mana, 24 dmg, 1.5 s cd). Specials: Flamethrower (45 dmg/s, 7 mana/s, 4 s max burst, 20 s cd after burst, 6 targets max), Firewall (24 dmg/s, 4 mana/tile, 8 tiles max, 1 wall, 18 s cd from release), Lightning (130 dmg, 14 mana, 10 s cd) and Fireball (120 dmg, 20 mana, 12 s cd). Specials are limited to 1 on the wheel from level 5 and 2 from level 9, swap only with no enemies near, keep cooldowns across swaps, and trim extras to the spell list on old saves. Spell recharge speed bonuses cap at +40% with no shared lockout. Cooldowns save in campaigns and sync to multiplayer guests. AI mages cast specials only on 5+ foes or a boss, include Lightning (never Firewall), and hold Flamethrower for the full 4 s. Stream is 10 dmg/s and 7 knockback. The wheel, spell list, HUD, touch, keyboard and gamepad all show specials and cooldowns. The Cleric and Nun use the reworked divine kit.',
+    [
+      'Magic',
+      'Mage spells are now organized into free fallbacks, everyday casts, and powerful cooldown specials with updated menus and HUD.',
+    ],
+>>>>>>> origin/main
   ],
 ];
 const versionButton = document.getElementById('versionButton');
