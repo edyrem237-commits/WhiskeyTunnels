@@ -456,6 +456,20 @@ module.exports = async ({ browser, base, check, watch }) => {
     wall.segs === 6 && wall.long && wall.snap && wall.mana > 20 && wall.mana <= 25 && wall.hp === 150 && wall.single && wall.again === 6, // prettier-ignore
     JSON.stringify(wall)
   );
+  const siege = await page.evaluate(() => {
+    const { m } = window.holy('cleric');
+    party = [m];
+    m.hp = m.maxhp = 1e5;
+    raiseAcross(m, m.x + 1.5, m.y, 6);
+    const B = barrierOf(m);
+    for (const t of ['zombie', 'skeleton', 'brute']) window.foe(t, 3, 0);
+    window.WT_DEV.freeze(false);
+    window.step(6);
+    window.WT_DEV.freeze(true);
+    return Math.round(B.segs.reduce((n, f) => n + Math.max(0, f.hp), 0));
+  });
+  check(siege < 890, 'Divine Barrier: enemies strike it to get through ' + siege);
+
   const pray = await page.evaluate(() => {
     const out = {},
       go = (level, ids, s, each) => {

@@ -397,9 +397,14 @@ function finishPrayer(m, P) {
   m.prayers = [];
   m.prayed = (m.prayed || 0) + 1;
   sfx('clerical', m);
-  fxAdd({ kind: 'seal', x: P.x, y: P.y, gz: P.z, r: P.r, t: 1.6, dur: 1.6 });
+  fxRing(P.x, P.y, 0.3, P.r * 1.1, 4, DIVINE.gold, 0.8, P.z);
+  fxRing(P.x, P.y, 0.2, P.r * 0.7, 2.5, DIVINE.pale, 0.6, P.z);
   fxAdd({ kind: 'pw_beam', x: P.x, y: P.y, gz: P.z, r: 30, h: 320, t: 0.8, dur: 0.8 });
-  powerMotes(P.x, P.y, P.z, 26, P.r);
+  for (let i = 0; i < 26; i++) {
+    const q = Math.sqrt((i + 0.5) / 26) * P.r,
+      d = fxRand(0.8, 1.6);
+    fxAdd({ kind: 'mote', x: P.x + Math.cos(i * 2.4) * q, y: P.y + Math.sin(i * 2.4) * q, gz: P.z, z: fxRand(2, 20), vx: 0, vy: 0, vz: fxRand(50, 150), sz: fxRand(4, 7.5), c: i % 2 ? DIVINE.pale : DIVINE.gold, cross: true, t: d, dur: d }); // prettier-ignore
+  }
 }
 /** One prayer of m's, answered for p. */
 function answerPrayer(m, p, id) {
