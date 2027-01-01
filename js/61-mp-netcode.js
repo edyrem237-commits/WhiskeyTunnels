@@ -624,7 +624,10 @@ function onTransportMessage(peerId, msg) {
     MP.hostDropped = true;
     mpDisconnectCleanup(true);
   } else if (msg.t === 'cut_skip' && typeof cutsceneMpOnMessage === 'function') cutsceneMpOnMessage(peerId, msg);
-  else if (msg.t === 'cut_skip_n' && MP.role === 'guest') cutscene && (cutscene._skipRemote = msg.votes || 0);
+  else if (msg.t === 'cut_skip_n' && MP.role === 'guest' && cutscene) {
+    cutscene._skipVotes = msg.votes || 0;
+    cutscene._skipNeed = msg.need || 1;
+  } else if (msg.t === 'cut_done' && MP.role === 'guest' && typeof endCutscene === 'function') endCutscene(true);
   else if (msg.t === 'wave_skip' && typeof waveSkipMpOnMessage === 'function') waveSkipMpOnMessage(peerId, msg);
   else if (msg.t === 'wave_skip_n' && typeof waveSkipMpApply === 'function') waveSkipMpApply(msg);
 }

@@ -396,6 +396,10 @@ touchButton('remove', touchBar, { up: () => touchBuild(2) });
 touchButton('material', touchBar, touchTapKey('buildMaterial'));
 touchButton('all', touchBar, { up: () => touchPress('e') });
 touchButton('release', touchBar, { up: () => touchPress('r') });
+touchButton('cutskip', touchBar, {
+  down: () => (keys.escape = true),
+  up: () => (keys.escape = false),
+});
 /** Place or remove the line a finger has drawn, or the tile it last touched. */
 const touchBuild = button => {
   if (button === 2) {
@@ -908,6 +912,12 @@ function touchDraw(now) {
   show('material', mode === 'build', buildMat === 'wood' ? 'Wood' : 'With iron');
   show('all', mode === 'command', 'Select all');
   show('release', mode === 'command' && command && command.sel.size > 0, 'Release');
+  const cutShow =
+    typeof cutscene !== 'undefined' &&
+    !!cutscene &&
+    !(typeof cutscenePreviewMode !== 'undefined' && cutscenePreviewMode);
+  const cutPct = typeof cutEscT !== 'undefined' ? Math.min(100, Math.round((cutEscT / 0.55) * 100)) : 0;
+  show('cutskip', cutShow, cutPct > 10 ? 'Skip ' + cutPct + '%' : 'Hold: Skip');
   // a buzz when you are hit
   if (play && ctrl.hp < touchHp && navigator.vibrate) navigator.vibrate(25);
   touchHp = play ? ctrl.hp : 0;
