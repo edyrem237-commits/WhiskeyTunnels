@@ -136,7 +136,7 @@ function updateMemberMove(m, dt) {
           dt
     );
   m.sta = Math.min(m.sta, ms);
-  m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * manaRegenMul(m) * dt);
+  m.mana = Math.min(m.c.mana, m.mana + (m.divinity ? 0 : SP.manaRegen * manaRegenMul(m) * dt));
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
   tickDivine(m, dt);
   tickBuffs(m, dt);
@@ -649,7 +649,7 @@ function updateZombie(e, dt) {
       }
       if (e.tf) {
         if (e.tf.hp > 0) {
-          fortHit(e.tf, b.damage * (e.might || 1) * (e.type === 'zombie_armored' ? WV.armored.pieceMultiplier : 1));
+          fortHit(e.tf, b.damage * (e.might || 1) * (e.type === 'zombie_armored' ? WV.armored.pieceMultiplier : 1), e);
           pathFortStruck(e.tf, e);
         }
         e.tf = null;
@@ -1237,7 +1237,7 @@ function updateEnemy(e, dt) {
         placeProjectileSpawn(e, e.face, PROJ.spawnForward, ebolt);
         projs.push(ebolt);
       } else if (e.tf) {
-        fortHit(e.tf, b.damage * (e.might || 1));
+        fortHit(e.tf, b.damage * (e.might || 1), e);
         pathFortStruck(e.tf, e);
         e.tf = null;
       } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
@@ -1486,6 +1486,7 @@ function update(dt) {
   if (forts.length) updateSpikes(dt);
   for (const f of forts) if (f.built && f.kind === 'ballista') updateBallista(f, dt);
   updateFieldForts(dt);
+  tickBarriers(dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
   allBuf.length = 0;
   for (const m of party) allBuf.push(m);
@@ -1744,7 +1745,7 @@ function update(dt) {
         projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: wallHit.kind });
         recordStop(wallHit.kind, p.x, p.y, p.z);
         if (wallHit.kind === 'fort' && wallHit.fort) {
-          if (p.team === 'enemy') fortHit(wallHit.fort, p.dmg * 0.5);
+          if (p.team === 'enemy') fortHit(wallHit.fort, p.dmg * 0.5, p.src);
           if (p.spell === 'fire_bolt') boltLands(p);
           continue projLoop;
         }

@@ -167,4 +167,122 @@ module.exports = async ({ browser, base, check, watch }) => {
       heal.far.mana === 0,
     JSON.stringify(heal)
   );
+
+  const div = await page.evaluate(() => {
+    const { m } = window.holy('cleric'),
+      blow = on => {
+        m.divinity = on;
+        ents = [];
+        const e = window.foe('troll', 1);
+        e.blocking = false;
+        e.hp = e.maxhp = 1000;
+        meleeHit(m, e, 40, 'right');
+        m.divinity = false;
+        return 1000 - e.hp;
+      },
+      out = { plain: blow(false), lit: blow(true) };
+    ents = [];
+    m.hand = 'weapon';
+    m.mana = 30;
+    out.on = triggerAbility(m) && m.divinity;
+    window.step(2);
+    out.spent = +(30 - m.mana).toFixed(2);
+    out.off = triggerAbility(m) && !m.divinity;
+    m.mana = 4;
+    triggerAbility(m);
+    window.step(1.6);
+    out.dry = !m.divinity;
+    const arrow = window.foe('troll', 1);
+    arrow.hp = 1000;
+    m.divinity = true;
+    damage(arrow, 40, m, { proj: 'arrow' });
+    out.shot = 1000 - arrow.hp;
+    return out;
+  });
+  check(
+    'Melee Divinity: 15% more from melee blows only, 3 mana a second, out when the mana is',
+    Math.abs(div.lit / div.plain - 1.15) < 0.03 && div.shot === div.plain && div.on && Math.abs(div.spent - 6) < 0.1 && div.off && div.dry, // prettier-ignore
+    JSON.stringify(div)
+  );
+
+  const wall = await page.evaluate(() => {
+    const { m } = window.holy('cleric'),
+      out = {};
+    Object.assign(m, { hand: 'spell', spell: 'divine_barrier' });
+    const mana = m.mana,
+      x = m.x - 2.6,
+      y = m.y - 2;
+    window.point(x, y);
+    mouse.l = true;
+    window.step(0.05);
+    for (let i = 0; i <= 40; i++) {
+      window.point(x + Math.min(1.6, i * 0.1), y + Math.max(0, i - 16) * 0.1);
+      window.step(0.02);
+    }
+    const B = barrierOf(m);
+    out.segs = B.segs.length;
+    out.long = B.segs.every(f => Math.abs(Math.hypot(...f.arms[0]) - 0.5) < 1e-6);
+    const ends = f => [
+      [f.x - f.arms[0][0] / 2, f.y - f.arms[0][1] / 2],
+      [f.x + f.arms[0][0] / 2, f.y + f.arms[0][1] / 2],
+    ];
+    out.snap = B.segs.every((f, i) => !i || Math.hypot(ends(f)[0][0] - ends(B.segs[i - 1])[1][0], ends(f)[0][1] - ends(B.segs[i - 1])[1][1]) < 1e-6); // prettier-ignore
+    out.mana = +(mana - m.mana).toFixed(1);
+    out.hp = B.segs[0].hp;
+    mouse.l = false;
+    window.step(0.1);
+    // no second one, and none added to the first
+    window.point(m.x + 2, m.y + 1);
+    mouse.l = true;
+    window.step(0.1);
+    mouse.l = false;
+    window.step(0.1);
+    out.single = barriers.length === 1 && B.segs.length === out.segs;
+    // the party walks through, an enemy does not
+    const f = B.segs[0],
+      side = { x: -f.arms[0][1] * 2, y: f.arms[0][0] * 2 },
+      cross = o => {
+        Object.assign(o, { x: f.x + side.x * 0.8, y: f.y + side.y * 0.8, z: 0 });
+        for (let i = 0; i < 60; i++) moveBody(o, -side.x * 0.03, -side.y * 0.03);
+        return (o.x - f.x) * side.x + (o.y - f.y) * side.y < 0;
+      };
+    out.party = cross(party[1]);
+    const e = window.foe('zombie', 5, 5);
+    out.foe = cross(e);
+    // repairs, blasts and bosses
+    f.hp = 100;
+    repairFort(f, 50);
+    out.repair = f.hp;
+    fortHit(f, 10, e);
+    out.plain = 100 - f.hp;
+    fortHit(f, 10, Object.assign(window.foe('troll', 6, 6), { boss: true }));
+    out.boss = 90 - f.hp;
+    f.hp = 100;
+    waveBlast(f.x, f.y, 0, e, null);
+    out.blast = f.hp < 100;
+    fortHit(B.segs[1], 1e4, e);
+    out.broken = !forts.includes(B.segs[1]) && B.segs.some(s => forts.includes(s));
+    ents = [];
+    window.step(B.left + 0.05);
+    out.gone = !barriers.length && !forts.some(s => s.kind === 'barrier');
+    out.wait = Math.ceil(barrierWait(m));
+    m.mana = 100;
+    out.cd = raiseAcross(m, m.x + 2, m.y, 2);
+    m.barrierCd = 0;
+    window.foe('zombie', 2);
+    out.onFoe = raiseAcross(m, m.x + 2, m.y, 2);
+    ents = [];
+    out.again = raiseAcross(m, m.x + 2, m.y, 6) === '' && barrierOf(m).segs.length;
+    return out;
+  });
+  check(
+    'Divine Barrier: up to six half tiles end to end for 25 mana, 150 health each, one at a time',
+    wall.segs === 6 && wall.long && wall.snap && wall.mana > 20 && wall.mana <= 25 && wall.hp === 150 && wall.single && wall.again === 6, // prettier-ignore
+    JSON.stringify(wall)
+  );
+  check(
+    'Divine Barrier: the party passes and enemies do not; no repairs, blasts and bosses hurt it, then a 20 s wait',
+    wall.party && !wall.foe && wall.repair === 100 && wall.plain === 10 && wall.boss === 30 && wall.blast && wall.broken && wall.gone && wall.wait === 20 && /20s/.test(wall.cd) && /enemy/.test(wall.onFoe), // prettier-ignore
+    JSON.stringify(wall)
+  );
 };

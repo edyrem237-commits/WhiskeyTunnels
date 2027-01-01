@@ -667,6 +667,7 @@ const blockStuns = (att, def) =>
   att.team === 'enemy' && !att.b.sturdy && combatLevel(att) - combatLevel(def) < SW.blockStunLead;
 // resolve a melee hit, including directional block and parry
 function meleeHit(att, def, dmg, dir, kb = 3) {
+  if (att.divinity) dmg *= divinityMul(att);
   if (def.blocking && def.stunT <= 0) {
     const right = def.blockDir === dir;
     const bc =
@@ -1146,6 +1147,8 @@ function pathAbilityOf(m) {
 }
 function triggerAbility(m, ability = activeAbility(m)) {
   if (!m || m.hp <= 0 || m.stunT > 0) return false;
+  // a Cleric's own key turns Melee Divinity on and off (js/63-divine.js)
+  if (!ability && m.c.rite && !m.classless) return divineKey(m);
   if (!ability) {
     if (m === ctrl) {
       say(m, 'No ability unlocked', '#8c8578');

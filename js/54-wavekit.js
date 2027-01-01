@@ -263,7 +263,7 @@ function waveBlast(x, y, z, e, by) {
   if (mode === 'waves') noteWaveBreach(x, y, z);
   for (const f of forts.slice()) {
     const deep = fortPen(f, x, y, FR);
-    if (deep > 0) fortHit(f, B.pieceDamage * (e.might || 1) * fallFort(FR - deep));
+    if (deep > 0) fortHit(f, B.pieceDamage * (e.might || 1) * fallFort(FR - deep), e);
   }
   for (const m of party.slice()) {
     const d = Math.hypot(m.x - x, m.y - y) - m.r;

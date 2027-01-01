@@ -30,6 +30,7 @@ function spellSub(m, id) {
     if (m.level < spellLevel(id)) return 'TIER ' + spellTier(id) + ' · LV ' + spellLevel(id);
     return usesTree() ? 'IN TREE' : 'NOT LEARNED';
   }
+  if (sp.toggle) return (m.divinity ? 'ON · ' : '') + sp.manaPerSecond + ' MP/S';
   if (id === 'heal') return sp.manaPerSecond + ' MP/S';
   if (isHeldSpell(id)) return heldCost(sp);
   if (sp.manaPerTile) return sp.manaPerTile + ' MP/TILE';
@@ -79,6 +80,11 @@ function closeRadial(pick) {
   if (it) {
     if (it.kind === 'empty') return openSpellList(radial.hover);
     if (!it.unlocked) return say(ctrl, it.name + ' not unlocked', '#b8b6b0', 0.8);
+    if (SP[it.id].toggle) {
+      radial = null;
+      if (divineKey(ctrl) && ctrl.divinity) readyHand(ctrl, 'weapon');
+      return;
+    }
     ctrl.spell = it.id;
     readyHand(ctrl, 'spell');
     say(ctrl, touchWords(it.name + ': hold left click to cast'), it.color, 0.9);

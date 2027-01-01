@@ -19738,6 +19738,136 @@
           ],
           "additionalProperties": false
         },
+        "melee_divinity": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "toggle": {
+              "type": "boolean"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "toggle",
+            "mana",
+            "manaPerSecond",
+            "damage",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "divine_barrier": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "health": {
+              "type": "number",
+              "minimum": 0
+            },
+            "segments": {
+              "type": "number",
+              "minimum": 0
+            },
+            "segment": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "mana",
+            "health",
+            "segments",
+            "segment",
+            "thickness",
+            "range",
+            "duration",
+            "cooldown",
+            "bossDamage",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
         "simple_heal": {
           "type": "object",
           "properties": {
@@ -20062,6 +20192,8 @@
         "freeze",
         "lightning",
         "heal",
+        "melee_divinity",
+        "divine_barrier",
         "simple_heal",
         "big_heal",
         "healing_prayer",
@@ -24703,6 +24835,72 @@
           "required": ["archived", "cooldown", "damage", "undeadDamage", "range", "width"],
           "additionalProperties": false
         },
+        "sharperDivinity": {
+          "type": "object",
+          "properties": {
+            "bonus": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["bonus"],
+          "additionalProperties": false
+        },
+        "steadyDivinity": {
+          "type": "object",
+          "properties": {
+            "drain": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["drain"],
+          "additionalProperties": false
+        },
+        "zealousKills": {
+          "type": "object",
+          "properties": {
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["mana"],
+          "additionalProperties": false
+        },
+        "thickerBarrier": {
+          "type": "object",
+          "properties": {
+            "health": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["health"],
+          "additionalProperties": false
+        },
+        "lastingBarrier": {
+          "type": "object",
+          "properties": {
+            "seconds": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["seconds"],
+          "additionalProperties": false
+        },
+        "readyBarrier": {
+          "type": "object",
+          "properties": {
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["cooldown"],
+          "additionalProperties": false
+        },
         "shelter": {
           "type": "object",
           "properties": {
@@ -25425,6 +25623,12 @@
         "judgement",
         "consecration",
         "judgementBeam",
+        "sharperDivinity",
+        "steadyDivinity",
+        "zealousKills",
+        "thickerBarrier",
+        "lastingBarrier",
+        "readyBarrier",
         "shelter",
         "rebuke",
         "sanctuary",

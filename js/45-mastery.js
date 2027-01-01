@@ -153,7 +153,7 @@ function lesson() {
   const m = storyPlayer();
   if (!m) return;
   const open = Object.keys(m.known || {}).filter(
-    id => SP[id] && !(m.mastery || {})[id] && !(m.ripe || []).includes(id)
+    id => SP[id] && !SP[id].toggle && !(m.mastery || {})[id] && !(m.ripe || []).includes(id)
   );
   if (!open.length) {
     m.points++;

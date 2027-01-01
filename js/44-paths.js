@@ -152,6 +152,7 @@ function wakeFoe(e) {
 // ---------- kills ----------
 /** m made a kill. */
 function pathOnKill(m, victim) {
+  if (pathHas(m, 'zealousKills') && divinityOn(m)) m.mana = Math.min(m.c.mana, m.mana + PSK().zealousKills.mana);
   if (!pathHas(m, 'shockingKill')) return;
   const S = PSK().shockingKill;
   let n = 0;
@@ -330,7 +331,7 @@ function updatePaths(m, dt) {
   if (m.cid !== 'engineer' || !forts.length) return;
   if (pathHas(m, 'quickHands'))
     for (const f of forts)
-      if (f.field && f.hp < f.maxhp && dist(f, m) <= P.quickHands.range)
+      if (f.field && f.kind !== 'barrier' && f.hp < f.maxhp && dist(f, m) <= P.quickHands.range)
         f.hp = Math.min(f.maxhp, f.hp + f.maxhp * P.quickHands.mend * dt);
   if (pathHas(m, 'workshop'))
     for (const p of party)
