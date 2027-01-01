@@ -655,7 +655,12 @@ module.exports = async ({ browser, base, check, watch }) => {
     cast(m, 'angel_summon', a.x, a.y, 0.05);
     up();
     const body = angels.length === 1 && !ents.includes(angels[0]) && !party.includes(angels[0]);
-    window.step(0.8);
+    const screen = ctx;
+    for (const t of [0.3, 0.2, 0.3]) {
+      window.step(t);
+      for (const A of angels) drawAngel(A);
+    }
+    out.drawn = ctx === screen && angelSheet.width > 0 && !party.includes(angelBody());
     const first = lost(a);
     window.step(0.8);
     out.angel = [body, first > 0, lost(a) === first, a.x > m.x + 6, angels.length, spellCdLeft(m, 'angel_summon') > 10];
@@ -715,7 +720,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   );
   check(
     'Angel Summon: no body, one sweep that shoves, then gone',
-    attack.angel.join() === 'true,true,true,true,0,true',
+    attack.angel.join() === 'true,true,true,true,0,true' && attack.drawn,
     JSON.stringify(attack)
   );
   check(
