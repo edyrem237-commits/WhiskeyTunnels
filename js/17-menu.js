@@ -1684,6 +1684,11 @@ const versionNotes = [
     ['Zombie Waves', 'The airships over The Islands now turn slowly with spinning propellers and gears.'],
   ],
   [
+    'Cleric and Nun reworked',
+    'The Cleric and the Nun have a new kit in place of Simple Heal, Big Heal, Healing Prayer, Fatigue Sapping, Smite and Turn Undead. Both share Heal: hold left click on an ally within 5 tiles for 2.5 health a second, more with level. The Cleric turns Melee Divinity on with Q (15% more melee damage for 3 mana a second, while regeneration gives back at most half of that) and draws a Divine Barrier of up to six hexagonal pieces, 25 mana each, that stops enemy shots, that the party walks and shoots through and that enemies have to break. The Nun queues up to three prayers on the wheel (health, stamina, three blessings and a Divine Shield that stops whole hits), then prays in a circle that companions walk into. New paths: Zeal, Bulwark and Mercy for the Cleric; Mercy, Supplication and Grace for the Nun. Points spent on the old paths and spells come back. Companions, controller, touch and co-op all use the new kit.',
+    ['Classes', 'Two classes fight and help their party in new ways.'],
+  ],
+  [
     'Codex on-screen DPS',
     'Codex DPS, dummy burst/sustained tables, combo-step cards and the Levels-screen Codex strip now show on-screen numbers at your chosen character level (stored × 0.25 × the level curve), not stored-only totals. A Campaign/Waves vs Dungeons switch matches in-game scaling; values use the same short number style as combat (4.8k, 1.2M). Stored base values remain in attack data. The menu explains that level alone does not change time-to-kill against an equal-level foe.',
     ['Menus', 'Codex damage numbers follow your chosen level and game mode.'],
@@ -2933,12 +2938,6 @@ window.__game = {
   get orderMenu() {
     return orderMenu;
   },
-  get healHoverTarget() {
-    return healHoverTarget;
-  },
-  get fatigueHoverTarget() {
-    return fatigueHoverTarget;
-  },
   get fireTiles() {
     return fireTiles;
   },
@@ -2993,9 +2992,6 @@ window.__game = {
   get puddles() {
     return puddles;
   },
-  get auxCursor() {
-    return auxCursor;
-  },
   get weather() {
     return weather;
   },
@@ -3019,9 +3015,6 @@ window.__game = {
   flowEnemyDist,
   get book() {
     return book;
-  },
-  get fatigueZone() {
-    return fatigueZone;
   },
   buildWaves,
   setWeather(t) {
@@ -3060,7 +3053,6 @@ window.__game = {
   get dungeonRooms() {
     return dungeonRooms;
   },
-  setAuxCursor,
   emitFireFx,
   emitWaterSplash,
   emitAirGust,

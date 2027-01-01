@@ -560,6 +560,7 @@ function fortOutline(tx, ty, z, col, dash = false) {
 }
 /** A placed piece, a plan, or (ghost: null or why it can't go there) a preview under the cursor. */
 function drawFort(f, ghost) {
+  if (f.kind === 'barrier') return drawBarrierPiece(f);
   const preview = ghost !== undefined,
     base = fortBase(f) * Z_PX,
     h = (f.d.rise ? Z_PX * f.d.rise : f.d.height * ZS) + 8,

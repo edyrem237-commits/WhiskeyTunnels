@@ -1625,8 +1625,6 @@ function enterFloor() {
   drawing = false;
   glyphPath = [];
   flowT = 0;
-  auxCursor.active = false;
-  auxCursor.dragging = false;
   buildLine = null;
   dayTime = 60;
   weather.type = mode === 'devtest' ? 'sunny' : WEATHER_TYPES[Math.floor(rnd() * WEATHER_TYPES.length)];

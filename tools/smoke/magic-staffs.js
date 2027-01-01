@@ -104,12 +104,12 @@ module.exports = async ({ browser, base, check, watch }) => {
     pal.x += 2;
     party.push(pal);
     const xp = nun.xp;
-    castSpell(nun, 'big_heal', pal.x, pal.y, pal.z);
+    answerPrayer(nun, pal, 'restore_health');
     r.cap = [shieldOf(pal), pal.maxhp * 0.15];
     r.xp = nun.xp - xp;
     const mana = nun.mana;
     nun.spellCd = {};
-    castSpell(nun, 'big_heal', pal.x, pal.y, pal.z);
+    healTick(nun, pal, 1);
     r.wasted = mana - nun.mana;
     const full = pal.hp,
       e = foe(3);
@@ -119,14 +119,14 @@ module.exports = async ({ browser, base, check, watch }) => {
     r.broke = [pal.hp < full, shieldOf(pal)];
     pal.hp = pal.maxhp;
     ents = [];
-    finishPrayer(nun, SP.healing_prayer);
+    answerPrayer(nun, pal, 'restore_health');
     r.prayer = shieldOf(pal);
     step(5);
     r.late = shieldOf(pal) > 0;
     step(1.2);
     r.gone = shieldOf(pal);
     nun.eq.weapon = 'tome';
-    finishPrayer(nun, SP.healing_prayer);
+    answerPrayer(nun, pal, 'restore_health');
     r.tome = shieldOf(pal);
     // who finds what
     const finds = (cid, weapon, subclass) => {

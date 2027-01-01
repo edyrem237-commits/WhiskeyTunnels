@@ -96,10 +96,7 @@ module.exports = async ({ browser, base, check, watch }) => {
       mana: mana0 - nun.mana,
     };
   });
-  check(
-    s.healed && !s.smite && s.mana > 0,
-    'cleric heals a critical ally instead of casting Smite ' + JSON.stringify(s)
-  );
+  check(s.healed && !s.smite && s.mana > 0, 'cleric heals a critical ally with an enemy in sight ' + JSON.stringify(s));
 
   s = await page.evaluate(() => {
     fresh();

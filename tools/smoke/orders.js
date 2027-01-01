@@ -124,19 +124,19 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(r.off < 31 && r.on > 35, 'a Cleric heals on their own only while allowed ' + JSON.stringify(r));
 
   r = await is(() => {
-    const m = ordParty(['cleric', 'cleric']);
+    const m = ordParty(['cleric', 'nun']);
     ctrl.sta = 5;
+    ctrl.staT = 99;
     ctrl.hp = 30;
     m.mana = m.c.mana = 900;
-    const rows = orderRows(m);
-    ordGive(m, 'prayer');
+    ordGive(m, 'prayRestore');
     const t = ordStep(12, () => !m.task);
-    ctrl.sta = 5;
-    ordGive(m, 'stamina');
-    ordStep(1.5);
-    return { prayed: ctrl.hp > 60, t, sta: ctrl.sta, can: rows.filter(q => q.group === 'now').map(q => q.id) };
+    const c = ordParty(['cleric', 'cleric']);
+    c.mana = c.c.mana;
+    ordGive(c, 'barrier');
+    return { hp: ctrl.hp, prayed: m.prayed === 1, t, wall: !!barrierOf(c) };
   });
-  check(r.prayed && r.sta > 10, 'a Cleric prays beside you and restores your stamina when asked ' + JSON.stringify(r));
+  check(r.prayed && r.wall, 'a Nun prays beside you and a Cleric raises a barrier when asked ' + JSON.stringify(r));
 
   r = await is(() => {
     const m = ordParty(['barbarian', 'barbarian']);

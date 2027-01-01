@@ -132,7 +132,7 @@ function touchAim(now) {
     const kind = A ? A.kind : touchWeapon(),
       wants = A || touchCast || ctrl.blocking || keys[KB.block] || now < touchFaceUntil,
       melee = kind === 'melee' || kind === 'heal',
-      healing = kind === 'spell' && isClericSimpleHeal(ctrl),
+      healing = kind === 'spell' && ctrl.spell === 'heal',
       at = !wants ? null : healing ? touchHurt() : touchFoe(melee ? 5 : 15);
     if (at) {
       const p = toScreenZ(at.x, at.y, at.z || 0);
@@ -832,12 +832,17 @@ function touchDraw(now) {
     play && (magic || !!ctrl.c.glyphs || heartOn),
     ctrl.c.glyphs
       ? 'Glyph'
-      : ctrl.abilities.turnUndead
-        ? 'Turn' + (cool('turnUndead') > 0 ? ' ' + Math.ceil(cool('turnUndead')) : '')
-        : heartOn
-          ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '')
-          : 'Ultimate' + wait
+      : heartOn
+        ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '')
+        : ctrl.c.rite === 'nun'
+          ? ctrl.pray
+            ? 'Stop'
+            : 'Pray'
+          : ctrl.c.rite
+            ? 'Divinity'
+            : 'Ultimate' + wait
   );
+  touchButtons.ultimate.node.classList.toggle('lit', !!ctrl.divinity || !!ctrl.pray);
   show(
     'execution',
     play && typeof isGalvanianKnight === 'function' && isGalvanianKnight(ctrl),

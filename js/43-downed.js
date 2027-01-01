@@ -43,6 +43,7 @@ function memberDown(m) {
   m.atk = m.flurry = m.knightExec = null;
   m.blocking = m.sliding = m.sprint = m.crouch = false;
   m.stunT = m.burn = m.slowT = 0;
+  endBlessings(m);
   clearOrders(m);
   keepLooks();
   party = party.filter(p => p !== m);

@@ -441,41 +441,6 @@ function powerGust(m, s, a, look) {
   powerChunks(m.x + ux * 1.4, m.y + uy * 1.4, 8, gz);
 }
 
-// ---------- the Cleric's channelled spells ----------
-/** Simple Heal's thread of light from a to b (screen points), then the light on whoever is healed. */
-function drawHealBeam(a, b, look) {
-  const top = look >= 3,
-    up = 22 * ZS,
-    n = 14;
-  drawGlow(b.x, b.y - up, top ? 95 : 52, GLOW_GREEN, top ? 0.75 : 0.5);
-  drawGlow(a.x, a.y - up, top ? 50 : 30, GLOW_GREEN, 0.5);
-  ctx.save();
-  ctx.lineCap = ctx.lineJoin = 'round';
-  for (let c = 0; c < (top ? 4 : 2); c++) {
-    ctx.beginPath();
-    for (let i = 0; i <= n; i++) {
-      const k = i / n,
-        off = Math.sin(k * 9 - time * 7 + c * 1.7) * Math.sin(k * Math.PI) * (top ? 17 : 8) * ZS,
-        x = a.x + (b.x - a.x) * k,
-        y = a.y + (b.y - a.y) * k - up - Math.sin(k * Math.PI) * 14 * ZS + off;
-      if (i) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
-    }
-    ctx.strokeStyle = c % 2 ? '#fff6c0' : '#7ee07e';
-    ctx.lineWidth = top ? 4.5 : 3;
-    ctx.stroke();
-  }
-  drawRisingLights(b.x, b.y, 24 * ZS, top ? 12 : 5, '#c8ffc0');
-  ctx.restore();
-}
-/** Fatigue Sapping's circle: light over it, and sparks of it going up. (x, y) is its middle, r its half width. */
-function drawRestZone(x, y, r, look) {
-  const top = look >= 3;
-  drawGlow(x, y - 10, r * 1.15, GLOW_GOLD, top ? 0.42 : 0.24);
-  ctx.save();
-  drawRisingLights(x, y, r * 0.8, top ? 26 : 10, '#fff2b0');
-  ctx.restore();
-}
 function drawRisingLights(x, y, r, n, c) {
   ctx.fillStyle = c;
   for (let i = 0; i < n; i++) {

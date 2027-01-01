@@ -77,14 +77,10 @@ function uiCloseLayer() {
     if (ctrl) say(ctrl, 'Build mode off', '#f0ede4');
     return true;
   }
-  if (aiming || fireLay || auxCursor.active) {
+  if (aiming || fireLay) {
     aiming = false;
     fireLay = null;
-    auxCursor.active = auxCursor.dragging = false;
-    if (ctrl) {
-      ctrl.prayerT = 0;
-      cancelHeld(ctrl);
-    }
+    if (ctrl) cancelHeld(ctrl);
     mouse.l = false;
     return true;
   }
@@ -501,7 +497,6 @@ addEventListener('keyup', e => {
 });
 /** Spell hand: release the left button to cast what you aimed. */
 function releaseSpell() {
-  if (ctrl) ctrl.prayerT = 0;
   if (!aiming) return;
   releaseHeld(ctrl);
   aiming = false;
@@ -534,10 +529,6 @@ cv.addEventListener('mousemove', e => {
     dy = pageY(e) - mouse.sy;
   mouse.sx = pageX(e);
   mouse.sy = pageY(e);
-  if (auxCursor.dragging && auxCursor.active && state === 'play') {
-    const w = pickWorld(mouse.sx, mouse.sy);
-    setAuxCursor(w.x, w.y);
-  }
   bookDrag(mouse.sx, mouse.sy);
   mouse.mdx = mouse.mdx * 0.8 + dx;
   mouse.mdy = mouse.mdy * 0.8 + dy;
@@ -620,13 +611,13 @@ cv.addEventListener('mousedown', e => {
     startPlaying(ctrl);
     return;
   }
-  // Spell hand (picked from the E radial): hold left click to aim (or lay a firewall, or pray), let go to cast; right click cancels
+  // Spell hand (picked from the E radial): hold left click to aim (or lay a firewall), let go to cast; right click cancels
   if (ctrl.hand === 'spell' && !burst) {
     if (e.button === 2 && !(KB.block === 'mouse2' && canBlock(ctrl))) {
       aiming = false;
       fireLay = null;
-      ctrl.prayerT = 0;
       cancelHeld(ctrl);
+      quitPrayer();
       return;
     }
     if (e.button === 2) {
@@ -637,18 +628,7 @@ cv.addEventListener('mousedown', e => {
     }
     if (e.button !== 0) return;
     mouse.l = true;
-    if (isClericFatigueSapping(ctrl)) {
-      const w = pickWorld(mouse.sx, mouse.sy);
-      setAuxCursor(w.x, w.y);
-      auxCursor.dragging = true;
-    } else if (isClericPrayer(ctrl)) {
-      const sp = SP.healing_prayer || { mana: 55 };
-      if (ctrl.prayerCd > 0) say(ctrl, 'Prayer cooldown ' + Math.ceil(ctrl.prayerCd) + 's', '#8c8578', 0.8);
-      else if (ctrl.mana < (sp.mana || 55)) {
-        say(ctrl, 'Not enough mana', '#8c8578', 0.8);
-        sfx('no_mana');
-      }
-    } else if (canAimSpell(ctrl)) {
+    if (canAimSpell(ctrl)) {
       aiming = true;
       if (isHeldSpell(curSpell())) startChannel(ctrl, curSpell());
     }
@@ -719,7 +699,6 @@ addEventListener('mouseup', e => {
     if (grabbed && !grabbed.key) endGrab();
     if (held && invOpen && state === 'play' && !overInvPanels()) dropHeld(); // dragged out of the satchel
     mouse.l = false;
-    auxCursor.dragging = false;
     if (fireLay) fireLay.last = null;
     if (ctrl && ctrl.hand === 'spell' && state === 'play') releaseSpell();
   }
