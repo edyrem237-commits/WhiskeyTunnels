@@ -434,8 +434,9 @@ function drawSpellHud() {
     ctx.textAlign = 'left';
     ctx.font = uiText(10, true);
     ctx.fillStyle = it.cd > 0 ? UI.muted : UI.paper;
+    drawSpellIcon(it.id, x + 16, y + th / 2, 18, it.cd > 0 && !cur);
     const tag = touchOn ? s.name : it.slot + ' ' + s.name;
-    ctx.fillText(tag, x + 8, y + th / 2, tw - 48);
+    ctx.fillText(tag, x + 29, y + th / 2, tw - 69);
     ctx.textAlign = 'right';
     ctx.font = uiText(10, true);
     const status = it.ch

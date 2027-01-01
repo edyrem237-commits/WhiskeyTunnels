@@ -1714,6 +1714,11 @@ const versionNotes = [
       'Mage spells are now organized into free fallbacks, everyday casts, and powerful cooldown specials with updated menus and HUD.',
     ],
   ],
+  [
+    'A picture for every spell',
+    'Every spell and prayer has its own small icon on the spell wheel, in the spell list, on the strip above the belt, in the prayer queue and on the levels screen. The wheel and list tiles are a little wider to fit them.',
+    ['Magic', 'Spells are easier to tell apart at a glance.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

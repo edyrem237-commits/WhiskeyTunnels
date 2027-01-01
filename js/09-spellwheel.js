@@ -4,7 +4,7 @@ let radial = null, // the open wheel: { cx, cy, hover, moved, sx, sy }
   memOpen = false, // the spell list is open
   memSel = null, // what is picked up in the list: { slot } or { id }, with `from` the cell it was pressed on
   memSlot = -1; // the place on the wheel that asked for a spell
-const WHEEL_RX = touchOn ? 196 : 158,
+const WHEEL_RX = touchOn ? 196 : 190,
   WHEEL_RY = touchOn ? 112 : 158; // a phone is low and wide, so the wheel is too
 const wheelAngle = (i, n) => -Math.PI / 2 + (i / n) * Math.PI * 2;
 
@@ -17,7 +17,7 @@ function openRadial() {
   aiming = false;
   orderMenu = null;
   radial = {
-    cx: touchOn ? VW / 2 : clamp(mouse.sx, 224, Math.max(224, VW - 224)),
+    cx: touchOn ? VW / 2 : clamp(mouse.sx, 256, Math.max(256, VW - 256)),
     cy: touchOn ? VH / 2 : clamp(mouse.sy, 195, Math.max(195, VH - 235)),
     hover: -1,
     moved: false, // the cursor went somewhere since it opened, so letting go of the key picks
@@ -204,19 +204,21 @@ function drawSpellTile(s, x, y, w, h, o) {
     ctx.fillStyle = UI.ink;
     ctx.fillText('SP', x + w - 11, y + 10);
   }
+  // a spell has its picture on the left and its words beside it
+  const pic = s.id && SP[s.id] ? 30 : 0,
+    tx = x + pic + (w - pic) / 2 + 1,
+    room = w - pic - 8;
+  if (pic) drawSpellIcon(s.id, x + 19, y + h / 2 + (s.special ? 3 : 0), 26, !s.unlocked);
   ctx.textAlign = 'center';
   ctx.fillStyle = s.cd > 0 && !o.on ? UI.muted : uiTileInk(o);
-  ctx.font = uiDisplay(s.special && s.name.length > 10 ? 14 : 16);
-  ctx.fillText(
-    s.name,
-    x + w / 2 + (s.special ? -4 : 2),
-    y + h / 2 + (s.sub ? (s.special ? 2 : 0) : 5),
-    s.special ? w - 26 : w - 14
-  );
+  let size = 16;
+  ctx.font = uiDisplay(size);
+  while (size > 12 && ctx.measureText(s.name).width > room) ctx.font = uiDisplay(--size);
+  ctx.fillText(s.name, tx, y + h / 2 + (s.sub ? (s.special ? 3 : 0) : 5), room);
   if (!s.sub) return;
   ctx.font = uiText(10);
   ctx.fillStyle = o.locked ? UI.dim : o.on ? UI.ink : s.cd > 0 ? UI.bright : UI.muted;
-  ctx.fillText(s.sub, x + w / 2 + 2, y + h / 2 + 14, w - 14);
+  ctx.fillText(s.sub, tx, y + h / 2 + 15, room);
 }
 function drawRadial() {
   if (!radial || !ctrl) return;
@@ -231,7 +233,7 @@ function drawRadial() {
   for (const s of layout) {
     const on = s === hv && s.unlocked,
       cur = s === hv || (s.kind === 'spell' && (isPrayer(s.id) ? prayersOf(ctrl).includes(s.id) : SP[s.id].toggle ? !!ctrl.divinity : s.id === ctrl.spell)); // prettier-ignore
-    drawSpellTile(s, s.x - 54, s.y - 23, 108, 46, { on, cur, locked: !s.unlocked });
+    drawSpellTile(s, s.x - 64, s.y - 23, 128, 46, { on, cur, locked: !s.unlocked });
   }
   if (hv && hv.kind === 'spell') {
     const sub = hv.cd > 0 ? 'CD ' + Math.ceil(hv.cd) + 'S' : hv.special ? 'SPECIAL · READY' : '';
@@ -258,9 +260,9 @@ function drawRadial() {
 }
 
 // ---------- the spell list ----------
-const LIST_W = 112,
+const LIST_W = 132,
   LIST_H = 38,
-  LIST_X = 408; // where the list starts, right of the wheel
+  LIST_X = 428; // where the list starts, right of the wheel
 /** place: the place on the wheel the next spell clicked goes to. */
 function openSpellList(place = -1) {
   radial = null;
@@ -301,9 +303,9 @@ function spellListLayout() {
     heads = [];
   ctrl.slots.forEach((id, i) => {
     const a = wheelAngle(i, ctrl.slots.length),
-      cx = x + 200 + Math.cos(a) * 132,
+      cx = x + 210 + Math.cos(a) * 138,
       cy = y + h / 2 + 8 + Math.sin(a) * 146;
-    cells.push({ slot: i, id, x: cx - 54, y: cy - 21, w: 108, h: 42 });
+    cells.push({ slot: i, id, x: cx - 62, y: cy - 21, w: 124, h: 42 });
   });
   let ry = y + 58;
   for (const r of rows) {
@@ -488,7 +490,7 @@ function drawSpellList() {
   }
   const count = ctrl.slots.filter(Boolean).length,
     waiting = memSlot >= 0 || (memSel && memSel.slot >= 0);
-  drawHub(L.x + 200, L.y + L.h / 2 + 8, 124, 42, 'Your wheel', count + ' OF ' + ctrl.slots.length);
+  drawHub(L.x + 210, L.y + L.h / 2 + 8, 124, 42, 'Your wheel', count + ' OF ' + ctrl.slots.length);
   ctx.textAlign = 'left';
   ctx.font = uiText(12);
   ctx.fillStyle = lockedNear ? UI.bright : UI.text;
@@ -508,5 +510,5 @@ function drawSpellList() {
     L.w - 40
   );
   if (memSel && memSel.down && memSel.id && !sameCell(memSel, hov))
-    drawSpellTile(spellTile(ctrl, memSel.id), mouse.sx - 54, mouse.sy - 21, 108, 42, { cur: true });
+    drawSpellTile(spellTile(ctrl, memSel.id), mouse.sx - 62, mouse.sy - 21, 124, 42, { cur: true });
 }

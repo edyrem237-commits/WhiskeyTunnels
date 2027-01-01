@@ -563,6 +563,8 @@ function drawSkillLink(L, r) {
   ctx.lineTo(x, r.y + r.h / 2);
   ctx.stroke();
 }
+/** The spell a row of the tree teaches, once it has been come across; else ''. */
+const rowSpell = r => (r.kind === 'spell' && r.name !== 'Undiscovered' ? r.ref.spell : '');
 function drawSkillRow(r) {
   const x = laneX(r),
     y = r.y + r.h / 2,
@@ -571,12 +573,14 @@ function drawSkillRow(r) {
     text = r.x + 36 + (r.lanes - 1) * 28;
   ctx.beginPath();
   ctx.arc(x, y, 13, 0, Math.PI * 2);
-  ctx.fillStyle = own ? r.color : UI.face;
+  const spell = rowSpell(r);
+  ctx.fillStyle = own && !spell ? r.color : UI.face;
   ctx.fill();
-  ctx.strokeStyle = own || can ? UI.paper : UI.edge;
-  ctx.lineWidth = can ? 2 : 1;
+  ctx.strokeStyle = own && spell ? r.color : own || can ? UI.paper : UI.edge;
+  ctx.lineWidth = can || (own && spell) ? 2 : 1;
   ctx.stroke();
-  drawSkillIcon(r.icon, x, y, 16, own ? UI.ink : can ? UI.paper : UI.muted);
+  if (spell) drawSpellIcon(spell, x, y, 20, !own && !can);
+  else drawSkillIcon(r.icon, x, y, 16, own ? UI.ink : can ? UI.paper : UI.muted);
   ctx.textAlign = 'left';
   ctx.fillStyle = own || can ? UI.paper : UI.muted;
   ctx.font = uiText(13, own || can);
@@ -619,7 +623,8 @@ function drawSkillsDetail(m, L, r) {
   if (!r) return;
   const tight = !L.side || L.low;
   let y = D.y + (tight ? 28 : 36);
-  drawSkillIcon(r.icon, x + 12, y - 6, 26, r.color || UI.paper);
+  if (rowSpell(r)) drawSpellIcon(rowSpell(r), x + 12, y - 6, 28);
+  else drawSkillIcon(r.icon, x + 12, y - 6, 26, r.color || UI.paper);
   ctx.textAlign = 'left';
   ctx.fillStyle = UI.paper;
   ctx.font = uiDisplay(tight ? 19 : 22);
