@@ -119,7 +119,7 @@ function gunpowderBlastFx(x, y, z, radius) {
   fireFlash(x, y, R * 4.8, 1.05);
   emitFireFx(x, y, 14);
   fxGlint(x, y, gz, 22 * R, '#fffdf0', gz, 0.16);
-  fxAdd({ kind: 'scorch', x, y, r: R * 0.95, seed: Math.random() * 90, t: 3.6, dur: 3.6 });
+  fxAdd({ kind: 'scorch', x, y, r: R * 0.95, seed: Math.random() * 90, plain: true, t: 3.6, dur: 3.6 });
   fxAdd({ kind: 'pillar', x, y, r: R * 0.65, h: 72 * R, cols: ['#e14b4b', '#ff8a3d', '#fffdf0'], t: 0.48, dur: 0.48 });
   const smoke = ['#151210', '#221d1a', '#332c27', '#453c36'],
     flame = ['#fffdf0', '#ffe07a', '#ff8a3d', '#e14b4b'];
@@ -766,19 +766,21 @@ function fxDrawGround(f) {
     const fade = Math.min(1, f.t);
     ctx.globalAlpha = 0.55 * fade;
     poly(fxRingPts(f, f.r * 0.85), '#141110');
-    ctx.globalAlpha = 0.8 * fade * Math.min(1, f.t / 2);
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = '#ff8a3d';
-    for (let i = 0; i < 6; i++) {
-      const a = f.seed + (i / 6) * 6.283;
-      const p0 = fxFloorPt(f, f.x, f.y),
-        p1 = fxFloorPt(f, f.x + Math.cos(a + 0.16) * f.r * 0.5, f.y + Math.sin(a + 0.16) * f.r * 0.5),
-        p2 = fxFloorPt(f, f.x + Math.cos(a - 0.1) * f.r * 0.9, f.y + Math.sin(a - 0.1) * f.r * 0.9);
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.stroke();
+    if (!f.plain) {
+      ctx.globalAlpha = 0.8 * fade * Math.min(1, f.t / 2);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#ff8a3d';
+      for (let i = 0; i < 6; i++) {
+        const a = f.seed + (i / 6) * 6.283;
+        const p0 = fxFloorPt(f, f.x, f.y),
+          p1 = fxFloorPt(f, f.x + Math.cos(a + 0.16) * f.r * 0.5, f.y + Math.sin(a + 0.16) * f.r * 0.5),
+          p2 = fxFloorPt(f, f.x + Math.cos(a - 0.1) * f.r * 0.9, f.y + Math.sin(a - 0.1) * f.r * 0.9);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
     }
   } else if (f.kind === 'earth_crack') {
     ctx.globalAlpha = 0.85 * Math.min(1, f.t);
