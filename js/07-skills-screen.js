@@ -212,6 +212,9 @@ function spellColumns(m) {
                     s.maxBurst ? 'Up to ' + s.maxBurst + ' s burst.' : '',
                     s.maxTiles ? 'Up to ' + s.maxTiles + ' tiles.' : '',
                     s.damage ? fmtNum(shown(s.damage, m)) + ' damage.' : '',
+                    s.piercePerTier
+                      ? 'Passes through enemies as your power grows: 2 hit from level 8, 4 from level 15, each for 25% less than the one before.'
+                      : '',
                     s.heal ? 'Heals ' + fmtNum(shown(s.heal, m)) + '.' : '',
                     s.healPerSecond && s.healPerLevel
                       ? 'Heals ' + s.healPerSecond + ' + ' + s.healPerLevel + '/lv per s.'

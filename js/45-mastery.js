@@ -4,10 +4,16 @@
 
 const MASTERY_CASTS = 20;
 const UPGRADES = {
-  wide: { label: 'Wider', keys: ['radius', 'impactRadius', 'arc', 'width'], mul: 1.35 },
+  wide: { label: 'Wider', keys: ['radius', 'fireRadius', 'impactRadius', 'arc', 'width'], mul: 1.35 },
   long: { label: 'Longer', keys: ['duration', 'burnTime', 'slowTime', 'freeze'], mul: 1.5 },
   far: { label: 'Farther', keys: ['range', 'maxRange', 'jumpRange', 'waterRange', 'speed'], mul: 1.35 },
   cheap: { label: 'Cheaper', keys: ['mana', 'manaPerTile', 'manaPerSecond'], mul: 0.7 },
+  quick: { label: 'Quicker', keys: ['cooldown'], mul: 0.8 }, // for a spell that costs nothing
+};
+/** The upgrade a member holds for `id`. Saves from before 'quick' hold 'cheap' on a free spell. */
+const masteryOf = (m, id) => {
+  const key = m && m.mastery && m.mastery[id];
+  return key === 'cheap' && SP[id] ? upgradesFor(id)[1] : key;
 };
 /** The spells of a category a member deals with: the campaign list (plus any they already know). */
 function catSpells(m, cat) {
@@ -19,7 +25,7 @@ function catSpells(m, cat) {
 function upgradesFor(id) {
   const s = SP[id],
     has = k => UPGRADES[k].keys.some(key => key !== 'speed' && s[key]);
-  return [has('wide') ? 'wide' : has('long') ? 'long' : 'far', 'cheap'];
+  return [has('wide') ? 'wide' : has('long') ? 'long' : 'far', has('cheap') ? 'cheap' : 'quick'];
 }
 const CLERIC_POWER_KEYS = [
   'heal',
@@ -37,7 +43,7 @@ const DAMAGE_KEYS = ['damage', 'damagePerSecond', 'undeadDamage'],
   HEAL_KEYS = ['heal', 'healPerLevel', 'healPerSecond', 'healGrowth', 'regen', 'brandHeal', 'brandPool'];
 /** Run something that casts `id` with the caster's upgrade, clerical power and tome or staff in place. */
 function withMastery(m, id, fn) {
-  const up = m && m.mastery && UPGRADES[m.mastery[id]];
+  const up = UPGRADES[masteryOf(m, id)];
   // the nun's clerical power: more healing, stamina and undead damage; cost, range and cooldown stay
   const pow = (m && m.c && m.c.clericalPower) || 1;
   const boost = pow !== 1 && !!SP[id] && SP[id].element === 'clerical';
@@ -77,7 +83,7 @@ function ripen(m, id) {
   m.mastery = m.mastery || {};
   if (m.mastery[id]) return;
   if (m.storyId !== 'player') {
-    m.mastery[id] = 'cheap';
+    m.mastery[id] = upgradesFor(id)[1];
     return;
   }
   m.ripe = m.ripe || [];

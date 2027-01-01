@@ -1730,6 +1730,16 @@ const versionNotes = [
     ['Magic', 'Spells are easier to tell apart at a glance.'],
   ],
   [
+    'Firebolt goes through',
+    'As your power tier rises in the campaign and Zombie Waves, Firebolt passes through enemies: it hits 2 from level 8 and 4 from level 15, each taking 25% less damage than the one before, with the full burn. Mastering it now offers a quicker cast (every 1.2 s instead of 1.5) where it used to offer a cheaper one, which did nothing for a free spell; anyone who had picked that has the quicker cast now.',
+    ['Magic', 'A first spell grows with you.'],
+  ],
+  [
+    'A heavier Fireball',
+    'Fireball is now a rare, big spell: the ball flies half as fast and looks half again as large, its blast reaches 3.5 tiles instead of 2.6, and it does 250 damage at the centre and 125 at the edge, up from 120 and 60. It reaches as far as before, costs the same and sets no more of the ground alight.',
+    ['Magic', 'A high spell hits harder.'],
+  ],
+  [
     'The angel is a knight',
     "The Nun's Angel Summon has a look of its own. It is now a tall knight of golden light in full plate, with a closed helm, wide pauldrons, a cloak, wings and a halo, in place of one that looked like a party member. What the spell does has not changed.",
     ['Classes', 'A summoned helper has a look of its own.'],
