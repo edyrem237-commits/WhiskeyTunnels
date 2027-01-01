@@ -1715,6 +1715,11 @@ const versionNotes = [
     ],
   ],
   [
+    'A new angel',
+    "The Nun's Angel Summon is redrawn. A winged cleric in plate with a halo, drawn like your party and turned to golden light, carries a real glaive, draws it back at the end of the walk and brings it round with a streak of light. What the spell does has not changed.",
+    ['Classes', 'A summoned helper looks much better.'],
+  ],
+  [
     'A picture for every spell',
     'Every spell and prayer has its own small icon on the spell wheel, in the spell list, on the strip above the belt, in the prayer queue and on the levels screen. The wheel and list tiles are a little wider to fit them.',
     ['Magic', 'Spells are easier to tell apart at a glance.'],
