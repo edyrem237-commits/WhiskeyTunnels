@@ -6,7 +6,11 @@
 const STONE_SPELLS = { petrify: 1, stone_moon: 1 };
 const MOON_Z = 24; // height the chunks fly at, in unzoomed pixels
 let stoneShots = [], // flung chunks
-  stoneWaves = []; // the dust of a Petrify cast
+  stoneFlashes = [], // Petrify casts: the cone lit on the ground, and dust on whoever it took
+  stoneBits = [], // soil, grass and stones off a broken chunk
+  stoneBreaks = [], // the latest breaks, for the guests
+  stoneSeq = 0,
+  stoneSeen = 0; // on a guest, the last flash shown
 
 const stoneHeavy = e => !!(e.boss || (e.b && e.b.ai === 'heavy'));
 
@@ -33,10 +37,25 @@ function petrifyFoe(e, m, s) {
   return true;
 }
 
+/** The cone from m along a as ground points, cut short where walls stand. */
+function petrifyCone(m, s, a) {
+  const half = (s.arc * DEG) / 2,
+    pts = [[m.x, m.y]];
+  for (let i = 0; i <= 10; i++) {
+    const b = a - half + (i / 10) * half * 2;
+    let d = 0;
+    while (d < s.range && !solidAt(m.x + Math.cos(b) * (d + 0.2), m.y + Math.sin(b) * (d + 0.2))) d += 0.2;
+    pts.push([+(m.x + Math.cos(b) * d).toFixed(2), +(m.y + Math.sin(b) * d).toFixed(2)]);
+  }
+  return pts;
+}
+
+/** Nothing flies: every enemy in the cone takes its stage at once. */
 function castPetrify(m, s, a) {
-  fxCast(m, 'earth', a);
-  for (const e of inArc(m, a, s.range, s.arc)) petrifyFoe(e, m, s);
-  stoneWaves.push({ x: m.x, y: m.y, z: groundZ(m) + airZ(m), a, range: s.range, arc: s.arc, t: 0.4 });
+  const hits = inArc(m, a, s.range, s.arc)
+    .filter(e => petrifyFoe(e, m, s))
+    .map(e => [+e.x.toFixed(2), +e.y.toFixed(2), +(e.z || 0).toFixed(2)]);
+  stoneFlashes.push({ id: ++stoneSeq, z: groundZ(m), pts: petrifyCone(m, s, a), hits, t: 0.4 });
 }
 
 function holdStone(e, dt) {
@@ -109,18 +128,48 @@ function tickOrbitingMoon(m) {
       z = groundZ(m) + airZ(m);
     // one already inside a wall breaks there
     if (solidAt(p.x, p.y) || !los(m.x, m.y, p.x, p.y)) {
-      breakChunk(p);
+      breakChunk({ x: m.x, y: m.y, z: groundZ(m) + airZ(m) });
       continue;
     }
-    stoneShots.push({ x: p.x, y: p.y, z, vx: p.dx * o.s.flingSpeed, vy: p.dy * o.s.flingSpeed, by: m, s: o.s, t: o.s.flingLife, hit: new Set() }); // prettier-ignore
+    stoneShots.push({ x: p.x, y: p.y, z, vx: p.dx * o.s.flingSpeed, vy: p.dy * o.s.flingSpeed, by: m, s: o.s, t: o.s.flingLife, hit: new Set(), v: i }); // prettier-ignore
   }
   m.moon = null;
 }
 
+/** A chunk comes apart: clods of soil, tufts of grass and its stones. */
+function burstChunk(x, y, z) {
+  for (let i = 0; i < 16; i++) {
+    const a = Math.random() * Math.PI * 2,
+      v = 0.6 + Math.random() * 2;
+    stoneBits.push({ x, y, z, h: MOON_Z + Math.random() * 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: 30 + Math.random() * 90, kind: i % 4 === 3 ? 'stone' : i % 4 === 2 ? 'grass' : 'soil', size: 2.2 + Math.random() * 2.8, t: 0.7 + Math.random() * 0.5 }); // prettier-ignore
+  }
+}
 function breakChunk(p) {
-  for (let i = 0; i < 3; i++)
-    fx.push({ kind: 'puff', x: p.x + (rnd() - 0.5) * 0.5, y: p.y + (rnd() - 0.5) * 0.5, t: 0.4, c: ELCOL.earth });
+  const z = p.z ?? groundZ(p);
+  burstChunk(p.x, p.y, z);
+  stoneBreaks.push([++stoneSeq, +p.x.toFixed(2), +p.y.toFixed(2), +z.toFixed(2)]);
+  if (stoneBreaks.length > 8) stoneBreaks.shift();
+  fx.push({ kind: 'puff', x: p.x, y: p.y, t: 0.4, c: '#6b5138' });
   sfx('cast_earth', p);
+}
+function tickStoneBits(dt) {
+  for (const b of stoneBits) {
+    b.t -= dt;
+    b.vh -= 320 * dt;
+    b.h += b.vh * dt;
+    if (b.h <= 0) {
+      // it lands and lies there until it is gone
+      b.h = 0;
+      b.vx = b.vy = b.vh = 0;
+    }
+    const x = b.x + b.vx * dt,
+      y = b.y + b.vy * dt;
+    if (!solidAt(x, y)) {
+      b.x = x;
+      b.y = y;
+    }
+  }
+  keepIf(stoneBits, b => b.t > 0);
 }
 
 function tickStoneShots(dt) {
@@ -133,6 +182,7 @@ function tickStoneShots(dt) {
         y = r.y + (r.vy * dt) / n;
       if (solidAt(x, y)) {
         breakChunk(r);
+        r.broke = true;
         r.t = 0;
         break;
       }
@@ -145,6 +195,7 @@ function tickStoneShots(dt) {
       }
     }
   }
+  for (const r of stoneShots) if (r.t <= 0 && !r.broke) breakChunk(r);
   keepIf(stoneShots, r => r.t > 0);
 }
 
@@ -157,8 +208,9 @@ function tickStone(dt) {
     } else if (m.moon) withMastery(m, 'stone_moon', () => tickOrbitingMoon(m));
   }
   tickStoneShots(dt);
-  for (const w of stoneWaves) w.t -= dt;
-  keepIf(stoneWaves, w => w.t > 0);
+  tickStoneBits(dt);
+  for (const w of stoneFlashes) w.t -= dt;
+  keepIf(stoneFlashes, w => w.t > 0);
   for (const e of ents) {
     if (e.stoneT > 0) holdStone(e, dt);
     else if (e.stone && (e.stoneFade -= dt) <= 0) e.stone = 0;
@@ -167,7 +219,9 @@ function tickStone(dt) {
 
 function resetStone() {
   stoneShots = [];
-  stoneWaves = [];
+  stoneFlashes = [];
+  stoneBits = [];
+  stoneBreaks = [];
   for (const m of party) {
     m.moon = null;
     m.moonRocks = 0;
@@ -202,7 +256,9 @@ function stoneHandNet(m) {
 /** For the guests: chunks gathering or circling, and the flung ones. */
 const packStone = () => ({
   m: party.map(m => (m.moon ? [m.moonRocks || 0, m.moon.n, m.moon.t0, m.moon.until] : [m.moonRocks || 0])),
-  s: stoneShots.map(r => [+r.x.toFixed(2), +r.y.toFixed(2), +r.z.toFixed(2)]),
+  s: stoneShots.map(r => [+r.x.toFixed(2), +r.y.toFixed(2), +r.z.toFixed(2), r.v]),
+  b: stoneBreaks,
+  f: stoneFlashes,
 });
 function applyStone(v) {
   if (!v) return;
@@ -211,7 +267,17 @@ function applyStone(v) {
     m.moonRocks = gathered;
     m.moon = n ? { n, t0, until, s: SP.stone_moon, hit: new Map() } : null;
   });
-  stoneShots = v.s.map(([x, y, z]) => ({ x, y, z, vx: 0, vy: 0, t: 1, s: SP.stone_moon, hit: new Set() }));
+  for (const [seq, x, y, z] of v.b || [])
+    if (seq > stoneSeq) {
+      stoneSeq = seq;
+      burstChunk(x, y, z);
+    }
+  for (const w of v.f || [])
+    if (w.id > stoneSeen) {
+      stoneSeen = w.id;
+      stoneFlashes.push({ ...w });
+    }
+  stoneShots = v.s.map(([x, y, z, n]) => ({ v: n, x, y, z, vx: 0, vy: 0, t: 1, s: SP.stone_moon, hit: new Set() }));
 }
 
 // ---------- drawing ----------
@@ -245,67 +311,239 @@ function stoneImage(image, stage) {
 const stoneColor = (col, stage) => (stage ? ['#857c6e', '#827d73', '#7c786f'][stage - 1] : col);
 
 function queueStone() {
-  for (const w of stoneWaves) {
-    const p = 1 - w.t / 0.4,
-      half = (w.arc * DEG) / 2;
-    for (let i = 0; i < 18; i++) {
-      const a = w.a - half + (i / 17) * half * 2,
-        d = w.range * p * (0.7 + 0.3 * Math.abs(Math.sin(i * 7.3))),
-        x = w.x + Math.cos(a) * d,
-        y = w.y + Math.sin(a) * d;
-      if (d > 0.4 && los(w.x, w.y, x, y)) dpush(x + y + 0.1).held = { pebble: { x, y, z: w.z }, p, i };
-    }
+  for (const w of stoneFlashes) {
+    const [x, y] = w.pts[0];
+    dpush(x + y - SP.petrify.range * 1.5).held = { flash: w };
+    for (const [hx, hy, hz] of w.hits) dpush(hx + hy + 0.1).held = { crust: { x: hx, y: hy, z: hz }, w };
   }
-  for (const r of stoneShots) dpush(r.x + r.y + 0.1).held = { chunk: r, seed: r.x * 3 };
+  for (const r of stoneShots) dpush(r.x + r.y + 0.1).held = { chunk: r, v: r.v };
+  for (const b of stoneBits) dpush(b.x + b.y + 0.05).held = { bit: b };
   for (const m of party) {
     if (m.hp <= 0) continue;
     for (let i = 0; i < (m.moonRocks || 0); i++) {
       const a = (i / SP.stone_moon.max) * Math.PI * 2 + time,
         x = m.x + Math.cos(a) * 0.8,
         y = m.y + Math.sin(a) * 0.8;
-      dpush(x + y + (m.z || 0) * 0.35).held = { chunk: { x, y, z: groundZ(m) + airZ(m) }, seed: i * 1.9 };
+      dpush(x + y + (m.z || 0) * 0.35).held = { chunk: { x, y, z: groundZ(m) + airZ(m) }, v: i };
     }
     if (m.moon)
       for (let i = 0; i < m.moon.n; i++) {
         const p = moonChunk(m, i);
-        dpush(p.x + p.y + (m.z || 0) * 0.35).held = { chunk: { x: p.x, y: p.y, z: groundZ(m) + airZ(m) }, seed: i * 1.9 }; // prettier-ignore
+        dpush(p.x + p.y + (m.z || 0) * 0.35).held = { chunk: { x: p.x, y: p.y, z: groundZ(m) + airZ(m) }, v: i }; // prettier-ignore
       }
   }
 }
 
+// Four pieces of ground torn up: the top edge of grass (left to right), the soil hanging under it, the stones stuck in
+// it (x, y, size) and the blades (x, height). Units of the chunk's size.
+const TURF = [
+  {
+    top: [
+      [-1.05, -0.3],
+      [-0.55, -0.62],
+      [0.2, -0.5],
+      [0.8, -0.68],
+      [1.1, -0.25],
+    ],
+    soil: [
+      [0.8, 0.25],
+      [0.45, 0.4],
+      [0.15, 0.95],
+      [-0.25, 0.55],
+      [-0.75, 0.4],
+    ],
+    stones: [
+      [-0.4, 0.15, 0.24],
+      [0.45, 0.05, 0.16],
+    ],
+    blades: [
+      [-0.7, 0.4],
+      [-0.15, 0.55],
+      [0.5, 0.35],
+      [0.85, 0.45],
+    ],
+  },
+  {
+    top: [
+      [-0.75, -0.62],
+      [-0.2, -0.85],
+      [0.35, -0.72],
+      [0.78, -0.45],
+    ],
+    soil: [
+      [0.9, 0.15],
+      [0.5, 0.75],
+      [0, 0.7],
+      [-0.35, 1.1],
+      [-0.8, 0.35],
+    ],
+    stones: [
+      [0.15, 0.2, 0.42],
+      [-0.35, 0.65, 0.17],
+    ],
+    blades: [
+      [-0.5, 0.3],
+      [0.1, 0.4],
+      [0.55, 0.28],
+    ],
+  },
+  {
+    top: [
+      [-1.3, -0.2],
+      [-0.7, -0.45],
+      [0, -0.32],
+      [0.65, -0.48],
+      [1.3, -0.15],
+    ],
+    soil: [
+      [0.95, 0.3],
+      [0.35, 0.35],
+      [0.05, 0.65],
+      [-0.55, 0.3],
+      [-1.05, 0.25],
+    ],
+    stones: [
+      [-0.75, 0.05, 0.15],
+      [-0.05, 0.15, 0.2],
+      [0.65, 0.08, 0.22],
+    ],
+    blades: [
+      [-0.95, 0.65],
+      [-0.55, 0.45],
+      [0.2, 0.75],
+      [0.45, 0.5],
+      [1, 0.4],
+    ],
+  },
+  {
+    top: [
+      [-0.9, -0.5],
+      [-0.3, -0.48],
+      [0.15, -0.8],
+      [0.95, -0.4],
+    ],
+    soil: [
+      [0.75, 0.1],
+      [1, 0.55],
+      [0.35, 0.55],
+      [0.2, 1.15],
+      [-0.15, 0.6],
+      [-0.9, 0.55],
+      [-0.7, 0.05],
+    ],
+    stones: [
+      [-0.45, 0.25, 0.3],
+      [0.55, 0.28, 0.24],
+      [0.05, 0.68, 0.13],
+    ],
+    blades: [
+      [-0.65, 0.35],
+      [0.3, 0.6],
+      [0.6, 0.3],
+    ],
+  },
+];
+/** Piece v of the ground, centred on screen point (x, y). */
+function drawTurf(x, y, r, v) {
+  const T = TURF[v % TURF.length],
+    P = ([px, py]) => ({ x: x + px * r, y: y + py * r }),
+    first = T.top[0],
+    last = T.top[T.top.length - 1];
+  // the soil, darker underneath
+  poly([...T.top, ...T.soil].map(P), '#5a422d', FX_INK);
+  poly([last, ...T.soil, first].map(P), '#3f2d20');
+  poly([first, T.top[1], [0, 0.1], T.soil[T.soil.length - 1]].map(P), '#755838');
+  for (const [sx, sy, k] of T.stones) drawStoneInSoil(x + sx * r, y + sy * r, k * r, sx * 9 + v);
+  // the turf: a thick lip of grass with tufts hanging over the edge
+  const lip = [...T.top].reverse().map(([px, py], i) => [px * 0.94, py + (i % 2 ? 0.42 : 0.26)]);
+  poly([...T.top, ...lip].map(P), '#4d6130', FX_INK);
+  poly([...T.top, ...[...T.top].reverse().map(([px, py]) => [px * 0.9, py + 0.14])].map(P), '#6f8a3e');
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1, r * 0.11);
+  T.blades.forEach(([bx, h], i) => {
+    // stand each blade on the top edge above bx
+    let k = 0;
+    while (k < T.top.length - 2 && T.top[k + 1][0] < bx) k++;
+    const [ax, ay] = T.top[k],
+      [cx, cy] = T.top[k + 1],
+      base = ay + ((bx - ax) / (cx - ax)) * (cy - ay) + 0.06;
+    ctx.strokeStyle = i % 2 ? '#8aa24c' : '#5f7a36';
+    for (const lean of [-0.18, 0.04, 0.22]) {
+      ctx.beginPath();
+      ctx.moveTo(x + bx * r, y + base * r);
+      ctx.lineTo(x + (bx + lean) * r, y + (base - h * (lean ? 0.75 : 1)) * r);
+      ctx.stroke();
+    }
+  });
+}
+function drawStoneInSoil(x, y, r, seed) {
+  const pts = [];
+  for (let i = 0; i < 6; i++) {
+    const a = seed + (i / 6) * Math.PI * 2,
+      k = r * (0.8 + 0.3 * Math.abs(Math.sin(seed * 5 + i * 2.1)));
+    pts.push({ x: x + Math.cos(a) * k, y: y + Math.sin(a) * k * 0.8 });
+  }
+  poly(pts, '#8b877d', FX_INK);
+  poly([pts[3], pts[4], pts[5], { x, y }], '#b4b0a4');
+}
+
+function drawBit({ bit: b }) {
+  const q = toScreenZ(b.x, b.y, b.z),
+    y = q.y - b.h * ZS,
+    r = b.size * ZS;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, b.t / 0.3);
+  if (b.kind === 'stone') drawStoneInSoil(q.x, y, r, b.size * 7);
+  else if (b.kind === 'grass') {
+    ctx.strokeStyle = '#7f9945';
+    ctx.lineWidth = 1.5 * ZS;
+    ctx.beginPath();
+    for (const lean of [-1, 0, 1]) {
+      ctx.moveTo(q.x, y);
+      ctx.lineTo(q.x + lean * r, y - r * 1.6);
+    }
+    ctx.stroke();
+  } else poly([{ x: q.x - r, y }, { x: q.x, y: y - r * 0.8 }, { x: q.x + r, y: y + r * 0.1 }, { x: q.x, y: y + r * 0.7 }], '#5a422d', FX_INK); // prettier-ignore
+  ctx.restore();
+}
+
+/** The lit cone, and stone creeping up whoever it took. Both stay where they are. */
+function drawPetrifyFlash({ flash, crust, w }) {
+  ctx.save();
+  if (flash) {
+    ctx.globalAlpha = 0.28 * Math.max(0, (flash.t - 0.2) / 0.2);
+    poly(flash.pts.map(([x, y]) => toScreenZ(x, y, flash.z)), '#c9c6bc'); // prettier-ignore
+  } else {
+    const q = toScreenZ(crust.x, crust.y, crust.z),
+      p = 1 - w.t / 0.4;
+    ctx.globalAlpha = 1 - p;
+    for (let i = 0; i < 9; i++) {
+      const x = q.x + Math.sin(i * 2.4) * 13 * ZS,
+        y = q.y - (p * 34 + (i % 4) * 6) * ZS;
+      drawStone(x, y, (2.5 + (i % 3)) * ZS, i);
+    }
+  }
+  ctx.restore();
+}
+
 function drawStonePiece(o) {
-  const p = o.chunk || o.pebble,
+  if (o.bit) return drawBit(o);
+  if (o.flash || o.crust) return drawPetrifyFlash(o);
+  const p = o.chunk,
     q = toScreenZ(p.x, p.y, p.z);
   ctx.save();
-  if (o.chunk) {
-    ctx.fillStyle = 'rgba(0,0,0,.35)';
-    ctx.beginPath();
-    ctx.ellipse(q.x, q.y, 12 * ZS, 6 * ZS, 0, 0, Math.PI * 2);
-    ctx.fill();
-    drawStone(q.x, q.y - MOON_Z * ZS, 14 * ZS, o.seed);
-  } else {
-    ctx.globalAlpha = 1 - o.p * 0.7;
-    ctx.fillStyle = 'rgba(168,164,154,.5)';
-    ctx.beginPath();
-    ctx.ellipse(q.x, q.y - 6 * ZS, (5 + o.p * 9) * ZS, (3 + o.p * 5) * ZS, 0, 0, Math.PI * 2);
-    ctx.fill();
-    drawStone(q.x, q.y - (4 + Math.sin(o.p * Math.PI) * 14) * ZS, 3.5 * ZS, o.i);
-  }
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath();
+  ctx.ellipse(q.x, q.y, 12 * ZS, 6 * ZS, 0, 0, Math.PI * 2);
+  ctx.fill();
+  drawTurf(q.x, q.y - MOON_Z * ZS, 15 * ZS, o.v || 0);
   ctx.restore();
 }
 
 /** The cone on the ground while Petrify is aimed. */
 function drawPetrifyAim(m, s) {
   const w = cursorWorld(),
-    a = Math.atan2(w.y - m.y, w.x - m.x),
-    half = (s.arc * DEG) / 2,
-    pts = [toScreenZ(m.x, m.y, groundZ(m))];
-  for (let i = 0; i <= 10; i++) {
-    const b = a - half + (i / 10) * half * 2;
-    let d = 0;
-    while (d < s.range && !solidAt(m.x + Math.cos(b) * (d + 0.2), m.y + Math.sin(b) * (d + 0.2))) d += 0.2;
-    pts.push(toScreenZ(m.x + Math.cos(b) * d, m.y + Math.sin(b) * d, groundZ(m)));
-  }
+    pts = petrifyCone(m, s, Math.atan2(w.y - m.y, w.x - m.x)).map(([x, y]) => toScreenZ(x, y, groundZ(m)));
   ctx.save();
   ctx.lineWidth = 2;
   ctx.setLineDash([8, 6]);

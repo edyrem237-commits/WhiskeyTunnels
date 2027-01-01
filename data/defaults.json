@@ -4972,7 +4972,7 @@
     },
     "stone_moon": {
       "name": "Stone Moon",
-      "desc": "Hold to tear up four great stones, then let go. They circle you, and at the end fly off on their own.",
+      "desc": "Hold to tear four pieces of the ground loose, then let go. They circle you, and at the end fly off on their own.",
       "element": "earth",
       "form": "moon",
       "special": true,
