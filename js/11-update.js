@@ -642,9 +642,7 @@ function updateZombie(e, dt) {
     if (bomberFuseFlash(e)) e.flash = 0.08; // planting fuse (slow blink)
     if (e.t <= 0) {
       if (e.type === 'zombie_bomber') {
-        e.hp = 0;
-        const g = e.bombGoal || e.tf;
-        waveBlast(g ? g.x : e.x, g ? g.y : e.y, e.z || 0, e, null);
+        detonateBomberKeg(e, e.lastBy);
         return;
       }
       if (e.tf) {
@@ -994,6 +992,7 @@ function waveOwnRemaining() {
 }
 function beginWave() {
   if (typeof waveSkipResetVotes === 'function') waveSkipResetVotes();
+  if (typeof powderTrailClearWave === 'function') powderTrailClearWave();
   wave++;
   rotateIslandWreck();
   const script = mode === 'devtest' && MAPS.devtest && MAPS.devtest.waves; // scripted counts, last one repeats
@@ -1574,6 +1573,8 @@ function update(dt) {
       if (sub === 0) fxTrail(p);
       if (p.kind === 'water' && rnd() < sdt * 10) addPuddle(x0 + (x1 - x0) * 0.5, y0 + (y1 - y0) * 0.5, 0.45, 10);
       if (p.kind === 'fire' && rnd() < sdt * 18) emitFireFx(x0 + (x1 - x0) * 0.5, y0 + (y1 - y0) * 0.5, 1);
+      if (p.kind === 'fire' && typeof ignitePowderAt === 'function')
+        ignitePowderAt(x0 + (x1 - x0) * 0.5, y0 + (y1 - y0) * 0.5, p.src);
 
       let wallHit = sweepProjectileWorld(x0, y0, z0, x1, y1, z1, p);
       if (wallHit && wallHit.slipped) {
