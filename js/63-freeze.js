@@ -1,7 +1,7 @@
 // Freeze: shards of ice that slow whoever they hit. A shard that lands in water (Stream's puddles, a river, or an
 // enemy standing in either) freezes all of the water that touches, and every enemy standing in it, solid for `freeze`
 // seconds. Fire thaws them faster. Whoever has just thawed can't be frozen again for a moment, so nobody is held
-// for good. The party never freezes.
+// for good. The party never freezes, but whoever you control slides on the ice, which lies on the ground for `iceTime`.
 const FROST_SPEED = 20, // tiles per second the ice spreads through water
   FIRE_THAW = 4, // how much faster a burning enemy thaws
   FROST_HEAVY = 0.4, // the share of the time bosses and heavies stay frozen
@@ -47,14 +47,23 @@ function tickFrost(dt) {
     for (const e of enemiesNear(o.x, o.y, Math.min(f.front, last) + 0.5)) if (reached(e)) freezeFoe(e, f);
     for (const pd of puddles)
       if (!(pd.iceUntil > time) && reached(pd)) {
-        pd.iceUntil = time + f.s.freeze;
-        pd.t = pd.maxT = Math.max(pd.t, f.s.freeze + 3);
+        pd.iceUntil = time + f.s.iceTime;
+        pd.t = pd.maxT = Math.max(pd.t, f.s.iceTime + 3);
       }
     f.done = f.front > last;
   }
   keepIf(frosts, f => !f.done);
   for (const e of ents) if (e.frozenT > 0) holdFrozen(e, dt);
 }
+
+/** Is (x, y) on a puddle Freeze has turned to ice, about as far as the ice is drawn? */
+const onIce = (x, y) =>
+  puddles.some(
+    p =>
+      p.iceUntil > time &&
+      Math.hypot(x - p.x, y - p.y) <= p.r * POOL_LOOK + 0.15 &&
+      elevAt(Math.floor(x), Math.floor(y)) === elevAt(Math.floor(p.x), Math.floor(p.y))
+  );
 
 function freezeFoe(e, f) {
   if (e.frozenT > 0 || e.frostRest > time) return;

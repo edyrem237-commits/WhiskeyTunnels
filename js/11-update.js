@@ -291,7 +291,8 @@ function updateMemberMove(m, dt) {
       m.slideT = 0;
       const tx = d ? d.x * sp : 0,
         ty = d ? d.y * sp : 0;
-      const rate = d ? MOVE.groundAccel : MOVE.groundFriction;
+      // on ice it is slow to get going, to turn and to stop
+      const rate = (d ? MOVE.groundAccel : MOVE.groundFriction) * (onIce(m.x, m.y) ? SP.freeze.iceGrip : 1);
       const blend = 1 - Math.exp(-rate * dt);
       vx += (tx - vx) * blend;
       vy += (ty - vy) * blend;

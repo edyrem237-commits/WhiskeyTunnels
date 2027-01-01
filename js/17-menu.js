@@ -1683,6 +1683,11 @@ const versionNotes = [
     'The three flying airships over The Islands now rotate slowly in place (alternating clockwise and counter-clockwise, deterministic from match time so co-op guests stay in sync), with their baked 4-frame propellers, wheels and gears animated. The moored pirate steamer stays docked beside the pier with idling wheels. Zombies stay on the turning planks while climbing and walking, then detach cleanly at the launch heading.',
     ['Zombie Waves', 'The airships over The Islands now turn slowly with spinning propellers and gears.'],
   ],
+  [
+    'Shallow water and slippery ice',
+    'Water from Stream, Water Whip and Freeze now lies on the ground as a thin, see-through film, drawn smaller than before, with the damp soil round it kept. Water Whip’s water dries from view after five seconds and leaves the damp patch. Ice from Freeze now stays on the ground for eight seconds, and the character you control slides on it: slower to get going, to turn and to stop.',
+    ['Magic', 'Water looks shallower, and ice is slippery.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

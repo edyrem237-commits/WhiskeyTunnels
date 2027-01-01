@@ -15,6 +15,7 @@ const WHIP_DRAW = 0.2; // seconds to materialise
 const WHIP_SWING = 0.45; // seconds of one lash
 const WHIP_BACK = 0.3, // share of a lash spent drawing back
   WHIP_CRACK = 0.62; // and where in it the tip cracks
+const WHIP_DRIES = 5; // seconds until a lash's water is gone from view; its puddle still counts
 const HAND_Z = 20; // height of the casting hand, in unzoomed pixels
 let flames = [], // flamethrower globs
   whipFades = [], // whips coming apart after release
@@ -393,6 +394,7 @@ function whipStrike(m, s, a) {
     if (solidAt(x, y)) continue;
     douseFire(x, y, 0.8, 10);
     emitWaterSplash(x, y, 2, k === 0);
+    if (k === 0) puddles[puddles.length - 1].dries = WHIP_DRIES;
   }
 }
 
