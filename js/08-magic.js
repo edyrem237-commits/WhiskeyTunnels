@@ -118,6 +118,14 @@ function castPlainSpell(m, id, tx, ty, floorZ) {
     return false;
   }
   if (s.manaPerTile) return false;
+  const cd = spellCdLeft(m, id);
+  if (cd > 0) {
+    if (m === ctrl) {
+      say(m, s.name + ' ' + Math.ceil(cd) + 's', '#8c8578', 0.6);
+      sfx('ui_denied');
+    }
+    return false;
+  }
   if (!payMana(m, s.mana)) {
     if (m === ctrl) {
       say(m, 'Not enough mana', '#8c8578');
@@ -125,6 +133,7 @@ function castPlainSpell(m, id, tx, ty, floorZ) {
     }
     return false;
   }
+  startSpellCd(m, id, s);
   sfx('cast_' + spellEl(id), m);
   launchPlain(m, id, s, tx, ty, floorZ);
   queueEcho(m, 'plain', s, { id, x: tx, y: ty, z: floorZ });
@@ -234,16 +243,21 @@ function explode(p) {
 // Firewall: while Magic is held, holding left click lays fire under the cursor. Not on a grid: a point every
 // third of a tile. Each tile of length costs manaPerTile. Each point burns for duration seconds. Anyone can walk through.
 let fireLay = null;
+function endFirewall() {
+  if (!fireLay) return;
+  const z = fireLay;
+  fireLay = null;
+  z.last = null;
+  if (z.pts && z.pts.length > 0 && z.src && SP.firewall && SP.firewall.cooldown)
+    startSpellCd(z.src, 'firewall', SP.firewall);
+}
 function layFire(m, dt) {
   withMastery(m, 'firewall', () => layFirePlain(m, dt));
 }
 function layFirePlain(m, dt) {
   const s = SP.firewall;
   if (!s) return;
-  if (!fireLay) {
-    fireLay = { kind: 'fire', pts: [], tick: 0, s, src: m, last: null, look: spellLook(m, 'firewall') };
-    zones.push(fireLay);
-  }
+  if (!fireLay && spellCdLeft(m, 'firewall') > 0) return;
   const cur = cursorWorld();
   let x = cur.x,
     y = cur.y;
@@ -253,23 +267,39 @@ function layFirePlain(m, dt) {
     y = m.y + ((y - m.y) / d0) * s.maxRange;
   }
   if (solidAt(x, y)) return;
-  const L = fireLay.last;
-  if (!L) {
-    if (!payMana(m, s.manaPerTile * 0.34)) {
+  const step = 0.34;
+  if (!fireLay) {
+    if (!payMana(m, s.manaPerTile * step)) {
       say(m, 'Not enough mana', '#8c8578');
       sfx('no_mana');
       return;
     }
-    fireLay.pts.push({ x, y, t: s.duration });
+    if (s.maxWalls) zones = zones.filter(z => !(z.kind === 'fire' && z.src === m));
+    fireLay = {
+      kind: 'fire',
+      pts: [{ x, y, t: s.duration }],
+      tick: 0,
+      s,
+      src: m,
+      last: { x, y },
+      len: step,
+      look: spellLook(m, 'firewall'),
+    };
+    zones.push(fireLay);
     emitFireFx(x, y, 3);
     if (fireLay.look >= 2) powerWallCatch(x, y, fireLay.look);
     igniteArea(x, y, 0.9, m, 0.65);
+    return;
+  }
+  const L = fireLay.last;
+  if (!L) {
     fireLay.last = { x, y };
     return;
   }
   const d = Math.hypot(x - L.x, y - L.y),
-    step = 0.34;
+    maxLen = s.maxTiles || Infinity;
   for (let k = step; k <= d; k += step) {
+    if ((fireLay.len || 0) + step > maxLen + 1e-6) return;
     if (!payMana(m, s.manaPerTile * step)) {
       say(m, 'Out of mana', '#8c8578', 0.5);
       return;
@@ -278,6 +308,7 @@ function layFirePlain(m, dt) {
       py = L.y + ((y - L.y) * k) / d;
     practice(m, 'firewall', step * 0.3);
     fireLay.pts.push({ x: px, y: py, t: s.duration });
+    fireLay.len = (fireLay.len || 0) + step;
     if (fireLay.look >= 2) powerWallCatch(px, py, fireLay.look);
     igniteArea(px, py, 0.9, m, 0.65);
     fireLay.last = { x: px, y: py };
@@ -1436,7 +1467,7 @@ function tickHealingPrayer(m, dt) {
 }
 function tickHealingPrayerPlain(m, dt) {
   if (!m) return;
-  if (m.prayerCd > 0) m.prayerCd = Math.max(0, m.prayerCd - dt);
+  if (m.prayerCd > 0) m.prayerCd = Math.max(0, m.prayerCd - dt * spellRechargeRate(m));
   if (m !== ctrl) return;
   const sp = SP.healing_prayer || { holdTime: 3.5, radius: 2.5, heal: 50, mana: 55, cooldown: 45 };
   const holding =

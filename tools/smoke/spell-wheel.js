@@ -9,7 +9,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   const is = (f, arg) => page.evaluate(f, arg),
     until = (f, arg) => page.waitForFunction(f, arg, { timeout: 6000 }).then(() => true, () => false), // prettier-ignore
     shot = name => page.screenshot({ path: path.join(shots, 'spell-wheel-' + name + '.png') });
-  await is(() => void window.WT_DEV.load('arena', { cls: 'mage' }));
+  await is(() => void window.WT_DEV.load('arena', { cls: 'mage', level: 9 }));
   await until(() => state === 'play' && !!ctrl);
   check(await is(() => ctrl.slots.length === 8 && ctrl.slots.filter(Boolean).length === ctrl.slots.indexOf(null)), 'a new mage starts with their first spells on an eight-place wheel'); // prettier-ignore
   await is(() => window.WT_DEV.allSpells());
@@ -53,10 +53,10 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(now[1] === start[1][0] && (await is(id => ctrl.mem.includes(id) && ctrl.spell !== id, start[0][1])), 'click a spell, then a place: it goes there and the old one waits in the list'); // prettier-ignore
   await page.mouse.move(...(await cell(-1, start[0][1])));
   await page.mouse.down();
-  await page.mouse.move(...(await cell(5)), { steps: 5 });
+  await page.mouse.move(...(await cell(2)), { steps: 5 });
   await shot('drag');
   await page.mouse.up();
-  check((await slots())[5] === start[0][1], 'a spell can be dragged onto a place');
+  check((await slots())[2] === start[0][1], 'a spell can be dragged onto a place');
   now = await slots();
   await page.mouse.click(...(await cell(-1, now[0])));
   await page.mouse.click(...(await cell(7)));

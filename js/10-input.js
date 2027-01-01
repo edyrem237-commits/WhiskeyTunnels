@@ -79,7 +79,7 @@ function uiCloseLayer() {
   }
   if (aiming || fireLay || auxCursor.active) {
     aiming = false;
-    fireLay = null;
+    endFirewall();
     auxCursor.active = auxCursor.dragging = false;
     if (ctrl) {
       ctrl.prayerT = 0;
@@ -505,7 +505,7 @@ function releaseSpell() {
   if (!aiming) return;
   releaseHeld(ctrl);
   aiming = false;
-  fireLay = null;
+  endFirewall();
   const id = curSpell();
   if (!SP[id].manaPerTile && !isHeldSpell(id)) {
     // Cast toward the height-aware cursor point (floor under the cursor), not the flat z = 0 projection.
@@ -527,6 +527,7 @@ addEventListener('blur', () => {
     mouse.l = aiming = false;
     endChannel(ctrl);
   }
+  endFirewall();
   if (wheelMode && SET.altMode === 'hold') wheelMode = false;
 });
 cv.addEventListener('mousemove', e => {
@@ -624,7 +625,7 @@ cv.addEventListener('mousedown', e => {
   if (ctrl.hand === 'spell' && !burst) {
     if (e.button === 2 && !(KB.block === 'mouse2' && canBlock(ctrl))) {
       aiming = false;
-      fireLay = null;
+      endFirewall();
       ctrl.prayerT = 0;
       cancelHeld(ctrl);
       return;
@@ -649,8 +650,16 @@ cv.addEventListener('mousedown', e => {
         sfx('no_mana');
       }
     } else if (canAimSpell(ctrl)) {
-      aiming = true;
-      if (isHeldSpell(curSpell())) startChannel(ctrl, curSpell());
+      const id = curSpell(),
+        s = SP[id];
+      if (s && s.manaPerTile && spellCdLeft(ctrl, id) > 0) {
+        say(ctrl, s.name + ' ' + Math.ceil(spellCdLeft(ctrl, id)) + 's', '#8c8578', 0.6);
+        sfx('ui_denied');
+      } else if (isHeldSpell(id)) {
+        if (startChannel(ctrl, id)) aiming = true;
+      } else {
+        aiming = true;
+      }
     }
     return;
   }
@@ -720,7 +729,7 @@ addEventListener('mouseup', e => {
     if (held && invOpen && state === 'play' && !overInvPanels()) dropHeld(); // dragged out of the satchel
     mouse.l = false;
     auxCursor.dragging = false;
-    if (fireLay) fireLay.last = null;
+    endFirewall();
     if (ctrl && ctrl.hand === 'spell' && state === 'play') releaseSpell();
   }
   if (e.button === 0) endStroke();

@@ -756,6 +756,8 @@ const MEMBER_SAVED = [
   'slots',
   'mem',
   'spell',
+  'spellCd',
+  'prayerCd',
   'known',
   'discovered',
   'casts',
@@ -1052,6 +1054,15 @@ function restoreMember(d) {
   while (m.slots.length < (SP.slots || 8)) m.slots.push(null);
   m.mem = (Array.isArray(m.mem) ? m.mem : []).filter(id => SP[id]);
   if (!SP[m.spell]) m.spell = null;
+  m.spellCd = {};
+  if (isSaveObj(d.spellCd)) {
+    for (const [id, v] of Object.entries(d.spellCd))
+      if (SP[id] && nonNegSaveNum(v) && v > 0) m.spellCd[id] = Math.min(v, SP[id].cooldown || 60);
+  }
+  m.prayerCd = nonNegSaveNum(d.prayerCd)
+    ? Math.min(d.prayerCd, (SP.healing_prayer && SP.healing_prayer.cooldown) || 60)
+    : 0;
+  trimWheelSpecials(m);
   if (m.known && typeof m.known === 'object') for (const id of Object.keys(m.known)) if (!SP[id]) delete m.known[id];
   if (m.discovered && typeof m.discovered === 'object')
     for (const id of Object.keys(m.discovered)) if (!SP[id]) delete m.discovered[id];

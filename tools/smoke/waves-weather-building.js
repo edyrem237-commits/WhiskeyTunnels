@@ -372,6 +372,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     mage.eq.secondary = 'dagger';
     // every element throws its own layered effects (fire: lots of sparks), and weapon sprites draw
     g.fx.length = 0;
+    mage.spellCd = {};
     g.castSpell(mage, 'fireball', mage.x + 4, mage.y);
     const fireSparks = g.fx.filter(f => f.kind === 'spark_streak').length;
     const elKinds = {};

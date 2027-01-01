@@ -19056,6 +19056,21 @@
           "type": "number",
           "minimum": 0
         },
+        "specialLimits": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "specialSwapRange": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxRechargeBonus": {
+          "type": "number",
+          "minimum": 0
+        },
         "water": {
           "type": "object",
           "properties": {
@@ -19258,6 +19273,9 @@
             "element": {
               "type": "string"
             },
+            "special": {
+              "type": "boolean"
+            },
             "mana": {
               "type": "number",
               "minimum": 0
@@ -19278,12 +19296,27 @@
               "type": "number",
               "minimum": 0
             },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
             "tier": {
               "type": "number",
               "minimum": 0
             }
           },
-          "required": ["name", "element", "mana", "damage", "radius", "burnTime", "speed", "tier"],
+          "required": [
+            "name",
+            "element",
+            "special",
+            "mana",
+            "damage",
+            "radius",
+            "burnTime",
+            "speed",
+            "cooldown",
+            "tier"
+          ],
           "additionalProperties": false
         },
         "firebolt": {
@@ -19298,6 +19331,9 @@
             "form": {
               "type": "string"
             },
+            "special": {
+              "type": "boolean"
+            },
             "mana": {
               "type": "number",
               "minimum": 0
@@ -19307,6 +19343,18 @@
               "minimum": 0
             },
             "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxBurst": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTargets": {
               "type": "number",
               "minimum": 0
             },
@@ -19339,9 +19387,13 @@
             "name",
             "element",
             "form",
+            "special",
             "mana",
             "manaPerSecond",
             "damagePerSecond",
+            "maxBurst",
+            "cooldown",
+            "maxTargets",
             "range",
             "arc",
             "penetrate",
@@ -19361,11 +19413,26 @@
             "element": {
               "type": "string"
             },
+            "special": {
+              "type": "boolean"
+            },
             "mana": {
               "type": "number",
               "minimum": 0
             },
             "manaPerTile": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxTiles": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxWalls": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
               "type": "number",
               "minimum": 0
             },
@@ -19401,8 +19468,12 @@
           "required": [
             "name",
             "element",
+            "special",
             "mana",
             "manaPerTile",
+            "maxTiles",
+            "maxWalls",
+            "cooldown",
             "duration",
             "damagePerSecond",
             "burnTime",
@@ -19627,6 +19698,9 @@
             "form": {
               "type": "string"
             },
+            "special": {
+              "type": "boolean"
+            },
             "mana": {
               "type": "number",
               "minimum": 0
@@ -19668,6 +19742,7 @@
             "name",
             "element",
             "form",
+            "special",
             "mana",
             "damage",
             "range",
@@ -19972,6 +20047,9 @@
       "required": [
         "manaRegen",
         "slots",
+        "specialLimits",
+        "specialSwapRange",
+        "maxRechargeBonus",
         "water",
         "air",
         "fire_bolt",
