@@ -132,7 +132,8 @@ function touchAim(now) {
     const kind = A ? A.kind : touchWeapon(),
       wants = A || touchCast || ctrl.blocking || keys[KB.block] || now < touchFaceUntil,
       melee = kind === 'melee' || kind === 'heal',
-      at = !wants ? null : touchFoe(melee ? 5 : 15);
+      healing = kind === 'spell' && ctrl.spell === 'heal',
+      at = !wants ? null : healing ? touchHurt() : touchFoe(melee ? 5 : 15);
     if (at) {
       const p = toScreenZ(at.x, at.y, at.z || 0);
       // the feet: shots go toward the ground under the cursor

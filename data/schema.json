@@ -19684,6 +19684,60 @@
           ],
           "additionalProperties": false
         },
+        "heal": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manaPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "healPerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "healGrowth": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxRange": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "mana",
+            "manaPerSecond",
+            "healPerSecond",
+            "healGrowth",
+            "maxRange",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
         "simple_heal": {
           "type": "object",
           "properties": {
@@ -20007,6 +20061,7 @@
         "stream",
         "freeze",
         "lightning",
+        "heal",
         "simple_heal",
         "big_heal",
         "healing_prayer",
@@ -23103,7 +23158,7 @@
           "type": "number",
           "minimum": 0
         },
-        "traitSmiteHealWindow": {
+        "traitHealStaHp": {
           "type": "number",
           "minimum": 0
         },
@@ -23812,7 +23867,7 @@
         "traitBurnSpreadTiles",
         "traitBurnSpreadSeconds",
         "traitTriageHp",
-        "traitSmiteHealWindow",
+        "traitHealStaHp",
         "traitFarShotTiles",
         "traitLowHpThreshold",
         "traitVoidHealHp",

@@ -1437,6 +1437,7 @@ function render() {
   drawZones();
   drawSpellWorld();
   drawSpellPreview();
+  drawDivine();
   drawDelveTags();
   if (ctrl.aimTime !== null && state === 'play') {
     if (weapon(ctrl).shape === 'crossbow') crossbowSpreadCone(ctrl);

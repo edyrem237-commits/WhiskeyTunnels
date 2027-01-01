@@ -138,6 +138,7 @@ function updateMemberMove(m, dt) {
   m.sta = Math.min(m.sta, ms);
   m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * manaRegenMul(m) * dt);
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
+  tickDivine(m, dt);
   tickBuffs(m, dt);
   updateFlurry(m, dt);
   if (typeof tickKnightSkills === 'function') tickKnightSkills(m, dt);

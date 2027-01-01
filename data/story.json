@@ -1685,7 +1685,7 @@
       "water": ["water", "stream", "freeze"],
       "air": ["air", "lightning"],
       "earth": ["earth"],
-      "clerical": []
+      "clerical": ["heal"]
     }
   },
   "residents": {

@@ -205,6 +205,7 @@ function spellColumns(m) {
               level: dotLevel(n),
               text: seen
                 ? [
+                    s.desc || '',
                     'Costs ' + cost + (s.cooldown ? ', ' + s.cooldown + ' s before the next cast.' : '.'),
                     s.damage ? fmtNum(shown(s.damage, m)) + ' damage.' : '',
                     s.heal ? 'Heals ' + fmtNum(shown(s.heal, m)) + '.' : '',

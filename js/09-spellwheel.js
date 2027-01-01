@@ -30,6 +30,7 @@ function spellSub(m, id) {
     if (m.level < spellLevel(id)) return 'TIER ' + spellTier(id) + ' · LV ' + spellLevel(id);
     return usesTree() ? 'IN TREE' : 'NOT LEARNED';
   }
+  if (id === 'heal') return sp.manaPerSecond + ' MP/S';
   if (isHeldSpell(id)) return heldCost(sp);
   if (sp.manaPerTile) return sp.manaPerTile + ' MP/TILE';
   if (spellCdLeft(m, id) > 0) return 'CD ' + Math.ceil(spellCdLeft(m, id)) + 'S';

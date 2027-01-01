@@ -4980,6 +4980,18 @@
       "tier": 3,
       "level": 9
     },
+    "heal": {
+      "name": "Heal",
+      "desc": "Hold on an ally to mend them for as long as the mana lasts. It grows with every level.",
+      "element": "clerical",
+      "mana": 0,
+      "manaPerSecond": 2.5,
+      "healPerSecond": 2.5,
+      "healGrowth": 0.15,
+      "maxRange": 5,
+      "tier": 1,
+      "starter": true
+    },
     "simple_heal": {
       "archived": true,
       "name": "Simple Heal",
@@ -5898,7 +5910,7 @@
     "traitBurnSpreadTiles": 2.2,
     "traitBurnSpreadSeconds": 2.5,
     "traitTriageHp": 0.4,
-    "traitSmiteHealWindow": 8,
+    "traitHealStaHp": 2.5,
     "traitFarShotTiles": 6,
     "traitLowHpThreshold": 0.35,
     "traitVoidHealHp": 0.5,

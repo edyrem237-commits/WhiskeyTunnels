@@ -1048,6 +1048,9 @@ function restoreMember(d) {
   // items and spells the designer has since removed
   m.inv = (Array.isArray(m.inv) ? m.inv : []).filter(e => e && IT[e.id]).slice(0, 200);
   for (const k of Object.keys(m.eq)) if (!IT[m.eq[k]]) m.eq[k] = null;
+  // what was learned about the first heal holds for the one that took its place
+  for (const k of ['casts', 'mastery'])
+    if (isSaveObj(m[k]) && m[k].simple_heal) m[k] = { heal: m[k].simple_heal, ...m[k] };
   // spells the designer has since removed or archived
   const live = id => !!SP[id] && !SP[id].archived;
   m.slots = (Array.isArray(m.slots) ? m.slots : []).map(id => (live(id) ? id : null));
