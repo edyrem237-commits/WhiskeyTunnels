@@ -1668,6 +1668,11 @@ const versionNotes = [
     'The shield emblem on the main menu gothic window is centered on the arch apex again: the window layer uses whole-pixel 608×843 sizing so the frame, glass mask, and still window picture stay aligned instead of drifting with subpixel layout.',
     ['Menus', 'The emblem atop the main menu window is centered on the arch.'],
   ],
+  [
+    'Bomber powder trails',
+    'Breaching bombers in Zombie Waves now spill gunpowder their whole walk. Death or any fire on the trail sends flame racing back to the keg; burning trail hurts zombies and the party, water washes it away, and companions step off it. Blasts use a gunpowder shock ring and barrel debris; BREACH alerts and sound only when a wall piece is destroyed. Tuned in waves.bomber; co-op syncs the trail.',
+    ['Zombie Waves', 'Bombers leave flammable powder trails that can chain-detonate the keg.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

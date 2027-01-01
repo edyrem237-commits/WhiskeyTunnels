@@ -50,7 +50,7 @@ function trimPowderCap() {
 }
 
 function dropPowderPiece(e) {
-  if (mode !== 'waves' || e.type !== 'zombie_bomber' || e.hp <= 0 || e.kegBlown) return;
+  if (!wavesMode() || e.type !== 'zombie_bomber' || e.hp <= 0 || e.kegBlown) return;
   const C = powderCfg();
   const bid = ensureBomberBid(e);
   const dx = e.x - e.powderLast.x,
@@ -139,7 +139,7 @@ function powderNear(x, y, r) {
 }
 
 function ignitePowderAt(x, y, by) {
-  if (mode !== 'waves') return false;
+  if (!wavesMode()) return false;
   const p = powderNear(x, y, powderCfg().ignite);
   if (!p || p.burn > 0) return false;
   startPowderWave(p.bid, p.seq, by);
@@ -147,7 +147,7 @@ function ignitePowderAt(x, y, by) {
 }
 
 function powderTrailTouchesFire(x, y) {
-  if (mode !== 'waves') return;
+  if (!wavesMode()) return;
   const C = powderCfg();
   const i = Math.floor(y) * MW + Math.floor(x);
   if (fireTiles && fireTiles.has(i)) ignitePowderAt(x, y, fireTiles.get(i).by);
@@ -158,7 +158,7 @@ function powderTrailTouchesFire(x, y) {
 }
 
 function dousePowderTrail(wx, wy, radius) {
-  if (mode !== 'waves' || !powderPieces.length) return 0;
+  if (!wavesMode() || !powderPieces.length) return 0;
   const r = radius + 0.2;
   let n = 0;
   powderPieces = powderPieces.filter(p => {
@@ -198,7 +198,7 @@ function tickPowderWaves(dt) {
 }
 
 function tickPowderTrail(dt) {
-  if (mode !== 'waves') return;
+  if (!wavesMode()) return;
   for (const e of ents) if (e.type === 'zombie_bomber' && e.hp > 0 && !e.kegBlown) dropPowderPiece(e);
   const C = powderCfg();
   powderBurnHit = new Set();
@@ -234,7 +234,7 @@ function tickPowderTrail(dt) {
 }
 
 function powderTrailDangerAt(x, y, who) {
-  if (mode !== 'waves') return 0;
+  if (!wavesMode()) return 0;
   const pad = (who && who.r) || 0.35,
     C = powderCfg();
   let d = 0;
@@ -287,52 +287,122 @@ function applyPowderTrailSnap(s) {
   }));
 }
 
-function powderTrailNight() {
-  return typeof night === 'number' ? night : 0;
+function powderTrailAngle(p, chain, i) {
+  if (i > 0) return Math.atan2(p.y - chain[i - 1].y, p.x - chain[i - 1].x);
+  if (i < chain.length - 1) return Math.atan2(chain[i + 1].y - p.y, chain[i + 1].x - p.x);
+  return 0;
 }
 
+/** Ground stain pass (under characters). */
 function drawPowderTrail() {
-  if (mode !== 'waves' || !powderPieces.length) return;
-  const night = powderTrailNight();
+  if (!wavesMode() || !powderPieces.length) return;
+  const chains = new Map();
+  for (const p of powderPieces) {
+    if (!chains.has(p.bid)) chains.set(p.bid, []);
+    chains.get(p.bid).push(p);
+  }
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const chain of chains.values()) {
+    chain.sort((a, b) => a.seq - b.seq);
+    for (let i = 0; i < chain.length; i++) {
+      const p = chain[i];
+      if (!vis[Math.floor(p.y) * MW + Math.floor(p.x)]) continue;
+      const burning = p.burn > 0;
+      const fade = burning ? clamp(p.burn / powderCfg().burn, 0, 1) : clamp(1 - p.age / powderCfg().fade, 0, 1);
+      if (fade < 0.05) continue;
+      const bName = biomeNameAt(p.x, p.y);
+      const snow = bName === 'snow';
+      const ang = powderTrailAngle(p, chain, i);
+      const s = toScreenZ(p.x, p.y, p.z || 0);
+      const w = (burning ? 17 : snow ? 16 : 14) * ZS;
+      const h = (burning ? 8 : snow ? 7.5 : 6.5) * ZS;
+      const cos = Math.cos(ang),
+        sin = Math.sin(ang);
+      const pts = [
+        { x: s.x - cos * w - sin * h, y: s.y - sin * w + cos * h - 2 * ZS },
+        { x: s.x + cos * w - sin * h, y: s.y + sin * w + cos * h - 2 * ZS },
+        { x: s.x + cos * w + sin * h, y: s.y + sin * w - cos * h - 2 * ZS },
+        { x: s.x - cos * w + sin * h, y: s.y - sin * w - cos * h - 2 * ZS },
+      ];
+      if (burning) {
+        ctx.globalAlpha = fade * 0.35;
+        poly(pts, 'rgba(255,120,40,0.55)', '#241512');
+        ctx.globalAlpha = fade * 0.9;
+        poly(pts, '#ff6a28', '#241512');
+      } else {
+        const fill = snow ? '#100c0a' : '#6b5638';
+        ctx.globalAlpha = fade * (snow ? 1 : 0.92);
+        poly(pts, fill, snow ? '#000000' : '#14100c');
+        ctx.globalAlpha = fade * (snow ? 1 : 0.55);
+        ctx.strokeStyle = snow ? '#ffffff' : '#d4c4a0';
+        ctx.lineWidth = Math.max(snow ? 2.8 : 1.4, (snow ? 3.2 : 1.8) * ZS);
+        ctx.beginPath();
+        for (let k = 0; k < pts.length; k++) {
+          const q = pts[k];
+          if (k) ctx.lineTo(q.x, q.y);
+          else ctx.moveTo(q.x, q.y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+      if (i > 0) {
+        const prev = chain[i - 1];
+        if (vis[Math.floor(prev.y) * MW + Math.floor(prev.x)]) {
+          const s0 = toScreenZ(prev.x, prev.y, prev.z || 0);
+          ctx.globalAlpha = fade * (burning ? 0.75 : 0.65);
+          ctx.strokeStyle = burning ? '#ff8a3d' : snow ? '#1a1410' : '#4a3b28';
+          ctx.lineWidth = (burning ? 11 : snow ? 13 : 9) * ZS;
+          ctx.beginPath();
+          ctx.moveTo(s0.x, s0.y - 2 * ZS);
+          ctx.lineTo(s.x, s.y - 2 * ZS);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+  ctx.restore();
+}
+
+/** Bright rims and fire tongues after the night tint. */
+function drawPowderTrailBright() {
+  if (!wavesMode() || !powderPieces.length) return;
+  const nf = nightFactor();
   ctx.save();
   for (const p of powderPieces) {
     if (!vis[Math.floor(p.y) * MW + Math.floor(p.x)]) continue;
-    const s = toScreenZ(p.x, p.y, p.z || 0);
     const burning = p.burn > 0;
     const fade = burning ? clamp(p.burn / powderCfg().burn, 0, 1) : clamp(1 - p.age / powderCfg().fade, 0, 1);
-    if (fade < 0.04) continue;
-    const bName = biomeNameAt(p.x, p.y);
-    const snow = bName === 'snow' || bName === 'tundra';
-    const pulse = 0.85 + 0.15 * Math.sin(time * 14 + p.seq * 0.7);
-    const sz = (burning ? 11 : 9) * ZS * pulse;
+    if (fade < 0.05) continue;
+    const snow = biomeNameAt(p.x, p.y) === 'snow';
+    const s = toScreenZ(p.x, p.y, p.z || 0);
+    const pulse = 0.88 + 0.12 * Math.sin(time * 16 + p.seq);
     if (burning) {
-      ctx.globalAlpha = fade * (0.75 + night * 0.2);
-      ctx.fillStyle = '#ff6a2a';
-      ctx.beginPath();
-      ctx.arc(s.x, s.y - 2 * ZS, sz * 0.55, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = fade * (0.5 + night * 0.35);
+      ctx.globalAlpha = fade * (0.65 + nf * 0.25);
       ctx.fillStyle = '#ffe07a';
       ctx.beginPath();
-      ctx.arc(s.x, s.y - 3 * ZS, sz * 0.28, 0, Math.PI * 2);
+      ctx.arc(s.x, s.y - 8 * ZS * pulse, 5.5 * ZS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = fade * 0.5;
+      ctx.fillStyle = '#ff5520';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y - 5 * ZS, 9 * ZS, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      const fill = snow ? '#4a3a32' : night > 0.35 ? '#c9b070' : '#8a7048';
-      ctx.globalAlpha = fade * (snow || night > 0.35 ? 0.92 : 0.82);
-      ctx.fillStyle = fill;
+      ctx.globalAlpha = fade * (snow ? 0.55 + nf * 0.4 : 0.35 + nf * 0.45);
+      ctx.strokeStyle = snow ? '#ffffff' : '#f3e6bc';
+      ctx.lineWidth = Math.max(snow ? 2.6 : 2, (snow ? 3.2 : 2.4) * ZS);
       ctx.beginPath();
-      ctx.arc(s.x, s.y - 1 * ZS, sz * 0.42, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = fade * 0.95;
-      ctx.strokeStyle = snow ? '#1a1410' : '#241512';
-      ctx.lineWidth = Math.max(1.2, 1.6 * ZS);
+      ctx.arc(s.x, s.y - 2 * ZS, (snow ? 8.5 : 7) * ZS, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.globalAlpha = fade * 0.35;
-      ctx.strokeStyle = '#fffdf0';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(s.x - sz * 0.12, s.y - sz * 0.18 - 1 * ZS, sz * 0.12, 0, Math.PI * 2);
-      ctx.stroke();
+      if (snow) {
+        ctx.globalAlpha = fade * (0.25 + nf * 0.35);
+        ctx.fillStyle = '#1e1814';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y - 2 * ZS, 5.5 * ZS, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
   ctx.restore();

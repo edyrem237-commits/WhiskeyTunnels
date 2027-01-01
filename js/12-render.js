@@ -1456,6 +1456,7 @@ function render() {
     drawOrderMarks();
     drawQuips(); // over the night and weather tint, under the HUD
     drawWaveLastHighlights();
+    if (typeof drawPowderTrailBright === 'function') drawPowderTrailBright();
   }
   beginUi();
   if (!cutscene) {
