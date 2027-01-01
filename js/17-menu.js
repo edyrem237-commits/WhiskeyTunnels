@@ -1688,6 +1688,11 @@ const versionNotes = [
     'The Cleric and the Nun have a new kit in place of Simple Heal, Big Heal, Healing Prayer, Fatigue Sapping, Smite and Turn Undead. Both share Heal: hold left click on an ally within 5 tiles for 2.5 health a second, more with level. The Cleric turns Melee Divinity on with Q (15% more melee damage for 3 mana a second, while regeneration gives back at most half of that) and draws a Divine Barrier of up to six hexagonal pieces, 25 mana each, that stops enemy shots, that the party walks and shoots through and that enemies have to break. The Nun queues up to three prayers on the wheel (health, stamina, three blessings and a Divine Shield that stops whole hits), then prays in a circle that companions walk into. New paths: Zeal, Bulwark and Mercy for the Cleric; Mercy, Supplication and Grace for the Nun. Points spent on the old paths and spells come back. Companions, controller, touch and co-op all use the new kit.',
     ['Classes', 'Two classes fight and help their party in new ways.'],
   ],
+  [
+    'Nun attacks',
+    'The Nun can fight. Divine Smite (level 1): hold left click for a second and a half and a white beam drops on the cursor, for 90 damage in a small circle and 15 mana. Angel Summon (level 5): a golden cleric of light walks six tiles, sweeps a glaive that does 30 damage and shoves enemies on, and is gone; 25 mana, 15 second wait. Void Circle (level 15): wind it up for two seconds, then let go to dash eight tiles. Ordinary zombies in the way die, bosses take 400, nothing can hurt her on the way, and walls stop her; 50 mana, 60 second wait. A hit while she winds it up stops it and costs nothing. Companions use all three, and so do controller, touch and co-op.',
+    ['Classes', 'One class gets three ways to attack.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
