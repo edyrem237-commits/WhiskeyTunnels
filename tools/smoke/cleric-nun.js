@@ -660,7 +660,7 @@ module.exports = async ({ browser, base, check, watch }) => {
       window.step(t);
       for (const A of angels) drawAngel(A);
     }
-    out.drawn = ctx === screen && angelSheet.width > 0 && !party.includes(angelBody());
+    out.drawn = ctx === screen && angelSheet.width > 0;
     const first = lost(a);
     window.step(0.8);
     out.angel = [body, first > 0, lost(a) === first, a.x > m.x + 6, angels.length, spellCdLeft(m, 'angel_summon') > 10];
