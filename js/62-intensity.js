@@ -66,13 +66,14 @@ function intensityRangedSrc(src, o) {
 
 function detonateBomberKeg(e, by) {
   if (e.kegBlown) return;
+  const plant = e.st === 'wind' ? e.bombGoal || e.tf : null;
+  const x = plant ? plant.x : e.x,
+    y = plant ? plant.y : e.y,
+    z = e.z || 0;
   e.kegBlown = true;
   e.st = 'chase';
   e.t = 0;
   e.anim = null;
-  const x = e.x,
-    y = e.y,
-    z = e.z || 0;
   if (by) e.lastBy = by;
   waveBlast(x, y, z, e, by);
   if (typeof powderTrailRaceBack === 'function') powderTrailRaceBack(e, by);

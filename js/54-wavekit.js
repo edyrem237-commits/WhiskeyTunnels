@@ -358,8 +358,8 @@ function drawInfection(m, x, y) {
 function waveKill(t) {
   if (mode !== 'waves' || !t.zombie) return;
   if (t.type === 'zombie_bomber' && !t.kegBlown) {
-    detonateBomberKeg(t, t.lastBy);
-    return;
+    waveFuses.push({ x: t.x, y: t.y, z: t.z || 0, t: WV.bomber.deathFuse, by: t.lastBy, e: t });
+    if (typeof powderTrailRaceBack === 'function') powderTrailRaceBack(t, t.lastBy);
   }
   if (!isMember(t.lastBy)) return;
   const w = t.waveCarry ? t.waveCarryWave : wave,
