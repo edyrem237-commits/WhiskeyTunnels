@@ -293,6 +293,8 @@ function spellListLayout() {
     tall = cols => rows.reduce((h, r) => h + 28 + Math.ceil(r.items.length / cols) * (LIST_H + 6), 0);
   let cols = Math.min(4, fit);
   while (cols < fit && 100 + tall(cols) > VH - 8) cols++;
+  // still too tall (a phone): a category this class can't open keeps its name and gives up its places
+  if (100 + tall(cols) > VH - 8) for (const r of rows) if (!r.open) r.items = [];
   const w = LIST_X + cols * (LIST_W + 6) + 14,
     h = Math.max(430, 100 + tall(cols)),
     x = Math.round(Math.max(4, (VW - w) / 2)),
