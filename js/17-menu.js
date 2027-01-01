@@ -1749,6 +1749,11 @@ const versionNotes = [
     'When a level 15 or higher Firebolt passes through several enemies, only the first now gets the big blast and the others a small spark. Damage and burn are the same.',
     ['Visuals', 'A spell is easier on the eyes.'],
   ],
+  [
+    'Nothing stops a Fireball but the living',
+    'A Fireball now flies on through any enemy its hit kills, without bursting. It bursts on the first one that survives, on a wall, or at the end of its flight.',
+    ['Magic', 'A high spell carries further through a crowd.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

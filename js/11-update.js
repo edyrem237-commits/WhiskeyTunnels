@@ -1686,6 +1686,7 @@ function update(dt) {
           continue projLoop;
         }
         if (p.aoe) {
+          if (p.killPierce > 0 && ballPasses(p, t)) continue;
           explode(p);
           p.life = 0;
           projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'enemy' });

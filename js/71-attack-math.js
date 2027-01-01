@@ -1208,6 +1208,7 @@ function attackMathFrom(D, opts) {
         subclasses: users,
         unlock:
           (s.starter ? 'Starter spell. ' : 'Spell point or campaign scroll. ') +
+          (s.killPierce ? 'Flies on through anything its hit kills. ' : '') +
           (s.piercePerTier
             ? 'Hits 1 enemy, 2 from level 8, 4 from level 15, each taking 25% less than the one before. '
             : '') +
