@@ -39,27 +39,39 @@ function heldDenied(m) {
 
 /** Start holding a spell. o.target / o.at is where a self-running cast aims. */
 function startChannel(m, id, o = {}) {
-  m.channel = { id, t: 0, next: 0, tick: 0, lash: null, side: 1, done: false, ...o };
+  const s = SP[id];
+  if (!s) return false;
+  const cd = spellCdLeft(m, id);
+  if (cd > 0) {
+    if (m === ctrl) {
+      say(m, s.name + ' ' + Math.ceil(cd) + 's', '#8c8578', 0.6);
+      sfx('ui_denied');
+    }
+    return false;
+  }
+  m.channel = { id, t: 0, next: 0, tick: 0, lash: null, side: 1, done: false, acted: false, ...o };
+  return true;
 }
 
 /** A cast by a companion or a script: the spell holds itself for as long as one use takes. */
 function heldCast(m, id, tx, ty, floorZ) {
   const s = SP[id];
-  if (m.channel) return false;
+  if (m.channel || spellCdLeft(m, id) > 0) return false;
   const cost = s.manaPerSecond ? s.manaPerSecond * 0.2 : s.mana;
   if (!canPayMana(m, cost)) {
     heldDenied(m);
     return false;
   }
-  const hold = s.manaPerSecond
-    ? 1
-    : s.form === 'whip'
-      ? WHIP_DRAW + WHIP_SWING + 0.05
-      : s.form === 'gust'
-        ? (s.charge || 1) + 0.05
-        : s.gather * s.max + 0.05;
-  startChannel(m, id, { auto: true, left: hold, at: { x: tx, y: ty, z: floorZ } });
-  return true;
+  const hold = s.maxBurst
+    ? s.maxBurst
+    : s.manaPerSecond
+      ? 1
+      : s.form === 'whip'
+        ? WHIP_DRAW + WHIP_SWING + 0.05
+        : s.form === 'gust'
+          ? (s.charge || 1) + 0.05
+          : s.gather * s.max + 0.05;
+  return startChannel(m, id, { auto: true, left: hold, at: { x: tx, y: ty, z: floorZ } });
 }
 
 /** The player lets go of the button. */
@@ -76,9 +88,10 @@ function releaseHeld(m) {
 function endChannel(m) {
   const c = m.channel;
   if (!c) return;
-  if (SP[c.id] && SP[c.id].form === 'whip' && c.t > 0.05)
-    whipFades.push({ pts: whipPoints(m), t: 0.25, look: powerLook(m) });
+  const s = SP[c.id];
+  if (s && s.form === 'whip' && c.t > 0.05) whipFades.push({ pts: whipPoints(m), t: 0.25, look: powerLook(m) });
   m.channel = null;
+  if (c.acted && s && s.cooldown) startSpellCd(m, c.id, s);
 }
 
 /** Right click: drop the cast and any gathered rubble. */
@@ -112,14 +125,26 @@ function resetHeld() {
 /** Where a channel points: the cursor for the player, the foe or spot it was cast at otherwise. */
 function channelAim(m, c) {
   if (!c.auto) return cursorWorld();
-  if (c.target && c.target.hp > 0) return { x: c.target.x, y: c.target.y, z: c.target.z || 0 };
+  if (c.target && c.target.hp > 0) return (c.at = { x: c.target.x, y: c.target.y, z: c.target.z || 0 });
+  if (SP[c.id] && SP[c.id].maxBurst) {
+    const next = enemiesNear(m.x, m.y, (SP[c.id].range || 6.5) * 1.2)
+      .filter(e => los(m.x, m.y, e.x, e.y))
+      .sort((a, b) => dist(a, m) - dist(b, m))[0];
+    if (next) {
+      c.target = next;
+      return (c.at = { x: next.x, y: next.y, z: next.z || 0 });
+    }
+    c.target = null;
+  }
   return c.at;
 }
 
 /** The player's channel only lasts while everything that started it is still true. */
 function channelBroken(m, c) {
   if (m.hp <= 0 || m.stunT > 0) return true;
-  if (c.auto) return !!(c.target && c.target.hp <= 0) || c.left <= 0;
+  const s = SP[c.id];
+  if (s && s.maxBurst && c.t >= s.maxBurst) return true;
+  if (c.auto) return (!(s && s.maxBurst) && !!(c.target && c.target.hp <= 0)) || c.left <= 0;
   return !aiming || !mouse.l || m !== ctrl || m.hand !== 'spell' || m.spell !== c.id;
 }
 
@@ -131,7 +156,9 @@ function updateHeld(dt) {
     const c = m.channel;
     if (!c) continue;
     if (channelBroken(m, c)) {
+      const wasBurst = !!(SP[c.id] && SP[c.id].maxBurst && c.t >= SP[c.id].maxBurst);
       endChannel(m);
+      if (wasBurst && m === ctrl) aiming = false;
       continue;
     }
     c.t += dt;
@@ -196,13 +223,15 @@ function inStream(m, a, s) {
       if (++n >= most) break;
     }
   }
-  return list.filter(e => hit.has(e));
+  const out = list.filter(e => hit.has(e)).sort((p, q) => dist(p, m) - dist(q, m));
+  return s.maxTargets ? out.slice(0, s.maxTargets) : out;
 }
 function tickStream(m, c, s, a, dt) {
   if (!payMana(m, s.manaPerSecond * dt)) {
     heldDenied(m);
     return endChannel(m);
   }
+  c.acted = true;
   practice(m, c.id, dt);
   if (c.sound === undefined) sfx('flame_ignite', m);
   if (c.sound === undefined || c.t - c.sound >= 0.45) {
@@ -766,6 +795,8 @@ function drawHeldPreview(m, id) {
   const s = SP[id],
     c = m.channel;
   let text = s.name.toUpperCase() + '  ' + heldCost(s);
+  if (s.maxBurst && c && c.id === id) text += '  ' + Math.max(0, s.maxBurst - c.t).toFixed(1) + 'S';
+  else if (s.maxBurst && spellCdLeft(m, id) > 0) text += '  CD ' + Math.ceil(spellCdLeft(m, id)) + 'S';
   if (s.form === 'gust' && c && !c.done) text += '  ' + Math.round(Math.min(1, c.t / s.charge) * 100) + '%';
   if (s.form === 'orbit') text += '  ' + rockCount(m) + '/' + s.max + (rockCount(m) ? '  TAP TO SHOOT' : '');
   drawUiTag(mouse.sx, mouse.sy - 24, text, { color: ELCOL[spellEl(id)] });

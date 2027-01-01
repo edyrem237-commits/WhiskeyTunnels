@@ -1706,6 +1706,14 @@ const versionNotes = [
     'Water from Stream, Water Whip and Freeze now lies on the ground as a thin, see-through film, drawn smaller than before, with the damp soil round it kept. Water Whip’s water dries from view after five seconds and leaves the damp patch. Ice from Freeze now stays on the ground for eight seconds, and the character you control slides on it: slower to get going, to turn and to stop.',
     ['Magic', 'Water looks shallower, and ice is slippery.'],
   ],
+  [
+    'Magic rework: fallbacks and specials',
+    'Mage magic is now split into free fallbacks, everyday spells and specials. Codex math counts mana regen on non-cooldown spells and models burst/cooldown specials. Fallback: Firebolt (0 mana, 24 dmg, 1.5 s cd). Specials: Flamethrower (45 dmg/s, 7 mana/s, 4 s max burst, 20 s cd after burst, 6 targets max), Firewall (24 dmg/s, 4 mana/tile, 8 tiles max, 1 wall, 18 s cd from release), Lightning (130 dmg, 14 mana, 10 s cd) and Fireball (120 dmg, 20 mana, 12 s cd). Specials are limited to 1 on the wheel from level 5 and 2 from level 9, swap only with no enemies near, keep cooldowns across swaps, and trim extras to the spell list on old saves. Spell recharge speed bonuses cap at +40% with no shared lockout. Cooldowns save in campaigns and sync to multiplayer guests. AI mages cast specials only on 5+ foes or a boss, include Lightning (never Firewall), and hold Flamethrower for the full 4 s. Stream is 10 dmg/s and 7 knockback. The wheel, spell list, HUD, touch, keyboard and gamepad all show specials and cooldowns. The Cleric and Nun use the reworked divine kit.',
+    [
+      'Magic',
+      'Mage spells are now organized into free fallbacks, everyday casts, and powerful cooldown specials with updated menus and HUD.',
+    ],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

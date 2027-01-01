@@ -457,24 +457,32 @@ function updateMemberMove(m, dt) {
   // healing, stamina and holy attacks (js/53-clericai.js); true when it moved them
   if (m.c.clerical && (aiCleric(m, sp, dt, foe, allow, retreating) || retreating)) return;
   // support & offensive magic (strictly obeying the allowed flags)
-  if (m.castT <= 0) {
-    const fireCast = ['fire_bolt', 'firebolt', 'fireball'].filter(
-      id =>
-        SP[id] &&
-        spellKnown(m, id) &&
-        !spellCdLeft(m, id) &&
-        m.mana >= manaCostOf(m, SP[id].mana || SP[id].manaPerSecond) &&
-        // a flame only goes so far
-        (SP[id].form !== 'stream' || (foe && dist(foe, m) < SP[id].range * 0.85))
-    );
+  if (m.castT <= 0 && !m.channel) {
+    const specialOk =
+      !!foe &&
+      (ents.some(e => e.hp > 0 && e.boss && dist(e, m) <= 12) ||
+        enemiesNear(m.x, m.y, 10).length >= 5 ||
+        enemiesNear(foe.x, foe.y, 6).length >= 5);
+    const mageCast = ['fire_bolt', 'firebolt', 'lightning', 'fireball'].filter(id => {
+      const s = SP[id];
+      if (!s || !spellKnown(m, id) || spellCdLeft(m, id)) return false;
+      if (isSpecialSpell(id) && !specialOk) return false;
+      const need = s.form === 'stream' ? s.manaPerSecond * (s.maxBurst || 4) : s.mana || s.manaPerSecond || 0;
+      if (need > 0 && m.mana < manaCostOf(m, need)) return false;
+      if (s.form === 'stream' && !(foe && dist(foe, m) < s.range * 0.85)) return false;
+      if (s.form === 'strike' && !(foe && dist(foe, m) <= (s.range || 9))) return false;
+      return true;
+    });
+    const specials = specialOk ? mageCast.filter(isSpecialSpell) : [];
+    const pick = specials.length ? specials : mageCast;
     if (
       allow.magic &&
       foe &&
       m.c.spells &&
-      fireCast.length &&
+      pick.length &&
       dist(foe, m) > 1.8 &&
       los(m.x, m.y, foe.x, foe.y) &&
-      castSpell(m, fireCast[ri(0, fireCast.length - 1)], foe.x, foe.y, foe.z || 0)
+      castSpell(m, pick[ri(0, pick.length - 1)], foe.x, foe.y, foe.z || 0)
     ) {
       if (m.channel) m.channel.target = foe; // the flame follows them
       m.castT = 1.6 / (1 + closeCast(m));

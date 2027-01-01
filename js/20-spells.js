@@ -32,6 +32,17 @@ function canAimSpell(m) {
   return !!m.c.spells;
 }
 const spellCdLeft = (m, id) => (m && m.spellCd && m.spellCd[id]) || 0;
+function startSpellCd(m, id, s = SP[id]) {
+  if (!m || !id || !s || !(s.cooldown > 0)) return;
+  (m.spellCd = m.spellCd || {})[id] = s.cooldown;
+}
+function spellRechargeBonus(m) {
+  const cap = SP.maxRechargeBonus != null ? SP.maxRechargeBonus : 0.4;
+  const raw =
+    (typeof tuneOf === 'function' ? tuneOf(m, 'quick') : 0) + (typeof closeCast === 'function' ? closeCast(m) : 0);
+  return Math.min(cap, Math.max(0, raw));
+}
+const spellRechargeRate = m => 1 + spellRechargeBonus(m);
 
 // ---------- timed buffs on party members ----------
 const buffVal = (m, k) => (m && m.buffs && m.buffs[k] && m.buffs[k].t > 0 ? m.buffs[k].v : 0);
@@ -44,9 +55,14 @@ function addBuff(m, k, v, t, by = null) {
   else b.t = Math.max(b.t, t);
 }
 function tickBuffs(m, dt) {
-  if (m.spellCd)
-    for (const id in m.spellCd)
-      m.spellCd[id] = Math.max(0, m.spellCd[id] - dt * (1 + tuneOf(m, 'quick') + closeCast(m)));
+  if (m.spellCd) {
+    const rate = spellRechargeRate(m);
+    for (const id in m.spellCd) {
+      const left = Math.max(0, m.spellCd[id] - dt * rate);
+      if (left > 0) m.spellCd[id] = left;
+      else delete m.spellCd[id];
+    }
+  }
   if (!m.buffs) return;
   for (const k in m.buffs) m.buffs[k].t -= dt;
   const r = buffVal(m, 'regen');
@@ -266,6 +282,7 @@ function supportAllies(list, s, src, scale = 1) {
 
 /** What a heal restores when m casts it: some grow with the caster's level. */
 const healOf = (m, s) => (s.heal || 0) + (s.healPerLevel || 0) * ((m.level || 1) - 1);
+const healRateOf = (m, s) => (s.healPerSecond || 0) + (s.healPerLevel || 0) * ((m.level || 1) - 1);
 /** The most hurt ally near the aimed point. */
 function healPatient(m, s, tx, ty) {
   const p = clampToRange(m, tx, ty, s.range || 6);

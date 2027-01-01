@@ -152,7 +152,9 @@ const classOn = cid => !CLASSES_OFF.includes(cid);
 const OPEN_CLASS_IDS = CLASS_IDS.filter(classOn);
 const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
 // Every spell in play. One marked `archived` keeps its numbers in data/defaults.json and nothing else.
-const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object' && !SP[k].archived);
+const SPELLS = Object.keys(SP).filter(
+  k => SP[k] && typeof SP[k] === 'object' && !Array.isArray(SP[k]) && !SP[k].archived
+);
 // Magic categories: the headings of the spell list. Only integrated categories/spells can be picked;
 // locked or class-restricted entries stay visible and greyed out so nothing disappears.
 const MAGIC_CATEGORIES = [

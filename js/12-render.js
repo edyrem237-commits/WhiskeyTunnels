@@ -1465,6 +1465,7 @@ function render() {
   beginUi();
   if (!cutscene) {
     hud();
+    drawSpellHud();
     drawBayonetHud();
     drawMusketLoadHud();
     drawRuneHud();

@@ -82,9 +82,24 @@ function updateGamepad(dt) {
   if (typeof codexIsOpen === 'function' && codexIsOpen()) padCodex(left, hit);
   else if (inCut) padCutscene(hit, down);
   else if (state === 'play' && skillsOpen) padLevels(left, hit);
+  else if (state === 'play' && (radial || memOpen)) padSpells(left, hit);
   else if (state === 'play' && !settingsOpen()) padPlay(left, right, down, hit);
   else padRelease();
   pad.buttons.forEach((b, i) => (padWas[i] = down(i)));
+}
+function padSpells(left, hit) {
+  padRelease();
+  const send = key => (memOpen ? spellListKey(key) : radialKey(key));
+  if (hit(0)) send('enter');
+  if (hit(1)) send('escape');
+  if (hit(2) && memOpen) send('delete');
+  if (hit(12)) send('arrowup');
+  if (hit(13)) send('arrowdown');
+  if (hit(14)) send('arrowleft');
+  if (hit(15)) send('arrowright');
+  if (padStep || Math.max(Math.abs(left.x), Math.abs(left.y)) < 0.6) return;
+  padStep = PAD.repeat;
+  send(Math.abs(left.x) > Math.abs(left.y) ? (left.x > 0 ? 'arrowright' : 'arrowleft') : left.y > 0 ? 'arrowdown' : 'arrowup'); // prettier-ignore
 }
 let padCutSkip = false;
 function padCutscene(hit, down) {

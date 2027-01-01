@@ -206,14 +206,21 @@ function spellColumns(m) {
               text: seen
                 ? [
                     s.desc || '',
-                    'Costs ' + cost + (s.cooldown ? ', ' + s.cooldown + ' s before the next cast.' : '.'),
+                    !s.mana && !s.manaPerSecond && !s.manaPerTile
+                      ? 'Free fallback' + (s.cooldown ? ', ' + s.cooldown + ' s cooldown.' : '.')
+                      : 'Costs ' + cost + (s.cooldown ? ', ' + s.cooldown + ' s cooldown.' : '.'),
+                    s.maxBurst ? 'Up to ' + s.maxBurst + ' s burst.' : '',
+                    s.maxTiles ? 'Up to ' + s.maxTiles + ' tiles.' : '',
                     s.damage ? fmtNum(shown(s.damage, m)) + ' damage.' : '',
                     s.heal ? 'Heals ' + fmtNum(shown(s.heal, m)) + '.' : '',
+                    s.healPerSecond && s.healPerLevel
+                      ? 'Heals ' + s.healPerSecond + ' + ' + s.healPerLevel + '/lv per s.'
+                      : '',
                   ]
                     .filter(Boolean)
                     .join(' ')
                 : 'A spell you have not come across yet.',
-              of: cat.name + ' spell, tier ' + n.tier,
+              of: cat.name + (s.special ? ' special' : ' spell') + ', tier ' + n.tier,
               ...skillsSpellState(m, n),
             };
           })
