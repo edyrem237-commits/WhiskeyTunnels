@@ -794,7 +794,9 @@ function drawDivineHud() {
       }
       ctx.font = uiText(touchOn ? 10 : 12, c.on);
       ctx.fillStyle = c.on ? UI.paper : UI.muted;
-      ctx.fillText(c.text, cx + cw / 2, y + 18, cw - 10);
+      if (c.id) drawSpellIcon(c.id, cx + 13, y + h / 2, 18);
+      const pic = c.id ? 20 : 0;
+      ctx.fillText(c.text, cx + pic + (cw - pic) / 2, y + 18, cw - pic - 8);
     });
   }
   const P = ctrl.pray,
@@ -821,6 +823,7 @@ function divineCells(m) {
       L = P ? P.list : prayersOf(m);
     if (!L.length && !(m.hand === 'spell' && isPrayer(m.spell))) return [];
     return Array.from({ length: PRAY.max }, (_, i) => ({
+      id: L[i] || '',
       text: L[i] ? SP[L[i]].name : '·',
       on: !!L[i],
       part: P && L[i] ? P.t / P.dur : 0,
@@ -831,10 +834,10 @@ function divineCells(m) {
     wait = barrierWait(m);
   if (!m.divinity && !B && !wait) return [];
   return [
-    { text: m.divinity ? 'Divinity on' : 'Divinity off', on: !!m.divinity, part: 0 },
+    { id: 'melee_divinity', text: m.divinity ? 'Divinity on' : 'Divinity off', on: !!m.divinity, part: 0 },
     B
-      ? { text: 'Barrier ' + Math.ceil(B.left) + 's', on: true, part: B.left / barrierSpec(m).duration }
-      : { text: wait ? 'Barrier in ' + Math.ceil(wait) + 's' : 'Barrier ready', on: false, part: wait ? 1 - wait / barrierSpec(m).cooldown : 0 }, // prettier-ignore
+      ? { id: 'divine_barrier', text: 'Barrier ' + Math.ceil(B.left) + 's', on: true, part: B.left / barrierSpec(m).duration }
+      : { id: 'divine_barrier', text: wait ? 'Barrier in ' + Math.ceil(wait) + 's' : 'Barrier ready', on: false, part: wait ? 1 - wait / barrierSpec(m).cooldown : 0 }, // prettier-ignore
   ];
 }
 /** The Codex preview: show one of these spells at work (js/73-codex-preview.js). */

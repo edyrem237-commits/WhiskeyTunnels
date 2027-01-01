@@ -1725,6 +1725,11 @@ const versionNotes = [
     ['Classes', 'A class has new ways to help its party.'],
   ],
   [
+    'A picture for every spell',
+    'Every spell and prayer has its own small icon on the spell wheel, in the spell list, on the strip above the belt, in the prayer queue and on the levels screen. The wheel and list tiles are a little wider to fit them.',
+    ['Magic', 'Spells are easier to tell apart at a glance.'],
+  ],
+  [
     'The angel is a knight',
     "The Nun's Angel Summon has a look of its own. It is now a tall knight of golden light in full plate, with a closed helm, wide pauldrons, a cloak, wings and a halo, in place of one that looked like a party member. What the spell does has not changed.",
     ['Classes', 'A summoned helper has a look of its own.'],
