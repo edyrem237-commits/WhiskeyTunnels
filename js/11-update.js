@@ -1384,6 +1384,7 @@ function update(dt) {
   syncDeckMask();
   if (typeof cutsceneTick === 'function' && cutscene) {
     cutsceneTrySkip(dt);
+    if (typeof cutsceneAmbientTick === 'function') cutsceneAmbientTick(dt);
     if (cutsceneTick(dt)) return;
   }
   if (dialogue) return; // dialogue and story prompts freeze time
