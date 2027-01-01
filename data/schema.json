@@ -19322,6 +19322,14 @@
               "type": "number",
               "minimum": 0
             },
+            "killPierce": {
+              "type": "number",
+              "minimum": 0
+            },
+            "killPierceFalloff": {
+              "type": "number",
+              "minimum": 0
+            },
             "cooldown": {
               "type": "number",
               "minimum": 0
@@ -19343,6 +19351,8 @@
             "speed",
             "life",
             "ballSize",
+            "killPierce",
+            "killPierceFalloff",
             "cooldown",
             "tier"
           ],

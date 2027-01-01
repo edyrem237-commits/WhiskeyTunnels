@@ -170,6 +170,9 @@ function launchPlain(m, id, s, tx, ty, floorZ) {
       life: s.life || SPELL_LIFE,
       big: s.ballSize,
       fire: s.fireRadius,
+      killPierce: s.killPierce,
+      killFalloff: s.killPierceFalloff,
+      hits: s.killPierce ? new Set() : undefined,
       r: s.radius ? 0.26 : el === 'fire' ? 0.14 : 0.18,
       src: m,
       echo: !!s.echo,
@@ -184,6 +187,26 @@ function launchPlain(m, id, s, tx, ty, floorZ) {
     placeProjectileSpawn(m, b, 0.4, spellProj);
     projs.push(spellProj);
   }
+}
+/**
+ * A Fireball touching t hits it outright. True when that killed it: the ball flies on without bursting.
+ * A survivor has had its hit, so the burst that follows leaves it out.
+ */
+function ballPasses(p, t) {
+  if (p.volley) {
+    if (p.volley.has(t)) return false;
+    p.volley.add(t);
+  }
+  p.hits.add(t);
+  damage(t, p.dmg, p, { col: ELCOL.fire, kb: p.echo ? 0 : 4, noZombieHit: p.echo, die: 'blast' });
+  if (t.hp > 0) {
+    if (!p.echo) t.burn = p.burn || 0;
+    p.spare = t;
+    return false;
+  }
+  p.killPierce--;
+  if (p.killFalloff) p.dmg *= p.killFalloff;
+  return true;
 }
 // fireball: bursts on whatever it hits, hurting everything around
 function explode(p) {
@@ -225,7 +248,7 @@ function explode(p) {
   fxImpact('fire', p.x, p.y, p.aoe);
   if (p.look >= 2) powerBlast(p);
   for (const e of ents) {
-    if (e.hp <= 0) continue;
+    if (e.hp <= 0 || e === p.spare) continue;
     const d = Math.hypot(e.x - p.x, e.y - p.y);
     if (d > p.aoe + e.r) continue;
     if (p.volley) {

@@ -4900,6 +4900,8 @@
       "speed": 4,
       "life": 2.8,
       "ballSize": 1.5,
+      "killPierce": 99,
+      "killPierceFalloff": 1,
       "cooldown": 12,
       "tier": 4
     },
