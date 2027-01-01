@@ -2644,6 +2644,29 @@ body.mp-chat-lobby #mpChat[data-touch='1'] {
   text-transform: none;
   letter-spacing: 0;
 }
+.codex-mode {
+  display: flex;
+  gap: 4px;
+}
+.codex-mode button {
+  min-height: 32px;
+  font-size: 11px;
+  padding: 4px 8px;
+  box-shadow: 2px 2px 0 #000;
+  background: var(--face, #1c1916);
+  color: var(--paper);
+}
+.codex-mode button[aria-pressed='true'] {
+  background: var(--on);
+  color: var(--ink);
+}
+.codex-onscreen-lab {
+  margin: 0 0 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted, #b8b0a0);
+}
 .codex-lv {
   display: flex;
   flex-wrap: wrap;

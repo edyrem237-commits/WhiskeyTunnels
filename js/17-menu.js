@@ -1714,6 +1714,11 @@ const versionNotes = [
       'Mage spells are now organized into free fallbacks, everyday casts, and powerful cooldown specials with updated menus and HUD.',
     ],
   ],
+  [
+    'Codex on-screen DPS',
+    'Codex DPS, dummy burst/sustained tables, combo-step cards, the Levels-screen Codex strip, and the live-preview HUD now show on-screen numbers at your chosen character level (stored × 0.25 × the level curve), not stored-only totals. A Campaign/Waves vs Dungeons switch matches in-game scaling; values use the same short number style as combat (4.8k, 1.2M). Stored base values remain in attack data. The menu explains that level alone does not change time-to-kill against an equal-level foe.',
+    ['Menus', 'Codex damage numbers follow your chosen level and game mode.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

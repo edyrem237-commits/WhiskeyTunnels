@@ -64,9 +64,11 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
         head &&
         head.querySelector('[data-kind="aoe"] small') &&
         head.querySelector('[data-kind="aoe"] small').textContent,
-      oneDecimal: dpsNums.length > 0 && dpsNums.every(n => n === 'unknown' || /^\d+\.\d$/.test(n)),
+      dpsFmt: dpsNums.length > 0 && dpsNums.every(n => n === 'unknown' || /^[\d.,]+k?$|^\d+\.\d+M$/.test(n)),
       capped: dpsText && /capped at/.test(dpsText),
       shown: document.querySelector('.codex-meta') && document.querySelector('.codex-meta').textContent,
+      onscreenLab:
+        document.querySelector('.codex-onscreen-lab') && document.querySelector('.codex-onscreen-lab').textContent,
     };
   });
   check(
@@ -78,15 +80,13 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
       kit.sliderHidden &&
       kit.single &&
       kit.aoe &&
-      /^\d+\.\d$/.test(kit.single) &&
-      /^\d+\.\d$/.test(kit.aoe) &&
+      kit.dpsFmt &&
       kit.single !== kit.aoe &&
       /Cluster/.test(kit.aoeLab) &&
       /capped at/.test(kit.aoeLab) &&
-      kit.oneDecimal &&
       kit.capped &&
-      /On-screen hit/.test(kit.shown) &&
-      /Campaign\/Waves/.test(kit.shown) &&
+      /On-screen/.test(kit.shown) &&
+      /On-screen · Lvl/.test(kit.onscreenLab) &&
       !/power-tier/.test(kit.shown),
     'Melee Swords box has tier names, combo steps, Lvl 1/8/15/20 and headline DPS ' + JSON.stringify(kit)
   );
@@ -116,20 +116,55 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   );
 
   const lvl8 = await page.evaluate(() => {
-    const before = document.querySelector('.codex-meta') && document.querySelector('.codex-meta').textContent;
+    const head = b => {
+      const el = document.querySelector('.codex-headline [data-kind="single"] b');
+      return el && el.textContent;
+    };
+    const before = {
+      meta: document.querySelector('.codex-meta') && document.querySelector('.codex-meta').textContent,
+      dps: head(),
+    };
     const btn = [...document.querySelectorAll('.codex-lv button')].find(b => b.getAttribute('data-level') === '8');
     if (btn) btn.click();
     return {
       before,
+      single: head(),
       after: document.querySelector('.codex-meta') && document.querySelector('.codex-meta').textContent,
       pressed:
         document.querySelector('.codex-lv button[aria-pressed="true"]') &&
         document.querySelector('.codex-lv button[aria-pressed="true"]').textContent.trim(),
+      lab: document.querySelector('.codex-onscreen-lab') && document.querySelector('.codex-onscreen-lab').textContent,
     };
   });
   check(
-    lvl8.pressed === 'Lvl 8' && lvl8.after && /On-screen hit \(Lvl 8\)/.test(lvl8.after) && lvl8.after !== lvl8.before,
-    'character level Lvl 8 updates on-screen numbers ' + JSON.stringify(lvl8)
+    lvl8.pressed === 'Lvl 8' &&
+      /Lvl 8/.test(lvl8.lab) &&
+      /On-screen hit · Lvl 8/.test(lvl8.after) &&
+      lvl8.after !== lvl8.before.meta &&
+      lvl8.single &&
+      lvl8.single !== lvl8.before.dps,
+    'character level Lvl 8 rescales on-screen DPS and hit numbers ' + JSON.stringify(lvl8)
+  );
+
+  const dungeon = await page.evaluate(() => {
+    const single = () =>
+      document.querySelector('.codex-headline [data-kind="single"] b') &&
+      document.querySelector('.codex-headline [data-kind="single"] b').textContent;
+    const before = single();
+    const btn = document.getElementById('codexModeDungeon');
+    if (btn) btn.click();
+    return {
+      before,
+      after: single(),
+      pressed:
+        document.getElementById('codexModeDungeon') &&
+        document.getElementById('codexModeDungeon').getAttribute('aria-pressed'),
+      lab: document.querySelector('.codex-onscreen-lab') && document.querySelector('.codex-onscreen-lab').textContent,
+    };
+  });
+  check(
+    dungeon.pressed === 'true' && /Dungeons/.test(dungeon.lab) && dungeon.after && dungeon.after !== dungeon.before,
+    'Dungeons mode rescales headline DPS ' + JSON.stringify(dungeon)
   );
 
   await page.fill('#codexSearch', 'Steel sword');
@@ -181,7 +216,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
       ranged.weapons.includes('Yew longbow') &&
       ranged.sliderHidden &&
       ranged.single &&
-      /^\d+\.\d$/.test(ranged.single),
+      /^[\d.]+k?$|^\d+\.\d+M$/.test(ranged.single),
     'Ranged uses the same kit box for bows ' + JSON.stringify(ranged)
   );
 
