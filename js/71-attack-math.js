@@ -93,7 +93,6 @@ function attackMathFrom(D, opts) {
     staCost: 8,
   };
   const BOW_DRAW = { fullDraw: 0.55 };
-  const TURN_UNDEAD = { undeadDamage: 30, radius: 3, knockback: 6 };
   const RUNES = {
     max: 3,
     time: 5,
@@ -105,7 +104,6 @@ function attackMathFrom(D, opts) {
     forcePulse: 1,
     outbreak: 1,
     harvest: 1,
-    judgementBeam: 1,
     crescendo: 1,
     shockTrap: 1,
   };
@@ -1097,11 +1095,18 @@ function attackMathFrom(D, opts) {
       air: ['mage'],
       lightning: ['mage'],
       earth: ['mage'],
-      simple_heal: ['cleric', 'nun'],
-      big_heal: ['cleric', 'nun'],
-      healing_prayer: ['cleric', 'nun'],
-      fatigue_sapping: ['cleric', 'nun'],
-      smite: ['cleric', 'nun'],
+      heal: ['cleric', 'nun'],
+      melee_divinity: ['cleric'],
+      divine_barrier: ['cleric'],
+      divine_smite: ['nun'],
+      angel_summon: ['nun'],
+      void_circle: ['nun'],
+      restore_health: ['nun'],
+      restore_stamina: ['nun'],
+      bless_stamina: ['nun'],
+      bless_breath: ['nun'],
+      bless_health: ['nun'],
+      divine_shield: ['nun'],
     };
     const SPELL_HITS = {
       fire_bolt: { kind: 'line', spec: { range: 12, maxTargets: 1 } },
@@ -1114,7 +1119,6 @@ function attackMathFrom(D, opts) {
       air: { kind: 'cone', spec: { range: 5, arc: 60, penetrate: 20 } },
       lightning: { kind: 'line', spec: { range: 9, maxTargets: 1 } },
       earth: { kind: 'line', spec: { range: 12, maxTargets: 1 } },
-      smite: { kind: 'line', spec: { range: 12, maxTargets: 1 } },
     };
     function spellTierLevel(id) {
       const s = SP[id];
@@ -1125,7 +1129,7 @@ function attackMathFrom(D, opts) {
     }
     for (const id of Object.keys(SP)) {
       const s = SP[id];
-      if (!s || typeof s !== 'object' || !s.name) continue;
+      if (!s || typeof s !== 'object' || !s.name || s.archived) continue;
       const users = spellUsers[id];
       if (!users) continue; // dark priest only or unused
       const openAt = spellTierLevel(id);
@@ -1140,8 +1144,8 @@ function attackMathFrom(D, opts) {
       let cycle = s.cooldown || s.interval || 1;
       let hit = SPELL_HITS[id] || { kind: 'aoe', spec: { radius: s.radius || s.maxRange || 0 } };
       let duty = 1;
-      if (id === 'simple_heal' || id === 'fatigue_sapping') {
-        stored = 0;
+      if (s.toggle) {
+        stored = 0; // a share of your own blows, not a hit
         cycle = 1;
         duty = caster && mps > 0 ? manaDuty(mps, 1, caster.mana, regen, true) : 1;
       } else if ((s.form === 'stream' || s.form === 'hose' || id === 'firebolt') && s.maxBurst && s.cooldown) {
@@ -1179,12 +1183,10 @@ function attackMathFrom(D, opts) {
           cycle = s.interval || 0.75;
         } else if (s.form === 'gust') {
           cycle = s.charge || 1;
-        } else if (id === 'big_heal' || id === 'healing_prayer') {
-          stored = s.heal || 0;
         }
         duty = caster && mana > 0 ? manaDuty(mana, cycle, caster.mana, regen, false) : 1;
       }
-      const perHit = id === 'smite' ? (s.damage || 0) + (s.undeadDamage || 0) : stored;
+      const perHit = stored;
       const dps = scaleDpsDuty(packDps(perHit, cycle, hit.kind, hit.spec), duty);
       const entry = {
         id: 'spell:' + id,
@@ -1197,7 +1199,7 @@ function attackMathFrom(D, opts) {
           s.special ? 'special' : '',
           s.element,
           s.form,
-          s.heal || s.healPerSecond ? 'heal' : 'harm',
+          s.heal || s.healPerSecond || s.restores ? 'heal' : s.rite ? 'support' : 'harm',
           'tier' + (s.tier || 1),
         ]),
         classes: users.includes('nun') ? ['cleric'] : users.includes('mage') ? ['mage'] : ['cleric'],
@@ -1249,27 +1251,14 @@ function attackMathFrom(D, opts) {
         spellLevels: levelsSpell.map(lv => ({
           level: lv,
           open: lv >= openAt,
-          shown: shownBlock(perHit + (id === 'big_heal' && s.healPerLevel ? s.healPerLevel * lv : 0), [lv])[lv],
+          shown: shownBlock(perHit, [lv])[lv],
         })),
-        clerical:
-          id === 'smite'
-            ? { cleric: (s.damage || 0) + (s.undeadDamage || 0), nun: (s.damage || 0) + (s.undeadDamage || 0) * 1.5 }
-            : null,
+        clerical: null,
       };
       snapshot(entry, perHit, cycle, dps);
       attacks.push(entry);
     }
     function spellFormula(id, s) {
-      if (id === 'smite')
-        return (
-          'zombie = damage + undeadDamage (' +
-          ((s.damage || 0) + (s.undeadDamage || 0)) +
-          ' Cleric, ' +
-          ((s.damage || 0) + (s.undeadDamage || 0) * 1.5) +
-          ' Nun with clericalPower 1.5); brand heals allies (pool ' +
-          (s.brandPool || 0) +
-          ')'
-        );
       if (id === 'firebolt') {
         const cap = s.maxTargets || s.penetrate || 3;
         return s.maxBurst && s.cooldown
@@ -1300,34 +1289,18 @@ function attackMathFrom(D, opts) {
       if (id === 'stream') return 'damagePerSecond, pierce 3 per water bit, shots/s from data';
       if (id === 'earth')
         return 'one stone every gather s, damage each, up to max 6 held; sustained includes mana regen';
-      if (id === 'simple_heal' && s.healPerLevel)
-        return 'healPerSecond + ' + s.healPerLevel + ' per caster level above 1';
-      if (s.heal) return 'heal stored; Big Heal also + healPerLevel × caster level (shown at 1 / 8 / 15)';
+      if (id === 'heal') return 'healPerSecond + healGrowth × (level − 1), for manaPerSecond, on one ally in maxRange';
+      if (id === 'melee_divinity') return 'your melee damage × (1 + damage) while it is on, for manaPerSecond';
+      if (id === 'divine_barrier')
+        return 'up to ' + s.segments + ' pieces of ' + s.segment + ' tiles, ' + s.mana + ' mana and ' + s.health + ' health each; stops enemy shots; bosses do × ' + s.bossDamage; // prettier-ignore
+      if (id === 'divine_smite') return 'damage to every enemy within radius of the beam, after charge seconds';
+      if (id === 'angel_summon') return 'damage to every enemy its one sweep meets';
+      if (id === 'void_circle') return 'bossDamage to a boss; ordinary zombies die outright';
+      if (s.prayer)
+        return 'base × 2^(prayers − 1) seconds, ' + D.prayer.cap + ' at most; base ' + D.prayer.restoreBase + ', or ' + D.prayer.buffBase + ' with a blessing'; // prettier-ignore
       if (s.damagePerSecond) return 'damagePerSecond while the effect lasts';
       return 'stored damage from data; shown = stored × B × P(level)';
     }
-
-    // Turn Undead
-    abilityEntry('turnUndead', 'Turn Undead', {
-      section: 'magic',
-      tags: ['magic', 'clerical', 'undead', 'ability'],
-      classes: ['cleric'],
-      subclasses: ['cleric', 'nun'],
-      unlock: 'Cleric level 5 power spike. Free class ability on the Cleric ability key. 1.5× radius, 20 s cooldown.',
-      cost: { kind: 'cooldown', amount: spike.turnUndeadCooldown || 20, note: 'Free (no mana).' },
-      timing: { cycle: spike.turnUndeadCooldown || 20 },
-      reach: TURN_UNDEAD.radius * (spike.turnUndeadRadius || 1.5),
-      targets: { max: 'aoe', undeadOnly: true },
-      control: { knockback: TURN_UNDEAD.knockback },
-      formula:
-        'undeadDamage 30 in radius 3 × 1.5 (4.5 tiles); undead only. Gym dummies are not undead so dummy DPS is 0; zombieHits uses the undead damage.',
-      damage: TURN_UNDEAD.undeadDamage,
-      dummyDamage: 0,
-      cycle: spike.turnUndeadCooldown || 20,
-      hitKind: 'aoe',
-      hitSpec: { radius: TURN_UNDEAD.radius * (spike.turnUndeadRadius || 1.5) },
-      unknown: [],
-    });
 
     // ----- Glyphs -----
     const glyphEls = [
@@ -1386,9 +1359,6 @@ function attackMathFrom(D, opts) {
       ['mage', 'prismaticCast'],
       ['mage', 'forcePulse'],
       ['mage', 'slowField'],
-      ['cleric', 'distantRevival'],
-      ['cleric', 'judgementBeam'],
-      ['cleric', 'sanctuary'],
       ['barbarian', 'deathBlow'],
       ['barbarian', 'groundStomp'],
       ['barbarian', 'rallyingRoar'],
@@ -1503,10 +1473,7 @@ function attackMathFrom(D, opts) {
           knockback: A.push || A.knockback || 0,
           sleep: pid === 'sleepSong' ? A.seconds : 0,
         },
-        support:
-          pid === 'sanctuary' || pid === 'distantRevival' || pid === 'rallyingRoar' || pid === 'grandEncore'
-            ? { note: (node && node.entry) || '' }
-            : null,
+        support: pid === 'rallyingRoar' || pid === 'grandEncore' ? { note: (node && node.entry) || '' } : null,
         formula:
           pid === 'execution'
             ? 'ordinary stunned foes below healthThreshold die; stored is heavyHitShare of a swing (dummies are not executable so dummy DPS is 0)'
@@ -1660,7 +1627,6 @@ function attackMathFrom(D, opts) {
     ATTACK_LEGEND,
     BAYONET,
     BOW_DRAW,
-    TURN_UNDEAD,
     RUNES,
   };
 }

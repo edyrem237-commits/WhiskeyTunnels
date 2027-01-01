@@ -37,10 +37,12 @@ function spellSub(m, id) {
     if (m.level < spellLevel(id)) return 'TIER ' + spellTier(id) + ' · LV ' + spellLevel(id);
     return usesTree() ? 'IN TREE' : 'NOT LEARNED';
   }
+  if (sp.prayer && m.prayers && m.prayers.includes(id)) return 'PRAYER ' + (m.prayers.indexOf(id) + 1) + ' OF ' + m.prayers.length; // prettier-ignore
+  if (sp.toggle) return (m.divinity ? 'ON · ' : '') + sp.manaPerSecond + ' MP/S';
   const cd = spellCooldownLeft(m, id);
   if (cd > 0) return 'CD ' + Math.ceil(cd) + 'S';
-  if (id === 'simple_heal' || id === 'fatigue_sapping') return (sp.manaPerSecond || 3) + ' MP/S';
-  if (id === 'healing_prayer') return (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
+  if (sp.segments) return sp.mana + ' MP EACH';
+  if (id === 'heal') return sp.manaPerSecond + ' MP/S';
   if (sp.manaPerTile) return sp.manaPerTile + ' MP/TILE' + (sp.cooldown ? ' · ' + sp.cooldown + 'S' : '');
   if (isHeldSpell(id)) return heldCost(sp) + (sp.cooldown ? ' · ' + sp.cooldown + 'S' : '');
   if (!sp.mana && sp.cooldown) return 'FREE · ' + sp.cooldown + 'S';
@@ -106,11 +108,26 @@ function updateRadialHover() {
       ? -1
       : ((Math.round(((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2)) * n) % n) + n) % n;
 }
-function closeRadial(pick) {
+/** stay: the wheel was clicked, so it may wait for more prayers. */
+function closeRadial(pick, stay = false) {
   const it = pick && radial && radialItems()[radial.hover];
   if (it) {
     if (it.kind === 'empty') return openSpellList(radial.hover);
     if (!it.unlocked) return say(ctrl, it.name + ' not unlocked', '#b8b6b0', 0.8);
+    if (SP[it.id].toggle) {
+      radial = null;
+      if (divineKey(ctrl) && ctrl.divinity) readyHand(ctrl, 'weapon');
+      return;
+    }
+    if (isPrayer(it.id)) {
+      // each click puts a prayer in the queue or takes it out, and the wheel waits for the next (js/63-divine.js)
+      if (queuePrayer(ctrl, it.id)) sfx('ui_click');
+      if (ctrl.pray || !prayersOf(ctrl).length) return stay || (radial = null);
+      ctrl.spell = it.id;
+      readyHand(ctrl, 'spell');
+      if (!stay) radial = null;
+      return;
+    }
     ctrl.spell = it.id;
     readyHand(ctrl, 'spell');
     const tail = it.cd > 0 ? ' (CD ' + Math.ceil(it.cd) + 's)' : ': hold left click to cast';
@@ -128,8 +145,11 @@ function radialClick(button) {
   if (!radial) return;
   updateRadialHover();
   if (button === 0) {
-    if (radial.hover < 0) openSpellList();
-    else closeRadial(true);
+    if (radial.hover < 0 && ctrl.prayers && ctrl.prayers.length) {
+      radial = null;
+      divineKey(ctrl); // the middle of a Nun's wheel begins what she queued
+    } else if (radial.hover < 0) openSpellList();
+    else closeRadial(true, true);
   } else if (button === 2) {
     if (radial.hover < 0) radial = null;
     else openSpellList(radial.hover);
@@ -204,26 +224,34 @@ function drawRadial() {
   ctx.fillStyle = 'rgba(0,0,0,.48)';
   ctx.fillRect(0, 0, VW, VH);
   const layout = radialLayout(),
+    queued = ctrl.prayers && ctrl.prayers.length,
     hv = layout[radial.hover],
     spLim = maxWheelSpecials(ctrl),
     spNow = wheelSpecialCount(ctrl);
   for (const s of layout) {
     const on = s === hv && s.unlocked,
-      cur = s.kind === 'spell' ? s.id === ctrl.spell : s === hv;
+      cur = s === hv || (s.kind === 'spell' && (isPrayer(s.id) ? prayersOf(ctrl).includes(s.id) : SP[s.id].toggle ? !!ctrl.divinity : s.id === ctrl.spell)); // prettier-ignore
     drawSpellTile(s, s.x - 54, s.y - 23, 108, 46, { on, cur, locked: !s.unlocked });
   }
   if (hv && hv.kind === 'spell') {
     const sub = hv.cd > 0 ? 'CD ' + Math.ceil(hv.cd) + 'S' : hv.special ? 'SPECIAL · READY' : '';
     drawHub(radial.cx, radial.cy, 128, 42, hv.name, sub);
-  } else {
-    const spLabel = spLim ? 'SPECIALS ' + spNow + '/' + spLim : 'SPECIALS AT LV 5';
+  } else if (queued) drawHub(radial.cx, radial.cy, 128, 42, 'Pray', prayerCost(ctrl));
+  else {
+    const spLabel = spLim
+      ? 'SPECIALS ' + spNow + '/' + spLim
+      : !ctrl.c.rite
+        ? 'SPECIALS AT LV 5'
+        : 'CHOOSE THE ' + layout.length;
     drawHub(radial.cx, radial.cy, 128, 42, 'Spell list', spLabel);
   }
-  const hint = touchOn
-    ? 'Tap a spell to ready it   centre: all spells'
-    : 'Click / 1-8: ready   arrows+Enter   right click: change   centre: all spells   ' +
-      keyName(KB.ability) +
-      ': close';
+  const hint = queued
+    ? touchWords('Click: add or take out a prayer   centre: pray')
+    : touchOn
+      ? 'Tap a spell to ready it   centre: all spells'
+      : 'Click / 1-8: ready   arrows+Enter   right click: change   centre: all spells   ' +
+        keyName(KB.ability) +
+        ': close';
   ctx.font = uiText(12);
   const half = Math.ceil(ctx.measureText(hint).width / 2) + 14;
   drawUiHint(clamp(radial.cx, half, VW - half), clamp(radial.cy + WHEEL_RY + 48, 24, VH - 28), hint);

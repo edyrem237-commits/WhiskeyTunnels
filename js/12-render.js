@@ -355,7 +355,11 @@ function render() {
   lastOcclusion.prefabs.clear();
   lastOcclusion.bridges.clear();
   lastOcclusion.cliffs.clear();
-  const R = Math.ceil(Math.max(VW, VH) / HH / 2) + 2;
+  const cz = typeof cutsceneZoom === 'function' ? cutsceneZoom() : 1;
+  const zInv = cz < 1 ? 1 / cz : 1;
+  const padX = VW * (zInv - 1) * 0.5,
+    padY = VH * (zInv - 1) * 0.5;
+  const R = Math.ceil((Math.max(VW, VH) * zInv) / HH / 2) + 2;
   const cx = Math.floor(camX),
     cy = Math.floor(camY);
   const x0 = Math.max(0, cx - R),
@@ -392,7 +396,7 @@ function render() {
       const kind = t === 2 ? treeKindAt(i) : null,
         side = HW + 4 + (kind ? kind.crownWidth * HW : 0),
         below = kind ? kind.height * Z_PX * 1.2 : solid || flora[i] ? 130 : 4;
-      if (sx < -side || sx > VW + side || sy < -2 * HH - 4 || sy > VH + below) continue;
+      if (sx < -side - padX || sx > VW + side + padX || sy < -2 * HH - 4 - padY || sy > VH + below + padY) continue;
       const v = Math.round(fogSoft[i] * FOG_STEPS) / FOG_STEPS;
       if (v > 0 && nfVis > 0.05 && !solid && !(elev && elev[i] > 0)) {
         if (fireGlow.has(i)) fireFloor.push(sx, sy);
@@ -564,9 +568,11 @@ function render() {
       ctx.lineWidth = 1;
     }
   for (const f of fx) if (fxIsGround(f)) fxDrawGround(f);
+  if (typeof drawPowderTrail === 'function') drawPowderTrail();
   drawDelveGround();
   drawVoid();
   drawGlyphGround();
+  drawDivineGround();
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
   if (story) {
     queueResidents();
@@ -1437,9 +1443,8 @@ function render() {
   drawZones();
   drawSpellWorld();
   drawSpellPreview();
-  drawClericalOverlay();
+  drawDivine();
   drawDelveTags();
-  drawAuxCursor();
   if (ctrl.aimTime !== null && state === 'play') {
     if (weapon(ctrl).shape === 'crossbow') crossbowSpreadCone(ctrl);
     else drawMusketCone(ctrl);
@@ -1455,6 +1460,7 @@ function render() {
     drawOrderMarks();
     drawQuips(); // over the night and weather tint, under the HUD
     drawWaveLastHighlights();
+    if (typeof drawPowderTrailBright === 'function') drawPowderTrailBright();
   }
   beginUi();
   if (!cutscene) {
@@ -1463,6 +1469,7 @@ function render() {
     drawBayonetHud();
     drawMusketLoadHud();
     drawRuneHud();
+    drawDivineHud();
     drawDevBar();
     drawQuestHud(); // first: the pointers keep out from under it
     drawGatePointer();

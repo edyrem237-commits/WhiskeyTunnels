@@ -80,6 +80,7 @@ function blastDangerAt(x, y, who) {
     const d = Math.hypot(e.x - x, e.y - y) - pad - (e.r || 0.35);
     if (d < R) danger = Math.max(danger, (1 - d / R) * (e.flash > 0 ? 0.95 : 0.65));
   }
+  if (typeof powderTrailDangerAt === 'function') danger = Math.max(danger, powderTrailDangerAt(x, y, who));
   return danger;
 }
 
@@ -189,15 +190,4 @@ function pickedFoe(m, maxD, pick, fits) {
 function armoredFlankOpen(e, m) {
   if (e.type !== 'zombie_armored') return true;
   return !plateStops(e, m);
-}
-
-/** Worth spending Smite mana on this foe (skip dying stragglers). */
-function smiteWorthy(e) {
-  if (!e || e.hp <= 0) return false;
-  if (e.hp < 14) return false;
-  if (e.type === 'zombie_armored' || e.boss || (e.b && e.b.ai === 'heavy')) return true;
-  if (e.zombie && e.hp > 40) return true;
-  let near = false;
-  for (const p of party) if (p.hp > 0 && dist(e, p) < 3.5) near = true;
-  return near || e.type === 'zombie_runner' || e.type === 'zombie_bomber';
 }

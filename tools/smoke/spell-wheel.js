@@ -62,9 +62,9 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   await page.mouse.click(...(await cell(7)));
   const traded = await slots();
   check(traded[7] === now[0] && traded[0] === now[7], 'a spell already on the wheel trades places');
-  await page.mouse.click(...(await cell(-1, 'smite')));
+  await page.mouse.click(...(await cell(-1, 'heal')));
   await page.mouse.click(...(await cell(2)));
-  check((await slots()).indexOf('smite') < 0, 'a mage cannot take a clerical spell');
+  check((await slots()).indexOf('heal') < 0, 'a mage cannot take a clerical spell');
   await is(() => closeSpellList());
   await is(() => openSpellList());
   await page.mouse.click(...(await cell(4)), { button: 'right' });

@@ -1685,7 +1685,20 @@
       "water": ["water", "stream", "freeze"],
       "air": ["air", "lightning"],
       "earth": ["earth"],
-      "clerical": ["simple_heal", "big_heal", "smite", "fatigue_sapping", "healing_prayer"]
+      "clerical": [
+        "heal",
+        "melee_divinity",
+        "divine_barrier",
+        "divine_smite",
+        "angel_summon",
+        "void_circle",
+        "restore_health",
+        "restore_stamina",
+        "bless_stamina",
+        "bless_breath",
+        "bless_health",
+        "divine_shield"
+      ]
     }
   },
   "residents": {
@@ -14965,7 +14978,6 @@
     "nun": {
       "class": "cleric",
       "subclass": "nun",
-      "spells": "simple_heal, big_heal, smite, fatigue_sapping, healing_prayer",
       "after": "beatrice_joins"
     },
     "settler_1": {

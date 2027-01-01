@@ -69,7 +69,8 @@ function fieldCount(m) {
 }
 const fieldAngle = m => (m === ctrl ? Math.atan2((mouse.wy ?? mouse.y) - m.y, (mouse.wx ?? mouse.x) - m.x) : m.face);
 const fieldPieceOf = (m, auto) =>
-  forts.find(f => f.field && f.by === m && (auto === undefined || !!f.field.auto === auto)) || null;
+  forts.find(f => f.field && f.by === m && f.kind !== 'barrier' && (auto === undefined || !!f.field.auto === auto)) ||
+  null;
 
 function placeAhead(m, place) {
   if (fieldCount(m) >= WORKS.fieldCap) return false;
@@ -174,7 +175,7 @@ function manning(f) {
 function updateFieldForts(dt) {
   if (!forts.length) return;
   for (const f of forts.slice()) {
-    if (!f.field) continue;
+    if (!f.field || f.kind === 'barrier') continue;
     if (f.kind === 'turret') updateFieldGun(f, dt);
     else {
       if (f.field.spikes) barricadeSpikes(f, dt);

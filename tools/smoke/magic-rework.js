@@ -31,7 +31,6 @@ module.exports = async ({ browser, base, check, watch, shots, failures }) => {
     const flame = byId['spell:firebolt'];
     const wall = byId['spell:firewall'];
     const fb = byId['spell:fire_bolt'];
-    const sm = byId['spell:smite'];
     ok(
       'Codex math accounts for mana regen on non-cooldown spells (Rubble Revolver) and models special burst/cooldown',
       earth.dummyDps.line[1].sustained < earth.dummyDps.line[1].burst &&
@@ -48,44 +47,28 @@ module.exports = async ({ browser, base, check, watch, shots, failures }) => {
       }
     );
 
-    // 2. Fallbacks: Firebolt & Smite 0 mana; Smite starter for clerical classes & old saves; AI Smite at 0 mana
-    const cleric = makeMember({ cid: 'cleric', subclass: 'cleric', gender: 'Female' }, true);
-    const oldClericSave = JSON.parse(JSON.stringify(pickKeys(cleric, MEMBER_SAVED)));
-    delete oldClericSave.known.smite;
-    oldClericSave.slots = ['simple_heal', null, null, null, null, null, null, null];
-    oldClericSave.mem = [];
-    oldClericSave.storyId = 'player';
-    oldClericSave.hp = oldClericSave.maxhp || 85;
-    oldClericSave.c = { ...cleric.c };
-    oldClericSave.eq = { ...cleric.eq };
-    oldClericSave.rts = { ...cleric.rts };
-    oldClericSave.mul = { ...cleric.mul };
-    oldClericSave.add = { ...cleric.add };
-    oldClericSave.abilities = { ...cleric.abilities };
-    oldClericSave.ranks = {};
-    oldClericSave.inv = [];
-    const restoredCleric = restoreMember(oldClericSave);
-    cleric.mana = 0;
-    cleric.spellCd = {};
+    // 2. Fallbacks: Firebolt 0 mana; archived old cleric spells stay archived
+    const archivedGone =
+      !byId['spell:smite'] &&
+      !byId['spell:simple_heal'] &&
+      !byId['spell:big_heal'] &&
+      !byId['spell:healing_prayer'] &&
+      !byId['spell:fatigue_sapping'] &&
+      !byId['ability:turnUndead'];
     ok(
-      'Firebolt (0 mana, 24 dmg, 1.5s cd) and Smite (starter, 0 mana, 1.2s cd, brandPool 9) work on new/old saves and AI at 0 mana',
+      'Firebolt (0 mana, 24 dmg, 1.5s cd) works as fallback and archived Cleric spells stay out of the catalogue',
       SP.fire_bolt.mana === 0 &&
         SP.fire_bolt.damage === 24 &&
         SP.fire_bolt.cooldown === 1.5 &&
-        SP.smite.starter === true &&
-        SP.smite.mana === 0 &&
-        SP.smite.cooldown === 1.2 &&
-        SP.smite.brandPool === 9 &&
         fb.cost.amount === 0 &&
-        sm.cost.amount === 0 &&
-        !!restoredCleric.known.smite &&
-        restoredCleric.slots.includes('smite') &&
-        aiCanCast(cleric, 'smite', 18),
+        SP.smite.archived === true &&
+        SP.simple_heal.archived === true &&
+        archivedGone,
       {
         fbCost: fb.cost.amount,
-        smCost: sm.cost.amount,
-        restoredSmite: !!restoredCleric.known.smite,
-        aiSmiteAt0: aiCanCast(cleric, 'smite', 18),
+        smiteArchived: SP.smite.archived,
+        simpleHealArchived: SP.simple_heal.archived,
+        archivedGone,
       }
     );
 
@@ -292,25 +275,11 @@ module.exports = async ({ browser, base, check, watch, shots, failures }) => {
     );
     party = [m];
 
-    // 9. Tuning & support: Stream (10 dps, kb 7), Simple Heal (+0.15/s per level above 1), Turn Undead radius 4.5
-    const cl1 = makeMember({ cid: 'cleric', subclass: 'cleric', gender: 'Female' }, false);
-    const cl11 = makeMember({ cid: 'cleric', subclass: 'cleric', gender: 'Female' }, false);
-    setMemberLevel(cl11, 11);
-    ok(
-      'Stream is 10 dps / 7 kb, Simple Heal gains +0.15/s per level above 1, Turn Undead radius is 4.5 tiles',
-      SP.stream.damagePerSecond === 10 &&
-        SP.stream.knockback === 7 &&
-        Math.abs(healRateOf(cl1, SP.simple_heal) - 2.5) < 1e-6 &&
-        Math.abs(healRateOf(cl11, SP.simple_heal) - 4.0) < 1e-6 &&
-        Math.abs(TURN_UNDEAD.radius * ((D.levels.spike && D.levels.spike.turnUndeadRadius) || 1.5) - 4.5) < 1e-6,
-      {
-        streamDps: SP.stream.damagePerSecond,
-        streamKb: SP.stream.knockback,
-        healLv1: healRateOf(cl1, SP.simple_heal),
-        healLv11: healRateOf(cl11, SP.simple_heal),
-        turnRadius: TURN_UNDEAD.radius * ((D.levels.spike && D.levels.spike.turnUndeadRadius) || 1.5),
-      }
-    );
+    // 9. Tuning & support: Stream (10 dps, kb 7)
+    ok('Stream is 10 dps / 7 kb', SP.stream.damagePerSecond === 10 && SP.stream.knockback === 7, {
+      streamDps: SP.stream.damagePerSecond,
+      streamKb: SP.stream.knockback,
+    });
 
     // 10. AI mage rules: no special on <5 foes; casts special on boss or 5+; never firewall
     const ai = makeMember({ cid: 'mage', subclass: 'mage', gender: 'Unspecified' }, true);

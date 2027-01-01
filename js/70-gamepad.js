@@ -74,11 +74,13 @@ function updateGamepad(dt) {
   if (pad.buttons.some((b, i) => down(i)) || left.x || left.y || right.x || right.y) padSeen = true;
   if (!padSeen) return;
   padStep = Math.max(0, padStep - dt);
-  if (hit(9)) {
+  const inCut = state === 'play' && typeof cutscene !== 'undefined' && !!cutscene;
+  if (hit(9) && !inCut) {
     padKey('Escape', true);
     padKey('Escape', false);
   }
   if (typeof codexIsOpen === 'function' && codexIsOpen()) padCodex(left, hit);
+  else if (inCut) padCutscene(hit, down);
   else if (state === 'play' && skillsOpen) padLevels(left, hit);
   else if (state === 'play' && (radial || memOpen)) padSpells(left, hit);
   else if (state === 'play' && !settingsOpen()) padPlay(left, right, down, hit);
@@ -98,6 +100,19 @@ function padSpells(left, hit) {
   if (padStep || Math.max(Math.abs(left.x), Math.abs(left.y)) < 0.6) return;
   padStep = PAD.repeat;
   send(Math.abs(left.x) > Math.abs(left.y) ? (left.x > 0 ? 'arrowright' : 'arrowleft') : left.y > 0 ? 'arrowdown' : 'arrowup'); // prettier-ignore
+}
+let padCutSkip = false;
+function padCutscene(hit, down) {
+  padRelease();
+  if (hit(0)) {
+    padKey(' ', true);
+    padKey(' ', false);
+  }
+  const wantSkip = down(9) || down(1);
+  if (wantSkip !== padCutSkip) {
+    padCutSkip = wantSkip;
+    keys.escape = wantSkip;
+  }
 }
 function padPlay(left, right, down, hit) {
   if (left.x || left.y || padWalking) {

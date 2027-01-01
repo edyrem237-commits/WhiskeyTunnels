@@ -647,23 +647,19 @@ function hud() {
         ? K('ability') +
           ' spells   ' +
           (ctrl.hand === 'spell'
-            ? isClericPrayer(ctrl)
-              ? 'hold LMB HEALING PRAYER' + (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
-              : isClericFatigueSapping(ctrl)
-                ? 'LMB/drag 2nd cursor FATIGUE SAPPING'
-                : isClericSimpleHeal(ctrl)
-                  ? 'hover+LMB SIMPLE HEAL'
-                  : (() => {
-                      const sid = curSpell(),
-                        scd = spellCooldownLeft(ctrl, sid);
-                      return (
-                        'hold LMB ' +
-                        (SP[sid].name || '').toUpperCase() +
-                        (isSpecialSpell(sid) ? ' [SPECIAL]' : '') +
-                        (scd > 0 ? ' (CD ' + Math.ceil(scd) + 'S)' : isSpecialSpell(sid) ? ' (READY)' : '')
-                      );
-                    })()
-            : 'pick a spell to cast')
+            ? (() => {
+                const sid = curSpell();
+                if (isPrayer(sid)) return 'LMB PRAY';
+                const scd = spellCooldownLeft(ctrl, sid);
+                return (
+                  'hold LMB ' +
+                  (SP[sid].name || '').toUpperCase() +
+                  (isSpecialSpell(sid) ? ' [SPECIAL]' : '') +
+                  (scd > 0 ? ' (CD ' + Math.ceil(scd) + 'S)' : isSpecialSpell(sid) ? ' (READY)' : '')
+                );
+              })()
+            : 'pick a spell to cast') +
+          (ctrl.c.rite ? '   ' + K('ultimate') + (ctrl.c.rite === 'nun' ? ' pray' : ' Divinity') : '')
         : null,
       isBard(ctrl) ? bardHint(ctrl) : null,
       ctrl.c.glyphs ? 'hold ' + K('ultimate') + ' draw a glyph' : null,

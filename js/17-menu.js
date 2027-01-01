@@ -1669,11 +1669,44 @@ const versionNotes = [
     ['Menus', 'The emblem atop the main menu window is centered on the arch.'],
   ],
   [
+    'Bomber powder trails',
+    'Breaching bombers in Zombie Waves now spill gunpowder their whole walk. Death or any fire on the trail sends flame racing back to the keg; burning trail hurts zombies and the party, water washes it away, and companions step off it. Burning trails and keg blasts use the same chunky flamethrower flames and dark smoke as spell fire, with a plain ground scorch and barrel debris; BREACH alerts and sound only when a wall piece is destroyed. Tuned in waves.bomber; co-op syncs the trail.',
+    ['Zombie Waves', 'Bombers leave flammable powder trails that can chain-detonate the keg.'],
+  ],
+  [
+    'Crossbowman',
+    "The Knight's ranged subclass is now called Crossbowman in party setup, HUD labels, satchel tooltips, trader loot, God Mode and the Codex. Saves still use the bowman id under the hood.",
+    ['Classes', 'The Knight ranged specialist has a clearer name in the UI.'],
+  ],
+  [
+    'Rotating airships on The Islands',
+    'The three flying airships over The Islands now rotate slowly in place (alternating clockwise and counter-clockwise, deterministic from match time so co-op guests stay in sync), with their baked 4-frame propellers, wheels and gears animated. The moored pirate steamer stays docked beside the pier with idling wheels. Zombies stay on the turning planks while climbing and walking, then detach cleanly at the launch heading.',
+    ['Zombie Waves', 'The airships over The Islands now turn slowly with spinning propellers and gears.'],
+  ],
+  [
+    'Cleric and Nun reworked',
+    'The Cleric and the Nun have a new kit in place of Simple Heal, Big Heal, Healing Prayer, Fatigue Sapping, Smite and Turn Undead. Both share Heal: hold left click on an ally within 5 tiles for 2.5 health a second, more with level. The Cleric turns Melee Divinity on with Q (15% more melee damage for 3 mana a second, while regeneration gives back at most half of that) and draws a Divine Barrier of up to six hexagonal pieces, 25 mana each, that stops enemy shots, that the party walks and shoots through and that enemies have to break. The Nun queues up to three prayers on the wheel (health, stamina, three blessings and a Divine Shield that stops whole hits), then prays in a circle that companions walk into. New paths: Zeal, Bulwark and Mercy for the Cleric; Mercy, Supplication and Grace for the Nun. Points spent on the old paths and spells come back. Companions, controller, touch and co-op all use the new kit.',
+    ['Classes', 'Two classes fight and help their party in new ways.'],
+  ],
+  [
+    'Nun attacks',
+    'The Nun can fight. Divine Smite (level 1): hold left click for a second and a half and a white beam drops on the cursor, for 90 damage in a small circle and 15 mana. Angel Summon (level 5): a golden cleric of light walks six tiles, sweeps a glaive that does 30 damage and shoves enemies on, and is gone; 25 mana, 15 second wait. Void Circle (level 15): wind it up for two seconds, then let go to dash eight tiles. Ordinary zombies in the way die, bosses take 400, nothing can hurt her on the way, and walls stop her; 50 mana, 60 second wait. A hit while she winds it up stops it and costs nothing. Companions use all three, and so do controller, touch and co-op.',
+    ['Classes', 'One class gets three ways to attack.'],
+  ],
+  [
+    'Cutscene engine overhaul',
+    'Cutscenes now zoom the world properly while keeping letterbox and dialogue crisp, ease cameras cleanly from start to finish with optional follow targets, run concurrent walks/camera pans/fades with a sync barrier, animate actor walk stride and elevation, support lookAt, anchor, emotes wired to portraits, poses, fx, shake, music cues, temporary spawned actors, and multi-line or auto-held dialogue. Ambient weather and time keep moving while combat stays paused. Skipping lands actors at their intended final positions. Co-op guests now sync camera, fades, dialogue, skip counts and clean exit, and touch/gamepad have dedicated skip and advance controls.',
+    [
+      'Campaign',
+      'Cutscenes have smooth zooming, parallel movement, expressive portraits, and better skip and co-op support.',
+    ],
+  ],
+  [
     'Magic rework: fallbacks and specials',
-    'Magic is now split into free fallbacks, everyday spells and specials. Codex math now counts mana regen on non-cooldown spells and models burst/cooldown specials. Fallbacks: Firebolt (0 mana, 24 dmg, 1.5 s cd) and Smite (starter for clerical classes including old saves, 0 mana, 1.2 s cd, 9 brand pool). Specials: Flamethrower (45 dmg/s, 7 mana/s, 4 s max burst, 20 s cd after burst, 6 targets max), Firewall (24 dmg/s, 4 mana/tile, 8 tiles max, 1 wall, 18 s cd from release), Lightning (130 dmg, 14 mana, 10 s cd) and Fireball (120 dmg, 20 mana, 12 s cd). Specials are limited to 1 on the wheel from level 5 and 2 from level 9, swap only with no enemies near, keep cooldowns across swaps, and trim extras to the spell list on old saves. Spell recharge speed bonuses cap at +40% with no shared lockout. Cooldowns save in campaigns and sync to multiplayer guests. AI mages cast specials only on 5+ foes or a boss, include Lightning (never Firewall), and hold Flamethrower for the full 4 s. Stream is 10 dmg/s and 7 knockback; Simple Heal gains +0.15/s per level above 1; Turn Undead radius is 4.5 tiles (down from 6). The wheel, spell list, HUD, touch, keyboard and gamepad all show specials and cooldowns.',
+    'Mage magic is now split into free fallbacks, everyday spells and specials. Codex math counts mana regen on non-cooldown spells and models burst/cooldown specials. Fallback: Firebolt (0 mana, 24 dmg, 1.5 s cd). Specials: Flamethrower (45 dmg/s, 7 mana/s, 4 s max burst, 20 s cd after burst, 6 targets max), Firewall (24 dmg/s, 4 mana/tile, 8 tiles max, 1 wall, 18 s cd from release), Lightning (130 dmg, 14 mana, 10 s cd) and Fireball (120 dmg, 20 mana, 12 s cd). Specials are limited to 1 on the wheel from level 5 and 2 from level 9, swap only with no enemies near, keep cooldowns across swaps, and trim extras to the spell list on old saves. Spell recharge speed bonuses cap at +40% with no shared lockout. Cooldowns save in campaigns and sync to multiplayer guests. AI mages cast specials only on 5+ foes or a boss, include Lightning (never Firewall), and hold Flamethrower for the full 4 s. Stream is 10 dmg/s and 7 knockback. The wheel, spell list, HUD, touch, keyboard and gamepad all show specials and cooldowns. The Cleric and Nun use the reworked divine kit.',
     [
       'Magic',
-      'Spells are now organized into free fallbacks, everyday casts, and powerful cooldown specials with updated menus and HUD.',
+      'Mage spells are now organized into free fallbacks, everyday casts, and powerful cooldown specials with updated menus and HUD.',
     ],
   ],
 ];
@@ -2921,12 +2954,6 @@ window.__game = {
   get orderMenu() {
     return orderMenu;
   },
-  get healHoverTarget() {
-    return healHoverTarget;
-  },
-  get fatigueHoverTarget() {
-    return fatigueHoverTarget;
-  },
   get fireTiles() {
     return fireTiles;
   },
@@ -2981,9 +3008,6 @@ window.__game = {
   get puddles() {
     return puddles;
   },
-  get auxCursor() {
-    return auxCursor;
-  },
   get weather() {
     return weather;
   },
@@ -3007,9 +3031,6 @@ window.__game = {
   flowEnemyDist,
   get book() {
     return book;
-  },
-  get fatigueZone() {
-    return fatigueZone;
   },
   buildWaves,
   setWeather(t) {
@@ -3048,7 +3069,6 @@ window.__game = {
   get dungeonRooms() {
     return dungeonRooms;
   },
-  setAuxCursor,
   emitFireFx,
   emitWaterSplash,
   emitAirGust,

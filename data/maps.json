@@ -12166,7 +12166,8 @@
           "x": 31,
           "y": 72,
           "z": 0,
-          "face": 1.5707963267948966
+          "face": 1.5707963267948966,
+          "partsSpeed": 3
         },
         {
           "kind": "small",
@@ -12174,7 +12175,9 @@
           "y": 121,
           "z": 4.5,
           "face": 1.5707963267948966,
-          "drop": true
+          "drop": true,
+          "turnSpeed": 0.2417,
+          "partsSpeed": 8
         },
         {
           "kind": "large",
@@ -12182,7 +12185,9 @@
           "y": 77,
           "z": 6,
           "face": 1.5707963267948966,
-          "drop": true
+          "drop": true,
+          "turnSpeed": -0.2094,
+          "partsSpeed": 8
         },
         {
           "kind": "small",
@@ -12190,7 +12195,9 @@
           "y": 35.5,
           "z": 4.5,
           "face": 1.5707963267948966,
-          "drop": true
+          "drop": true,
+          "turnSpeed": 0.2618,
+          "partsSpeed": 8
         }
       ],
       "forts": [

@@ -61,7 +61,7 @@ function applyStoryStartKit(m) {
 }
 /** Spend everything a companion has: path points on skills (the furthest along a path first), perk points on perks, spell points on spells. */
 function autoSpendPoints(m) {
-  const tree = !m.classless && classSkillTree(m.cid);
+  const tree = !m.classless && classSkillTree(treeClass(m));
   if (tree) {
     const order = [...tree.nodes].sort((a, b) => (b.level || 1) - (a.level || 1));
     while (m.pathPts > 0 && order.some(n => buyTreeNode(m, tree, n)));
@@ -428,6 +428,7 @@ function speakerPortrait(m) {
   if (art && art.complete && art.naturalWidth) return art;
   const tier = outfit ? characterOutfitTier(m) : 0;
   const accKey = Array.isArray(m.faceAcc) ? m.faceAcc.join(',') : '';
+  const expr = m.cutsceneExpr || '';
   const key = [
     m.storyId,
     m.c.color,
@@ -445,7 +446,16 @@ function speakerPortrait(m) {
     accKey,
     outfit || '',
     tier,
+    expr,
   ].join('|');
+  const exprMap = {
+    angry: { brows: 'furrowed', mouth: 'frown' },
+    grim: { brows: 'furrowed', mouth: 'frown' },
+    surprised: { brows: 'raised', mouth: 'open' },
+    sad: { brows: 'worried', mouth: 'frown' },
+    happy: { brows: 'relaxed', mouth: 'smile' },
+  };
+  const exprOv = exprMap[expr] || null;
   let cv2 = portraitCache.get(key);
   if (!cv2) {
     cv2 = document.createElement('canvas');
@@ -467,8 +477,8 @@ function speakerPortrait(m) {
       {
         eyes: m.eyes || null,
         eyeColor: m.eyeColor || 'default',
-        brows: m.brows || 'default',
-        mouth: m.mouth || null,
+        brows: (exprOv && exprOv.brows) || m.brows || 'default',
+        mouth: (exprOv && exprOv.mouth) || m.mouth || null,
         blemish: m.blemish || 'none',
         faceAcc: Array.isArray(m.faceAcc) ? m.faceAcc.slice(0, 3) : [],
         outfit,

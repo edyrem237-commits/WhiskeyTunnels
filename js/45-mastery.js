@@ -11,8 +11,9 @@ const UPGRADES = {
 };
 /** The spells of a category a member deals with: the campaign list (plus any they already know). */
 function catSpells(m, cat) {
-  const list = m && m.discovered && (CAMPAIGN.spells || {})[cat.id];
-  return list ? cat.spells.filter(id => list.includes(id) || (m.known && m.known[id])) : cat.spells;
+  const list = m && m.discovered && (CAMPAIGN.spells || {})[cat.id],
+    all = m && m.c && m.c.clerical ? cat.spells.filter(id => riteOpen(m.c, id)) : cat.spells;
+  return list ? all.filter(id => list.includes(id) || (m.known && m.known[id])) : all;
 }
 /** The two upgrades on offer for a spell. */
 function upgradesFor(id) {
@@ -24,6 +25,7 @@ const CLERIC_POWER_KEYS = [
   'heal',
   'healPerLevel',
   'healPerSecond',
+  'healGrowth',
   'undeadDamage',
   'stamina',
   'staminaPerSecond',
@@ -32,7 +34,7 @@ const CLERIC_POWER_KEYS = [
   'brandPool',
 ];
 const DAMAGE_KEYS = ['damage', 'damagePerSecond', 'undeadDamage'],
-  HEAL_KEYS = ['heal', 'healPerLevel', 'healPerSecond', 'regen', 'brandHeal', 'brandPool'];
+  HEAL_KEYS = ['heal', 'healPerLevel', 'healPerSecond', 'healGrowth', 'regen', 'brandHeal', 'brandPool'];
 /** Run something that casts `id` with the caster's upgrade, clerical power and tome or staff in place. */
 function withMastery(m, id, fn) {
   const up = m && m.mastery && UPGRADES[m.mastery[id]];
@@ -151,7 +153,7 @@ function lesson() {
   const m = storyPlayer();
   if (!m) return;
   const open = Object.keys(m.known || {}).filter(
-    id => SP[id] && !(m.mastery || {})[id] && !(m.ripe || []).includes(id)
+    id => SP[id] && !SP[id].toggle && !(m.mastery || {})[id] && !(m.ripe || []).includes(id)
   );
   if (!open.length) {
     m.points++;

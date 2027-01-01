@@ -983,7 +983,7 @@ function classProgressCaps(m) {
     if (!sk.pct && sk.stat in caps) caps[sk.stat] += sk.amt * sk.max;
   };
   for (const sk of parseSkills(LV.generalSkills)) addSkill(sk);
-  const tree = classSkillTree(m.cid);
+  const tree = classSkillTree(treeClass(m));
   if (tree)
     for (const n of tree.nodes) {
       const hp = String(n.entry || '').match(/\+([\d.]+)\s*max\s*hp\b/i);
@@ -1050,34 +1050,29 @@ function restoreMember(d) {
   // items and spells the designer has since removed
   m.inv = (Array.isArray(m.inv) ? m.inv : []).filter(e => e && IT[e.id]).slice(0, 200);
   for (const k of Object.keys(m.eq)) if (!IT[m.eq[k]]) m.eq[k] = null;
-  m.slots = (Array.isArray(m.slots) ? m.slots : []).map(id => (SP[id] ? id : null));
+  // what was learned about the first heal holds for the one that took its place
+  for (const k of ['casts', 'mastery'])
+    if (isSaveObj(m[k]) && m[k].simple_heal) m[k] = { heal: m[k].simple_heal, ...m[k] };
+  // spells the designer has since removed or archived
+  const live = id => !!SP[id] && !SP[id].archived;
+  m.slots = (Array.isArray(m.slots) ? m.slots : []).map(id => (live(id) ? id : null));
   while (m.slots.length < (SP.slots || 8)) m.slots.push(null);
-  m.mem = (Array.isArray(m.mem) ? m.mem : []).filter(id => SP[id]);
-  if (!SP[m.spell]) m.spell = null;
+  m.mem = (Array.isArray(m.mem) ? m.mem : []).filter(live);
+  if (!live(m.spell)) m.spell = null;
   m.spellCd = {};
   if (isSaveObj(d.spellCd)) {
     for (const [id, v] of Object.entries(d.spellCd))
-      if (SP[id] && nonNegSaveNum(v) && v > 0) m.spellCd[id] = Math.min(v, SP[id].cooldown || 60);
+      if (live(id) && nonNegSaveNum(v) && v > 0) m.spellCd[id] = Math.min(v, SP[id].cooldown || 60);
   }
   m.prayerCd = nonNegSaveNum(d.prayerCd)
     ? Math.min(d.prayerCd, (SP.healing_prayer && SP.healing_prayer.cooldown) || 60)
     : 0;
   trimWheelSpecials(m);
-  if (m.known && typeof m.known === 'object') for (const id of Object.keys(m.known)) if (!SP[id]) delete m.known[id];
-  if (m.discovered && typeof m.discovered === 'object')
-    for (const id of Object.keys(m.discovered)) if (!SP[id]) delete m.discovered[id];
   if (!m.discovered) m.discovered = {}; // older saves: only learned spells are known
-  if (m.casts && typeof m.casts === 'object') for (const id of Object.keys(m.casts)) if (!SP[id]) delete m.casts[id];
-  if (m.mastery && typeof m.mastery === 'object')
-    for (const id of Object.keys(m.mastery)) if (!SP[id]) delete m.mastery[id];
-  if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(id => SP[id]);
-  if (!m.classless && m.c && m.c.clerical) {
-    for (const id of startingSpells(m.c)) {
-      if (!m.known[id]) m.known[id] = true;
-      if (m.discovered && !m.discovered[id]) m.discovered[id] = true;
-      slotSpell(m, id);
-    }
-  }
+  for (const k of ['known', 'discovered', 'casts', 'mastery'])
+    if (m[k] && typeof m[k] === 'object') for (const id of Object.keys(m[k])) if (!live(id)) delete m[k][id];
+  if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(live);
+  delete m.abilities.turnUndead;
   updateSubclass(m);
   m.refunded = refundLevelPoints(m);
   // a companion saved before their class had paths

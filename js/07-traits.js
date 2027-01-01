@@ -53,8 +53,9 @@ function traitOnEnemyKill(killer, victim) {
 /** Call when a heal actually restores HP. */
 function traitOnHeal(healer, patient, hp) {
   if (!healer || !patient || hp <= 0) return;
-  if (traitAdd(healer, 'healSta')) patient.sta = Math.min(maxSta(patient), patient.sta + traitAdd(healer, 'healSta'));
-  if (traitAdd(healer, 'smiteHealBonus')) healer.healPulseT = time;
+  // a channelled heal comes in small bits: a second of it (`traitHealStaHp` health) is worth the whole amount
+  const sta = traitAdd(healer, 'healSta') * Math.min(1, hp / (LV.traitHealStaHp || 2.5));
+  if (sta) patient.sta = Math.min(maxSta(patient), patient.sta + sta);
 }
 
 /** Extra wind-up reduction for the next cast after chaining elements (Mage). */

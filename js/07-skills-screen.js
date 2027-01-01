@@ -142,9 +142,9 @@ function laneRows(entries) {
 }
 /** The class's paths: a column each, with its skills. */
 function pathColumns(m) {
-  const tree = hasPaths(m) && classSkillTree(m.cid);
+  const tree = hasPaths(m) && classSkillTree(treeClass(m));
   if (!tree) return [];
-  return ((LV.paths || {})[m.cid] || []).map(path => ({
+  return classPaths(m).map(path => ({
     ...path,
     entries: laneRows(
       tree.nodes
@@ -174,7 +174,7 @@ function pathColumns(m) {
 /** A caster's spells: a column for each school. */
 function spellColumns(m) {
   if (!castsSpells(m)) return [];
-  const { nodes } = skillTreeFor(m.cid);
+  const { nodes } = skillTreeFor(m.cid, m.subclass);
   return MAGIC_CATEGORIES.filter(cat => nodes.some(n => n.branch === cat.id)).map(cat => {
     const list = catSpells(m, cat);
     return {
@@ -205,6 +205,7 @@ function spellColumns(m) {
               level: dotLevel(n),
               text: seen
                 ? [
+                    s.desc || '',
                     !s.mana && !s.manaPerSecond && !s.manaPerTile
                       ? 'Free fallback' + (s.cooldown ? ', ' + s.cooldown + ' s cooldown.' : '.')
                       : 'Costs ' + cost + (s.cooldown ? ', ' + s.cooldown + ' s cooldown.' : '.'),
@@ -285,7 +286,7 @@ function skillLayout() {
   if (skillTab === 'paths') {
     const paths = pathColumns(m),
       spells = spellColumns(m),
-      root = paths.length && classSkillTree(m.cid).nodes.find(n => n.free);
+      root = paths.length && classSkillTree(treeClass(m)).nodes.find(n => n.free);
     const block = (cols, most) => {
       // as many columns side by side as keep every name whole
       const gap = 14,

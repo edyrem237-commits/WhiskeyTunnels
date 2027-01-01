@@ -543,6 +543,7 @@
             "name": "Overflowing Grace",
             "level": 3,
             "key": "mender.overflowingGrace",
+            "archived": true,
             "entry": "Passive: Overflowing Grace — Healing an ally has no need for becomes a shield on them.",
             "icon": "shield"
           },
@@ -553,6 +554,7 @@
             "name": "Leaping Light",
             "level": 10,
             "key": "mender.leapingLight",
+            "archived": true,
             "entry": "Passive: Leaping Light — Part of every heal jumps to a second hurt ally nearby.",
             "icon": "bounce"
           },
@@ -563,6 +565,7 @@
             "name": "Distant Revival",
             "level": 18,
             "key": "mender.distantRevival",
+            "archived": true,
             "entry": "Ability [Y]: Distant Revival — Lift a downed ally from up to 10 tiles away.",
             "icon": "cross"
           },
@@ -573,6 +576,7 @@
             "name": "Judgement",
             "level": 3,
             "key": "exorcist.judgement",
+            "archived": true,
             "entry": "Passive: Judgement — Smite marks the undead: they take more damage from everyone for a while.",
             "icon": "target"
           },
@@ -583,6 +587,7 @@
             "name": "Consecration",
             "level": 10,
             "key": "exorcist.consecration",
+            "archived": true,
             "entry": "Passive: Consecration — Turn Undead leaves holy ground that burns and slows the undead.",
             "icon": "burst"
           },
@@ -593,6 +598,7 @@
             "name": "Beam of Judgement",
             "level": 18,
             "key": "exorcist.judgementBeam",
+            "archived": true,
             "entry": "Ability [Y]: Beam of Judgement — A beam of light through every foe in a line, far stronger against the undead.",
             "icon": "bolt"
           },
@@ -603,6 +609,7 @@
             "name": "Shelter",
             "level": 3,
             "key": "guardian.shelter",
+            "archived": true,
             "entry": "Passive: Shelter — Allies you heal take less damage for 5 seconds.",
             "icon": "shield"
           },
@@ -613,6 +620,7 @@
             "name": "Rebuke",
             "level": 10,
             "key": "guardian.rebuke",
+            "archived": true,
             "entry": "Passive: Rebuke — Foes that strike a sheltered ally are shoved back.",
             "icon": "wind"
           },
@@ -623,8 +631,289 @@
             "name": "Sanctuary",
             "level": 18,
             "key": "guardian.sanctuary",
+            "archived": true,
             "entry": "Ability [Y]: Sanctuary — A circle where allies take far less damage and slowly heal.",
             "icon": "cross"
+          },
+          {
+            "id": 40,
+            "x": 14,
+            "y": 30,
+            "name": "Sharper Divinity",
+            "level": 3,
+            "key": "zeal.sharperDivinity",
+            "entry": "Passive: Sharper Divinity — Melee Divinity makes your blows 20% harder instead of 15%.",
+            "icon": "sword"
+          },
+          {
+            "id": 41,
+            "x": 14,
+            "y": 48,
+            "name": "Steady Divinity",
+            "level": 10,
+            "key": "zeal.steadyDivinity",
+            "entry": "Passive: Steady Divinity — Melee Divinity burns 2 mana a second instead of 3.",
+            "icon": "drop"
+          },
+          {
+            "id": 42,
+            "x": 14,
+            "y": 66,
+            "name": "Zealous Kills",
+            "level": 18,
+            "key": "zeal.zealousKills",
+            "entry": "Passive: Zealous Kills — A kill while Melee Divinity is on gives back 4 mana.",
+            "icon": "skull"
+          },
+          {
+            "id": 50,
+            "x": 50,
+            "y": 30,
+            "name": "Thicker Barrier",
+            "level": 3,
+            "key": "bulwark.thickerBarrier",
+            "entry": "Passive: Thicker Barrier — Every piece of Divine Barrier has 25% more health.",
+            "icon": "wall"
+          },
+          {
+            "id": 51,
+            "x": 50,
+            "y": 48,
+            "name": "Lasting Barrier",
+            "level": 10,
+            "key": "bulwark.lastingBarrier",
+            "entry": "Passive: Lasting Barrier — Divine Barrier stands 4 seconds longer.",
+            "icon": "hourglass"
+          },
+          {
+            "id": 52,
+            "x": 50,
+            "y": 66,
+            "name": "Ready Barrier",
+            "level": 18,
+            "key": "bulwark.readyBarrier",
+            "entry": "Passive: Ready Barrier — The next Divine Barrier is ready 4 seconds sooner.",
+            "icon": "cycle"
+          },
+          {
+            "id": 60,
+            "x": 82,
+            "y": 30,
+            "name": "Stronger Heal",
+            "level": 3,
+            "key": "mercy.strongerHeal",
+            "entry": "Passive: Stronger Heal — Heal gives 0.75 more health a second.",
+            "icon": "heart"
+          },
+          {
+            "id": 61,
+            "x": 82,
+            "y": 48,
+            "name": "Longer Reach",
+            "level": 10,
+            "key": "mercy.longerReach",
+            "entry": "Passive: Longer Reach — Heal reaches 2 tiles farther.",
+            "icon": "target"
+          },
+          {
+            "id": 62,
+            "x": 82,
+            "y": 66,
+            "name": "Lighter Heal",
+            "level": 18,
+            "key": "mercy.lighterHeal",
+            "entry": "Passive: Lighter Heal — Heal costs 0.75 less mana a second.",
+            "icon": "drop"
+          }
+        ],
+        "links": [
+          {
+            "from": 1,
+            "to": 10
+          },
+          {
+            "from": 10,
+            "to": 11
+          },
+          {
+            "from": 11,
+            "to": 12
+          },
+          {
+            "from": 1,
+            "to": 20
+          },
+          {
+            "from": 20,
+            "to": 21
+          },
+          {
+            "from": 21,
+            "to": 22
+          },
+          {
+            "from": 1,
+            "to": 30
+          },
+          {
+            "from": 30,
+            "to": 31
+          },
+          {
+            "from": 31,
+            "to": 32
+          },
+          {
+            "from": 1,
+            "to": 40
+          },
+          {
+            "from": 40,
+            "to": 41
+          },
+          {
+            "from": 41,
+            "to": 42
+          },
+          {
+            "from": 1,
+            "to": 50
+          },
+          {
+            "from": 50,
+            "to": 51
+          },
+          {
+            "from": 51,
+            "to": 52
+          },
+          {
+            "from": 1,
+            "to": 60
+          },
+          {
+            "from": 60,
+            "to": 61
+          },
+          {
+            "from": 61,
+            "to": 62
+          }
+        ],
+        "nextId": 70
+      },
+      "skills": {
+        "nodes": [],
+        "links": []
+      },
+      "notes": {
+        "levels": {},
+        "floors": {}
+      }
+    },
+    "nun": {
+      "className": "Nun",
+      "tree": {
+        "nodes": [
+          {
+            "id": 1,
+            "x": 50,
+            "y": 10,
+            "name": "Healer’s Oath",
+            "level": 1,
+            "entry": "Yours from the start. Choose a path below.",
+            "icon": "star",
+            "free": true
+          },
+          {
+            "id": 10,
+            "x": 14,
+            "y": 30,
+            "name": "Stronger Heal",
+            "level": 3,
+            "key": "mercy.strongerHeal",
+            "entry": "Passive: Stronger Heal — Heal gives 0.75 more health a second.",
+            "icon": "heart"
+          },
+          {
+            "id": 11,
+            "x": 14,
+            "y": 48,
+            "name": "Longer Reach",
+            "level": 10,
+            "key": "mercy.longerReach",
+            "entry": "Passive: Longer Reach — Heal reaches 2 tiles farther.",
+            "icon": "target"
+          },
+          {
+            "id": 12,
+            "x": 14,
+            "y": 66,
+            "name": "Lighter Heal",
+            "level": 18,
+            "key": "mercy.lighterHeal",
+            "entry": "Passive: Lighter Heal — Heal costs 0.75 less mana a second.",
+            "icon": "drop"
+          },
+          {
+            "id": 20,
+            "x": 50,
+            "y": 30,
+            "name": "Quick Restoration",
+            "level": 3,
+            "key": "supplication.quickRestoration",
+            "entry": "Passive: Quick Restoration — Prayers of restoration start from 0.6 seconds less.",
+            "icon": "hourglass"
+          },
+          {
+            "id": 21,
+            "x": 50,
+            "y": 48,
+            "name": "Fuller Restoration",
+            "level": 10,
+            "key": "supplication.fullerRestoration",
+            "entry": "Passive: Fuller Restoration — Prayers of restoration give back another 10%.",
+            "icon": "cross"
+          },
+          {
+            "id": 22,
+            "x": 50,
+            "y": 66,
+            "name": "Swift Restoration",
+            "level": 18,
+            "key": "supplication.swiftRestoration",
+            "entry": "Passive: Swift Restoration — Prayers of restoration start from another 0.6 seconds less.",
+            "icon": "wind"
+          },
+          {
+            "id": 30,
+            "x": 82,
+            "y": 30,
+            "name": "Lasting Grace",
+            "level": 3,
+            "key": "grace.lastingGrace",
+            "entry": "Passive: Lasting Grace — Blessings last 10 seconds longer.",
+            "icon": "hourglass"
+          },
+          {
+            "id": 31,
+            "x": 82,
+            "y": 48,
+            "name": "Stronger Shield",
+            "level": 10,
+            "key": "grace.strongerShield",
+            "entry": "Passive: Stronger Shield — Divine Shield takes one more hit.",
+            "icon": "shield"
+          },
+          {
+            "id": 32,
+            "x": 82,
+            "y": 66,
+            "name": "Quick Grace",
+            "level": 18,
+            "key": "grace.quickGrace",
+            "entry": "Passive: Quick Grace — Prayers with a blessing start from 1 second less.",
+            "icon": "wind"
           }
         ],
         "links": [

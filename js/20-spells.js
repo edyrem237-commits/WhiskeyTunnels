@@ -29,7 +29,7 @@ function canAimSpell(m) {
     s = SP[id];
   if (!s) return false;
   if (s.form) return magicSpellUnlocked(m, id);
-  return !!m.c.spells && !isClericPrayer(m);
+  return !!m.c.spells;
 }
 const spellCdLeft = (m, id) => (m && m.spellCd && m.spellCd[id]) || 0;
 function startSpellCd(m, id, s = SP[id]) {

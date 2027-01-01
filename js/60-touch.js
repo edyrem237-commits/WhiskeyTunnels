@@ -132,7 +132,7 @@ function touchAim(now) {
     const kind = A ? A.kind : touchWeapon(),
       wants = A || touchCast || ctrl.blocking || keys[KB.block] || now < touchFaceUntil,
       melee = kind === 'melee' || kind === 'heal',
-      healing = kind === 'spell' && isClericSimpleHeal(ctrl),
+      healing = kind === 'spell' && ctrl.spell === 'heal',
       at = !wants ? null : healing ? touchHurt() : touchFoe(melee ? 5 : 15);
     if (at) {
       const p = toScreenZ(at.x, at.y, at.z || 0);
@@ -396,6 +396,10 @@ touchButton('remove', touchBar, { up: () => touchBuild(2) });
 touchButton('material', touchBar, touchTapKey('buildMaterial'));
 touchButton('all', touchBar, { up: () => touchPress('e') });
 touchButton('release', touchBar, { up: () => touchPress('r') });
+touchButton('cutskip', touchBar, {
+  down: () => (keys.escape = true),
+  up: () => (keys.escape = false),
+});
 /** Place or remove the line a finger has drawn, or the tile it last touched. */
 const touchBuild = button => {
   if (button === 2) {
@@ -845,12 +849,17 @@ function touchDraw(now) {
     play && (magic || !!ctrl.c.glyphs || heartOn),
     ctrl.c.glyphs
       ? 'Glyph'
-      : ctrl.abilities.turnUndead
-        ? 'Turn' + (cool('turnUndead') > 0 ? ' ' + Math.ceil(cool('turnUndead')) : '')
-        : heartOn
-          ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '')
-          : 'Ultimate' + wait
+      : heartOn
+        ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '')
+        : ctrl.c.rite === 'nun'
+          ? ctrl.pray
+            ? 'Stop'
+            : 'Pray'
+          : ctrl.c.rite
+            ? 'Divinity'
+            : 'Ultimate' + wait
   );
+  touchButtons.ultimate.node.classList.toggle('lit', !!ctrl.divinity || !!ctrl.pray);
   show(
     'execution',
     play && typeof isGalvanianKnight === 'function' && isGalvanianKnight(ctrl),
@@ -916,6 +925,12 @@ function touchDraw(now) {
   show('material', mode === 'build', buildMat === 'wood' ? 'Wood' : 'With iron');
   show('all', mode === 'command', 'Select all');
   show('release', mode === 'command' && command && command.sel.size > 0, 'Release');
+  const cutShow =
+    typeof cutscene !== 'undefined' &&
+    !!cutscene &&
+    !(typeof cutscenePreviewMode !== 'undefined' && cutscenePreviewMode);
+  const cutPct = typeof cutEscT !== 'undefined' ? Math.min(100, Math.round((cutEscT / 0.55) * 100)) : 0;
+  show('cutskip', cutShow, cutPct > 10 ? 'Skip ' + cutPct + '%' : 'Hold: Skip');
   // a buzz when you are hit
   if (play && ctrl.hp < touchHp && navigator.vibrate) navigator.vibrate(25);
   touchHp = play ? ctrl.hp : 0;

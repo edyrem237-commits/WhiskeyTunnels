@@ -448,37 +448,9 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     return { glyphKey: KB.ultimate, casted, inkSpent: inkBefore - mage.ink, ringAtTile };
   });
   await zPage.screenshot({ path: path.join(shotDir, '3-glyph-book-cursor-fx.png') });
-  const aoeFatigueRes = await zPage.evaluate(() => {
-    const g = window.__game;
-    g.closeBook(false);
-    g.setCtrl(2); // Cleric
-    const cleric = g.ctrl;
-    cleric.spell = 'fatigue_sapping';
-    cleric.hand = 'spell';
-    cleric.mana = 150;
-    const a1 = g.party[0],
-      a2 = g.party[1];
-    a1.x = cleric.x + 2.0;
-    a1.y = cleric.y;
-    a1.sta = 15;
-    a2.x = cleric.x + 3.0;
-    a2.y = cleric.y + 0.5;
-    a2.sta = 15;
-    g.setAuxCursor(cleric.x + 2.5, cleric.y + 0.2);
-    g.setMouse(400, 300, true);
-    for (let i = 0; i < 30; i++) g.update(0.05);
-    g.setMouse(0, 0, false);
-    return { a1Sta: a1.sta, a2Sta: a2.sta, activeCount: g.fatigueZone ? g.fatigueZone.count : 0 };
-  });
   check(
-    glyphRes.glyphKey === 'q' &&
-      glyphRes.casted &&
-      glyphRes.inkSpent > 0 &&
-      glyphRes.ringAtTile &&
-      aoeFatigueRes.a1Sta > 21 &&
-      aoeFatigueRes.a2Sta > 21,
-    'Q locks a tile and casts the drawn glyph on it, and Fatigue Sapping AoE assists multiple teammates ' +
-      JSON.stringify({ ...glyphRes, ...aoeFatigueRes })
+    glyphRes.glyphKey === 'q' && glyphRes.casted && glyphRes.inkSpent > 0 && glyphRes.ringAtTile,
+    'Q locks a tile and casts the drawn glyph on it ' + JSON.stringify(glyphRes)
   );
 
   // E. Building with the mouse: drag a wall, put a gate on it, hold F to build
@@ -553,8 +525,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
     const spent = points5 - mage.treePts;
     mage.treePts = 99;
     const clericSpellBlocked =
-      !skillTreeFor('mage').byId.get('healing_prayer') &&
-      castSpell(mage, 'healing_prayer', mage.x + 1, mage.y) === false;
+      !skillTreeFor('mage').byId.get('heal') && !spellKnown(mage, 'heal') && !healTick(mage, mage, 1);
     // mana skills: cost reduction and Overchannel
     mage.mul.manaCost = 0.15;
     mage.mana = 100;
@@ -614,7 +585,7 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       normalWind,
       followT,
       followWind,
-      turnUndead: activeAbility(cleric),
+      noTurnUndead: !activeAbility(cleric),
       reload1,
       reload5,
       goblinXp,
@@ -638,10 +609,10 @@ module.exports = async ({ browser, base, check, failures, shots }) => {
       progRes.overHp === 17 &&
       progRes.followT > 0.3 &&
       progRes.followWind < progRes.normalWind * 0.2 &&
-      progRes.turnUndead === 'turnUndead' &&
+      progRes.noTurnUndead &&
       Math.abs(progRes.reload5 - progRes.reload1 * 0.6) < 1e-6 &&
       progRes.goblinXp === 15,
-    'progression: cap 20, one starter spell, 2 spell points by level 5, tiers (flamethrower at 5, fireball not yet), class HP growth, level 5 spikes (mage mana, knight follow-through, cleric Turn Undead, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
+    'progression: cap 20, one starter spell, 2 spell points by level 5, tiers (flamethrower at 5, fireball not yet), class HP growth, level 5 spikes (mage mana, knight follow-through, musket reload), spell cost reduction, Overchannel, goblin 15 XP ' +
       JSON.stringify(progRes)
   );
   await zPage.close();
