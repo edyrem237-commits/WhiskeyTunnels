@@ -1099,6 +1099,9 @@ function attackMathFrom(D, opts) {
       heal: ['cleric', 'nun'],
       melee_divinity: ['cleric'],
       divine_barrier: ['cleric'],
+      divine_smite: ['nun'],
+      angel_summon: ['nun'],
+      void_circle: ['nun'],
       restore_health: ['nun'],
       restore_stamina: ['nun'],
       bless_stamina: ['nun'],
@@ -1239,6 +1242,9 @@ function attackMathFrom(D, opts) {
       if (id === 'melee_divinity') return 'your melee damage × (1 + damage) while it is on, for manaPerSecond';
       if (id === 'divine_barrier')
         return 'up to ' + s.segments + ' pieces of ' + s.segment + ' tiles, ' + s.mana + ' mana and ' + s.health + ' health each; stops enemy shots; bosses do × ' + s.bossDamage; // prettier-ignore
+      if (id === 'divine_smite') return 'damage to every enemy within radius of the beam, after charge seconds';
+      if (id === 'angel_summon') return 'damage to every enemy its one sweep meets';
+      if (id === 'void_circle') return 'bossDamage to a boss; ordinary zombies die outright';
       if (s.prayer)
         return 'base × 2^(prayers − 1) seconds, ' + D.prayer.cap + ' at most; base ' + D.prayer.restoreBase + ', or ' + D.prayer.buffBase + ' with a blessing'; // prettier-ignore
       if (s.damagePerSecond) return 'damagePerSecond while the effect lasts';

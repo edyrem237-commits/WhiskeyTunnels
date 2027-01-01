@@ -13,13 +13,20 @@ const handsFree = () =>
 /**
  * What the person steering m does with the spell in hand: which spell, whether the button is down, where they point
  * and at whom. Null for companions, and for anyone without a spell in hand.
- * @returns {{ id: string, held: boolean, x: number, y: number, who: any } | null}
+ * @returns {{ id: string, held: boolean, x: number, y: number, who: any, off?: boolean } | null}
  */
 function divineHand(m) {
   if (!m.c.clerical || m.ai) return null;
   if (m.netRemote) return divineHandNet(m);
   if (m !== ctrl || m.hand !== 'spell') return null;
-  return { id: m.spell, held: !!mouse.l && handsFree(), x: mouse.wx, y: mouse.wy, who: clericalAllyHover() };
+  return {
+    id: m.spell,
+    held: !!mouse.l && handsFree(),
+    x: mouse.wx,
+    y: mouse.wy,
+    who: clericalAllyHover(),
+    off: !handsFree(),
+  };
 }
 /** The party member under the cursor. */
 function clericalAllyHover() {
@@ -460,6 +467,7 @@ function tickBlessings(p) {
 /** Someone went down: no blessing outlasts that. */
 function endBlessings(p) {
   stopPrayer(p);
+  dropOffense(p);
   for (const k of BLESSINGS) if (p.buffs) delete p.buffs[k];
   tickBlessings(p);
 }
@@ -475,6 +483,7 @@ function prayerHit(p, src, att) {
     return true;
   }
   stopPrayer(p, 'Prayer broken');
+  if (p.cast && p.cast.id === 'void_circle') dropCharge(p, 'Interrupted');
   return false;
 }
 /** The prayer a companion with nothing to fight should stand in, or null. */
@@ -505,7 +514,10 @@ function tickDivine(m, dt) {
   tickDivinity(m, dt);
   if (m.barrierCd > 0) m.barrierCd = Math.max(0, m.barrierCd - dt);
   if (m.c.rite === 'cleric') paintBarrier(m, H);
-  else if (m.c.rite === 'nun') tickPrayer(m, dt, H);
+  else if (m.c.rite === 'nun') {
+    tickPrayer(m, dt, H);
+    tickOffense(m, dt, H);
+  }
 }
 
 // ---------- drawing ----------
@@ -709,6 +721,7 @@ function drawPrayerCircle(P) {
 /** The circles on the ground, under everyone who stands in them (js/12-render.js). */
 function drawDivineGround() {
   for (const m of party) if (m.pray && m.hp > 0) drawPrayerCircle(m.pray);
+  drawSmiteGround();
 }
 /** The light that rises out of a prayer's circle, over them. */
 function drawPrayerLight(P) {
@@ -736,6 +749,7 @@ function drawDivine() {
     drawHolyAura(p);
     drawHealStream(m, p);
   }
+  drawOffense();
   drawHealAim();
   drawBarrierAim();
 }
@@ -776,9 +790,11 @@ function drawDivineHud() {
   const P = ctrl.pray,
     note = P
       ? 'Praying   ' + Math.ceil(P.dur - P.t) + 's'
-      : cells.length && prayersOf(ctrl).length
-        ? prayerCost(ctrl) + (touchOn ? '' : '   ' + keyName(KB.ultimate) + ': pray')
-        : '';
+      : offenseNote(ctrl)
+        ? offenseNote(ctrl)
+        : cells.length && prayersOf(ctrl).length
+          ? prayerCost(ctrl) + (touchOn ? '' : '   ' + keyName(KB.ultimate) + ': pray')
+          : '';
   let ty = y + (cells.length || isMageMusketeer(ctrl) ? -14 : 14);
   if (note) {
     drawUiTag(x + w / 2, ty, note, {});
@@ -816,6 +832,10 @@ function showDivine(m, id, x, y) {
   if (id === 'heal') {
     if (m.hp > m.maxhp * 0.9) m.hp = m.maxhp * 0.4;
     healTick(m, m, 1);
+  } else if (isOffense(id)) {
+    m.spellCd = {};
+    if (id === 'angel_summon') summonAngel(m, x, y);
+    else m.cast = { id, t: 0, x, y, foe: ents.find(e => e.hp > 0 && e.team === 'enemy'), ai: true };
   } else if (isPrayer(id)) {
     if (!m.pray) m.prayers = [id];
     startPrayer(m);
@@ -838,6 +858,7 @@ function packDivineInput() {
     s: H ? H.id : '',
     h: H && H.held ? 1 : 0,
     p: H && H.who ? party.indexOf(H.who) : -1,
+    o: H && H.off ? 1 : 0,
     q: prayersOf(ctrl).slice(0, PRAY.max),
     n: ctrl.prayed || 0,
   };
@@ -851,7 +872,7 @@ function divineHandNet(m) {
   if (m.c.rite === 'nun' && !m.pray && V.n === (m.prayed || 0) && Array.isArray(V.q))
     m.prayers = [...new Set(V.q)].filter(id => isPrayer(id) && spellKnown(m, id)).slice(0, PRAY.max);
   if (typeof V.s !== 'string' || !SP[V.s] || !spellKnown(m, V.s)) return null;
-  return { id: V.s, held: !!V.h && Number.isFinite(I.ax), x: I.ax, y: I.ay, who: party[V.p] || null };
+  return { id: V.s, held: !!V.h && Number.isFinite(I.ax), x: I.ax, y: I.ay, who: party[V.p] || null, off: !!V.o };
 }
 const r2 = v => +v.toFixed(2);
 /** Everyone's magic for the guests: one row a member, and the barriers with the time they have left. */
@@ -869,8 +890,12 @@ function packDivine() {
         P ? [P.list, r2(P.t), P.dur, r2(P.x), r2(P.y), r2(P.z), P.r] : 0,
         m.prayed || 0,
         on,
+        m.cast ? [m.cast.id, r2(m.cast.t), r2(m.cast.x), r2(m.cast.y)] : 0,
+        m.voidDash ? 1 : 0,
+        m.spellCd || 0,
       ];
     }),
+    g: angels.map(A => [r2(A.x), r2(A.y), r2(A.z), r2(A.dx), r2(A.dy), r2(A.sweep), party.indexOf(A.by)]),
     b: barriers.map(B => [
       party.indexOf(B.by),
       r2(B.left),
@@ -881,7 +906,10 @@ function packDivine() {
 function applyDivine(s) {
   if (!s) return;
   party.forEach((m, i) => {
-    const [to, lit, cd, P, prayed, on] = s.m[i] || [-1, 0, 0, 0, m.prayed || 0, []];
+    const [to, lit, cd, P, prayed, on, C, dash, cds] = s.m[i] || [-1, 0, 0, 0, m.prayed || 0, []];
+    m.cast = C ? { id: C[0], t: C[1], x: C[2], y: C[3] } : null;
+    m.voidDash = dash ? { left: 0 } : null;
+    if (cds) m.spellCd = { ...cds };
     m.healing = party[to] ? { to: party[to], at: time } : null;
     m.divinity = !!lit;
     m.barrierCd = cd;
@@ -892,6 +920,7 @@ function applyDivine(s) {
     for (const k of BLESSINGS) delete m.buffs[k];
     for (const [k, v, t] of on) m.buffs[k] = { v, t, by: null };
   });
+  angels = (s.g || []).map(([x, y, z, dx, dy, sweep, by]) => ({ x, y, z, dx, dy, sweep, left: 0, by: party[by] }));
   const was = barriers;
   for (const B of was) for (const f of B.segs) if (forts.includes(f)) removeFort(f);
   barriers = (s.b || [])

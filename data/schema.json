@@ -19883,6 +19883,215 @@
           ],
           "additionalProperties": false
         },
+        "divine_smite": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "charge": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starter": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "mana",
+            "charge",
+            "damage",
+            "radius",
+            "range",
+            "tier",
+            "starter"
+          ],
+          "additionalProperties": false
+        },
+        "angel_summon": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "distance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "reach": {
+              "type": "number",
+              "minimum": 0
+            },
+            "push": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fade": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "level": {
+              "type": "number",
+              "minimum": 0
+            },
+            "auto": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "mana",
+            "cooldown",
+            "distance",
+            "speed",
+            "damage",
+            "reach",
+            "push",
+            "fade",
+            "tier",
+            "level",
+            "auto"
+          ],
+          "additionalProperties": false
+        },
+        "void_circle": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "rite": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "charge": {
+              "type": "number",
+              "minimum": 0
+            },
+            "distance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "bossDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "level": {
+              "type": "number",
+              "minimum": 0
+            },
+            "auto": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "rite",
+            "mana",
+            "cooldown",
+            "charge",
+            "distance",
+            "speed",
+            "width",
+            "bossDamage",
+            "tier",
+            "level",
+            "auto"
+          ],
+          "additionalProperties": false
+        },
         "restore_health": {
           "type": "object",
           "properties": {
@@ -20560,6 +20769,9 @@
         "heal",
         "melee_divinity",
         "divine_barrier",
+        "divine_smite",
+        "angel_summon",
+        "void_circle",
         "restore_health",
         "restore_stamina",
         "bless_stamina",

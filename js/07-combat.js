@@ -751,7 +751,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
 }
 function damage(t, dmg, src, o = {}) {
   if ((godmode || devGod) && t.team === 'party') return;
-  if (t.hp <= 0) return;
+  if (t.hp <= 0 || t.voidDash) return; // nothing reaches a Nun inside her Void Circle
   if (t.warded) return void (time - (t.wardAt || 0) > 0.8 && ((t.wardAt = time), say(t, 'Warded', '#b98cff', 0.8)));
   if (t.type === 'zombie_bomber' && t.hp > 0 && intensityRangedDetonate(t, src, o)) return;
   const att = attackerOf(src, o);
