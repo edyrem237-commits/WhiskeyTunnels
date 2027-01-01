@@ -3445,7 +3445,8 @@ function suiteSkillTree() {
     spellCdLeft(young, 'fire_bolt')
   );
   for (let i = 0; i < 45 && target.hp === 500; i++) window.__game.update(1 / 60);
-  ok('it hits for 32 and sets the target alight', 500 - target.hp >= 32 && target.burn > 0, [target.hp, target.burn]);
+  // at least the bolt itself: whether the ground fire it lights ticks in the same frame depends on the fire clock
+  ok('it hits for its damage (32 as shown) and sets the target alight', 500 - target.hp >= SP.fire_bolt.damage && target.burn > 0, [target.hp, target.burn]); // prettier-ignore
   ({ party, ctrl } = was);
   const nun = makeMember({ cid: 'cleric', subclass: 'nun', gender: 'Unspecified' }, false),
     prayers = Object.keys(SP).filter(id => SP[id].prayer);
