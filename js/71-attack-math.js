@@ -1114,7 +1114,7 @@ function attackMathFrom(D, opts) {
       fire_bolt: { kind: 'line', spec: { range: 12, maxTargets: 1 } },
       firebolt: { kind: 'cone', spec: { range: 6.5, arc: 14, penetrate: 3 } },
       firewall: { kind: 'aoe', spec: { radius: 1.2 } },
-      fireball: { kind: 'aoe', spec: { radius: 2.6 } },
+      fireball: { kind: 'aoe', spec: { radius: 3.5 } },
       water: { kind: 'cone', spec: { range: 3.8, arc: 30, penetrate: 8 } },
       stream: { kind: 'cone', spec: { range: 12, arc: 8, penetrate: 3 } },
       freeze: { kind: 'line', spec: { range: 12, maxTargets: 3 } },
@@ -1208,6 +1208,9 @@ function attackMathFrom(D, opts) {
         subclasses: users,
         unlock:
           (s.starter ? 'Starter spell. ' : 'Spell point or campaign scroll. ') +
+          (s.piercePerTier
+            ? 'Hits 1 enemy, 2 from level 8, 4 from level 15, each taking 25% less than the one before. '
+            : '') +
           (s.special ? 'Special spell (wheel limit: lv 5 1, lv 9 2). ' : '') +
           'Opens at level ' +
           openAt +

@@ -1700,6 +1700,7 @@ function update(dt) {
           if (p.kind === 'fire' && p.burn && !p.side) igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
           if (p.pierce > 0) {
             p.pierce--;
+            if (p.falloff) p.dmg *= p.falloff;
             continue;
           }
           p.life = 0;

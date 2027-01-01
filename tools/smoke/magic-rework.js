@@ -155,7 +155,7 @@ module.exports = async ({ browser, base, check, watch, shots, failures }) => {
       SP.lightning.damage === 130 &&
         SP.lightning.mana === 14 &&
         SP.lightning.cooldown === 10 &&
-        SP.fireball.damage === 120 &&
+        SP.fireball.damage === 250 &&
         SP.fireball.mana === 20 &&
         SP.fireball.cooldown === 12 &&
         castL &&

@@ -19240,6 +19240,14 @@
               "type": "number",
               "minimum": 0
             },
+            "piercePerTier": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pierceFalloff": {
+              "type": "number",
+              "minimum": 0
+            },
             "plain": {
               "type": "boolean"
             },
@@ -19262,6 +19270,8 @@
             "speed",
             "size",
             "cooldown",
+            "piercePerTier",
+            "pierceFalloff",
             "plain",
             "tier",
             "starter"
@@ -19292,11 +19302,23 @@
               "type": "number",
               "minimum": 0
             },
+            "fireRadius": {
+              "type": "number",
+              "minimum": 0
+            },
             "burnTime": {
               "type": "number",
               "minimum": 0
             },
             "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "life": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ballSize": {
               "type": "number",
               "minimum": 0
             },
@@ -19316,8 +19338,11 @@
             "mana",
             "damage",
             "radius",
+            "fireRadius",
             "burnTime",
             "speed",
+            "life",
+            "ballSize",
             "cooldown",
             "tier"
           ],

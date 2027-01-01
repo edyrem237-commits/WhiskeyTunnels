@@ -439,7 +439,9 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
         aoe: s.form === 'ball' ? s.radius || 1.8 : 0,
         life: s.life || SPELL_LIFE,
         r: s.size || (s.form === 'ball' ? 0.26 : 0.16),
-        pierce: s.pierce || 0,
+        // Firebolt passes through more enemies in a higher look: it hits 1, 2, then 4
+        pierce: s.piercePerTier ? Math.round(s.piercePerTier * (Math.floor(look) - 1)) : s.pierce || 0,
+        falloff: s.pierceFalloff, // damage kept after each enemy passed
         hits: part.hits || new Set(),
         side: part.side,
         src: m,
