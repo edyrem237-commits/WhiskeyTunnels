@@ -87,11 +87,14 @@ module.exports = async ({ browser, base, check, watch }) => {
   s = await page.evaluate(() => {
     fresh();
     waveBreaches = [];
+    fx.length = 0;
     const open = foe('zombie_bomber', 6, 0);
     const bx = open.x,
       by = open.y;
     waveBlast(bx, by, 0, open, null);
+    const ringFx = fx.filter(f => ['ring', 'ring2', 'concussion_ring', 'pw_crack', 'pw_ring'].includes(f.kind)).length;
     const openBreach = waveBreaches.length;
+    const blastScorch = fx.some(f => f.kind === 'scorch');
     fresh();
     const wall = wallAt(6, 0);
     wall.hp = wall.maxhp * 0.12;
@@ -101,8 +104,11 @@ module.exports = async ({ browser, base, check, watch }) => {
       openBreach,
       wallBreach: waveBreaches.length,
       wallGone: !forts.includes(wall),
+      ringFx,
+      blastScorch,
     };
   });
+  check(s.ringFx === 0 && s.blastScorch, 'bomber blast leaves scorch only, no ground rings ' + JSON.stringify(s));
   check(
     s.openBreach === 0 && s.wallBreach === 1 && s.wallGone,
     'BREACH only when a wall piece is destroyed ' + JSON.stringify(s)

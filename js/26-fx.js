@@ -112,112 +112,112 @@ function musketPoints(m) {
 }
 const SOOT = ['#0a0908', '#141210', '#1f1c1a', '#2c2825', '#3b3530', '#4d4640'];
 
-/** Bomber keg: white flash, barrel debris, grey-black soot, scorch, one shock ring at blast radius. */
+/** Bomber keg: same fire/smoke language as emitFireFx; scorch only on the ground (no shock rings). */
 function gunpowderBlastFx(x, y, z, radius) {
   const gz = z != null ? z : surfaceZAt(x, y);
-  fireFlash(x, y, radius * 5.2, 0.55);
-  fxGlint(x, y, gz, 128, '#ffffff', gz, 0.32);
-  fxGlint(x, y, gz, 72, '#fffdf0', gz, 0.22);
-  fxAdd({ kind: 'pw_glow', x, y, gz, z: 38, vz: 0, r: 420, a: 1, t: 0.04, dur: 0.28 });
-  fxAdd({
-    kind: 'pw_glow',
-    x,
-    y,
-    gz,
-    z: 30,
-    vz: 0,
-    r: 280,
-    a: 0.85,
-    t: 0.02,
-    dur: 0.16,
-    stops: ['#fffdf0ff', '#fffdf066', '#fffdf000'],
-  });
-  fxAdd({ kind: 'halo', x, y, gz, z: 42, r: radius * 0.55, c: '#ffffff', t: 0.18, dur: 0.18 });
-  for (let i = 0; i < 6; i++)
+  const R = clamp(radius, 1.2, 3.4);
+  fireFlash(x, y, R * 4.8, 1.05);
+  emitFireFx(x, y, 14);
+  fxGlint(x, y, gz, 22 * R, '#fffdf0', gz, 0.16);
+  fxAdd({ kind: 'scorch', x, y, r: R * 0.95, seed: Math.random() * 90, t: 3.6, dur: 3.6 });
+  fxAdd({ kind: 'pillar', x, y, r: R * 0.65, h: 72 * R, cols: ['#e14b4b', '#ff8a3d', '#fffdf0'], t: 0.48, dur: 0.48 });
+  const smoke = ['#151210', '#221d1a', '#332c27', '#453c36'],
+    flame = ['#fffdf0', '#ffe07a', '#ff8a3d', '#e14b4b'];
+  for (let i = 0; i < 12; i++) {
+    const d = fxRand(0.9, 1.45);
     fxAdd({
-      kind: 'flame_shard',
-      x,
-      y,
-      z: 34,
-      gz,
-      sz: 22 + i * 2,
-      c: '#fffdf0',
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      t: 0.22,
-      dur: 0.22,
-    });
-  fxRing(x, y, 0.08, radius, 4.5, 'rgba(180,172,158,0.75)', 0.42, gz);
-  fxAdd({ kind: 'scorch', x, y, r: radius * 0.92, seed: Math.random() * 90, t: 3.6, dur: 3.6 });
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * 6.28;
-    fxSmoke(x, y, 20, a, fxRand(0.2, 1.4), fxRand(35, 90), {
-      gz,
-      sz: fxRand(42, 68),
-      grow: 2.2,
-      c: i % 3 ? '#0e0c0a' : '#1a1614',
-      alpha: 0.99,
-      drag: 3.8,
-      dur: fxRand(2.4, 3.6),
+      kind: 'ink_smoke',
+      x: x + fxRand(-0.4, 0.4),
+      y: y + fxRand(-0.4, 0.4),
+      z: fxRand(12, 28),
+      vx: Math.cos(i * 1.7) * fxRand(0.6, 2.4),
+      vy: Math.sin(i * 1.7) * fxRand(0.6, 2.4),
+      vz: fxRand(38, 92),
+      drag: 2.6,
+      sz: fxRand(11, 18),
+      grow: 2.4,
+      c: smoke[i % 4],
+      t: d,
+      dur: d,
     });
   }
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * 6.28 + fxRand(-0.2, 0.2),
-      spd = fxRand(3.5, 9.5);
+  for (let i = 0; i < 10; i++) {
+    const d = fxRand(0.32, 0.58);
+    fxAdd({
+      kind: 'flame_shard',
+      x: x + fxRand(-0.35, 0.35),
+      y: y + fxRand(-0.35, 0.35),
+      z: 6,
+      vx: Math.cos(i * 2.1) * fxRand(0.5, 2.2),
+      vy: Math.sin(i * 2.1) * fxRand(0.5, 2.2),
+      vz: fxRand(65, 155),
+      drag: 1,
+      sz: fxRand(11, 18),
+      c: flame[i % 4],
+      t: d,
+      dur: d,
+    });
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * 6.28 + fxRand(-0.15, 0.15),
+      spd = fxRand(3.2, 8.5);
     fxAdd({
       kind: 'chunk',
       x,
       y,
-      z: 22,
+      z: 18,
       gz,
       vx: Math.cos(a) * spd,
       vy: Math.sin(a) * spd,
-      vz: fxRand(55, 150),
+      vz: fxRand(55, 145),
       grav: 320,
       drag: 1.2,
       sz: fxRand(4, 7),
       rot: a,
       vrot: fxRand(-8, 8),
-      t: fxRand(0.9, 1.6),
-      dur: fxRand(0.9, 1.6),
+      t: fxRand(0.85, 1.5),
+      dur: fxRand(0.85, 1.5),
     });
   }
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * 6.28 + fxRand(0, 0.4),
-      spd = fxRand(4, 11);
+  for (let i = 0; i < 8; i++) {
+    const a = fxRand(0, 6.28),
+      spd = fxRand(3.5, 9);
     fxAdd({
       kind: 'mote',
       x,
       y,
       gz,
-      z: 28,
+      z: 24,
       vx: Math.cos(a) * spd,
       vy: Math.sin(a) * spd,
-      vz: fxRand(40, 120),
+      vz: fxRand(35, 110),
       grav: 280,
       drag: 1.8,
       sz: fxRand(3, 5),
       c: '#4a4f58',
-      t: fxRand(0.7, 1.2),
-      dur: fxRand(0.7, 1.2),
+      t: fxRand(0.65, 1.1),
+      dur: fxRand(0.65, 1.1),
     });
   }
-  for (let i = 0; i < 48; i++) {
-    const a = fxRand(0, 6.28),
-      col = SOOT[Math.min(SOOT.length - 1, Math.floor(Math.random() * SOOT.length))];
-    fxSmoke(x, y, 22, a, fxRand(0.8, 4.2), fxRand(45, 110), {
-      gz,
-      sz: fxRand(18, 36),
-      grow: fxRand(2.6, 3.8),
-      c: col,
-      alpha: 0.96,
-      drag: 3.5,
-      dur: fxRand(2, 3.4),
-    });
+  for (let i = 0; i < 44; i++) {
+    const fountain = i % 2 === 0;
+    fxSpark(
+      x,
+      y,
+      14,
+      Math.random() * 6.28,
+      fountain ? fxRand(1.6, 5.8) : fxRand(3.5, 10),
+      fountain ? fxRand(130, 290) : fxRand(32, 88),
+      {
+        gz,
+        drag: fountain ? 1 : 2,
+        bounce: fxRand(0.5, 0.66),
+        bounces: fountain ? 2 : 1,
+        dur: fxRand(0.55, 1.25),
+        len: fountain ? 1 : 1.35,
+      }
+    );
   }
-  for (let i = 0; i < 22; i++)
-    fxSpark(x, y, 24, fxRand(0, 6.28), fxRand(2, 7), fxRand(35, 130), { gz, bounces: 1, dur: fxRand(0.25, 0.55) });
 }
 
 // A musket shot: pan sparks and priming smoke at the lock, a muzzle blast, a torrent of sparks and a plume of black soot.

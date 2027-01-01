@@ -287,145 +287,84 @@ function applyPowderTrailSnap(s) {
   }));
 }
 
-function powderTrailAngle(p, chain, i) {
-  if (i > 0) return Math.atan2(p.y - chain[i - 1].y, p.x - chain[i - 1].x);
-  if (i < chain.length - 1) return Math.atan2(chain[i + 1].y - p.y, chain[i + 1].x - p.x);
-  return 0;
+function powderHash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
 }
 
-/** Ground stain pass (under characters). */
+/** Scattered grains + char bed (matches ground-fire ember palette, not rectangles). */
+function drawPowderGrains(s, p, fade, snow) {
+  const seed = p.x * 91.7 + p.y * 53.3 + p.seq * 17.1;
+  const n = 3 + Math.floor(powderHash(seed) * 3);
+  const core = snow ? '#1a1410' : '#2a2018';
+  const fleck = snow ? '#3d3228' : '#4a3b28';
+  const ash = '#2a120d';
+  ctx.globalAlpha = fade * (snow ? 0.92 : 0.82);
+  ctx.fillStyle = ash;
+  ctx.beginPath();
+  ctx.ellipse(s.x, s.y - 2 * ZS, 5.5 * ZS, 2.8 * ZS, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (let k = 0; k < n; k++) {
+    const u = powderHash(seed + k * 1.7);
+    const v = powderHash(seed + k * 2.9);
+    const ox = (u - 0.5) * 12 * ZS;
+    const oy = (v - 0.5) * 6 * ZS - 2 * ZS;
+    const w = (1.6 + powderHash(seed + k) * 2.4) * ZS;
+    const h = (1.1 + powderHash(seed + k + 1.3) * 1.6) * ZS;
+    ctx.globalAlpha = fade * (0.75 + u * 0.2);
+    ctx.fillStyle = k % 2 ? core : fleck;
+    ctx.fillRect(s.x + ox - w * 0.5, s.y + oy - h * 0.5, w, h);
+  }
+  if (snow) {
+    ctx.globalAlpha = fade * 0.35;
+    ctx.strokeStyle = '#5c5248';
+    ctx.lineWidth = Math.max(1, 1.1 * ZS);
+    ctx.beginPath();
+    ctx.ellipse(s.x, s.y - 2 * ZS, 5.5 * ZS, 2.8 * ZS, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+/** Ground pass (under characters): gunpowder grains only. */
 function drawPowderTrail() {
   if (!wavesMode() || !powderPieces.length) return;
-  const chains = new Map();
-  for (const p of powderPieces) {
-    if (!chains.has(p.bid)) chains.set(p.bid, []);
-    chains.get(p.bid).push(p);
-  }
   ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (const chain of chains.values()) {
-    chain.sort((a, b) => a.seq - b.seq);
-    for (let i = 0; i < chain.length; i++) {
-      const p = chain[i];
-      if (!vis[Math.floor(p.y) * MW + Math.floor(p.x)]) continue;
-      const burning = p.burn > 0;
-      const fade = burning ? clamp(p.burn / powderCfg().burn, 0, 1) : clamp(1 - p.age / powderCfg().fade, 0, 1);
-      if (fade < 0.05) continue;
-      const bName = biomeNameAt(p.x, p.y);
-      const snow = bName === 'snow';
-      const ang = powderTrailAngle(p, chain, i);
-      const s = toScreenZ(p.x, p.y, p.z || 0);
-      const w = (burning ? 17 : snow ? 16 : 14) * ZS;
-      const h = (burning ? 8 : snow ? 7.5 : 6.5) * ZS;
-      const cos = Math.cos(ang),
-        sin = Math.sin(ang);
-      const pts = [
-        { x: s.x - cos * w - sin * h, y: s.y - sin * w + cos * h - 2 * ZS },
-        { x: s.x + cos * w - sin * h, y: s.y + sin * w + cos * h - 2 * ZS },
-        { x: s.x + cos * w + sin * h, y: s.y + sin * w - cos * h - 2 * ZS },
-        { x: s.x - cos * w + sin * h, y: s.y - sin * w - cos * h - 2 * ZS },
-      ];
-      if (burning) {
-        ctx.globalAlpha = fade * 0.35;
-        poly(pts, 'rgba(255,120,40,0.55)', '#241512');
-        ctx.globalAlpha = fade * 0.9;
-        poly(pts, '#ff6a28', '#241512');
-      } else {
-        const fill = snow ? '#0a0806' : '#6b5638';
-        if (snow) {
-          ctx.globalAlpha = fade * 0.9;
-          poly(pts, '#000000', '#000000');
-        }
-        ctx.globalAlpha = fade * (snow ? 1 : 0.92);
-        poly(pts, fill, snow ? '#000000' : '#14100c');
-        ctx.globalAlpha = fade * (snow ? 1 : 0.55);
-        ctx.strokeStyle = snow ? '#ffffff' : '#d4c4a0';
-        ctx.lineWidth = Math.max(snow ? 2.8 : 1.4, (snow ? 3.2 : 1.8) * ZS);
-        ctx.beginPath();
-        for (let k = 0; k < pts.length; k++) {
-          const q = pts[k];
-          if (k) ctx.lineTo(q.x, q.y);
-          else ctx.moveTo(q.x, q.y);
-        }
-        ctx.closePath();
-        ctx.stroke();
-      }
-      if (i > 0) {
-        const prev = chain[i - 1];
-        if (vis[Math.floor(prev.y) * MW + Math.floor(prev.x)]) {
-          const s0 = toScreenZ(prev.x, prev.y, prev.z || 0);
-          ctx.beginPath();
-          ctx.moveTo(s0.x, s0.y - 2 * ZS);
-          ctx.lineTo(s.x, s.y - 2 * ZS);
-          if (snow && !burning) {
-            ctx.globalAlpha = fade * 0.85;
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 6 * ZS;
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(s0.x, s0.y - 2 * ZS);
-            ctx.lineTo(s.x, s.y - 2 * ZS);
-          }
-          ctx.globalAlpha = fade * (burning ? 0.75 : 0.7);
-          ctx.strokeStyle = burning ? '#ff8a3d' : snow ? '#0a0806' : '#4a3b28';
-          ctx.lineWidth = (burning ? 11 : snow ? 14 : 9) * ZS;
-          ctx.stroke();
-        }
-      }
-    }
+  for (const p of powderPieces) {
+    if (!vis[Math.floor(p.y) * MW + Math.floor(p.x)]) continue;
+    if (p.burn > 0) continue;
+    const fade = clamp(1 - p.age / powderCfg().fade, 0, 1);
+    if (fade < 0.05) continue;
+    const snow = biomeNameAt(p.x, p.y) === 'snow';
+    drawPowderGrains(toScreenZ(p.x, p.y, p.z || 0), p, fade, snow);
   }
   ctx.restore();
 }
 
-/** Bright rims and fire tongues after the night tint. */
+/** Burning trail uses drawFlameCluster; unlit grains get a night lift. */
 function drawPowderTrailBright() {
   if (!wavesMode() || !powderPieces.length) return;
   const nf = nightFactor();
+  const wind = (typeof weather !== 'undefined' && weather && weather.wind) || 0;
   ctx.save();
   for (const p of powderPieces) {
     if (!vis[Math.floor(p.y) * MW + Math.floor(p.x)]) continue;
     const burning = p.burn > 0;
     const fade = burning ? clamp(p.burn / powderCfg().burn, 0, 1) : clamp(1 - p.age / powderCfg().fade, 0, 1);
     if (fade < 0.05) continue;
-    const snow = biomeNameAt(p.x, p.y) === 'snow';
     const s = toScreenZ(p.x, p.y, p.z || 0);
-    const pulse = 0.88 + 0.12 * Math.sin(time * 16 + p.seq);
-    if (burning) {
-      ctx.globalAlpha = fade * (0.65 + nf * 0.25);
-      ctx.fillStyle = '#ffe07a';
-      ctx.beginPath();
-      ctx.arc(s.x, s.y - 8 * ZS * pulse, 5.5 * ZS, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = fade * 0.5;
-      ctx.fillStyle = '#ff5520';
-      ctx.beginPath();
-      ctx.arc(s.x, s.y - 5 * ZS, 9 * ZS, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      const boost = snow ? 0.5 + nf * 0.48 : 0.35 + nf * 0.55;
-      if (nf > 0.05) {
-        ctx.globalAlpha = fade * boost * 0.42;
-        ctx.fillStyle = snow ? '#fff8e8' : '#f0d8a0';
-        ctx.beginPath();
-        ctx.arc(s.x, s.y - 2 * ZS, (snow ? 11 : 10) * ZS, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = fade * boost;
-      ctx.strokeStyle = snow ? '#ffffff' : '#f3e6bc';
-      ctx.lineWidth = Math.max(snow ? 3 : 2, (snow ? 3.6 : 2.6) * ZS);
-      ctx.beginPath();
-      ctx.arc(s.x, s.y - 2 * ZS, (snow ? 9 : 7.5) * ZS, 0, Math.PI * 2);
-      ctx.stroke();
-      if (snow) {
-        ctx.globalAlpha = fade * (0.35 + nf * 0.4);
-        ctx.fillStyle = '#14100c';
-        ctx.beginPath();
-        ctx.arc(s.x, s.y - 2 * ZS, 6 * ZS, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 2.2 * ZS;
-        ctx.stroke();
+    if (burning && typeof drawFlameCluster === 'function') {
+      const hot = p.burn > powderCfg().burn * 0.45 ? 'med' : 'low';
+      drawFlameCluster(s.x, s.y, hot, p.x * 13.7 + p.y * 7.3 + p.seq, 0.44 * fade, fade * (0.88 + nf * 0.12), wind);
+    } else if (nf > 0.08) {
+      const snow = biomeNameAt(p.x, p.y) === 'snow';
+      const seed = p.x * 91.7 + p.y * 53.3 + p.seq * 17.1;
+      ctx.globalAlpha = fade * (0.25 + nf * 0.45);
+      ctx.fillStyle = snow ? '#d4c4a8' : '#c9a86a';
+      for (let k = 0; k < 2; k++) {
+        const u = powderHash(seed + k * 4.1);
+        const v = powderHash(seed + k * 5.3);
+        const sz = (1.2 + u) * ZS;
+        ctx.fillRect(s.x + (v - 0.5) * 8 * ZS - sz / 2, s.y - 2 * ZS + (u - 0.5) * 4 * ZS - sz / 2, sz, sz);
       }
     }
   }
