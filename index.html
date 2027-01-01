@@ -270,10 +270,16 @@
               <form method="dialog"><button type="submit">Close</button></form>
               <p class="note">
                 Every attack at base values — no perks, path passives, mastery or focus. Bars first; hover or tap for
-                numbers. Rage is listed on its own.
+                stored numbers. On-screen DPS and hits use stored × 0.25 × the level curve for the level and mode you
+                pick. Against a foe at your own level, level alone does not change how fast it dies. Rage is listed on
+                its own.
               </p>
               <div class="codex-filters">
                 <div id="codexSections" role="tablist" aria-label="Attack kind"></div>
+                <div class="codex-mode" role="group" aria-label="Power curve">
+                  <button type="button" id="codexModeWaves" aria-pressed="true">Campaign/Waves</button>
+                  <button type="button" id="codexModeDungeon" aria-pressed="false">Dungeons</button>
+                </div>
                 <label
                   >Class
                   <select id="codexClass"></select

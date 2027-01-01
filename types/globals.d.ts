@@ -363,6 +363,7 @@ declare function codexIsOpen(): boolean;
 declare function drawCodexSkillCard(m: any, box: any, row: any): number;
 declare function attackForSkill(row: any): any;
 declare function cycleCodexPreset(dir: number): void;
+declare function cycleCodexPowerMode(dir: number): void;
 declare function setCodexPreset(id: string): void;
 declare var codexPreset: string;
 declare function codexPreviewOpen(entry: any): void;

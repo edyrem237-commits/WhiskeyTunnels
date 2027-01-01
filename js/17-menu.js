@@ -1678,6 +1678,11 @@ const versionNotes = [
     "The Knight's ranged subclass is now called Crossbowman in party setup, HUD labels, satchel tooltips, trader loot, God Mode and the Codex. Saves still use the bowman id under the hood.",
     ['Classes', 'The Knight ranged specialist has a clearer name in the UI.'],
   ],
+  [
+    'Codex on-screen DPS',
+    'Codex DPS, dummy burst/sustained tables, combo-step cards and the Levels-screen Codex strip now show on-screen numbers at your chosen character level (stored × 0.25 × the level curve), not stored-only totals. A Campaign/Waves vs Dungeons switch matches in-game scaling; values use the same short number style as combat (4.8k, 1.2M). Stored base values remain in attack data. The menu explains that level alone does not change time-to-kill against an equal-level foe.',
+    ['Menus', 'Codex damage numbers follow your chosen level and game mode.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

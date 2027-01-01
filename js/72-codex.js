@@ -49,6 +49,8 @@ let codexPreset = 'cluster';
 let codexReveal = ''; // bar id whose numbers stay open after a tap
 let codexWeapon = '';
 let codexStep = 0;
+/** @type {'waves' | 'dungeons'} */
+let codexPowerMode = 'waves';
 
 const codexPage = () => /** @type {HTMLDialogElement} */ (document.getElementById('codex'));
 const codexIsOpen = () => !!(codexPage() && codexPage().open);
@@ -310,9 +312,35 @@ function setCodexPreset(id) {
   if (codexIsOpen()) renderCodexCard();
 }
 
+function codexModeTiered() {
+  return codexPowerMode === 'waves';
+}
+function codexModeLabel() {
+  return codexPowerMode === 'waves' ? 'Campaign/Waves' : 'Dungeons';
+}
+function codexDisplayLevel() {
+  return kitSection() ? snapWeaponLevel(codexLevel) : Math.min(codexLevel, 20);
+}
+function codexScaleStored(v, level) {
+  if (typeof v !== 'number' || !isFinite(v)) return v;
+  const am = typeof AttackMath !== 'undefined' ? AttackMath : null;
+  if (!am || typeof am.shownAt !== 'function') return v;
+  const lv = level == null ? codexDisplayLevel() : level;
+  return am.shownAt(v, lv, codexModeTiered());
+}
+function codexScaleForMember(v, m) {
+  const lv = Math.min(typeof combatLevel === 'function' ? combatLevel(m) : m.level || 1, 20);
+  return codexScaleStored(v, lv);
+}
+function codexOnscreenLab() {
+  return 'On-screen · Lvl ' + codexDisplayLevel() + ' · ' + codexModeLabel();
+}
 function fmtDps(v) {
   if (typeof v !== 'number' || !isFinite(v)) return 'unknown';
-  return v.toFixed(1);
+  const n = codexScaleStored(v);
+  if (typeof n !== 'number' || !isFinite(n)) return 'unknown';
+  if (n >= 1000) return typeof shortNum === 'function' ? shortNum(n) : String(Math.round(n));
+  return n.toFixed(1);
 }
 function fmtShown(v) {
   if (typeof v !== 'number' || !isFinite(v)) return 'unknown';
@@ -344,7 +372,7 @@ function headlineDps(a) {
       : hit < crowdN
         ? preset + ', capped at ' + hit + ' of ' + crowdN + ' targets'
         : preset + ', ' + hit + ' targets';
-  return `<div class="codex-headline">
+  return `<p class="codex-onscreen-lab">${codexOnscreenLab()}</p><div class="codex-headline">
     <div data-kind="single">
       <span>Single-target DPS</span>
       <b>${fmtDps(single && single.sustained)}</b>
@@ -369,7 +397,7 @@ function dpsBlock(a) {
       return `<span>${n}${cap}</span><b>${fmtDps(r.burst)}</b><b>${fmtDps(r.sustained)}</b>`;
     })
     .join('');
-  return `<div class="codex-dps" data-preset="${codexPreset}"><span></span><b>Burst</b><b>Sustained</b>${rows}</div>`;
+  return `<p class="codex-onscreen-lab">${codexOnscreenLab()}</p><div class="codex-dps" data-preset="${codexPreset}"><span></span><b>Burst</b><b>Sustained</b>${rows}</div>`;
 }
 
 function presetButtons() {
@@ -387,14 +415,14 @@ function levelButtons() {
 }
 
 function shownBlockHtml(a) {
-  const lv = kitSection() ? snapWeaponLevel(codexLevel) : Math.min(codexLevel, 20);
-  const shownLv = a.shown && (a.shown[lv] || a.shown[String(lv)]);
-  const shown = a.shown && (a.shown[Math.min(codexLevel, 20)] || a.shown[String(Math.min(codexLevel, 20))]);
-  const row = shownLv || shown;
+  const lv = codexDisplayLevel();
+  const row = a.shown && (a.shown[lv] || a.shown[String(lv)]);
   const zh = a.zombieHits && typeof a.zombieHits === 'object' ? a.zombieHits : null;
-  const shownLine = row
-    ? `<p title="${CODEX_SHOWN_TIP}">On-screen hit (Lvl ${shownLv ? lv : codexLevel}): <b>${fmtShown(row.powerTier)}</b> Campaign/Waves, <b>${fmtShown(row.dungeon)}</b> Dungeons</p>`
-    : '';
+  const hit = row ? (codexModeTiered() ? row.powerTier : row.dungeon) : null;
+  const shownLine =
+    hit != null
+      ? `<p title="${CODEX_SHOWN_TIP}">On-screen hit · Lvl ${lv} · ${codexModeLabel()}: <b>${fmtShown(hit)}</b></p>`
+      : '';
   return `
     ${shownLine}
     ${zh ? `<p>Hits to kill a zombie at waves 1 / 10 / 20: ${zh[1]} / ${zh[10]} / ${zh[20]}.</p>` : ''}
@@ -645,6 +673,25 @@ function fillCodexFilters() {
   }
   sel.value = codexClass;
   syncLevelControl();
+  syncCodexModeButtons();
+}
+
+function setCodexPowerMode(mode) {
+  codexPowerMode = mode === 'dungeons' ? 'dungeons' : 'waves';
+  syncCodexModeButtons();
+  if (codexIsOpen()) {
+    renderCodexList();
+    renderCodexCard();
+  }
+}
+function syncCodexModeButtons() {
+  const w = document.getElementById('codexModeWaves');
+  const d = document.getElementById('codexModeDungeon');
+  if (w) w.setAttribute('aria-pressed', String(codexPowerMode === 'waves'));
+  if (d) d.setAttribute('aria-pressed', String(codexPowerMode === 'dungeons'));
+}
+function cycleCodexPowerMode(dir) {
+  setCodexPowerMode(codexPowerMode === 'waves' ? 'dungeons' : 'waves');
 }
 
 function openCodex(opts) {
@@ -698,6 +745,10 @@ function codexNavKey(k, e) {
     }
     return true;
   }
+  if (k === 'm') {
+    cycleCodexPowerMode(1);
+    return true;
+  }
   if (k === 'arrowleft' || k === 'arrowright') {
     e.preventDefault();
     const presets = codexPresets();
@@ -718,6 +769,8 @@ function codexNavKey(k, e) {
 }
 
 document.getElementById('codexButton').onclick = () => openCodex();
+document.getElementById('codexModeWaves').onclick = () => setCodexPowerMode('waves');
+document.getElementById('codexModeDungeon').onclick = () => setCodexPowerMode('dungeons');
 document.getElementById('codexClass').onchange = e => {
   codexClass = /** @type {HTMLSelectElement} */ (e.target).value;
   renderCodexList();
@@ -790,19 +843,34 @@ function drawCodexSkillCard(m, box, row) {
   const dps = a.dummyDps && a.dummyDps[codexPreset];
   const one = dps && (dps[1] || dps['1']);
   const preset = codexPresets().find(p => p.id === codexPreset);
+  const lv = Math.min(typeof combatLevel === 'function' ? combatLevel(m) : m.level || 1, 20);
+  ctx.fillStyle = UI.dim;
+  ctx.font = uiText(10);
+  ctx.fillText('Lvl ' + lv + ' · ' + codexModeLabel(), x, y + 8, w);
+  y += 12;
   ctx.fillStyle = UI.paper;
   ctx.font = uiText(11, true);
   ctx.fillText((preset && preset.name) || codexPreset, x, y + 10, w * 0.45);
   ctx.fillStyle = UI.muted;
   ctx.font = uiText(11);
   ctx.textAlign = 'right';
-  ctx.fillText(one ? 'DPS ' + one.burst + ' / ' + one.sustained : 'no DPS', x + w, y + 10, w * 0.55);
+  const burst = one && codexScaleForMember(one.burst, m);
+  const sust = one && codexScaleForMember(one.sustained, m);
+  const fmtSkillDps = n =>
+    typeof n !== 'number' || !isFinite(n)
+      ? '?'
+      : n >= 1000 && typeof shortNum === 'function'
+        ? shortNum(n)
+        : n.toFixed(1);
+  ctx.fillText(one ? 'DPS ' + fmtSkillDps(burst) + ' / ' + fmtSkillDps(sust) : 'no DPS', x + w, y + 10, w * 0.55);
   ctx.textAlign = 'left';
   y += 22;
   ctx.fillStyle = UI.dim;
   ctx.font = uiText(10);
   ctx.fillText(
-    'tap: layout   ' + (typeof codexPreviewOpen === 'function' ? 'hold: preview' : 'open Codex for numbers'),
+    'tap: layout   ' +
+      (typeof cycleCodexPowerMode === 'function' ? 'M: mode   ' : '') +
+      (typeof codexPreviewOpen === 'function' ? 'hold: preview' : 'open Codex for numbers'),
     x,
     y,
     w

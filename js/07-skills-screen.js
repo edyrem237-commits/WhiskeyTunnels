@@ -739,6 +739,11 @@ function skillsNavKey(k, e) {
     sfx('ui_click');
     return true;
   }
+  if (k === 'm' && typeof cycleCodexPowerMode === 'function') {
+    cycleCodexPowerMode(1);
+    sfx('ui_click');
+    return true;
+  }
   if (k === 'p' && typeof attackForSkill === 'function' && typeof codexPreviewOpen === 'function') {
     const a = attackForSkill(skillsTarget(skillLayout()));
     if (a) {
