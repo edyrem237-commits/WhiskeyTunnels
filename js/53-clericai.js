@@ -209,6 +209,7 @@ function aiCleric(m, sp, dt, foe, allow, held) {
   }
   const walked = aiHeal(m, sp, dt, foe, free);
   if (walked) return true;
+  if (m.c.rite === 'nun' && free && aiOffense(m, dt)) return true;
   if (free && aiDodgeBlasts(m, sp, dt)) moved = true;
   else if (aiClericKite(m, foe, sp, dt, free)) moved = true;
   else if (

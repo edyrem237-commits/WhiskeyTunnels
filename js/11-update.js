@@ -148,6 +148,7 @@ function updateMemberMove(m, dt) {
   if (typeof updateWheelStrike === 'function') updateWheelStrike(m, dt);
   if (typeof updateKnightExecution === 'function') updateKnightExecution(m, dt);
   updateSwing(m, dt, ents);
+  if (m.voidDash) return; // the dash moves her (js/63-smite.js)
   if (m.stunT > 0) {
     m.blocking = false;
     return;
@@ -1490,6 +1491,7 @@ function update(dt) {
   for (const f of forts) if (f.built && f.kind === 'ballista') updateBallista(f, dt);
   updateFieldForts(dt);
   tickBarriers(dt);
+  tickAngels(dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
   allBuf.length = 0;
   for (const m of party) allBuf.push(m);
