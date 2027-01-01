@@ -364,7 +364,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     window.step(2);
     out.spent = +(30 - m.mana).toFixed(2);
     out.off = triggerAbility(m) && !m.divinity;
-    m.mana = 4;
+    m.mana = 2;
     triggerAbility(m);
     window.step(1.6);
     out.dry = !m.divinity;
@@ -376,8 +376,8 @@ module.exports = async ({ browser, base, check, watch }) => {
     return out;
   });
   check(
-    'Melee Divinity: 15% more from melee blows only, 3 mana a second, out when the mana is',
-    Math.abs(div.lit / div.plain - 1.15) < 0.03 && div.shot === div.plain && div.on && Math.abs(div.spent - 6) < 0.1 && div.off && div.dry, // prettier-ignore
+    'Melee Divinity: 15% more from melee blows only, 3 mana a second with half coming back, out when the mana is',
+    Math.abs(div.lit / div.plain - 1.15) < 0.03 && div.shot === div.plain && div.on && Math.abs(div.spent - 3) < 0.1 && div.off && div.dry, // prettier-ignore
     JSON.stringify(div)
   );
 
@@ -385,7 +385,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     const { m } = window.holy('cleric'),
       out = {};
     Object.assign(m, { hand: 'spell', spell: 'divine_barrier' });
-    const mana = m.mana,
+    const mana = (m.mana = m.c.mana = 300),
       x = m.x - 2.6,
       y = m.y - 2;
     window.point(x, y);
@@ -425,6 +425,10 @@ module.exports = async ({ browser, base, check, watch }) => {
     out.party = cross(party[1]);
     const e = window.foe('zombie', 5, 5);
     out.foe = cross(e);
+    // the enemy's shots stop at it, the party's do not
+    const shot = team =>
+      !!sweepProjectileWorld(f.x + side.x * 0.5, f.y + side.y * 0.5, 0.6, f.x - side.x * 0.5, f.y - side.y * 0.5, 0.6, { team, kind: 'arrow' }); // prettier-ignore
+    out.shots = [shot('enemy'), shot('party')];
     // repairs, blasts and bosses
     f.hp = 100;
     repairFort(f, 50);
@@ -448,12 +452,17 @@ module.exports = async ({ browser, base, check, watch }) => {
     window.foe('zombie', 2);
     out.onFoe = raiseAcross(m, m.x + 2, m.y, 2);
     ents = [];
+    m.mana = 100;
+    out.short = raiseAcross(m, m.x - 2, m.y, 6) === '' && [barrierOf(m).segs.length, m.mana];
+    barriers.slice().forEach(endBarrier);
+    m.barrierCd = 0;
+    m.mana = 200;
     out.again = raiseAcross(m, m.x + 2, m.y, 6) === '' && barrierOf(m).segs.length;
     return out;
   });
   check(
-    'Divine Barrier: up to six half tiles end to end for 25 mana, 150 health each, one at a time',
-    wall.segs === 6 && wall.long && wall.snap && wall.mana > 20 && wall.mana <= 25 && wall.hp === 150 && wall.single && wall.again === 6, // prettier-ignore
+    'Divine Barrier: up to six half tiles end to end at 25 mana a piece, 150 health each, one at a time',
+    wall.segs === 6 && wall.long && wall.snap && wall.mana > 140 && wall.mana <= 150 && wall.hp === 150 && wall.single && wall.again === 6 && wall.short.join() === '4,0', // prettier-ignore
     JSON.stringify(wall)
   );
   const siege = await page.evaluate(() => {
@@ -601,7 +610,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   );
   check(
     'Divine Barrier: the party passes and enemies do not; no repairs, blasts and bosses hurt it, then a 20 s wait',
-    wall.party && !wall.foe && wall.repair === 100 && wall.plain === 10 && wall.boss === 30 && wall.blast && wall.broken && wall.gone && wall.wait === 20 && /20s/.test(wall.cd) && /enemy/.test(wall.onFoe), // prettier-ignore
+    wall.shots.join() === 'true,false' && wall.party && !wall.foe && wall.repair === 100 && wall.plain === 10 && wall.boss === 30 && wall.blast && wall.broken && wall.gone && wall.wait === 20 && /20s/.test(wall.cd) && /enemy/.test(wall.onFoe), // prettier-ignore
     JSON.stringify(wall)
   );
 };

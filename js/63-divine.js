@@ -80,7 +80,7 @@ const divinityOn = m => !!m.divinity && m.hp > 0;
 /** What m's own blows are multiplied by. */
 const divinityMul = m =>
   divinityOn(m) ? 1 + SP.melee_divinity.damage + (pathHas(m, 'sharperDivinity') ? PSK().sharperDivinity.bonus : 0) : 1;
-/** What a second of it costs m. Nothing comes back while it burns, or it would never run out. */
+/** What a second of it costs m, before what comes back (tickDivinity). */
 const divinityDrain = m =>
   manaCostOf(m, spellAs(m, 'melee_divinity').manaPerSecond - (pathHas(m, 'steadyDivinity') ? PSK().steadyDivinity.drain : 0)); // prettier-ignore
 function setDivinity(m, on) {
@@ -100,7 +100,10 @@ function setDivinity(m, on) {
 }
 function tickDivinity(m, dt) {
   if (!m.divinity) return;
-  m.mana = Math.max(0, m.mana - divinityDrain(m) * dt);
+  // mana still comes back while it burns, but never faster than it goes
+  const drain = divinityDrain(m),
+    back = Math.min(SP.manaRegen * manaRegenMul(m), drain * SP.melee_divinity.regenShare);
+  m.mana = Math.max(0, m.mana - (drain - back) * dt);
   m.lastCast = time;
   if (m.mana <= 0 || m.hp <= 0) setDivinity(m, false);
 }
@@ -187,7 +190,7 @@ function barrierPiece(m, a, b, hp) {
     f = {
       kind: 'barrier',
       mat: 'wood',
-      d: { height: 26, thickness: s.thickness, top: 1, blocksParty: false, blocksShots: false, color: DIVINE.gold },
+      d: { height: 46, thickness: s.thickness, top: 1, blocksParty: false, blocksShots: true, color: DIVINE.gold },
       x,
       y,
       aim: Math.atan2(dy, dx),
@@ -222,8 +225,9 @@ function raiseBarrier(m, a, b) {
   if (B && (!B.end || B.segs.length >= S.segments)) return 'That is all of it';
   const why = (!B && barrierBlocked(m)) || barrierRoom(m, a, b);
   if (why) return why;
+  // every piece is paid for
+  if (!payMana(m, S.mana)) return 'Not enough mana';
   if (!B) {
-    if (!payMana(m, S.mana)) return 'Not enough mana';
     barriers.push((B = { by: m, segs: [], left: S.duration, cooldown: S.cooldown, end: a }));
     waveActed(m);
     practice(m, 'divine_barrier');
@@ -261,7 +265,12 @@ function paintBarrier(m, H) {
       x: from.x + ((at.x - from.x) / far) * S.segment,
       y: from.y + ((at.y - from.y) / far) * S.segment,
     };
-    if (raiseBarrier(m, from, to)) return; // no room yet: it goes on from there once the cursor finds some
+    const why = raiseBarrier(m, from, to);
+    if (why === 'Not enough mana') {
+      P.said = true;
+      denyBarrier(m, why);
+    }
+    if (why) return; // no room yet: it goes on from there once the cursor finds some
   }
 }
 function denyBarrier(m, why) {
@@ -269,8 +278,9 @@ function denyBarrier(m, why) {
   say(m, why, '#8c8578', 0.8);
   sfx('ui_denied');
 }
-/** n pieces in a row, with (x, y) in the middle, across the way m looks at it. '' or why not. */
+/** n pieces in a row, or as many as there is mana for, with (x, y) in the middle, across the way m looks at it. '' or why not. */
 function raiseAcross(m, x, y, n) {
+  n = Math.max(1, Math.min(n, Math.floor(m.mana / manaCostOf(m, spellAs(m, 'divine_barrier').mana))));
   const L = SP.divine_barrier.segment,
     a = Math.atan2(y - m.y, x - m.x) + Math.PI / 2,
     at = k => ({ x: x + Math.cos(a) * (k - n / 2) * L, y: y + Math.sin(a) * (k - n / 2) * L });
@@ -580,44 +590,49 @@ function drawBarrierPiece(f) {
     beat = 0.85 + 0.15 * Math.sin(time * 3 + f.x * 2 + f.y),
     light = (0.35 + 0.65 * part) * fading;
   if (f.flash > 0) f.flash -= 1 / 60;
-  drawGlow((a.x + b.x) / 2, (a.y + b.y) / 2 - H * 0.5, 34 * ZS, GLOW_GOLD, 0.5 * beat * light);
+  drawGlow((a.x + b.x) / 2, (a.y + b.y) / 2 - H * 0.5, 40 * ZS, GLOW_GOLD, 0.5 * beat * light);
+  // a point on the face: k along the piece, h up it
+  const at = (k, h) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k - H * h }),
+    // a standing hexagon, shrunk toward the middle by `in`
+    hex = shrink =>
+      [[0.5, 1], [1, 0.76], [1, 0.24], [0.5, 0], [0, 0.24], [0, 0.76]].map(([k, h]) => at(0.5 + (k - 0.5) * shrink, 0.5 + (h - 0.5) * shrink)), // prettier-ignore
+    path = pts => {
+      ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.closePath();
+    };
   ctx.save();
+  ctx.lineJoin = ctx.lineCap = 'round';
   const fill = ctx.createLinearGradient(0, Math.min(a.y, b.y) - H, 0, Math.max(a.y, b.y));
-  fill.addColorStop(0, 'rgba(255,242,176,0.3)');
+  fill.addColorStop(0, 'rgba(255,242,176,0.35)');
   fill.addColorStop(1, 'rgba(255,207,90,0.75)');
   ctx.globalAlpha = (f.flash > 0 ? 1 : 0.9) * light;
-  quad(a.x, a.y, b.x, b.y, b.x, b.y - H, a.x, a.y - H, f.flash > 0 ? '#fffdf0' : fill);
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = DIVINE.pale;
-  ctx.lineWidth = 2.5 * ZS;
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y - H);
-  ctx.lineTo(b.x, b.y - H);
-  ctx.stroke();
+  path(hex(1.08));
+  ctx.fillStyle = f.flash > 0 ? '#fffdf0' : fill;
+  ctx.fill();
   ctx.strokeStyle = DIVINE.gold;
-  ctx.lineWidth = 2 * ZS;
-  for (const p of [a, b]) {
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-    ctx.lineTo(p.x, p.y - H - 3 * ZS);
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.moveTo(a.x, a.y);
-  ctx.lineTo(b.x, b.y);
+  ctx.lineWidth = 2.5 * ZS;
+  ctx.stroke();
+  path(hex(0.62));
+  ctx.strokeStyle = DIVINE.pale;
+  ctx.lineWidth = 1.5 * ZS;
   ctx.stroke();
   // cracks: one more for every quarter of its health lost
   ctx.strokeStyle = 'rgba(110,70,10,0.8)';
   ctx.lineWidth = 1.2 * ZS;
   for (let i = 0; i < Math.floor((1 - part) * 4); i++) {
-    const k = (i * 0.37 + 0.2) % 1,
-      x = a.x + (b.x - a.x) * k,
-      y = a.y + (b.y - a.y) * k;
+    const k = ((i * 0.37 + 0.2) % 0.6) + 0.2;
     ctx.beginPath();
-    ctx.moveTo(x, y - H);
-    ctx.lineTo(x + 3 * ZS, y - H * 0.6);
-    ctx.lineTo(x - 2 * ZS, y - H * 0.35);
-    ctx.lineTo(x + 1 * ZS, y - H * 0.1);
+    for (const [dk, h] of [
+      [0, 0.82],
+      [0.12, 0.6],
+      [-0.08, 0.4],
+      [0.05, 0.18],
+    ]) {
+      // prettier-ignore
+      const p = at(k + dk, h);
+      ctx.lineTo(p.x, p.y);
+    }
     ctx.stroke();
   }
   ctx.restore();
@@ -650,7 +665,11 @@ function drawBarrierAim() {
   ctx.lineTo(q.x, q.y);
   ctx.stroke();
   ctx.restore();
-  drawUiTag(s.x, s.y + 24, B ? S.segments - B.segs.length + ' left' : why || touchWords('Hold left click and draw'));
+  drawUiTag(
+    s.x,
+    s.y + 24,
+    B ? S.segments - B.segs.length + ' left · ' + S.mana + ' MP each' : why || touchWords('Hold left click and draw')
+  );
 }
 /** The circle of a prayer: a seal that draws itself as the prayer goes on, with light rising from it. */
 function drawPrayerCircle(P) {

@@ -4994,19 +4994,20 @@
     },
     "melee_divinity": {
       "name": "Melee Divinity",
-      "desc": "Turn it on and your blows land 15% harder while your mana burns away. It goes out when the mana does.",
+      "desc": "Turn it on and your blows land 15% harder while your mana burns away faster than it returns. It goes out when the mana does.",
       "element": "clerical",
       "rite": "cleric",
       "toggle": true,
       "mana": 0,
       "manaPerSecond": 3,
+      "regenShare": 0.5,
       "damage": 0.15,
       "tier": 1,
       "starter": true
     },
     "divine_barrier": {
       "name": "Divine Barrier",
-      "desc": "Draw a wall of light, up to three tiles long. Your party walks through it, your enemies have to break it.",
+      "desc": "Draw a wall of light, up to three tiles long. Each piece costs mana. It stops enemy shots, your party walks and shoots through it, your enemies have to break it.",
       "element": "clerical",
       "rite": "cleric",
       "mana": 25,

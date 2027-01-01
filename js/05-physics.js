@@ -1327,6 +1327,8 @@ function projectileBlockerShapesInTile(tx, ty, opts = {}) {
   const fl = typeof fortCells !== 'undefined' && fortCells[i];
   if (fl && !opts.ignoreForts) {
     for (const f of fl) {
+      // a Divine Barrier stops the enemy's shots, high or low, and lets the party's through
+      if (f.kind === 'barrier' && (!p || p.team !== 'enemy')) continue;
       if (!f.built || !f.d.blocksShots) {
         if (opts.includePassThrough && f.built && !f.d.floor)
           out.push({
@@ -1344,7 +1346,8 @@ function projectileBlockerShapesInTile(tx, ty, opts = {}) {
           });
         continue;
       }
-      if (p && (p.kind === 'ballista' || p.over || shotOver(p, f))) continue;
+      const wall = f.kind === 'barrier';
+      if (!wall && p && (p.kind === 'ballista' || p.over || shotOver(p, f))) continue;
       out.push({
         kind: 'fort',
         shape: 'capsule',
@@ -1353,7 +1356,7 @@ function projectileBlockerShapesInTile(tx, ty, opts = {}) {
         arms: f.arms,
         r: (f.d.thickness || 0.3) * 0.5,
         z0: fortBase(f),
-        z1: fortBase(f) + 1.3,
+        z1: fortBase(f) + (wall ? 1.9 : 1.3),
         fort: f,
         ref: f,
       });

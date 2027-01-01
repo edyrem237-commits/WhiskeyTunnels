@@ -19764,6 +19764,10 @@
               "type": "number",
               "minimum": 0
             },
+            "regenShare": {
+              "type": "number",
+              "minimum": 0
+            },
             "damage": {
               "type": "number",
               "minimum": 0
@@ -19784,6 +19788,7 @@
             "toggle",
             "mana",
             "manaPerSecond",
+            "regenShare",
             "damage",
             "tier",
             "starter"

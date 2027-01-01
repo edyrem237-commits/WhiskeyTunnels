@@ -32,6 +32,7 @@ function spellSub(m, id) {
   }
   if (sp.prayer && m.prayers && m.prayers.includes(id)) return 'PRAYER ' + (m.prayers.indexOf(id) + 1) + ' OF ' + m.prayers.length; // prettier-ignore
   if (sp.toggle) return (m.divinity ? 'ON · ' : '') + sp.manaPerSecond + ' MP/S';
+  if (sp.segments) return spellCdLeft(m, id) > 0 ? 'CD ' + Math.ceil(spellCdLeft(m, id)) + 'S' : sp.mana + ' MP EACH';
   if (id === 'heal') return sp.manaPerSecond + ' MP/S';
   if (isHeldSpell(id)) return heldCost(sp);
   if (sp.manaPerTile) return sp.manaPerTile + ' MP/TILE';

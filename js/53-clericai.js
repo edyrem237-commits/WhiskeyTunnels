@@ -142,7 +142,14 @@ function aiBarrier(m, dt) {
   const d = dist(c, m);
   if (d < 3) return;
   const at = Math.min(d * 0.5, SP.divine_barrier.range);
-  raiseAcross(m, m.x + ((c.x - m.x) / d) * at, m.y + ((c.y - m.y) / d) * at, SP.divine_barrier.segments);
+  // as long as it can be without spending what the healing needs
+  const pieces = Math.floor((m.mana - CLERIC_AI.manaReserve) / manaCostOf(m, SP.divine_barrier.mana));
+  raiseAcross(
+    m,
+    m.x + ((c.x - m.x) / d) * at,
+    m.y + ((c.y - m.y) / d) * at,
+    Math.min(pieces, SP.divine_barrier.segments)
+  );
 }
 /** What a Nun companion would pray for now, as much as her mana allows. */
 function aiPrayerList(m) {
