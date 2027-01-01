@@ -1668,6 +1668,11 @@ const versionNotes = [
     'The shield emblem on the main menu gothic window is centered on the arch apex again: the window layer uses whole-pixel 608×843 sizing so the frame, glass mask, and still window picture stay aligned instead of drifting with subpixel layout.',
     ['Menus', 'The emblem atop the main menu window is centered on the arch.'],
   ],
+  [
+    'Crossbowman',
+    "The Knight's ranged subclass is now called Crossbowman in party setup, HUD labels, satchel tooltips, trader loot, God Mode and the Codex. Saves still use the bowman id under the hood.",
+    ['Classes', 'The Knight ranged specialist has a clearer name in the UI.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

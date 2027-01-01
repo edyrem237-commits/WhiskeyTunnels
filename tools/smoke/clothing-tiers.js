@@ -219,7 +219,7 @@ module.exports = async ({ browser, base, check, watch }) => {
       crossCheck.plateSta === crossCheck.baseSta + 34 &&
       crossCheck.plateArmor > crossCheck.t1Armor &&
       crossCheck.speedBonus > 0.1 &&
-      crossCheck.label === 'Musketeer|Bowman|Nun' &&
+      crossCheck.label === 'Musketeer|Crossbowman|Nun' &&
       crossCheck.resetArmor === crossCheck.baseArmor &&
       crossCheck.resetSta === crossCheck.baseSta &&
       crossCheck.resetManaRegen === crossCheck.baseManaRegen &&
