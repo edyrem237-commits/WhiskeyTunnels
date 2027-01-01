@@ -42,7 +42,7 @@ function castTurnUndeadAbility(m) {
 }
 const TURN_UNDEAD = {
   undeadDamage: 30,
-  radius: 4,
+  radius: 3,
   knockback: 6,
   undeadOnly: true,
 };

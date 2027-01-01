@@ -1668,6 +1668,14 @@ const versionNotes = [
     'The shield emblem on the main menu gothic window is centered on the arch apex again: the window layer uses whole-pixel 608×843 sizing so the frame, glass mask, and still window picture stay aligned instead of drifting with subpixel layout.',
     ['Menus', 'The emblem atop the main menu window is centered on the arch.'],
   ],
+  [
+    'Magic rework: fallbacks and specials',
+    'Magic is now split into free fallbacks, everyday spells and specials. Codex math now counts mana regen on non-cooldown spells and models burst/cooldown specials. Fallbacks: Firebolt (0 mana, 24 dmg, 1.5 s cd) and Smite (starter for clerical classes including old saves, 0 mana, 1.2 s cd, 9 brand pool). Specials: Flamethrower (45 dmg/s, 7 mana/s, 4 s max burst, 20 s cd after burst, 6 targets max), Firewall (24 dmg/s, 4 mana/tile, 8 tiles max, 1 wall, 18 s cd from release), Lightning (130 dmg, 14 mana, 10 s cd) and Fireball (120 dmg, 20 mana, 12 s cd). Specials are limited to 1 on the wheel from level 5 and 2 from level 9, swap only with no enemies near, keep cooldowns across swaps, and trim extras to the spell list on old saves. Spell recharge speed bonuses cap at +40% with no shared lockout. Cooldowns save in campaigns and sync to multiplayer guests. AI mages cast specials only on 5+ foes or a boss, include Lightning (never Firewall), and hold Flamethrower for the full 4 s. Stream is 10 dmg/s and 7 knockback; Simple Heal gains +0.15/s per level above 1; Turn Undead radius is 4.5 tiles (down from 6). The wheel, spell list, HUD, touch, keyboard and gamepad all show specials and cooldowns.',
+    [
+      'Magic',
+      'Spells are now organized into free fallbacks, everyday casts, and powerful cooldown specials with updated menus and HUD.',
+    ],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

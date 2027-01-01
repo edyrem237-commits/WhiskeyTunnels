@@ -19776,6 +19776,10 @@
               "type": "number",
               "minimum": 0
             },
+            "healPerLevel": {
+              "type": "number",
+              "minimum": 0
+            },
             "maxRange": {
               "type": "number",
               "minimum": 0
@@ -19798,6 +19802,7 @@
             "mana",
             "manaPerSecond",
             "healPerSecond",
+            "healPerLevel",
             "maxRange",
             "speed",
             "tier",

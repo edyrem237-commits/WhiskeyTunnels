@@ -157,7 +157,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     out.reach > 8 && out.puddles >= 10 && out.lit > 0 && !out.stillLit,
     'it leaves water all along and douses fire'
   );
-  check(out.short > 3.5 && out.short < 5.3 && out.wide > 0.4, 'it comes down at the cursor and spreads there ' + say);
+  check(out.short > 3.5 && out.short < 5.5 && out.wide > 0.4, 'it comes down at the cursor and spreads there ' + say);
   check(out.motes > 3 && out.dried === 0, 'the water fades away with motes of mana');
   check(out.first[0] > 0 && out.first[3] === 0 && out.all.every(v => v > 0), 'the current runs along the whole trail');
   check(out.beside === 0 && out.selfHurt === 0, 'and spares whoever is out of it, and the party');

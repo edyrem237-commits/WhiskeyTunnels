@@ -93,7 +93,7 @@ function attackMathFrom(D, opts) {
     staCost: 8,
   };
   const BOW_DRAW = { fullDraw: 0.55 };
-  const TURN_UNDEAD = { undeadDamage: 30, radius: 4, knockback: 6 };
+  const TURN_UNDEAD = { undeadDamage: 30, radius: 3, knockback: 6 };
   const RUNES = {
     max: 3,
     time: 5,
@@ -1320,7 +1320,7 @@ function attackMathFrom(D, opts) {
       targets: { max: 'aoe', undeadOnly: true },
       control: { knockback: TURN_UNDEAD.knockback },
       formula:
-        'undeadDamage 30 in radius 4 × 1.5; undead only. Gym dummies are not undead so dummy DPS is 0; zombieHits uses the undead damage.',
+        'undeadDamage 30 in radius 3 × 1.5 (4.5 tiles); undead only. Gym dummies are not undead so dummy DPS is 0; zombieHits uses the undead damage.',
       damage: TURN_UNDEAD.undeadDamage,
       dummyDamage: 0,
       cycle: spike.turnUndeadCooldown || 20,

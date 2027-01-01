@@ -138,7 +138,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(await is(() => !ctrl.bowDrawing && !projs.length), 'Cancel puts the arrow back');
 
   // magic
-  await load('arena', { cls: 'mage' });
+  await load('arena', { cls: 'mage', level: 9 });
   await is(() => window.WT_DEV.allSpells());
   await tap('ability');
   check(await until(() => !!radial && VW / 2 === radial.cx), 'Spells opens the spell wheel in the middle');
@@ -153,9 +153,10 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   const spellCell = (slot, id) => is(([slot, id]) => { const c = spellListLayout().cells.find(c => c.slot === slot && (slot >= 0 || c.id === id)); return [c.x + c.w / 2, c.y + c.h / 2]; }, [slot, id]); // prettier-ignore
   check(await is(() => { const L = spellListLayout(); return L.x >= 0 && L.y >= 0 && L.x + L.w <= VW && L.y + L.h <= VH; }), 'the list fits on the phone'); // prettier-ignore
   const spare = await is(() => ctrl.mem[0]);
+  const targetSlot = await is(id => (isSpecialSpell(id) ? ctrl.slots.findIndex(isSpecialSpell) : 2), spare);
   await tapAt(...(await spellCell(-1, spare)));
-  await tapAt(...(await spellCell(2)));
-  check(await is(id => ctrl.slots[2] === id, spare), 'two taps put a spell on the wheel');
+  await tapAt(...(await spellCell(targetSlot)));
+  check(await is(([i, id]) => ctrl.slots[i] === id, [targetSlot, spare]), 'two taps put a spell on the wheel');
   await is(() => closeSpellList());
   await is(() => {
     ctrl.spell = 'fireball';

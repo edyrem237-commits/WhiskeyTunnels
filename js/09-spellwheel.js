@@ -8,6 +8,10 @@ const WHEEL_RX = touchOn ? 196 : 158,
   WHEEL_RY = touchOn ? 112 : 158; // a phone is low and wide, so the wheel is too
 const wheelAngle = (i, n) => -Math.PI / 2 + (i / n) * Math.PI * 2;
 
+const spellCooldownLeft = (m, id) => (!m || !id ? 0 : id === 'healing_prayer' ? m.prayerCd || 0 : spellCdLeft(m, id));
+const spellCooldownMax = id => (SP[id] && SP[id].cooldown) || 0;
+let memKey = -1; // keyboard cursor index into spellListLayout().cells
+
 function openRadial() {
   if (!canOpenMagicRadial(ctrl)) return;
   aiming = false;
@@ -17,8 +21,11 @@ function openRadial() {
     cy: touchOn ? VH / 2 : clamp(mouse.sy, 195, Math.max(195, VH - 235)),
     hover: -1,
     moved: false, // the cursor went somewhere since it opened, so letting go of the key picks
+    keyHover: false,
     sx: mouse.sx,
     sy: mouse.sy,
+    mx: mouse.sx,
+    my: mouse.sy,
   };
 }
 /** What a spell costs, or what it still waits for, in a few words. */
@@ -30,28 +37,46 @@ function spellSub(m, id) {
     if (m.level < spellLevel(id)) return 'TIER ' + spellTier(id) + ' · LV ' + spellLevel(id);
     return usesTree() ? 'IN TREE' : 'NOT LEARNED';
   }
+  const cd = spellCooldownLeft(m, id);
+  if (cd > 0) return 'CD ' + Math.ceil(cd) + 'S';
   if (id === 'simple_heal' || id === 'fatigue_sapping') return (sp.manaPerSecond || 3) + ' MP/S';
   if (id === 'healing_prayer') return (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
-  if (isHeldSpell(id)) return heldCost(sp);
-  if (sp.manaPerTile) return sp.manaPerTile + ' MP/TILE';
-  if (spellCdLeft(m, id) > 0) return 'CD ' + Math.ceil(spellCdLeft(m, id)) + 'S';
+  if (sp.manaPerTile) return sp.manaPerTile + ' MP/TILE' + (sp.cooldown ? ' · ' + sp.cooldown + 'S' : '');
+  if (isHeldSpell(id)) return heldCost(sp) + (sp.cooldown ? ' · ' + sp.cooldown + 'S' : '');
+  if (!sp.mana && sp.cooldown) return 'FREE · ' + sp.cooldown + 'S';
   return (sp.mana || 0) + ' MP' + (sp.cooldown ? ' / ' + sp.cooldown + 'S' : '');
 }
-const spellTile = (m, id) => ({
-  kind: 'spell',
-  id,
-  name: SP[id].name,
-  color: ELCOL[spellEl(id)] || '#b8b6b0',
-  unlocked: magicSpellUnlocked(m, id),
-  sub: spellSub(m, id),
-});
+const spellTile = (m, id) => {
+  const cd = spellCooldownLeft(m, id);
+  return {
+    kind: 'spell',
+    id,
+    name: SP[id].name,
+    color: ELCOL[spellEl(id)] || '#b8b6b0',
+    unlocked: magicSpellUnlocked(m, id),
+    special: isSpecialSpell(id),
+    cd,
+    cdMax: spellCooldownMax(id),
+    sub: spellSub(m, id),
+  };
+};
 /** The places of the wheel in order, from the top clockwise. */
 function radialItems() {
   if (!radial) return [];
   return ctrl.slots.map(id =>
     id && SP[id]
       ? spellTile(ctrl, id)
-      : { kind: 'empty', id: '', name: 'Empty', color: '', unlocked: false, sub: 'CHOOSE A SPELL' }
+      : {
+          kind: 'empty',
+          id: '',
+          name: 'Empty',
+          color: '',
+          unlocked: false,
+          special: false,
+          cd: 0,
+          cdMax: 0,
+          sub: 'CHOOSE A SPELL',
+        }
   );
 }
 function radialLayout() {
@@ -66,6 +91,12 @@ function radialLayout() {
 }
 function updateRadialHover() {
   if (!radial) return;
+  if (Math.hypot(mouse.sx - radial.mx, mouse.sy - radial.my) > 2) {
+    radial.mx = mouse.sx;
+    radial.my = mouse.sy;
+    radial.keyHover = false;
+  }
+  if (radial.keyHover) return;
   if (Math.hypot(mouse.sx - radial.sx, mouse.sy - radial.sy) > 14) radial.moved = true;
   const dx = (mouse.sx - radial.cx) / (WHEEL_RX / WHEEL_RY),
     dy = mouse.sy - radial.cy,
@@ -82,7 +113,8 @@ function closeRadial(pick) {
     if (!it.unlocked) return say(ctrl, it.name + ' not unlocked', '#b8b6b0', 0.8);
     ctrl.spell = it.id;
     readyHand(ctrl, 'spell');
-    say(ctrl, touchWords(it.name + ': hold left click to cast'), it.color, 0.9);
+    const tail = it.cd > 0 ? ' (CD ' + Math.ceil(it.cd) + 's)' : ': hold left click to cast';
+    say(ctrl, touchWords(it.name + tail), it.color, 0.9);
   }
   radial = null;
 }
@@ -103,15 +135,67 @@ function radialClick(button) {
     else openSpellList(radial.hover);
   }
 }
+/** Keyboard / gamepad navigation on the open spell wheel. Returns true when handled. */
+function radialKey(k) {
+  if (!radial || !ctrl) return false;
+  const n = ctrl.slots.length;
+  if (k >= '1' && k <= '8') {
+    const idx = +k - 1;
+    if (idx < n) {
+      radial.hover = idx;
+      radial.keyHover = true;
+      closeRadial(true);
+      return true;
+    }
+  }
+  if (k === 'arrowright' || k === 'arrowdown' || k === 'tab') {
+    radial.hover = radial.hover < 0 ? 0 : (radial.hover + 1) % n;
+    radial.keyHover = true;
+    return true;
+  }
+  if (k === 'arrowleft' || k === 'arrowup') {
+    radial.hover = radial.hover < 0 ? n - 1 : (radial.hover - 1 + n) % n;
+    radial.keyHover = true;
+    return true;
+  }
+  if (k === 'enter' || k === ' ') {
+    if (radial.hover < 0) openSpellList();
+    else closeRadial(true);
+    return true;
+  }
+  if (k === 'escape') {
+    radial = null;
+    return true;
+  }
+  return false;
+}
 function drawSpellTile(s, x, y, w, h, o) {
   drawUiTile(x, y, w, h, Object.assign({ accent: s.color }, o));
+  if (s.cd > 0 && s.cdMax > 0) {
+    const frac = clamp(s.cd / s.cdMax, 0, 1);
+    ctx.fillStyle = UI.lift;
+    ctx.fillRect(x + 4, y + h - 4, Math.round((w - 6) * frac), 3);
+  }
+  if (s.special) {
+    ctx.fillStyle = s.unlocked ? s.color || UI.accent : UI.dim;
+    ctx.fillRect(x + w - 20, y + 2, 18, 11);
+    ctx.textAlign = 'center';
+    ctx.font = uiText(8, true);
+    ctx.fillStyle = UI.ink;
+    ctx.fillText('SP', x + w - 11, y + 10);
+  }
   ctx.textAlign = 'center';
-  ctx.fillStyle = uiTileInk(o);
-  ctx.font = uiDisplay(16);
-  ctx.fillText(s.name, x + w / 2 + 2, y + h / 2 + (s.sub ? 0 : 5), w - 14);
+  ctx.fillStyle = s.cd > 0 && !o.on ? UI.muted : uiTileInk(o);
+  ctx.font = uiDisplay(s.special && s.name.length > 10 ? 14 : 16);
+  ctx.fillText(
+    s.name,
+    x + w / 2 + (s.special ? -4 : 2),
+    y + h / 2 + (s.sub ? (s.special ? 2 : 0) : 5),
+    s.special ? w - 26 : w - 14
+  );
   if (!s.sub) return;
   ctx.font = uiText(10);
-  ctx.fillStyle = o.locked ? UI.dim : o.on ? UI.ink : UI.muted;
+  ctx.fillStyle = o.locked ? UI.dim : o.on ? UI.ink : s.cd > 0 ? UI.bright : UI.muted;
   ctx.fillText(s.sub, x + w / 2 + 2, y + h / 2 + 14, w - 14);
 }
 function drawRadial() {
@@ -120,21 +204,29 @@ function drawRadial() {
   ctx.fillStyle = 'rgba(0,0,0,.48)';
   ctx.fillRect(0, 0, VW, VH);
   const layout = radialLayout(),
-    hv = layout[radial.hover];
+    hv = layout[radial.hover],
+    spLim = maxWheelSpecials(ctrl),
+    spNow = wheelSpecialCount(ctrl);
   for (const s of layout) {
     const on = s === hv && s.unlocked,
       cur = s.kind === 'spell' ? s.id === ctrl.spell : s === hv;
     drawSpellTile(s, s.x - 54, s.y - 23, 108, 46, { on, cur, locked: !s.unlocked });
   }
-  if (hv && hv.kind === 'spell') drawHub(radial.cx, radial.cy, 116, 40, hv.name);
-  else drawHub(radial.cx, radial.cy, 116, 40, 'Spell list', hv ? '' : 'CHOOSE THE ' + layout.length);
-  drawUiHint(
-    radial.cx,
-    radial.cy + WHEEL_RY + 48,
-    touchOn
-      ? 'Tap a spell to ready it   centre: all spells'
-      : 'Click: ready   right click: change   centre: all spells   ' + keyName(KB.ability) + ': close'
-  );
+  if (hv && hv.kind === 'spell') {
+    const sub = hv.cd > 0 ? 'CD ' + Math.ceil(hv.cd) + 'S' : hv.special ? 'SPECIAL · READY' : '';
+    drawHub(radial.cx, radial.cy, 128, 42, hv.name, sub);
+  } else {
+    const spLabel = spLim ? 'SPECIALS ' + spNow + '/' + spLim : 'SPECIALS AT LV 5';
+    drawHub(radial.cx, radial.cy, 128, 42, 'Spell list', spLabel);
+  }
+  const hint = touchOn
+    ? 'Tap a spell to ready it   centre: all spells'
+    : 'Click / 1-8: ready   arrows+Enter   right click: change   centre: all spells   ' +
+      keyName(KB.ability) +
+      ': close';
+  ctx.font = uiText(12);
+  const half = Math.ceil(ctx.measureText(hint).width / 2) + 14;
+  drawUiHint(clamp(radial.cx, half, VW - half), clamp(radial.cy + WHEEL_RY + 48, 24, VH - 28), hint);
 }
 
 // ---------- the spell list ----------
@@ -147,11 +239,13 @@ function openSpellList(place = -1) {
   memOpen = true;
   memSel = null;
   memSlot = place;
+  memKey = -1;
 }
 function closeSpellList() {
   memOpen = false;
   memSel = null;
   memSlot = -1;
+  memKey = -1;
 }
 /** Every category with its spells, the ones this member can use first. One "?" stands for all not found out yet. */
 function spellListRows(m = ctrl) {
@@ -254,10 +348,64 @@ function spellListRelease() {
     memSel = null;
   }
 }
+/** Keyboard / gamepad navigation on the open spell list. Returns true when handled. */
+function spellListKey(k) {
+  if (!memOpen || !ctrl) return false;
+  const L = spellListLayout(),
+    cells = L.cells;
+  if (!cells.length) return false;
+  if (k === 'escape') {
+    closeSpellList();
+    return true;
+  }
+  if (k === 'arrowright' || k === 'arrowdown' || k === 'tab') {
+    memKey = (memKey + 1) % cells.length;
+    return true;
+  }
+  if (k === 'arrowleft' || k === 'arrowup') {
+    memKey = memKey <= 0 ? cells.length - 1 : memKey - 1;
+    return true;
+  }
+  if (k === 'backspace' || k === 'delete') {
+    const c = cells[memKey];
+    if (c && c.slot >= 0 && c.id) {
+      if (takeOffSpell(ctrl, c.slot)) sfx('ui_click');
+      else say(ctrl, 'The wheel needs one spell', '#b8b6b0', 0.8);
+      memSel = null;
+    }
+    return true;
+  }
+  if (k === 'enter' || k === ' ') {
+    const c = cells[memKey];
+    if (!c) return true;
+    if (c.slot >= 0) {
+      if (memSel && sameCell(memSel, c)) memSel = null;
+      else if (memSel) dropSpell(memSel, c.slot);
+      else {
+        memSel = { slot: c.slot, id: c.id, down: false };
+        memSlot = -1;
+      }
+      return true;
+    }
+    if (!c.item.unlocked) {
+      say(ctrl, c.id ? c.item.name + ': ' + c.item.sub.toLowerCase() : 'Not known yet', '#b8b6b0', 0.8);
+      return true;
+    }
+    const place = memSel && memSel.slot >= 0 ? memSel.slot : memSlot;
+    if (place >= 0) dropSpell(c, place);
+    else memSel = sameCell(memSel, c) ? null : { slot: -1, id: c.id, down: false };
+    return true;
+  }
+  return false;
+}
 function drawSpellList() {
   if (!memOpen || !ctrl) return;
   const L = spellListLayout(),
-    hov = L.cells.find(overCell);
+    hov = L.cells.find(overCell),
+    kbCell = memKey >= 0 ? L.cells[memKey] : null,
+    spLim = maxWheelSpecials(ctrl),
+    spNow = wheelSpecialCount(ctrl),
+    lockedNear = enemyNearForSwap(ctrl);
   ctx.fillStyle = 'rgba(0,0,0,.5)';
   ctx.fillRect(0, 0, VW, VH);
   drawSlate(L.x, L.y, L.w, L.h);
@@ -269,8 +417,15 @@ function drawSpellList() {
   ctx.fillText('Spell list', L.x + 20, L.y + 32);
   ctx.textAlign = 'right';
   ctx.font = uiText(13);
-  ctx.fillStyle = UI.muted;
-  ctx.fillText(ctrl.c.name, L.x + L.w - 20, L.y + 32);
+  ctx.fillStyle = lockedNear ? UI.bright : UI.muted;
+  ctx.fillText(
+    ctrl.c.name +
+      '  ·  ' +
+      (spLim ? 'Specials ' + spNow + '/' + spLim : 'Specials at lv 5') +
+      (lockedNear ? '  ·  Enemies near' : ''),
+    L.x + L.w - 20,
+    L.y + 32
+  );
   ctx.fillStyle = UI.line;
   ctx.fillRect(L.x + 20, L.y + 44, L.w - 40, 1);
   ctx.fillRect(L.x + LIST_X - 14, L.y + 56, 1, L.h - 96);
@@ -287,32 +442,38 @@ function drawSpellList() {
   }
   for (const c of L.cells) {
     const wheel = c.slot >= 0,
-      s = c.item || (c.id ? spellTile(ctrl, c.id) : { name: 'Empty', color: '', sub: '', unlocked: false }),
+      s =
+        c.item ||
+        (c.id
+          ? spellTile(ctrl, c.id)
+          : { name: 'Empty', color: '', sub: '', unlocked: false, special: false, cd: 0, cdMax: 0 }),
       at = wheel || !c.id ? -1 : ctrl.slots.indexOf(c.id),
       on = sameCell(memSel, c) || (wheel && c.slot === memSlot),
-      o = { on, cur: c === hov && (wheel || s.unlocked), locked: !s.unlocked && !on };
+      o = { on, cur: (c === hov || c === kbCell) && (wheel || s.unlocked), locked: !s.unlocked && !on };
     drawSpellTile(s, c.x, c.y, c.w, c.h, o);
     if (at < 0) continue;
     // a small stud: this one is on the wheel
     ctx.fillStyle = on ? UI.ink : UI.paper;
     ctx.beginPath();
-    ctx.arc(c.x + c.w - 6, c.y + 6, 2.5, 0, Math.PI * 2);
+    ctx.arc(c.x + c.w - 6, c.y + c.h - 6, 2.5, 0, Math.PI * 2);
     ctx.fill();
   }
   const count = ctrl.slots.filter(Boolean).length,
     waiting = memSlot >= 0 || (memSel && memSel.slot >= 0);
-  drawHub(L.x + 200, L.y + L.h / 2 + 8, 112, 40, 'Your wheel', count + ' OF ' + ctrl.slots.length);
+  drawHub(L.x + 200, L.y + L.h / 2 + 8, 124, 42, 'Your wheel', count + ' OF ' + ctrl.slots.length);
   ctx.textAlign = 'left';
   ctx.font = uiText(12);
-  ctx.fillStyle = UI.text;
+  ctx.fillStyle = lockedNear ? UI.bright : UI.text;
   ctx.fillText(
     touchWords(
-      waiting
-        ? 'Now click the spell to put there'
-        : memSel
-          ? 'Now click its place on the wheel'
-          : 'Click or drag a spell onto the wheel' +
-            (touchOn ? '   tap outside: close' : '   right click a place: clear it   dot: on the wheel')
+      lockedNear
+        ? 'Enemies near: special spells (SP) cannot be swapped right now'
+        : waiting
+          ? 'Now click the spell to put there'
+          : memSel
+            ? 'Now click its place on the wheel'
+            : 'Click or drag a spell onto the wheel' +
+              (touchOn ? '   tap outside: close' : '   arrows+Enter   right click/Del: clear   dot: on wheel')
     ),
     L.x + 20,
     L.y + L.h - 14,

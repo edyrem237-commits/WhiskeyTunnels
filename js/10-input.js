@@ -296,6 +296,8 @@ addEventListener('keydown', e => {
     return;
   }
   if (spectating()) return; // down with nobody to take over (js/43-downed.js)
+  if (memOpen && k !== KB.ability && spellListKey(k)) return e.preventDefault();
+  if (radial && k !== KB.ability && radialKey(k)) return e.preventDefault();
   if (waveShopKey(k)) return;
   // reaching for another tool puts the glyph page away, unpaid
   if (book && [KB.ability, KB.inventory, KB.skills].includes(k)) closeBook(false);

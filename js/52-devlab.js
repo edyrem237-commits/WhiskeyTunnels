@@ -96,7 +96,8 @@ function devGive(id, m = ctrl) {
 function devAllSpells(m = ctrl) {
   if (!m) return 0;
   m.known = {};
-  for (const id of Object.keys(SP)) if (typeof SP[id] === 'object') m.known[id] = true;
+  for (const id of Object.keys(SP))
+    if (SP[id] && typeof SP[id] === 'object' && !Array.isArray(SP[id])) m.known[id] = true;
   for (const id of ownSpells(m.c)) slotSpell(m, id);
   delete m.discovered;
   return Object.keys(m.known).length;

@@ -90,9 +90,10 @@ function aiSimpleHeal(m, p) {
     if (m.mana < cost + CLERIC_AI.manaReserve * 0.25) return false;
     m.mana -= cost;
     m.lastCast = time;
-    const h = Math.min(s.healPerSecond, p.maxhp - p.hp);
+    const rate = healRateOf(m, s),
+      h = Math.min(rate, p.maxhp - p.hp);
     const low = p.hp / p.maxhp < 0.7;
-    spareHeal(m, p, s.healPerSecond - h);
+    spareHeal(m, p, rate - h);
     if (h > 0) {
       p.hp += h;
       healXp(m, h, p);

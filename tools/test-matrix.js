@@ -562,12 +562,7 @@ async function suiteSpells() {
     const r = holdSpell('firebolt', 1.5);
     ok(
       'flamethrower: pours flame, drains mana and burns the target',
-      r.casted &&
-        r.flame > 20 &&
-        r.spent > 0 &&
-        r.dealt > 0 &&
-        !r.busy &&
-        [...g.fireTiles.values()].every(f => f.light),
+      r.casted && r.flame > 20 && r.spent > 0 && r.dealt > 0 && r.busy && [...g.fireTiles.values()].every(f => f.light),
       r
     );
   }
@@ -2743,6 +2738,7 @@ async function suiteElevationProjectiles() {
     shooter.sta = 100;
     shooter.reloads = {};
     shooter.loads = {};
+    shooter.spellCd = {};
     let e = null;
     if (enemy) {
       e = mx.dummy('grunt', tx, Y);
@@ -2964,9 +2960,9 @@ async function suiteFormSpells() {
   ok(
     'every spell id in data/defaults.json is valid in MAGIC_CATEGORIES',
     Object.keys(SP)
-      .filter(id => SP[id] && typeof SP[id] === 'object')
+      .filter(id => SP[id] && typeof SP[id] === 'object' && !Array.isArray(SP[id]))
       .every(id => MAGIC_CATEGORIES.some(c => c.spells.includes(id))),
-    Object.keys(SP).filter(id => SP[id] && typeof SP[id] === 'object')
+    Object.keys(SP).filter(id => SP[id] && typeof SP[id] === 'object' && !Array.isArray(SP[id]))
   );
   const mage = mx.member('mage'),
     cleric = mx.member('cleric');
@@ -3077,6 +3073,7 @@ async function suiteFormSpells() {
       const raw = {
         cid: 'mage',
         subclass: 'mage',
+        level: 5,
         known: { firebolt: true, fire_cone: true },
         discovered: { firebolt: true, meteor: true },
         slots: ['firebolt', 'fire_cone'],
@@ -3580,10 +3577,10 @@ function suiteNunCleric() {
   const allow = { melee: true, ranged: false, clerical: true, magic: false };
   const act = (foe = null, held = false) => aiCleric(nun, 3, 1 / 60, foe, allow, held);
   ok(
-    'nun: 150 mana, weak melee, one spell to start with, stands far back',
+    'nun: 150 mana, weak melee, two spells to start with, stands far back',
     nun.c.mana === 150 &&
       nun.c.meleeDamage === 0.35 &&
-      Object.keys(nun.known).join() === 'simple_heal' &&
+      Object.keys(nun.known).sort().join() === 'simple_heal,smite' &&
       nun.rts.dist === 'far' &&
       nun.c.name === 'Nun',
     [nun.c.mana, nun.c.meleeDamage, nun.rts.dist]

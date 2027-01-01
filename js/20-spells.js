@@ -282,6 +282,7 @@ function supportAllies(list, s, src, scale = 1) {
 
 /** What a heal restores when m casts it: some grow with the caster's level. */
 const healOf = (m, s) => (s.heal || 0) + (s.healPerLevel || 0) * ((m.level || 1) - 1);
+const healRateOf = (m, s) => (s.healPerSecond || 0) + (s.healPerLevel || 0) * ((m.level || 1) - 1);
 /** The most hurt ally near the aimed point. */
 function healPatient(m, s, tx, ty) {
   const p = clampToRange(m, tx, ty, s.range || 6);

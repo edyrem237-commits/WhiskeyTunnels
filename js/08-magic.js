@@ -702,12 +702,20 @@ function drawAimedSpell() {
     poly(pts, null, col);
     ctx.setLineDash([]);
     ctx.lineWidth = 1;
-    drawUiTag(
-      mouse.sx,
-      mouse.sy - 24,
-      touchWords(s.name.toUpperCase() + ': HOLD LEFT CLICK AND DRAG  ' + s.manaPerTile + ' MP / TILE'),
-      { color: col }
-    );
+    const fcd = spellCdLeft(m, id),
+      used = fireLay && fireLay.src === m ? Math.min(s.maxTiles || 8, Math.round(fireLay.len || 0)) : 0,
+      label =
+        fcd > 0
+          ? s.name.toUpperCase() + '  CD ' + Math.ceil(fcd) + 'S'
+          : touchWords(
+              s.name.toUpperCase() +
+                ': ' +
+                (fireLay ? used + '/' + (s.maxTiles || 8) + ' TILES' : 'DRAG UP TO ' + (s.maxTiles || 8) + ' TILES') +
+                '  ' +
+                s.manaPerTile +
+                ' MP/TILE'
+            );
+    drawUiTag(mouse.sx, mouse.sy - 24, label, { color: col });
     return;
   }
   // Non-firewall spells use the 3D elevation-aware aim line + floor marker (drawElevationAim, js/12-aim.js).
@@ -1338,7 +1346,7 @@ function tickSimpleHealPlain(m, dt) {
   const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
   m.mana = Math.max(0, m.mana - manaCost * frac);
   m.lastCast = time;
-  const give = (sp.healPerSecond || 2) * dt * frac,
+  const give = (healRateOf(m, sp) || 2) * dt * frac,
     gained = Math.min(healHoverTarget.maxhp - healHoverTarget.hp, give);
   spareHeal(m, healHoverTarget, give - gained);
   healHoverTarget.hp += gained;

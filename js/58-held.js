@@ -794,6 +794,8 @@ function drawHeldPreview(m, id) {
   const s = SP[id],
     c = m.channel;
   let text = s.name.toUpperCase() + '  ' + heldCost(s);
+  if (s.maxBurst && c && c.id === id) text += '  ' + Math.max(0, s.maxBurst - c.t).toFixed(1) + 'S';
+  else if (s.maxBurst && spellCdLeft(m, id) > 0) text += '  CD ' + Math.ceil(spellCdLeft(m, id)) + 'S';
   if (s.form === 'gust' && c && !c.done) text += '  ' + Math.round(Math.min(1, c.t / s.charge) * 100) + '%';
   if (s.form === 'orbit') text += '  ' + rockCount(m) + '/' + s.max + (rockCount(m) ? '  TAP TO SHOOT' : '');
   drawUiTag(mouse.sx, mouse.sy - 24, text, { color: ELCOL[spellEl(id)] });
