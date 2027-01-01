@@ -1683,7 +1683,7 @@
     "spells": {
       "fire": ["fire_bolt", "firebolt", "firewall", "fireball"],
       "water": ["water", "stream", "freeze"],
-      "air": ["air", "lightning"],
+      "air": ["air", "lightning", "tornado"],
       "earth": ["earth"],
       "clerical": [
         "heal",

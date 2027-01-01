@@ -5003,6 +5003,25 @@
       "tier": 3,
       "level": 9
     },
+    "tornado": {
+      "name": "Tornado",
+      "element": "air",
+      "form": "tornado",
+      "special": true,
+      "mana": 24,
+      "cooldown": 18,
+      "duration": 5,
+      "speed": 1.6,
+      "range": 9,
+      "catch": 8,
+      "catchRadius": 1.4,
+      "pullRadius": 3,
+      "pull": 2.2,
+      "damagePerSecond": 8,
+      "fireMult": 2,
+      "burnTime": 3,
+      "tier": 3
+    },
     "heal": {
       "name": "Heal",
       "desc": "Hold on an ally to mend them for as long as the mana lasts. It grows with every level.",

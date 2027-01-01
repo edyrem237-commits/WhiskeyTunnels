@@ -19804,6 +19804,95 @@
           ],
           "additionalProperties": false
         },
+        "tornado": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "special": {
+              "type": "boolean"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "catch": {
+              "type": "number",
+              "minimum": 0
+            },
+            "catchRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pullRadius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pull": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damagePerSecond": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fireMult": {
+              "type": "number",
+              "minimum": 0
+            },
+            "burnTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "element",
+            "form",
+            "special",
+            "mana",
+            "cooldown",
+            "duration",
+            "speed",
+            "range",
+            "catch",
+            "catchRadius",
+            "pullRadius",
+            "pull",
+            "damagePerSecond",
+            "fireMult",
+            "burnTime",
+            "tier"
+          ],
+          "additionalProperties": false
+        },
         "heal": {
           "type": "object",
           "properties": {
@@ -21020,6 +21109,7 @@
         "stream",
         "freeze",
         "lightning",
+        "tornado",
         "heal",
         "melee_divinity",
         "divine_barrier",
