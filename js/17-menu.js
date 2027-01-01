@@ -1714,6 +1714,11 @@ const versionNotes = [
       'Mage spells are now organized into free fallbacks, everyday casts, and powerful cooldown specials with updated menus and HUD.',
     ],
   ],
+  [
+    'A new angel',
+    "The Nun's Angel Summon is redrawn. A winged cleric in plate with a halo, drawn like your party and turned to golden light, carries a real glaive, draws it back at the end of the walk and brings it round with a streak of light. What the spell does has not changed.",
+    ['Classes', 'A summoned helper looks much better.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

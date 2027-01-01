@@ -895,7 +895,7 @@ function packDivine() {
         m.spellCd || 0,
       ];
     }),
-    g: angels.map(A => [r2(A.x), r2(A.y), r2(A.z), r2(A.dx), r2(A.dy), r2(A.sweep), party.indexOf(A.by)]),
+    g: angels.map(A => [r2(A.x), r2(A.y), r2(A.z), r2(A.dx), r2(A.dy), r2(A.sweep), party.indexOf(A.by), r2(A.left)]),
     b: barriers.map(B => [
       party.indexOf(B.by),
       r2(B.left),
@@ -920,7 +920,7 @@ function applyDivine(s) {
     for (const k of BLESSINGS) delete m.buffs[k];
     for (const [k, v, t] of on) m.buffs[k] = { v, t, by: null };
   });
-  angels = (s.g || []).map(([x, y, z, dx, dy, sweep, by]) => ({ x, y, z, dx, dy, sweep, left: 0, by: party[by] }));
+  angels = (s.g || []).map(([x, y, z, dx, dy, sweep, by, left]) => ({ x, y, z, dx, dy, sweep, left, by: party[by] }));
   const was = barriers;
   for (const B of was) for (const f of B.segs) if (forts.includes(f)) removeFort(f);
   barriers = (s.b || [])
