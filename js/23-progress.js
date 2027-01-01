@@ -25,46 +25,12 @@ function applySpike(m) {
     m.c.mana = Math.round(m.c.mana * (S.mageMana || 1.4));
     m.mana += m.c.mana - before;
   }
-  if (m.cid === 'cleric') {
-    m.abilities.turnUndead = true;
-    if (!m.activeAbility) m.activeAbility = 'turnUndead';
-  }
 }
 
 /** Follow-through window: set when a swing that hit something finishes. */
 function noteSwingEnd(m, a) {
   if (!hasFollowThrough(m) || !a || !a.hit || !a.hit.size) return;
   m.followT = (SPK().followWindow || 0.4) + ((m.add && m.add.followWindow) || 0);
-}
-/** Turn Undead on V (cleric spike): the Turn Undead spell's burst, free, on its own cooldown. */
-function castTurnUndeadAbility(m) {
-  return withMastery(m, 'turn_undead', () => castTurnUndeadPlain(m));
-}
-const TURN_UNDEAD = {
-  undeadDamage: 30,
-  radius: 4,
-  knockback: 6,
-  undeadOnly: true,
-};
-function castTurnUndeadPlain(m) {
-  const cd = (m.abilityCd && m.abilityCd.turnUndead) || 0;
-  if (cd > 0) {
-    if (m === ctrl) {
-      say(m, 'Turn Undead: ' + Math.ceil(cd) + 's', '#8c8578');
-      sfx('ui_denied');
-    }
-    return false;
-  }
-  const S = SPK();
-  m.abilityCd.turnUndead = S.turnUndeadCooldown || 20;
-  sfx('clerical', m);
-  spellArea(m.x, m.y, TURN_UNDEAD.radius * (S.turnUndeadRadius || 1.5), TURN_UNDEAD, 'clerical', m, { from: m });
-  if (pathHas(m, 'consecration')) {
-    const C = PSK().consecration;
-    pathZone(m, m, C.radius, C.duration, 'clerical', { undeadOnly: true, undeadDamage: C.damage, slowTime: C.slow });
-  }
-  if (m === ctrl) say(m, 'Turn Undead!', ELCOL.clerical || '#7ee07e', 0.9);
-  return true;
 }
 /** Cleric spike: heals also put out burning and end slows on the healed ally. */
 function spikeCleanse(caster, t) {
@@ -78,7 +44,6 @@ function spikeCleanse(caster, t) {
 function gainLevelPerks(m, from, to) {
   if (!(to > from)) return;
   applySpike(m);
-  if (usesTree()) learnBonusSpells(m);
   // spell points (js/50-skilltree.js); the campaign learns from scrolls instead
   treeLevelUp(m, from, to);
   if (m.ai) autoSpendPoints(m);
@@ -100,7 +65,7 @@ function gainLevelPerks(m, from, to) {
 
 // Everything a level-down has to rebuild from a fresh member. Equipment, position and looks are left alone.
 const LEVEL_KEYS =
-  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp sta mana ink known slots mem spell spikeDone tree treePts treeNew points pathPts knightSk rangerSk pathSk pathPick'.split(
+  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp prayHp sta mana ink known slots mem spell spikeDone tree treePts treeNew points pathPts knightSk rangerSk pathSk pathPick'.split(
     ' '
   );
 /** Back to a fresh level 1 member of the same class. */
@@ -142,17 +107,10 @@ const spellLevel = id => (SP[id] && SP[id].level) || tierLevel(spellTier(id));
 /** Every spell of a class's categories, learned or not. */
 const ownSpells = c =>
   MAGIC_CATEGORIES.filter(cat => cat.integrated && (cat.clericOnly ? c.clerical : c.spells)).flatMap(cat =>
-    cat.spells.filter(id => SP[id])
+    cat.spells.filter(id => SP[id] && riteOpen(c, id))
   );
-/** A subclass's extra spells (`bonusSpells`) cost nothing, but wait for their level too. */
-const bonusSpell = (m, id) => spellList(m.c.bonusSpells).includes(id) && m.level >= spellLevel(id);
-function learnBonusSpells(m) {
-  for (const id of spellList(m.c.bonusSpells))
-    if (bonusSpell(m, id) && !m.known[id]) {
-      m.known[id] = true;
-      slotSpell(m, id);
-    }
-}
+/** A spell with a `rite` belongs to one clerical class: 'cleric' or 'nun' (`rite` of the class). */
+const riteOpen = (c, id) => !SP[id].rite || SP[id].rite === c.rite;
 const spellKnown = (m, id) => !m || !m.known || !!m.known[id];
 // ---------- spell knowledge (campaign) ----------
 // m.discovered: spells the character has found out about in the story. Known is not castable: a discovered spell

@@ -33,7 +33,8 @@ if (!skills || skills.format !== 'whiskeytunnels-skill-drafts-v1' || typeof skil
   out.push({ level: 'error', path: 'skills', msg: 'invalid whiskeytunnels-skill-drafts-v1 file' });
 } else {
   for (const [cid, cls] of Object.entries(skills.classes)) {
-    if (!D.classes[cid]) out.push({ level: 'warn', path: 'skills.classes.' + cid, msg: 'unknown class id' });
+    if (!D.classes[cid] && !Object.values(D.classes).some(c => c.alternate === cid))
+      out.push({ level: 'warn', path: 'skills.classes.' + cid, msg: 'unknown class id' });
     for (const board of ['tree', 'skills']) {
       const b = cls && cls[board];
       if (!b || !Array.isArray(b.nodes) || !Array.isArray(b.links)) {

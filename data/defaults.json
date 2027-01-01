@@ -68,7 +68,7 @@
         "mana": 150,
         "meleeDamage": 0.35,
         "clericalPower": 1.5,
-        "bonusSpells": "healing_prayer",
+        "rite": "nun",
         "aiDist": "far"
       },
       "items": "morning_star, cleric_robes",
@@ -76,6 +76,7 @@
       "spells": false,
       "glyphs": false,
       "clerical": true,
+      "rite": "cleric",
       "meleeDamage": 0.7,
       "meleeSpeed": 0.9,
       "blockCost": 0.6,
@@ -83,7 +84,7 @@
       "hpPerLevel": 7,
       "staminaPerLevel": 5.2,
       "manaPerLevel": 6,
-      "spike": "Tier 2 clerical spells, your heals clear burning and slows, and Turn Undead becomes a free ability on V."
+      "spike": "Your heals clear burning and slows."
     },
     "darkpriest": {
       "name": "Dark Priest",
@@ -4981,7 +4982,131 @@
       "tier": 3,
       "level": 9
     },
+    "heal": {
+      "name": "Heal",
+      "desc": "Hold on an ally to mend them for as long as the mana lasts. It grows with every level.",
+      "element": "clerical",
+      "mana": 0,
+      "manaPerSecond": 2.5,
+      "healPerSecond": 2.5,
+      "healGrowth": 0.15,
+      "maxRange": 5,
+      "tier": 1,
+      "starter": true
+    },
+    "melee_divinity": {
+      "name": "Melee Divinity",
+      "desc": "Turn it on and your blows land 15% harder while your mana burns away faster than it returns. It goes out when the mana does.",
+      "element": "clerical",
+      "rite": "cleric",
+      "toggle": true,
+      "mana": 0,
+      "manaPerSecond": 3,
+      "regenShare": 0.5,
+      "damage": 0.15,
+      "tier": 1,
+      "starter": true
+    },
+    "divine_barrier": {
+      "name": "Divine Barrier",
+      "desc": "Draw a wall of light, paid by the piece. Your party passes. It stops enemy shots until they break it.",
+      "element": "clerical",
+      "rite": "cleric",
+      "mana": 25,
+      "health": 150,
+      "segments": 6,
+      "segment": 0.5,
+      "thickness": 0.2,
+      "range": 6,
+      "duration": 15,
+      "cooldown": 20,
+      "bossDamage": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "restore_health": {
+      "name": "Restore Health",
+      "desc": "Prayer. Everyone in the circle gets 35% of their health back.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "restores": "health",
+      "share": 0.35,
+      "mana": 20,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "restore_stamina": {
+      "name": "Restore Stamina",
+      "desc": "Prayer. Everyone in the circle gets 60% of their stamina back.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "restores": "stamina",
+      "share": 0.6,
+      "mana": 20,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "bless_stamina": {
+      "name": "Max Stamina",
+      "desc": "Prayer. Everyone in the circle has 20% more stamina for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "maxStamina",
+      "bonus": 0.2,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "bless_breath": {
+      "name": "Stamina Gain",
+      "desc": "Prayer. Everyone in the circle gets stamina back 30% faster for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "staminaGain",
+      "bonus": 0.3,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "bless_health": {
+      "name": "Max Health",
+      "desc": "Prayer. Everyone in the circle has 15% more health for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "maxHealth",
+      "bonus": 0.15,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "divine_shield": {
+      "name": "Divine Shield",
+      "desc": "Prayer. The next hit on everyone in the circle does nothing. Two hits from level 8, three from level 15.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "divineShield",
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
     "simple_heal": {
+      "archived": true,
       "name": "Simple Heal",
       "element": "clerical",
       "mana": 0,
@@ -4993,6 +5118,7 @@
       "starter": true
     },
     "big_heal": {
+      "archived": true,
       "name": "Big Heal",
       "element": "clerical",
       "form": "heal",
@@ -5008,6 +5134,7 @@
       "tier": 2
     },
     "healing_prayer": {
+      "archived": true,
       "name": "Healing Prayer",
       "element": "clerical",
       "mana": 50,
@@ -5019,6 +5146,7 @@
       "tier": 3
     },
     "fatigue_sapping": {
+      "archived": true,
       "name": "Fatigue Sapping",
       "element": "clerical",
       "mana": 0,
@@ -5030,6 +5158,7 @@
       "tier": 1
     },
     "smite": {
+      "archived": true,
       "name": "Smite",
       "element": "clerical",
       "form": "bolt",
@@ -5288,6 +5417,19 @@
       "share": 0.15,
       "time": 6
     }
+  },
+  "prayer": {
+    "max": 3,
+    "cap": 30,
+    "restoreBase": 3,
+    "buffBase": 8,
+    "slack": 0.5,
+    "join": 16,
+    "shieldHits": [
+      [1, 1],
+      [8, 2],
+      [15, 3]
+    ]
   },
   "clerical": {
     "mana": 22,
@@ -5876,8 +6018,8 @@
     "pathPointLevels": [3, 5, 8, 10, 13, 15, 18, 20],
     "spellPointLevels": {
       "mage": [2, 5, 8, 11, 14, 17],
-      "cleric": [2, 8, 14],
-      "darkpriest": [2, 8, 14]
+      "cleric": [],
+      "darkpriest": []
     },
     "xpPerEnemyHp": 0.2,
     "zombieXp": 0.25,
@@ -5894,7 +6036,7 @@
     "traitBurnSpreadTiles": 2.2,
     "traitBurnSpreadSeconds": 2.5,
     "traitTriageHp": 0.4,
-    "traitSmiteHealWindow": 8,
+    "traitHealStaHp": 2.5,
     "traitFarShotTiles": 6,
     "traitLowHpThreshold": 0.35,
     "traitVoidHealHp": 0.5,
@@ -6073,6 +6215,7 @@
         },
         {
           "id": "avenging_light",
+          "archived": true,
           "name": "Avenging Light",
           "desc": "Smite hits harder shortly after you heal an ally.",
           "add": "smiteHealBonus",
@@ -6263,8 +6406,6 @@
       "musketPierce": 1,
       "mageMana": 1.4,
       "darkDrain": 2,
-      "turnUndeadCooldown": 20,
-      "turnUndeadRadius": 1.5,
       "crossbowReload": 0.7,
       "bardRange": 4
     },
@@ -6334,6 +6475,7 @@
       "cleric": [
         {
           "id": "mender",
+          "archived": true,
           "name": "Mender",
           "color": "#7fc98f",
           "icon": "heart",
@@ -6341,6 +6483,7 @@
         },
         {
           "id": "exorcist",
+          "archived": true,
           "name": "Exorcist",
           "color": "#e3c26a",
           "icon": "flame",
@@ -6348,10 +6491,43 @@
         },
         {
           "id": "guardian",
+          "archived": true,
           "name": "Guardian",
           "color": "#8fb0d8",
           "icon": "wall",
           "purpose": "Stand between them and harm."
+        },
+        {
+          "id": "zeal",
+          "name": "Zeal",
+          "color": "#d9665c",
+          "icon": "sword",
+          "purpose": "Fight harder with Melee Divinity."
+        },
+        {
+          "id": "bulwark",
+          "name": "Bulwark",
+          "color": "#8fb0d8",
+          "icon": "wall",
+          "purpose": "A Divine Barrier that holds."
+        },
+        { "id": "mercy", "name": "Mercy", "color": "#7fc98f", "icon": "heart", "purpose": "A stronger Heal." }
+      ],
+      "nun": [
+        { "id": "mercy", "name": "Mercy", "color": "#7fc98f", "icon": "heart", "purpose": "A stronger Heal." },
+        {
+          "id": "supplication",
+          "name": "Supplication",
+          "color": "#e3c26a",
+          "icon": "cross",
+          "purpose": "Restore the party sooner."
+        },
+        {
+          "id": "grace",
+          "name": "Grace",
+          "color": "#8fb0d8",
+          "icon": "shield",
+          "purpose": "Longer blessings, a stronger shield."
         }
       ],
       "darkpriest": [
@@ -6545,15 +6721,30 @@
     "stillFocus": { "after": 0.6, "range": 0.25 },
     "lastingHold": { "last": 0.5 },
     "slowField": { "cooldown": 26, "range": 9, "radius": 3.6, "duration": 6 },
-    "overflowingGrace": { "share": 0.2 },
-    "leapingLight": { "share": 0.35, "range": 5 },
-    "distantRevival": { "cooldown": 60, "range": 10, "health": 0.35 },
-    "judgement": { "seconds": 6, "bonus": 0.2 },
-    "consecration": { "radius": 3.5, "duration": 6, "damage": 14, "slow": 0.8 },
-    "judgementBeam": { "cooldown": 24, "damage": 40, "undeadDamage": 70, "range": 12, "width": 1.1 },
-    "shelter": { "seconds": 5, "cut": 0.12 },
-    "rebuke": { "range": 2.4, "push": 8, "gap": 2 },
-    "sanctuary": { "cooldown": 40, "radius": 3.5, "duration": 8, "cut": 0.35, "heal": 2 },
+    "overflowingGrace": { "archived": true, "share": 0.2 },
+    "leapingLight": { "archived": true, "share": 0.35, "range": 5 },
+    "distantRevival": { "archived": true, "cooldown": 60, "range": 10, "health": 0.35 },
+    "judgement": { "archived": true, "seconds": 6, "bonus": 0.2 },
+    "consecration": { "archived": true, "radius": 3.5, "duration": 6, "damage": 14, "slow": 0.8 },
+    "judgementBeam": { "archived": true, "cooldown": 24, "damage": 40, "undeadDamage": 70, "range": 12, "width": 1.1 },
+    "sharperDivinity": { "bonus": 0.05 },
+    "steadyDivinity": { "drain": 1 },
+    "zealousKills": { "mana": 4 },
+    "thickerBarrier": { "health": 0.25 },
+    "lastingBarrier": { "seconds": 4 },
+    "readyBarrier": { "cooldown": 4 },
+    "strongerHeal": { "heal": 0.75 },
+    "longerReach": { "range": 2 },
+    "lighterHeal": { "mana": 0.75 },
+    "quickRestoration": { "base": 0.6 },
+    "fullerRestoration": { "share": 0.1 },
+    "swiftRestoration": { "base": 0.6 },
+    "lastingGrace": { "seconds": 10 },
+    "strongerShield": { "hits": 1 },
+    "quickGrace": { "base": 1 },
+    "shelter": { "archived": true, "seconds": 5, "cut": 0.12 },
+    "rebuke": { "archived": true, "range": 2.4, "push": 8, "gap": 2 },
+    "sanctuary": { "archived": true, "cooldown": 40, "radius": 3.5, "duration": 8, "cut": 0.35, "heal": 2 },
     "contagion": { "seconds": 8, "damage": 4, "spread": 3, "targets": 4 },
     "wasting": { "seconds": 3 },
     "outbreak": { "cooldown": 22, "range": 10, "damage": 32, "radius": 2.2 },
@@ -7492,6 +7683,13 @@
     }
   },
   "abilities": {
+    "turnUndead": {
+      "archived": true,
+      "cooldown": 20,
+      "undeadDamage": 30,
+      "radius": 6,
+      "knockback": 6
+    },
     "shoulderCharge": {
       "cooldown": 10,
       "dist": 4.5,
@@ -7641,7 +7839,7 @@
       {
         "id": "ring",
         "name": "Ring",
-        "blurb": "Dummies around you, for spins, nova and Turn Undead.",
+        "blurb": "Dummies around you, for spins and nova.",
         "dummies": {
           "1": [[1.7, 0]],
           "5": [

@@ -87,7 +87,7 @@ function refreshFortArms(f) {
   for (let y = ty - 1; y <= ty + 1; y++)
     for (let x = tx - 1; x <= tx + 1; x++) {
       const o = fortOn(x, y);
-      if (o) o.arms = fortArms(o.kind, x, y, kindOnTile);
+      if (o && o.kind !== 'barrier') o.arms = fortArms(o.kind, x, y, kindOnTile);
     }
 }
 /**
@@ -142,17 +142,17 @@ function fortPen(f, px, py, r) {
 }
 const inFort = (f, px, py) => fortPen(f, px, py, 0) >= 0;
 function addFort(f) {
-  const i = fortTile(f);
-  (fortCells[i] || (fortCells[i] = [])).push(f);
+  // a piece of a Divine Barrier can lie across a border, so it names every tile it touches
+  for (const i of f.cells || [fortTile(f)]) (fortCells[i] || (fortCells[i] = [])).push(f);
   forts.push(f);
   refreshFortArms(f);
   queueFlowRebuild();
   markVisDirty();
 }
 function removeFort(f) {
-  const i = fortTile(f),
-    L = fortCells[i];
-  if (L) {
+  for (const i of f.cells || [fortTile(f)]) {
+    const L = fortCells[i];
+    if (!L) continue;
     const k = L.indexOf(f);
     if (k >= 0) L.splice(k, 1);
     if (!L.length) fortCells[i] = undefined;
@@ -167,15 +167,18 @@ function fortAt(px, py, pred) {
   return f && (!pred || pred(f)) && inFort(f, px, py) ? f : null;
 }
 /** Hurt a piece, whatever does it. */
-function fortHit(f, dmg) {
+/** `by`: the enemy who did it, where somebody did. */
+function fortHit(f, dmg, by = null) {
   if (f.hp <= 0 || !f.built) return;
-  dmg *= pathFortMul(f);
+  if (f.kind === 'barrier') dmg = barrierHurt(f, dmg, by);
+  else dmg *= pathFortMul(f);
   if (!dmg) return void (f.flash = 0.1);
   f.hp -= dmg;
   f.flash = 0.1;
   sfx(f.hp <= 0 ? 'fort_break' : 'fort_hit', f);
   if (f.hp <= 0) {
-    fx.push({ kind: 'puff', x: f.x, y: f.y, t: 0.5, c: f.mat === 'iron' ? '#8fa3b8' : '#8a6a3a' });
+    if (f.kind === 'barrier') barrierShards(f);
+    else fx.push({ kind: 'puff', x: f.x, y: f.y, t: 0.5, c: f.mat === 'iron' ? '#8fa3b8' : '#8a6a3a' });
     removeFort(f);
   }
 }

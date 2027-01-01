@@ -667,6 +667,7 @@ const blockStuns = (att, def) =>
   att.team === 'enemy' && !att.b.sturdy && combatLevel(att) - combatLevel(def) < SW.blockStunLead;
 // resolve a melee hit, including directional block and parry
 function meleeHit(att, def, dmg, dir, kb = 3) {
+  if (att.divinity) dmg *= divinityMul(att);
   if (def.blocking && def.stunT <= 0) {
     const right = def.blockDir === dir;
     const bc =
@@ -770,13 +771,6 @@ function damage(t, dmg, src, o = {}) {
         dmg *= 1 + traitAdd(att, 'lowHpDamage');
       if (att.traitIdleCast && traitAdd(att, 'idleCastDmg') && (o.spell || att.spell || o.proj || o.die))
         dmg *= 1 + traitAdd(att, 'idleCastDmg');
-      if (
-        att.spell === 'smite' &&
-        traitAdd(att, 'smiteHealBonus') &&
-        att.healPulseT &&
-        time - att.healPulseT <= (LV.traitSmiteHealWindow || 8)
-      )
-        dmg *= 1 + traitAdd(att, 'smiteHealBonus');
       const far = traitAdd(att, 'farShotBonus');
       if (
         far &&
@@ -802,6 +796,7 @@ function damage(t, dmg, src, o = {}) {
   if (plated) dmg *= WV.armored.plate;
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
+  if (t.team === 'party' && prayerHit(t, src, att)) return;
   if (t.team === 'party') waveHurtBy(t, src, att);
   if (t.team === 'party' && shieldOf(t)) {
     dmg = throughShield(t, dmg);
@@ -1024,7 +1019,7 @@ function perkSection(id) {
 }
 function classPerks(m) {
   const list = LV.classPerks && LV.classPerks[m.cid];
-  return Array.isArray(list) && !m.classless ? list : [];
+  return Array.isArray(list) && !m.classless ? list.filter(pk => !pk.archived) : [];
 }
 function applyClassPerkRank(m, pk) {
   const amt = pk.amt || 0;
@@ -1080,12 +1075,11 @@ function startFlurryThrust(m) {
   };
 }
 // Which V abilities the member has unlocked, in tree order.
-const ABILITY_IDS = ['swordFlurry', 'dualWield', 'wheelStrike', 'turnUndead', 'kickOff'];
+const ABILITY_IDS = ['swordFlurry', 'dualWield', 'wheelStrike', 'kickOff'];
 const ABILITY_NAME = {
   swordFlurry: 'Sword Flurry',
   dualWield: 'Dual Wield',
   wheelStrike: 'Wheel Strike',
-  turnUndead: 'Turn Undead',
   kickOff: 'Kick Off',
   shoulderCharge: 'Shoulder Charge',
   throwingAxe: 'Throwing Axe',
@@ -1154,6 +1148,8 @@ function pathAbilityOf(m) {
 }
 function triggerAbility(m, ability = activeAbility(m)) {
   if (!m || m.hp <= 0 || m.stunT > 0) return false;
+  // a Cleric's own key turns Melee Divinity on and off (js/63-divine.js)
+  if (!ability && m.c.rite && !m.classless) return divineKey(m);
   if (!ability) {
     if (m === ctrl) {
       say(m, 'No ability unlocked', '#8c8578');
@@ -1163,7 +1159,6 @@ function triggerAbility(m, ability = activeAbility(m)) {
   }
   if (ability === 'dualWield') return toggleDualWield(m);
   if (ability === 'wheelStrike' && typeof startWheelStrike === 'function') return startWheelStrike(m);
-  if (ability === 'turnUndead') return castTurnUndeadAbility(m);
   if (ability === 'kickOff' && typeof rangerKickOff === 'function') return rangerKickOff(m);
   if (ABIL[ability]) return useClassAbility(m, ability);
   if (!m.abilities || !m.abilities.swordFlurry) return false;
@@ -1196,7 +1191,6 @@ function triggerAbility(m, ability = activeAbility(m)) {
 }
 function updateFlurry(m, dt) {
   if (m.abilityCd && m.abilityCd.swordFlurry > 0) m.abilityCd.swordFlurry = Math.max(0, m.abilityCd.swordFlurry - dt);
-  if (m.abilityCd && m.abilityCd.turnUndead > 0) m.abilityCd.turnUndead = Math.max(0, m.abilityCd.turnUndead - dt);
   if (m.followT > 0) m.followT = Math.max(0, m.followT - dt);
   if (m.quickNockT > 0) m.quickNockT = Math.max(0, m.quickNockT - dt);
   if (!m.flurry) return;
@@ -1224,10 +1218,23 @@ function updateFlurry(m, dt) {
 }
 
 // ---------- authored class skill trees (data/skills.json) ----------
+const skillTrees = new Map();
+/** The tree of a class, without the skills marked `archived`. A subclass may have its own: see treeClass. */
 function classSkillTree(cid) {
-  const cls = window.WT_SKILLS_DEFAULT && WT_SKILLS_DEFAULT.classes && WT_SKILLS_DEFAULT.classes[cid];
-  return cls && cls.tree && cls.tree.nodes && cls.tree.nodes.length ? cls.tree : null;
+  if (skillTrees.has(cid)) return skillTrees.get(cid);
+  const cls = window.WT_SKILLS_DEFAULT && WT_SKILLS_DEFAULT.classes && WT_SKILLS_DEFAULT.classes[cid],
+    all = (cls && cls.tree && cls.tree.nodes) || [],
+    nodes = all.filter(n => !n.archived),
+    ids = new Set(nodes.map(n => n.id)),
+    tree = nodes.length
+      ? { ...cls.tree, nodes, links: cls.tree.links.filter(e => ids.has(e.from) && ids.has(e.to)) }
+      : null;
+  skillTrees.set(cid, tree);
+  return tree;
 }
+/** Whose skill tree and paths a member has: their subclass's own where `levels.paths` lists it, else their class's. */
+const treeClass = m => ((LV.paths || {})[m.subclass] ? m.subclass : m.cid);
+const classPaths = m => ((LV.paths || {})[treeClass(m)] || []).filter(p => !p.archived);
 const treeRankKey = id => 'node:' + id;
 const treeNodeIsPlaceholder = n => !n.entry || !n.entry.trim();
 const treeNodeSoon = n => !!(n && n.soon);

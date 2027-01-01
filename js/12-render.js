@@ -568,6 +568,7 @@ function render() {
   drawDelveGround();
   drawVoid();
   drawGlyphGround();
+  drawDivineGround();
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
   if (story) {
     queueResidents();
@@ -1438,9 +1439,8 @@ function render() {
   drawZones();
   drawSpellWorld();
   drawSpellPreview();
-  drawClericalOverlay();
+  drawDivine();
   drawDelveTags();
-  drawAuxCursor();
   if (ctrl.aimTime !== null && state === 'play') {
     if (weapon(ctrl).shape === 'crossbow') crossbowSpreadCone(ctrl);
     else drawMusketCone(ctrl);
@@ -1464,6 +1464,7 @@ function render() {
     drawBayonetHud();
     drawMusketLoadHud();
     drawRuneHud();
+    drawDivineHud();
     drawDevBar();
     drawQuestHud(); // first: the pointers keep out from under it
     drawGatePointer();

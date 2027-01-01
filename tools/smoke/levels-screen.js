@@ -143,7 +143,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     return out;
   });
   check(
-    spells.mage[0] === 10 && spells.cleric[0] === 5 && spells.ranger[0] === 0 && spells.mage[1],
+    spells.mage[0] === 10 && spells.cleric[0] === 3 && spells.ranger[0] === 0 && spells.mage[1],
     'casters see their spells there, nobody else does ' + JSON.stringify(spells)
   );
 

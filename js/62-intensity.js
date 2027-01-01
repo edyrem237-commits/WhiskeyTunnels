@@ -169,7 +169,7 @@ function drawSurgeBanner() {
 function markFortBreachRepair(x, y, z) {
   const t = CI().breachMarkerSeconds || 8;
   for (const f of forts) {
-    if (!f.built) continue;
+    if (!f.built || f.kind === 'barrier') continue;
     if (Math.hypot(f.x - x, f.y - y) < 2.2) f.breachT = time + t;
   }
 }

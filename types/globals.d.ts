@@ -80,6 +80,8 @@ declare var WT_ANIMS_SAVED: Record<string, any>;
 declare var WT_SOUNDS_DEFAULT: { mix: Record<string, number>; sounds: Record<string, WTSound> };
 /** data/skills.json */
 interface WTSkillNode {
+  /** Out of play, kept for later. */
+  archived?: boolean;
   id: number;
   x: number;
   y: number;

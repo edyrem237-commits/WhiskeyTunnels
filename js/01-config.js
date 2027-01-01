@@ -151,7 +151,8 @@ const CLASSES_OFF = ['darkpriest'];
 const classOn = cid => !CLASSES_OFF.includes(cid);
 const OPEN_CLASS_IDS = CLASS_IDS.filter(classOn);
 const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
-const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); // all spells in data/defaults.json
+// Every spell in play. One marked `archived` keeps its numbers in data/defaults.json and nothing else.
+const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object' && !SP[k].archived);
 // Magic categories: the headings of the spell list. Only integrated categories/spells can be picked;
 // locked or class-restricted entries stay visible and greyed out so nothing disappears.
 const MAGIC_CATEGORIES = [
@@ -169,7 +170,7 @@ const MAGIC_CATEGORIES = [
     color: '#7ee07e',
     integrated: true,
     clericOnly: true,
-    spells: ['simple_heal', 'fatigue_sapping', 'healing_prayer'],
+    spells: [],
   },
   { id: 'water', name: 'Water', color: '#4ba8e1', integrated: true, clericOnly: false, spells: ['water'] },
   { id: 'air', name: 'Air', color: '#cfd6de', integrated: true, clericOnly: false, spells: ['air'] },

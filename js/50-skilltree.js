@@ -11,7 +11,7 @@ const usesTree = () => !story;
 
 // ---------- points ----------
 const isPathLevel = l => (LV.pathPointLevels || []).includes(l);
-const hasPaths = m => !!m && !m.classless && !!classSkillTree(m.cid);
+const hasPaths = m => !!m && !m.classless && !!classSkillTree(treeClass(m));
 /** Path and perk points for going from level `from` to `to`. */
 function grantLevelPoints(m, from, to) {
   for (let l = from + 1; l <= to; l++)
@@ -25,12 +25,16 @@ const spellPointsFor = (cid, from, to) =>
 const unspentPoints = m =>
   (m.points || 0) + (hasPaths(m) ? m.pathPts || 0 : 0) + (usesTree() && castsSpells(m) ? m.treePts || 0 : 0);
 
-// Raise this when what points buy changes so much that everyone should choose again.
-const POINTS_MIG = 1;
+// Raise this when what points buy changes so much that everyone should choose again. The Cleric and Nun have had a new
+// kit since: their paths, perks and spells all start over.
+const POINTS_MIG = 1,
+  CLERIC_MIG = 2;
+const pointsMigFor = m => (m.cid === 'cleric' && !m.classless ? CLERIC_MIG : POINTS_MIG);
 /** Give back every point a save has spent, once. Spells, gear and looks stay; companions spend theirs again. */
 function refundLevelPoints(m) {
-  if (m.pointsMig >= POINTS_MIG) return false;
-  m.pointsMig = POINTS_MIG;
+  if (m.pointsMig >= pointsMigFor(m)) return false;
+  const kit = m.cid === 'cleric'; // the spells they knew are archived: they start with the new ones
+  m.pointsMig = pointsMigFor(m);
   const ranks = m.ranks || {},
     spent = Object.values(ranks).reduce((s, n) => s + n, 0),
     // points on top of the levels came from teachers: those stay, as perk points
@@ -55,7 +59,7 @@ function refundLevelPoints(m) {
     ink = m.ink;
   clearLevels(m);
   setMemberLevel(m, level);
-  Object.assign(m, { xp, known, slots, mem, spell });
+  Object.assign(m, kit ? { xp } : { xp, known, slots, mem, spell });
   m.points += extra;
   if (m.ai) autoSpendPoints(m);
   m.hp = Math.max(1, m.maxhp * share);
@@ -68,9 +72,10 @@ function refundLevelPoints(m) {
 // ---------- spells to buy ----------
 const treeCache = new Map();
 /** The spells of a class: { nodes, byId }. The root stands for the class; every other node is a spell behind its `parent`. */
-function skillTreeFor(cid) {
-  if (treeCache.has(cid)) return treeCache.get(cid);
-  const c = CL[cid],
+function skillTreeFor(cid, subclass = cid) {
+  const key = cid + ':' + subclass;
+  if (treeCache.has(key)) return treeCache.get(key);
+  const c = { ...CL[cid], ...subclassProfile(cid, subclass) },
     root = { id: 'root', kind: 'root', parent: null, name: c.name, tier: 1 },
     nodes = [root];
   const add = (parent, node) => {
@@ -83,7 +88,9 @@ function skillTreeFor(cid) {
     const starters = new Set(startingSpells(c));
     for (const cat of MAGIC_CATEGORIES) {
       if (!cat.integrated || !(cat.clericOnly ? c.clerical : c.spells)) continue;
-      const ids = cat.spells.filter(id => SP[id]).sort((a, b) => spellTier(a) - spellTier(b) || (a < b ? -1 : 1));
+      const ids = cat.spells
+        .filter(id => SP[id] && riteOpen(c, id))
+        .sort((a, b) => spellTier(a) - spellTier(b) || (a < b ? -1 : 1));
       // starter spells are known from the start
       const first = ids
         .filter(id => starters.has(id))
@@ -101,15 +108,10 @@ function skillTreeFor(cid) {
     }
   }
   const tree = { nodes, byId: new Map(nodes.map(n => [n.id, n])) };
-  treeCache.set(cid, tree);
+  treeCache.set(key, tree);
   return tree;
 }
-const treeOwned = (m, n) =>
-  n.kind === 'root' ||
-  !!n.free ||
-  !!(m.tree && m.tree[n.id]) ||
-  // a subclass's extra starting spell counts as taken, so it never costs a point
-  !!(n.spell && m.c && bonusSpell(m, n.spell));
+const treeOwned = (m, n) => n.kind === 'root' || !!n.free || !!(m.tree && m.tree[n.id]);
 /** The level a spell opens at. */
 const dotLevel = n => (n.spell ? spellLevel(n.spell) : 1);
 /** Why `n` can't be bought now, or '' when it can. */
@@ -138,7 +140,7 @@ function autoSpendTree(m) {
   if (!usesTree() || !castsSpells(m)) return;
   const worth = n => n.tier * 1000 + (SP[n.spell].damage || SP[n.spell].heal || 0);
   while ((m.treePts || 0) > 0) {
-    const open = skillTreeFor(m.cid).nodes.filter(n => !treeBlocked(m, n));
+    const open = skillTreeFor(m.cid, m.subclass).nodes.filter(n => !treeBlocked(m, n));
     if (
       !open.length ||
       !buyDot(
@@ -158,11 +160,11 @@ function spendPoint(m, kind, id) {
   if (mpAskSpend(kind, id)) return true;
   if (kind === 'equip') return equipAbility(m, id);
   if (kind === 'spell') {
-    const n = usesTree() && skillTreeFor(m.cid).byId.get(id);
+    const n = usesTree() && skillTreeFor(m.cid, m.subclass).byId.get(id);
     return !!n && buyDot(m, n);
   }
   if (kind === 'skill') {
-    const tree = !m.classless && classSkillTree(m.cid),
+    const tree = !m.classless && classSkillTree(treeClass(m)),
       n = tree && tree.nodes.find(n => n.id === id);
     return !!n && buyTreeNode(m, tree, n);
   }
@@ -177,9 +179,9 @@ const treeOpen = () =>
   skillsOpen && skillTab === 'paths' && usesTree() && !!ctrl && !(typeof MP !== 'undefined' && MP.running); // never in co-op
 /** Is there a path skill or spell this member could buy right now? */
 function canChoose(m) {
-  const tree = hasPaths(m) && classSkillTree(m.cid);
+  const tree = hasPaths(m) && classSkillTree(treeClass(m));
   if (tree && tree.nodes.some(n => skillsNodeState(m, tree, n).state === 'available')) return true;
-  return usesTree() && castsSpells(m) && skillTreeFor(m.cid).nodes.some(n => !treeBlocked(m, n));
+  return usesTree() && castsSpells(m) && skillTreeFor(m.cid, m.subclass).nodes.some(n => !treeBlocked(m, n));
 }
 function openTree() {
   skillsOpen = true;

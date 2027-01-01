@@ -251,6 +251,7 @@ function drawBox3D(rig, f0, f1, r0, r1, u0, u1, col) {
 function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
   let rig = weaponRigidPose(o, look, pose, face, handZ, side);
   if (alpha === 1 && !pose.stowed) rig = guardRig(o, rig, handZ / GRIP_Z, side);
+  if (o.divinity && o.team === 'party' && !pose.stowed) drawDivinityOutline(o, look, rig, alpha);
   renderWeaponRig(o, look, rig, alpha);
   if (alpha !== 1 || o.team !== 'party' || pose.stowed) return;
   Dolls.hand(o, localPt(rig, look.shape === 'bow' ? 0.09 : 0, 0, 0), side);

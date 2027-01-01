@@ -131,15 +131,17 @@ function updateMemberMove(m, dt) {
           (1 + m.mul.staminaRegen + bodyBonus(m).staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
+          (buffVal(m, 'staminaGain') || 1) *
           (rule('staminaRegen') || 1) *
           (typeof traitSafeStaRegenMul === 'function' ? traitSafeStaRegenMul(m) : 1) *
           dt
     );
   m.sta = Math.min(m.sta, ms);
-  m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * manaRegenMul(m) * dt);
+  m.mana = Math.min(m.c.mana, m.mana + (m.divinity ? 0 : SP.manaRegen * manaRegenMul(m) * dt));
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
-  tickHealingPrayer(m, dt);
+  tickDivine(m, dt);
   tickBuffs(m, dt);
+  tickBlessings(m);
   updateFlurry(m, dt);
   if (typeof tickKnightSkills === 'function') tickKnightSkills(m, dt);
   if (typeof tickRangerSkills === 'function') tickRangerSkills(m, dt);
@@ -408,6 +410,7 @@ function updateMemberMove(m, dt) {
   m.aiT -= dt;
   m.castT -= dt;
   if (aiDodgeBlasts(m, sp, dt)) return;
+  if (!m.task && aiPraying(m)) return;
   if (venorWatching(m) && !m.task) {
     if (!aiRevive(m, sp, dt)) holdWatch(m, sp * dt);
     return;
@@ -423,7 +426,7 @@ function updateMemberMove(m, dt) {
     }
     m.held = true;
     sp = 0;
-  } else if (aiRevive(m, sp, dt)) return;
+  } else if (aiRevive(m, sp, dt) || aiJoinPrayer(m, sp, dt) || aiPray(m, dt)) return;
   // a badly hurt healer still falls back, but keeps casting from there
   const retreating = aiRetreat(m, sp, dt);
   if (retreating && !m.c.clerical) return;
@@ -648,7 +651,7 @@ function updateZombie(e, dt) {
       }
       if (e.tf) {
         if (e.tf.hp > 0) {
-          fortHit(e.tf, b.damage * (e.might || 1) * (e.type === 'zombie_armored' ? WV.armored.pieceMultiplier : 1));
+          fortHit(e.tf, b.damage * (e.might || 1) * (e.type === 'zombie_armored' ? WV.armored.pieceMultiplier : 1), e);
           pathFortStruck(e.tf, e);
         }
         e.tf = null;
@@ -1237,7 +1240,7 @@ function updateEnemy(e, dt) {
         placeProjectileSpawn(e, e.face, PROJ.spawnForward, ebolt);
         projs.push(ebolt);
       } else if (e.tf) {
-        fortHit(e.tf, b.damage * (e.might || 1));
+        fortHit(e.tf, b.damage * (e.might || 1), e);
         pathFortStruck(e.tf, e);
         e.tf = null;
       } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
@@ -1428,8 +1431,6 @@ function update(dt) {
   if (!spectating()) {
     tickBuildEffort(ctrl, dt);
     tickOverdrive(ctrl);
-    tickSimpleHeal(ctrl, dt);
-    tickFatigueSapping(ctrl, dt);
   }
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
     healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
@@ -1489,6 +1490,7 @@ function update(dt) {
   if (forts.length) updateSpikes(dt);
   for (const f of forts) if (f.built && f.kind === 'ballista') updateBallista(f, dt);
   updateFieldForts(dt);
+  tickBarriers(dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
   allBuf.length = 0;
   for (const m of party) allBuf.push(m);
@@ -1749,7 +1751,7 @@ function update(dt) {
         projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: wallHit.kind });
         recordStop(wallHit.kind, p.x, p.y, p.z);
         if (wallHit.kind === 'fort' && wallHit.fort) {
-          if (p.team === 'enemy') fortHit(wallHit.fort, p.dmg * 0.5);
+          if (p.team === 'enemy') fortHit(wallHit.fort, p.dmg * 0.5, p.src);
           if (p.spell === 'fire_bolt') boltLands(p);
           continue projLoop;
         }
