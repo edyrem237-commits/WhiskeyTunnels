@@ -443,19 +443,18 @@ function attackMathFrom(D, opts) {
     return out;
   }
 
-  function manaDuty(cost, cooldown, maxMana, regen, held) {
+  function manaDuty(cost, cycle, maxMana, regen, held) {
     if (held) {
       if (!(cost > 0)) return 1;
       if (regen >= cost) return 1;
       const pool = maxMana || 0;
-      const up = pool / Math.max(0.001, cost - regen);
-      return Math.max(0, Math.min(1, up / 60));
+      return Math.max(0, Math.min(1, (pool + regen * 60) / (cost * 60)));
     }
-    if (!(cost > 0) || !(cooldown > 0)) return 1;
-    const perSec = cost / cooldown;
+    if (!(cost > 0) || !(cycle > 0)) return 1;
+    const perSec = cost / cycle;
     if (regen >= perSec) return 1;
-    const casts = Math.min(60 / cooldown, ((maxMana || 0) + regen * 60) / cost);
-    return Math.max(0, Math.min(1, (casts * cooldown) / 60));
+    const casts = Math.min(60 / cycle, ((maxMana || 0) + regen * 60) / cost);
+    return Math.max(0, Math.min(1, (casts * cycle) / 60));
   }
 
   function tagsFor(list) {
@@ -1131,36 +1130,60 @@ function attackMathFrom(D, opts) {
       if (!users) continue; // dark priest only or unused
       const openAt = spellTierLevel(id);
       const unknown = [];
-      let stored = s.damage || s.damagePerSecond || 0;
-      let cycle = s.cooldown || s.interval || 1;
-      let hit = SPELL_HITS[id] || { kind: 'aoe', spec: { radius: s.radius || s.maxRange || 0 } };
-      if (s.form === 'stream' || s.form === 'hose' || id === 'firebolt') {
-        stored = s.damagePerSecond || 0;
-        cycle = 1;
-      }
-      if (id === 'earth') {
-        cycle = s.gather || 0.11;
-        stored = s.damage;
-      }
-      if (id === 'simple_heal' || id === 'fatigue_sapping') {
-        stored = 0;
-        cycle = 1;
-      }
-      if (id === 'big_heal') stored = s.heal || 0;
-      if (id === 'healing_prayer') stored = s.heal || 0;
-      if (id === 'firewall') {
-        stored = s.damagePerSecond || 0;
-        cycle = 1;
-        hit = { kind: 'lane', spec: { range: s.maxRange || 8, half: 0.5 } };
-      }
-      if (id === 'stream') stored = s.damagePerSecond || 0;
       const mage = members.find(x => x.id === 'mage');
       const cleric = members.find(x => x.id === users[0]);
       const caster = users[0] === 'mage' ? mage : cleric;
+      const regen = SP.manaRegen || 4;
       const mana = s.mana || 0;
       const mps = s.manaPerSecond || 0;
-      const cooldownMana = mana && s.cooldown ? mana / s.cooldown : 0;
-      const duty = caster ? manaDuty(mps || cooldownMana, cycle, caster.mana, SP.manaRegen || 4, !!mps) : 1;
+      let stored = s.damage || s.damagePerSecond || 0;
+      let cycle = s.cooldown || s.interval || 1;
+      let hit = SPELL_HITS[id] || { kind: 'aoe', spec: { radius: s.radius || s.maxRange || 0 } };
+      let duty = 1;
+      if (id === 'simple_heal' || id === 'fatigue_sapping') {
+        stored = 0;
+        cycle = 1;
+        duty = caster && mps > 0 ? manaDuty(mps, 1, caster.mana, regen, true) : 1;
+      } else if ((s.form === 'stream' || s.form === 'hose' || id === 'firebolt') && s.maxBurst && s.cooldown) {
+        stored = s.damagePerSecond || 0;
+        cycle = 1;
+        const burstDur = s.maxBurst;
+        const fullCycle = burstDur + s.cooldown;
+        const cdDuty = burstDur / fullCycle;
+        const mDuty = caster && mps > 0 ? manaDuty(mps * burstDur, fullCycle, caster.mana, regen, false) : 1;
+        duty = cdDuty * mDuty;
+        hit = {
+          kind: 'cone',
+          spec: { range: s.range || 6.5, arc: s.arc || 14, penetrate: s.maxTargets || s.penetrate || 3 },
+        };
+      } else if (s.manaPerTile || id === 'firewall') {
+        stored = s.damagePerSecond || 0;
+        cycle = 1;
+        const dur = s.duration || 6;
+        const fullCycle = Math.max(dur, s.cooldown || dur);
+        const wallLen = s.maxTiles || s.maxRange || 8;
+        const wallMana = (s.manaPerTile || 0) * wallLen;
+        const cdDuty = dur / fullCycle;
+        const mDuty = caster && wallMana > 0 ? manaDuty(wallMana, fullCycle, caster.mana, regen, false) : 1;
+        duty = cdDuty * mDuty;
+        hit = { kind: 'lane', spec: { range: wallLen, half: 0.5 } };
+      } else if (s.form === 'stream' || s.form === 'hose' || id === 'firebolt') {
+        stored = s.damagePerSecond || 0;
+        cycle = 1;
+        duty = caster && mps > 0 ? manaDuty(mps, 1, caster.mana, regen, true) : 1;
+      } else {
+        if (id === 'earth') {
+          cycle = s.gather || 0.11;
+          stored = s.damage;
+        } else if (s.form === 'whip') {
+          cycle = s.interval || 0.75;
+        } else if (s.form === 'gust') {
+          cycle = s.charge || 1;
+        } else if (id === 'big_heal' || id === 'healing_prayer') {
+          stored = s.heal || 0;
+        }
+        duty = caster && mana > 0 ? manaDuty(mana, cycle, caster.mana, regen, false) : 1;
+      }
       const perHit = id === 'smite' ? (s.damage || 0) + (s.undeadDamage || 0) : stored;
       const dps = scaleDpsDuty(packDps(perHit, cycle, hit.kind, hit.spec), duty);
       const entry = {
@@ -1171,6 +1194,7 @@ function attackMathFrom(D, opts) {
         tags: tagsFor([
           'magic',
           'spell',
+          s.special ? 'special' : '',
           s.element,
           s.form,
           s.heal || s.healPerSecond ? 'heal' : 'harm',
@@ -1180,17 +1204,20 @@ function attackMathFrom(D, opts) {
         subclasses: users,
         unlock:
           (s.starter ? 'Starter spell. ' : 'Spell point or campaign scroll. ') +
+          (s.special ? 'Special spell (wheel limit: lv 5 1, lv 9 2). ' : '') +
           'Opens at level ' +
           openAt +
           ' (tier ' +
           (s.tier || 1) +
           ').',
         cost: {
-          kind: mps ? 'manaPerSecond' : 'mana',
-          amount: mps || mana || s.manaPerTile || 0,
+          kind: mps ? 'manaPerSecond' : s.manaPerTile ? 'manaPerTile' : 'mana',
+          amount: mps || s.manaPerTile || mana || 0,
         },
         timing: {
           cooldown: s.cooldown || 0,
+          maxBurst: s.maxBurst || 0,
+          maxTiles: s.maxTiles || 0,
           charge: s.charge || s.holdTime || 0,
           interval: s.interval || 0,
           gather: s.gather || 0,
@@ -1199,8 +1226,8 @@ function attackMathFrom(D, opts) {
         reach: s.range || s.maxRange || s.radius || UNKNOWN,
         arc: s.arc || null,
         targets: {
-          max: s.pierce || s.penetrate || s.count || (s.radius ? 'aoe' : 1),
-          pierce: s.pierce || s.penetrate || 0,
+          max: s.maxTargets || s.pierce || s.penetrate || s.count || (s.radius ? 'aoe' : 1),
+          pierce: s.maxTargets || s.pierce || s.penetrate || 0,
         },
         control: {
           knockback: s.knockback || 0,
@@ -1234,16 +1261,47 @@ function attackMathFrom(D, opts) {
     }
     function spellFormula(id, s) {
       if (id === 'smite')
-        return 'zombie = damage + undeadDamage (12 Cleric, 16 Nun with clericalPower 1.5); brand heals allies';
-      if (id === 'firebolt') return 'damagePerSecond through up to penetrate 3; manaPerSecond while held';
-      if (id === 'firewall')
-        return 'damagePerSecond along a player-drawn wall; dummy lane uses spells.firewall.maxRange (8) × 0.5-tile half-width';
+        return (
+          'zombie = damage + undeadDamage (' +
+          ((s.damage || 0) + (s.undeadDamage || 0)) +
+          ' Cleric, ' +
+          ((s.damage || 0) + (s.undeadDamage || 0) * 1.5) +
+          ' Nun with clericalPower 1.5); brand heals allies (pool ' +
+          (s.brandPool || 0) +
+          ')'
+        );
+      if (id === 'firebolt') {
+        const cap = s.maxTargets || s.penetrate || 3;
+        return s.maxBurst && s.cooldown
+          ? 'damagePerSecond through up to ' +
+              cap +
+              ' enemies; ' +
+              s.maxBurst +
+              ' s max burst, ' +
+              s.cooldown +
+              ' s cooldown after burst ends'
+          : 'damagePerSecond through up to penetrate ' + cap + '; manaPerSecond while held';
+      }
+      if (id === 'firewall') {
+        const len = s.maxTiles || s.maxRange || 8;
+        return (
+          'damagePerSecond along a player-drawn wall (up to ' +
+          len +
+          ' tiles × 0.5-tile half-width); duration ' +
+          (s.duration || 6) +
+          ' s' +
+          (s.cooldown ? ', ' + s.cooldown + ' s cooldown from release' : '')
+        );
+      }
       if (id === 'lightning')
         return 'dry dummy DPS is the first target; connected water can chain to soaked foes (situational, not in dummy layouts)';
       if (id === 'freeze')
         return 'dry dummy DPS is the three shards; a frozen water pool hits everyone in it (situational, not in dummy layouts)';
       if (id === 'stream') return 'damagePerSecond, pierce 3 per water bit, shots/s from data';
-      if (id === 'earth') return 'one stone every gather s, damage each, up to max 6 held';
+      if (id === 'earth')
+        return 'one stone every gather s, damage each, up to max 6 held; sustained includes mana regen';
+      if (id === 'simple_heal' && s.healPerLevel)
+        return 'healPerSecond + ' + s.healPerLevel + ' per caster level above 1';
       if (s.heal) return 'heal stored; Big Heal also + healPerLevel × caster level (shown at 1 / 8 / 15)';
       if (s.damagePerSecond) return 'damagePerSecond while the effect lasts';
       return 'stored damage from data; shown = stored × B × P(level)';
