@@ -1684,7 +1684,7 @@
       "fire": ["fire_bolt", "firebolt", "firewall", "fireball"],
       "water": ["water", "stream", "freeze"],
       "air": ["air", "lightning"],
-      "earth": ["earth"],
+      "earth": ["earth", "petrify", "stone_moon"],
       "clerical": [
         "heal",
         "melee_divinity",

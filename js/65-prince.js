@@ -235,7 +235,7 @@ function princeSwing(e, tgt, a) {
 }
 /** This demon's own move for the frame, from foeThink (js/41-foes.js). */
 function demonThink(e, tgt, td, a, sp, dt, sees) {
-  const walk = (ang, k = 1) => moveBody(e, Math.cos(ang) * sp * k, Math.sin(ang) * sp * k);
+  const walk = (ang, k = 1) => moveBody(e, Math.cos(ang) * sp * k * stoneMul(e), Math.sin(ang) * sp * k * stoneMul(e));
   return DEMON_MINDS[e.b.ai](e, tgt, td, a, walk, sees, dt);
 }
 /** The wind-up of a demon's move ran out. False when it is not one of these. */
@@ -290,7 +290,7 @@ function foeFlees(e, dt) {
   e.st = 'chase';
   e.anim = null;
   e.face = a;
-  moveBody(e, Math.cos(a) * e.b.speed * 1.5 * dt, Math.sin(a) * e.b.speed * 1.5 * dt);
+  moveBody(e, Math.cos(a) * e.b.speed * 1.5 * stoneMul(e) * dt, Math.sin(a) * e.b.speed * 1.5 * stoneMul(e) * dt);
 }
 
 // ---------- void out of the ground ----------

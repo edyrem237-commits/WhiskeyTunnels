@@ -504,6 +504,11 @@ function releaseSpell() {
   aiming = false;
   endFirewall();
   const id = curSpell();
+  // a guest's earth spells are cast by the host, which counts the times the button was let go
+  if (STONE_SPELLS[id] && MP.running && MP.role === 'guest') {
+    MP.stoneFired = (MP.stoneFired || 0) + 1;
+    return;
+  }
   if (!SP[id].manaPerTile && !isHeldSpell(id)) {
     // Cast toward the height-aware cursor point (floor under the cursor), not the flat z = 0 projection.
     const c = cursorWorld();
