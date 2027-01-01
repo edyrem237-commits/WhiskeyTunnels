@@ -1694,6 +1694,14 @@ const versionNotes = [
     ['Classes', 'One class gets three ways to attack.'],
   ],
   [
+    'Cutscene engine overhaul',
+    'Cutscenes now zoom the world properly while keeping letterbox and dialogue crisp, ease cameras cleanly from start to finish with optional follow targets, run concurrent walks/camera pans/fades with a sync barrier, animate actor walk stride and elevation, support lookAt, anchor, emotes wired to portraits, poses, fx, shake, music cues, temporary spawned actors, and multi-line or auto-held dialogue. Ambient weather and time keep moving while combat stays paused. Skipping lands actors at their intended final positions. Co-op guests now sync camera, fades, dialogue, skip counts and clean exit, and touch/gamepad have dedicated skip and advance controls.',
+    [
+      'Campaign',
+      'Cutscenes have smooth zooming, parallel movement, expressive portraits, and better skip and co-op support.',
+    ],
+  ],
+  [
     'Shallow water and slippery ice',
     'Water from Stream, Water Whip and Freeze now lies on the ground as a thin, see-through film, drawn smaller than before, with the damp soil round it kept. Water Whip’s water dries from view after five seconds and leaves the damp patch. Ice from Freeze now stays on the ground for eight seconds, and the character you control slides on it: slower to get going, to turn and to stop.',
     ['Magic', 'Water looks shallower, and ice is slippery.'],
