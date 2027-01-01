@@ -16,7 +16,7 @@ const handsFree = () =>
  * @returns {{ id: string, held: boolean, x: number, y: number, who: any } | null}
  */
 function divineHand(m) {
-  if (!m.c.rite || m.ai) return null;
+  if (!m.c.clerical || m.ai) return null;
   if (m.netRemote) return divineHandNet(m);
   if (m !== ctrl || m.hand !== 'spell') return null;
   return { id: m.spell, held: !!mouse.l && handsFree(), x: mouse.wx, y: mouse.wy, who: clericalAllyHover() };
@@ -482,7 +482,7 @@ function aiJoinPrayer(m, sp, dt) {
 
 // ---------- every frame ----------
 function tickDivine(m, dt) {
-  if (!m.c.rite) return;
+  if (!m.c.clerical) return;
   const H = divineHand(m);
   if (H && H.held && H.id === 'heal') healTick(m, H.who, dt);
   // a companion out of reach of anyone lets it go out
@@ -490,7 +490,7 @@ function tickDivine(m, dt) {
   tickDivinity(m, dt);
   if (m.barrierCd > 0) m.barrierCd = Math.max(0, m.barrierCd - dt);
   if (m.c.rite === 'cleric') paintBarrier(m, H);
-  else tickPrayer(m, dt, H);
+  else if (m.c.rite === 'nun') tickPrayer(m, dt, H);
 }
 
 // ---------- drawing ----------
@@ -809,7 +809,7 @@ function showDivine(m, id, x, y) {
 /** What a guest's hands do, sent with their keys: spell, button, whom they point at, the queue, prayers they saw end. */
 function packDivineInput() {
   const H = ctrl && divineHand(ctrl);
-  if (!ctrl || !ctrl.c.rite) return null;
+  if (!ctrl || !ctrl.c.clerical) return null;
   return {
     s: H ? H.id : '',
     h: H && H.held ? 1 : 0,

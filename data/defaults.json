@@ -6016,7 +6016,7 @@
     "spellPointLevels": {
       "mage": [2, 5, 8, 11, 14, 17],
       "cleric": [],
-      "darkpriest": [2, 8, 14]
+      "darkpriest": []
     },
     "xpPerEnemyHp": 0.2,
     "zombieXp": 0.25,

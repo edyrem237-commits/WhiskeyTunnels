@@ -192,8 +192,18 @@ function updateSubclass(m) {
   }
   m.mana = m.c.mana;
   if (alt.aiDist) m.rts.dist = alt.aiDist;
+  if (m.c.clerical) {
+    // the Nun has her own starters, and nobody keeps what was archived
+    for (const id of Object.keys(m.known)) if (!SP[id] || SP[id].archived || !riteOpen(m.c, id)) delete m.known[id];
+    m.slots = m.slots.map(id => (id && m.known[id] ? id : null));
+    if (!m.known[m.spell]) m.spell = null;
+    for (const id of startingSpells(m.c)) {
+      m.known[id] = true;
+      if (!m.slots.includes(id)) slotSpell(m, id);
+    }
+  }
   if (!R.spells) return;
-  // drop the plain cleric's starters; keep anything learned from scrolls since
+  // drop the plain class's starters; keep anything learned from scrolls since
   const starters = startingSpells(base),
     learned = Object.keys(m.known).filter(id => !starters.includes(id) && SP[id]);
   setRecruitSpells(m, [R.spells, ...learned].join(', '));

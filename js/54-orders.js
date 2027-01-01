@@ -228,7 +228,7 @@ function orderRows(m) {
   add('where', 'go', 'Go and hold a spot…', () => {}, { pick: 'spot' });
 
   if (m.task) add('now', 'stop', 'Stop: ' + taskText(m).toLowerCase(), () => endTask(m));
-  if (m.c.rite) {
+  if (m.c.clerical) {
     const heal = p => () => giveTask(m, { type: 'heal', who: p, dry: false }),
       whole = p => p.hp >= p.maxhp,
       no = spellKnown(m, 'heal') ? '' : 'not learned';
@@ -300,7 +300,7 @@ function orderRows(m) {
     add('own', flag, label, v => (A[flag] = v), { value: allows(m, flag), next: !allows(m, flag) });
   const musket = weapon(m).shape === 'musket' || m.subclass === 'musketeer' || isMageMusketeer(m),
     shoots = [m.eq.weapon, m.eq.secondary].some(id => id && IT[id].range);
-  if (m.c.rite) {
+  if (m.c.clerical) {
     // an older save's single order against all of it
     if (A.clerical === false) Object.assign(A, { heal: false, clerical: true });
     own('heal', 'Heal allies');

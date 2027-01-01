@@ -23618,10 +23618,7 @@
             },
             "darkpriest": {
               "type": "array",
-              "items": {
-                "type": "number",
-                "minimum": 0
-              }
+              "items": {}
             }
           },
           "required": ["mage", "cleric", "darkpriest"],

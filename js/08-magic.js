@@ -109,6 +109,7 @@ function castPlainSpell(m, id, tx, ty, floorZ) {
   const s = SP[id];
   if (!s) return false;
   if (s.form) return castFormSpell(m, id, tx, ty, floorZ); // data-driven spells (js/20-spells.js)
+  if (spellEl(id) === 'clerical') return false; // held, painted or prayed (js/63-divine.js)
   if (!m.c.spells) {
     if (m === ctrl) say(m, 'This class has no spells', '#8c8578');
     return false;
