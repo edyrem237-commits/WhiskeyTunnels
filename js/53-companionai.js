@@ -80,6 +80,7 @@ function blastDangerAt(x, y, who) {
     const d = Math.hypot(e.x - x, e.y - y) - pad - (e.r || 0.35);
     if (d < R) danger = Math.max(danger, (1 - d / R) * (e.flash > 0 ? 0.95 : 0.65));
   }
+  if (typeof powderTrailDangerAt === 'function') danger = Math.max(danger, powderTrailDangerAt(x, y, who));
   return danger;
 }
 

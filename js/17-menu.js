@@ -1669,6 +1669,11 @@ const versionNotes = [
     ['Menus', 'The emblem atop the main menu window is centered on the arch.'],
   ],
   [
+    'Bomber powder trails',
+    'Breaching bombers in Zombie Waves now spill gunpowder their whole walk. Death or any fire on the trail sends flame racing back to the keg; burning trail hurts zombies and the party, water washes it away, and companions step off it. Burning trails and keg blasts use the same chunky flamethrower flames and dark smoke as spell fire, with a plain ground scorch and barrel debris; BREACH alerts and sound only when a wall piece is destroyed. Tuned in waves.bomber; co-op syncs the trail.',
+    ['Zombie Waves', 'Bombers leave flammable powder trails that can chain-detonate the keg.'],
+  ],
+  [
     'Crossbowman',
     "The Knight's ranged subclass is now called Crossbowman in party setup, HUD labels, satchel tooltips, trader loot, God Mode and the Codex. Saves still use the bowman id under the hood.",
     ['Classes', 'The Knight ranged specialist has a clearer name in the UI.'],
