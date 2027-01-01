@@ -1388,6 +1388,7 @@ function update(dt) {
   if (dialogue) return; // dialogue and story prompts freeze time
   if (treeOpen()) return; // so does the skill tree
   time += dt;
+  syncAirships();
   if (typeof tickRangerWorld === 'function') tickRangerWorld(dt);
   if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
     if (typeof mpBindGuestCtrl === 'function') mpBindGuestCtrl();

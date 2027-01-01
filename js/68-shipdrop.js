@@ -44,10 +44,10 @@ function shipExits(along, off, up) {
   return [0, 4, 2, 3, 1, 5].map(k => ({ a: along[k % 3], b: k < 3 ? off[k % 3] : -off[k % 3], z }));
 }
 /** Where exit k of a ship is: its rail, which way it leads (unit vector), and whether it is on the side toward the camera. */
-function shipExit(s, k) {
+function shipExit(s, k, face = s.face) {
   const { a, b, z } = SHIP_EXITS[s.kind][k],
-    c = Math.cos(s.face),
-    n = Math.sin(s.face),
+    c = Math.cos(face),
+    n = Math.sin(face),
     out = Math.sign(b);
   return {
     x: s.x + a * c - b * n,
@@ -57,6 +57,13 @@ function shipExit(s, k) {
     uy: c * out,
     near: (c - n) * out > 0,
   };
+}
+/** Exit geometry for a drop: tracks the turning plank while climbing/walking, freezes at launch heading while falling/landing. */
+function dropExit(d, phase = null) {
+  const s = airships[d.ship],
+    launchT = time - d.t + DROP.climb + DROP.walk,
+    t = phase === 'launch' || d.t >= DROP.climb + DROP.walk ? launchT : time;
+  return shipExit(s, d.exit, shipFace(s, t));
 }
 /** Start zombie e on the airship nearest to landing tile (x, y), at the exit whose turn it is. False without such a ship. */
 function boardForDrop(e, x, y, spots) {
@@ -68,7 +75,7 @@ function boardForDrop(e, x, y, spots) {
   }
   if (!best) return false;
   const exit = (best.turn = ((best.turn ?? -1) + 1) % 6),
-    q = shipExit(best, exit),
+    q = shipExit(best, exit, shipFace(best, time + DROP.climb + DROP.walk)),
     ex = q.x + q.ux * (DROP.plank + 0.4),
     ey = q.y + q.uy * (DROP.plank + 0.4),
     far = ([sx, sy]) => Math.hypot(sx + 0.5 - ex, sy + 0.5 - ey),
@@ -90,7 +97,7 @@ function boardForDrop(e, x, y, spots) {
 }
 /** Where a leaving zombie is, and what it is doing: 'climb', 'walk', 'fall', 'land', or 'done'. */
 function dropPlace(d) {
-  const q = shipExit(airships[d.ship], d.exit),
+  const q = dropExit(d),
     floor = elevAt(Math.floor(d.x), Math.floor(d.y)),
     fall = Math.sqrt((2 * (q.z - floor)) / MOVE.gravity),
     on = (r, z) => ({ x: q.x + q.ux * r, y: q.y + q.uy * r, z });
@@ -128,7 +135,7 @@ function dropPlace(d) {
 }
 function putDropped(e) {
   const p = dropPlace(e.drop),
-    q = shipExit(airships[e.drop.ship], e.drop.exit);
+    q = dropExit(e.drop);
   e.x = p.x;
   e.y = p.y;
   e.z = p.z;
@@ -165,7 +172,7 @@ function fallDead(f, dt) {
 function overShip(e) {
   if (!e.drop) return false;
   const s = airships[e.drop.ship];
-  return shipExit(s, e.drop.exit).near && e.z > shipGround(s) + 1.5;
+  return dropExit(e.drop).near && e.z > shipGround(s) + 1.5;
 }
 /** How clearly a zombie leaving a ship shows: like its ship, or fully once the ground below is in sight. */
 const dropSeen = e =>
@@ -191,7 +198,7 @@ function drawLeaving(e) {
   if (!v) return;
   ctx.save();
   ctx.globalAlpha = v;
-  const q = shipExit(airships[e.drop.ship], e.drop.exit);
+  const q = dropExit(e.drop);
   if (q.near && dropPlace(e.drop).act === 'climb') {
     // still behind the rail: only what has come up over it
     const rail = toScreenZ(q.x, q.y, q.z);
