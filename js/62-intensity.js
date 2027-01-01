@@ -48,6 +48,9 @@ function intensityRangedDetonate(t, src, o) {
   if (!by || by.team !== 'party') return false;
   if (!intensityRangedSrc(src, o)) return false;
   detonateBomberKeg(t, by);
+  waveKill(t);
+  gainXp(enemyXp(t), t.lastBy);
+  if (typeof tickWaveLedger === 'function') tickWaveLedger();
   return true;
 }
 
@@ -62,6 +65,7 @@ function intensityRangedSrc(src, o) {
 }
 
 function detonateBomberKeg(e, by) {
+  if (e.kegBlown) return;
   e.kegBlown = true;
   e.st = 'chase';
   e.t = 0;
@@ -71,14 +75,15 @@ function detonateBomberKeg(e, by) {
     z = e.z || 0;
   if (by) e.lastBy = by;
   waveBlast(x, y, z, e, by);
-  e.hp = 0;
-  startDeath(e, 'blast', e.face + Math.PI);
+  if (typeof powderTrailRaceBack === 'function') powderTrailRaceBack(e, by);
+  if (e.hp > 0) {
+    e.hp = 0;
+    startDeath(e, 'blast', e.face + Math.PI);
+  }
   if (isMember(by)) {
     refundSwing(by);
     onPartyKill(by);
   }
-  waveKill(e);
-  gainXp(enemyXp(e), e.lastBy);
 }
 
 /** Planting fuse flash vs walking keg spark (drawing hooks read bomberFuseFlash). */
@@ -160,14 +165,19 @@ function drawSurgeBanner() {
   );
 }
 
-function noteWaveBreach(x, y, z) {
+function markFortBreachRepair(x, y, z) {
   const t = CI().breachMarkerSeconds || 8;
-  waveBreaches.push({ x, y, z: z || 0, t });
-  sfx('fort_break', { x, y });
   for (const f of forts) {
     if (!f.built) continue;
     if (Math.hypot(f.x - x, f.y - y) < 2.2) f.breachT = time + t;
   }
+}
+
+function noteWaveBreach(x, y, z) {
+  const t = CI().breachMarkerSeconds || 8;
+  markFortBreachRepair(x, y, z);
+  waveBreaches.push({ x, y, z: z || 0, t });
+  sfx('fort_break', { x, y });
 }
 
 function tickWaveBreaches(dt) {
@@ -326,6 +336,7 @@ function syncDownedDrag() {
 function intensitySnapExtra() {
   return {
     br: waveBreaches.map(b => [b.x, b.y, b.t]),
+    pt: typeof powderTrailSnap === 'function' ? powderTrailSnap() : null,
     sg: waveSurge ? [waveSurge.left, waveSurge.edge, waveSurge.t] : null,
     dn: downed.map(d => [d.m.cid, d.m.subclass || '', d.m.x, d.m.y, d.m.z || 0, d.p]),
     ag: party.map(m => [m.aggr || 0, m.aggrBurstT || 0]),
@@ -336,6 +347,7 @@ function intensitySnapExtra() {
 function applyIntensitySnap(x) {
   if (!x) return;
   if (x.br) waveBreaches = x.br.map(r => ({ x: r[0], y: r[1], z: 0, t: r[2] }));
+  if (typeof applyPowderTrailSnap === 'function') applyPowderTrailSnap(x.pt);
   if (x.sg && x.sg.length)
     waveSurge = { left: x.sg[0], edge: x.sg[1], t: x.sg[2], bed: WV_SURGE().bedMul || 1.4, label: 'SURGE' };
   else if (x.sg === null) waveSurge = null;
@@ -369,4 +381,5 @@ function tickIntensity(dt) {
   for (const m of party) tickAggression(m, dt);
   for (const e of ents) tickArmoredExpose(e, dt);
   syncDownedDrag();
+  if (typeof tickPowderTrail === 'function') tickPowderTrail(dt);
 }
