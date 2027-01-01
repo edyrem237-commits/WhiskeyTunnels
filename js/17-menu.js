@@ -1678,6 +1678,11 @@ const versionNotes = [
     "The Knight's ranged subclass is now called Crossbowman in party setup, HUD labels, satchel tooltips, trader loot, God Mode and the Codex. Saves still use the bowman id under the hood.",
     ['Classes', 'The Knight ranged specialist has a clearer name in the UI.'],
   ],
+  [
+    'Rotating airships on The Islands',
+    'The three flying airships over The Islands now rotate slowly in place (alternating clockwise and counter-clockwise, deterministic from match time so co-op guests stay in sync), with their baked 4-frame propellers, wheels and gears animated. The moored pirate steamer stays docked beside the pier with idling wheels. Zombies stay on the turning planks while climbing and walking, then detach cleanly at the launch heading.',
+    ['Zombie Waves', 'The airships over The Islands now turn slowly with spinning propellers and gears.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

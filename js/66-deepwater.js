@@ -17,7 +17,14 @@ function clearDeepWater() {
 }
 function buildDeepWater(m) {
   findRopeSpans();
-  for (const a of m.ships || []) addAirship(a.kind, a.x, a.y, { face: a.face || 0, z: a.z, drop: !!a.drop });
+  for (const a of m.ships || [])
+    addAirship(a.kind, a.x, a.y, {
+      face: a.face || 0,
+      z: a.z,
+      drop: !!a.drop,
+      turnSpeed: a.turnSpeed || 0,
+      partsSpeed: a.partsSpeed || 0,
+    });
   if (!m.deepFrom) return;
   shoreDist = new Uint8Array(MW * MH).fill(255);
   const todo = [];

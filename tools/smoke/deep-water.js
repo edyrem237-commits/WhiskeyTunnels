@@ -86,7 +86,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       x = e.x;
     out.high = e.z;
     g.update(0.05);
-    out.still = e.x === x && e.z > 2;
+    out.still = Math.abs(e.x - x) < 0.15 && e.z > 2;
     // measured while it lies where it fell: in the step it gets up it can already be on the edge of a walk or bridge
     let ground = false;
     for (let k = 0; k < 100 && e.drop; k++) {
@@ -94,21 +94,42 @@ module.exports = async ({ browser, base, check, failures }) => {
       g.update(0.05);
     }
     out.landed = ground && !e.drop && e.hp > 0;
+    // rotation: the 3 flying ships rotate continuously across headings while the moored pirate ship stays docked
+    const afloat = airships.find(s => !s.z),
+      flyers = airships.filter(s => s.z > 0),
+      tSave = time,
+      seenDirs = flyers.map(() => new Set());
+    let afloatMoved = false;
+    for (let stepT = 0; stepT < 32; stepT += 1.5) {
+      time = stepT;
+      syncAirships();
+      if (Math.abs(afloat.face - Math.PI / 2) > 1e-6) afloatMoved = true;
+      flyers.forEach((s, idx) => seenDirs[idx].add(shipDir(s.face)));
+    }
+    out.rotated = !afloatMoved && flyers.length === 3 && seenDirs.every(d => d.size >= 12);
+    time = tSave;
+    syncAirships();
     // both airship lanes: every ship lets them go from six places, and all of them reach dry land near the ship
     const left = new Map(),
       falls = new Set();
     out.badDrops = 0;
+    out.maxDropDist = 0;
     for (const l of [1, 2])
       for (let k = 0; k < 120; k++) {
+        time = (k % 12) * 2.5;
+        syncAirships();
         ents = [];
         spawnZombieEdge(l);
         const d = ents[0].drop,
-          q = shipExit(airships[d.ship], d.exit);
+          q = dropExit(d, 'launch'),
+          dd = Math.hypot(d.x - q.x, d.y - q.y);
+        if (dd > out.maxDropDist) out.maxDropDist = +dd.toFixed(2);
         falls.add(d.fall);
         left.set(d.ship, (left.get(d.ship) || new Set()).add(d.exit));
-        if (map[Math.floor(d.y) * MW + Math.floor(d.x)] === 11 || Math.hypot(d.x - q.x, d.y - q.y) > 5.5)
-          out.badDrops++;
+        if (map[Math.floor(d.y) * MW + Math.floor(d.x)] === 11 || dd > 5.5) out.badDrops++;
       }
+    time = tSave;
+    syncAirships();
     out.falls = falls.size;
     out.exits = [...left.values()].map(s => s.size);
     // knocked off the pirate ship's gangway into the shallows, with a brazier straight across the sea
@@ -178,6 +199,7 @@ module.exports = async ({ browser, base, check, failures }) => {
   );
   check(r.shoreAt === 1 && r.lifted, 'the drowned drift to the shallows and can be lifted there ' + s);
   check(r.high > 5 && r.still && r.landed, 'a zombie off an airship falls, then lands ' + s);
+  check(r.rotated, 'the flying airships rotate while the moored pirate ship stays docked ' + s);
   check(
     r.exits.join() === '6,6,6' && !r.badDrops && r.falls === 8,
     'zombies leave each airship from six places, in eight ways, onto land ' + s
