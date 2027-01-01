@@ -293,14 +293,14 @@
                   "type": "number",
                   "minimum": 0
                 },
-                "bonusSpells": {
+                "rite": {
                   "type": "string"
                 },
                 "aiDist": {
                   "type": "string"
                 }
               },
-              "required": ["name", "mana", "meleeDamage", "clericalPower", "bonusSpells", "aiDist"],
+              "required": ["name", "mana", "meleeDamage", "clericalPower", "rite", "aiDist"],
               "additionalProperties": false
             },
             "items": {
@@ -317,6 +317,9 @@
             },
             "clerical": {
               "type": "boolean"
+            },
+            "rite": {
+              "type": "string"
             },
             "meleeDamage": {
               "type": "number",
@@ -366,6 +369,7 @@
             "spells",
             "glyphs",
             "clerical",
+            "rite",
             "meleeDamage",
             "meleeSpeed",
             "blockCost",
@@ -19683,6 +19687,9 @@
         "simple_heal": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "name": {
               "type": "string"
             },
@@ -19718,6 +19725,7 @@
             }
           },
           "required": [
+            "archived",
             "name",
             "element",
             "mana",
@@ -19733,6 +19741,9 @@
         "big_heal": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "name": {
               "type": "string"
             },
@@ -19782,6 +19793,7 @@
             }
           },
           "required": [
+            "archived",
             "name",
             "element",
             "form",
@@ -19801,6 +19813,9 @@
         "healing_prayer": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "name": {
               "type": "string"
             },
@@ -19836,12 +19851,26 @@
               "minimum": 0
             }
           },
-          "required": ["name", "element", "mana", "heal", "radius", "holdTime", "cooldown", "speed", "tier"],
+          "required": [
+            "archived",
+            "name",
+            "element",
+            "mana",
+            "heal",
+            "radius",
+            "holdTime",
+            "cooldown",
+            "speed",
+            "tier"
+          ],
           "additionalProperties": false
         },
         "fatigue_sapping": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "name": {
               "type": "string"
             },
@@ -19878,6 +19907,7 @@
             }
           },
           "required": [
+            "archived",
             "name",
             "element",
             "mana",
@@ -19893,6 +19923,9 @@
         "smite": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "name": {
               "type": "string"
             },
@@ -19943,6 +19976,7 @@
             }
           },
           "required": [
+            "archived",
             "name",
             "element",
             "form",
@@ -22995,10 +23029,7 @@
             },
             "cleric": {
               "type": "array",
-              "items": {
-                "type": "number",
-                "minimum": 0
-              }
+              "items": {}
             },
             "darkpriest": {
               "type": "array",
@@ -23287,6 +23318,9 @@
                   },
                   "icon": {
                     "type": "string"
+                  },
+                  "archived": {
+                    "type": "boolean"
                   }
                 },
                 "required": ["id", "name", "desc", "add", "amt", "max", "level", "icon"],
@@ -23492,14 +23526,6 @@
               "type": "number",
               "minimum": 0
             },
-            "turnUndeadCooldown": {
-              "type": "number",
-              "minimum": 0
-            },
-            "turnUndeadRadius": {
-              "type": "number",
-              "minimum": 0
-            },
             "crossbowReload": {
               "type": "number",
               "minimum": 0
@@ -23521,8 +23547,6 @@
             "musketPierce",
             "mageMana",
             "darkDrain",
-            "turnUndeadCooldown",
-            "turnUndeadRadius",
             "crossbowReload",
             "bardRange"
           ],
@@ -23636,6 +23660,9 @@
                   "id": {
                     "type": "string"
                   },
+                  "archived": {
+                    "type": "boolean"
+                  },
                   "name": {
                     "type": "string"
                   },
@@ -23650,7 +23677,7 @@
                     "type": "string"
                   }
                 },
-                "required": ["id", "name", "color", "icon", "purpose"],
+                "required": ["id", "archived", "name", "color", "icon", "purpose"],
                 "additionalProperties": false
               }
             },
@@ -24496,17 +24523,23 @@
         "overflowingGrace": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "share": {
               "type": "number",
               "minimum": 0
             }
           },
-          "required": ["share"],
+          "required": ["archived", "share"],
           "additionalProperties": false
         },
         "leapingLight": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "share": {
               "type": "number",
               "minimum": 0
@@ -24516,12 +24549,15 @@
               "minimum": 0
             }
           },
-          "required": ["share", "range"],
+          "required": ["archived", "share", "range"],
           "additionalProperties": false
         },
         "distantRevival": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "cooldown": {
               "type": "number",
               "minimum": 0
@@ -24535,12 +24571,15 @@
               "minimum": 0
             }
           },
-          "required": ["cooldown", "range", "health"],
+          "required": ["archived", "cooldown", "range", "health"],
           "additionalProperties": false
         },
         "judgement": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "seconds": {
               "type": "number",
               "minimum": 0
@@ -24550,12 +24589,15 @@
               "minimum": 0
             }
           },
-          "required": ["seconds", "bonus"],
+          "required": ["archived", "seconds", "bonus"],
           "additionalProperties": false
         },
         "consecration": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "radius": {
               "type": "number",
               "minimum": 0
@@ -24573,12 +24615,15 @@
               "minimum": 0
             }
           },
-          "required": ["radius", "duration", "damage", "slow"],
+          "required": ["archived", "radius", "duration", "damage", "slow"],
           "additionalProperties": false
         },
         "judgementBeam": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "cooldown": {
               "type": "number",
               "minimum": 0
@@ -24600,12 +24645,15 @@
               "minimum": 0
             }
           },
-          "required": ["cooldown", "damage", "undeadDamage", "range", "width"],
+          "required": ["archived", "cooldown", "damage", "undeadDamage", "range", "width"],
           "additionalProperties": false
         },
         "shelter": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "seconds": {
               "type": "number",
               "minimum": 0
@@ -24615,12 +24663,15 @@
               "minimum": 0
             }
           },
-          "required": ["seconds", "cut"],
+          "required": ["archived", "seconds", "cut"],
           "additionalProperties": false
         },
         "rebuke": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "range": {
               "type": "number",
               "minimum": 0
@@ -24634,12 +24685,15 @@
               "minimum": 0
             }
           },
-          "required": ["range", "push", "gap"],
+          "required": ["archived", "range", "push", "gap"],
           "additionalProperties": false
         },
         "sanctuary": {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean"
+            },
             "cooldown": {
               "type": "number",
               "minimum": 0
@@ -24661,7 +24715,7 @@
               "minimum": 0
             }
           },
-          "required": ["cooldown", "radius", "duration", "cut", "heal"],
+          "required": ["archived", "cooldown", "radius", "duration", "cut", "heal"],
           "additionalProperties": false
         },
         "contagion": {
@@ -29055,6 +29109,32 @@
     "abilities": {
       "type": "object",
       "properties": {
+        "turnUndead": {
+          "type": "object",
+          "properties": {
+            "archived": {
+              "type": "boolean"
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "undeadDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["archived", "cooldown", "undeadDamage", "radius", "knockback"],
+          "additionalProperties": false
+        },
         "shoulderCharge": {
           "type": "object",
           "properties": {
@@ -29332,6 +29412,7 @@
         }
       },
       "required": [
+        "turnUndead",
         "shoulderCharge",
         "throwingAxe",
         "markTarget",

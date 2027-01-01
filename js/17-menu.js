@@ -2913,12 +2913,6 @@ window.__game = {
   get orderMenu() {
     return orderMenu;
   },
-  get healHoverTarget() {
-    return healHoverTarget;
-  },
-  get fatigueHoverTarget() {
-    return fatigueHoverTarget;
-  },
   get fireTiles() {
     return fireTiles;
   },
@@ -2973,9 +2967,6 @@ window.__game = {
   get puddles() {
     return puddles;
   },
-  get auxCursor() {
-    return auxCursor;
-  },
   get weather() {
     return weather;
   },
@@ -2999,9 +2990,6 @@ window.__game = {
   flowEnemyDist,
   get book() {
     return book;
-  },
-  get fatigueZone() {
-    return fatigueZone;
   },
   buildWaves,
   setWeather(t) {
@@ -3040,7 +3028,6 @@ window.__game = {
   get dungeonRooms() {
     return dungeonRooms;
   },
-  setAuxCursor,
   emitFireFx,
   emitWaterSplash,
   emitAirGust,

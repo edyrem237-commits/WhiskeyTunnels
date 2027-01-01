@@ -26,10 +26,10 @@ let orderPress = /** @type {any} */ (null);
 let rosterCards = /** @type {any[]} */ ([]);
 
 // ---------- what they are allowed ----------
-/** Whether m may do `flag` on their own. Healing, Smite and stamina follow the older `clerical` flag until set. */
+/** Whether m may do `flag` on their own. Healing follows the older `clerical` flag until set. */
 function allows(m, flag) {
   const a = (m.rts && m.rts.allowed) || {};
-  return a[flag] ?? (['heal', 'smite', 'stamina'].includes(flag) ? a.clerical : undefined) ?? true;
+  return a[flag] ?? (flag === 'heal' ? a.clerical : undefined) ?? true;
 }
 const postOf = m => (m.rts && m.rts.post) || 'follow';
 /** Told to hold a spot. While you are down with nobody to steer, everyone comes to you. */
@@ -96,9 +96,6 @@ const nameFor = p => (p === ctrl ? 'you' : p.name || p.c.name);
 /** What m is busy with, in a few words. */
 function taskText(m) {
   const T = m.task;
-  if (T.type === 'heal') return (T.dry ? 'Waiting for mana to heal ' : 'Healing ') + nameFor(T.who);
-  if (T.type === 'stamina') return 'Restoring your stamina';
-  if (T.type === 'prayer') return 'Healing Prayer';
   if (T.type === 'focus') return 'Attacking ' + (T.foe.b.name || 'target');
   if (T.type === 'revive') return 'Getting ' + nameFor(T.d.m) + ' up';
   if (T.type === 'song') return 'Playing the ' + D.bard.instruments[T.id].name.toLowerCase();
@@ -112,7 +109,6 @@ function giveTask(m, task) {
 }
 function endTask(m, word = '') {
   if (!m.task) return;
-  if (m.task.type === 'prayer') m.prayerT = 0;
   if (m.task.type === 'song') stopPlaying(m);
   m.task = m.way = null;
   m.reviving = null;
@@ -126,34 +122,6 @@ function runTask(m, sp, dt) {
     m.blocking = false;
     return true;
   };
-  if (T.type === 'heal') {
-    const p = T.who,
-      s = SP.simple_heal;
-    if (p.hp <= 0 || !party.includes(p)) return (endTask(m), false);
-    if (p.hp >= p.maxhp - 0.01 && !(p.infection > 0.01)) return (endTask(m, 'All healed'), false);
-    // out of mana: carry on as usual until there is enough for a few seconds of it
-    const cost = manaCostOf(m, s.manaPerSecond) + CLERIC_AI.manaReserve * 0.25;
-    if (T.dry ? m.mana < cost * 3 : m.mana < cost) return !(T.dry = true);
-    T.dry = false;
-    if (p !== m && !orderWalk(m, p, sp, dt, s.maxRange * 0.8)) return busy();
-    if (p !== m) m.face = Math.atan2(p.y - m.y, p.x - m.x);
-    if (m.castT <= 0 && (aiBigHeal(m, p) || aiSimpleHeal(m, p))) m.castT = CLERIC_AI.healEvery;
-    return busy();
-  }
-  if (T.type === 'stamina') {
-    const s = SP.fatigue_sapping;
-    if (ctrl.sta >= maxSta(ctrl) - 0.5) return (endTask(m, 'Done'), false);
-    if (m.mana < manaCostOf(m, s.manaPerSecond)) return false;
-    if (!orderWalk(m, ctrl, sp, dt, s.maxRange * 0.8)) return busy();
-    if (m.castT <= 0) aiStamina(m, 0, ctrl);
-    return busy();
-  }
-  if (T.type === 'prayer') {
-    if (m.prayerCd > 0) return (endTask(m), false);
-    if (!m.prayerT && !orderWalk(m, ctrl, sp, dt, SP.healing_prayer.radius * 0.5)) return busy();
-    if (!aiHealingPrayer(m, dt, true)) return (endTask(m), false);
-    return busy();
-  }
   if (T.type === 'focus') {
     const e = T.foe;
     if (e.hp <= 0 || !ents.includes(e)) return (endTask(m), false);
@@ -234,25 +202,6 @@ function orderRows(m) {
   add('where', 'go', 'Go and hold a spot…', () => {}, { pick: 'spot' });
 
   if (m.task) add('now', 'stop', 'Stop: ' + taskText(m).toLowerCase(), () => endTask(m));
-  if (m.c.clerical) {
-    const heal = p => () => giveTask(m, { type: 'heal', who: p, dry: false }),
-      whole = p => p.hp >= p.maxhp && !(p.infection > 0.01),
-      no = spellKnown(m, 'simple_heal') ? '' : 'not learned';
-    add('now', 'healMe', 'Heal me', heal(ctrl), { off: no || (whole(ctrl) ? 'unhurt' : '') });
-    const worst = party
-      .filter(p => p !== ctrl && p.hp > 0 && !whole(p))
-      .sort((a, b) => triageBurden(b) - triageBurden(a))[0];
-    if (worst)
-      add('now', 'healWorst', worst === m ? 'Heal yourself' : 'Heal ' + nameFor(worst), heal(worst), { off: no });
-    if (spellKnown(m, 'healing_prayer'))
-      add('now', 'prayer', 'Healing Prayer beside me', () => giveTask(m, { type: 'prayer' }), {
-        off: m.prayerCd > 0 ? Math.ceil(m.prayerCd) + 's' : canPayMana(m, SP.healing_prayer.mana) ? '' : 'low mana',
-      });
-    if (spellKnown(m, 'fatigue_sapping'))
-      add('now', 'stamina', 'Restore my stamina', () => giveTask(m, { type: 'stamina' }), {
-        off: ctrl.sta >= maxSta(ctrl) - 0.5 ? 'full' : '',
-      });
-  }
   const seenFoe = ents.some(orderFoeSeen);
   add('now', 'attack', 'Attack a target…', () => {}, { pick: 'foe', off: seenFoe ? '' : 'none in sight' });
   for (const id of classAbilities(m)) {
@@ -301,13 +250,6 @@ function orderRows(m) {
     add('own', flag, label, v => (A[flag] = v), { value: allows(m, flag), next: !allows(m, flag) });
   const musket = weapon(m).shape === 'musket' || m.subclass === 'musketeer' || isMageMusketeer(m),
     shoots = [m.eq.weapon, m.eq.secondary].some(id => id && IT[id].range);
-  if (m.c.clerical) {
-    // an older save's single order against all of it becomes one switch each
-    if (A.clerical === false) Object.assign(A, { heal: false, smite: false, stamina: false, clerical: true });
-    own('heal', 'Heal allies');
-    if (spellKnown(m, 'fatigue_sapping')) own('stamina', 'Restore stamina');
-    if (spellKnown(m, 'smite')) own('smite', 'Smite enemies');
-  }
   if (isBard(m)) own('music', 'Play music');
   if (m.c.spells || m.c.glyphs) own('magic', m.c.spells ? 'Cast attack spells' : 'Cast glyphs');
   if (shoots) own('ranged', 'Shoot');

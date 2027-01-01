@@ -138,7 +138,6 @@ function updateMemberMove(m, dt) {
   m.sta = Math.min(m.sta, ms);
   m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * manaRegenMul(m) * dt);
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
-  tickHealingPrayer(m, dt);
   tickBuffs(m, dt);
   updateFlurry(m, dt);
   if (typeof tickKnightSkills === 'function') tickKnightSkills(m, dt);
@@ -1427,8 +1426,6 @@ function update(dt) {
   if (!spectating()) {
     tickBuildEffort(ctrl, dt);
     tickOverdrive(ctrl);
-    tickSimpleHeal(ctrl, dt);
-    tickFatigueSapping(ctrl, dt);
   }
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
     healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };

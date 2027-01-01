@@ -68,7 +68,7 @@
         "mana": 150,
         "meleeDamage": 0.35,
         "clericalPower": 1.5,
-        "bonusSpells": "healing_prayer",
+        "rite": "nun",
         "aiDist": "far"
       },
       "items": "morning_star, cleric_robes",
@@ -76,6 +76,7 @@
       "spells": false,
       "glyphs": false,
       "clerical": true,
+      "rite": "cleric",
       "meleeDamage": 0.7,
       "meleeSpeed": 0.9,
       "blockCost": 0.6,
@@ -83,7 +84,7 @@
       "hpPerLevel": 7,
       "staminaPerLevel": 5.2,
       "manaPerLevel": 6,
-      "spike": "Tier 2 clerical spells, your heals clear burning and slows, and Turn Undead becomes a free ability on V."
+      "spike": "Your heals clear burning and slows."
     },
     "darkpriest": {
       "name": "Dark Priest",
@@ -4980,6 +4981,7 @@
       "level": 9
     },
     "simple_heal": {
+      "archived": true,
       "name": "Simple Heal",
       "element": "clerical",
       "mana": 0,
@@ -4991,6 +4993,7 @@
       "starter": true
     },
     "big_heal": {
+      "archived": true,
       "name": "Big Heal",
       "element": "clerical",
       "form": "heal",
@@ -5006,6 +5009,7 @@
       "tier": 2
     },
     "healing_prayer": {
+      "archived": true,
       "name": "Healing Prayer",
       "element": "clerical",
       "mana": 50,
@@ -5017,6 +5021,7 @@
       "tier": 3
     },
     "fatigue_sapping": {
+      "archived": true,
       "name": "Fatigue Sapping",
       "element": "clerical",
       "mana": 0,
@@ -5028,6 +5033,7 @@
       "tier": 1
     },
     "smite": {
+      "archived": true,
       "name": "Smite",
       "element": "clerical",
       "form": "bolt",
@@ -5874,7 +5880,7 @@
     "pathPointLevels": [3, 5, 8, 10, 13, 15, 18, 20],
     "spellPointLevels": {
       "mage": [2, 5, 8, 11, 14, 17],
-      "cleric": [2, 8, 14],
+      "cleric": [],
       "darkpriest": [2, 8, 14]
     },
     "xpPerEnemyHp": 0.2,
@@ -6071,6 +6077,7 @@
         },
         {
           "id": "avenging_light",
+          "archived": true,
           "name": "Avenging Light",
           "desc": "Smite hits harder shortly after you heal an ally.",
           "add": "smiteHealBonus",
@@ -6261,8 +6268,6 @@
       "musketPierce": 1,
       "mageMana": 1.4,
       "darkDrain": 2,
-      "turnUndeadCooldown": 20,
-      "turnUndeadRadius": 1.5,
       "crossbowReload": 0.7,
       "bardRange": 4
     },
@@ -6332,6 +6337,7 @@
       "cleric": [
         {
           "id": "mender",
+          "archived": true,
           "name": "Mender",
           "color": "#7fc98f",
           "icon": "heart",
@@ -6339,6 +6345,7 @@
         },
         {
           "id": "exorcist",
+          "archived": true,
           "name": "Exorcist",
           "color": "#e3c26a",
           "icon": "flame",
@@ -6346,6 +6353,7 @@
         },
         {
           "id": "guardian",
+          "archived": true,
           "name": "Guardian",
           "color": "#8fb0d8",
           "icon": "wall",
@@ -6543,15 +6551,15 @@
     "stillFocus": { "after": 0.6, "range": 0.25 },
     "lastingHold": { "last": 0.5 },
     "slowField": { "cooldown": 26, "range": 9, "radius": 3.6, "duration": 6 },
-    "overflowingGrace": { "share": 0.2 },
-    "leapingLight": { "share": 0.35, "range": 5 },
-    "distantRevival": { "cooldown": 60, "range": 10, "health": 0.35 },
-    "judgement": { "seconds": 6, "bonus": 0.2 },
-    "consecration": { "radius": 3.5, "duration": 6, "damage": 14, "slow": 0.8 },
-    "judgementBeam": { "cooldown": 24, "damage": 40, "undeadDamage": 70, "range": 12, "width": 1.1 },
-    "shelter": { "seconds": 5, "cut": 0.12 },
-    "rebuke": { "range": 2.4, "push": 8, "gap": 2 },
-    "sanctuary": { "cooldown": 40, "radius": 3.5, "duration": 8, "cut": 0.35, "heal": 2 },
+    "overflowingGrace": { "archived": true, "share": 0.2 },
+    "leapingLight": { "archived": true, "share": 0.35, "range": 5 },
+    "distantRevival": { "archived": true, "cooldown": 60, "range": 10, "health": 0.35 },
+    "judgement": { "archived": true, "seconds": 6, "bonus": 0.2 },
+    "consecration": { "archived": true, "radius": 3.5, "duration": 6, "damage": 14, "slow": 0.8 },
+    "judgementBeam": { "archived": true, "cooldown": 24, "damage": 40, "undeadDamage": 70, "range": 12, "width": 1.1 },
+    "shelter": { "archived": true, "seconds": 5, "cut": 0.12 },
+    "rebuke": { "archived": true, "range": 2.4, "push": 8, "gap": 2 },
+    "sanctuary": { "archived": true, "cooldown": 40, "radius": 3.5, "duration": 8, "cut": 0.35, "heal": 2 },
     "contagion": { "seconds": 8, "damage": 4, "spread": 3, "targets": 4 },
     "wasting": { "seconds": 3 },
     "outbreak": { "cooldown": 22, "range": 10, "damage": 32, "radius": 2.2 },
@@ -7481,6 +7489,13 @@
     }
   },
   "abilities": {
+    "turnUndead": {
+      "archived": true,
+      "cooldown": 20,
+      "undeadDamage": 30,
+      "radius": 6,
+      "knockback": 6
+    },
     "shoulderCharge": {
       "cooldown": 10,
       "dist": 4.5,

@@ -61,7 +61,7 @@ function applyStoryStartKit(m) {
 }
 /** Spend everything a companion has: path points on skills (the furthest along a path first), perk points on perks, spell points on spells. */
 function autoSpendPoints(m) {
-  const tree = !m.classless && classSkillTree(m.cid);
+  const tree = !m.classless && classSkillTree(treeClass(m));
   if (tree) {
     const order = [...tree.nodes].sort((a, b) => (b.level || 1) - (a.level || 1));
     while (m.pathPts > 0 && order.some(n => buyTreeNode(m, tree, n)));

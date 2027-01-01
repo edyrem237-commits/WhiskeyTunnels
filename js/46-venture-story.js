@@ -223,6 +223,7 @@ function recruit(id) {
   );
   Object.assign(m, recruitLook(id), { storyId: id });
   if (R.spells) setRecruitSpells(m, R.spells);
+  else m.discovered = {};
   catchUp(m);
   m.hp = m.maxhp;
   m.sta = maxSta(m);

@@ -54,7 +54,6 @@ function traitOnEnemyKill(killer, victim) {
 function traitOnHeal(healer, patient, hp) {
   if (!healer || !patient || hp <= 0) return;
   if (traitAdd(healer, 'healSta')) patient.sta = Math.min(maxSta(patient), patient.sta + traitAdd(healer, 'healSta'));
-  if (traitAdd(healer, 'smiteHealBonus')) healer.healPulseT = time;
 }
 
 /** Extra wind-up reduction for the next cast after chaining elements (Mage). */

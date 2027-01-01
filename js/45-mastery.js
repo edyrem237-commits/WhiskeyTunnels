@@ -11,8 +11,9 @@ const UPGRADES = {
 };
 /** The spells of a category a member deals with: the campaign list (plus any they already know). */
 function catSpells(m, cat) {
-  const list = m && m.discovered && (CAMPAIGN.spells || {})[cat.id];
-  return list ? cat.spells.filter(id => list.includes(id) || (m.known && m.known[id])) : cat.spells;
+  const list = m && m.discovered && (CAMPAIGN.spells || {})[cat.id],
+    all = m && m.c && m.c.clerical ? cat.spells.filter(id => riteOpen(m.c, id)) : cat.spells;
+  return list ? all.filter(id => list.includes(id) || (m.known && m.known[id])) : all;
 }
 /** The two upgrades on offer for a spell. */
 function upgradesFor(id) {

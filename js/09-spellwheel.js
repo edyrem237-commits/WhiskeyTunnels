@@ -30,8 +30,6 @@ function spellSub(m, id) {
     if (m.level < spellLevel(id)) return 'TIER ' + spellTier(id) + ' · LV ' + spellLevel(id);
     return usesTree() ? 'IN TREE' : 'NOT LEARNED';
   }
-  if (id === 'simple_heal' || id === 'fatigue_sapping') return (sp.manaPerSecond || 3) + ' MP/S';
-  if (id === 'healing_prayer') return (sp.mana || 55) + ' MP · ' + (sp.holdTime || 3.5) + 'S';
   if (isHeldSpell(id)) return heldCost(sp);
   if (sp.manaPerTile) return sp.manaPerTile + ' MP/TILE';
   if (spellCdLeft(m, id) > 0) return 'CD ' + Math.ceil(spellCdLeft(m, id)) + 'S';

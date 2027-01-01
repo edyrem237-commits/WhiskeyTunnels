@@ -188,8 +188,6 @@ function makeMember(
   m.slots = Array.from({ length: n }, (_, i) => known[i] || null);
   m.mem = known.slice(n);
   m.spell = known[0] || null;
-  m.prayerT = 0;
-  m.prayerCd = 0;
   const rtsDef = AI_CLASS_DEFAULTS[subclass] || AI_CLASS_DEFAULTS[cid] || AI_CLASS_DEFAULTS.knight;
   m.rts = { rank: rtsDef.rank, dist: c.aiDist || rtsDef.dist, allowed: Object.assign({}, rtsDef.allowed) };
   m.hand = 'weapon';
@@ -198,7 +196,7 @@ function makeMember(
   m.xp = 0;
   m.points = 0; // perk points; path and spell points are pathPts and treePts (js/50-skilltree.js)
   m.pathPts = 0;
-  m.pointsMig = POINTS_MIG;
+  m.pointsMig = pointsMigFor(m);
   m.ranks = {};
   m.tree = {};
   m.treePts = 0;
@@ -243,7 +241,6 @@ function makeMember(
     lowHealMana: 0,
     healSta: 0,
     reviveHaste: 0,
-    smiteHealBonus: 0,
     inkOnKill: 0,
     infectBonus: 0,
     lowHpManaRegen: 0,
@@ -262,18 +259,17 @@ function makeMember(
     sprintShotBonus: 0,
   };
   m.sprintShot = false;
-  m.healPulseT = 0;
   m.traitLastEl = null;
   m.traitQuickCast = false;
   m.traitIdleCast = false;
-  m.abilities = { swordFlurry: false, dualWield: false, wheelStrike: false, turnUndead: false };
+  m.abilities = { swordFlurry: false, dualWield: false, wheelStrike: false };
   m.spikeDone = false;
   m.followT = 0;
   m.quickNockT = 0;
   m.activeAbility = null; // which unlocked V ability is equipped
   m.dualWieldOn = false;
   m.dualHand = 'weapon'; // which hand swings next while dual wielding
-  m.abilityCd = { swordFlurry: 0, turnUndead: 0 };
+  m.abilityCd = { swordFlurry: 0 };
   m.flurry = null;
   return m;
 }

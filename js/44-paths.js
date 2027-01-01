@@ -14,7 +14,7 @@ const PATH_ABILITIES = (() => {
   const out = /** @type {Record<string, { cid: string, name: string, color: string }>} */ ({}),
     classes = (window.WT_SKILLS_DEFAULT && WT_SKILLS_DEFAULT.classes) || {};
   for (const cid in classes)
-    for (const n of classes[cid].tree.nodes) {
+    for (const n of (classSkillTree(cid) || { nodes: [] }).nodes) {
       const [path, id] = String(n.key || '').split('.');
       if (!id || !PSK()[id] || !/^Ability/.test(n.entry || '')) continue;
       const look = ((LV.paths || {})[cid] || []).find(p => p.id === path);

@@ -132,8 +132,7 @@ function touchAim(now) {
     const kind = A ? A.kind : touchWeapon(),
       wants = A || touchCast || ctrl.blocking || keys[KB.block] || now < touchFaceUntil,
       melee = kind === 'melee' || kind === 'heal',
-      healing = kind === 'spell' && isClericSimpleHeal(ctrl),
-      at = !wants ? null : healing ? touchHurt() : touchFoe(melee ? 5 : 15);
+      at = !wants ? null : touchFoe(melee ? 5 : 15);
     if (at) {
       const p = toScreenZ(at.x, at.y, at.z || 0);
       // the feet: shots go toward the ground under the cursor
@@ -830,13 +829,7 @@ function touchDraw(now) {
   show(
     'ultimate',
     play && (magic || !!ctrl.c.glyphs || heartOn),
-    ctrl.c.glyphs
-      ? 'Glyph'
-      : ctrl.abilities.turnUndead
-        ? 'Turn' + (cool('turnUndead') > 0 ? ' ' + Math.ceil(cool('turnUndead')) : '')
-        : heartOn
-          ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '')
-          : 'Ultimate' + wait
+    ctrl.c.glyphs ? 'Glyph' : heartOn ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '') : 'Ultimate' + wait
   );
   show(
     'execution',

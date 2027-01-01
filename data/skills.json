@@ -543,6 +543,7 @@
             "name": "Overflowing Grace",
             "level": 3,
             "key": "mender.overflowingGrace",
+            "archived": true,
             "entry": "Passive: Overflowing Grace — Healing an ally has no need for becomes a shield on them.",
             "icon": "shield"
           },
@@ -553,6 +554,7 @@
             "name": "Leaping Light",
             "level": 10,
             "key": "mender.leapingLight",
+            "archived": true,
             "entry": "Passive: Leaping Light — Part of every heal jumps to a second hurt ally nearby.",
             "icon": "bounce"
           },
@@ -563,6 +565,7 @@
             "name": "Distant Revival",
             "level": 18,
             "key": "mender.distantRevival",
+            "archived": true,
             "entry": "Ability [Y]: Distant Revival — Lift a downed ally from up to 10 tiles away.",
             "icon": "cross"
           },
@@ -573,6 +576,7 @@
             "name": "Judgement",
             "level": 3,
             "key": "exorcist.judgement",
+            "archived": true,
             "entry": "Passive: Judgement — Smite marks the undead: they take more damage from everyone for a while.",
             "icon": "target"
           },
@@ -583,6 +587,7 @@
             "name": "Consecration",
             "level": 10,
             "key": "exorcist.consecration",
+            "archived": true,
             "entry": "Passive: Consecration — Turn Undead leaves holy ground that burns and slows the undead.",
             "icon": "burst"
           },
@@ -593,6 +598,7 @@
             "name": "Beam of Judgement",
             "level": 18,
             "key": "exorcist.judgementBeam",
+            "archived": true,
             "entry": "Ability [Y]: Beam of Judgement — A beam of light through every foe in a line, far stronger against the undead.",
             "icon": "bolt"
           },
@@ -603,6 +609,7 @@
             "name": "Shelter",
             "level": 3,
             "key": "guardian.shelter",
+            "archived": true,
             "entry": "Passive: Shelter — Allies you heal take less damage for 5 seconds.",
             "icon": "shield"
           },
@@ -613,6 +620,7 @@
             "name": "Rebuke",
             "level": 10,
             "key": "guardian.rebuke",
+            "archived": true,
             "entry": "Passive: Rebuke — Foes that strike a sheltered ally are shoved back.",
             "icon": "wind"
           },
@@ -623,6 +631,7 @@
             "name": "Sanctuary",
             "level": 18,
             "key": "guardian.sanctuary",
+            "archived": true,
             "entry": "Ability [Y]: Sanctuary — A circle where allies take far less damage and slowly heal.",
             "icon": "cross"
           }

@@ -1,5 +1,5 @@
 // The ability at the end of each class path (js/44-paths.js): what it does, and when a companion uses it.
-// Numbers: data/defaults.json `pathSkills`. Key: the path key (Y). A Cleric's Turn Undead stays on Q.
+// Numbers: data/defaults.json `pathSkills`. Key: the path key (Y).
 
 /** @type {{ x: number, y: number, by: any, armT: number, t: number }[]} */
 let shockTraps = [];

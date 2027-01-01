@@ -587,15 +587,7 @@ function hud() {
       ctrl.c.spells || ctrl.c.clerical
         ? K('ability') +
           ' spells   ' +
-          (ctrl.hand === 'spell'
-            ? isClericPrayer(ctrl)
-              ? 'hold LMB HEALING PRAYER' + (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
-              : isClericFatigueSapping(ctrl)
-                ? 'LMB/drag 2nd cursor FATIGUE SAPPING'
-                : isClericSimpleHeal(ctrl)
-                  ? 'hover+LMB SIMPLE HEAL'
-                  : 'hold LMB ' + (SP[curSpell()].name || '').toUpperCase()
-            : 'pick a spell to cast')
+          (ctrl.hand === 'spell' ? 'hold LMB ' + (SP[curSpell()].name || '').toUpperCase() : 'pick a spell to cast')
         : null,
       isBard(ctrl) ? bardHint(ctrl) : null,
       ctrl.c.glyphs ? 'hold ' + K('ultimate') + ' draw a glyph' : null,
