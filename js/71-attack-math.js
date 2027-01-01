@@ -1096,6 +1096,15 @@ function attackMathFrom(D, opts) {
       air: ['mage'],
       lightning: ['mage'],
       earth: ['mage'],
+      heal: ['cleric', 'nun'],
+      melee_divinity: ['cleric'],
+      divine_barrier: ['cleric'],
+      restore_health: ['nun'],
+      restore_stamina: ['nun'],
+      bless_stamina: ['nun'],
+      bless_breath: ['nun'],
+      bless_health: ['nun'],
+      divine_shield: ['nun'],
     };
     const SPELL_HITS = {
       fire_bolt: { kind: 'line', spec: { range: 12, maxTargets: 1 } },
@@ -1140,6 +1149,7 @@ function attackMathFrom(D, opts) {
         hit = { kind: 'lane', spec: { range: s.maxRange || 8, half: 0.5 } };
       }
       if (id === 'stream') stored = s.damagePerSecond || 0;
+      if (s.toggle) stored = 0; // a share of your own blows, not a hit
       const mage = members.find(x => x.id === 'mage');
       const cleric = members.find(x => x.id === users[0]);
       const caster = users[0] === 'mage' ? mage : cleric;
@@ -1159,7 +1169,7 @@ function attackMathFrom(D, opts) {
           'spell',
           s.element,
           s.form,
-          s.heal || s.healPerSecond ? 'heal' : 'harm',
+          s.heal || s.healPerSecond || s.restores ? 'heal' : s.rite ? 'support' : 'harm',
           'tier' + (s.tier || 1),
         ]),
         classes: users.includes('nun') ? ['cleric'] : users.includes('mage') ? ['mage'] : ['cleric'],
@@ -1225,6 +1235,12 @@ function attackMathFrom(D, opts) {
         return 'dry dummy DPS is the three shards; a frozen water pool hits everyone in it (situational, not in dummy layouts)';
       if (id === 'stream') return 'damagePerSecond, pierce 3 per water bit, shots/s from data';
       if (id === 'earth') return 'one stone every gather s, damage each, up to max 6 held';
+      if (id === 'heal') return 'healPerSecond + healGrowth × (level − 1), for manaPerSecond, on one ally in maxRange';
+      if (id === 'melee_divinity') return 'your melee damage × (1 + damage) while it is on, for manaPerSecond';
+      if (id === 'divine_barrier')
+        return 'up to ' + s.segments + ' pieces of ' + s.segment + ' tiles, ' + s.health + ' health each; bosses do × ' + s.bossDamage; // prettier-ignore
+      if (s.prayer)
+        return 'base × 2^(prayers − 1) seconds, ' + D.prayer.cap + ' at most; base ' + D.prayer.restoreBase + ', or ' + D.prayer.buffBase + ' with a blessing'; // prettier-ignore
       if (s.damagePerSecond) return 'damagePerSecond while the effect lasts';
       return 'stored damage from data; shown = stored × B × P(level)';
     }

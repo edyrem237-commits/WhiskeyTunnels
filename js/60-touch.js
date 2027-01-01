@@ -830,8 +830,19 @@ function touchDraw(now) {
   show(
     'ultimate',
     play && (magic || !!ctrl.c.glyphs || heartOn),
-    ctrl.c.glyphs ? 'Glyph' : heartOn ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '') : 'Ultimate' + wait
+    ctrl.c.glyphs
+      ? 'Glyph'
+      : heartOn
+        ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '')
+        : ctrl.c.rite === 'nun'
+          ? ctrl.pray
+            ? 'Stop'
+            : 'Pray'
+          : ctrl.c.rite
+            ? 'Divinity'
+            : 'Ultimate' + wait
   );
+  touchButtons.ultimate.node.classList.toggle('lit', !!ctrl.divinity || !!ctrl.pray);
   show(
     'execution',
     play && typeof isGalvanianKnight === 'function' && isGalvanianKnight(ctrl),

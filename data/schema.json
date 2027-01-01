@@ -24262,7 +24262,33 @@
                     "type": "string"
                   }
                 },
-                "required": ["id", "archived", "name", "color", "icon", "purpose"],
+                "required": ["id", "name", "color", "icon", "purpose"],
+                "additionalProperties": false
+              }
+            },
+            "nun": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{3,8}$"
+                  },
+                  "icon": {
+                    "type": "string"
+                  },
+                  "purpose": {
+                    "type": "string"
+                  }
+                },
+                "required": ["id", "name", "color", "icon", "purpose"],
                 "additionalProperties": false
               }
             },
@@ -24371,7 +24397,7 @@
               }
             }
           },
-          "required": ["knight", "ranger", "mage", "cleric", "darkpriest", "barbarian", "engineer", "bard"],
+          "required": ["knight", "ranger", "mage", "cleric", "nun", "darkpriest", "barbarian", "engineer", "bard"],
           "additionalProperties": false
         }
       },

@@ -266,7 +266,8 @@ function previewFire() {
   m.face = Math.atan2(ty - m.y, tx - m.x) || 0;
   if (entry.kind === 'spell') {
     const id = String(entry.id).slice(6);
-    if (typeof castSpell === 'function') castSpell(m, id, tx, ty);
+    if (SP[id].rite || id === 'heal') showDivine(m, id, tx, ty);
+    else if (typeof castSpell === 'function') castSpell(m, id, tx, ty);
     return;
   }
   if (entry.kind === 'path') {

@@ -253,7 +253,8 @@ function applyGuestSnap(snap) {
   if (snap.res) Object.assign(res, snap.res);
   if (snap.waveKit) applyWaveKitSnap(snap.waveKit);
   if (snap.intensity && typeof applyIntensitySnap === 'function') applyIntensitySnap(snap.intensity);
-  if (snap.forts) syncGuestForts(snap.forts);
+  syncGuestForts(snap.forts || []);
+  applyDivine(snap.divine);
   if (snap.projs) {
     projs.length = 0;
     for (const r of snap.projs) {
@@ -428,7 +429,8 @@ function buildHostSnap() {
     ...(islandGatherConfig() && { islandGather }),
     waveKit: waveKitSnap(),
     intensity: typeof intensitySnapExtra === 'function' ? intensitySnapExtra() : null,
-    forts: forts.length ? forts.map(packFort) : null,
+    forts: forts.length ? forts.filter(f => f.kind !== 'barrier').map(packFort) : null,
+    divine: packDivine(),
     projs: projs.length ? projs.slice(0, 120).map(packProj) : [],
     projStops: MP.projStops.length ? MP.projStops.slice() : null,
     paths: packPaths(),
@@ -678,6 +680,7 @@ function collectLocalInput() {
     az: mouse.wz,
     flags,
     edge,
+    div: packDivineInput(),
   };
 }
 

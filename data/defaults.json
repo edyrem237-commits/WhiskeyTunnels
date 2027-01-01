@@ -6493,6 +6493,38 @@
           "color": "#8fb0d8",
           "icon": "wall",
           "purpose": "Stand between them and harm."
+        },
+        {
+          "id": "zeal",
+          "name": "Zeal",
+          "color": "#d9665c",
+          "icon": "sword",
+          "purpose": "Fight harder with Melee Divinity."
+        },
+        {
+          "id": "bulwark",
+          "name": "Bulwark",
+          "color": "#8fb0d8",
+          "icon": "wall",
+          "purpose": "A Divine Barrier that holds."
+        },
+        { "id": "mercy", "name": "Mercy", "color": "#7fc98f", "icon": "heart", "purpose": "A stronger Heal." }
+      ],
+      "nun": [
+        { "id": "mercy", "name": "Mercy", "color": "#7fc98f", "icon": "heart", "purpose": "A stronger Heal." },
+        {
+          "id": "supplication",
+          "name": "Supplication",
+          "color": "#e3c26a",
+          "icon": "cross",
+          "purpose": "Restore the party sooner."
+        },
+        {
+          "id": "grace",
+          "name": "Grace",
+          "color": "#8fb0d8",
+          "icon": "shield",
+          "purpose": "Longer blessings, a stronger shield."
         }
       ],
       "darkpriest": [
@@ -7795,7 +7827,7 @@
       {
         "id": "ring",
         "name": "Ring",
-        "blurb": "Dummies around you, for spins, nova and Turn Undead.",
+        "blurb": "Dummies around you, for spins and nova.",
         "dummies": {
           "1": [[1.7, 0]],
           "5": [

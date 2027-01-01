@@ -587,7 +587,12 @@ function hud() {
       ctrl.c.spells || ctrl.c.clerical
         ? K('ability') +
           ' spells   ' +
-          (ctrl.hand === 'spell' ? 'hold LMB ' + (SP[curSpell()].name || '').toUpperCase() : 'pick a spell to cast')
+          (ctrl.hand === 'spell'
+            ? isPrayer(curSpell())
+              ? 'LMB PRAY'
+              : 'hold LMB ' + (SP[curSpell()].name || '').toUpperCase()
+            : 'pick a spell to cast') +
+          (ctrl.c.rite ? '   ' + K('ultimate') + (ctrl.c.rite === 'nun' ? ' pray' : ' Divinity') : '')
         : null,
       isBard(ctrl) ? bardHint(ctrl) : null,
       ctrl.c.glyphs ? 'hold ' + K('ultimate') + ' draw a glyph' : null,

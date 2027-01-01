@@ -4,6 +4,8 @@ const DIVINE = { gold: '#ffd95a', pale: '#fff2b0', fade: 0.2 }; // fade: seconds
 
 /** The numbers of a spell as m casts it: mastery, clerical power, tome and mace in place (js/45-mastery.js). */
 const spellAs = (m, id) => withMastery(m, id, () => SP[id]);
+/** In someone else's game: their machine does it, yours asks. */
+const divineGuest = () => typeof MP !== 'undefined' && MP.running && MP.role === 'guest';
 /** Nothing else has the mouse. */
 const handsFree = () =>
   state === 'play' &&
@@ -15,6 +17,7 @@ const handsFree = () =>
  */
 function divineHand(m) {
   if (!m.c.rite || m.ai) return null;
+  if (m.netRemote) return divineHandNet(m);
   if (m !== ctrl || m.hand !== 'spell') return null;
   return { id: m.spell, held: !!mouse.l && handsFree(), x: mouse.wx, y: mouse.wy, who: clericalAllyHover() };
 }
@@ -124,6 +127,8 @@ function drawDivinityOutline(o, look, rig, alpha) {
 }
 /** The key of their own (Q): a Cleric's Melee Divinity, a Nun's queued prayers. */
 function divineKey(m) {
+  // a guest's host does it
+  if (divineGuest()) return (mpLatchInputEdge(512), true);
   if (m.c.rite === 'nun') {
     if (stopPrayer(m, 'Prayer stopped')) return true;
     const why = startPrayer(m);
@@ -351,6 +356,11 @@ function startPrayer(m) {
   sfx('clerical', m);
   return '';
 }
+/** Right click: stop, yours or a guest's. */
+function quitPrayer() {
+  if (ctrl.pray && divineGuest()) mpLatchInputEdge(512);
+  else stopPrayer(ctrl, 'Prayer stopped');
+}
 /** Stop praying with nothing spent. The queue stays. */
 function stopPrayer(m, why = '') {
   if (!m.pray) return false;
@@ -475,6 +485,8 @@ function tickDivine(m, dt) {
   if (!m.c.rite) return;
   const H = divineHand(m);
   if (H && H.held && H.id === 'heal') healTick(m, H.who, dt);
+  // a companion out of reach of anyone lets it go out
+  if (m.ai && m.divinity && !nearestFoe(m, 4)) setDivinity(m, false);
   tickDivinity(m, dt);
   if (m.barrierCd > 0) m.barrierCd = Math.max(0, m.barrierCd - dt);
   if (m.c.rite === 'cleric') paintBarrier(m, H);
@@ -487,7 +499,7 @@ function drawHolyAura(p, k = 1) {
   if (!vis[Math.floor(p.y) * MW + Math.floor(p.x)]) return;
   const s = toScreenZ(p.x, p.y, p.z || 0),
     beat = 0.85 + 0.15 * Math.sin(time * 4 + p.x);
-  drawGlow(s.x, s.y - 20 * ZS, 46 * ZS * beat, GLOW_GOLD, 0.55 * k);
+  drawGlow(s.x, s.y - 20 * ZS, 46 * ZS * beat, GLOW_GOLD, 0.4 * k);
   groundRing(p.x, p.y, p.z || 0, p.r + 0.16, DIVINE.gold, 0.16 * k, 2);
   ctx.save();
   drawRisingLights(s.x, s.y - 2, 17 * ZS, 6, DIVINE.pale);
@@ -639,7 +651,6 @@ function drawBarrierAim() {
 function drawPrayerCircle(P) {
   const part = clamp(P.t / P.dur, 0, 1),
     at = (a, r) => toScreenZ(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, P.z),
-    c = toScreenZ(P.x, P.y, P.z),
     beat = 0.85 + 0.15 * Math.sin(time * 3),
     line = (pts, colour, width, alpha) => {
       ctx.globalAlpha = alpha;
@@ -649,7 +660,6 @@ function drawPrayerCircle(P) {
       pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
       ctx.stroke();
     };
-  drawGlow(c.x, c.y, P.r * 62 * ZS, GLOW_GOLD, 0.3 * beat);
   groundRing(P.x, P.y, P.z, P.r, DIVINE.gold, 0.13 * beat, 3);
   groundRing(P.x, P.y, P.z, P.r * 0.88, DIVINE.gold, 0, 1.2);
   groundRing(P.x, P.y, P.z, P.r * 0.4, DIVINE.pale, 0.1, 1.5);
@@ -670,17 +680,28 @@ function drawPrayerCircle(P) {
   // how far along it is, round the rim
   const n = Math.ceil(part * 48);
   if (n) line(Array.from({ length: n + 1 }, (_, i) => at(-Math.PI / 2 + (Math.min(part, i / 48) * Math.PI * 2), P.r)), DIVINE.pale, 5, 0.95); // prettier-ignore
-  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+/** The circles on the ground, under everyone who stands in them (js/12-render.js). */
+function drawDivineGround() {
+  for (const m of party) if (m.pray && m.hp > 0) drawPrayerCircle(m.pray);
+}
+/** The light that rises out of a prayer's circle, over them. */
+function drawPrayerLight(P) {
+  const c = toScreenZ(P.x, P.y, P.z);
+  drawGlow(c.x, c.y, P.r * 62 * ZS, GLOW_GOLD, 0.22);
+  ctx.save();
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4,
-      q = at(a, P.r * Math.sqrt((i + 0.5) / 9) * 0.95);
+      r = P.r * Math.sqrt((i + 0.5) / 9) * 0.95,
+      q = toScreenZ(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, P.z);
     drawRisingLights(q.x, q.y, 9 * ZS, 2, DIVINE.pale);
   }
   ctx.restore();
 }
 /** Over the world, under the HUD. */
 function drawDivine() {
-  for (const m of party) if (m.pray && m.hp > 0) drawPrayerCircle(m.pray);
+  for (const m of party) if (m.pray && m.hp > 0) drawPrayerLight(m.pray);
   for (const m of party) {
     if (m.hp > 0 && m.pray) drawHolyAura(m);
     else if (m.hp > 0 && blessingsOn(m).length) drawHolyAura(m, 0.45);
@@ -693,4 +714,174 @@ function drawDivine() {
   }
   drawHealAim();
   drawBarrierAim();
+}
+
+// ---------- what you have on, above the belt ----------
+const PRAYER_SHORT = { maxStamina: 'Stamina', staminaGain: 'Breath', maxHealth: 'Health', divineShield: 'Shield' };
+/** The strip of a Cleric or a Nun: Divinity and the barrier, or the three places of the queue and how far it is. */
+function drawDivineHud() {
+  if (!ctrl || state !== 'play' || ctrl.hp <= 0 || buildOn || invOpen || skillsOpen || memOpen || dialogue) return;
+  const w = touchOn ? 190 : 330,
+    h = 28,
+    x = Math.round(beltLeft() + (beltWidth() - w) / 2),
+    y = beltTop() - h - 8,
+    cells = divineCells(ctrl),
+    on = blessingsOn(ctrl);
+  ctx.save();
+  if (cells.length) {
+    const cw = (w - 6) / cells.length;
+    drawSlate(x, y, w, h);
+    ctx.textAlign = 'center';
+    cells.forEach((c, i) => {
+      const cx = x + 3 + i * cw;
+      ctx.fillStyle = UI.lift;
+      ctx.fillRect(cx + 2, y + 4, cw - 4, h - 8);
+      if (c.part) {
+        ctx.fillStyle = UI.line;
+        ctx.fillRect(cx + 2, y + 4, (cw - 4) * clamp(c.part, 0, 1), h - 8);
+      }
+      if (c.on) {
+        ctx.fillStyle = UI.paper;
+        ctx.fillRect(cx + 2, y + h - 6, cw - 4, 2);
+      }
+      ctx.font = uiText(touchOn ? 10 : 12, c.on);
+      ctx.fillStyle = c.on ? UI.paper : UI.muted;
+      ctx.fillText(c.text, cx + cw / 2, y + 18, cw - 10);
+    });
+  }
+  const P = ctrl.pray,
+    note = P
+      ? 'Praying   ' + Math.ceil(P.dur - P.t) + 's'
+      : cells.length && prayersOf(ctrl).length
+        ? prayerCost(ctrl) + (touchOn ? '' : '   ' + keyName(KB.ultimate) + ': pray')
+        : '';
+  let ty = y + (cells.length || isMageMusketeer(ctrl) ? -14 : 14);
+  if (note) {
+    drawUiTag(x + w / 2, ty, note, {});
+    ty -= 24;
+  }
+  if (on.length)
+    drawUiTag(x + w / 2, ty, on.map(b => PRAYER_SHORT[b.k] + (b.k === 'divineShield' ? ' ×' + b.v : '') + ' ' + Math.ceil(b.t) + 's').join('   '), {}); // prettier-ignore
+  ctx.restore();
+}
+/** What stands in the strip: { text, on, part }. Nothing while there is nothing to tell. */
+function divineCells(m) {
+  if (m.c.rite === 'nun') {
+    const P = m.pray,
+      L = P ? P.list : prayersOf(m);
+    if (!L.length && !(m.hand === 'spell' && isPrayer(m.spell))) return [];
+    return Array.from({ length: PRAY.max }, (_, i) => ({
+      text: L[i] ? SP[L[i]].name : '·',
+      on: !!L[i],
+      part: P && L[i] ? P.t / P.dur : 0,
+    }));
+  }
+  if (m.c.rite !== 'cleric') return [];
+  const B = barrierOf(m),
+    wait = barrierWait(m);
+  if (!m.divinity && !B && !wait) return [];
+  return [
+    { text: m.divinity ? 'Divinity on' : 'Divinity off', on: !!m.divinity, part: 0 },
+    B
+      ? { text: 'Barrier ' + Math.ceil(B.left) + 's', on: true, part: B.left / barrierSpec(m).duration }
+      : { text: wait ? 'Barrier in ' + Math.ceil(wait) + 's' : 'Barrier ready', on: false, part: wait ? 1 - wait / barrierSpec(m).cooldown : 0 }, // prettier-ignore
+  ];
+}
+/** The Codex preview: show one of these spells at work (js/73-codex-preview.js). */
+function showDivine(m, id, x, y) {
+  if (id === 'heal') {
+    if (m.hp > m.maxhp * 0.9) m.hp = m.maxhp * 0.4;
+    healTick(m, m, 1);
+  } else if (isPrayer(id)) {
+    if (!m.pray) m.prayers = [id];
+    startPrayer(m);
+  } else if (id === 'melee_divinity') {
+    setDivinity(m, true);
+    startSwing(m, 'right');
+  } else {
+    const c = clampToRange(m, x, y, 2.5);
+    if (!barrierOf(m)) m.barrierCd = 0;
+    raiseAcross(m, c.x, c.y, SP.divine_barrier.segments);
+  }
+}
+
+// ---------- co-op (js/61-mp-netcode.js) ----------
+/** What a guest's hands do, sent with their keys: spell, button, whom they point at, the queue, prayers they saw end. */
+function packDivineInput() {
+  const H = ctrl && divineHand(ctrl);
+  if (!ctrl || !ctrl.c.rite) return null;
+  return {
+    s: H ? H.id : '',
+    h: H && H.held ? 1 : 0,
+    p: H && H.who ? party.indexOf(H.who) : -1,
+    q: prayersOf(ctrl).slice(0, PRAY.max),
+    n: ctrl.prayed || 0,
+  };
+}
+/** The host's reading of it, checked like anything else a guest sends. */
+function divineHandNet(m) {
+  const I = m.netIn,
+    V = I && I.div;
+  if (!V) return null;
+  // a queue from before the last prayer ended is an old one
+  if (m.c.rite === 'nun' && !m.pray && V.n === (m.prayed || 0) && Array.isArray(V.q))
+    m.prayers = [...new Set(V.q)].filter(id => isPrayer(id) && spellKnown(m, id)).slice(0, PRAY.max);
+  if (typeof V.s !== 'string' || !SP[V.s] || !spellKnown(m, V.s)) return null;
+  return { id: V.s, held: !!V.h && Number.isFinite(I.ax), x: I.ax, y: I.ay, who: party[V.p] || null };
+}
+const r2 = v => +v.toFixed(2);
+/** Everyone's magic for the guests: one row a member, and the barriers with the time they have left. */
+function packDivine() {
+  return {
+    m: party.map(m => {
+      const to = healingNow(m),
+        P = m.pray,
+        on = blessingsOn(m).map(b => [b.k, b.v, r2(b.t)]);
+      if (!to && !P && !on.length && !m.c.rite) return 0;
+      return [
+        to ? party.indexOf(to) : -1,
+        m.divinity ? 1 : 0,
+        r2(m.barrierCd || 0),
+        P ? [P.list, r2(P.t), P.dur, r2(P.x), r2(P.y), r2(P.z), P.r] : 0,
+        m.prayed || 0,
+        on,
+      ];
+    }),
+    b: barriers.map(B => [
+      party.indexOf(B.by),
+      r2(B.left),
+      B.segs.filter(f => forts.includes(f)).map(f => [f.x, f.y, f.arms[0][0], f.arms[0][1], Math.round(f.hp), f.maxhp]),
+    ]),
+  };
+}
+function applyDivine(s) {
+  if (!s) return;
+  party.forEach((m, i) => {
+    const [to, lit, cd, P, prayed, on] = s.m[i] || [-1, 0, 0, 0, m.prayed || 0, []];
+    m.healing = party[to] ? { to: party[to], at: time } : null;
+    m.divinity = !!lit;
+    m.barrierCd = cd;
+    m.pray = P ? { list: P[0], t: P[1], dur: P[2], x: P[3], y: P[4], z: P[5], r: P[6] } : null;
+    if (prayed > (m.prayed || 0)) m.prayers = []; // answered: the places are free again
+    m.prayed = prayed;
+    m.buffs = m.buffs || {};
+    for (const k of BLESSINGS) delete m.buffs[k];
+    for (const [k, v, t] of on) m.buffs[k] = { v, t, by: null };
+  });
+  const was = barriers;
+  for (const B of was) for (const f of B.segs) if (forts.includes(f)) removeFort(f);
+  barriers = (s.b || [])
+    .filter(([by]) => party[by])
+    .map(([by, left, segs]) => ({
+      by: party[by],
+      left,
+      end: null,
+      cooldown: 0,
+      segs: segs.map(([x, y, dx, dy, hp, max]) => {
+        const f = barrierPiece(party[by], { x: x - dx / 2, y: y - dy / 2 }, { x: x + dx / 2, y: y + dy / 2 }, max);
+        f.hp = hp;
+        f.born = -9;
+        return f;
+      }),
+    }));
 }

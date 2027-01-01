@@ -409,7 +409,7 @@ function updateMemberMove(m, dt) {
   m.aiT -= dt;
   m.castT -= dt;
   if (aiDodgeBlasts(m, sp, dt)) return;
-  if (m.pray && !m.task) return; // still on her knees
+  if (!m.task && aiPraying(m)) return;
   if (venorWatching(m) && !m.task) {
     if (!aiRevive(m, sp, dt)) holdWatch(m, sp * dt);
     return;
@@ -425,7 +425,7 @@ function updateMemberMove(m, dt) {
     }
     m.held = true;
     sp = 0;
-  } else if (aiRevive(m, sp, dt) || aiJoinPrayer(m, sp, dt)) return;
+  } else if (aiRevive(m, sp, dt) || aiJoinPrayer(m, sp, dt) || aiPray(m, dt)) return;
   // a badly hurt healer still falls back, but keeps casting from there
   const retreating = aiRetreat(m, sp, dt);
   if (retreating && !m.c.clerical) return;

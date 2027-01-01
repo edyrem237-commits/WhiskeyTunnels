@@ -55,7 +55,7 @@ A tight knot in front, for cleave and cones.
 
 ### Ring (`ring`)
 
-Dummies around you, for spins, nova and Turn Undead.
+Dummies around you, for spins and nova.
 
 - **1:** (1.7, 0)
 - **5:** (1.75, 0), (0.54, 1.66), (-1.42, 1.03), (-1.42, -1.03), (0.54, -1.66)
@@ -837,6 +837,15 @@ Barbarian. Each kill grants one stack. damage′ = damage × (1 + R × 0.05); sp
 `spell:stream` | Stream | Spell point or campaign scroll. Opens at level 1 (tier 1). | 8 | 1 | 2 / 2 | 1t 8/4, 3t 24/12, 3t 24/12 | 1t 8/4, 1t 8/4, 3t 24/12 | 1t 8/4, 1t 8/4, 1t 8/4 | 1t 8/4, 3t 24/12, 3t 24/12 | 3/4/14 | 
 `spell:freeze` | Freeze | Spell point or campaign scroll. Opens at level 1 (tier 1). | 6 | 1.2 | 1.5 / 1.5 | 1t 5/2.7, 3t 15/8.1, 3t 15/8.1 | 1t 5/2.7, 3t 15/8.1, 3t 15/8.1 | 1t 5/2.7, 1t 5/2.7, 1t 5/2.7 | 1t 5/2.7, 3t 15/8.1, 3t 15/8.1 | 4/5/19 | 
 `spell:lightning` | Lightning | Spell point or campaign scroll. Opens at level 9 (tier 3). | 45 | 0.8 | 11.3 / 11.3 | 1t 56.25/12, 1t 56.25/12, 1t 56.25/12 | 1t 56.25/12, 1t 56.25/12, 1t 56.25/12 | 1t 56.25/12, 1t 56.25/12, 1t 56.25/12 | 1t 56.25/12, 1t 56.25/12, 1t 56.25/12 | 1/1/3 | 
+`spell:heal` | Heal | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 5t 0/0, 8t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | unknown | 
+`spell:melee_divinity` | Melee Divinity | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | unknown | 
+`spell:divine_barrier` | Divine Barrier | Starter spell. Opens at level 1 (tier 1). | 0 | 20 | 0 / 0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | 0t 0/0, 0t 0/0, 0t 0/0 | unknown | 
+`spell:restore_health` | Restore Health | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
+`spell:restore_stamina` | Restore Stamina | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
+`spell:bless_stamina` | Max Stamina | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
+`spell:bless_breath` | Stamina Gain | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
+`spell:bless_health` | Max Health | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
+`spell:divine_shield` | Divine Shield | Starter spell. Opens at level 1 (tier 1). | 0 | 1 | 0 / 0 | 1t 0/0, 4t 0/0, 4t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 20t 0/0 | 1t 0/0, 5t 0/0, 10t 0/0 | unknown | 
 `glyph:light` | Light Ward | Mage glyphs on Q. Instant or floor trap. | 16 | unknown | 4 / 4 | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | 2/2/7 | Glyph cast cycle depends on player drawing time; the game has no defined stroke duration, so DPS is unknown.
 `glyph:dark` | Dark Burst | Mage glyphs on Q. Instant or floor trap. | 14 | unknown | 3.5 / 3.5 | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | 2/2/8 | Glyph cast cycle depends on player drawing time; the game has no defined stroke duration, so DPS is unknown.
 `glyph:burst` | Burst | Mage glyphs on Q. Instant or floor trap. | 9 | unknown | 2.3 / 2.3 | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | unknown, unknown, unknown | 3/3/13 | Glyph cast cycle depends on player drawing time; the game has no defined stroke duration, so DPS is unknown.

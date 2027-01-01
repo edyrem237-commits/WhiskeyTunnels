@@ -76,6 +76,182 @@ module.exports = async ({ browser, base, check, watch }) => {
     !k.paths.some(id => ['mender', 'exorcist', 'guardian'].includes(id)) &&
     k.ward > 0 &&
     !k.points;
+  const paths = await page.evaluate(() => {
+    const before = {},
+      after = {},
+      learn = (m, ...keys) => keys.forEach(k => ((m.pathSk = m.pathSk || {})[k] = 1)),
+      look = (m, o) => {
+        o.heal = [healRate(m), healReach(m), healCost(m)];
+        if (m.c.rite === 'cleric')
+          o.cleric = [divinityMul(Object.assign(m, { divinity: true })), divinityDrain(m), barrierSpec(m).health, barrierSpec(m).duration, barrierSpec(m).cooldown]; // prettier-ignore
+        else o.nun = [prayerTime(m, ['restore_health']), prayerTime(m, ['bless_health']), shieldHits(m)];
+      },
+      c = window.holy('cleric', 1).m;
+    look(c, before);
+    learn(c, 'sharperDivinity', 'steadyDivinity', 'thickerBarrier', 'lastingBarrier', 'readyBarrier', 'strongerHeal', 'longerReach', 'lighterHeal'); // prettier-ignore
+    look(c, after);
+    const n = window.holy('nun', 1).m;
+    look(n, before);
+    learn(n, 'quickRestoration', 'swiftRestoration', 'quickGrace', 'strongerShield');
+    look(n, after);
+    return {
+      before,
+      after,
+      ids: [classPaths(c), classPaths(n)].map(L => L.map(p => p.id).join()),
+      tree: [skillTreeFor('cleric', 'cleric'), skillTreeFor('cleric', 'nun')].map(t => t.nodes.length),
+    };
+  });
+  check(
+    'paths: Zeal, Bulwark and Mercy; Mercy, Supplication and Grace; three upgrades each, and every one counts',
+    paths.ids.join(' ') === 'zeal,bulwark,mercy mercy,supplication,grace' &&
+      paths.tree.join() === '10,10' &&
+      paths.after.cleric[0] > paths.before.cleric[0] &&
+      paths.after.cleric[1] < paths.before.cleric[1] &&
+      paths.after.cleric[2] > paths.before.cleric[2] &&
+      paths.after.cleric[3] === 19 &&
+      paths.after.cleric[4] === 16 &&
+      paths.after.nun[0] < paths.before.nun[0] &&
+      paths.after.nun[1] === 7 &&
+      paths.after.nun[2] === 2,
+    JSON.stringify(paths)
+  );
+
+  const ai = await page.evaluate(() => {
+    const out = {},
+      scene = (sub, level = 5) => {
+        const { m, mate } = window.holy(sub, level);
+        ctrl = mate;
+        mate.ai = false;
+        m.ai = true;
+        m.rts.dist = 'close';
+        m.mana = m.c.mana;
+        m.x = mate.x + 1.5;
+        return { m, mate };
+      };
+    {
+      const { m, mate } = scene('cleric');
+      mate.hp = mate.maxhp * 0.4;
+      window.step(1);
+      out.heal = mate.hp > mate.maxhp * 0.4 && m.mana < m.c.mana;
+    }
+    {
+      const { m, mate } = scene('cleric');
+      const e = window.foe('troll', 0, 0);
+      Object.assign(e, { x: m.x + 1, y: m.y, hp: 1e5, maxhp: 1e5 });
+      window.step(0.3, () => (mate.hp = mate.maxhp));
+      out.lit = !!m.divinity;
+      ents = [];
+      window.step(0.2);
+      out.unlit = !m.divinity;
+    }
+    {
+      const { m } = scene('cleric');
+      for (let i = 0; i < 5; i++) Object.assign(window.foe('zombie', 0), { x: m.x - 6, y: m.y + (i - 2) * 0.5 });
+      window.step(0.6);
+      out.barrier = !!barrierOf(m) && barrierOf(m).segs.length;
+      ents = [];
+    }
+    {
+      const { m, mate } = scene('nun');
+      mate.hp = mate.maxhp * 0.99;
+      m.hp = m.maxhp * 0.5;
+      allowsHeal(m, false);
+      window.step(1.2);
+      out.pray = !!m.pray && m.pray.list.join();
+      window.step(4);
+      out.better = m.hp > m.maxhp * 0.8;
+      // and your own order
+      const row = orderRows(m).find(r => r.id === 'prayShield');
+      m.mana = m.c.mana;
+      row.run();
+      window.step(9.5);
+      out.ordered = blessingsOn(mate)
+        .map(b => b.k)
+        .join();
+    }
+    function allowsHeal(m, v) {
+      m.rts.allowed.heal = v;
+    }
+    return out;
+  });
+  check(
+    'companions: a Cleric heals, lights Divinity in a fight and blocks a crowd; a Nun prays when it is quiet',
+    ai.heal && ai.lit && ai.unlit && ai.barrier >= 1 && ai.pray === 'restore_health' && ai.better && ai.ordered === 'divineShield', // prettier-ignore
+    JSON.stringify(ai)
+  );
+
+  const net = await page.evaluate(() => {
+    // a guest's hands on the host's side, then the host's snapshot back on the guest's
+    const { m } = window.holy('nun', 1),
+      out = {};
+    m.netRemote = true;
+    ctrl = party[1];
+    m.netIn = { mx: 0, my: 0, ax: m.x, ay: m.y, az: 0, flags: 0, div: { s: 'restore_health', h: 1, p: -1, q: ['restore_health', 'smite', 'x'], n: 0 } }; // prettier-ignore
+    window.step(0.2);
+    out.pray = m.pray && m.pray.list.join();
+    const snap = JSON.parse(JSON.stringify(packDivine()));
+    m.pray = null;
+    applyDivine(snap);
+    out.seen = m.pray && m.pray.dur === 3;
+    window.step(3.2);
+    out.done = [m.prayed, m.prayers.join()];
+    window.step(0.2);
+    out.once = !m.pray; // the old queue isn't prayed again
+    const c = window.holy('cleric', 1).m;
+    c.netRemote = true;
+    ctrl = party[1];
+    c.hand = 'weapon';
+    c.netIn = { mx: 0, my: 0, ax: c.x + 2, ay: c.y - 0.8, az: 0, flags: 0, div: { s: 'divine_barrier', h: 1, p: -1, q: [], n: 0 } }; // prettier-ignore
+    window.step(0.1);
+    c.netIn.ay = c.y + 0.8;
+    window.step(0.1);
+    c.netIn.div.h = 0;
+    c.divinity = true;
+    c.mana = 50;
+    window.step(0.1);
+    const B = barrierOf(c),
+      was = B.segs.map(f => [f.x, f.y, f.hp]),
+      S = JSON.parse(JSON.stringify(packDivine()));
+    c.divinity = false;
+    applyDivine(S);
+    out.barrier = [was.length, JSON.stringify(barrierOf(c).segs.map(f => [f.x, f.y, f.hp])) === JSON.stringify(was), forts.filter(f => f.kind === 'barrier').length, c.divinity]; // prettier-ignore
+    applyDivine({ m: [], b: [] });
+    out.cleared = !forts.some(f => f.kind === 'barrier');
+    return out;
+  });
+  check(
+    'co-op: a guest prays and raises a barrier on the host, and sees both come back',
+    net.pray === 'restore_health' && net.seen && net.done.join() === '1,' && net.once && net.barrier.join() === '3,true,3,true' && net.cleared, // prettier-ignore
+    JSON.stringify(net)
+  );
+
+  // the wheel with real clicks: two prayers queued, then the middle begins them
+  await page.evaluate(() => {
+    const { m } = window.holy('nun', 1);
+    m.mana = m.c.mana;
+    Object.assign(mouse, { sx: 640, sy: 360 });
+    window.__game.paused = false;
+    openRadial();
+  });
+  for (const id of ['restore_health', 'restore_stamina', '']) {
+    const at = await page.evaluate(i => {
+      const s = radialLayout().find(t => t.id === i);
+      return s && i ? { x: s.x, y: s.y } : { x: radial.cx, y: radial.cy };
+    }, id);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.up();
+  }
+  const wheel = await page.evaluate(() => {
+    const out = { list: ctrl.pray && ctrl.pray.list.join(), closed: !radial };
+    window.__game.paused = true;
+    return out;
+  });
+  check(
+    'the spell wheel queues prayers click by click and its middle begins them',
+    wheel.list === 'restore_health,restore_stamina' && wheel.closed,
+    JSON.stringify(wheel)
+  );
   check(
     'the old clerical spells, Turn Undead and paths are archived, and both know clerical magic only',
     old.data && !old.shelf && old.paths.join() === 'mender,exorcist,guardian' && gone(old.cleric) && gone(old.nun),

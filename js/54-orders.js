@@ -96,6 +96,8 @@ const nameFor = p => (p === ctrl ? 'you' : p.name || p.c.name);
 /** What m is busy with, in a few words. */
 function taskText(m) {
   const T = m.task;
+  if (T.type === 'heal') return (T.dry ? 'Waiting for mana to heal ' : 'Healing ') + nameFor(T.who);
+  if (T.type === 'pray') return 'Praying';
   if (T.type === 'focus') return 'Attacking ' + (T.foe.b.name || 'target');
   if (T.type === 'revive') return 'Getting ' + nameFor(T.d.m) + ' up';
   if (T.type === 'song') return 'Playing the ' + D.bard.instruments[T.id].name.toLowerCase();
@@ -110,6 +112,7 @@ function giveTask(m, task) {
 function endTask(m, word = '') {
   if (!m.task) return;
   if (m.task.type === 'song') stopPlaying(m);
+  if (m.task.type === 'pray') stopPrayer(m);
   m.task = m.way = null;
   m.reviving = null;
   if (word) say(m, word, '#7ee07e', 1);
@@ -122,6 +125,29 @@ function runTask(m, sp, dt) {
     m.blocking = false;
     return true;
   };
+  if (T.type === 'heal') {
+    const p = T.who;
+    if (p.hp <= 0 || !party.includes(p)) return (endTask(m), false);
+    if (p.hp >= p.maxhp - 0.01) return (endTask(m, 'All healed'), false);
+    // out of mana: carry on as usual until there is enough for a few seconds of it
+    const cost = healCost(m);
+    if (T.dry ? m.mana < cost * 4 : m.mana < cost * 0.2) return !(T.dry = true);
+    T.dry = false;
+    if (p !== m && !orderWalk(m, p, sp, dt, healReach(m) * 0.8)) return busy();
+    if (p !== m) m.face = Math.atan2(p.y - m.y, p.x - m.x);
+    healTick(m, p, dt);
+    return busy();
+  }
+  if (T.type === 'pray') {
+    if (m.pray) return busy();
+    if (T.begun) return (endTask(m), false);
+    if (!orderWalk(m, ctrl, sp, dt, 1.2)) return busy();
+    m.prayers = T.list.slice();
+    T.begun = true;
+    const why = startPrayer(m);
+    if (why) return (endTask(m, why), false);
+    return busy();
+  }
   if (T.type === 'focus') {
     const e = T.foe;
     if (e.hp <= 0 || !ents.includes(e)) return (endTask(m), false);
@@ -202,6 +228,30 @@ function orderRows(m) {
   add('where', 'go', 'Go and hold a spot…', () => {}, { pick: 'spot' });
 
   if (m.task) add('now', 'stop', 'Stop: ' + taskText(m).toLowerCase(), () => endTask(m));
+  if (m.c.rite) {
+    const heal = p => () => giveTask(m, { type: 'heal', who: p, dry: false }),
+      whole = p => p.hp >= p.maxhp,
+      no = spellKnown(m, 'heal') ? '' : 'not learned';
+    add('now', 'healMe', 'Heal me', heal(ctrl), { off: no || (whole(ctrl) ? 'unhurt' : '') });
+    const worst = party
+      .filter(p => p !== ctrl && p.hp > 0 && !whole(p))
+      .sort((a, b) => triageBurden(b) - triageBurden(a))[0];
+    if (worst)
+      add('now', 'healWorst', worst === m ? 'Heal yourself' : 'Heal ' + nameFor(worst), heal(worst), { off: no });
+  }
+  if (m.c.rite === 'cleric')
+    add('now', 'barrier', 'Raise a barrier in front of me', () => orderBarrier(m), {
+      off: barrierBlocked(m).toLowerCase(),
+    });
+  if (m.c.rite === 'nun')
+    for (const [id, label, list] of /** @type {[string, string, string[]][]} */ ([
+      ['prayRestore', 'Pray: health and stamina', ['restore_health', 'restore_stamina']],
+      ['prayShield', 'Pray: Divine Shield', ['divine_shield']],
+      ['prayStrength', 'Pray: more health and stamina', ['bless_health', 'bless_stamina']],
+    ]))
+      add('now', id, label, () => giveTask(m, { type: 'pray', list, begun: false }), {
+        off: m.pray ? 'praying' : m.mana < prayerMana(m, list) ? 'low mana' : '',
+      });
   const seenFoe = ents.some(orderFoeSeen);
   add('now', 'attack', 'Attack a target…', () => {}, { pick: 'foe', off: seenFoe ? '' : 'none in sight' });
   for (const id of classAbilities(m)) {
@@ -250,6 +300,16 @@ function orderRows(m) {
     add('own', flag, label, v => (A[flag] = v), { value: allows(m, flag), next: !allows(m, flag) });
   const musket = weapon(m).shape === 'musket' || m.subclass === 'musketeer' || isMageMusketeer(m),
     shoots = [m.eq.weapon, m.eq.secondary].some(id => id && IT[id].range);
+  if (m.c.rite) {
+    // an older save's single order against all of it
+    if (A.clerical === false) Object.assign(A, { heal: false, clerical: true });
+    own('heal', 'Heal allies');
+  }
+  if (m.c.rite === 'cleric') {
+    own('divinity', 'Use ' + SP.melee_divinity.name);
+    own('barrier', 'Raise barriers');
+  }
+  if (m.c.rite === 'nun') own('prayers', 'Pray when it is quiet');
   if (isBard(m)) own('music', 'Play music');
   if (m.c.spells || m.c.glyphs) own('magic', m.c.spells ? 'Cast attack spells' : 'Cast glyphs');
   if (shoots) own('ranged', 'Shoot');
@@ -259,6 +319,14 @@ function orderRows(m) {
   if (canBuild() && memberCanBuild(m)) own('build', 'Build and repair');
   own('items', 'Use potions and bandages');
   return rows;
+}
+/** A barrier two tiles ahead of you, across the way you look, or the way the nearest enemy comes. */
+function orderBarrier(m) {
+  const e = nearestFoe(ctrl, 9),
+    a = e ? Math.atan2(e.y - ctrl.y, e.x - ctrl.x) : ctrl.face,
+    d = e ? Math.min(2, dist(e, ctrl) * 0.5) : 2,
+    why = raiseAcross(m, ctrl.x + Math.cos(a) * d, ctrl.y + Math.sin(a) * d, SP.divine_barrier.segments);
+  say(m, why || SP.divine_barrier.name + '!', why ? '#8c8578' : '#f0ede4', 1);
 }
 /** Use a class ability because you said so. */
 function orderAbility(m, id) {

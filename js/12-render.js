@@ -567,6 +567,7 @@ function render() {
   drawDelveGround();
   drawVoid();
   drawGlyphGround();
+  drawDivineGround();
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
   if (story) {
     queueResidents();
@@ -1461,6 +1462,7 @@ function render() {
     drawBayonetHud();
     drawMusketLoadHud();
     drawRuneHud();
+    drawDivineHud();
     drawDevBar();
     drawQuestHud(); // first: the pointers keep out from under it
     drawGatePointer();
