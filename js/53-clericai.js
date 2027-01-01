@@ -157,15 +157,17 @@ function aiPrayerList(m) {
     out = [];
   if (near.some(p => hpShare(p) < CLERIC_AI.prayHealth)) out.push('restore_health');
   if (near.some(p => p.sta < maxSta(p) * CLERIC_AI.tired)) out.push('restore_stamina');
+  if (near.some(p => p !== m && p.c.mana > 0 && p.mana < maxMana(p) * CLERIC_AI.tired)) out.push('restore_mana');
   // blessings don't last, so they wait until a fight is on its way
   const soon = (mode === 'waves' && wphase === 'build' && wT < CLERIC_AI.soon) || !!nearestFoe(m, 20);
   if (!out.length && soon && m.mana > m.c.mana * 0.8)
     for (const [id, k] of [
       ['divine_shield', 'divineShield'],
       ['bless_health', 'maxHealth'],
+      ['bless_mana', 'maxMana'],
     ])
-      if (near.some(p => !buffVal(p, k))) out.push(id);
-  const known = out.filter(id => spellKnown(m, id));
+      if (near.some(p => (k !== 'maxMana' || p.c.mana > 0) && !buffVal(p, k))) out.push(id);
+  const known = out.filter(id => spellKnown(m, id)).slice(0, PRAY.max);
   while (known.length && prayerMana(m, known) > m.mana) known.pop();
   return known;
 }

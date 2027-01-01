@@ -306,7 +306,7 @@ function onPartyKill(killer, victim) {
   if (!killer || killer.team !== 'party' || !killer.add || killer.hp <= 0) return;
   feedRage(killer);
   const n = killer.add.manaOnKill || 0;
-  if (n > 0 && killer.c.mana > 0) killer.mana = Math.min(killer.c.mana, killer.mana + n);
+  if (n > 0 && killer.c.mana > 0) killer.mana = Math.min(maxMana(killer), killer.mana + n);
   if (killer.add.hpOnKill) killer.hp = Math.min(killer.maxhp, killer.hp + killer.add.hpOnKill);
   if (killer.add.staOnKill) killer.sta = Math.min(maxSta(killer), killer.sta + killer.add.staOnKill);
   if (typeof traitOnEnemyKill === 'function') traitOnEnemyKill(killer, victim);

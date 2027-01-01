@@ -5165,6 +5165,35 @@
       "tier": 1,
       "starter": true
     },
+    "restore_mana": {
+      "name": "Restore Mana",
+      "desc": "Prayer. Everyone else in the circle gets 35% of their mana back. It never fills your own.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "restores": "mana",
+      "share": 0.35,
+      "mana": 20,
+      "radius": 3,
+      "tier": 1,
+      "level": 1,
+      "auto": true
+    },
+    "bless_mana": {
+      "name": "Max Mana",
+      "desc": "Prayer. Everyone in the circle has 20% more mana for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "maxMana",
+      "bonus": 0.2,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "level": 1,
+      "auto": true
+    },
     "simple_heal": {
       "archived": true,
       "name": "Simple Heal",

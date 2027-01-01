@@ -751,6 +751,8 @@
 ["spell:bless_breath","Stamina Gain","magic","spell",265,2,4,112,122,45,339,3,null,19,31,0,30,0,476,376,0,495,39,126,11,0,0,0,10,null,null],
 ["spell:bless_health","Max Health","magic","spell",265,2,4,112,122,45,339,3,null,19,31,0,30,0,476,376,0,495,39,126,11,0,0,0,10,null,null],
 ["spell:divine_shield","Divine Shield","magic","spell",265,2,4,112,122,45,339,3,null,19,31,0,30,0,476,376,0,495,39,126,11,0,0,0,10,null,null],
+["spell:restore_mana","Restore Mana","magic","spell",264,2,4,112,121,34,339,3,null,19,31,0,30,0,476,376,0,495,39,126,11,0,0,0,10,null,null],
+["spell:bless_mana","Max Mana","magic","spell",265,2,4,112,121,45,339,3,null,19,31,0,30,0,476,376,0,495,39,126,11,0,0,0,10,null,null],
 ["glyph:light","Light Ward","magic","glyph",268,1,2,112,129,46,346,3,null,23,32,0,31,1,481,364,0,496,10,126,0,0,0,0,10,null,null],
 ["glyph:dark","Dark Burst","magic","glyph",269,1,2,112,129,46,346,2.8,null,24,33,3,32,1,482,380,0,497,8,126,0,0,0,0,10,null,null],
 ["glyph:burst","Burst","magic","glyph",270,1,2,112,129,47,346,2.6,null,23,33,0,32,1,483,384,0,498,19,126,0,0,0,0,10,null,null],

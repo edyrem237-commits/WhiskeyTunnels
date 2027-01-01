@@ -477,6 +477,8 @@ function quickUse(m, id) {
   }
   return useItem(m, e);
 }
+/** Mana to fill, with a Max Mana blessing on. */
+const maxMana = m => m.c.mana * (buffVal(m, 'maxMana') || 1);
 const maxSta = m =>
   (m.c.stamina * (1 + (m.mul ? m.mul.stamina || 0 : 0)) +
     bodyBonus(m).stamina +

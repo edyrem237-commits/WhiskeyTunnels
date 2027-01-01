@@ -146,7 +146,7 @@ function drawRoster() {
       drawShieldPart(m, x + 8, y + 28, w - 16, 6);
     }
     const low = own ? [] : [[m.sta / maxSta(m), UI.sta]];
-    if (!own && m.c.mana) low.push([m.mana / m.c.mana, UI.mana]);
+    if (!own && m.c.mana) low.push([m.mana / maxMana(m), UI.mana]);
     if (m.c.ink) low.push([m.ink / m.c.ink, '#dbd8d2']);
     const lw = (w - 16 - 3 * (low.length - 1)) / low.length;
     low.forEach(([part, color], i) => bar(x + 8 + i * (lw + 3), y + (own ? 29 : 36), lw, 3, part, color));
@@ -187,7 +187,7 @@ function drawRosterNumbers({ m, x, y, w }) {
       ['Health', pair(shown(m.hp, m), shown(m.maxhp, m))],
       ['Stamina', pair(m.sta, maxSta(m))],
     ];
-  if (m.c.mana) rows.push(['Mana', pair(m.mana, m.c.mana)]);
+  if (m.c.mana) rows.push(['Mana', pair(m.mana, maxMana(m))]);
   if (m.c.ink) rows.push(['Ink', pair(m.ink, m.c.ink)]);
   rows.push(['XP', m.level >= levelCap() ? 'Highest level' : pair(m.xp, xpNeed(m.level))]);
   const at = x + w + 6,
@@ -274,13 +274,13 @@ function drawHotbar() {
     ctx.strokeRect(x + 0.5, t + 0.5, width - 1, h - 1);
   }
   if (mana) {
-    const height = 40 * clamp(ctrl.mana / ctrl.c.mana, 0, 1);
+    const height = 40 * clamp(ctrl.mana / maxMana(ctrl), 0, 1);
     ctx.fillStyle = UI.mana;
     ctx.fillRect(left + 1, y + 41 - height, mana - 2, height);
     frame(left, y, mana, 42);
     ctx.textAlign = 'center';
     ctx.fillStyle = UI.paper;
-    ctx.fillText(Math.ceil(ctrl.mana) + ' / ' + ctrl.c.mana, left + 34, y + 21, 60);
+    ctx.fillText(Math.ceil(ctrl.mana) + ' / ' + Math.round(maxMana(ctrl)), left + 34, y + 21, 60);
   }
   const { barY, barH } = hotbarBarHeights();
   const xpH = xpTrackHeight(barH);

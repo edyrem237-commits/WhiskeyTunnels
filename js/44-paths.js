@@ -104,7 +104,7 @@ function elementCombo(m, t, el) {
   const every = (m.prismT || 0) > time;
   if (!every && !(was && was.el !== el && time - was.at < X.window)) return 1;
   t.comboAt = time;
-  if (pathHas(m, 'returningFlow')) m.mana = Math.min(m.c.mana, m.mana + P.returningFlow.mana);
+  if (pathHas(m, 'returningFlow')) m.mana = Math.min(maxMana(m), m.mana + P.returningFlow.mana);
   if (burstRoom('spark')) pathRing(t, 0.7, every ? '#f0ede4' : ELCOL[was.el], 0.3);
   return 1 + X.bonus;
 }
@@ -152,7 +152,7 @@ function wakeFoe(e) {
 // ---------- kills ----------
 /** m made a kill. */
 function pathOnKill(m, victim) {
-  if (pathHas(m, 'zealousKills') && divinityOn(m)) m.mana = Math.min(m.c.mana, m.mana + PSK().zealousKills.mana);
+  if (pathHas(m, 'zealousKills') && divinityOn(m)) m.mana = Math.min(maxMana(m), m.mana + PSK().zealousKills.mana);
   if (!pathHas(m, 'shockingKill')) return;
   const S = PSK().shockingKill;
   let n = 0;

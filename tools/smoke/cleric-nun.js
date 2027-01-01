@@ -708,6 +708,27 @@ module.exports = async ({ browser, base, check, watch }) => {
     up();
     return out;
   });
+  const mana = await page.evaluate(() => {
+    const { m, mate } = window.holy('nun', 1),
+      mage = makeMember({ cid: 'mage', subclass: 'mage', gender: 'Male' }, true);
+    Object.assign(mage, { x: m.x + 1, y: m.y, z: m.z, mana: 0 });
+    party.push(mage);
+    m.mana = 60;
+    answerPrayer(m, mage, 'restore_mana');
+    answerPrayer(m, m, 'restore_mana');
+    answerPrayer(m, mate, 'restore_mana');
+    const out = [spellKnown(m, 'restore_mana'), +(mage.mana / mage.c.mana).toFixed(2), m.mana, mate.mana];
+    const top = mage.c.mana;
+    answerPrayer(m, mage, 'bless_mana');
+    answerPrayer(m, mage, 'bless_mana');
+    out.push(+(maxMana(mage) / top).toFixed(2), mage.c.mana === top);
+    mage.mana = maxMana(mage);
+    endBlessings(mage);
+    window.step(0.1);
+    out.push(mage.mana === top, prayerTime(m, ['restore_mana']), prayerTime(m, ['bless_mana']));
+    return out.join();
+  });
+  check('mana prayers: others get 35% back, never the Nun; +20% max does not stack or stay', mana === 'true,0.35,60,0,1.2,true,true,3,8', mana); // prettier-ignore
   check(
     'Nun offense: Smite at level 1, the Angel at 5, the Void Circle at 15',
     attack.levels.join() === '1,1,2,2,3',
