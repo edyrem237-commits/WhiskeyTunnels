@@ -280,6 +280,135 @@ module.exports = async ({ browser, base, check, watch }) => {
     wall.segs === 6 && wall.long && wall.snap && wall.mana > 20 && wall.mana <= 25 && wall.hp === 150 && wall.single && wall.again === 6, // prettier-ignore
     JSON.stringify(wall)
   );
+  const pray = await page.evaluate(() => {
+    const out = {},
+      go = (level, ids, s, each) => {
+        const { m, mate } = window.holy('nun', level);
+        m.mana = m.c.mana = 200;
+        for (const id of ids) queuePrayer(m, id);
+        out.why = startPrayer(m);
+        const P = m.pray;
+        if (each) each(m, mate);
+        if (s) window.step(s);
+        return { m, mate, P };
+      },
+      time = ids => {
+        const { m } = window.holy('nun');
+        return prayerTime(m, ids);
+      };
+    out.times = [
+      ['restore_health'],
+      ['restore_health', 'restore_stamina'],
+      ['divine_shield'],
+      ['restore_health', 'bless_health'],
+      ['bless_stamina', 'bless_breath', 'bless_health'],
+    ].map(time);
+    // the queue: three at most, a second click takes one out
+    {
+      const { m } = window.holy('nun');
+      const all = ['restore_health', 'restore_stamina', 'bless_breath', 'bless_health'].map(id => queuePrayer(m, id));
+      queuePrayer(m, 'restore_stamina');
+      out.queue = [all.join(), m.prayers.join()];
+    }
+    // restoration: 35% of health, 60% of stamina, to everyone inside; the companion walks in by itself
+    {
+      const r = go(1, ['restore_health', 'restore_stamina'], 0, (m, mate) => {
+        mate.hp = mate.maxhp * 0.5;
+        mate.sta = 0;
+        mate.staT = 99;
+        m.hp = m.maxhp * 0.5;
+        mate.x += 4;
+      });
+      const far = !inPrayer(r.P, r.mate);
+      window.step(6.1);
+      out.restore = [far, +(r.mate.hp / r.mate.maxhp).toFixed(2), +(r.m.hp / r.m.maxhp).toFixed(2), +(r.mate.sta / maxSta(r.mate)).toFixed(2), r.m.pray, r.m.prayers.length]; // prettier-ignore
+      out.cost = Math.round(200 - r.m.mana);
+    }
+    // blessings: bigger, never stacked, back to plain after 25 s
+    {
+      const { m, mate } = window.holy('nun', 1),
+        max = mate.maxhp,
+        sta = maxSta(mate);
+      mate.hp = max / 2;
+      m.mana = m.c.mana = 400;
+      const all = () => {
+        for (const id of ['bless_stamina', 'bless_health']) queuePrayer(m, id);
+        startPrayer(m);
+        mate.x = m.x + 1;
+        window.step(16.1);
+      };
+      all();
+      out.bless = [
+        +(mate.maxhp / max).toFixed(2),
+        +(mate.hp / mate.maxhp).toFixed(2),
+        +(maxSta(mate) / sta).toFixed(2),
+      ];
+      const left = mate.buffs.maxHealth.t;
+      all();
+      out.again = [
+        +(mate.maxhp / max).toFixed(2),
+        +(maxSta(mate) / sta).toFixed(2),
+        mate.buffs.maxHealth.t >= left - 0.2,
+      ];
+      window.step(25.2);
+      out.over = [mate.maxhp === max, maxSta(mate) === sta, +(mate.hp / mate.maxhp).toFixed(1)];
+    }
+    // Divine Shield: 1, 2 and 3 hits
+    out.shield = [1, 8, 15].map(level => {
+      const { mate } = go(level, ['divine_shield'], 8.1, (m, t) => (t.x = m.x + 1)),
+        e = window.foe('zombie', 6, 6);
+      let n = 0;
+      for (; n < 9; n++) {
+        const had = mate.hp;
+        damage(mate, 20, e);
+        if (mate.hp < had) break;
+      }
+      return n;
+    });
+    // a hit on the Nun breaks it for nothing
+    {
+      const { m } = go(1, ['restore_health'], 1),
+        mana = m.mana;
+      damage(m, 5, window.foe('zombie', 6, 6));
+      ents = [];
+      window.step(3);
+      out.broken = [m.pray, m.mana >= mana, m.prayers.join()];
+    }
+    // the button: a prayer in hand and left click
+    {
+      const { m } = window.holy('nun');
+      queuePrayer(m, 'restore_stamina');
+      Object.assign(m, { hand: 'spell', spell: 'restore_stamina' });
+      mouse.l = true;
+      window.step(0.1);
+      mouse.l = false;
+      out.click = !!m.pray;
+      m.x += 1;
+      window.step(0.1);
+      out.walked = !m.pray;
+    }
+    return out;
+  });
+  check(
+    'prayers: 3 s or 8 s doubled for each more, 30 s at most; three in the queue',
+    pray.times.join() === '3,6,8,16,30' && pray.queue[0] === 'true,true,true,false' && pray.queue[1] === 'restore_health,bless_breath', // prettier-ignore
+    JSON.stringify(pray)
+  );
+  check(
+    'prayers: health and stamina for everyone in the circle, and a companion walks into it',
+    pray.restore.join() === 'true,0.85,0.85,0.6,,0' && pray.cost > 0 && pray.cost <= 40,
+    JSON.stringify(pray)
+  );
+  check(
+    'prayers: blessings last 25 s, refresh without stacking and leave nothing behind',
+    pray.bless.join() === '1.15,0.5,1.2' && pray.again.join() === '1.15,1.2,true' && pray.over.join() === 'true,true,0.5', // prettier-ignore
+    JSON.stringify(pray)
+  );
+  check(
+    'prayers: Divine Shield takes 1, 2 and 3 hits; a hit on the Nun breaks the prayer and costs nothing',
+    pray.shield.join() === '1,2,3' && pray.broken.join() === ',true,restore_health' && pray.click && pray.walked,
+    JSON.stringify(pray)
+  );
   check(
     'Divine Barrier: the party passes and enemies do not; no repairs, blasts and bosses hurt it, then a 20 s wait',
     wall.party && !wall.foe && wall.repair === 100 && wall.plain === 10 && wall.boss === 30 && wall.blast && wall.broken && wall.gone && wall.wait === 20 && /20s/.test(wall.cd) && /enemy/.test(wall.onFoe), // prettier-ignore

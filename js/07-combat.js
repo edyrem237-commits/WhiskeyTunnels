@@ -796,6 +796,7 @@ function damage(t, dmg, src, o = {}) {
   if (plated) dmg *= WV.armored.plate;
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
+  if (t.team === 'party' && prayerHit(t, src, att)) return;
   if (t.team === 'party') waveHurtBy(t, src, att);
   if (t.team === 'party' && shieldOf(t)) {
     dmg = throughShield(t, dmg);

@@ -5021,6 +5021,87 @@
       "tier": 1,
       "starter": true
     },
+    "restore_health": {
+      "name": "Restore Health",
+      "desc": "Prayer. Everyone in the circle gets 35% of their health back.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "restores": "health",
+      "share": 0.35,
+      "mana": 20,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "restore_stamina": {
+      "name": "Restore Stamina",
+      "desc": "Prayer. Everyone in the circle gets 60% of their stamina back.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "restores": "stamina",
+      "share": 0.6,
+      "mana": 20,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "bless_stamina": {
+      "name": "Max Stamina",
+      "desc": "Prayer. Everyone in the circle has 20% more stamina for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "maxStamina",
+      "bonus": 0.2,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "bless_breath": {
+      "name": "Stamina Gain",
+      "desc": "Prayer. Everyone in the circle gets stamina back 30% faster for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "staminaGain",
+      "bonus": 0.3,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "bless_health": {
+      "name": "Max Health",
+      "desc": "Prayer. Everyone in the circle has 15% more health for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "maxHealth",
+      "bonus": 0.15,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "divine_shield": {
+      "name": "Divine Shield",
+      "desc": "Prayer. The next hit on everyone in the circle does nothing. Two hits from level 8, three from level 15.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "divineShield",
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
     "simple_heal": {
       "archived": true,
       "name": "Simple Heal",
@@ -5333,6 +5414,19 @@
       "share": 0.15,
       "time": 6
     }
+  },
+  "prayer": {
+    "max": 3,
+    "cap": 30,
+    "restoreBase": 3,
+    "buffBase": 8,
+    "slack": 0.5,
+    "join": 16,
+    "shieldHits": [
+      [1, 1],
+      [8, 2],
+      [15, 3]
+    ]
   },
   "clerical": {
     "mana": 22,
@@ -6604,6 +6698,15 @@
     "thickerBarrier": { "health": 0.25 },
     "lastingBarrier": { "seconds": 4 },
     "readyBarrier": { "cooldown": 4 },
+    "strongerHeal": { "heal": 0.75 },
+    "longerReach": { "range": 2 },
+    "lighterHeal": { "mana": 0.75 },
+    "quickRestoration": { "base": 0.6 },
+    "fullerRestoration": { "share": 0.1 },
+    "swiftRestoration": { "base": 0.6 },
+    "lastingGrace": { "seconds": 10 },
+    "strongerShield": { "hits": 1 },
+    "quickGrace": { "base": 1 },
     "shelter": { "archived": true, "seconds": 5, "cut": 0.12 },
     "rebuke": { "archived": true, "range": 2.4, "push": 8, "gap": 2 },
     "sanctuary": { "archived": true, "cooldown": 40, "radius": 3.5, "duration": 8, "cut": 0.35, "heal": 2 },

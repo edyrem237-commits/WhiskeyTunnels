@@ -131,6 +131,7 @@ function updateMemberMove(m, dt) {
           (1 + m.mul.staminaRegen + bodyBonus(m).staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
+          (buffVal(m, 'staminaGain') || 1) *
           (rule('staminaRegen') || 1) *
           (typeof traitSafeStaRegenMul === 'function' ? traitSafeStaRegenMul(m) : 1) *
           dt
@@ -140,6 +141,7 @@ function updateMemberMove(m, dt) {
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
   tickDivine(m, dt);
   tickBuffs(m, dt);
+  tickBlessings(m);
   updateFlurry(m, dt);
   if (typeof tickKnightSkills === 'function') tickKnightSkills(m, dt);
   if (typeof tickRangerSkills === 'function') tickRangerSkills(m, dt);
@@ -407,6 +409,7 @@ function updateMemberMove(m, dt) {
   m.aiT -= dt;
   m.castT -= dt;
   if (aiDodgeBlasts(m, sp, dt)) return;
+  if (m.pray && !m.task) return; // still on her knees
   if (venorWatching(m) && !m.task) {
     if (!aiRevive(m, sp, dt)) holdWatch(m, sp * dt);
     return;
@@ -422,7 +425,7 @@ function updateMemberMove(m, dt) {
     }
     m.held = true;
     sp = 0;
-  } else if (aiRevive(m, sp, dt)) return;
+  } else if (aiRevive(m, sp, dt) || aiJoinPrayer(m, sp, dt)) return;
   // a badly hurt healer still falls back, but keeps casting from there
   const retreating = aiRetreat(m, sp, dt);
   if (retreating && !m.c.clerical) return;

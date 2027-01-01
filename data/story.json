@@ -1685,7 +1685,17 @@
       "water": ["water", "stream", "freeze"],
       "air": ["air", "lightning"],
       "earth": ["earth"],
-      "clerical": ["heal", "melee_divinity", "divine_barrier"]
+      "clerical": [
+        "heal",
+        "melee_divinity",
+        "divine_barrier",
+        "restore_health",
+        "restore_stamina",
+        "bless_stamina",
+        "bless_breath",
+        "bless_health",
+        "divine_shield"
+      ]
     }
   },
   "residents": {

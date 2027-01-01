@@ -65,7 +65,7 @@ function gainLevelPerks(m, from, to) {
 
 // Everything a level-down has to rebuild from a fresh member. Equipment, position and looks are left alone.
 const LEVEL_KEYS =
-  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp sta mana ink known slots mem spell spikeDone tree treePts treeNew points pathPts knightSk rangerSk pathSk pathPick'.split(
+  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp prayHp sta mana ink known slots mem spell spikeDone tree treePts treeNew points pathPts knightSk rangerSk pathSk pathPick'.split(
     ' '
   );
 /** Back to a fresh level 1 member of the same class. */

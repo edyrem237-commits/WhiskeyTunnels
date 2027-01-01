@@ -478,9 +478,10 @@ function quickUse(m, id) {
   return useItem(m, e);
 }
 const maxSta = m =>
-  m.c.stamina * (1 + (m.mul ? m.mul.stamina || 0 : 0)) +
-  bodyBonus(m).stamina +
-  (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).stamina : 0);
+  (m.c.stamina * (1 + (m.mul ? m.mul.stamina || 0 : 0)) +
+    bodyBonus(m).stamina +
+    (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).stamina : 0)) *
+  (buffVal(m, 'maxStamina') || 1);
 
 function spawnEnemy(type, x, y, mult) {
   const b = EN[type],

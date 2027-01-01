@@ -35,14 +35,15 @@ function clericalAllyHover() {
 }
 
 // ---------- Heal ----------
-const healReach = m => spellAs(m, 'heal').maxRange;
+const healReach = m => spellAs(m, 'heal').maxRange + (pathHas(m, 'longerReach') ? PSK().longerReach.range : 0);
 /** Health m's Heal gives in a second. */
 function healRate(m) {
   const s = spellAs(m, 'heal');
-  return s.healPerSecond + s.healGrowth * (m.level - 1);
+  return s.healPerSecond + s.healGrowth * (m.level - 1) + (pathHas(m, 'strongerHeal') ? PSK().strongerHeal.heal : 0);
 }
 /** What a second of it costs m. */
-const healCost = m => manaCostOf(m, spellAs(m, 'heal').manaPerSecond);
+const healCost = m =>
+  manaCostOf(m, spellAs(m, 'heal').manaPerSecond - (pathHas(m, 'lighterHeal') ? PSK().lighterHeal.mana : 0));
 /** dt seconds of Heal from m to p. False when it can't be: out of reach, out of mana, or nothing to mend. */
 function healTick(m, p, dt) {
   if (!p || p.hp <= 0 || m.hp <= 0 || !spellKnown(m, 'heal') || dist(m, p) > healReach(m)) return false;
@@ -121,8 +122,14 @@ function drawDivinityOutline(o, look, rig, alpha) {
   }
   ctx.restore();
 }
-/** The key of their own (Q): a Cleric's Melee Divinity. */
+/** The key of their own (Q): a Cleric's Melee Divinity, a Nun's queued prayers. */
 function divineKey(m) {
+  if (m.c.rite === 'nun') {
+    if (stopPrayer(m, 'Prayer stopped')) return true;
+    const why = startPrayer(m);
+    if (why && m === ctrl) denyBarrier(m, why);
+    return !why;
+  }
   return setDivinity(m, !m.divinity);
 }
 
@@ -290,6 +297,179 @@ function tickBarriers(dt) {
 /** A piece is hurt: bosses break through faster, and nothing an Engineer does helps it. */
 const barrierHurt = (f, dmg, e) => (e && pathBoss(e) ? dmg * SP.divine_barrier.bossDamage : dmg);
 
+// ---------- prayers ----------
+// The Nun queues up to three, each once, then prays: the circle stays where she began, and whoever stands in it when
+// she is done gets all of them. m.prayers holds the queue, m.pray the prayer under way.
+const PRAY = D.prayer;
+const isPrayer = id => !!(SP[id] && SP[id].prayer);
+const prayersOf = m => m.prayers || (m.prayers = []);
+/** Put a prayer in the queue, or take it out again. False when there is no room or it isn't known. */
+function queuePrayer(m, id) {
+  const L = prayersOf(m),
+    at = L.indexOf(id);
+  if (m.pray || !isPrayer(id) || !spellKnown(m, id)) return false;
+  if (at >= 0) L.splice(at, 1);
+  else if (L.length < PRAY.max) L.push(id);
+  else {
+    if (m === ctrl) say(m, PRAY.max + ' prayers at most', '#b8b0a0', 0.9);
+    return false;
+  }
+  return true;
+}
+/** Seconds the prayers in `list` take m together. */
+function prayerTime(m, list) {
+  if (!list.length) return 0;
+  const blessing = list.some(id => SP[id].buff),
+    K = PSK(),
+    base = blessing
+      ? PRAY.buffBase - (pathHas(m, 'quickGrace') ? K.quickGrace.base : 0)
+      : PRAY.restoreBase -
+        (pathHas(m, 'quickRestoration') ? K.quickRestoration.base : 0) -
+        (pathHas(m, 'swiftRestoration') ? K.swiftRestoration.base : 0);
+  return Math.min(PRAY.cap, base * 2 ** (list.length - 1));
+}
+const prayerMana = (m, list) => list.reduce((sum, id) => sum + manaCostOf(m, spellAs(m, id).mana), 0);
+/** '6 S · 40 MP': what the queue takes. */
+const prayerCost = m =>
+  +prayerTime(m, prayersOf(m)).toFixed(1) + ' S · ' + Math.round(prayerMana(m, prayersOf(m))) + ' MP';
+/** How far from her the circle reaches: as far as the widest of the prayers. */
+const prayerRadius = (m, list) => Math.max(...list.map(id => spellAs(m, id).radius));
+/** Hits a Divine Shield from m takes. */
+const shieldHits = m =>
+  PRAY.shieldHits.reduce((n, [level, hits]) => (m.level >= level ? hits : n), 1) +
+  (pathHas(m, 'strongerShield') ? PSK().strongerShield.hits : 0);
+/** Begin the queued prayers. '' when she does, else why not. */
+function startPrayer(m) {
+  const list = prayersOf(m).filter(id => spellKnown(m, id));
+  if (m.pray) return 'Already praying';
+  if (m.hp <= 0 || m.stunT > 0) return 'Not now';
+  if (!list.length) return touchOn ? 'Choose prayers first' : 'Choose prayers first (' + keyName(KB.ability) + ')';
+  if (m.mana < prayerMana(m, list)) return 'Not enough mana';
+  m.atk = null;
+  m.blocking = m.sliding = m.sprint = false;
+  m.pray = { list, t: 0, dur: prayerTime(m, list), x: m.x, y: m.y, z: m.z || 0, r: prayerRadius(m, list) };
+  sfx('clerical', m);
+  return '';
+}
+/** Stop praying with nothing spent. The queue stays. */
+function stopPrayer(m, why = '') {
+  if (!m.pray) return false;
+  m.pray = null;
+  if (why) say(m, why, '#e9a08a', 1);
+  return true;
+}
+const inPrayer = (P, p) => p.hp > 0 && Math.hypot(p.x - P.x, p.y - P.y) <= P.r;
+function tickPrayer(m, dt, H) {
+  const P = m.pray;
+  if (H && !H.held) m.prayHeld = false;
+  if (!P) {
+    if (H && H.held && isPrayer(H.id) && !m.prayHeld) {
+      m.prayHeld = true;
+      const why = startPrayer(m);
+      if (why && m === ctrl) denyBarrier(m, why);
+    }
+    return;
+  }
+  // a step too far from where she knelt, a swing or a guard ends it
+  if (Math.hypot(m.x - P.x, m.y - P.y) > PRAY.slack || m.atk || m.blocking || m.stunT > 0) {
+    stopPrayer(m, 'Prayer stopped');
+    return;
+  }
+  P.t += dt;
+  m.lastCast = time;
+  if (P.t >= P.dur) finishPrayer(m, P);
+}
+function finishPrayer(m, P) {
+  m.pray = null;
+  if (!payMana(m, prayerMana(m, P.list))) return say(m, 'Not enough mana', '#8c8578', 0.9);
+  for (const p of party) if (inPrayer(P, p)) for (const id of P.list) answerPrayer(m, p, id);
+  for (const id of P.list) practice(m, id);
+  m.prayers = [];
+  m.prayed = (m.prayed || 0) + 1;
+  sfx('clerical', m);
+  fxAdd({ kind: 'seal', x: P.x, y: P.y, gz: P.z, r: P.r, t: 1.6, dur: 1.6 });
+  fxAdd({ kind: 'pw_beam', x: P.x, y: P.y, gz: P.z, r: 30, h: 320, t: 0.8, dur: 0.8 });
+  powerMotes(P.x, P.y, P.z, 26, P.r);
+}
+/** One prayer of m's, answered for p. */
+function answerPrayer(m, p, id) {
+  const s = spellAs(m, id),
+    more = pathHas(m, 'fullerRestoration') ? PSK().fullerRestoration.share : 0;
+  if (s.restores === 'health') {
+    const give = p.maxhp * (s.share + more),
+      got = canMend(m, p) ? Math.min(p.maxhp - p.hp, give) : 0;
+    p.hp += got;
+    spareHeal(m, p, give - got);
+    healXp(m, got, p);
+    spikeCleanse(m, p);
+    if (got >= 1) texts.push({ x: p.x, y: p.y, z: 1.35, s: '+' + fmtNum(shown(got, p)), c: DIVINE.gold, t: 0.9 });
+  } else if (s.restores === 'stamina') {
+    p.sta = Math.min(maxSta(p), p.sta + maxSta(p) * (s.share + more));
+    waveActed(m);
+  } else {
+    // praying again starts the time over; the same blessing twice is still one
+    p.buffs = p.buffs || {};
+    p.buffs[s.buff] = {
+      v: s.buff === 'divineShield' ? shieldHits(m) : 1 + s.bonus,
+      t: s.duration + (pathHas(m, 'lastingGrace') ? PSK().lastingGrace.seconds : 0),
+      by: m,
+    };
+    if (s.buff === 'maxHealth') growHealth(p, s.bonus);
+    waveActed(m);
+  }
+}
+/** Max health grows by this share of what it is without a blessing; 0 takes the blessing back. Hurt stays as hurt. */
+function growHealth(p, share) {
+  const plain = p.maxhp - (p.prayHp || 0),
+    part = p.hp / p.maxhp;
+  p.prayHp = Math.round(plain * share);
+  p.maxhp = plain + p.prayHp;
+  p.hp = p.hp > 0 ? Math.max(1, part * p.maxhp) : p.hp;
+}
+const BLESSINGS = ['maxStamina', 'staminaGain', 'maxHealth', 'divineShield'];
+/** The blessings on p right now: { k, v, t }. */
+const blessingsOn = p => BLESSINGS.filter(k => buffVal(p, k)).map(k => ({ k, v: p.buffs[k].v, t: p.buffs[k].t }));
+function tickBlessings(p) {
+  if (p.prayHp && !buffVal(p, 'maxHealth')) growHealth(p, 0);
+}
+/** Someone went down: no blessing outlasts that. */
+function endBlessings(p) {
+  stopPrayer(p);
+  for (const k of BLESSINGS) if (p.buffs) delete p.buffs[k];
+  tickBlessings(p);
+}
+/** An enemy's hit on p: true when a Divine Shield took it. Any other hit ends a prayer. */
+function prayerHit(p, src, att) {
+  if (!att || att.team !== 'enemy' || src === p) return false;
+  if (buffVal(p, 'divineShield')) {
+    const b = p.buffs.divineShield;
+    if (--b.v <= 0) delete p.buffs.divineShield;
+    sfx('block', p);
+    fx.push({ kind: 'ring', x: p.x, y: p.y, r: 0.8, t: 0.3, c: DIVINE.gold });
+    say(p, 'Blocked', DIVINE.gold, 0.7);
+    return true;
+  }
+  stopPrayer(p, 'Prayer broken');
+  return false;
+}
+/** The prayer a companion with nothing to fight should stand in, or null. */
+function prayerToJoin(m) {
+  let best = null;
+  for (const p of party)
+    if (p !== m && p.pray && p.hp > 0 && dist(p, m) < PRAY.join && (!best || dist(p, m) < dist(best, m))) best = p;
+  return best;
+}
+/** A companion out of the fight walks into the circle and stays there. True when they had that to do. */
+function aiJoinPrayer(m, sp, dt) {
+  const n = prayerToJoin(m);
+  if (!n || nearestFoe(m, 9)) return false;
+  m.blocking = false;
+  const P = n.pray;
+  if (Math.hypot(m.x - P.x, m.y - P.y) > Math.min(P.r - 0.5, P.r * 0.7)) aiWalkTo(m, n, sp, dt);
+  else if (Math.hypot(m.x - P.x, m.y - P.y) > 0.01) m.face = Math.atan2(P.y - m.y, P.x - m.x);
+  return true;
+}
+
 // ---------- every frame ----------
 function tickDivine(m, dt) {
   if (!m.c.rite) return;
@@ -298,6 +478,7 @@ function tickDivine(m, dt) {
   tickDivinity(m, dt);
   if (m.barrierCd > 0) m.barrierCd = Math.max(0, m.barrierCd - dt);
   if (m.c.rite === 'cleric') paintBarrier(m, H);
+  else tickPrayer(m, dt, H);
 }
 
 // ---------- drawing ----------
@@ -454,9 +635,55 @@ function drawBarrierAim() {
   ctx.restore();
   drawUiTag(s.x, s.y + 24, B ? S.segments - B.segs.length + ' left' : why || touchWords('Hold left click and draw'));
 }
+/** The circle of a prayer: a seal that draws itself as the prayer goes on, with light rising from it. */
+function drawPrayerCircle(P) {
+  const part = clamp(P.t / P.dur, 0, 1),
+    at = (a, r) => toScreenZ(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, P.z),
+    c = toScreenZ(P.x, P.y, P.z),
+    beat = 0.85 + 0.15 * Math.sin(time * 3),
+    line = (pts, colour, width, alpha) => {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width * ZS;
+      ctx.beginPath();
+      pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.stroke();
+    };
+  drawGlow(c.x, c.y, P.r * 62 * ZS, GLOW_GOLD, 0.3 * beat);
+  groundRing(P.x, P.y, P.z, P.r, DIVINE.gold, 0.13 * beat, 3);
+  groundRing(P.x, P.y, P.z, P.r * 0.88, DIVINE.gold, 0, 1.2);
+  groundRing(P.x, P.y, P.z, P.r * 0.4, DIVINE.pale, 0.1, 1.5);
+  ctx.save();
+  ctx.lineCap = ctx.lineJoin = 'round';
+  // two squares turning against each other make an eight-pointed star
+  for (const way of [1, -1])
+    line(
+      [0, 1, 2, 3, 4].map(i => at(time * 0.25 * way + (i * Math.PI) / 2, P.r * 0.88)),
+      DIVINE.gold,
+      1.5,
+      0.65
+    );
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 - time * 0.12;
+    line([at(a, P.r * 0.4), at(a, P.r * 0.52)], DIVINE.pale, 2, 0.8);
+  }
+  // how far along it is, round the rim
+  const n = Math.ceil(part * 48);
+  if (n) line(Array.from({ length: n + 1 }, (_, i) => at(-Math.PI / 2 + (Math.min(part, i / 48) * Math.PI * 2), P.r)), DIVINE.pale, 5, 0.95); // prettier-ignore
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4,
+      q = at(a, P.r * Math.sqrt((i + 0.5) / 9) * 0.95);
+    drawRisingLights(q.x, q.y, 9 * ZS, 2, DIVINE.pale);
+  }
+  ctx.restore();
+}
 /** Over the world, under the HUD. */
 function drawDivine() {
+  for (const m of party) if (m.pray && m.hp > 0) drawPrayerCircle(m.pray);
   for (const m of party) {
+    if (m.hp > 0 && m.pray) drawHolyAura(m);
+    else if (m.hp > 0 && blessingsOn(m).length) drawHolyAura(m, 0.45);
     const p = m.hp > 0 && healingNow(m);
     if (!p) continue;
     drawHolyAura(m, 0.6);

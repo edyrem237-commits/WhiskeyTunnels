@@ -617,6 +617,7 @@ cv.addEventListener('mousedown', e => {
       aiming = false;
       fireLay = null;
       cancelHeld(ctrl);
+      stopPrayer(ctrl, 'Prayer stopped');
       return;
     }
     if (e.button === 2) {
