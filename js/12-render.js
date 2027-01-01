@@ -564,6 +564,7 @@ function render() {
       ctx.lineWidth = 1;
     }
   for (const f of fx) if (fxIsGround(f)) fxDrawGround(f);
+  if (typeof drawPowderTrail === 'function') drawPowderTrail();
   drawDelveGround();
   drawVoid();
   drawGlyphGround();
@@ -1455,6 +1456,7 @@ function render() {
     drawOrderMarks();
     drawQuips(); // over the night and weather tint, under the HUD
     drawWaveLastHighlights();
+    if (typeof drawPowderTrailBright === 'function') drawPowderTrailBright();
   }
   beginUi();
   if (!cutscene) {
