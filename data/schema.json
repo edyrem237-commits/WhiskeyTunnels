@@ -19586,6 +19586,14 @@
               "type": "number",
               "minimum": 0
             },
+            "iceTime": {
+              "type": "number",
+              "minimum": 0
+            },
+            "iceGrip": {
+              "type": "number",
+              "minimum": 0
+            },
             "waterRange": {
               "type": "number",
               "minimum": 0
@@ -19613,6 +19621,8 @@
             "slowTime",
             "knockback",
             "freeze",
+            "iceTime",
+            "iceGrip",
             "waterRange",
             "cooldown",
             "tier"

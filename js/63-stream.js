@@ -139,6 +139,7 @@ function wetFloor(x, y, r, dur) {
   if (!pd) return addPuddle(x, y, r, dur);
   pd.r = Math.max(pd.r, Math.min(0.9, pd.r + 0.01));
   pd.t = pd.maxT = Math.max(pd.t, dur);
+  delete pd.dries; // the jet's water stays
 }
 
 // ---------- lightning ----------

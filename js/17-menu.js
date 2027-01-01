@@ -1701,6 +1701,11 @@ const versionNotes = [
       'Cutscenes have smooth zooming, parallel movement, expressive portraits, and better skip and co-op support.',
     ],
   ],
+  [
+    'Shallow water and slippery ice',
+    'Water from Stream, Water Whip and Freeze now lies on the ground as a thin, see-through film, drawn smaller than before, with the damp soil round it kept. Water Whip’s water dries from view after five seconds and leaves the damp patch. Ice from Freeze now stays on the ground for eight seconds, and the character you control slides on it: slower to get going, to turn and to stop.',
+    ['Magic', 'Water looks shallower, and ice is slippery.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
