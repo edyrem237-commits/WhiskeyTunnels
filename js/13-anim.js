@@ -122,7 +122,15 @@ function weaponLook(o) {
   if (o.team === 'party' && o.hand === 'heal' && o.healPick && IT[o.healPick])
     return { shape: 'fist', len: 0.5, col: IT[o.healPick].color, twoHanded: false };
   if (o.team === 'party') {
-    if (o.hand === 'offhand' || o.hand === 'spell' || o.hand === 'instrument' || voidWound(o) !== null) return null;
+    if (
+      o.hand === 'offhand' ||
+      o.hand === 'spell' ||
+      o.hand === 'instrument' ||
+      voidWound(o) !== null ||
+      smiteWound(o) !== null ||
+      smiteSwing(o) !== null
+    )
+      return null;
     // a dual wield swing draws the weapon that is actually swinging
     const id = dualWielding(o) && o.atk && o.atk.wid ? o.atk.wid : weaponId(o),
       w = IT[id];

@@ -33,9 +33,7 @@ function smiteStrike(m, x, y) {
   for (const e of smiteFoes())
     if (Math.hypot(e.x - c.x, e.y - c.y) <= s.radius + e.r && los(c.x, c.y, e.x, e.y)) damage(e, s.damage, m, { by: m }); // prettier-ignore
   sfx('cast_lightning', c);
-  fxAdd({ kind: 'pw_beam', x: c.x, y: c.y, gz: z, r: s.radius * 26, h: 620, c: '#ffffff', t: 0.5, dur: 0.5 });
-  fxRing(c.x, c.y, 0.2, s.radius, 5, '#ffffff', 0.45, z);
-  fxRing(c.x, c.y, 0.1, s.radius * 0.7, 3, DIVINE.gold, 0.6, z);
+  smiteLands(m, c, z, s.radius);
 }
 
 function summonAngel(m, x, y) {
@@ -234,21 +232,9 @@ function aiOffense(m, dt) {
 }
 
 // ---------- drawing ----------
-/** The target of a Smite being charged, on the ground under everyone. */
-function drawSmiteGround() {
-  for (const m of party) {
-    const C = m.cast;
-    if (!C || C.id !== 'divine_smite' || m.hp <= 0) continue;
-    const s = spellAs(m, 'divine_smite'),
-      c = smiteAt(m, C.x, C.y),
-      z = targetFloorZAt(c.x, c.y),
-      part = clamp(C.t / s.charge, 0, 1);
-    groundRing(c.x, c.y, z, s.radius, DIVINE.gold, 0.1 + 0.12 * part, 3);
-    groundRing(c.x, c.y, z, s.radius * part, '#ffffff', 0.12, 2);
-  }
-}
 function drawOffense() {
   drawVoidBreak();
+  drawSmites();
   for (const A of angels) if (vis[Math.floor(A.y) * MW + Math.floor(A.x)]) drawAngel(A);
   for (const m of party) {
     if (m.hp <= 0) continue;

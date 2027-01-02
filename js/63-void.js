@@ -33,6 +33,10 @@ function voidWound(m) {
  * held over it, then lifts it back behind the shoulder; dashing, it is thrust out ahead and the other trails.
  */
 function voidHands(m) {
+  const call = smiteWound(m);
+  if (call !== null) return smiteHands(m, call);
+  const swing = smiteSwing(m);
+  if (swing !== null) return smiteDown(m, swing);
   const w = voidWound(m);
   if (w === null || m.hp <= 0) return null;
   const fx = Math.cos(m.face) - Math.sin(m.face),
@@ -431,7 +435,7 @@ function voidRing(x, y, z, r, wide, colour, alpha) {
   ctx.restore();
 }
 /** Light and rock flung out from a point: k runs 0 to 1. */
-function drawVoidBurst(x, y, k, size, seed) {
+function drawVoidBurst(x, y, k, size, seed, dark = VOID.mid, light = VOID.rim) {
   const open = 1 - (1 - k) ** 3;
   ctx.save();
   ctx.globalAlpha = (1 - k) ** 0.7;
@@ -439,8 +443,8 @@ function drawVoidBurst(x, y, k, size, seed) {
     const a = ((i + voidNoise(i, seed) * 0.7) / 16) * Math.PI * 2,
       far = size * (0.55 + 0.75 * voidNoise(i, seed + 1)) * open * ZS,
       w = (i % 2 ? 7 : 4.5) * (size / 60) * (1 - k) * ZS;
-    voidSpike(x, y, a, far * k * 0.8, far, w * 1.35, i % 4 ? '#b97a12' : VOID.mid);
-    voidSpike(x, y, a, far * k * 0.8, far * 0.97, w, i % 4 ? DIVINE.gold : VOID.rim);
+    voidSpike(x, y, a, far * k * 0.8, far, w * 1.35, i % 4 ? '#b97a12' : dark);
+    voidSpike(x, y, a, far * k * 0.8, far * 0.97, w, i % 4 ? DIVINE.gold : light);
     voidSpike(x, y, a, far * k * 0.8, far * 0.75, w * 0.4, VOID.white);
   }
   ctx.restore();
