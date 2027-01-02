@@ -256,7 +256,15 @@ local function costOf(m: Member, points: number): number
 end
 
 ---------- the party ----------
+-- A newly learned spell, waiting for a free place on the wheel (web slotSpell).
+local function learned(m: Member, id: string)
+	local a = m :: any
+	a.newSpells = a.newSpells or {}
+	table.insert(a.newSpells, id)
+end
+
 local function setLevel(m: Member, level: number)
+	local had: { [string]: boolean }? = m.stats and m.stats.spells
 	local old = m.level or 0
 	local kit = m.kit
 	if kit then
@@ -275,6 +283,16 @@ local function setLevel(m: Member, level: number)
 		m.maxMana += (Numbers :: any).divine.nunMana
 	end
 	Divine.regrow(m)
+	-- a companion's spells are the ones its points have bought by this level, never the whole book
+	if m.kit and m.mind and m.mind.class == "mage" then
+		m.stats = table.clone(m.stats)
+		m.stats.spells = Skills.companionSpells("mage", level)
+		for id in m.stats.spells do
+			if not (had and had[id]) then
+				learned(m, id)
+			end
+		end
+	end
 	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
 	-- Companions already have their web-recorded kit stats (including tree spends). The radial tree is for the Knight.
 	if not m.kit then
@@ -283,9 +301,8 @@ local function setLevel(m: Member, level: number)
 		m.treeStats = m.treeStats or {}
 		m.points = m.points or 0
 		m.ranks = m.ranks or {}
-		if level > old then
-			m.points += (level - old) * (Numbers.levels.pointsPerLevel or 1)
-		end
+		m.pathPts = m.pathPts or 0
+		Perks.grant(m, old, level)
 		Skills.onLevel(m, old, level)
 		KnightSkills.migrate(m)
 	end
@@ -325,8 +342,9 @@ local function fresh(m: Member)
 	m.held = false
 	m.spellPick = 0
 	m.slots, m.spell = nil, nil
+	;(m :: any).newSpells = nil
 	if not m.kit then
-		m.points, m.ranks = 0, {}
+		m.points, m.pathPts, m.ranks = 0, 0, {}
 		m.treePts, m.tree, m.treeStats = 0, {}, {}
 		m.stats = table.clone(PLAIN)
 		m.stats.spells = {}
@@ -877,6 +895,21 @@ local function ensureSlots(m: Member)
 	local limit = Magic.maxSpecials(m.level)
 	local a = m :: any
 	local fresh = not m.slots or a.slotsBuilt ~= m.slots
+	-- what was just learned takes a free place; what the player took off stays off
+	if not fresh and a.newSpells then
+		for _, id in a.newSpells do
+			if not table.find(m.slots :: any, id) and not Magic.isSpecial(id) then
+				for i = 1, n do
+					if not (m.slots :: any)[i] then
+						(m.slots :: any)[i] = id
+						break
+					end
+				end
+			end
+		end
+		a.slotLimit = -1
+	end
+	a.newSpells = nil
 	if not fresh and limit <= (a.slotLimit or 0) and not (Divine.rite(m) and a.slotLevel ~= m.level) then
 		return
 	end
@@ -886,19 +919,18 @@ local function ensureSlots(m: Member)
 			table.insert(known, id)
 		end
 	end
-	table.sort(known)
+	-- the starter holds the first place (web startingSpells)
+	table.sort(known, function(a, b)
+		if (a == "fire_bolt") ~= (b == "fire_bolt") then
+			return a == "fire_bolt"
+		end
+		return a < b
+	end)
 	if Divine.rite(m) then
 		-- a rite's spells open by level; the kit's old clerical list is not used
 		known = Divine.wheel(m)
 		fresh = fresh or a.slotLevel ~= m.level
 		a.slotLevel = m.level
-	end
-	if m.mind and m.mind.class == "mage" then
-		for _, extra in { "stream", "freeze", "lightning", "firewall", "water", "air", "earth" } do
-			if not table.find(known, extra) then
-				table.insert(known, extra)
-			end
-		end
 	end
 	local slots: { any } = if fresh and not (Divine.rite(m) and m.slots) then table.create(n) else m.slots :: any
 	local specials = 0
@@ -1221,6 +1253,8 @@ function Game.buySkill(self: Game, m: Member, nodeId: any)
 	if not Skills.buy(m, nodeId) then
 		return false
 	end
+	local bought = Skills.treeFor(Skills.classOf(m)).byId[tostring(nodeId)]
+	learned(m, bought.spell)
 	ensureSlots(m)
 	table.insert(self.news, { "skill", m.id, nodeId })
 	return true

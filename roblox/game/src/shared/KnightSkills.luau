@@ -107,7 +107,7 @@ function KnightSkills.migrate(m: any): number
 		ranks[rk] = nil
 	end
 	if refund > 0 then
-		m.points = (m.points or 0) + refund
+		m.pathPts = (m.pathPts or 0) + refund
 	end
 	m.knightTreeMig = KNIGHT_TREE_MIG
 	return refund

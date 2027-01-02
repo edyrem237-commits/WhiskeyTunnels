@@ -1,104 +1,39 @@
 --!strict
--- Radial skill tree for Zombie Waves and Dungeons (js/50-skilltree.js). Campaign still uses the L-panel in data/Skills.luau.
--- Every level gives `levels.tree.pointsPerLevel` (3). Each dot costs one. Companions auto-spend; the player buys with L.
+-- The spells a caster buys with spell points (web js/50-skilltree.js skillTreeFor, buyDot, autoSpendTree). Class paths
+-- are ClassTree, perks are Perks. Only a Mage has spells to buy: the Cleric's and Nun's open by level (Divine).
 local Common = require("./Common")
+local Magic = require("./Magic")
 local Numbers = require("./data/Numbers")
 
 type Member = Common.Member
 
-local Lv = Numbers.levels
-local TREE = ((Lv :: any).tree or {}) :: any
-local SP = ((Numbers.companions :: any).spells or {}) :: any
-local TIER_LEVELS = (Lv :: any).spellTierLevels or { 1, 5, 10, 15 }
+local Lv = Numbers.levels :: any
+local TIER_LEVELS = Lv.spellTierLevels
 
 local Skills = {}
 
--- Same headings and colours as js/01-config.js MAGIC_CATEGORIES. Only spells present in Numbers.companions.spells appear.
-local MAGIC_CATEGORIES = {
-	{ id = "fire", name = "Fire", color = "#ff8a3d", integrated = true, clericOnly = false, spells = { "fire_bolt", "firebolt", "fireball", "firewall" } },
-	{ id = "clerical", name = "Clerical", color = "#7ee07e", integrated = true, clericOnly = true, spells = { "heal", "melee_divinity", "divine_barrier", "divine_smite", "angel_summon", "void_circle" } },
-	{ id = "water", name = "Water", color = "#4ba8e1", integrated = true, clericOnly = false, spells = { "water" } },
-	{ id = "air", name = "Air", color = "#cfd6de", integrated = true, clericOnly = false, spells = { "air" } },
-	{ id = "earth", name = "Earth", color = "#a0723c", integrated = true, clericOnly = false, spells = { "earth" } },
+-- Web js/01-config.js MAGIC_CATEGORIES: a category per element.
+local CATEGORIES = {
+	{ id = "fire", name = "Fire", color = "#ff8a3d", spells = { "fire_bolt", "firebolt", "fireball", "firewall" } },
+	{ id = "water", name = "Water", color = "#4ba8e1", spells = { "water", "stream", "freeze" } },
+	{ id = "air", name = "Air", color = "#cfd6de", spells = { "air", "lightning" } },
+	{ id = "earth", name = "Earth", color = "#a0723c", spells = { "earth" } },
 }
-
-local TREE_THEMES: { [string]: { string } } = {
-	fire = { "mana", "manaCost", "hp", "manaRegen" },
-	water = { "manaRegen", "mana", "hp", "stamina" },
-	air = { "stamina", "speed", "mana", "manaCost" },
-	earth = { "hp", "armor", "mana", "stamina" },
-	clerical = { "mana", "hp", "manaRegen", "manaCost" },
-	tank = { "hp", "armor", "blockCost" },
-	edge = { "damage", "stamina", "hp" },
-	endure = { "stamina", "hp", "armor" },
-	stride = { "speed", "stamina", "hp" },
-}
-
-local TREE_PERKS: { [string]: { name: string, add: string?, mul: string?, stat: string? } } = {
-	braced = { name = "Braced", add = "crouchArmor" },
-	anvil = { name = "Anvil", add = "parryStun" },
-	watchful = { name = "Watchful", add = "parryWindow" },
-	quick = { name = "Quick Hands", mul = "windup" },
-	flowing = { name = "Flowing", mul = "haste" },
-	execute = { name = "Executioner", add = "execute" },
-	breath = { name = "Deep Breath", add = "staminaRegen" },
-	blood = { name = "Bloodrush", add = "hpOnKill" },
-	rally = { name = "Rally", add = "staOnKill" },
-	sneak = { name = "Sneak", add = "crouchSpeed" },
-	wind = { name = "Long Wind", add = "sprintSave" },
-	light = { name = "Light Step", stat = "speed" },
-}
-
-local TREE_PERK_BRANCHES = {
-	{ id = "tank", name = "Tank", color = "#9fb0c8", perks = { "braced", "watchful", "anvil" } },
-	{ id = "edge", name = "Edge", color = "#e1685b", perks = { "quick", "flowing", "execute" } },
-	{ id = "endure", name = "Endurance", color = "#7ee07e", perks = { "breath", "blood", "rally" } },
-	{ id = "stride", name = "Stride", color = "#cfd6de", perks = { "light", "sneak", "wind" } },
-}
-
-local PERK_LEVELS = { 1, 5, 13 }
-local CLASS_NAME: { [string]: string } = {
-	knight = "Galvanian Knight",
-	mage = "Wandering Mage",
-	cleric = "Cleric",
-	barbarian = "Barbarian",
-	ranger = "Ranger",
-	engineer = "Engineer",
-	bard = "Bard",
-}
+local STARTERS: { [string]: boolean } = { fire_bolt = true }
 
 local cache: { [string]: any } = {}
 
 local function spellTier(id: string): number
-	local s = SP[id]
+	local s = Magic.spec(id)
 	return if s and s.tier then s.tier else 1
 end
 
 local function spellLevel(id: string): number
-	local s = SP[id]
+	local s = Magic.spec(id)
 	if s and s.level then
 		return s.level
 	end
-	local t = spellTier(id)
-	return TIER_LEVELS[t] or 1
-end
-
-local function isStarter(id: string): boolean
-	local s = SP[id]
-	if s and s.starter == true then
-		return true
-	end
-	-- Numbers.companions.spells omits `starter`; web defaults mark these two.
-	return id == "fire_bolt" or id == "heal"
-end
-
-local function classKind(className: string): string
-	if className == "cleric" then
-		return "clerical"
-	elseif className == "mage" then
-		return "spells"
-	end
-	return "perks"
+	return TIER_LEVELS[spellTier(id)] or 1
 end
 
 local function addChild(parent: any, node: any): any
@@ -106,36 +41,6 @@ local function addChild(parent: any, node: any): any
 	node.kids = {}
 	table.insert(parent.kids, node)
 	return node
-end
-
-local function chain(parent: any, branch: any, n: number, tech: any, nodes: { any }): any
-	local theme = TREE_THEMES[branch.id] or { "hp" }
-	local stat = theme[(n % #theme) + 1]
-	local vals = (TREE.props and TREE.props[stat]) or { 0, 0 }
-	local at = parent
-	for i = 0, 1 do
-		local prop = {
-			id = tech.id .. ":" .. i,
-			kind = "prop",
-			stat = stat,
-			amt = vals[i + 1] or vals[1],
-			color = branch.color,
-			branch = branch.id,
-			tier = tech.tier,
-			parent = nil,
-			kids = {},
-		}
-		at = addChild(at, prop)
-		table.insert(nodes, prop)
-	end
-	tech.kind = "tech"
-	tech.color = branch.color
-	tech.branch = branch.id
-	tech.parent = nil
-	tech.kids = {}
-	local leaf = addChild(at, tech)
-	table.insert(nodes, leaf)
-	return leaf
 end
 
 -- Web js/50-skilltree.js layoutTree: STEP 50, root at 0, leaves share the circle.
@@ -203,32 +108,13 @@ function Skills.treeFor(className: string): any
 	if cache[className] then
 		return cache[className]
 	end
-	local root = {
-		id = "root",
-		kind = "root",
-		parent = nil,
-		kids = {},
-		name = CLASS_NAME[className] or className,
-		color = "#f0ede4",
-		tier = 1,
-	}
-	local nodes = { root }
-	local kind = classKind(className)
-	if kind == "spells" or kind == "clerical" then
-		for _, cat in MAGIC_CATEGORIES do
-			if not cat.integrated then
-				continue
-			end
-			if cat.clericOnly and kind ~= "clerical" then
-				continue
-			end
-			if not cat.clericOnly and kind ~= "spells" then
-				continue
-			end
-			local branch = { id = cat.id, color = cat.color }
+	local root = { id = "root", kind = "root", kids = {}, color = "#f0ede4", tier = 1, name = "Spells" }
+	local nodes: { any } = { root }
+	if className == "mage" then
+		for _, cat in CATEGORIES do
 			local ids: { string } = {}
 			for _, id in cat.spells do
-				if SP[id] then
+				if Magic.spec(id) then
 					table.insert(ids, id)
 				end
 			end
@@ -239,62 +125,37 @@ function Skills.treeFor(className: string): any
 				end
 				return a < b
 			end)
+			local function add(parent: any, id: string, free: boolean?): any
+				local n = addChild(parent, { id = id, spell = id, kind = "tech", free = free, color = cat.color, branch = cat.id, tier = spellTier(id) })
+				table.insert(nodes, n)
+				return n
+			end
 			local starters: { any } = {}
 			for _, id in ids do
-				if isStarter(id) then
-					local n = addChild(root, {
-						id = id,
-						kind = "tech",
-						spell = id,
-						free = true,
-						color = cat.color,
-						branch = cat.id,
-						tier = 1,
-						parent = nil,
-						kids = {},
-					})
-					table.insert(nodes, n)
-					table.insert(starters, n)
+				if STARTERS[id] then
+					table.insert(starters, add(root, id, true))
 				end
 			end
+			-- tier 1 is open to everyone; every later tier sits behind the spells of the tier before it, spread evenly
 			local parents: { any } = if #starters > 0 then starters else { root }
-			local nTech = 0
 			for t = 1, 4 do
-				local tier: { string } = {}
-				for _, id in ids do
-					if not isStarter(id) and spellTier(id) == t then
-						table.insert(tier, id)
-					end
-				end
-				if #tier == 0 then
-					continue
-				end
 				local dots: { any } = {}
-				for i, id in tier do
-					local parent = if t > 1 then parents[((i - 1) % #parents) + 1] else root
-					nTech += 1
-					table.insert(dots, chain(parent, branch, nTech - 1, { id = id, spell = id, tier = t }, nodes))
-				end
-				parents = if t > 1 then dots else (function()
-					local mix = table.clone(starters)
-					for _, d in dots do
-						table.insert(mix, d)
+				for _, id in ids do
+					if not STARTERS[id] and spellTier(id) == t then
+						local parent = if t > 1 then parents[(#dots % #parents) + 1] else root
+						table.insert(dots, add(parent, id))
 					end
-					return mix
-				end)()
-			end
-		end
-	else
-		for _, branch in TREE_PERK_BRANCHES do
-			local at = root
-			for i, p in branch.perks do
-				at = chain(at, branch, i - 1, {
-					id = "perk_" .. p,
-					perk = p,
-					tier = (i - 1) * 2 + 1,
-					level = PERK_LEVELS[i],
-					name = TREE_PERKS[p] and TREE_PERKS[p].name or p,
-				}, nodes)
+				end
+				if #dots > 0 then
+					if t > 1 then
+						parents = dots
+					else
+						parents = table.clone(starters)
+						for _, d in dots do
+							table.insert(parents, d)
+						end
+					end
+				end
 			end
 		end
 	end
@@ -308,18 +169,6 @@ function Skills.treeFor(className: string): any
 	return tree
 end
 
-local function ensureTree(m: Member)
-	if not m.treePts then
-		m.treePts = 0
-	end
-	if not m.tree then
-		m.tree = {}
-	end
-	if not m.treeStats then
-		m.treeStats = {}
-	end
-end
-
 function Skills.classOf(m: Member): string
 	return if m.mind then m.mind.class else "knight"
 end
@@ -331,169 +180,81 @@ function Skills.owned(m: Member, n: any): boolean
 	return (m.tree and m.tree[n.id] == 1) == true
 end
 
-local function dotLevel(n: any): number
-	if n.spell then
-		return spellLevel(n.spell)
-	end
-	return n.level or 1
-end
-
 function Skills.blocked(m: Member, n: any): string
 	if Skills.owned(m, n) then
-		return "Owned"
+		return "Learned"
 	end
-	if n.parent and not Skills.owned(m, n.parent) then
-		return "Take the dot before it first"
+	if m.level < spellLevel(n.spell) then
+		return "Opens at level " .. tostring(spellLevel(n.spell))
 	end
-	if n.kind == "tech" and m.level < dotLevel(n) then
-		return "Requires level " .. tostring(dotLevel(n))
+	if not Skills.owned(m, n.parent) then
+		local s = Magic.spec(n.parent.spell)
+		return "Learn " .. tostring(s and s.name or n.parent.spell) .. " first"
 	end
 	if (m.treePts or 0) <= 0 then
-		return "No tree points"
+		return "No spell points left"
 	end
 	return ""
 end
 
-local function treeGain(m: Member, n: any): number
-	local cap = TREE.caps and TREE.caps[n.stat]
-	local have = (m.treeStats and m.treeStats[n.stat]) or 0
-	if cap == nil then
-		return n.amt
-	end
-	return math.max(0, math.min(n.amt, cap - have))
-end
-
-local function applyTreeStat(m: Member, stat: string, v: number)
-	if v == 0 then
-		return
-	end
-	if stat == "hp" then
-		m.maxHp += v
-		m.hp += v
-	elseif stat == "stamina" then
-		m.maxStamina += v
-		m.stamina = math.min(m.maxStamina, m.stamina + v)
-	elseif stat == "mana" then
-		m.maxMana += v
-		m.mana = math.min(m.maxMana, m.mana + v)
-	elseif stat == "speed" then
-		m.stats.speed += v
-	elseif stat == "manaRegen" then
-		m.stats.manaRegen += v
-	elseif stat == "manaCost" then
-		m.stats.manaCost = math.max(0, m.stats.manaCost - v)
-	elseif stat == "damage" then
-		m.stats.damage += v
-	elseif stat == "armor" then
-		m.stats.armor += v
-	elseif stat == "blockCost" then
-		m.stats.blockCost += v
-	end
-end
-
-local function applyPerk(m: Member, id: string)
-	local p = TREE_PERKS[id]
-	local v = (TREE.perks and TREE.perks[id]) or 0
-	if not p then
-		return
-	end
-	if p.add then
-		local key = p.add
-		if key == "crouchArmor" then
-			m.stats.crouchArmor = (m.stats.crouchArmor or 0) + v
-		elseif key == "parryStun" then
-			m.stats.parryStun += v
-		elseif key == "parryWindow" then
-			m.stats.parryWindow = (m.stats.parryWindow or 0) + v
-		elseif key == "execute" then
-			m.stats.execute += v
-		elseif key == "staminaRegen" then
-			m.stats.staminaRegen += v
-		elseif key == "hpOnKill" then
-			m.stats.hpOnKill += v
-		elseif key == "staOnKill" then
-			m.stats.staOnKill += v
-		elseif key == "crouchSpeed" then
-			m.stats.crouchSpeed = (m.stats.crouchSpeed or 0) + v
-		elseif key == "sprintSave" then
-			m.stats.sprintSave = (m.stats.sprintSave or 0) + v
-		end
-	elseif p.mul then
-		if p.mul == "windup" then
-			m.stats.windup += v
-		elseif p.mul == "haste" then
-			m.stats.haste += v
-		end
-	elseif p.stat then
-		applyTreeStat(m, p.stat, v)
-	end
-end
-
 function Skills.buy(m: Member, nodeId: any): boolean
-	ensureTree(m)
-	local className = Skills.classOf(m)
-	local tree = Skills.treeFor(className)
-	local n = tree.byId[tostring(nodeId)]
-	if not n or Skills.blocked(m, n) ~= "" then
+	m.tree = m.tree or {}
+	local n = Skills.treeFor(Skills.classOf(m)).byId[tostring(nodeId)]
+	if not n or n.kind == "root" or Skills.blocked(m, n) ~= "" then
 		return false
 	end
-	m.treePts = (m.treePts or 0) - 1
+	m.treePts -= 1
 	m.tree[n.id] = 1
-	if n.kind == "prop" then
-		local v = treeGain(m, n)
-		applyTreeStat(m, n.stat, v)
-		m.treeStats[n.stat] = (m.treeStats[n.stat] or 0) + v
-	elseif n.spell then
-		m.stats.spells[n.spell] = true
-	elseif n.perk then
-		applyPerk(m, n.perk)
-	end
+	m.stats.spells[n.spell] = true
 	return true
 end
 
+local function worth(n: any): number
+	local s = Magic.spec(n.spell)
+	return n.tier * 1000 + (s.damage or s.heal or 0)
+end
+
+-- The strongest spell open, highest tier first, until the points run out (web autoSpendTree).
 function Skills.autoSpend(m: Member)
-	ensureTree(m)
 	local tree = Skills.treeFor(Skills.classOf(m))
-	for _ = 1, 80 do
-		if (m.treePts or 0) <= 0 then
-			break
-		end
+	while (m.treePts or 0) > 0 do
 		local best: any = nil
-		local score = -math.huge
 		for _, n in tree.nodes do
-			if Skills.blocked(m, n) ~= "" then
-				continue
-			end
-			local t = n
-			while t.kind ~= "tech" and t.kids[1] do
-				t = t.kids[1]
-			end
-			if m.level < dotLevel(t) then
-				continue
-			end
-			local s = if t.spell then SP[t.spell] else nil
-			local bonus = 0
-			if s then
-				bonus = s.damage or s.heal or 0
-			end
-			local v = (t.tier or 1) * 100 + bonus + (if n.kind == "tech" then 1000 else 0) + (if string.sub(n.id, -2) == ":1" then 1 else 0)
-			if v > score then
-				score = v
+			if n.kind ~= "root" and Skills.blocked(m, n) == "" and (not best or worth(n) > worth(best)) then
 				best = n
 			end
 		end
 		if not best or not Skills.buy(m, best.id) then
-			break
+			return
 		end
 	end
 end
 
-function Skills.onLevel(m: Member, old: number, new: number)
-	ensureTree(m)
-	local per = (TREE.pointsPerLevel or 3) :: number
-	if new > old then
-		m.treePts = (m.treePts or 0) + (new - old) * per
+local function pointsFor(cid: string, from: number, to: number): number
+	local count = 0
+	for _, l in (Lv.spellPointLevels[cid] or {}) :: { number } do
+		if l > from and l <= to then
+			count += 1
+		end
 	end
+	return count
+end
+
+-- What a companion of this class knows at this level: its starter and what it bought on the way up.
+function Skills.companionSpells(cid: string, level: number): { [string]: boolean }
+	local spells: { [string]: boolean } = { fire_bolt = true }
+	local m = { level = 1, treePts = 0, tree = {}, stats = { spells = spells }, mind = { class = cid } } :: any
+	for l = 2, level do
+		m.level = l
+		m.treePts += pointsFor(cid, l - 1, l)
+		Skills.autoSpend(m)
+	end
+	return spells
+end
+
+function Skills.onLevel(m: Member, old: number, new: number)
+	m.treePts = (m.treePts or 0) + pointsFor(Skills.classOf(m), old, new)
+	m.tree = m.tree or {}
 	if m.mind then
 		Skills.autoSpend(m)
 	end
@@ -504,25 +265,13 @@ function Skills.unspent(m: Member): number
 end
 
 function Skills.readyRows(m: Member): { { id: string, label: string } }
-	ensureTree(m)
-	local tree = Skills.treeFor(Skills.classOf(m))
 	local rows = {}
-	for _, n in tree.nodes do
-		if n.kind == "root" or Skills.blocked(m, n) ~= "" then
-			continue
+	for _, n in Skills.treeFor(Skills.classOf(m)).nodes do
+		if n.kind ~= "root" and Skills.blocked(m, n) == "" then
+			table.insert(rows, { id = n.id, label = tostring(Magic.spec(n.spell).name or n.spell) })
 		end
-		local label = n.name or n.spell or n.perk or n.stat or n.id
-		if n.kind == "prop" and n.stat then
-			label = `{n.stat} +{n.amt}`
-		end
-		table.insert(rows, { id = n.id, label = tostring(label) })
 	end
 	return rows
-end
-
--- Kept so older tests that still call spent() compile; the radial tree stores unspent in treePts.
-function Skills.spent(_m: Member): number
-	return 0
 end
 
 return Skills

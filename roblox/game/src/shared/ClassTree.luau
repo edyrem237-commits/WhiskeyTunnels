@@ -7,6 +7,10 @@ local Data = require("./data/Skills")
 local ClassTree = {}
 
 function ClassTree.forClass(cid: string): any?
+	-- only the Knight's path skills work here so far
+	if cid ~= "knight" then
+		return nil
+	end
 	local cls = (Data :: any)[cid]
 	if cls and cls.tree and cls.tree.nodes and #cls.tree.nodes > 0 then
 		return cls.tree
@@ -40,7 +44,8 @@ function ClassTree.unlocked(m: any, tree: any, n: any): boolean
 	end
 	m.ranks = m.ranks or {}
 	for _, e in tree.links or {} do
-		if e.to == n.id then
+		local from = ClassTree.nodeById(tree, e.from)
+		if e.to == n.id and not (from and from.free) then
 			if not ((m.ranks[ClassTree.rankKey(e.from)] or 0) > 0) then
 				return false
 			end
@@ -147,10 +152,10 @@ function ClassTree.buy(m: any, nodeId: any): boolean
 	end
 	m.ranks = m.ranks or {}
 	local key = ClassTree.rankKey(n.id)
-	if (m.points or 0) <= 0 or (m.ranks[key] or 0) > 0 or not ClassTree.unlocked(m, tree, n) then
+	if n.free or (m.pathPts or 0) <= 0 or (m.ranks[key] or 0) > 0 or not ClassTree.unlocked(m, tree, n) then
 		return false
 	end
-	m.points -= 1
+	m.pathPts -= 1
 	m.ranks[key] = 1
 	ClassTree.applyEffect(m, n)
 	return true
@@ -158,7 +163,8 @@ end
 
 function ClassTree.buyPath(m: any, ids: { number }): boolean
 	for _, id in ids do
-		if not ClassTree.buy(m, id) then
+		local n = ClassTree.nodeById(ClassTree.forClass("knight"), id)
+		if not (n and n.free) and not ClassTree.buy(m, id) then
 			return false
 		end
 	end

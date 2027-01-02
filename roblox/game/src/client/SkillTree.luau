@@ -109,7 +109,7 @@ local function paint()
 	if not gui or not snap then
 		return
 	end
-	lastKey = tostring(snap.points or 0) .. "|" .. tostring(snap.treePts or 0) .. "|" .. Perks.encodeRanks(snap.ranks)
+	lastKey = tostring(snap.points or 0) .. "|" .. tostring(snap.pathPts or 0) .. "|" .. tostring(snap.treePts or 0) .. "|" .. Perks.encodeRanks(snap.ranks)
 	clear(gui)
 	local p = pal()
 	local cam = workspace.CurrentCamera
@@ -151,7 +151,7 @@ local function paint()
 		bar.ZIndex = 51
 		bar.Parent = gui
 		label(bar, 14, 8, 400, 26, "LEVELS · " .. string.upper(SkillsView.classTitle(cid)), 22, nil, false, Enum.Font.Garamond)
-		label(bar, 14, 36, 300, 18, "Tree points: " .. tostring(snap.treePts or 0), 11, p.bright)
+		label(bar, 14, 36, 300, 18, "Spell points: " .. tostring(snap.treePts or 0), 11, p.bright)
 		if SkillsView.closeVisible(touch) then
 			local close = tile(bar, vw - 16 - 92, 10, 80, 26, false)
 			label(close, 0, 0, 80, 26, "CLOSE", 11, p.paper, true)
@@ -305,7 +305,9 @@ local function paint()
 		local b = tile(panel, t.x - L.x, t.y - L.y, t.w, t.h, on, if on then p.on else p.edge)
 		local sect = SkillsView.section(t.id, pane)
 		label(b, 0, 2, t.w, 14, string.upper(sect.title), 10, p.paper, true, Enum.Font.GothamBold)
-		local pts = if t.id == "tree" and pane == "dots" then tostring(snap.treePts or 0) .. " tree pts" else tostring(snap.points or 0) .. " skill pts"
+		local pts = if t.id == "tree" and pane == "dots" then tostring(snap.treePts or 0) .. " spell pts"
+			elseif t.id == "tree" then tostring(snap.pathPts or 0) .. " path pts"
+			else tostring(snap.points or 0) .. " perk pts"
 		label(b, 0, 14, t.w, 14, pts, 9, p.bright, true)
 		b.Activated:Connect(function()
 			tab = t.id
@@ -460,7 +462,9 @@ local function paint()
 		slate.BorderSizePixel = 0
 		slate.ZIndex = 52
 		slate.Parent = panel
-		local cur = if tab == "tree" and pane == "dots" then "TREE POINTS: " .. tostring(snap.treePts or 0) else "SKILL POINTS: " .. tostring(snap.points or 0)
+		local cur = if tab == "tree" and pane == "dots" then "SPELL POINTS: " .. tostring(snap.treePts or 0)
+			elseif tab == "tree" then "PATH POINTS: " .. tostring(snap.pathPts or 0)
+			else "PERK POINTS: " .. tostring(snap.points or 0)
 		label(slate, 12, 4, D.w - 24, 16, cur, 10, Color3.fromRGB(140, 133, 120))
 		if detail then
 			label(slate, 12, 22, D.w - 24, 20, detail.title, if L.mobile then 15 else 14, nil, false, Enum.Font.GothamBold)
@@ -477,8 +481,8 @@ local function paint()
 					confirm = {
 						id = buyId,
 						label = if buyLabel == "LEARN"
-							then "Learn " .. buyTitle .. " for 1 skill point?"
-							else "Raise " .. buyTitle .. " for 1 skill point?",
+							then "Learn " .. buyTitle .. " for 1 path point?"
+							else "Raise " .. buyTitle .. " for 1 perk point?",
 					}
 					paint()
 				end)
@@ -546,7 +550,8 @@ function SkillTree.toggle(class: string, level: number, points: number, buy: (id
 		or {
 			level = level,
 			points = points,
-			treePts = points,
+			pathPts = 0,
+			treePts = 0,
 			tree = {},
 			treeStats = {},
 			maxMana = 0,
@@ -604,7 +609,7 @@ function SkillTree.sync()
 	if not s then
 		return
 	end
-	local key = tostring(s.points or 0) .. "|" .. tostring(s.treePts or 0) .. "|" .. Perks.encodeRanks(s.ranks)
+	local key = tostring(s.points or 0) .. "|" .. tostring(s.pathPts or 0) .. "|" .. tostring(s.treePts or 0) .. "|" .. Perks.encodeRanks(s.ranks)
 	if key == lastKey then
 		return
 	end

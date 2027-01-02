@@ -24,6 +24,18 @@ local SKILL_NAME: { [string]: string } = {
 	overchannel = "Overchannel",
 }
 
+-- Web js/50-skilltree.js grantLevelPoints: a path point at the path levels, perk points at every other level.
+function Perks.grant(m: any, from: number, to: number)
+	local lv = Numbers.levels :: any
+	for l = from + 1, to do
+		if table.find(lv.pathPointLevels, l) then
+			m.pathPts = (m.pathPts or 0) + 1
+		else
+			m.points = (m.points or 0) + (lv.pointsPerLevel or 1)
+		end
+	end
+end
+
 function Perks.parseSkills(str: string): { Skill }
 	local out: { Skill } = {}
 	for _, part in string.split(str, ",") do
@@ -143,9 +155,9 @@ function Perks.entryState(m: any, sk: Skill, perk: ClassPerk?): { state: string,
 		return { state = "locked", why = "Requires level " .. tostring(need) }
 	end
 	if (m.points or 0) <= 0 then
-		return { state = "locked", why = "Spend level-ups to earn skill points" }
+		return { state = "locked", why = "No perk points left" }
 	end
-	return { state = "available", why = "Costs 1 skill point" }
+	return { state = "available", why = "Costs 1 perk point" }
 end
 
 function Perks.nodeState(m: any, unlocked: boolean, owned: boolean, nodeLevel: number, soon: boolean?, empty: boolean?): { state: string, why: string }
@@ -164,10 +176,10 @@ function Perks.nodeState(m: any, unlocked: boolean, owned: boolean, nodeLevel: n
 	if not unlocked then
 		return { state = "locked", why = "Unlock the previous node on this path" }
 	end
-	if (m.points or 0) <= 0 then
-		return { state = "locked", why = "No skill points left" }
+	if (m.pathPts or 0) <= 0 then
+		return { state = "locked", why = "No path points left" }
 	end
-	return { state = "available", why = "Costs 1 skill point to learn" }
+	return { state = "available", why = "Costs 1 path point to learn" }
 end
 
 local function applyClass(m: any, pk: ClassPerk)
