@@ -1129,6 +1129,31 @@ function patchCompanionAbilitiesFromWebJs(text) {
 }
 
 /** Fill `levels.tree`, spell-tier levels, build costs/rules, and vision from `data/defaults.json` without re-filming art. */
+/** Spell numbers and the rules for special spells, always rewritten from data/defaults.json. */
+function patchMagic(text, D) {
+  if (!D.spells) return text;
+  const plain = s => Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean')); // prettier-ignore
+  const book = {};
+  for (const id of ['stream', 'freeze', 'lightning', 'firewall', 'water', 'air', 'earth'])
+    if (D.spells[id]) book[id] = plain(D.spells[id]);
+  text = text.replace(/\n\tbook = \{[\s\S]*?\n\t\},/, () => `\n\tbook = ${luau(book, '\t')},`);
+  for (const id of ['fire_bolt', 'fireball', 'firebolt'])
+    text = text.replace(
+      new RegExp(`\\n\\t\\t\\t${id} = \\{[\\s\\S]*?\\n\\t\\t\\t\\},`),
+      () => `\n\t\t\t${id} = ${luau(plain(D.spells[id]), '\t\t\t')},`
+    );
+  const specials = {};
+  for (const [id, s] of Object.entries(D.spells)) if (s && s.special && !s.archived) specials[id] = true;
+  const rules = {
+    specialLimits: D.spells.specialLimits,
+    specialSwapRange: D.spells.specialSwapRange,
+    maxRechargeBonus: D.spells.maxRechargeBonus,
+    specials,
+  };
+  text = text.replace(/\n\tspellRules = \{[\s\S]*?\n\t\},/, '');
+  return text.replace(/(\n\twaves = \{)/, (m, w) => `\n\tspellRules = ${luau(rules, '\t')},${w}`);
+}
+
 function patchNumbersFromWebDefaults() {
   const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/defaults.json'), 'utf8'));
   const file = path.join(OUT, 'Numbers.luau');
@@ -1367,6 +1392,7 @@ function patchNumbersFromWebDefaults() {
       `\n\tinventory = ${luau({ width: D.inventory.width, height: D.inventory.height }, '\t')},$1`
     );
   }
+  text = patchMagic(text, D);
   text = patchCompanionAbilitiesFromWebJs(text);
   text = patchKnightComboReach(text, D);
   text = patchLootItemFields(text, D);

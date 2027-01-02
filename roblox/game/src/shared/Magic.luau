@@ -11,16 +11,9 @@ local Fort = require("./Fort")
 local Numbers = require("./data/Numbers")
 
 local Spells, M = Numbers.companions.spells, Numbers.companions.magic
--- Remaining book spells from data/defaults.json (patch-numbers writes Numbers.book; this fallback matches it).
-local BOOK: { [string]: any } = (Numbers :: any).book or {
-	stream = { manaPerSecond = 8, damagePerSecond = 8, range = 12, speed = 18, pierce = 3, knockback = 14, wetDuration = 14 },
-	freeze = { mana = 16, damage = 6, count = 3, spread = 12, speed = 14, size = 0.16, slowTime = 3, knockback = 0.5, freeze = 3.5, waterRange = 16, cooldown = 1.2 },
-	lightning = { mana = 18, damage = 45, range = 9, waterRange = 16, stun = 0.9, knockback = 0.5, cooldown = 0.8 },
-	firewall = { manaPerTile = 6, duration = 6, damagePerSecond = 12, burnTime = 1, maxRange = 8 },
-	water = { manaPerSecond = 6, damage = 8, interval = 0.45, range = 5, slowTime = 1.2 },
-	air = { mana = 14, hold = 1, knockback = 8, range = 6 },
-	earth = { mana = 2, damage = 9, gather = 0.11, max = 6, stun = 0.25, speed = 16, size = 0.18 },
-}
+-- The other book spells and the special-spell rules, from data/defaults.json (`patch-numbers` writes both).
+local BOOK: { [string]: any } = (Numbers :: any).book
+local RULES: any = (Numbers :: any).spellRules
 local function spec(id: string): any
 	return (Spells :: any)[id] or BOOK[id]
 end
@@ -28,8 +21,8 @@ local SHOTS: { [string]: { speed: number, size: number } } = {
 	fire_bolt = { speed = Spells.fire_bolt.speed, size = Spells.fire_bolt.size },
 	fireball = { speed = Spells.fireball.speed, size = 0.26 },
 	smite = { speed = Spells.smite.speed, size = 0.16 },
-	freeze = { speed = (BOOK.freeze and BOOK.freeze.speed) or 14, size = (BOOK.freeze and BOOK.freeze.size) or 0.16 },
-	earth = { speed = (BOOK.earth and BOOK.earth.speed) or 16, size = (BOOK.earth and BOOK.earth.size) or 0.18 },
+	freeze = { speed = BOOK.freeze.speed, size = BOOK.freeze.size },
+	earth = { speed = BOOK.earth.speed, size = BOOK.earth.size },
 }
 type Member = Common.Member
 type Zombie = Common.Zombie
@@ -63,6 +56,34 @@ function Magic.ids(): { string }
 	return out
 end
 
+function Magic.isSpecial(id: string): boolean
+	return RULES.specials[id] == true
+end
+
+-- How many special spells the wheel holds at this level (web maxWheelSpecials).
+function Magic.maxSpecials(level: number): number
+	local n = 0
+	for _, from in RULES.specialLimits do
+		n += if level >= from then 1 else 0
+	end
+	return n
+end
+
+Magic.swapRange = RULES.specialSwapRange :: number
+
+-- Cooldowns run this much faster, never past the web's cap (web spellRechargeRate).
+function Magic.rechargeRate(m: Member): number
+	return 1 + math.clamp((m.stats :: any).spellQuick or 0, 0, RULES.maxRechargeBonus)
+end
+
+-- Spells come back; other abilities keep their own time.
+function Magic.recharge(m: Member, cooldowns: { [string]: number }, dt: number)
+	local rate = Magic.rechargeRate(m)
+	for id, left in cooldowns do
+		cooldowns[id] = left - dt * (if spec(id) then rate else 1)
+	end
+end
+
 function Magic.caster(m: Member): any
 	return m.mind or (m :: any).castMind
 end
@@ -79,7 +100,7 @@ function Magic.knows(m: Member, id: string): boolean
 end
 -- Held while the button is down (web js/58-held.js and clerical channels). Instant bolts fire on release.
 function Magic.channeled(id: string): boolean
-	return id == "firebolt" or id == "stream" or id == "water" or id == "simple_heal" or id == "fatigue_sapping" or id == "healing_prayer"
+	return id == "firebolt" or id == "firewall" or id == "stream" or id == "water" or id == "simple_heal" or id == "fatigue_sapping" or id == "healing_prayer"
 end
 function Magic.bolt(id: string): boolean
 	return id == "fire_bolt" or id == "fireball" or id == "smite" or id == "freeze" or id == "earth"
@@ -91,7 +112,7 @@ function Magic.ready(m: Member, id: string, reserve: number): boolean
 	if not s then
 		return false
 	end
-	local mana = if (s.mana or 0) > 0 then s.mana else (s.manaPerSecond or 0)
+	local mana = if (s.mana or 0) > 0 then s.mana elseif s.manaPerTile then s.manaPerTile * 0.34 else (s.manaPerSecond or 0) * 0.2
 	return Magic.knows(m, id) and mind ~= nil and (mind.cooldowns[id] or 0) <= 0 and m.mana >= mana * m.stats.manaCost + reserve
 end
 function Magic.pay(m: Member, mana: number): boolean
@@ -129,14 +150,130 @@ function Magic.wetAt(run: Run, x: number, y: number): boolean
 end
 
 function Magic.wet(run: Run, x: number, y: number, seconds: number)
+	Fire.douse(run, x, y)
 	local wet = (run :: any).wet
 	if type(wet) ~= "table" then
 		wet = {}
 		;(run :: any).wet = wet
 	end
 	local k = tileKey(x, y)
-	wet[k] = math.max(wet[k] or 0, seconds)
+	local had = wet[k] or 0
+	wet[k] = math.max(had, seconds)
+	if had > seconds - 1 then
+		return -- the client has it already
+	end
 	table.insert(run.news, { "wet", math.floor(x), math.floor(y), seconds })
+end
+
+-- The power tier of a level (web powerTier): 1, 2 or 3. Dungeons keep the plain look.
+local function powerTier(run: Run, level: number): number
+	if run.mode == "delve" or run.mode == "dungeons" then
+		return 1
+	end
+	local scaling: any = (Numbers :: any).scaling
+	local from = (scaling and scaling.powerTiers and scaling.powerTiers.from) or { 1, 8, 15 }
+	local tier = 1
+	for i, at in from do
+		if level >= at then
+			tier = i
+		end
+	end
+	return tier
+end
+
+-- The water that touches (x, y): tile -> how far the current runs to get there (web waterFrom, on whole tiles).
+local function waterFrom(run: Run, x: number, y: number, range: number): ({ [number]: number }, number)
+	local out: { [number]: number } = {}
+	if not Magic.wetAt(run, x, y) then
+		return out, 0
+	end
+	local line = { { math.floor(x), math.floor(y), 0 } }
+	out[tileKey(x, y)] = 0
+	local far, i = 0, 1
+	while i <= #line do
+		local cx, cy, d = line[i][1], line[i][2], line[i][3]
+		i += 1
+		for dy = -1, 1 do
+			for dx = -1, 1 do
+				local nx, ny = cx + dx, cy + dy
+				local nd = d + math.sqrt(dx * dx + dy * dy)
+				if not out[tileKey(nx, ny)] and nd <= range and not Field.baseSolid(nx + 0.5, ny + 0.5) and Magic.wetAt(run, nx + 0.5, ny + 0.5) then
+					out[tileKey(nx, ny)] = nd
+					far = math.max(far, nd)
+					table.insert(line, { nx, ny, nd })
+				end
+			end
+		end
+	end
+	return out, far
+end
+
+local SURGE_SPEED, SURGE_LINGER = 26, 0.35 -- js/63-stream.js
+local FROST_SPEED, FROST_HEAVY = 20, 0.4 -- js/63-freeze.js
+
+local function heavy(z: Zombie): boolean
+	return (z :: any).boss ~= nil and (z :: any).boss ~= false or (z.kind :: any).ai == "heavy"
+end
+
+local function surge(run: Run, s: any)
+	local list = (run :: any).waterRuns
+	if type(list) ~= "table" then
+		list = {}
+		;(run :: any).waterRuns = list
+	end
+	table.insert(list, s)
+end
+
+local function freeze(run: Run, z: Zombie, by: Member, s: any)
+	local a = z :: any
+	if (a.frozenT or 0) > 0 or (a.frostRest or 0) > run.clock then
+		return
+	end
+	a.frozenT = s.freeze * (if heavy(z) then FROST_HEAVY else 1)
+	z.lastBy = by
+	z.burn = 0 -- it went out; new fire thaws them
+	z.pushX, z.pushY = 0, 0
+end
+
+-- A shard has come down, or hit someone: the first one in a pool freezes all of it.
+local function iceLands(run: Run, x: number, y: number, by: Member, s: any)
+	local water, far = waterFrom(run, x, y, s.waterRange)
+	if not next(water) then
+		return
+	end
+	for _, u in (run :: any).waterRuns or {} do
+		if u.ice and u.water[tileKey(x, y)] then
+			return
+		end
+	end
+	surge(run, { ice = true, by = by, s = s, water = water, far = far, front = 0 })
+end
+
+-- Lightning's current and Freeze's frost run through water.
+local function surges(run: Run, rules: Rules, dt: number)
+	local list = (run :: any).waterRuns
+	if type(list) ~= "table" then
+		return
+	end
+	for i = #list, 1, -1 do
+		local u = list[i]
+		u.front += (if u.ice then FROST_SPEED else SURGE_SPEED) * dt
+		for _, z in table.clone(run.zombies) do
+			local d = u.water[tileKey(z.x, z.y)]
+			if z.hp > 0 and d and d <= u.front then
+				if u.ice then
+					freeze(run, z, u.by, u.s)
+				elseif not u.hit[z] then
+					u.hit[z] = true
+					z.stun = math.max(z.stun, u.s.stun)
+					rules.hit(run, u.by, z, u.s.damage, u.s.knockback, u.by, "blow")
+				end
+			end
+		end
+		if u.front >= u.far + (if u.ice then 0 else SURGE_LINGER * SURGE_SPEED) then
+			table.remove(list, i)
+		end
+	end
 end
 
 -- js/05-physics.js: 3D aim that decides whether a shot clears terrain and hits a body.
@@ -268,48 +405,53 @@ local function fireShot(run: Run, m: Member, id: string, face: number, speed: nu
 	return new
 end
 
-function Magic.cast(run: Run, m: Member, id: string, at: { x: number, y: number, hp: number? })
-	local s = spec(id)
-	if not s or not Magic.pay(m, s.mana or 0) then
+-- A held spell is over. Its cooldown starts now, if it ever went off.
+function Magic.endStream(m: Member)
+	local mind = Magic.caster(m)
+	local stream = mind and mind.stream
+	if not mind or not stream then
 		return
 	end
+	local id = (stream :: any).kind
+	local s = spec(id)
+	if (stream :: any).acted and s and s.cooldown then
+		mind.cooldowns[id] = s.cooldown
+	end
+	mind.stream = nil
+end
+
+function Magic.cast(run: Run, m: Member, id: string, at: { x: number, y: number, hp: number? })
+	local s = spec(id)
+	if not s or id == "firewall" or not Magic.pay(m, s.mana or 0) then
+		return -- a Firewall is laid while held (Fire.lay)
+	end
 	local mind = Magic.caster(m)
-	if mind and s.cooldown then
+	-- held spells start their cooldown when they end
+	if mind and s.cooldown and not s.manaPerSecond then
 		mind.cooldowns[id] = s.cooldown
 	end
 	m.face = math.atan2(at.y - m.y, at.x - m.x)
 	if id == "firebolt" or id == "stream" then
 		if mind then
-			mind.stream = { at = at, left = 1, tick = 0 }
-			;(mind.stream :: any).kind = id
+			mind.stream = { at = at, left = s.maxBurst or 1, tick = 0 }
+			local st = mind.stream :: any
+			st.kind, st.auto, st.t = id, true, 0
 		end
 		return
 	end
 	if id == "freeze" then
-		local n = s.count or 3
-		local spread = math.rad(s.spread or 12)
+		local n = s.count
+		local spread = math.rad(s.spread)
+		-- ice comes down in the water aimed at
+		local down = if Magic.wetAt(run, at.x, at.y) then (Common.apart(m, at) - 0.4) / s.speed else M.life
 		for k = 1, n do
 			local face = m.face + (k - (n + 1) / 2) * (spread / math.max(1, n - 1))
-			fireShot(run, m, "freeze", face, s.speed or 14, s.size or 0.16, M.life)
+			fireShot(run, m, "freeze", face, s.speed, s.size, math.clamp(down, 0.02, M.life))
 		end
 		return
 	end
 	if id == "lightning" then
 		Magic.strike(run, m, at, s)
-		return
-	end
-	if id == "firewall" then
-		local far = math.min(s.maxRange or 8, Common.apart(m, at))
-		local steps = math.max(1, math.round(far))
-		local extra = (s.manaPerTile or 6) * steps
-		if extra > 0 and not Magic.pay(m, extra) then
-			return
-		end
-		for i = 1, steps do
-			local u = i / steps
-			local x, y = m.x + (at.x - m.x) * u, m.y + (at.y - m.y) * u
-			Fire.area(run, x, y, 0.7, m, s.duration or 6)
-		end
 		return
 	end
 	if id == "air" then
@@ -331,48 +473,50 @@ function Magic.cast(run: Run, m: Member, id: string, at: { x: number, y: number,
 	if not shot then
 		return
 	end
-	fireShot(run, m, id, m.face, shot.speed, shot.size, M.life)
+	local new = fireShot(run, m, id, m.face, shot.speed, shot.size, s.life or M.life) :: any
+	if id == "fire_bolt" then
+		-- passes through more enemies in a higher tier: it hits 1, 2, then 4
+		local look = math.max(powerTier(run, m.level), math.min(3, s.tier))
+		new.pierce = math.floor(s.piercePerTier * (look - 1) + 0.5)
+		new.falloff = s.pierceFalloff
+		new.hurt, new.seen = s.damage, {}
+	elseif id == "fireball" then
+		new.pierce, new.falloff = s.killPierce, s.killPierceFalloff
+		new.hurt, new.seen = s.damage, {}
+	end
 end
 
 function Magic.strike(run: Run, m: Member, at: { x: number, y: number }, s: any)
 	local rules = (run :: any)._rules
+	local angle = math.atan2(at.y - m.y, at.x - m.x)
+	local ux, uy = math.cos(angle), math.sin(angle)
+	local reach = math.min(s.range, math.max(0.5, Common.apart(m, at)))
 	local first: Zombie? = nil
-	local bd = (s.range or 9) + 0.5
-	for _, z in run.zombies do
-		if z.hp > 0 then
-			local d = Common.apart(m, z)
-			local off = math.abs(Common.turn(m.face, math.atan2(z.y - m.y, z.x - m.x)))
-			if d < bd and off < 0.35 and Field.clear(m.x, m.y, z.x, z.y) then
-				first, bd = z, d
-			end
+	local best = math.huge
+	for _, z in near(run, m.x, m.y, reach + 0.5) do
+		local along = (z.x - m.x) * ux + (z.y - m.y) * uy
+		local off = math.abs((z.x - m.x) * uy - (z.y - m.y) * ux)
+		if z.hp > 0 and along > 0 and along < best and off <= z.kind.size + 0.25 and Field.clear(m.x, m.y, z.x, z.y) then
+			first, best = z, along
 		end
 	end
-	local hx, hy = if first then first.x else at.x, if first then first.y else at.y
-	table.insert(run.news, { "bolt", m.id, m.face })
+	local hx, hy = if first then first.x else m.x + ux * reach, if first then first.y else m.y + uy * reach
+	table.insert(run.news, { "bolt", m.id, angle })
 	local hit: { [Zombie]: boolean } = {}
-	local function shock(z: Zombie)
-		if hit[z] then
-			return
-		end
-		hit[z] = true
-		z.stun = math.max(z.stun, s.stun or 0.9)
-		if rules and rules.hit then
-			rules.hit(run, m, z, s.damage or 45, s.knockback or 0.5, m, "blow")
-		end
-	end
 	if first then
-		shock(first)
-	end
-	if Magic.wetAt(run, hx, hy) then
-		for _, z in run.zombies do
-			if z.hp > 0 and Magic.wetAt(run, z.x, z.y) and Common.apart(z, { x = hx, y = hy }) <= (s.waterRange or 16) then
-				shock(z)
-			end
+		hit[first] = true
+		first.stun = math.max(first.stun, s.stun)
+		if rules and rules.hit then
+			rules.hit(run, m, first, s.damage, s.knockback, m, "blow")
 		end
+	end
+	local water, far = waterFrom(run, hx, hy, s.waterRange)
+	if next(water) then
+		surge(run, { by = m, s = s, water = water, far = far, front = 0, hit = hit })
 	end
 end
 
-local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?)
+local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?, on: boolean?)
 	-- a shot is judged by where it came from, since by now it is on top of the target
 	if not z and (shot.spell == "bow" or shot.spell == "crossbow" or shot.spell == "musket") then
 		local why = (shot :: any).missWhy or "lifetime"
@@ -384,27 +528,23 @@ local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?)
 	local from = { x = shot.x - shot.goX, y = shot.y - shot.goY }
 	if shot.spell == "fireball" then
 		local s = Spells.fireball
+		local spare = (shot :: any).spare
 		for _, o in near(run, shot.x, shot.y, s.radius) do
-			rules.hit(run, shot.by, o, s.damage * (1 - 0.5 * Common.apart(o, shot) / s.radius), 4, from, "blow")
-			o.burn = s.burnTime
+			if o ~= spare and o.hp > 0 then
+				o.burn = s.burnTime
+				rules.hit(run, shot.by, o, (shot.hurt or s.damage) * (1 - 0.5 * Common.apart(o, shot) / s.radius), 4, from, "blow")
+			end
 		end
-		Fire.area(run, shot.x, shot.y, math.max(1.8, s.radius * 0.85), shot.by, 1.6)
+		Fire.area(run, shot.x, shot.y, s.fireRadius, shot.by, 1.6)
 	elseif shot.spell == "freeze" then
 		local s = spec("freeze")
 		if z then
-			rules.hit(run, shot.by, z, s.damage or 6, s.knockback or 0.5, from, "blow")
-			z.slow = math.max(z.slow, s.slowTime or 3)
-			if Magic.wetAt(run, z.x, z.y) then
-				(z :: any).frozenT = math.max((z :: any).frozenT or 0, s.freeze or 3.5)
-			end
-		elseif Magic.wetAt(run, shot.x, shot.y) then
-			for _, o in run.zombies do
-				if o.hp > 0 and Magic.wetAt(run, o.x, o.y) and Common.apart(o, shot) <= (s.waterRange or 16) then
-					(o :: any).frozenT = math.max((o :: any).frozenT or 0, s.freeze or 3.5)
-					o.slow = math.max(o.slow, s.slowTime or 3)
-				end
-			end
+			z.slow = math.max(z.slow, s.slowTime)
+			rules.hit(run, shot.by, z, s.damage, s.knockback, from, "blow")
 		end
+		-- one that stands in water freezes it, wherever on them the shard struck
+		local on = z ~= nil and Magic.wetAt(run, z.x, z.y)
+		iceLands(run, if on and z then z.x else shot.x, if on and z then z.y else shot.y, shot.by, s)
 	elseif shot.spell == "earth" then
 		local s = spec("earth")
 		if z then
@@ -414,8 +554,8 @@ local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?)
 	elseif z then
 		if shot.spell == "fire_bolt" then
 			local s = Spells.fire_bolt
-			rules.hit(run, shot.by, z, s.damage, s.knockback, from, "blow")
 			z.burn = math.max(z.burn, s.burnTime)
+			rules.hit(run, shot.by, z, shot.hurt or s.damage, s.knockback, from, "blow")
 			Fire.light(run, z.x, z.y, shot.by, 0, false)
 		elseif shot.spell == "smite" then
 			rules.hit(run, shot.by, z, Spells.smite.damage + Spells.smite.undeadDamage, 1.5, from, "blow")
@@ -429,7 +569,9 @@ local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?)
 			end
 		end
 	end
-	table.insert(run.news, { "shotEnd", shot.id, shot.x, shot.y })
+	if not on then
+		table.insert(run.news, { "shotEnd", shot.id, shot.x, shot.y })
+	end
 end
 
 local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boolean
@@ -507,9 +649,40 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 						table.insert(run.news, { "shotEnd", shot.id, shot.x, shot.y })
 						return false
 					end
-				else
+				elseif shot.spell == "fireball" then
+					local seen = shot.seen or {}
+					if seen[z.slot] then
+						continue
+					end
+					seen[z.slot] = true
+					-- a ball that kills what it touches flies on without bursting
+					rules.hit(run, shot.by, z, shot.hurt or Spells.fireball.damage, 4, { x = shot.x - shot.goX, y = shot.y - shot.goY }, "blow")
+					if z.hp <= 0 and (shot.pierce or 0) > 0 then
+						shot.pierce = (shot.pierce or 0) - 1
+						shot.hurt = (shot.hurt or 0) * ((shot :: any).falloff or 1)
+						continue
+					end
+					if z.hp > 0 then
+						z.burn = Spells.fireball.burnTime;
+						(shot :: any).spare = z
+					end
 					lands(run, rules, shot, z)
 					return false
+				else
+					local seen = shot.seen
+					if seen and seen[z.slot] then
+						continue
+					end
+					local on = shot.spell == "fire_bolt" and (shot.pierce or 0) > 0
+					lands(run, rules, shot, z, on)
+					if not on then
+						return false
+					end
+					if seen then
+						seen[z.slot] = true
+					end
+					shot.pierce = (shot.pierce or 0) - 1
+					shot.hurt = (shot.hurt or 0) * ((shot :: any).falloff or 1)
 				end
 			end
 		end
@@ -558,43 +731,119 @@ local function streamed(run: Run, m: Member, angle: number): { Zombie }
 			table.insert(reached, z)
 		end
 	end
+	while #reached > s.maxTargets do
+		table.remove(reached)
+	end
 	return reached
 end
 
--- A held stream of fire (or water) goes on for its second and follows its target.
+-- The jet of Stream (js/63-stream.js): water comes down at the cursor, soaking the way there, and goes through
+-- `pierce` enemies at most.
+local function hose(run: Run, rules: Rules, m: Member, at: { x: number, y: number }, s: any, dt: number)
+	local ux, uy = math.cos(m.face), math.sin(m.face)
+	local reach = math.clamp(Common.apart(m, at), 1, s.range)
+	local met: { { any } } = {}
+	for _, z in near(run, m.x, m.y, reach + 1) do
+		local along = (z.x - m.x) * ux + (z.y - m.y) * uy
+		local off = math.abs((z.x - m.x) * uy - (z.y - m.y) * ux)
+		if z.hp > 0 and along > 0 and along <= reach + z.kind.size and off <= z.kind.size + 0.12 then
+			table.insert(met, { along, z })
+		end
+	end
+	table.sort(met, function(a, b)
+		return a[1] < b[1]
+	end)
+	if #met >= s.pierce then
+		reach = math.min(reach, met[s.pierce][1])
+	end
+	local far = 0.5
+	while far <= reach do
+		local x, y = m.x + ux * far, m.y + uy * far
+		if Field.baseSolid(x, y) then
+			reach = far - 0.5
+			break
+		end
+		if far >= 1 then
+			Magic.wet(run, x, y, s.wetDuration)
+		end
+		far += 0.5
+	end
+	local endX, endY = m.x + ux * reach, m.y + uy * reach
+	Magic.wet(run, endX, endY, s.wetDuration)
+	if (run :: any).powder then
+		Powder.douse(run, endX, endY, 1.1)
+	end
+	for i = 1, math.min(#met, s.pierce) do
+		local z = met[i][2] :: Zombie
+		if met[i][1] <= reach + z.kind.size then
+			local heft = if heavy(z) or z.name == "armored" then 0.4 else 1
+			rules.hit(run, m, z, s.damagePerSecond * dt, s.knockback * dt * heft, m, "tick")
+		end
+	end
+end
+
+-- A held stream of fire (or water) goes on while it is held and follows its target.
 function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 	local mind = Magic.caster(m)
 	local stream = mind and mind.stream
 	if not mind or not stream then
 		return
 	end
-	local kind = (stream :: any).kind
-	local hose = kind == "stream"
+	local st = stream :: any
+	local kind = st.kind
+	local isHose = kind == "stream"
 	local water = kind == "water"
-	local s = if hose then spec("stream") elseif water then spec("water") else Spells.firebolt
+	local s = if isHose then spec("stream") elseif water then spec("water") else Spells.firebolt
 	stream.left -= dt
+	st.t = (st.t or 0) + dt
 	local hp = stream.at.hp
-	if stream.left <= 0 or (type(hp) == "number" and hp <= 0) or m.stun > 0 or not Magic.pay(m, (s.manaPerSecond or 10) * dt) then
-		mind.stream = nil
+	if s.maxBurst and st.auto and type(hp) == "number" and hp <= 0 then
+		-- a flame moves on to the next one (web channelAim)
+		local best: Zombie? = nil
+		for _, z in near(run, m.x, m.y, s.range * 1.2) do
+			if z.hp > 0 and Field.clear(m.x, m.y, z.x, z.y) and (not best or Common.apart(z, m) < Common.apart(best, m)) then
+				best = z
+			end
+		end
+		if best then
+			stream.at = best
+			hp = best.hp
+		else
+			stream.at = { x = stream.at.x, y = stream.at.y }
+			hp = nil
+		end
+	end
+	if
+		stream.left <= 0
+		or (s.maxBurst and st.t >= s.maxBurst)
+		or (type(hp) == "number" and hp <= 0)
+		or m.stun > 0
+		or not Magic.pay(m, (s.manaPerSecond or 10) * dt)
+	then
+		Magic.endStream(m)
 		return
 	end
+	st.acted = true
 	m.face = math.atan2(stream.at.y - m.y, stream.at.x - m.x)
 	stream.tick -= dt
 	if stream.tick > 0 then
 		return
 	end
 	stream.tick = 0.2
-	if hose or water then
+	if isHose or water then
 		table.insert(run.news, { if water then "water" else "hose", m.id, m.face, m.x, m.y })
-		local far = math.min(s.range or 12, Common.apart(m, stream.at))
-		local x, y = m.x + math.cos(m.face) * far, m.y + math.sin(m.face) * far
-		Magic.wet(run, x, y, s.wetDuration or 14)
-		if (run :: any).powder then
-			Powder.douse(run, x, y, if water then 1.4 else 1.1)
+		if isHose then
+			hose(run, rules, m, stream.at, s, 0.2)
+			return
 		end
-		local dmg = if water then (s.damage or 14) * (s.interval or 0.75) else (s.damagePerSecond or 8) * 0.2
-		for _, z in near(run, x, y, if water then 1.4 else 1.1) do
-			rules.hit(run, m, z, dmg, (s.knockback or 8) * 0.2, m, "tick")
+		local far = math.min(s.range, Common.apart(m, stream.at))
+		local x, y = m.x + math.cos(m.face) * far, m.y + math.sin(m.face) * far
+		Magic.wet(run, x, y, s.wetDuration)
+		if (run :: any).powder then
+			Powder.douse(run, x, y, 1.4)
+		end
+		for _, z in near(run, x, y, 1.4) do
+			rules.hit(run, m, z, s.damage * s.interval, s.knockback * 0.2, m, "tick")
 			z.slow = math.max(z.slow, s.slowTime or 0)
 		end
 		return
@@ -614,8 +863,8 @@ function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 		end
 	end
 	for _, z in streamed(run, m, m.face) do
-		rules.hit(run, m, z, s.damagePerSecond * 0.2, s.knockback, m, "tick")
 		z.burn = math.max(z.burn, s.burnTime)
+		rules.hit(run, m, z, s.damagePerSecond * 0.2, s.knockback, m, "tick")
 	end
 end
 
@@ -626,6 +875,7 @@ function Magic.step(run: Run, rules: Rules, dt: number)
 			table.remove(run.shots, i)
 		end
 	end
+	surges(run, rules, dt)
 	local wet = (run :: any).wet
 	if type(wet) == "table" then
 		for k, left in wet do

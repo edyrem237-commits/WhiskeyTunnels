@@ -1784,6 +1784,16 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any, g: 
 			Hud.devCasting(true)
 		end
 	end,
+	spellWait = function(id, spell, seconds)
+		if HudView.mineFeel(id, pilotId()) then
+			Hud.say(SpellWheel.title(spell), `{seconds}s`, 0.6)
+		end
+	end,
+	wheelDenied = function(id, why)
+		if HudView.mineFeel(id, pilotId()) then
+			Hud.say("", why, 1.2)
+		end
+	end,
 	fire = function(x, y, seconds, light)
 		Effects.fire(x, y, seconds, light)
 	end,

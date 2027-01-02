@@ -927,8 +927,23 @@ local function casterFlee(run: Run, m: Member, mind: Mind, ctrl: Member, far: nu
 	return true
 end
 
-local FIRE = { "fire_bolt", "firebolt", "fireball" }
-local function castFire(run: Run, m: Member, mind: Mind, foe: Zombie)
+local MAGE = { "fire_bolt", "firebolt", "lightning", "fireball" }
+-- A boss or a crowd is worth a special spell (web updateMemberMove).
+local function worthSpecial(run: Run, m: Member, foe: Zombie): boolean
+	local close, round = 0, 0
+	for _, z in run.zombies do
+		if z.hp > 0 then
+			if (z :: any).boss and apart(z, m) <= 12 then
+				return true
+			end
+			close += if apart(z, m) <= 10 + z.kind.size then 1 else 0
+			round += if apart(z, foe) <= 6 + z.kind.size then 1 else 0
+		end
+	end
+	return close >= 5 or round >= 5
+end
+
+local function castMage(run: Run, m: Member, mind: Mind, foe: Zombie)
 	if not Orders.allowsMagic(m) then
 		return
 	end
@@ -936,15 +951,29 @@ local function castFire(run: Run, m: Member, mind: Mind, foe: Zombie)
 	if mind.stream or not Field.clear(m.x, m.y, foe.x, foe.y) then
 		return
 	end
+	local special = worthSpecial(run, m, foe)
 	local able: { string } = {}
-	for _, id in FIRE do
-		-- a flame only goes so far
-		if Magic.ready(m, id, 0) and (id ~= "firebolt" or d < Spells.firebolt.range * 0.85) then
-			table.insert(able, id)
+	local specials: { string } = {}
+	for _, id in MAGE do
+		local s = Magic.spec(id)
+		if not Magic.ready(m, id, 0) or (Magic.isSpecial(id) and not special) then
+			continue
+		end
+		-- a flame needs the mana for its whole burst, and only goes so far
+		if s.maxBurst and (d >= s.range * 0.85 or m.mana < s.manaPerSecond * s.maxBurst * m.stats.manaCost) then
+			continue
+		end
+		if id == "lightning" and d > s.range then
+			continue
+		end
+		table.insert(able, id)
+		if Magic.isSpecial(id) then
+			table.insert(specials, id)
 		end
 	end
-	if #able > 0 then
-		Magic.cast(run, m, able[math.random(#able)], foe)
+	local pick = if #specials > 0 then specials else able
+	if #pick > 0 then
+		Magic.cast(run, m, pick[math.random(#pick)], foe)
 		mind.cast = 1.6
 	end
 end
@@ -957,9 +986,7 @@ function Companion.tick(run: Run, rules: Rules, m: Member, dt: number, controlle
 	mind.cast -= dt
 	mind.item -= dt
 	mind.rageLeft -= dt
-	for id, left in mind.cooldowns do
-		mind.cooldowns[id] = left - dt
-	end
+	Magic.recharge(m, mind.cooldowns, dt)
 	m.mana = math.min(m.maxMana, m.mana + C.magic.regen * m.stats.manaRegen * dt)
 	Magic.stream(run, rules, m, dt)
 	tickAxe(run, rules, m, dt)
@@ -1625,7 +1652,7 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		end
 	elseif foe and mind.class == "mage" and (casterFlee(run, m, mind, ctrl, far) or mind.cast <= 0) then
 		if mind.cast <= 0 then
-			castFire(run, m, mind, foe)
+			castMage(run, m, mind, foe)
 		end
 	-- Web places a swivel/glyph turret in aiClassAbility then keeps fighting (js/11-update.js
 	-- has no walk-to-gun). Camping the piece left them ~6.5 tiles from the horde.

@@ -64,7 +64,134 @@ function Fire.area(run: Run, x: number, y: number, radius: number, by: Member, b
 	end
 end
 
+-- Water puts out the fire on a tile.
+function Fire.douse(run: Run, x: number, y: number)
+	if x < 0 or y < 0 or x >= SIZE or y >= SIZE then
+		return
+	end
+	local i = place(x, y)
+	if run.fires.tiles[i] then
+		run.fires.tiles[i] = nil
+		run.fires.count -= 1
+	end
+end
+
+-- Firewall (layFire and updateZones in js/08-magic.js): laid under the cursor while held, a point every third of a
+-- tile, paid by the tile. One wall each; its cooldown starts when it is finished.
+local STEP = 0.34
+
+local function walls(run: Run): { any }
+	local a = run :: any
+	a.walls = a.walls or {}
+	return a.walls
+end
+
+local function point(run: Run, wall: any, x: number, y: number, s: any)
+	table.insert(wall.pts, { x = x, y = y, t = s.duration })
+	local tile = place(x, y)
+	if not wall.shown[tile] then
+		wall.shown[tile] = true
+		-- the flames show on any ground, grass or not
+		table.insert(run.news, { "fire", x // 1, y // 1, s.duration, false })
+	end
+	Fire.area(run, x, y, 0.9, wall.by, 0.65)
+end
+
+-- `pay` takes the mana for so many tiles, or says no. Returns whether a wall is being laid.
+function Fire.lay(run: Run, m: Member, x: number, y: number, s: any, pay: (number) -> boolean): boolean
+	local d = math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2)
+	if d > s.maxRange then
+		x, y = m.x + (x - m.x) / d * s.maxRange, m.y + (y - m.y) / d * s.maxRange
+	end
+	local list = walls(run)
+	local wall: any = nil
+	for _, w in list do
+		if w.by == m and w.live > 0 then
+			wall = w
+		end
+	end
+	if Field.solid(x // 1, y // 1) then
+		if wall then
+			wall.live = 0.4
+		end
+		return wall ~= nil
+	end
+	if not wall then
+		if not pay(STEP) then
+			return false
+		end
+		for i = #list, 1, -1 do
+			if list[i].by == m then
+				table.remove(list, i)
+			end
+		end
+		wall = { by = m, s = s, pts = {}, shown = {}, tick = 0, len = STEP, lx = x, ly = y, live = 0.4 }
+		table.insert(list, wall)
+		point(run, wall, x, y, s)
+		return true
+	end
+	wall.live = 0.4
+	local far = math.sqrt((x - wall.lx) ^ 2 + (y - wall.ly) ^ 2)
+	local fromX, fromY = wall.lx, wall.ly
+	local k = STEP
+	while k <= far and wall.len + STEP <= s.maxTiles + 1e-6 and pay(STEP) do
+		wall.lx, wall.ly = fromX + (x - fromX) * k / far, fromY + (y - fromY) * k / far
+		wall.len += STEP
+		point(run, wall, wall.lx, wall.ly, s)
+		k += STEP
+	end
+	return true
+end
+
+-- The button is up: the wall is finished and the spell starts coming back.
+function Fire.finish(run: Run, m: Member)
+	for _, w in walls(run) do
+		if w.by == m and w.live > 0 then
+			w.live = 0
+			local mind = m.mind or (m :: any).castMind
+			if mind then
+				mind.cooldowns.firewall = w.s.cooldown
+			end
+		end
+	end
+end
+
+local function burnWalls(run: Run, rules: Common.Rules, dt: number)
+	local list = walls(run)
+	for i = #list, 1, -1 do
+		local w = list[i]
+		if w.live > 0 and (w.live <= dt or not Common.standing(w.by)) then
+			Fire.finish(run, w.by)
+		end
+		w.live = math.max(0, w.live - dt)
+		for k = #w.pts, 1, -1 do
+			w.pts[k].t -= dt
+			if w.pts[k].t <= 0 then
+				table.remove(w.pts, k)
+			end
+		end
+		w.tick -= dt
+		if w.tick <= 0 and #w.pts > 0 then
+			w.tick = 0.5
+			for _, z in table.clone(run.zombies) do
+				for _, p in w.pts do
+					if z.hp > 0 and math.sqrt((p.x - z.x) ^ 2 + (p.y - z.y) ^ 2) < 0.3 + z.kind.size then
+						z.burn = math.max(z.burn, w.s.burnTime)
+						rules.hit(run, w.by, z, w.s.damagePerSecond * 0.5, 0, z, "burn")
+						break
+					end
+				end
+			end
+		end
+		if #w.pts == 0 and w.live <= 0 then
+			table.remove(list, i)
+		end
+	end
+end
+
 function Fire.clear(run: Run)
+	local a = run :: any
+	a.walls, a.waterRuns = {}, {}
 	run.fires = { tiles = {}, burnt = {}, count = 0, tick = 0 }
 end
 
@@ -87,6 +214,7 @@ local function spreadFrom(run: Run, f: Common.Flame)
 end
 
 function Fire.step(run: Run, rules: Common.Rules, dt: number)
+	burnWalls(run, rules, dt)
 	local fires = run.fires
 	local tick = false
 	fires.tick -= dt

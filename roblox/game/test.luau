@@ -4896,6 +4896,140 @@ do
 end
 
 do
+	-- Mage spells as the web has them: numbers from data/defaults.json, cooldowns, pierce and pass-through.
+	local Fire = require("./src/shared/Fire")
+	assert(Numbers.companions.spells.fire_bolt.damage == 24 and Numbers.companions.spells.fire_bolt.mana == 0)
+	assert(Numbers.companions.spells.fireball.damage == 250 and Numbers.companions.spells.fireball.cooldown == 12)
+	assert(Numbers.companions.spells.firebolt.cooldown == 20 and Numbers.book.lightning.damage == 130)
+	assert(Magic.maxSpecials(4) == 0 and Magic.maxSpecials(5) == 1 and Magic.maxSpecials(9) == 2)
+
+	local g = Game.new(true)
+	g:join(1)
+	local mage: any = nil
+	for _, ally in g.members do
+		if ally.mind and ally.mind.class == "mage" then
+			mage = ally
+		end
+	end
+	mage.x, mage.y, mage.maxMana, mage.mana = 72, 72, 500, 500
+	mage.stats.spells.fireball, mage.stats.spells.firebolt = true, true
+	local hits: { { any } } = {}
+	local rules: any = {
+		hit = function(_run, _by, z, damage, push, _from, _how)
+			table.insert(hits, { z, damage, push })
+			z.hp -= damage
+		end,
+	}
+	local function foe(dx: number, hp: number): any
+		local z: any = {
+			slot = #g.zombies + 1, kind = Numbers.zombie, name = "zombie", x = 72 + dx, y = 72, z = mage.z, hp = hp,
+			level = 1, face = 0, stun = 0, slow = 0, burn = 0, burnTick = 0, pushX = 0, pushY = 0,
+		}
+		table.insert(g.zombies, z)
+		return z
+	end
+	local function run(seconds: number)
+		for _ = 1, math.ceil(seconds * 30) do
+			Magic.recharge(mage, mage.mind.cooldowns, 1 / 30)
+			Magic.stream(g :: any, rules, mage, 1 / 30)
+			Magic.step(g :: any, rules, 1 / 30)
+		end
+	end
+	local function clear()
+		Magic.endStream(mage)
+		table.clear(g.zombies)
+		table.clear(hits)
+		table.clear(g.shots)
+		table.clear(mage.mind.cooldowns)
+		;(g :: any).wet, (g :: any).surges = {}, {}
+		mage.mana = 500
+	end
+
+	-- Firebolt hits 1, 2 then 4 by tier, each for 75% of the one before.
+	for _, case in { { 1, 1 }, { 8, 2 }, { 15, 4 } } do
+		clear()
+		mage.level = case[1]
+		for k = 1, 5 do
+			foe(1 + k, 1000)
+		end
+		Magic.cast(g :: any, mage, "fire_bolt", g.zombies[5])
+		assert(mage.mana == 500 and mage.mind.cooldowns.fire_bolt == 1.5, "Firebolt is free, every 1.5 s")
+		run(1.2)
+		assert(#hits == case[2], `level {case[1]} Firebolt hit {#hits}, web {case[2]}`)
+		for k, h in hits do
+			assert(math.abs(h[2] - 24 * 0.75 ^ (k - 1)) < 1e-6, "pierce falloff")
+		end
+	end
+
+	-- Fireball flies through what it kills and bursts on the first it does not.
+	clear()
+	foe(2, 100)
+	foe(3, 100)
+	local big = foe(5, 1000)
+	local side = foe(6.5, 1000)
+	Magic.cast(g :: any, mage, "fireball", big)
+	assert(mage.mana == 480 and mage.mind.cooldowns.fireball == 12)
+	run(2)
+	assert(big.hp == 750, `the survivor takes one direct hit, {big.hp}`)
+	assert(side.hp < 900 and side.hp > 750, `the burst reaches the one behind for less, {side.hp}`)
+
+	-- Flamethrower: four seconds at most, then twenty to come back.
+	clear()
+	local near = foe(2, 100000)
+	Magic.cast(g :: any, mage, "firebolt", near)
+	run(3.8)
+	assert(mage.mind.stream and not mage.mind.cooldowns.firebolt, "still pouring")
+	run(0.4)
+	assert(not mage.mind.stream and mage.mind.cooldowns.firebolt > 19.5, "burst ends and cools")
+	assert(math.abs(500 - mage.mana - 28) < 1, `4 s at 7 a second, {500 - mage.mana}`)
+
+	-- Stream goes through three at most.
+	clear()
+	for k = 1, 5 do
+		foe(1 + k, 100000)
+	end
+	Magic.cast(g :: any, mage, "stream", g.zombies[5])
+	run(0.1)
+	assert(#hits == 3 and math.abs(hits[1][2] - 2) < 1e-6, "pierce 3 at 10 a second")
+
+	-- Lightning runs through water, once each.
+	clear()
+	local a, b = foe(3, 1000), foe(5, 1000)
+	for x = 75, 77 do
+		Magic.wet(g :: any, x, 72, 14)
+	end
+	Magic.cast(g :: any, mage, "lightning", a)
+	run(1)
+	assert(a.hp == 870 and b.hp == 870, "130 to each one in the pool")
+	assert(mage.mana == 486 and mage.mind.cooldowns.lightning > 8)
+
+	-- Freeze takes the whole pool, and not again at once.
+	clear()
+	a, b = foe(3, 1000), foe(5, 1000)
+	for x = 75, 77 do
+		Magic.wet(g :: any, x, 72, 14)
+	end
+	Magic.cast(g :: any, mage, "freeze", a)
+	run(1)
+	assert((a.frozenT or 0) == 3.5 and (b.frozenT or 0) == 3.5, "both frozen")
+
+	-- Firewall: 4 a tile, eight tiles at most, cooldown once it is finished.
+	clear()
+	Fire.clear(g :: any)
+	local wall = Numbers.book.firewall
+	local function pay(tiles: number): boolean
+		return Magic.pay(mage, wall.manaPerTile * tiles)
+	end
+	Fire.lay(g :: any, mage, 73, 72, wall, pay)
+	Fire.lay(g :: any, mage, 79, 78, wall, pay)
+	Fire.lay(g :: any, mage, 72, 80, wall, pay)
+	assert(500 - mage.mana <= wall.maxTiles * wall.manaPerTile + 1e-6 and 500 - mage.mana > 30, `wall cost {500 - mage.mana}`)
+	assert(not mage.mind.cooldowns.firewall)
+	Fire.finish(g :: any, mage)
+	assert(mage.mind.cooldowns.firewall == 18)
+end
+
+do
 	-- Radial UI layout vs js/09-spellwheel.js (desktop 158px ring, 108×46 tiles, list by category).
 	local rx, ry = SpellWheel.radius()
 	assert(rx == 158 and ry == 158, "desktop wheel radius is web's 158")
@@ -4908,8 +5042,8 @@ do
 	assert(SpellWheel.title("firebolt") == "Flamethrower")
 	assert(SpellWheel.colorOf("fire_bolt") == "#ff8a3d")
 	assert(SpellWheel.colorOf("water") == "#4ba8e1")
-	assert(SpellWheel.sub("firebolt") == "10 MP/S", "flamethrower hold cost")
-	assert(SpellWheel.sub("firewall") == "6 MP/TILE")
+	assert(SpellWheel.sub("firebolt") == "7 MP/S", "flamethrower hold cost")
+	assert(SpellWheel.sub("firewall") == "4 MP/TILE")
 	assert(SpellWheel.hover(400, 300, 400, 300, 8) == -1, "hub is not a slot")
 	local scaled = SpellWheel.layout(0, 0, 8, 0.65)
 	assert(math.abs(scaled[1].y - (-158 * 0.65)) < 0.01, "UIScale shrinks the ring")
@@ -4952,10 +5086,24 @@ do
 		end
 	end
 	assert(mage)
-	assert(g:placeSpell(mage, "firewall", 8), "place a known extra onto an empty slot")
-	assert(mage.slots and mage.slots[8] == "firewall")
+	assert(not g:placeSpell(mage, "firewall", 8), "no special on the wheel before level 5")
+	mage.level = 5
+	Game.spellWheelCsv(mage) -- the level's special takes a free place
+	local held: number? = nil
+	for i = 1, 8 do
+		local id = mage.slots and mage.slots[i]
+		if id and Magic.isSpecial(id) then
+			held = i
+		end
+	end
+	local spot = held or 8
+	assert(g:placeSpell(mage, "firewall", spot) or mage.slots[spot] == "firewall", "one special at level 5")
+	assert(mage.slots and mage.slots[spot] == "firewall")
+	assert(not g:placeSpell(mage, "lightning", if spot == 8 then 7 else 8), "no second special yet")
+	mage.level = 9
+	assert(g:placeSpell(mage, "lightning", if spot == 8 then 7 else 8), "two specials at level 9")
 	assert(not g:placeSpell(mage, "smite", 2), "mage cannot take a clerical spell")
-	assert(g:takeOffSpell(mage, 8))
+	assert(g:takeOffSpell(mage, spot))
 end
 
 do
@@ -5019,7 +5167,7 @@ do
 	assert(shotsFrom(g, mage) == before, "holding left click aims; it does not fire yet")
 	g:cast(mage, "fire_bolt", 0, nil, z.x, z.y, false)
 	assert(shotsFrom(g, mage) == before + 1, "letting go fires a bolt toward the cursor, with no zombie slot")
-	assert(mage.mana < mage.maxMana, "fire bolt spends mana")
+	assert(mage.mana == mage.maxMana, "Firebolt is free, as on the web")
 	local hp = z.hp
 	local hit = false
 	for _ = 1, 45 do
@@ -5041,7 +5189,7 @@ do
 	g:cast(mage, "fire_bolt", 0, nil, mage.x + 4, mage.y, true)
 	g:cast(mage, "fire_bolt", 0, nil, mage.x + 4, mage.y, false)
 	assert(shotsFrom(g, mage) == shots2 + 1, "a second fire bolt after cooldown")
-	assert(mage.mana < mana2)
+	assert(mage.mana == mana2)
 
 	switchTo(g, knight.id, "cleric")
 	assert(g:piloted(cleric), "switched onto the Cleric")
@@ -5153,6 +5301,12 @@ do
 
 	mage.mana = mage.maxMana
 	mage.stats.spells.firebolt = true
+	g:cast(mage, "firebolt", 0, nil, mage.x + 3, mage.y, true)
+	assert(not mage.mind.stream, "a special off the wheel is not cast")
+	mage.level = 5
+	Game.spellWheelCsv(mage)
+	mage.slots[8] = "firebolt"
+	table.clear(mage.mind.cooldowns)
 	g:pickSpell(mage, "firebolt")
 	g.news = {}
 	g:cast(mage, "firebolt", 0, nil, mage.x + 3, mage.y, true)
@@ -7838,11 +7992,13 @@ do
 		end
 		assert(spawned >= 1, "Wave 1 has zombies")
 		local d0, n0, tagged = 0, 0, 0
+		local first = {} -- measure the same zombies both times: later ones arrive at the edge
 		for _, z in run.zombies do
 			if z.hp > 0 then
 				assert(z.aggro == true, "wave spawn is aggro like web spawnZombieEdge")
 				d0 += math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
 				n0 += 1
+				first[z] = true
 				if z.target == knight then
 					tagged += 1
 				end
@@ -7855,7 +8011,7 @@ do
 		end
 		local d1, n1, tagged1 = 0, 0, 0
 		for _, z in run.zombies do
-			if z.hp > 0 then
+			if z.hp > 0 and first[z] then
 				d1 += math.sqrt((z.x - knight.x) ^ 2 + (z.y - knight.y) ^ 2)
 				n1 += 1
 				if z.target == knight then
