@@ -10803,6 +10803,7 @@ do
 		-- buying: health stays through a level, spell cost comes down, the companion's row is untouched
 		m.level = 19
 		local hp, cost = m.maxHp, m.stats.manaCost
+		local theirHp, theirCost = c.maxHp, c.stats.manaCost
 		assert(g:buySkill(m, "gen_hp") and m.maxHp == hp + 10)
 		if m.maxMana > 0 then
 			assert(g:buySkill(m, "gen_manaCost%") and math.abs(m.stats.manaCost - (cost - 0.05)) < 1e-9)
@@ -10813,7 +10814,7 @@ do
 		require("./src/shared/ShareXp").grant(g, m, Waves.xpNeed(m.level))
 		assert(m.maxHp == levels[20][1] + 10 and m.points == left + (if table.find(Numbers.levels.pathPointLevels, 20) then 0 else 1), `{cls} kept {m.maxHp} {m.points}`)
 		assert((m.add[first.add or ""] or m.mul[first.mul or ""] or 0) > 0, cls .. " perk kept")
-		assert(c.maxHp == levels[20][1] and c.stats.manaCost == cost)
+		assert(c.maxHp == theirHp and c.stats.manaCost == theirCost)
 	end
 	print("ok menu perks")
 end
@@ -10934,4 +10935,56 @@ do
 	assert(g:applyMenuParty(MenuParty.encode(MenuParty.fromMenu("waves", "field", { { class = "mage", subclass = "mage" } }, 7))))
 	assert(m.add == nil or next(m.add) == nil, "nothing carried to another class")
 	print("ok perk effects")
+end
+
+do
+	local Game = require("./src/shared/Game")
+	local MenuParty = require("./src/shared/MenuParty")
+	local ShareXp = require("./src/shared/ShareXp")
+	local Waves = require("./src/shared/Waves")
+	local Perks = require("./src/shared/Perks")
+	local function menu(cls: string): (any, any)
+		local g: any = Game.new(true)
+		local m = g:join(1)
+		assert(g:applyMenuParty(MenuParty.encode(MenuParty.fromMenu("waves", "field", { { class = cls, subclass = cls } }, 7))))
+		table.clear(g.news)
+		return g, m
+	end
+	local function charged(bonus: number): number
+		local g, m = menu("barbarian")
+		m.add = { chargeDist = bonus }
+		local x = m.x
+		assert(g:ability(m, 0), "a menu Barbarian charges")
+		assert(not g:ability(m, 0), "and then waits out the cooldown")
+		for _ = 1, 30 do
+			g:step(1 / 60)
+		end
+		return m.x - x
+	end
+	local plain = charged(0)
+	assert(plain > 3.5 and charged(2) > plain + 1.5, "Line Breaker goes farther")
+	for _, cls in { "engineer", "bard" } do
+		local g, m = menu(cls)
+		assert(g:ability(m, 0), cls .. " E works from the menu")
+	end
+
+	-- companions spend their own perk points: class perks first, like the web
+	local g: any = Game.new(true)
+	g:join(1)
+	for _, o in g.members do
+		if o.mind then
+			for _ = 2, 12 do
+				ShareXp.grant(g, o, Waves.xpNeed(o.level))
+			end
+			local spent = 0
+			for key, r in o.ranks do
+				assert(string.sub(key, 1, 6) == "trait:" or string.sub(key, 1, 4) == "gen_", key)
+				spent += r
+			end
+			assert(o.level > 1 and spent > 0 and o.points == Perks.unspent(o, o.level), `{o.mind.class} spent {spent}`)
+			local first = Perks.classOf(o.mind.class)[1]
+			assert((o.ranks["trait:" .. first.id] or 0) > 0, o.mind.class .. " bought class perks first")
+		end
+	end
+	print("ok menu abilities and companion perks")
 end
