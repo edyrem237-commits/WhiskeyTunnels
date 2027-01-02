@@ -78,7 +78,8 @@ function parseAtlas() {
 
 function parseName(name) {
   for (const p of BODY_PREFIXES) {
-    if (name.startsWith(p)) return { who: p, rest: name.slice(p.length), fem: p.charAt(0) === 'f' && p !== 'carpenter_' };
+    if (name.startsWith(p))
+      return { who: p, rest: name.slice(p.length), fem: p.charAt(0) === 'f' && p !== 'carpenter_' };
   }
   if (/^f(idle|walk|run|crouch|slide|cut|cast|block|down|getup|hurt)/.test(name))
     return { who: 'f', rest: name.slice(1), fem: true };
@@ -337,7 +338,7 @@ function paintMap(dest, pal, map, mw, mh, w, h, scale) {
   const mapN = mw * mh;
   for (let j = 0; j < h; j++) {
     for (let i = 0; i < w; i++) {
-      const mi = ((Math.floor(j / s) * mw + Math.floor(i / s)) | 0);
+      const mi = (Math.floor(j / s) * mw + Math.floor(i / s)) | 0;
       if (mi < 0 || mi >= mapN) continue;
       const pi = map[mi];
       if (!pi) continue;
@@ -409,8 +410,7 @@ function maxErrVsLive(dest, cell, livePx, liveW, liveH, liveOx, liveOy, clothing
     for (let i = 0; i < w; i++) {
       if (clothingOnly) {
         const covered =
-          (cell.outline && cell.outline[j * w + i]) ||
-          cell.idx[((Math.floor(j / s) * sw + Math.floor(i / s)) | 0)];
+          (cell.outline && cell.outline[j * w + i]) || cell.idx[(Math.floor(j / s) * sw + Math.floor(i / s)) | 0];
         if (!covered) continue;
       }
       const dx = i - ox,
@@ -449,7 +449,12 @@ function uncoveredMatch(t1px, t1w, t1h, cell, dest) {
       if (idx[p]) continue;
       const si = (j * t1w + i) * 4;
       const di = p * 4;
-      if (dest[di] !== t1px[si] || dest[di + 1] !== t1px[si + 1] || dest[di + 2] !== t1px[si + 2] || dest[di + 3] !== t1px[si + 3])
+      if (
+        dest[di] !== t1px[si] ||
+        dest[di + 1] !== t1px[si + 1] ||
+        dest[di + 2] !== t1px[si + 2] ||
+        dest[di + 3] !== t1px[si + 3]
+      )
         return false;
     }
   }
@@ -620,7 +625,7 @@ function filmBatch(opts) {
   const out = [];
   const savedTime = time;
   for (const row of rows) {
-    const d = +(row.rest.match(/_(\d+)$/) || [, 0])[1];
+    const d = +(row.rest.match(/_(\d+)$/) || [null, 0])[1];
     const face = (d * Math.PI) / 4;
     applyRest(me0, row.rest, face);
     me0.x = me0.y = me0.z = 0;
@@ -831,7 +836,13 @@ function webSnaps(opts) {
 
 function dropOldMasks() {
   for (const f of fs.readdirSync(OUT)) {
-    if (/^Mask\d/.test(f) || f === 'ClothesMask.luau' || /^Diff_/.test(f) || f === 'OutfitDiffs.luau' || f === 'OutfitDiffCheck.luau')
+    if (
+      /^Mask\d/.test(f) ||
+      f === 'ClothesMask.luau' ||
+      /^Diff_/.test(f) ||
+      f === 'OutfitDiffs.luau' ||
+      f === 'OutfitDiffCheck.luau'
+    )
       fs.unlinkSync(path.join(OUT, f));
   }
 }
@@ -1296,7 +1307,12 @@ async function filmJob(lab, pics, sheets, j, names) {
         ],
         pal64
       );
-      writePreviewPpm(path.join(ART, `diff-${tag}-pal64.ppm`), rem64.cells[0].w, rem64.cells[0].h, compose(t1, p[3], p[4], p[5], p[6], rem64.cells[0]));
+      writePreviewPpm(
+        path.join(ART, `diff-${tag}-pal64.ppm`),
+        rem64.cells[0].w,
+        rem64.cells[0].h,
+        compose(t1, p[3], p[4], p[5], p[6], rem64.cells[0])
+      );
       const pal128 = buildPopPal([d], 128, seedFromOutfit(j.seed || []));
       const rem128 = remapCells(
         [
@@ -1308,7 +1324,12 @@ async function filmJob(lab, pics, sheets, j, names) {
         ],
         pal128
       );
-      writePreviewPpm(path.join(ART, `diff-${tag}-pal128.ppm`), rem128.cells[0].w, rem128.cells[0].h, compose(t1, p[3], p[4], p[5], p[6], rem128.cells[0]));
+      writePreviewPpm(
+        path.join(ART, `diff-${tag}-pal128.ppm`),
+        rem128.cells[0].w,
+        rem128.cells[0].h,
+        compose(t1, p[3], p[4], p[5], p[6], rem128.cells[0])
+      );
       const down = spatialDown(
         [
           {
@@ -1412,23 +1433,26 @@ async function run() {
     const names = picsForWho(pics, j.who);
     if (!j.bodyId || names.length === 0) continue;
     console.log(`film ${jobKey(j)} ${names.length} poses body=${j.bodyId}`);
-    j.seed = await lab.page.evaluate(({ wears, tier }) => {
-      const p = outfitPalette(wears, tier);
-      const rgb = c => {
-        if (!c) return null;
-        if (typeof c === 'string' && c[0] === '#') {
-          return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+    j.seed = await lab.page.evaluate(
+      ({ wears, tier }) => {
+        const p = outfitPalette(wears, tier);
+        const rgb = c => {
+          if (!c) return null;
+          if (typeof c === 'string' && c[0] === '#') {
+            return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+          }
+          if (Array.isArray(c)) return [c[0], c[1], c[2]];
+          return null;
+        };
+        const out = [];
+        for (const ch of ['cloth', 'mantle', 'trim', 'metal', 'boots', 'glove', 'cuff', 'accent']) {
+          const c = rgb(p[ch]);
+          if (c) out.push(c);
         }
-        if (Array.isArray(c)) return [c[0], c[1], c[2]];
-        return null;
-      };
-      const out = [];
-      for (const ch of ['cloth', 'mantle', 'trim', 'metal', 'boots', 'glove', 'cuff', 'accent']) {
-        const c = rgb(p[ch]);
-        if (c) out.push(c);
-      }
-      return out;
-    }, { wears: j.wears, tier: j.tier });
+        return out;
+      },
+      { wears: j.wears, tier: j.tier }
+    );
     const seedPal = seedFromOutfit(j.seed);
     const r = await filmJob(lab, pics, sheets, j, names);
     const full = r.cellsAll && r.cellsAll.length ? r.cellsAll : r.cells;
@@ -1719,19 +1743,68 @@ for p in glob.glob(os.path.join(art,'diff-*.ppm')):
   const pick = fits(p0)
     ? { name: 'lossless', zip: p0.zip, rbxl: p0.rbxl, field: 'packed', q: 0, next: null }
     : fits(p256)
-      ? { name: 'pal256', zip: p256.zip, rbxl: p256.rbxl, field: 'pack256', q: mageQ256, next: `lossless zip ${(p0.zip / 1e6).toFixed(1)} rbxl ${(p0.rbxl / 1e6).toFixed(1)}` }
+      ? {
+          name: 'pal256',
+          zip: p256.zip,
+          rbxl: p256.rbxl,
+          field: 'pack256',
+          q: mageQ256,
+          next: `lossless zip ${(p0.zip / 1e6).toFixed(1)} rbxl ${(p0.rbxl / 1e6).toFixed(1)}`,
+        }
       : fits(p128)
-        ? { name: 'pal128', zip: p128.zip, rbxl: p128.rbxl, field: 'pack128', q: q128, next: `pal256 zip ${(p256.zip / 1e6).toFixed(1)} rbxl ${(p256.rbxl / 1e6).toFixed(1)}` }
+        ? {
+            name: 'pal128',
+            zip: p128.zip,
+            rbxl: p128.rbxl,
+            field: 'pack128',
+            q: q128,
+            next: `pal256 zip ${(p256.zip / 1e6).toFixed(1)} rbxl ${(p256.rbxl / 1e6).toFixed(1)}`,
+          }
         : fits(p64)
-          ? { name: 'pal64', zip: p64.zip, rbxl: p64.rbxl, field: 'pack64', q: mageQ64, next: `pal128 zip ${(p128.zip / 1e6).toFixed(1)} rbxl ${(p128.rbxl / 1e6).toFixed(1)}` }
+          ? {
+              name: 'pal64',
+              zip: p64.zip,
+              rbxl: p64.rbxl,
+              field: 'pack64',
+              q: mageQ64,
+              next: `pal128 zip ${(p128.zip / 1e6).toFixed(1)} rbxl ${(p128.rbxl / 1e6).toFixed(1)}`,
+            }
           : fits(pol0)
-            ? { name: 'outline-half', zip: pol0.zip, rbxl: pol0.rbxl, field: 'packol0', q: 0, next: `pal64 zip ${(p64.zip / 1e6).toFixed(1)}` }
+            ? {
+                name: 'outline-half',
+                zip: pol0.zip,
+                rbxl: pol0.rbxl,
+                field: 'packol0',
+                q: 0,
+                next: `pal64 zip ${(p64.zip / 1e6).toFixed(1)}`,
+              }
             : fits(pol256)
-              ? { name: 'outline-half-pal256', zip: pol256.zip, rbxl: pol256.rbxl, field: 'packol256', q: qol256, next: `outline-half zip ${(pol0.zip / 1e6).toFixed(1)}` }
+              ? {
+                  name: 'outline-half-pal256',
+                  zip: pol256.zip,
+                  rbxl: pol256.rbxl,
+                  field: 'packol256',
+                  q: qol256,
+                  next: `outline-half zip ${(pol0.zip / 1e6).toFixed(1)}`,
+                }
               : fits(p256s2)
-                ? { name: 'half-pal256', zip: p256s2.zip, rbxl: p256s2.rbxl, field: 'pack256s2', q: q256s2, next: `outline-half-pal256 zip ${(pol256.zip / 1e6).toFixed(1)}` }
+                ? {
+                    name: 'half-pal256',
+                    zip: p256s2.zip,
+                    rbxl: p256s2.rbxl,
+                    field: 'pack256s2',
+                    q: q256s2,
+                    next: `outline-half-pal256 zip ${(pol256.zip / 1e6).toFixed(1)}`,
+                  }
                 : fits(p64s2)
-                  ? { name: 'half-pal64', zip: p64s2.zip, rbxl: p64s2.rbxl, field: 'pack64s2', q: maxq(mixRows, 'q64s2'), next: `half-pal256 zip ${(p256s2.zip / 1e6).toFixed(1)}` }
+                  ? {
+                      name: 'half-pal64',
+                      zip: p64s2.zip,
+                      rbxl: p64s2.rbxl,
+                      field: 'pack64s2',
+                      q: maxq(mixRows, 'q64s2'),
+                      next: `half-pal256 zip ${(p256s2.zip / 1e6).toFixed(1)}`,
+                    }
                   : null;
   measure.pick = pick;
   measure.p0 = p0;

@@ -26,15 +26,25 @@ module.exports = async ({ browser, base, check, root }) => {
   );
   await crPage.reload();
   await crPage.waitForSelector('#parts .look-tile');
+  // Check new hairstyles (Teto drills and Miku twin-tails) are searchable and selectable with no errors
+  const hairCheck = await crPage.evaluate(() => Boolean(HAIR_STYLES.f_teto && HAIR_STYLES.f_miku));
+  await crPage.selectOption('#gender', 'Female');
+  await crPage.fill('input[aria-label="Find a hairstyle"]', 'teto');
+  await crPage.waitForSelector('#parts .look-tile[data-id="f_teto"]');
+  await crPage.click('#parts .look-tile[data-id="f_teto"]');
+  await crPage.fill('input[aria-label="Find a hairstyle"]', 'miku');
+  await crPage.waitForSelector('#parts .look-tile[data-id="f_miku"]');
+  await crPage.click('#parts .look-tile[data-id="f_miku"]');
   check(
-    crRead.status === 0 &&
+    hairCheck &&
+      crRead.status === 0 &&
       crRead.stdout.includes('a longer braid') &&
       fs.existsSync(path.join(crDir, 'sheet.png')) &&
       fs.existsSync(path.join(crDir, 'reference-1.jpg')) &&
       (await crPage.inputValue('#name')) === 'Smoke' &&
       (await crPage.inputValue('#outfit')) === 'mage' &&
       !crErrors.length,
-    'character creator keeps the draft and saves a file that unpacks ' + crErrors.join(' ')
+    'character creator keeps the draft, supports Teto/Miku hair, and saves a file that unpacks ' + crErrors.join(' ')
   );
   await crPage.close();
 };

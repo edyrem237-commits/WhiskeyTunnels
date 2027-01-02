@@ -163,11 +163,7 @@ for (const [n, list] of bySheet) {
 }
 
 const keys = Object.keys(gold).sort();
-const body =
-  GOLD_NOTE +
-  'return {\n' +
-  keys.map(k => `\t["${k}"] = "${gold[k]}",`).join('\n') +
-  '\n}\n';
+const body = GOLD_NOTE + 'return {\n' + keys.map(k => `\t["${k}"] = "${gold[k]}",`).join('\n') + '\n}\n';
 fs.writeFileSync(path.join(NEW, 'HairGold.luau'), body);
 
 console.log(

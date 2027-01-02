@@ -109,6 +109,7 @@ function castPlainSpell(m, id, tx, ty, floorZ) {
   const s = SP[id];
   if (!s) return false;
   if (s.form) return castFormSpell(m, id, tx, ty, floorZ); // data-driven spells (js/20-spells.js)
+  if (spellEl(id) === 'clerical') return false; // held, painted or prayed (js/63-divine.js)
   if (!m.c.spells) {
     if (m === ctrl) say(m, 'This class has no spells', '#8c8578');
     return false;
@@ -118,6 +119,14 @@ function castPlainSpell(m, id, tx, ty, floorZ) {
     return false;
   }
   if (s.manaPerTile) return false;
+  const cd = spellCdLeft(m, id);
+  if (cd > 0) {
+    if (m === ctrl) {
+      say(m, s.name + ' ' + Math.ceil(cd) + 's', '#8c8578', 0.6);
+      sfx('ui_denied');
+    }
+    return false;
+  }
   if (!payMana(m, s.mana)) {
     if (m === ctrl) {
       say(m, 'Not enough mana', '#8c8578');
@@ -125,9 +134,11 @@ function castPlainSpell(m, id, tx, ty, floorZ) {
     }
     return false;
   }
+  startSpellCd(m, id, s);
   sfx('cast_' + spellEl(id), m);
   launchPlain(m, id, s, tx, ty, floorZ);
   queueEcho(m, 'plain', s, { id, x: tx, y: ty, z: floorZ });
+  if (typeof traitNoteSpellCast === 'function') traitNoteSpellCast(m, id);
   return true;
 }
 /** Send a plain spell's projectile on its way (the cast itself, or its echo). */
@@ -156,7 +167,12 @@ function launchPlain(m, id, s, tx, ty, floorZ) {
       dmg: part.s.damage,
       burn: s.burnTime,
       aoe: s.radius || 0,
-      life: SPELL_LIFE,
+      life: s.life || SPELL_LIFE,
+      big: s.ballSize,
+      fire: s.fireRadius,
+      killPierce: s.killPierce,
+      killFalloff: s.killPierceFalloff,
+      hits: s.killPierce ? new Set() : undefined,
       r: s.radius ? 0.26 : el === 'fire' ? 0.14 : 0.18,
       src: m,
       echo: !!s.echo,
@@ -168,8 +184,29 @@ function launchPlain(m, id, s, tx, ty, floorZ) {
     const ax = part.off ? m.x + Math.cos(b) * d : tx,
       ay = part.off ? m.y + Math.sin(b) * d : ty;
     applyAim3D(spellProj, aimProjectile3D(m, ax, ay, s.speed, { floorZ, angle: b }));
+    placeProjectileSpawn(m, b, 0.4, spellProj);
     projs.push(spellProj);
   }
+}
+/**
+ * A Fireball touching t hits it outright. True when that killed it: the ball flies on without bursting.
+ * A survivor has had its hit, so the burst that follows leaves it out.
+ */
+function ballPasses(p, t) {
+  if (p.volley) {
+    if (p.volley.has(t)) return false;
+    p.volley.add(t);
+  }
+  p.hits.add(t);
+  damage(t, p.dmg, p, { col: ELCOL.fire, kb: p.echo ? 0 : 4, noZombieHit: p.echo, die: 'blast' });
+  if (t.hp > 0) {
+    if (!p.echo) t.burn = p.burn || 0;
+    p.spare = t;
+    return false;
+  }
+  p.killPierce--;
+  if (p.killFalloff) p.dmg *= p.killFalloff;
+  return true;
 }
 // fireball: bursts on whatever it hits, hurting everything around
 function explode(p) {
@@ -211,7 +248,7 @@ function explode(p) {
   fxImpact('fire', p.x, p.y, p.aoe);
   if (p.look >= 2) powerBlast(p);
   for (const e of ents) {
-    if (e.hp <= 0) continue;
+    if (e.hp <= 0 || e === p.spare) continue;
     const d = Math.hypot(e.x - p.x, e.y - p.y);
     if (d > p.aoe + e.r) continue;
     if (p.volley) {
@@ -227,21 +264,26 @@ function explode(p) {
     if (!p.echo) e.burn = p.burn || 0;
   }
   if (p.kind === 'fire' && !p.echo && !p.side)
-    igniteArea(p.x, p.y, Math.max(1.8, p.aoe * 0.85), p.src, p.aoe >= 1.6 ? 1.6 : 0.6);
+    igniteArea(p.x, p.y, p.fire || Math.max(1.8, p.aoe * 0.85), p.src, p.aoe >= 1.6 ? 1.6 : 0.6);
 }
 // Firewall: while Magic is held, holding left click lays fire under the cursor. Not on a grid: a point every
 // third of a tile. Each tile of length costs manaPerTile. Each point burns for duration seconds. Anyone can walk through.
 let fireLay = null;
+function endFirewall() {
+  if (!fireLay) return;
+  const z = fireLay;
+  fireLay = null;
+  z.last = null;
+  if (z.pts && z.pts.length > 0 && z.src && SP.firewall && SP.firewall.cooldown)
+    startSpellCd(z.src, 'firewall', SP.firewall);
+}
 function layFire(m, dt) {
   withMastery(m, 'firewall', () => layFirePlain(m, dt));
 }
 function layFirePlain(m, dt) {
   const s = SP.firewall;
   if (!s) return;
-  if (!fireLay) {
-    fireLay = { kind: 'fire', pts: [], tick: 0, s, src: m, last: null, look: spellLook(m, 'firewall') };
-    zones.push(fireLay);
-  }
+  if (!fireLay && spellCdLeft(m, 'firewall') > 0) return;
   const cur = cursorWorld();
   let x = cur.x,
     y = cur.y;
@@ -251,23 +293,39 @@ function layFirePlain(m, dt) {
     y = m.y + ((y - m.y) / d0) * s.maxRange;
   }
   if (solidAt(x, y)) return;
-  const L = fireLay.last;
-  if (!L) {
-    if (!payMana(m, s.manaPerTile * 0.34)) {
+  const step = 0.34;
+  if (!fireLay) {
+    if (!payMana(m, s.manaPerTile * step)) {
       say(m, 'Not enough mana', '#8c8578');
       sfx('no_mana');
       return;
     }
-    fireLay.pts.push({ x, y, t: s.duration });
+    if (s.maxWalls) zones = zones.filter(z => !(z.kind === 'fire' && z.src === m));
+    fireLay = {
+      kind: 'fire',
+      pts: [{ x, y, t: s.duration }],
+      tick: 0,
+      s,
+      src: m,
+      last: { x, y },
+      len: step,
+      look: spellLook(m, 'firewall'),
+    };
+    zones.push(fireLay);
     emitFireFx(x, y, 3);
     if (fireLay.look >= 2) powerWallCatch(x, y, fireLay.look);
     igniteArea(x, y, 0.9, m, 0.65);
+    return;
+  }
+  const L = fireLay.last;
+  if (!L) {
     fireLay.last = { x, y };
     return;
   }
   const d = Math.hypot(x - L.x, y - L.y),
-    step = 0.34;
+    maxLen = s.maxTiles || Infinity;
   for (let k = step; k <= d; k += step) {
+    if ((fireLay.len || 0) + step > maxLen + 1e-6) return;
     if (!payMana(m, s.manaPerTile * step)) {
       say(m, 'Out of mana', '#8c8578', 0.5);
       return;
@@ -276,6 +334,7 @@ function layFirePlain(m, dt) {
       py = L.y + ((y - L.y) * k) / d;
     practice(m, 'firewall', step * 0.3);
     fireLay.pts.push({ x: px, y: py, t: s.duration });
+    fireLay.len = (fireLay.len || 0) + step;
     if (fireLay.look >= 2) powerWallCatch(px, py, fireLay.look);
     igniteArea(px, py, 0.9, m, 0.65);
     fireLay.last = { x: px, y: py };
@@ -650,6 +709,7 @@ function drawSpellPreview() {
   withMastery(ctrl, curSpell(), drawAimedSpell);
 }
 function drawAimedSpell() {
+  if (curSpell() === 'petrify') return drawPetrifyAim(ctrl, SP.petrify);
   if (isHeldSpell(curSpell())) return drawHeldPreview(ctrl, curSpell());
   if (isFormSpell(curSpell()) && !PROJECTILE_FORMS[SP[curSpell()].form]) return drawFormPreview(ctrl, curSpell());
   const id = curSpell(),
@@ -669,12 +729,20 @@ function drawAimedSpell() {
     poly(pts, null, col);
     ctx.setLineDash([]);
     ctx.lineWidth = 1;
-    drawUiTag(
-      mouse.sx,
-      mouse.sy - 24,
-      touchWords(s.name.toUpperCase() + ': HOLD LEFT CLICK AND DRAG  ' + s.manaPerTile + ' MP / TILE'),
-      { color: col }
-    );
+    const fcd = spellCdLeft(m, id),
+      used = fireLay && fireLay.src === m ? Math.min(s.maxTiles || 8, Math.round(fireLay.len || 0)) : 0,
+      label =
+        fcd > 0
+          ? s.name.toUpperCase() + '  CD ' + Math.ceil(fcd) + 'S'
+          : touchWords(
+              s.name.toUpperCase() +
+                ': ' +
+                (fireLay ? used + '/' + (s.maxTiles || 8) + ' TILES' : 'DRAG UP TO ' + (s.maxTiles || 8) + ' TILES') +
+                '  ' +
+                s.manaPerTile +
+                ' MP/TILE'
+            );
+    drawUiTag(mouse.sx, mouse.sy - 24, label, { color: col });
     return;
   }
   // Non-firewall spells use the 3D elevation-aware aim line + floor marker (drawElevationAim, js/12-aim.js).
@@ -771,7 +839,7 @@ function igniteArea(wx, wy, radius, by = null, boost = 0) {
   return count;
 }
 // Water magic extinguishes active fire tiles & firewall points, clears burn status, and wets tiles against re-ignition.
-function douseFire(wx, wy, radius, wetDuration = 14) {
+function douseFire(wx, wy, radius, wetDuration = 14, quiet = false) {
   const r = Math.ceil(radius);
   const cx = Math.floor(wx),
     cy = Math.floor(wy);
@@ -796,6 +864,8 @@ function douseFire(wx, wy, radius, wetDuration = 14) {
   }
   for (const p of party) if (p.hp > 0 && Math.hypot(p.x - wx, p.y - wy) <= radius + p.r) p.burn = 0;
   for (const e of ents) if (e.hp > 0 && Math.hypot(e.x - wx, e.y - wy) <= radius + e.r) e.burn = 0;
+  if (typeof dousePowderTrail === 'function') dousePowderTrail(wx, wy, radius);
+  if (quiet) return putOut; // something that draws its own water
   fx.push({ kind: 'ring', x: wx, y: wy, r: radius, t: 0.45, c: ELCOL.water });
   fx.push({ kind: 'puff', x: wx, y: wy, t: 0.4, c: ELCOL.water });
   return putOut;
@@ -1119,22 +1189,6 @@ function classifyGlyphQ(strokes, pageDiag) {
 function classify(strokes, pageDiag) {
   return classifyGlyphQ(strokes, pageDiag);
 }
-function ensureAuxCursor() {
-  if (!ctrl) return;
-  if (!auxCursor.active) {
-    const f = front(ctrl, 3.0);
-    auxCursor.x = clamp(f.x, 1, (MW || 10) - 1);
-    auxCursor.y = clamp(f.y, 1, (MH || 10) - 1);
-    auxCursor.active = true;
-  }
-}
-function setAuxCursor(wx, wy) {
-  auxCursor.x = clamp(wx, 0.5, (MW || 10) - 0.5);
-  auxCursor.y = clamp(wy, 0.5, (MH || 10) - 0.5);
-  auxCursor.z = targetFloorZAt(auxCursor.x, auxCursor.y);
-  auxCursor.active = true;
-}
-/** The point-clicking burst glyph, on a spot in the world. */
 function startBurst(wx, wy) {
   const m = ctrl,
     g = GL.burst;
@@ -1207,13 +1261,6 @@ function updateBurst() {
 }
 
 // ---------- modular magic unlock helpers & Clerical spells ----------
-let healHoverTarget = null;
-let healBeam = null; // { from, to } while Simple Heal is actively channeling
-let healTextAcc = 0;
-let fatigueHoverTarget = null;
-let fatigueBeam = null; // { from, to } while Fatigue Sapping is actively channeling
-let fatigueTextAcc = 0;
-
 function magicCatUnlocked(m, cat) {
   if (!m || !cat || !cat.integrated) return false;
   if (cat.clericOnly) return !!m.c.clerical;
@@ -1223,239 +1270,8 @@ function magicSpellUnlocked(m, id) {
   if (!m || !id || !SP[id]) return false;
   const cat = MAGIC_CATEGORIES.find(c => c.spells.includes(id));
   if (!cat) return false;
-  return magicCatUnlocked(m, cat) && spellKnown(m, id);
+  return magicCatUnlocked(m, cat) && riteOpen(m.c, id) && spellKnown(m, id);
 }
 function canOpenMagicRadial(m) {
   return !!(m && (m.c.spells || m.c.clerical));
-}
-function isClericSimpleHeal(m) {
-  return !!(m && m.c.clerical && m.spell === 'simple_heal');
-}
-function isClericFatigueSapping(m) {
-  return !!(m && m.c.clerical && m.spell === 'fatigue_sapping');
-}
-function isClericPrayer(m) {
-  return !!(m && m.c.clerical && m.spell === 'healing_prayer');
-}
-
-// Find the party member under the cursor for targeted Clerical spells (Simple Heal & Fatigue Sapping).
-function clericalAllyHover() {
-  if (!party) return null;
-  let best = null,
-    bestPx = 46;
-  for (const p of party) {
-    if (p.hp <= 0) continue;
-    const s = toScreen(p.x, p.y);
-    const d = Math.hypot(mouse.sx - s.x, mouse.sy - (s.y - 16 * ZS));
-    if (d < bestPx) {
-      bestPx = d;
-      best = p;
-    }
-  }
-  return best;
-}
-function simpleHealHover(m) {
-  return isClericSimpleHeal(m) ? clericalAllyHover() : null;
-}
-function fatigueSappingHover(m) {
-  return isClericFatigueSapping(m) ? clericalAllyHover() : null;
-}
-
-// Simple Heal: max distance 2 tiles, highlight hovered teammate, holding left click heals 2 HP/s & drains 3 mana/s.
-function tickSimpleHeal(m, dt) {
-  return withMastery(m, 'simple_heal', () => tickSimpleHealPlain(m, dt));
-}
-function tickSimpleHealPlain(m, dt) {
-  healBeam = null;
-  if (
-    !isClericSimpleHeal(m) ||
-    m.hand !== 'spell' ||
-    invOpen ||
-    radial ||
-    orderMenu ||
-    skillsOpen ||
-    book ||
-    buildOn ||
-    healRad
-  ) {
-    healHoverTarget = null;
-    healTextAcc = 0;
-    return false;
-  }
-  healHoverTarget = simpleHealHover(m);
-  if (!mouse.l || !healHoverTarget) {
-    healTextAcc = 0;
-    return false;
-  }
-  const sp = SP.simple_heal || { maxRange: 2, healPerSecond: 2, manaPerSecond: 3 };
-  const maxD = sp.maxRange || 2;
-  if (dist(m, healHoverTarget) > maxD) {
-    healTextAcc = 0;
-    return false;
-  }
-  if (!canMend(m, healHoverTarget) || m.mana <= 0) {
-    healTextAcc = 0;
-    return false;
-  }
-  const manaCost = manaCostOf(m, (sp.manaPerSecond || 3) * dt);
-  const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
-  m.mana = Math.max(0, m.mana - manaCost * frac);
-  m.lastCast = time;
-  const give = (sp.healPerSecond || 2) * dt * frac,
-    gained = Math.min(healHoverTarget.maxhp - healHoverTarget.hp, give);
-  spareHeal(m, healHoverTarget, give - gained);
-  healHoverTarget.hp += gained;
-  practice(m, 'simple_heal', dt * frac);
-  healXp(m, gained, healHoverTarget);
-  spikeCleanse(m, healHoverTarget);
-  healBeam = { from: m, to: healHoverTarget };
-  healTextAcc += gained;
-  if (healTextAcc >= 1) {
-    const amount = Math.floor(healTextAcc);
-    healTextAcc -= amount;
-    const text = '+' + fmtNum(shown(amount, healHoverTarget));
-    texts.push({ x: healHoverTarget.x, y: healHoverTarget.y, z: 1.35, s: text, c: '#7ee07e', t: 0.65 });
-  }
-  return true;
-}
-
-let fatigueZone = null; // { x, y, r, active, count } while Fatigue Sapping AoE is active
-// Fatigue Sapping overhaul: uses the secondary world cursor (auxCursor) and casts an AoE zone
-// around it that restores stamina to all teammates inside the radius.
-function tickFatigueSapping(m, dt) {
-  return withMastery(m, 'fatigue_sapping', () => tickFatigueSappingPlain(m, dt));
-}
-function tickFatigueSappingPlain(m, dt) {
-  fatigueBeam = null;
-  fatigueZone = null;
-  if (
-    !isClericFatigueSapping(m) ||
-    m.hand !== 'spell' ||
-    invOpen ||
-    radial ||
-    orderMenu ||
-    skillsOpen ||
-    book ||
-    buildOn ||
-    healRad
-  ) {
-    fatigueHoverTarget = null;
-    fatigueTextAcc = 0;
-    if (!book) {
-      auxCursor.active = false;
-      auxCursor.dragging = false;
-    }
-    return false;
-  }
-  ensureAuxCursor();
-  const sp = SP.fatigue_sapping || { maxRange: 5, staminaPerSecond: 5, manaPerSecond: 7, radius: 2.8 };
-  const maxD = sp.maxRange || 5;
-  const rad = sp.radius || 2.8;
-  const dCur = Math.hypot(auxCursor.x - m.x, auxCursor.y - m.y);
-  const inRange = dCur <= maxD;
-  const channeling = mouse.l && inRange && m.mana > 0;
-  fatigueZone = { x: auxCursor.x, y: auxCursor.y, r: rad, inRange, active: false, count: 0 };
-  if (!channeling) {
-    fatigueTextAcc = 0;
-    return false;
-  }
-  const allies = party.filter(p => p.hp > 0 && Math.hypot(p.x - auxCursor.x, p.y - auxCursor.y) <= rad);
-  const needy = allies.filter(p => p.sta < maxSta(p));
-  if (!needy.length) {
-    fatigueZone.active = true;
-    fatigueZone.count = allies.length;
-    return true;
-  }
-  const manaCost = manaCostOf(m, (sp.manaPerSecond || 7) * dt);
-  const frac = Math.min(1, m.mana / Math.max(1e-6, manaCost));
-  m.mana = Math.max(0, m.mana - manaCost * frac);
-  m.lastCast = time;
-  let totalGained = 0;
-  for (const ally of needy) {
-    const ms = maxSta(ally);
-    const gained = Math.min(ms - ally.sta, (sp.staminaPerSecond || 5) * dt * frac);
-    ally.sta += gained;
-    totalGained += gained;
-  }
-  practice(m, 'fatigue_sapping', dt * frac);
-  fatigueZone.active = true;
-  fatigueZone.count = needy.length;
-  fatigueBeam = { from: m, to: { x: auxCursor.x, y: auxCursor.y } };
-  fatigueTextAcc += totalGained / Math.max(1, needy.length);
-  if (fatigueTextAcc >= 1) {
-    const shown = Math.floor(fatigueTextAcc);
-    fatigueTextAcc -= shown;
-    for (const ally of needy) {
-      texts.push({
-        x: ally.x,
-        y: ally.y,
-        z: 1.35,
-        s: '+' + shown + ' STA',
-        c: '#f3c76a',
-        t: 0.65,
-      });
-    }
-  }
-  return true;
-}
-
-/** A finished Healing Prayer (yours or a companion's): heals everyone in its ring. */
-function finishPrayer(m, sp) {
-  m.prayerT = 0;
-  payMana(m, sp.mana || 55);
-  m.prayerCd = sp.cooldown || 45;
-  const rad = sp.radius || 2.5;
-  sfx('clerical', m);
-  fx.push({ kind: 'ring', x: m.x, y: m.y, r: rad, t: 0.55, c: '#7ee07e' });
-  if (spellLook(m, 'healing_prayer') >= 2)
-    powerPrayer(
-      m,
-      rad,
-      party.filter(p => p.hp > 0 && dist(p, m) <= rad)
-    );
-  for (const p of party) {
-    if (p.hp <= 0 || dist(p, m) > rad) continue;
-    const h = Math.min(sp.heal || 50, p.maxhp - p.hp);
-    p.hp += h;
-    spareHeal(m, p, (sp.heal || 50) - h);
-    healXp(m, h, p);
-    spikeCleanse(m, p);
-    if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.4, s: '+' + fmtNum(shown(h, p)), c: '#7ee07e', t: 0.9 });
-  }
-}
-// Healing Prayer: holding E channels for 3.5s (letting go spills progress to 0).
-// Finishing heals all party within 2.5 tiles for 50 HP, costs 55 mana, 45s cooldown.
-function tickHealingPrayer(m, dt) {
-  return withMastery(m, 'healing_prayer', () => tickHealingPrayerPlain(m, dt));
-}
-function tickHealingPrayerPlain(m, dt) {
-  if (!m) return;
-  if (m.prayerCd > 0) m.prayerCd = Math.max(0, m.prayerCd - dt);
-  if (m !== ctrl) return;
-  const sp = SP.healing_prayer || { holdTime: 3.5, radius: 2.5, heal: 50, mana: 55, cooldown: 45 };
-  const holding =
-    isClericPrayer(m) &&
-    m.hand === 'spell' &&
-    mouse.l &&
-    !invOpen &&
-    !radial &&
-    !orderMenu &&
-    !skillsOpen &&
-    !book &&
-    !buildOn &&
-    !healRad;
-  if (!holding) {
-    m.prayerT = 0;
-    return;
-  }
-  if (m.prayerCd > 0 || !spellKnown(m, 'healing_prayer') || !canPayMana(m, sp.mana || 55)) {
-    m.prayerT = 0;
-    return;
-  }
-  m.prayerT = (m.prayerT || 0) + dt;
-  const holdTime = sp.holdTime || 3.5;
-  if (m.prayerT >= holdTime) {
-    finishPrayer(m, sp);
-    say(m, 'Healing Prayer!', '#7ee07e', 1.1);
-  }
 }

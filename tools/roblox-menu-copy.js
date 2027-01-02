@@ -133,8 +133,7 @@ for (const id of CLASS_IDS) {
   lines.push(`		hp = ${c.hp}, stamina = ${c.stamina}, mana = ${c.mana}, ink = ${c.ink},`);
   lines.push(`		items = ${luauString(c.items)},`);
   if (c.alternate) {
-    const altName =
-      (c.alternateStats && c.alternateStats.name) || c.alternate[0].toUpperCase() + c.alternate.slice(1);
+    const altName = (c.alternateStats && c.alternateStats.name) || c.alternate[0].toUpperCase() + c.alternate.slice(1);
     const altBlurb = (c.alternateStats && c.alternateStats.blurb) || '';
     lines.push(`		alternate = ${luauString(c.alternate)},`);
     lines.push(`		alternateName = ${luauString(altName)},`);
@@ -174,9 +173,7 @@ lines.push('');
 
 lines.push('MenuCopy.credits = {');
 for (const c of origins.credits || []) {
-  lines.push(
-    `	{ title = ${luauString(c.title)}, by = ${luauString(c.by || '')}, text = ${luauString(c.text || '')} },`
-  );
+  lines.push(`	{ title = ${luauString(c.title)}, by = ${luauString(c.by || '')}, text = ${luauString(c.text || '')} },`);
 }
 lines.push('}');
 lines.push('');

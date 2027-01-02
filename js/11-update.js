@@ -52,14 +52,20 @@ function nearestFoe(m, maxD) {
   // a companion holds fire until someone has seen you, and only defends themself while you run
   const hush = smart && stealthOn(),
     running = hush && !!(story.venture && story.venture.ran);
+  /** Whether m can take e on at all. */
+  const fits = e => {
+    if (e.hp <= 0 || e.warded) return false;
+    if (hush && e.post && (!e.aggro || (running && dist(e, m) > 2.5))) return false;
+    if (e.markT > 0 && dist(e, m) > 11) return false;
+    if (smart && !mayFight(m, e)) return false;
+    if (supporting(m) && ctrl && dist(e, ctrl) > 6) return false;
+    return !!(e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)]);
+  };
+  const pick = smart && targetPick(m);
+  if (pick) return pickedFoe(m, maxD, pick, fits);
   for (const e of ents) {
-    if (e.hp <= 0 || e.warded) continue;
-    if (hush && e.post && (!e.aggro || (running && dist(e, m) > 2.5))) continue;
+    if (!fits(e)) continue;
     const d = dist(e, m);
-    if (e.markT > 0 && d > 11) continue;
-    if (smart && !mayFight(m, e)) continue;
-    if (supporting(m) && ctrl && dist(e, ctrl) > 6) continue;
-    if (!(e.markT > 0 || sense[Math.floor(e.y) * MW + Math.floor(e.x)])) continue;
     const score = smart ? foePriority(m, e) : e.markT > 0 ? Math.min(d, 0.1) : d;
     if (smart && e === m.foeT) kept = score;
     if (score < bd) {
@@ -95,7 +101,13 @@ function updateMember(m, dt) {
   if (m.ai && ctrl && stealthOn() && stealthQuiet()) m.crouch = !!ctrl.crouch;
   updateLook(m, dt);
   // walk bob, synced to the stride counter that plays footsteps (js/19-hair.js); suppressed while sliding or airborne
-  if (m.sliding || airZ(m) > 0.02 || (!m.ai && !inputDir() && !m.order)) {
+  const moveKeys =
+    m.netRemote && typeof netInputDir === 'function'
+      ? netInputDir(m)
+      : !m.ai && typeof inputDir === 'function'
+        ? inputDir()
+        : null;
+  if (m.sliding || airZ(m) > 0.02 || (!m.ai && !moveKeys && !m.order)) {
     m.bob = (m.bob || 0) * Math.exp(-BOB.settle * dt);
     if (m.bob < 0.05) m.bob = 0;
     m.bobWalk = false;
@@ -119,16 +131,24 @@ function updateMemberMove(m, dt) {
           (1 + m.mul.staminaRegen + bodyBonus(m).staminaRegen) *
           (m.crouch ? D.crouch.staminaRegen : 1) *
           homeRegen() *
+          (buffVal(m, 'staminaGain') || 1) *
           (rule('staminaRegen') || 1) *
+          (typeof traitSafeStaRegenMul === 'function' ? traitSafeStaRegenMul(m) : 1) *
           dt
     );
   m.sta = Math.min(m.sta, ms);
-  m.mana = Math.min(m.c.mana, m.mana + SP.manaRegen * manaRegenMul(m) * dt);
+  m.mana = Math.min(maxMana(m), m.mana + (m.divinity ? 0 : SP.manaRegen * manaRegenMul(m) * dt));
   if (!book || m !== ctrl) m.ink = Math.min(m.c.ink, m.ink + GL.inkRegen * dt);
-  tickHealingPrayer(m, dt);
+  tickDivine(m, dt);
   tickBuffs(m, dt);
+  tickBlessings(m);
   updateFlurry(m, dt);
+  if (typeof tickKnightSkills === 'function') tickKnightSkills(m, dt);
+  if (typeof tickRangerSkills === 'function') tickRangerSkills(m, dt);
+  if (typeof updateWheelStrike === 'function') updateWheelStrike(m, dt);
+  if (typeof updateKnightExecution === 'function') updateKnightExecution(m, dt);
   updateSwing(m, dt, ents);
+  if (m.voidDash) return; // the dash moves her (js/63-smite.js)
   if (m.stunT > 0) {
     m.blocking = false;
     return;
@@ -142,8 +162,12 @@ function updateMemberMove(m, dt) {
     m.z = groundZ(m);
     return;
   }
-  if (!m.ai && m.netRemote) processNetEdges(m);
-  if (!m.ai) m.blocking = (m.netRemote ? netGuardHeld(m) : guardHeld(m)) && !m.atk && !m.flurry; // a swing under way finishes first
+  if (!m.ai && m.netRemote) {
+    processNetEdges(m);
+    stoneHandNet(m);
+  }
+  if (!m.ai)
+    m.blocking = (m.netRemote ? netGuardHeld(m) : guardHeld(m)) && !m.atk && !m.flurry && !m.wheelSpin && !m.knightExec; // a swing under way finishes first
   let sp =
     m.c.speed *
     (1 + bodyBonus(m).speed) *
@@ -154,7 +178,8 @@ function updateMemberMove(m, dt) {
     waterMul(m) *
     playingWalk(m) *
     (m.blocking ? 0.5 : 1) *
-    (meleeRooted(m) ? 0 : m.atk ? 0.5 : 1);
+    (meleeRooted(m) ? 0 : m.atk ? 0.5 : 1) *
+    (typeof rangerDrawMoveMul === 'function' ? rangerDrawMoveMul(m) : 1);
   if (book && m === ctrl) sp *= GL.castSlow;
   if (!m.ai) {
     if (m.netRemote) applyNetInToMember(m, dt);
@@ -226,6 +251,7 @@ function updateMemberMove(m, dt) {
         m.staT = Math.max(m.staT, MOVE_STAM_DELAY);
         m.slideT = 0;
         m.slideSp = sprintSp;
+        if (typeof rangerOnSlideStart === 'function') rangerOnSlideStart(m);
         if (!m.ai) sfx('slide', m);
       } else {
         if (!godmode) m.sta = Math.max(0, m.sta - actionCost(m, SLIDE_STAM_PER_SEC) * dt);
@@ -271,7 +297,8 @@ function updateMemberMove(m, dt) {
       m.slideT = 0;
       const tx = d ? d.x * sp : 0,
         ty = d ? d.y * sp : 0;
-      const rate = d ? MOVE.groundAccel : MOVE.groundFriction;
+      // on ice it is slow to get going, to turn and to stop
+      const rate = (d ? MOVE.groundAccel : MOVE.groundFriction) * (onIce(m.x, m.y) ? SP.freeze.iceGrip : 1);
       const blend = 1 - Math.exp(-rate * dt);
       vx += (tx - vx) * blend;
       vy += (ty - vy) * blend;
@@ -387,6 +414,7 @@ function updateMemberMove(m, dt) {
   m.aiT -= dt;
   m.castT -= dt;
   if (aiDodgeBlasts(m, sp, dt)) return;
+  if (!m.task && aiPraying(m)) return;
   if (venorWatching(m) && !m.task) {
     if (!aiRevive(m, sp, dt)) holdWatch(m, sp * dt);
     return;
@@ -402,7 +430,7 @@ function updateMemberMove(m, dt) {
     }
     m.held = true;
     sp = 0;
-  } else if (aiRevive(m, sp, dt)) return;
+  } else if (aiRevive(m, sp, dt) || aiJoinPrayer(m, sp, dt) || aiPray(m, dt)) return;
   // a badly hurt healer still falls back, but keeps casting from there
   const retreating = aiRetreat(m, sp, dt);
   if (retreating && !m.c.clerical) return;
@@ -415,8 +443,15 @@ function updateMemberMove(m, dt) {
   m.gaze = foe ? Math.atan2(foe.y - m.y, foe.x - m.x) : null;
   // block telegraphed attacks aimed at me
   m.blocking = false;
+  const zombiesWinding = ents.filter(e => e.zombie && e.st === 'wind' && e.target === m).length;
   for (const e of ents)
-    if (e.st === 'wind' && e.target === m && dist(e, m) < e.b.reach + 1 && m.sta > 15) {
+    if (
+      e.st === 'wind' &&
+      e.target === m &&
+      dist(e, m) < e.b.reach + 1 &&
+      m.sta > 15 &&
+      aiGuardWorth(e, zombiesWinding)
+    ) {
       if (m.guessFor !== e) {
         m.guessFor = e;
         m.blockDir = rnd() < 0.55 ? e.dir : DIRS[ri(0, 3)];
@@ -432,27 +467,48 @@ function updateMemberMove(m, dt) {
   // healing, stamina and holy attacks (js/53-clericai.js); true when it moved them
   if (m.c.clerical && (aiCleric(m, sp, dt, foe, allow, retreating) || retreating)) return;
   // support & offensive magic (strictly obeying the allowed flags)
-  if (m.castT <= 0) {
-    const fireCast = ['fire_bolt', 'firebolt', 'fireball'].filter(
-      id =>
-        SP[id] &&
-        spellKnown(m, id) &&
-        !spellCdLeft(m, id) &&
-        m.mana >= manaCostOf(m, SP[id].mana || SP[id].manaPerSecond) &&
-        // a flame only goes so far
-        (SP[id].form !== 'stream' || (foe && dist(foe, m) < SP[id].range * 0.85))
-    );
+  if (m.castT <= 0 && !m.channel) {
+    const specialOk =
+      !!foe &&
+      (ents.some(e => e.hp > 0 && e.boss && dist(e, m) <= 12) ||
+        enemiesNear(m.x, m.y, 10).length >= 5 ||
+        enemiesNear(foe.x, foe.y, 6).length >= 5);
+    const mageCast = [
+      'fire_bolt',
+      'firebolt',
+      'lightning',
+      'fireball',
+      'tornado',
+      'tidal_wave',
+      'petrify',
+      'stone_moon',
+    ].filter(id => {
+      const s = SP[id];
+      if (!s || !spellKnown(m, id) || spellCdLeft(m, id)) return false;
+      if (isSpecialSpell(id) && !specialOk) return false;
+      const need = s.form === 'stream' ? s.manaPerSecond * (s.maxBurst || 4) : s.mana || s.manaPerSecond || 0;
+      if (need > 0 && m.mana < manaCostOf(m, need)) return false;
+      if (s.form === 'stream' && !(foe && dist(foe, m) < s.range * 0.85)) return false;
+      if (s.form === 'tornado' && !(foe && dist(foe, m) <= s.range)) return false;
+      if (s.form === 'wave' && !(foe && dist(foe, m) <= s.length - 0.5)) return false;
+      // Petrify only on someone in the cone's reach who can still take it; the moon only with company
+      if (id === 'petrify' && !(foe && dist(foe, m) <= s.range - 0.3 && !(foe.stoneT > 0 || foe.stoneRest > time))) return false; // prettier-ignore
+      if (id === 'stone_moon' && (m.moon || !(foe && dist(foe, m) <= 5))) return false;
+      if (s.form === 'strike' && !(foe && dist(foe, m) <= (s.range || 9))) return false;
+      return true;
+    });
+    const specials = specialOk ? mageCast.filter(isSpecialSpell) : [];
+    const pick = specials.length ? specials : mageCast;
     if (
       allow.magic &&
       foe &&
       m.c.spells &&
-      fireCast.length &&
-      dist(foe, m) > 1.8 &&
+      pick.length &&
       los(m.x, m.y, foe.x, foe.y) &&
-      castSpell(m, fireCast[ri(0, fireCast.length - 1)], foe.x, foe.y, foe.z || 0)
+      castSpell(m, pick[ri(0, pick.length - 1)], foe.x, foe.y, foe.z || 0)
     ) {
       if (m.channel) m.channel.target = foe; // the flame follows them
-      m.castT = 1.6;
+      m.castT = 1.6 / (1 + closeCast(m));
     } else if (
       allow.magic &&
       foe &&
@@ -463,7 +519,7 @@ function updateMemberMove(m, dt) {
       m.ink >= GL.dark.ink
     ) {
       castGlyph(m, { el: rnd() < 0.5 ? 'light' : 'dark', scale: 1, cx: foe.x, cy: foe.y });
-      m.castT = 2.2;
+      m.castT = 2.2 * (pathHas(m, 'quickScript') ? PSK().quickScript.companion : 1);
     }
   }
   if (foe && !m.blocking) {
@@ -482,6 +538,7 @@ function updateMemberMove(m, dt) {
       if (m.sta >= actionCost(m, w.staminaCost)) startSwing(m, 'thrust');
       return;
     }
+    if (!high && aiCasterFlee(m, sp * dt, allow, rts)) return;
     // Respect ordered enemy standoff distance (CLOSE / MID / FAR)
     if ((rts.dist === 'close' || focusOf(m)) && allow.melee && !w.range) {
       if (d > w.reach * 0.9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);
@@ -591,6 +648,8 @@ function musketeerAI(m, foe, d, a, sp, dt, allow, band) {
   }
   return false;
 }
+/** Tiles: a zombie this near its target needs a ticket to come closer. */
+const ZOMBIE_TICKET_NEAR = 2.5;
 // Zombies: no line of sight, no guarding. Each one reads the shared flow field (one lookup per frame),
 // and breaks a fortification when its path runs through one.
 function updateZombie(e, dt) {
@@ -620,14 +679,14 @@ function updateZombie(e, dt) {
     if (bomberFuseFlash(e)) e.flash = 0.08; // planting fuse (slow blink)
     if (e.t <= 0) {
       if (e.type === 'zombie_bomber') {
-        e.hp = 0;
-        const g = e.bombGoal || e.tf;
-        waveBlast(g ? g.x : e.x, g ? g.y : e.y, e.z || 0, e, null);
+        detonateBomberKeg(e, e.lastBy);
         return;
       }
       if (e.tf) {
-        if (e.tf.hp > 0)
-          fortHit(e.tf, b.damage * (e.might || 1) * (e.type === 'zombie_armored' ? WV.armored.pieceMultiplier : 1));
+        if (e.tf.hp > 0) {
+          fortHit(e.tf, b.damage * (e.might || 1) * (e.type === 'zombie_armored' ? WV.armored.pieceMultiplier : 1), e);
+          pathFortStruck(e.tf, e);
+        }
         e.tf = null;
       } else if (e.target && e.target.hp > 0 && dist(e.target, e) < b.reach + e.target.r + 0.2) {
         const had = e.target.hp;
@@ -664,7 +723,7 @@ function updateZombie(e, dt) {
   if (!tgt) return;
   td = Math.sqrt(td);
   e.target = tgt;
-  const sp = b.speed * zombieMoveSlow(e) * waterMul(e) * dt;
+  const sp = b.speed * zombieMoveSlow(e) * stoneMul(e) * waterMul(e) * ticketPace(e) * dt;
   const lineBlocked = forts.length > 0 && segmentFortBlocked(e.x, e.y, tgt.x, tgt.y);
   const clear = !forts.length || (!lineBlocked && !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, fortStands));
   const fortCommit = WV.fortAttackCommitSeconds ?? 0.9;
@@ -705,6 +764,17 @@ function updateZombie(e, dt) {
   }
   const above = forts.length > 0 && (tgt.z || 0) - (e.z || 0) > 0.7 && perched(tgt); // out of reach up there
   const bomberBreaching = e.type === 'zombie_bomber' && (e.bombGoal?.built || e.bombCommit > 0);
+  // near enough to go for them: only with a ticket (js/41-tickets.js), or it waits its turn
+  if (td < ZOMBIE_TICKET_NEAR && clear && !above && e.type !== 'zombie_bomber' && !ticketFor(e, tgt, td, dt)) {
+    ticketHold(e, tgt, td, Math.atan2(tgt.y - e.y, tgt.x - e.x), sp, dt);
+    // waiting is not being stuck
+    e.sx = e.x;
+    e.sy = e.y;
+    e.stuckT = 0.6;
+    e.stuck = false;
+    e.chokeT = 0;
+    return;
+  }
   if (td - tgt.r < b.reach - 0.1 && clear && !above && !bomberBreaching && e.strikeStunT <= 0) {
     const a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
     e.st = 'wind';
@@ -825,6 +895,7 @@ function updateBallista(f, dt) {
     f.cd = 0.25;
     return;
   }
+  best = gunFocus(f) || best;
   const a = Math.atan2(best.y - f.y, best.x - f.x),
     sp = f.d.boltSpeed;
   f.aim = a;
@@ -845,6 +916,7 @@ function updateBallista(f, dt) {
     src: f,
   };
   applyAim3D(bolt, aimProjectile3D(f, best.x, best.y, sp, { hintZ: best.z || 0 }));
+  placeProjectileSpawn(f, a, 0.5, bolt);
   projs.push(bolt);
 }
 // spawn somewhere inside tile (x, y) with the whole body inside it, so a spawn beside a tree or the
@@ -947,7 +1019,6 @@ const waveRamp = (w, r) => waveRampIdx(waveScale(w), r);
 /** Hits a zombie of round w takes from an ordinary swing at its level. */
 const waveHits = w => (isPrelimWave(w) ? WV.prelim.hitsToKill : tierHits(waveScale(w)));
 const waveHp = w => (waveHits(Math.max(1, w)) * WV.hitDamage) / EN.zombie.hp;
-const SKIP_COUNTS = 0.9; // share of this wave's own zombies dead for a skip to count as clearing it
 /** Living zombies that count toward clearing this wave (not carried from earlier skips). */
 function waveOwnAlive() {
   return ents.reduce((n, e) => n + (e.zombie && e.hp > 0 && !e.waveCarry ? 1 : 0), 0);
@@ -956,13 +1027,11 @@ function waveOwnAlive() {
 function waveOwnRemaining() {
   return toSpawn + waveOwnAlive();
 }
-/** Dead share (0–1) of this wave's own quota only. */
-function waveOwnKillShare() {
-  if (!waveTotal) return 0;
-  return clamp(1 - waveOwnRemaining() / waveTotal, 0, 1);
-}
 function beginWave() {
+  if (typeof waveSkipResetVotes === 'function') waveSkipResetVotes();
+  if (typeof powderTrailClearWave === 'function') powderTrailClearWave();
   wave++;
+  rotateIslandWreck();
   const script = mode === 'devtest' && MAPS.devtest && MAPS.devtest.waves; // scripted counts, last one repeats
   waveTotal = toSpawn = script ? script[Math.min(wave, script.length) - 1] : waveSize(wave, party.length); // the fallen have left the party, so they don't count
   wphase = 'fight';
@@ -976,69 +1045,13 @@ function beginWave() {
   // N held through a break must not skip the round that just started.
   keys[KB.nextWave] = false;
   for (const code in downAs) if (downAs[code] === KB.nextWave) delete downAs[code];
+  waveSkipHoldT = 0;
 }
-/** Pays for the `share` of this wave's own zombies cleared or skipped. */
-function wavePayout(share, skipped) {
-  const w = Math.floor((WV.rewardWood + WV.rewardWoodPerWave * wave) * share),
-    ir = Math.floor((WV.rewardIron + WV.rewardIronPerWave * wave) * share),
-    counts = share >= SKIP_COUNTS;
-  res.wood += w;
-  res.iron += ir;
-  growSaplings(s => s.wave <= wave);
-  const xp = counts ? payWaveClear() : 0;
-  for (const m of party) m.hp = Math.min(m.maxhp, m.hp + m.maxhp * WV.healBetweenWaves * share);
-  for (const m of party) m.infection = Math.max(0, (m.infection || 0) - WV.infection.breakPush * share);
-  if (counts && mode === 'waves' && wave > bestWave && !sandbox) {
-    bestWave = wave;
-    try {
-      localStorage.setItem('wt-best-wave', String(bestWave));
-    } catch (e) {}
-  }
-  sfx('wave_clear');
-  const pn = wavePrelimN();
-  const opened =
-    counts &&
-    mode === 'waves' &&
-    wave > pn &&
-    (wave - pn) % WV.unlockEvery === 0 &&
-    wave - pn <= WV.unlockEvery * WV.unlockTiers.length;
-  banner(
-    'WAVE ' +
-      wave +
-      (skipped ? ' SKIPPED  +' : ' CLEARED  +') +
-      w +
-      ' WOOD  +' +
-      ir +
-      ' IRON' +
-      (xp ? '  +' + xp + ' XP' : '') +
-      (opened ? '  · NEW STARTING WEAPONS' : ''),
-    '#f0ede4'
-  );
-}
-/** Ends the round after this wave's own zombies are gone. Carried zombies stay in play. */
-function clearWave(share = 1, skipped = false) {
-  wavePayout(share, skipped);
+/** Ends the round after this wave's own zombies are gone. Carried zombies stay in play. Rewards wait on the ledger. */
+function clearWave() {
   wphase = 'build';
   wT = mode === 'devtest' && MAPS.devtest.intermission !== undefined ? MAPS.devtest.intermission : WV.intermission;
-}
-/** The next-wave key: cuts the break short, or skips the round into the next with leftovers carried forward. */
-function skipWave() {
-  if (wphase === 'build') {
-    wT = 0;
-    return;
-  }
-  const share = waveOwnKillShare();
-  if (toSpawn > 0) waveCarryBatches.push({ w: wave, total: waveTotal, n: toSpawn, feature: waveFeature });
-  toSpawn = 0;
-  for (const e of ents) {
-    if (e.zombie && e.hp > 0 && !e.waveCarry) {
-      e.waveCarry = true;
-      e.waveCarryWave = wave;
-      e.waveCarryTotal = waveTotal;
-    }
-  }
-  wavePayout(share, true);
-  beginWave();
+  tickWaveLedger();
 }
 /** A zombie dies of nobody's doing: no XP, no kill credit. */
 function crumble(e) {
@@ -1046,6 +1059,7 @@ function crumble(e) {
   if (burstRoom('sound')) sfx('zombie_death', e);
   fx.push({ kind: 'puff', x: e.x, y: e.y, t: 0.4, c: e.b.color });
   FoeArt.fall(e);
+  tickWaveLedger();
 }
 // Strays: zombies that would hold up a round rot away over `decaySeconds`. One is stuck after `stuckSeconds` on the
 // same spot with no zombie attacking nearby (a crowd queueing at a wall or around the party is not stuck). Once the
@@ -1103,14 +1117,17 @@ function tickStrays(dt) {
   }
 }
 function updateWaves(dt) {
+  waveSkipHoldTick(dt);
   if (wphase === 'build') {
     wT -= dt;
     if (wT <= 0) beginWave();
+    tickWaveLedger();
     return;
   }
   tickWaveShare(dt);
   tickStrays(dt);
   tickHordeSurge(dt);
+  waveSkipAfterSpawnTick();
   while (waveCarryQueued() > 0 && ents.length < waveMaxAlive()) {
     if (!spawnOneCarry()) break;
   }
@@ -1127,6 +1144,7 @@ function updateWaves(dt) {
       else break;
     }
   } else if (waveOwnRemaining() <= 0) clearWave(); // carried zombies and dev-test extras don't hold up the wave
+  tickWaveLedger();
 }
 const TEXTS_MAX = 150; // floating texts kept at once
 const ZOMBIE_LOD_NEAR = 36, // tiles (largest axis distance) from the nearest party member: full rate inside
@@ -1175,6 +1193,7 @@ function updateEnemy(e, dt) {
     }
     return;
   }
+  if (e.spun) return spunFoe(e, dt);
   if (e.zombie) return updateZombie(e, dt);
   tickWater(e, dt);
   tickStatus(e, dt);
@@ -1252,9 +1271,11 @@ function updateEnemy(e, dt) {
         ebolt.vx = Math.cos(e.face) * (b.boltSpeed || 9);
         ebolt.vy = Math.sin(e.face) * (b.boltSpeed || 9);
         applyAim3D(ebolt, aimProjectile3D(e, at.x, at.y, b.boltSpeed || 9, { hintZ: tgt.z || 0, angle: e.face }));
+        placeProjectileSpawn(e, e.face, PROJ.spawnForward, ebolt);
         projs.push(ebolt);
       } else if (e.tf) {
-        fortHit(e.tf, b.damage * (e.might || 1));
+        fortHit(e.tf, b.damage * (e.might || 1), e);
+        pathFortStruck(e.tf, e);
         e.tf = null;
       } else if (dist(tgt, e) < b.reach + tgt.r + 0.2) meleeHit(e, tgt, b.damage, e.dir);
       if (e.st === 'stun') return; // staggered by the block
@@ -1273,9 +1294,12 @@ function updateEnemy(e, dt) {
   }
   e.st = 'chase';
   const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y),
-    sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
+    sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * stoneMul(e) * waterMul(e) * ticketPace(e) * dt;
   if (forts.length && !b.ranged && foeBreaksFort(e, tgt, td)) return;
-  if (foeThink(e, tgt, td, a, sp, dt, sees)) return;
+  // a melee attack takes a ticket (js/41-tickets.js); a heavy asks from as far as its rush reaches
+  const go = b.ranged || !sees || td > (b.ai === 'heavy' && !(e.cdB > 0) ? 6.5 : 4) || ticketFor(e, tgt, td, dt);
+  if (foeThink(e, tgt, td, a, sp, dt, sees, go)) return;
+  if (!go && td < 4) return ticketHold(e, tgt, td, a, sp, dt);
   if (b.ranged) {
     if (sees && td < b.reach && e.t <= 0) {
       e.st = 'wind';
@@ -1359,6 +1383,34 @@ function updateWeatherAndTime(dt) {
   tickWeatherFx(dt);
   if (typeof tickWaveMapFx === 'function') tickWaveMapFx(dt);
 }
+/** Effects and floating words run out. */
+function tickFx(dt) {
+  for (const f of fx) {
+    f.t -= dt;
+    if (f.kind === 'foefall') fallDead(f, dt);
+    if (f.kind === 'smoke' || f.kind === 'dark_smoke' || f.kind === 'blaze') {
+      f.x += (f.vx || 0) * dt;
+      f.y += (f.vy || 0) * dt;
+      f.z = (f.z || 0) + (f.vz || 0) * dt;
+      f.vx = (f.vx || 0) * Math.pow(0.2, dt);
+      f.vy = (f.vy || 0) * Math.pow(0.2, dt);
+    } else if (f.kind === 'splash') {
+      f.x += (f.vx || 0) * dt;
+      f.y += (f.vy || 0) * dt;
+      f.vz = (f.vz || 0) - 140 * dt;
+      f.z = Math.max(0, (f.z || 0) + f.vz * dt);
+    } else if (FX_NEW.has(f.kind)) fxStep(f, dt);
+  }
+  keepIf(fx, f => f.t > 0);
+  for (const t of texts) {
+    t.t -= dt;
+    t.z += dt * 0.8;
+  }
+  keepIf(texts, t => t.t > 0);
+  // a burning horde makes thousands of damage numbers: drop the oldest numbers past the cap, never words
+  let over = texts.length - TEXTS_MAX;
+  if (over > 0) keepIf(texts, t => over <= 0 || !t.num || !over--);
+}
 function update(dt) {
   audioFrame(dt);
   tickLastFalls(dt);
@@ -1366,11 +1418,14 @@ function update(dt) {
   syncDeckMask();
   if (typeof cutsceneTick === 'function' && cutscene) {
     cutsceneTrySkip(dt);
+    if (typeof cutsceneAmbientTick === 'function') cutsceneAmbientTick(dt);
     if (cutsceneTick(dt)) return;
   }
   if (dialogue) return; // dialogue and story prompts freeze time
   if (treeOpen()) return; // so does the skill tree
   time += dt;
+  syncAirships();
+  if (typeof tickRangerWorld === 'function') tickRangerWorld(dt);
   if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
     if (typeof mpBindGuestCtrl === 'function') mpBindGuestCtrl();
     const w = screenToWorld(mouse.sx, mouse.sy);
@@ -1382,11 +1437,17 @@ function update(dt) {
     mouse.wz = cw.z;
     guestNetSendInput(dt);
     guestInterpTick(dt);
+    if (typeof mpGuestAnimTick === 'function') mpGuestAnimTick(dt);
     updateAimView(dt);
+    tickFx(dt);
     bannerT -= dt;
+    if (wavesMode()) waveSkipHoldTick(dt);
     return;
   }
-  if (typeof MP !== 'undefined' && MP.role === 'host' && MP.running) hostNetTick(dt);
+  if (typeof MP !== 'undefined' && MP.role === 'host' && MP.running) {
+    if (typeof mpBindHostCtrl === 'function') mpBindHostCtrl();
+    hostNetTick(dt);
+  }
   bannerT -= dt;
   updateAimView(dt);
   const w = screenToWorld(mouse.sx, mouse.sy);
@@ -1397,6 +1458,7 @@ function update(dt) {
   mouse.wy = cw.y;
   mouse.wz = cw.z;
   if (aiming && mouse.l && SP[curSpell()].manaPerTile && ctrl.c.spells) layFire(ctrl, dt);
+  tickIslandSalvage(dt);
   tickCommand(dt);
   tickOrders();
   updateWeatherAndTime(dt);
@@ -1404,8 +1466,6 @@ function update(dt) {
   if (!spectating()) {
     tickBuildEffort(ctrl, dt);
     tickOverdrive(ctrl);
-    tickSimpleHeal(ctrl, dt);
-    tickFatigueSapping(ctrl, dt);
   }
   if (healDown !== null && !healRad && keys[KB.healing] && time - healDown > 0.25 && HEALS.length)
     healRad = { cx: clamp(mouse.sx, 120, VW - 120), cy: clamp(mouse.sy, 120, VH - 120), hover: -1 };
@@ -1439,6 +1499,7 @@ function update(dt) {
   // and very far ones every 4th, with the skipped time added on, so they cover the same ground at the same pace.
   // Each zombie keeps its own phase, so the work is spread evenly across frames.
   simFrame++;
+  tickTickets();
   for (const e of ents) {
     if (e.zombie) {
       const step = zombieLodStep(e);
@@ -1464,6 +1525,8 @@ function update(dt) {
   if (forts.length) updateSpikes(dt);
   for (const f of forts) if (f.built && f.kind === 'ballista') updateBallista(f, dt);
   updateFieldForts(dt);
+  tickBarriers(dt);
+  tickAngels(dt);
   // separation through a spatial hash (one bucket per tile), so crowds of thousands stay cheap
   allBuf.length = 0;
   for (const m of party) allBuf.push(m);
@@ -1523,65 +1586,100 @@ function update(dt) {
     if (pushX[i] || pushY[i]) moveBody(all[i], pushX[i], pushY[i]);
   }
   keepIf(ents, e => e.hp > 0);
+  projDebugTick(dt);
   projLoop: for (const p of projs) {
+    if (!p.id) p.id = ++nextProjId;
     // Frame-start position (3D) for tracers, kept across all sub-steps of this frame.
     p.px = p.x;
     p.py = p.y;
     p.pz = p.z;
     const speed2d = Math.hypot(p.vx, p.vy);
-    const nSub = Math.max(1, Math.ceil((speed2d * dt) / PROJECTILE_SUBSTEP));
+    // Curved 3D arcs subdivide to follow the parabola; straight shots use one exact continuous sweep.
+    const nSub = p.aim3d && p.arc > 0.05 ? Math.max(1, Math.ceil((speed2d * dt) / 0.5)) : 1;
     const sdt = dt / nSub;
+    const recordStop = (reason, x, y, z) => {
+      if (typeof mpRecordProjStop === 'function') mpRecordProjStop(p, reason, x, y, z);
+    };
     for (let sub = 0; sub < nSub && p.life > 0; sub++) {
-      p.x += p.vx * sdt;
-      p.y += p.vy * sdt;
-      if (p.aim3d) {
-        p.traveled = (p.traveled || 0) + Math.hypot(p.vx, p.vy) * sdt;
-        p.z = aim3DHeight(p, p.traveled);
-      }
-      p.life -= sdt;
+      let x0 = p.x,
+        y0 = p.y;
+      const z0 = p.z != null ? p.z : (p.src && p.src.z) || 0;
+      const stepDist = speed2d * sdt;
+      let x1 = x0 + p.vx * sdt,
+        y1 = y0 + p.vy * sdt;
+      const nextTraveled = (p.traveled || 0) + stepDist;
+      const z1 = p.aim3d ? aim3DHeight(p, nextTraveled) : z0;
+
       if (sub === 0) fxTrail(p);
-      if (p.kind === 'water' && rnd() < sdt * 10) addPuddle(p.x, p.y, 0.45, 10);
-      if (p.kind === 'fire' && rnd() < sdt * 18) emitFireFx(p.x, p.y, 1);
-      if (forts.length && p.kind !== 'ballista' && !p.over) {
-        const f = fortAt(p.x, p.y, f => f.built && f.d.blocksShots && !shotOver(p, f));
-        if (f) {
-          p.life = 0;
-          if (p.team === 'enemy') fortHit(f, p.dmg * 0.5);
-          if (p.spell === 'fire_bolt') boltLands(p);
-          continue projLoop;
+      if (p.kind === 'water' && rnd() < sdt * 10) addPuddle(x0 + (x1 - x0) * 0.5, y0 + (y1 - y0) * 0.5, 0.45, 10);
+      if (p.kind === 'fire' && rnd() < sdt * 18) emitFireFx(x0 + (x1 - x0) * 0.5, y0 + (y1 - y0) * 0.5, 1);
+      if (p.kind === 'fire' && typeof ignitePowderAt === 'function')
+        ignitePowderAt(x0 + (x1 - x0) * 0.5, y0 + (y1 - y0) * 0.5, p.src);
+
+      let wallHit = sweepProjectileWorld(x0, y0, z0, x1, y1, z1, p);
+      if (wallHit && wallHit.slipped) {
+        p._slips = (p._slips || 0) + 1;
+        const slipInfo = wallHit;
+        x0 += slipInfo.shiftX;
+        y0 += slipInfo.shiftY;
+        x1 += slipInfo.shiftX;
+        y1 += slipInfo.shiftY;
+        p.x = x0;
+        p.y = y0;
+        projDebugRecord(p, x0 - slipInfo.shiftX, y0 - slipInfo.shiftY, z0, x0, y0, z0, { slip: slipInfo });
+        wallHit = sweepProjectileWorld(x0, y0, z0, x1, y1, z1, p);
+      }
+      const tLimit = wallHit ? wallHit.t : 1;
+
+      if (p.kind === 'water' && fireTiles.size) {
+        const steps = Math.max(1, Math.ceil((stepDist * tLimit) / 0.35));
+        for (let k = 0; k <= steps; k++) {
+          const tf = (tLimit * k) / steps;
+          const fx0 = x0 + (x1 - x0) * tf,
+            fy0 = y0 + (y1 - y0) * tf;
+          if (fireTiles.has(Math.floor(fy0) * MW + Math.floor(fx0))) {
+            p.x = fx0;
+            p.y = fy0;
+            p.z = z0 + (z1 - z0) * tf;
+            p.life = 0;
+            projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'fire' });
+            recordStop('fire', p.x, p.y, p.z);
+            explode(p);
+            continue projLoop;
+          }
         }
       }
-      if (p.kind === 'water' && fireTiles.has(Math.floor(p.y) * MW + Math.floor(p.x))) {
-        p.life = 0;
-        explode(p);
-        continue projLoop;
-      }
-      const terrainHit = projectileTerrainHit(p);
-      if (terrainHit) {
-        const hitTx = Math.floor(p.x),
-          hitTy = Math.floor(p.y);
-        p.life = 0;
-        if (p.kind === 'fire' && !p.aoe) igniteTile(hitTx, hitTy, false, p.src);
-        boltLands(p);
-        if (p.aoe) {
-          p.x -= p.vx * sdt;
-          p.y -= p.vy * sdt;
-          explode(p);
-          continue projLoop;
-        }
-        if (p.kind === 'earth')
-          fx.push({ kind: 'puff', x: p.x - p.vx * sdt, y: p.y - p.vy * sdt, t: 0.3, c: ELCOL.earth });
-        continue projLoop;
-      }
-      const foes = p.team === 'party' ? nearHash(all, p.x, p.y) : party;
+
+      // Swept enemy hit check clipped to [0, tLimit] so shots never hit enemies behind a wall.
+      const hitR = projectileEnemyRadius(p);
+      const foes = p.team === 'party' ? ents : party;
+      const hitList = [];
+      const minX = Math.min(x0, x0 + (x1 - x0) * tLimit) - hitR;
+      const maxX = Math.max(x0, x0 + (x1 - x0) * tLimit) + hitR;
+      const minY = Math.min(y0, y0 + (y1 - y0) * tLimit) - hitR;
+      const maxY = Math.max(y0, y0 + (y1 - y0) * tLimit) + hitR;
       for (const t of foes) {
-        if (
-          t.hp <= 0 ||
-          Math.hypot(t.x - p.x, t.y - p.y) > t.r + p.r ||
-          (p.hits && p.hits.has(t)) ||
-          !projectileHitsHeight(p, t)
-        )
-          continue;
+        if (t.hp <= 0 || (p.hits && p.hits.has(t))) continue;
+        const rad = (t.r || 0.3) + hitR;
+        if (t.x < minX - rad || t.x > maxX + rad || t.y < minY - rad || t.y > maxY + rad) continue;
+        const tHit = sweepSegEnemy(x0, y0, x1, y1, t.x, t.y, rad);
+        if (tHit == null || tHit > tLimit) continue;
+        const ix = x0 + (x1 - x0) * tHit,
+          iy = y0 + (y1 - y0) * tHit,
+          zAt = z0 + (z1 - z0) * tHit;
+        if (!projectileHitsHeight({ aim3d: p.aim3d, z: zAt }, t)) continue;
+        // Strict no-shoot-through-wall guard between impact point and target chest
+        const losZ = Math.max(zAt, (t.z || 0) + 0.25);
+        if (sweepProjectileWorld(ix, iy, losZ, t.x, t.y, (t.z || 0) + 0.5, p, { worldR: 0, noSlip: true })) continue;
+        hitList.push({ t, tHit, ix, iy, zAt });
+      }
+      if (hitList.length > 1) hitList.sort((a, b) => a.tHit - b.tHit);
+
+      for (const h of hitList) {
+        const t = h.t;
+        p.x = h.ix;
+        p.y = h.iy;
+        p.z = h.zAt;
         if (p.team === 'party' && p.src && p.src.team === 'party') {
           t.lastBy = p.src; // kill credit (mana per kill)
           // Ranger level 5 Quick Nock: an arrow hit readies an instant full-draw shot.
@@ -1589,17 +1687,36 @@ function update(dt) {
         }
         if (p.kind === 'ballista' && p.src.by) t.lastBy = p.src.by; // a ballista kills for whoever built it
         if (p.team === 'enemy' && t.blocking && t.sta > 0) {
+          const refl = typeof knightReflectProjectile === 'function' ? knightReflectProjectile(t, p) : null;
+          if (refl) {
+            t.sta -= p.dmg * gap(attackerOf(p), t) * SW.blockCostPerDamage * 0.5;
+            t.staT = 0.7;
+            if (typeof waveShareOnBlock === 'function') waveShareOnBlock(t, p.dmg);
+            say(t, 'Parry!', '#7fe3ff', 0.5);
+            guardCaught(t, t.blockDir, SW.guard.parryHold);
+            projs.push(refl);
+            p.life = 0;
+            projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'parry' });
+            recordStop('parry', p.x, p.y, p.z);
+            continue projLoop;
+          }
           t.sta -= p.dmg * gap(attackerOf(p), t) * SW.blockCostPerDamage;
           t.staT = 0.7;
+          if (typeof waveShareOnBlock === 'function') waveShareOnBlock(t, p.dmg);
           say(t, 'Block', '#9fb0c8', 0.5);
           guardCaught(t, t.blockDir);
           p.life = 0;
-          break;
+          projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'block' });
+          recordStop('block', p.x, p.y, p.z);
+          continue projLoop;
         }
         if (p.aoe) {
+          if (p.killPierce > 0 && ballPasses(p, t)) continue;
           explode(p);
           p.life = 0;
-          break;
+          projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'enemy' });
+          recordStop('enemy', p.x, p.y, p.z);
+          continue projLoop;
         }
         if (p.form) {
           // data-driven spell bolt (js/20-spells.js)
@@ -1609,15 +1726,19 @@ function update(dt) {
           if (p.kind === 'fire' && p.burn && !p.side) igniteTile(Math.floor(t.x), Math.floor(t.y), false, p.src);
           if (p.pierce > 0) {
             p.pierce--;
+            if (p.falloff) p.dmg *= p.falloff;
             continue;
           }
           p.life = 0;
-          break;
+          projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'enemy' });
+          recordStop('enemy', p.x, p.y, p.z);
+          continue projLoop;
         }
         const opening = openingShot(p, t);
+        const dealt = p.dmg * (opening ? 1 + ML.openingShot : 1);
         damage(
           t,
-          p.dmg * (opening ? 1 + ML.openingShot : 1),
+          dealt,
           { x: p.x - p.vx, y: p.y - p.vy, vx: p.vx, vy: p.vy, src: p.kind === 'ballista' ? p.src.by : p.src },
           {
             col: ELCOL[p.kind] || '#fff',
@@ -1627,8 +1748,11 @@ function update(dt) {
             die: p.die,
             spell: p.spell,
             exposeBack: p.kind === 'air' && t.type === 'zombie_armored',
+            fortShot: !!p.fortShot,
           }
         );
+        if (typeof rangerOnProjectileHit === 'function') rangerOnProjectileHit(p, t, dealt);
+        if (typeof rangerHeartseekerOnHit === 'function') rangerHeartseekerOnHit(p, t);
         if (p.runes && p.runes.explode) runeBlast(p, t.x, t.y);
         if (p.kind === 'bullet' || p.kind === 'arrow')
           fxHitSparks(t.x, t.y, 22, Math.atan2(p.vy, p.vx), p.kind === 'bullet' ? 16 : 6, t.z || 0);
@@ -1652,8 +1776,49 @@ function update(dt) {
           continue;
         }
         p.life = 0;
-        break;
+        projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: 'enemy' });
+        recordStop('enemy', p.x, p.y, p.z);
+        continue projLoop;
       }
+
+      if (wallHit) {
+        p.x = wallHit.x;
+        p.y = wallHit.y;
+        p.z = wallHit.z;
+        p.life = 0;
+        projDebugRecord(p, x0, y0, z0, p.x, p.y, p.z, { stop: wallHit.kind });
+        recordStop(wallHit.kind, p.x, p.y, p.z);
+        if (wallHit.kind === 'fort' && wallHit.fort) {
+          if (p.team === 'enemy') fortHit(wallHit.fort, p.dmg * 0.5, p.src);
+          if (p.spell === 'fire_bolt') boltLands(p);
+          continue projLoop;
+        }
+        if (p.kind === 'fire' && !p.aoe) igniteTile(wallHit.tx, wallHit.ty, false, p.src);
+        boltLands(p);
+        if (p.aoe) {
+          p.x += (wallHit.nx || 0) * 0.06;
+          p.y += (wallHit.ny || 0) * 0.06;
+          explode(p);
+          continue projLoop;
+        }
+        if (p.kind === 'earth')
+          fx.push({
+            kind: 'puff',
+            x: p.x + (wallHit.nx || 0) * 0.06,
+            y: p.y + (wallHit.ny || 0) * 0.06,
+            t: 0.3,
+            c: ELCOL.earth,
+          });
+        continue projLoop;
+      }
+
+      p.x = x1;
+      p.y = y1;
+      p.z = z1;
+      if (p.aim3d) p.traveled = nextTraveled;
+      p.life -= sdt;
+      projDebugRecord(p, x0, y0, z0, x1, y1, z1, p.life <= 0 ? { stop: 'expire' } : null);
+      if (p.life <= 0) recordStop('expire', p.x, p.y, p.z);
     }
   }
   for (const p of projs) if (p.life <= 0 && p.aoe) explode(p);
@@ -1669,31 +1834,7 @@ function update(dt) {
     fadingMotes(dt);
     keepIf(puddles, pd => pd.t > 0);
   }
-  for (const f of fx) {
-    f.t -= dt;
-    if (f.kind === 'foefall') fallDead(f, dt);
-    if (f.kind === 'smoke' || f.kind === 'dark_smoke' || f.kind === 'blaze') {
-      f.x += (f.vx || 0) * dt;
-      f.y += (f.vy || 0) * dt;
-      f.z = (f.z || 0) + (f.vz || 0) * dt;
-      f.vx = (f.vx || 0) * Math.pow(0.2, dt);
-      f.vy = (f.vy || 0) * Math.pow(0.2, dt);
-    } else if (f.kind === 'splash') {
-      f.x += (f.vx || 0) * dt;
-      f.y += (f.vy || 0) * dt;
-      f.vz = (f.vz || 0) - 140 * dt;
-      f.z = Math.max(0, (f.z || 0) + f.vz * dt);
-    } else if (FX_NEW.has(f.kind)) fxStep(f, dt);
-  }
-  keepIf(fx, f => f.t > 0);
-  for (const t of texts) {
-    t.t -= dt;
-    t.z += dt * 0.8;
-  }
-  keepIf(texts, t => t.t > 0);
-  // a burning horde makes thousands of damage numbers: drop the oldest numbers past the cap, never words
-  let over = texts.length - TEXTS_MAX;
-  if (over > 0) keepIf(texts, t => over <= 0 || !t.num || !over--);
+  tickFx(dt);
   // exits
   if (openProp && Math.hypot(openProp.x + 0.5 - ctrl.x, openProp.y + 0.5 - ctrl.y) > 2.2) closeInv();
   updateVoid(dt);

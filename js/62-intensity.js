@@ -48,6 +48,9 @@ function intensityRangedDetonate(t, src, o) {
   if (!by || by.team !== 'party') return false;
   if (!intensityRangedSrc(src, o)) return false;
   detonateBomberKeg(t, by);
+  waveKill(t);
+  gainXp(enemyXp(t), t.lastBy);
+  if (typeof tickWaveLedger === 'function') tickWaveLedger();
   return true;
 }
 
@@ -62,23 +65,26 @@ function intensityRangedSrc(src, o) {
 }
 
 function detonateBomberKeg(e, by) {
+  if (e.kegBlown) return;
+  const plant = e.st === 'wind' ? e.bombGoal || e.tf : null;
+  const x = plant ? plant.x : e.x,
+    y = plant ? plant.y : e.y,
+    z = e.z || 0;
   e.kegBlown = true;
   e.st = 'chase';
   e.t = 0;
   e.anim = null;
-  const x = e.x,
-    y = e.y,
-    z = e.z || 0;
   if (by) e.lastBy = by;
   waveBlast(x, y, z, e, by);
-  e.hp = 0;
-  startDeath(e, 'blast', e.face + Math.PI);
+  if (typeof powderTrailRaceBack === 'function') powderTrailRaceBack(e, by);
+  if (e.hp > 0) {
+    e.hp = 0;
+    startDeath(e, 'blast', e.face + Math.PI);
+  }
   if (isMember(by)) {
     refundSwing(by);
     onPartyKill(by);
   }
-  waveKill(e);
-  gainXp(enemyXp(e), e.lastBy);
 }
 
 /** Planting fuse flash vs walking keg spark (drawing hooks read bomberFuseFlash). */
@@ -160,14 +166,19 @@ function drawSurgeBanner() {
   );
 }
 
-function noteWaveBreach(x, y, z) {
+function markFortBreachRepair(x, y, z) {
   const t = CI().breachMarkerSeconds || 8;
-  waveBreaches.push({ x, y, z: z || 0, t });
-  sfx('fort_break', { x, y });
   for (const f of forts) {
-    if (!f.built) continue;
+    if (!f.built || f.kind === 'barrier') continue;
     if (Math.hypot(f.x - x, f.y - y) < 2.2) f.breachT = time + t;
   }
+}
+
+function noteWaveBreach(x, y, z) {
+  const t = CI().breachMarkerSeconds || 8;
+  markFortBreachRepair(x, y, z);
+  waveBreaches.push({ x, y, z: z || 0, t });
+  sfx('fort_break', { x, y });
 }
 
 function tickWaveBreaches(dt) {
@@ -214,6 +225,33 @@ function riposteActive(m, foe) {
 function consumeRiposte(m) {
   m.riposteT = 0;
   m.riposteId = null;
+}
+
+function tickRiposteWindows(dt) {
+  for (const m of party) {
+    if (!(m.riposteT > 0)) continue;
+    m.riposteT = Math.max(0, m.riposteT - dt);
+    if (m.riposteT <= 0) m.riposteId = null;
+  }
+}
+
+function drawRiposteWindowCue() {
+  if (!ctrl || ctrl.ai || !knightRiposteOpen(ctrl)) return;
+  const pulse = 0.7 + 0.3 * Math.sin(time * 7);
+  drawUiTag(VW / 2, VH * (touchOn ? 0.62 : 0.68), 'RIPOSTE WINDOW', {
+    accent: '#7fe3ff',
+    color: UI.paper,
+    h: 24,
+    font: uiDisplay(13),
+  });
+  ctx.save();
+  ctx.globalAlpha = 0.35 * pulse;
+  ctx.strokeStyle = '#7fe3ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(VW / 2, VH * (touchOn ? 0.62 : 0.68) - 28, 18 + pulse * 4, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function exposeArmoredBack(e, toward) {
@@ -299,15 +337,18 @@ function syncDownedDrag() {
 function intensitySnapExtra() {
   return {
     br: waveBreaches.map(b => [b.x, b.y, b.t]),
+    pt: typeof powderTrailSnap === 'function' ? powderTrailSnap() : null,
     sg: waveSurge ? [waveSurge.left, waveSurge.edge, waveSurge.t] : null,
     dn: downed.map(d => [d.m.cid, d.m.subclass || '', d.m.x, d.m.y, d.m.z || 0, d.p]),
     ag: party.map(m => [m.aggr || 0, m.aggrBurstT || 0]),
+    rp: party.map(m => [m.riposteT || 0, m.riposteId && ents.includes(m.riposteId) ? ents.indexOf(m.riposteId) : -1]),
   };
 }
 
 function applyIntensitySnap(x) {
   if (!x) return;
   if (x.br) waveBreaches = x.br.map(r => ({ x: r[0], y: r[1], z: 0, t: r[2] }));
+  if (typeof applyPowderTrailSnap === 'function') applyPowderTrailSnap(x.pt);
   if (x.sg && x.sg.length)
     waveSurge = { left: x.sg[0], edge: x.sg[1], t: x.sg[2], bed: WV_SURGE().bedMul || 1.4, label: 'SURGE' };
   else if (x.sg === null) waveSurge = null;
@@ -327,11 +368,19 @@ function applyIntensitySnap(x) {
       party[i].aggr = x.ag[i][0];
       party[i].aggrBurstT = x.ag[i][1];
     }
+  if (x.rp && party && MP && MP.role === 'guest')
+    for (let i = 0; i < x.rp.length && i < party.length; i++) {
+      party[i].riposteT = x.rp[i][0];
+      const idx = x.rp[i][1];
+      party[i].riposteId = idx >= 0 && ents[idx] ? ents[idx] : null;
+    }
 }
 
 function tickIntensity(dt) {
   tickWaveBreaches(dt);
+  if (!MP || MP.role !== 'guest') tickRiposteWindows(dt);
   for (const m of party) tickAggression(m, dt);
   for (const e of ents) tickArmoredExpose(e, dt);
   syncDownedDrag();
+  if (typeof tickPowderTrail === 'function') tickPowderTrail(dt);
 }

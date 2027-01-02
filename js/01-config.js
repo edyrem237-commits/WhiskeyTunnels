@@ -41,7 +41,39 @@ const D = /** @type {WTData} */ (EDIT_FILES.stats),
   RS = D.resources,
   TREES = D.trees,
   PLANTS = D.plants,
-  BU = D.build;
+  BU = D.build,
+  PROJ = Object.assign(
+    {
+      worldRadius: 0.04,
+      worldHalfHeight: 0.06,
+      cornerSlip: 0.16,
+      spawnForward: 0.26,
+      spawnClearance: 0.06,
+      launchZ: 0.55,
+      targetZOffset: 0.5,
+      clearZ: 0.3,
+      lowPropMaxHeight: 1.05,
+      baseSliceMaxZ: 0.4,
+      defaultTreeTrunkRadius: 0.18,
+      enemyHitRadius: {
+        default: 0.22,
+        arrow: 0.24,
+        bullet: 0.22,
+        ballista: 0.28,
+        fire: 0.26,
+        water: 0.26,
+        air: 0.26,
+        earth: 0.28,
+        ice: 0.24,
+        void: 0.22,
+        enemy: 0.2,
+      },
+      blockingTiles: [1, 2, 7, 8],
+      nonBlockingPrefabs: [],
+      tallPropBase: {},
+    },
+    D.projectiles
+  );
 const PIECES = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier'];
 /** What you can build now: a piano too, when a bard is there to play it. */
 const buildPieces = () => (party.some(isBard) ? [...PIECES, 'piano'] : PIECES);
@@ -119,7 +151,10 @@ const CLASSES_OFF = ['darkpriest'];
 const classOn = cid => !CLASSES_OFF.includes(cid);
 const OPEN_CLASS_IDS = CLASS_IDS.filter(classOn);
 const CT = Object.assign({ wheelDegreesPerNotch: 4, turnSmoothing: 0.85, altMode: 'hold' }, D.controls);
-const SPELLS = Object.keys(SP).filter(k => SP[k] && typeof SP[k] === 'object'); // all spells in data/defaults.json
+// Every spell in play. One marked `archived` keeps its numbers in data/defaults.json and nothing else.
+const SPELLS = Object.keys(SP).filter(
+  k => SP[k] && typeof SP[k] === 'object' && !Array.isArray(SP[k]) && !SP[k].archived
+);
 // Magic categories: the headings of the spell list. Only integrated categories/spells can be picked;
 // locked or class-restricted entries stay visible and greyed out so nothing disappears.
 const MAGIC_CATEGORIES = [
@@ -137,7 +172,7 @@ const MAGIC_CATEGORIES = [
     color: '#7ee07e',
     integrated: true,
     clericOnly: true,
-    spells: ['simple_heal', 'fatigue_sapping', 'healing_prayer'],
+    spells: [],
   },
   { id: 'water', name: 'Water', color: '#4ba8e1', integrated: true, clericOnly: false, spells: ['water'] },
   { id: 'air', name: 'Air', color: '#cfd6de', integrated: true, clericOnly: false, spells: ['air'] },
@@ -199,6 +234,8 @@ const KB_DEFAULT = {
   healing: '4',
   bandage: 'z',
   ability: 'e',
+  pathAbility: 'y',
+  execution: ';',
   ultimate: 'q',
   plant: 'p',
   nextWave: 'n',
@@ -241,7 +278,9 @@ const KB_LABEL = {
   healing: 'Hotbar: healing (hold for heal radial)',
   bandage: 'Use bandage',
   ability: 'Class ability (magic users: spell wheel)',
-  ultimate: 'Ultimate (glyph users: hold to draw a glyph)',
+  pathAbility: 'Path ability (Sword Flurry, Kick Off, and similar)',
+  execution: 'Knight: Execution finisher on a stunned wounded foe in reach',
+  ultimate: 'Ultimate (glyph users: hold to draw a glyph; Ranger Heartseeker; Nun: prayer book)',
   plant: 'Plant a seed',
   nextWave: 'Skip wave / start the next now',
   worldMap: 'Campaign: world map',
@@ -315,6 +354,12 @@ function addScoresKey(map, saved) {
   map.scores = ['o', 'u', 'i', 'y', ';', "'", ','].find(k => !used.has(k)) || 'o';
 }
 // L lights torches now. Keys saved earlier with the skill tree on L move it to U, or the next free key.
+/** Keys saved before Knight Execution: ; by default, or the next free field key. */
+function addExecutionKey(map, saved) {
+  if ('execution' in saved) return;
+  const used = new Set(Object.keys(map).flatMap(a => (a !== 'execution' && kbCtx(a) === 'field' ? [map[a]] : [])));
+  map.execution = [';', "'", ',', 'y'].find(k => !used.has(k) && !KB_BLOCKED.has(k)) || ';';
+}
 function addLightKey(map, saved) {
   if ('light' in saved) return;
   const used = () => new Set(Object.keys(map).flatMap(a => (a !== 'light' && kbCtx(a) === 'field' ? [map[a]] : [])));
@@ -424,6 +469,7 @@ try {
     if (o.keys) addQuestKey(SET.keys, o.keys);
     if (o.keys) addScoresKey(SET.keys, o.keys);
     if (o.keys) addLightKey(SET.keys, o.keys);
+    if (o.keys) addExecutionKey(SET.keys, o.keys);
     // The designer set the hotbar order: 1 primary, 2 secondary, 3 torch, 4 healing. Applied once over saved keys.
     if (!o.hotbarOrderMigrated)
       ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'].forEach((a, i) => bindKey(SET.keys, a, String(i + 1)));
@@ -626,9 +672,21 @@ function setRenderScale(k) {
   renderScale = k;
   resize();
 }
-/** Start drawing the world: the scale, and the camera held to whole pixels of the smaller canvas (no seams). */
+/** Start drawing the world: the scale, optional cutscene zoom, and the camera held to whole pixels of the smaller canvas (no seams). */
 function beginWorld() {
   ctx = worldCtx;
+  const z = typeof cutsceneZoom === 'function' ? cutsceneZoom() : 1;
+  if (z !== 1) {
+    ctx.setTransform(
+      renderScale * z,
+      0,
+      0,
+      renderScale * z,
+      (renderScale * VW * (1 - z)) / 2,
+      (renderScale * VH * (1 - z)) / 2
+    );
+    return;
+  }
   const snap = v => {
     const at = Math.ceil(v - 0.5) * renderScale;
     return at - Math.round(at);
@@ -638,7 +696,10 @@ function beginWorld() {
 }
 /** Everything after this is HUD: it goes to the sharp canvas on top when the world is scaled down. */
 function beginUi() {
-  if (renderScale === 1 && uiRes === 1) return;
+  if (renderScale === 1 && uiRes === 1) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return;
+  }
   ctx = uiCtx;
   ctx.setTransform(uiRes, 0, 0, uiRes, 0, 0);
   ctx.clearRect(0, 0, VW, VH);

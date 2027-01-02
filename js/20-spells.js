@@ -11,6 +11,8 @@
 //   chain jumps between enemies: jumps, jumpRange, falloff
 //   dash  moves the caster up to range, hitting enemies on the way
 //   strike  a lightning bolt that runs on through water (js/63-stream.js): range, waterRange
+//   tornado  a funnel that carries enemies off (js/63-tornado.js): duration, speed, catch, pullRadius
+//   wave  a wall of water that rolls toward the cursor (js/63-wave.js): width, length, speed, push
 //   stream / hose / whip / gust / orbit  held spells, in js/58-held.js
 //   buff / heal  support: target 'self' | 'allies' (around the caster) | 'point'; heal, regen, haste, ward,
 //         stamina, manaRestore, cleanse, duration
@@ -29,9 +31,20 @@ function canAimSpell(m) {
     s = SP[id];
   if (!s) return false;
   if (s.form) return magicSpellUnlocked(m, id);
-  return !!m.c.spells && !isClericPrayer(m);
+  return !!m.c.spells;
 }
 const spellCdLeft = (m, id) => (m && m.spellCd && m.spellCd[id]) || 0;
+function startSpellCd(m, id, s = SP[id]) {
+  if (!m || !id || !s || !(s.cooldown > 0)) return;
+  (m.spellCd = m.spellCd || {})[id] = s.cooldown;
+}
+function spellRechargeBonus(m) {
+  const cap = SP.maxRechargeBonus != null ? SP.maxRechargeBonus : 0.4;
+  const raw =
+    (typeof tuneOf === 'function' ? tuneOf(m, 'quick') : 0) + (typeof closeCast === 'function' ? closeCast(m) : 0);
+  return Math.min(cap, Math.max(0, raw));
+}
+const spellRechargeRate = m => 1 + spellRechargeBonus(m);
 
 // ---------- timed buffs on party members ----------
 const buffVal = (m, k) => (m && m.buffs && m.buffs[k] && m.buffs[k].t > 0 ? m.buffs[k].v : 0);
@@ -44,7 +57,14 @@ function addBuff(m, k, v, t, by = null) {
   else b.t = Math.max(b.t, t);
 }
 function tickBuffs(m, dt) {
-  if (m.spellCd) for (const id in m.spellCd) m.spellCd[id] = Math.max(0, m.spellCd[id] - dt * (1 + tuneOf(m, 'quick')));
+  if (m.spellCd) {
+    const rate = spellRechargeRate(m);
+    for (const id in m.spellCd) {
+      const left = Math.max(0, m.spellCd[id] - dt * rate);
+      if (left > 0) m.spellCd[id] = left;
+      else delete m.spellCd[id];
+    }
+  }
   if (!m.buffs) return;
   for (const k in m.buffs) m.buffs[k].t -= dt;
   const r = buffVal(m, 'regen');
@@ -88,7 +108,9 @@ function spellHit(t, s, el, from, base, scale = 1, opt = {}) {
     t.kx += Math.cos(a) * kb * scale;
     t.ky += Math.sin(a) * kb * scale;
   }
-  if (s.brandTime && !undead && t.team === 'enemy' && t.hp > 0) brand(t, s, from.src || from);
+  if (s.brandTime && (!undead || (s.brandZombies && t.zombie)) && t.team === 'enemy' && t.hp > 0)
+    brand(t, s, from.src || from);
+  if (s.brandTime && undead && t.hp > 0 && pathHas(from.src || from, 'judgement')) t.judgeT = PSK().judgement.seconds;
   if (s.burnTime) t.burn = Math.max(t.burn || 0, s.burnTime);
   if (s.slowTime) t.slowT = Math.max(t.slowT || 0, s.slowTime);
   if (s.stun) {
@@ -242,7 +264,7 @@ function supportAllies(list, s, src, scale = 1) {
       }
     }
     if (s.stamina) p.sta = Math.min(maxSta(p), p.sta + s.stamina * scale);
-    if (s.manaRestore) p.mana = Math.min(p.c.mana, p.mana + s.manaRestore * scale);
+    if (s.manaRestore) p.mana = Math.min(maxMana(p), p.mana + s.manaRestore * scale);
     if (s.heal) spikeCleanse(src, p);
     if (s.cleanse) {
       p.burn = 0;
@@ -262,6 +284,7 @@ function supportAllies(list, s, src, scale = 1) {
 
 /** What a heal restores when m casts it: some grow with the caster's level. */
 const healOf = (m, s) => (s.heal || 0) + (s.healPerLevel || 0) * ((m.level || 1) - 1);
+const healRateOf = (m, s) => (s.healPerSecond || 0) + (s.healPerLevel || 0) * ((m.level || 1) - 1);
 /** The most hurt ally near the aimed point. */
 function healPatient(m, s, tx, ty) {
   const p = clampToRange(m, tx, ty, s.range || 6);
@@ -311,7 +334,8 @@ function castFormSpell(m, id, tx, ty, floorZ) {
   else if (f === 'burst') {
     const p = clampToRange(m, tx, ty, s.range || 8);
     spellArea(p.x, p.y, s.radius || 1.5, s, el, m);
-  } else if (f === 'cone') castCone(m, s, el, a);
+  } else if (f === 'petrify') castPetrify(m, s, a);
+  else if (f === 'cone') castCone(m, s, el, a);
   else if (f === 'beam') castBeam(m, s, el, a);
   else if (f === 'rain') {
     const p = clampToRange(m, tx, ty, s.range || 9);
@@ -352,7 +376,9 @@ function castFormSpell(m, id, tx, ty, floorZ) {
   else if (f === 'strike') {
     castStrike(m, s, tx, ty);
     queueEcho(m, 'strike', s, { x: tx, y: ty });
-  } else if (f === 'dash') castDash(m, s, el, a);
+  } else if (f === 'tornado') castTornado(m, s, tx, ty);
+  else if (f === 'wave') castTidalWave(m, s, tx, ty);
+  else if (f === 'dash') castDash(m, s, el, a);
   else if (f === 'buff' || f === 'heal') {
     const tg = s.target || (f === 'heal' ? 'point' : 'self');
     let list, cx, cy;
@@ -418,13 +444,16 @@ function castFormBolts(m, id, s, el, tx, ty, floorZ, a) {
         aoe: s.form === 'ball' ? s.radius || 1.8 : 0,
         life: s.life || SPELL_LIFE,
         r: s.size || (s.form === 'ball' ? 0.26 : 0.16),
-        pierce: s.pierce || 0,
+        // Firebolt passes through more enemies in a higher look: it hits 1, 2, then 4
+        pierce: s.piercePerTier ? Math.round(s.piercePerTier * (Math.floor(look) - 1)) : s.pierce || 0,
+        falloff: s.pierceFalloff, // damage kept after each enemy passed
         hits: part.hits || new Set(),
         side: part.side,
         src: m,
         look,
       };
       applyAim3D(p, aimProjectile3D(m, m.x + Math.cos(b) * d, m.y + Math.sin(b) * d, speed, { floorZ, angle: b }));
+      placeProjectileSpawn(m, b, 0.4, p);
       if (s.freeze && isWetAt(tx, ty)) p.life = Math.min(p.life, (d - 0.4) / speed); // ice comes down in the water aimed at
       projs.push(p);
     }
@@ -662,6 +691,7 @@ function updateSpellWorld(dt) {
 function resetSpellWorld() {
   spellZones = [];
   spellEvents = [];
+  shockTraps = [];
   echoes = [];
   resetHeld();
 }
@@ -809,6 +839,16 @@ function drawFormPreview(m, id) {
     const p = clampToRange(m, c.x, c.y, s.range || 8);
     line(m.x, m.y, p.x, p.y);
     spellRing(p.x, p.y, (s.radius || 0) + (s.impactRadius || 0) || 1, col, 0.9, false);
+  } else if (f === 'tornado') {
+    const p = clampToRange(m, c.x, c.y, s.range);
+    line(m.x, m.y, p.x, p.y);
+    spellRing(p.x, p.y, s.catchRadius, col, 0.9, false);
+  } else if (f === 'wave') {
+    const h = s.width / 2,
+      at = (d, off) => [m.x + Math.cos(a) * d - Math.sin(a) * off, m.y + Math.sin(a) * d + Math.cos(a) * off];
+    line(...at(0.5, -h), ...at(s.length, -h));
+    line(...at(s.length, -h), ...at(s.length, h));
+    line(...at(s.length, h), ...at(0.5, h));
   } else if (f === 'cone') {
     const r = s.range || 4,
       half = ((s.arc || 60) * DEG) / 2;

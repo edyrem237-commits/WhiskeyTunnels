@@ -23,7 +23,11 @@ function watch(page, label) {
   };
   page.on('pageerror', e => fail('page error: ' + e.message));
   page.on('console', m => m.type() === 'error' && fail('console error: ' + m.text()));
-  page.on('requestfailed', r => failures.push(label + ' request failed: ' + r.url()));
+  // streamed music is cut off when a test leaves the page mid-download: that cancel is not a missing file
+  page.on('requestfailed', r => {
+    if (r.resourceType() === 'media' && r.failure()?.errorText === 'net::ERR_ABORTED') return;
+    failures.push(label + ' request failed: ' + r.url());
+  });
   page.on('response', r => r.status() >= 400 && failures.push(label + ' HTTP ' + r.status() + ': ' + r.url()));
 }
 

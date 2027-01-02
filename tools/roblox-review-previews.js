@@ -14,9 +14,13 @@ fs.mkdirSync(outDir, { recursive: true });
 
 function luauBin() {
   try {
-    const found = execFileSync('bash', ['-lc', 'ls ~/.rokit/tool-storage/luau-lang/luau/*/luau 2>/dev/null | tail -1'], {
-      encoding: 'utf8',
-    }).trim();
+    const found = execFileSync(
+      'bash',
+      ['-lc', 'ls ~/.rokit/tool-storage/luau-lang/luau/*/luau 2>/dev/null | tail -1'],
+      {
+        encoding: 'utf8',
+      }
+    ).trim();
     if (found) return found.split('\n').pop();
   } catch (_) {}
   return path.join(process.env.HOME || '', '.rokit/bin/luau');

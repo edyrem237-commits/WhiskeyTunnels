@@ -13,11 +13,7 @@ const SEED = 7;
 const WINDOW = 10;
 
 function luauBin() {
-  const candidates = [
-    path.join(process.env.HOME || '', '.local/bin/luau'),
-    '/home/ubuntu/.local/bin/luau',
-    'luau',
-  ];
+  const candidates = [path.join(process.env.HOME || '', '.local/bin/luau'), '/home/ubuntu/.local/bin/luau', 'luau'];
   for (const c of candidates) {
     if (c !== 'luau' && !require('fs').existsSync(c)) continue;
     try {
@@ -197,11 +193,11 @@ function printWin(label, w) {
   }
 
   console.log('\n## roblox luau switch tests (includes 10s before/after ~)');
-  const out = execFileSync(
-    luauBin(),
-    ['--codegen', 'test.luau', '-a', 'quick'],
-    { cwd: path.join(root, 'roblox/game'), encoding: 'utf8', timeout: 120000 }
-  );
+  const out = execFileSync(luauBin(), ['--codegen', 'test.luau', '-a', 'quick'], {
+    cwd: path.join(root, 'roblox/game'),
+    encoding: 'utf8',
+    timeout: 120000,
+  });
   for (const line of out.split('\n')) {
     if (line.includes('switch-sap') || line.trim().startsWith('after ') || line === 'ok') {
       console.log(line);

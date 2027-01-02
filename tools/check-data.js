@@ -33,7 +33,8 @@ if (!skills || skills.format !== 'whiskeytunnels-skill-drafts-v1' || typeof skil
   out.push({ level: 'error', path: 'skills', msg: 'invalid whiskeytunnels-skill-drafts-v1 file' });
 } else {
   for (const [cid, cls] of Object.entries(skills.classes)) {
-    if (!D.classes[cid]) out.push({ level: 'warn', path: 'skills.classes.' + cid, msg: 'unknown class id' });
+    if (!D.classes[cid] && !Object.values(D.classes).some(c => c.alternate === cid))
+      out.push({ level: 'warn', path: 'skills.classes.' + cid, msg: 'unknown class id' });
     for (const board of ['tree', 'skills']) {
       const b = cls && cls[board];
       if (!b || !Array.isArray(b.nodes) || !Array.isArray(b.links)) {
@@ -104,8 +105,7 @@ for (const phase of ['lead', 'mark', 'meet', 'done', 'failed']) {
   for (const key of Object.keys(T.beatrice[phase] || {}))
     noNote('ventureTalk.beatrice.' + phase + '.' + key, T.about['beatrice.' + phase + '.' + key]);
 }
-// Cast-specific venture dialogue must keep its scene count and never reuse a spoken line. With one companion along, the
-// player says the same line as alone (`solo`, same number): the companion's reply was written to answer that one.
+// Each party has ten scenes per mission phase, with a distinct line for every speaker.
 const ventureLines = new Set();
 const ventureVoices = new Set(['player', 'venor', 'nun', ...T.people.map(p => p.id)]);
 const castSpeakers = {
@@ -139,10 +139,7 @@ for (const phase of ['lead', 'meet', 'done', 'failed']) {
           issue('incorrect speakers in scene ' + (index + 1));
           continue;
         }
-        const paired = cast === 'venor' || cast === 'beatrice';
-        if (paired && scene[0].text !== T.byCast[phase][type].solo?.[index]?.[0]?.text)
-          issue('scene ' + (index + 1) + ' must open with the same line as solo, which the reply answers');
-        for (const { text } of paired ? scene.slice(1) : scene) {
+        for (const { text } of scene) {
           const normalized =
             typeof text === 'string'
               ? text
@@ -171,10 +168,39 @@ if (!file) {
 }
 // every change to a line is written down with its reason (tools/dialogue.js)
 if (!file) {
+  const CUT_OPS = new Set([
+    'place',
+    'face',
+    'emote',
+    'pose',
+    'walk',
+    'say',
+    'camera',
+    'fade',
+    'sound',
+    'music',
+    'fx',
+    'shake',
+    'spawn',
+    'despawn',
+    'wait',
+    'sync',
+  ]);
+  const cutDir = path.join(__dirname, '..', 'data/cutscenes');
   const cutIdx = read('data/cutscenes/index.json');
+  const sounds = read('data/sounds.json') || {};
+  const soundIds = new Set(Object.keys(sounds.sounds || sounds));
   if (!cutIdx || cutIdx.format !== 'whiskeytunnels-cutscenes-index-v1' || !Array.isArray(cutIdx.scenes))
     out.push({ level: 'error', path: 'cutscenes/index', msg: 'invalid cutscenes index' });
-  else
+  else {
+    const listed = new Set(cutIdx.scenes);
+    if (fs.existsSync(cutDir))
+      for (const name of fs.readdirSync(cutDir)) {
+        if (!name.endsWith('.json') || name === 'index.json') continue;
+        const id = name.slice(0, -5);
+        if (!listed.has(id))
+          out.push({ level: 'warn', path: 'data/cutscenes/' + name, msg: 'not listed in index.json' });
+      }
     for (const id of cutIdx.scenes) {
       const fp = 'data/cutscenes/' + id + '.json';
       if (!fs.existsSync(path.join(__dirname, '..', fp)))
@@ -185,14 +211,28 @@ if (!file) {
           out.push({ level: 'error', path: fp, msg: 'invalid cutscene format or id' });
         if (!Array.isArray(raw.steps) || !raw.steps.length)
           out.push({ level: 'error', path: fp + '.steps', msg: 'cutscene needs steps' });
-        for (const st of raw.steps || [])
-          if (st.op === 'say') {
+        for (const st of raw.steps || []) {
+          if (!st || !CUT_OPS.has(st.op))
+            out.push({ level: 'error', path: fp, msg: 'unknown cutscene op ' + (st && st.op) });
+          if (st && (typeof st.at !== 'number' || !Number.isFinite(st.at)))
+            out.push({ level: 'error', path: fp, msg: 'cutscene step missing numeric at' });
+          if (st && st.op === 'say') {
             const ev = story.events.find(e => e.id === (st.event || raw.eventId));
-            if (!ev || !(ev.lines || [])[st.line | 0])
+            const lines = (ev && ev.lines) || [];
+            if (Array.isArray(st.lines)) {
+              const a = st.lines[0] | 0,
+                b = st.lines[1] | 0;
+              if (!ev || a < 0 || b < a || !lines[a] || !lines[b])
+                out.push({ level: 'error', path: fp, msg: 'say lines out of range ' + a + '..' + b });
+            } else if (!ev || !lines[st.line | 0])
               out.push({ level: 'error', path: fp, msg: 'say references missing line ' + (st.line | 0) });
           }
+          if (st && st.op === 'sound' && st.id && !soundIds.has(st.id))
+            out.push({ level: 'warn', path: fp, msg: 'sound references unknown id ' + st.id });
+        }
       }
     }
+  }
 }
 if (!file) out.push(...require('./dialogue').checkDialogue());
 for (const p of out) console.log((p.level === 'error' ? 'ERROR ' : 'warn  ') + p.path + ' ' + p.msg);

@@ -113,7 +113,8 @@ module.exports = async ({ browser, base, check, failures }) => {
       knew = Object.keys(mage.known).length;
     useItem(mage, hard);
     out.tooHard = mage.inv.includes(hard) && Object.keys(mage.known).length === knew;
-    mage.level = 5; // Flamethrower opens here, Firewall a level later
+    mage.level = 5; // Flamethrower and Petrify open here, Firewall a level later
+    mage.known.petrify = true; // one of the two already, so the scroll can only teach the other
     useItem(mage, hard);
     out.readLater = !!mage.known.firebolt && !mage.known.firewall && !mage.inv.includes(hard);
     mage.level = 6;
@@ -215,10 +216,10 @@ module.exports = async ({ browser, base, check, failures }) => {
     ctrl.points = 1;
     out.general = buySkill(ctrl, generalSkills(ctrl)[0]) && ctrl.maxhp === before + 10;
     skillsOpen = true;
-    const tab = skillTabs(skillLayout())[1];
+    const tab = skillsTabsLayout(skillLayout()).pop();
     Object.assign(mouse, { sx: tab.x + 5, sy: tab.y + 5 });
     skillClick(0);
-    out.tab = skillNodes().length >= 4 && skillNodes().every(n => n.sk && n.sk.id.startsWith('gen_'));
+    out.tab = skillTab === 'paths' || skillNodes().some(n => n.id.startsWith('gen_'));
     skillsOpen = false;
     return out;
   });
@@ -253,7 +254,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       camp.up &&
       camp.charge &&
       camp.heavy === 'heavy' &&
-      camp.eight === '4,5,3,2,1' &&
+      camp.eight === '4,14,4,3,3' &&
       camp.scroll === 2 &&
       camp.tooHard &&
       camp.readLater &&

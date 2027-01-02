@@ -97,79 +97,11 @@ module.exports = async ({ browser, base, check }) => {
     const wheel = g.radialItems().length;
     g.closeRadial(false);
 
-    // Test Simple Heal: max 2 tiles, 2.5 HP/s, 2.5 mana/s
-    const cleric = g.ctrl;
-    const ally = g.party[0];
-    cleric.spell = 'simple_heal';
-    cleric.hand = 'spell';
-    cleric.mana = 100;
-    ally.hp = 50;
-    // Place ally 3 tiles away (out of 2-tile range) -> must NOT heal
-    ally.x = cleric.x + 3;
-    ally.y = cleric.y;
-    g.render();
-    let s = g.toScreen(ally.x, ally.y);
-    g.setMouse(s.x, s.y - 16, true);
-    for (let i = 0; i < 60; i++) g.update(1 / 60);
-    const hpOutOfRange = ally.hp;
-
-    // Place ally 1.5 tiles away (within 2-tile range) -> hold LMB 1s -> +2.5 HP, -2.5 mana (plus mana regen)
-    ally.x = cleric.x + 1.5;
-    ally.y = cleric.y;
-    g.render();
-    s = g.toScreen(ally.x, ally.y);
-    g.setMouse(s.x, s.y - 16, true);
-    const manaBefore = cleric.mana;
-    const hpBefore = ally.hp;
-    for (let i = 0; i < 60; i++) g.update(1 / 60);
-    g.setMouse(s.x, s.y - 16, false);
-    const healGain = ally.hp - hpBefore;
-    const hovered = g.healHoverTarget === ally;
-
-    // Test Healing Prayer: hold left click (spell hand) -> release early resets progress to 0 -> hold full holdTime heals within 2.5 tiles for +55 HP, costs 50 mana, 38s cd
-    cleric.spell = 'healing_prayer';
-    cleric.hand = 'spell';
-    cleric.known.healing_prayer = true; // tier 3: opens at level 10, granted here for the prayer check
-    cleric.mana = 100;
-    cleric.prayerCd = 0;
-    ally.hp = 65; // above 40% AI self-bandage threshold
-    ally.x = cleric.x + 1.2;
-    ally.y = cleric.y;
-    const farAlly = g.party[3];
-    farAlly.hp = 80;
-    farAlly.x = cleric.x + 9; // far beyond 2.5-tile prayer radius even after moving
-    farAlly.y = cleric.y;
-    g.setMouse(400, 300, true);
-    for (let i = 0; i < 60; i++) g.update(1 / 60); // 1s held
-    const midPrayerT = cleric.prayerT;
-    g.setMouse(400, 300, false);
-    g.update(1 / 60); // release spills to 0
-    const resetPrayerT = cleric.prayerT;
-
-    // Now hold left click (spell hand) for 3.6s to complete
-    const manaPrePrayer = cleric.mana;
-    g.setMouse(400, 300, true);
-    for (let i = 0; i < 216; i++) {
-      farAlly.x = cleric.x + 4;
-      farAlly.y = cleric.y;
-      g.update(1 / 60);
-    }
-    g.setMouse(400, 300, false);
     return {
       wheel,
       mageCats,
       clericCats,
       clericSpells,
-      hpOutOfRange,
-      healGain,
-      hovered,
-      manaBefore,
-      midPrayerT,
-      resetPrayerT,
-      allyHpAfterPrayer: ally.hp,
-      farAllyHpAfterPrayer: farAlly.hp,
-      prayerCd: cleric.prayerCd,
-      manaSpent: manaPrePrayer - cleric.mana,
     };
   });
   check(
@@ -180,33 +112,8 @@ module.exports = async ({ browser, base, check }) => {
       magRes.mageCats.find(c => c.id === 'water').unlocked === true &&
       magRes.clericCats.find(c => c.id === 'clerical').unlocked === true &&
       magRes.clericCats.find(c => c.id === 'fire').unlocked === false &&
-      magRes.clericSpells.length === 5 &&
-      magRes.clericSpells
-        .slice(0, 3)
-        .map(s => s.id)
-        .join() === 'simple_heal,fatigue_sapping,healing_prayer',
+      magRes.clericSpells.map(s => s.id + s.unlocked).join() === 'healtrue,melee_divinitytrue,divine_barriertrue',
     'the spell wheel has eight places, and the spell list keeps locked types visible & greyed out'
-  );
-  check(
-    magRes.hpOutOfRange === 50 && magRes.hovered && Math.abs(magRes.healGain - 2.5) < 0.25,
-    'Simple Heal highlights hovered ally, enforces 2-tile max range, and heals 2.5 HP/s ' +
-      JSON.stringify({ out: magRes.hpOutOfRange, gain: magRes.healGain, hovered: magRes.hovered })
-  );
-  check(
-    magRes.midPrayerT > 0.9 &&
-      magRes.resetPrayerT === 0 &&
-      Math.abs(magRes.allyHpAfterPrayer - 120) < 0.5 &&
-      magRes.farAllyHpAfterPrayer === 80 &&
-      magRes.prayerCd > 37 &&
-      magRes.manaSpent > 40,
-    'Healing Prayer resets on early release and finishes a full channel within 2.5 tiles for +55 HP (50 mana, 38s CD) ' +
-      JSON.stringify({
-        mid: magRes.midPrayerT,
-        rst: magRes.resetPrayerT,
-        nearHp: magRes.allyHpAfterPrayer,
-        farHp: magRes.farAllyHpAfterPrayer,
-        cd: magRes.prayerCd,
-      })
   );
 
   // 3b. Rigid-body 3D weapon models (constant 3D length across all swing phases for party & enemies)

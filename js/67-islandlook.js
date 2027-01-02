@@ -402,3 +402,96 @@ function readIslands(look) {
         if (x > 0 && y > 0 && x < MW - 1 && y < MH - 1) islandFloor(map[y * MW + x], x, y);
       }
 }
+
+// Resources are non-solid and use authored landing sites beside the rope walks.
+let islandGather = null;
+const islandGatherConfig = () => wavesMapId === 'islands' && waveMapNow()?.gathering;
+function rotateIslandWreck() {
+  const cfg = islandGatherConfig();
+  if (!cfg || !islandGather || MP.role === 'guest') return;
+  const [x, y] = cfg.wreckSites[(wave - 1) % cfg.wreckSites.length];
+  islandGather.wreck = { x, y, progress: 0, done: false };
+}
+function washIslandPiles(clearedWave) {
+  const w = clearedWave ?? wave;
+  const cfg = islandGatherConfig();
+  if (!cfg || !islandGather || MP.role === 'guest' || islandGather.clear === w) return;
+  islandGather.clear = w;
+  const nSites = cfg.pileSites.length;
+  islandGather.piles = Array.from({ length: Math.min(cfg.piles, nSites) }, (_, i) => {
+    const idx = ((((w - 1) * cfg.piles + i) % nSites) + nSites) % nSites;
+    const [x, y] = cfg.pileSites[idx];
+    return { x, y, hits: cfg.hits };
+  });
+}
+function chopIslandPile(x, y) {
+  const cfg = islandGatherConfig();
+  if (!cfg || !islandGather || MP.role === 'guest') return false;
+  const pile = islandGather.piles.find(p => p.x === x && p.y === y);
+  if (!pile) return false;
+  sfx('chop', pile);
+  if (--pile.hits <= 0) {
+    res.wood += cfg.woodPerPile;
+    say(pile, '+' + cfg.woodPerPile + ' wood', UI.paper);
+    islandGather.piles = islandGather.piles.filter(p => p !== pile);
+  }
+  return true;
+}
+function nearIslandWreck(m) {
+  const cfg = islandGatherConfig(),
+    w = islandGather?.wreck;
+  return cfg && w && !w.done && m && m.hp > 0 && Math.hypot(m.x - w.x - 0.5, m.y - w.y - 0.5) <= cfg.salvageRange;
+}
+function tickIslandSalvage(dt) {
+  const cfg = islandGatherConfig();
+  if (!cfg || !islandGather?.wreck || MP.role === 'guest') return;
+  if (
+    !party.some(
+      m =>
+        nearIslandWreck(m) &&
+        (m.netRemote ? m.netIn?.flags & 16 : m === ctrl && !invOpen && keys[KB.interact] && !nearDowned(m))
+    )
+  )
+    return;
+  const w = islandGather.wreck;
+  w.progress = Math.min(cfg.salvageSeconds, w.progress + dt);
+  if (w.progress < cfg.salvageSeconds) return;
+  w.done = true;
+  res.iron += cfg.wreckIron;
+  res.wood += cfg.wreckWood;
+  say(w, '+' + cfg.wreckIron + ' iron, +' + cfg.wreckWood + ' wood', UI.paper);
+}
+function queueIslandResources() {
+  if (!islandGatherConfig() || !islandGather) return;
+  function queue(p) {
+    if (vis[p.y * MW + p.x]) dpush(p.x + p.y + 1).islandResource = p;
+  }
+  for (const p of islandGather.piles) queue(p);
+  if (islandGather.wreck) queue(islandGather.wreck);
+}
+function drawIslandResource(p) {
+  const z = elev[p.y * MW + p.x] * Z_PX;
+  const board = (x, y, w, d, h, lift = 0) =>
+    prismAt(p.x + x, p.y + y, p.x + x + w, p.y + y + d, z + lift * Z_PX, h * Z_PX, '#997556', '#604831', '#443426');
+  if (p === islandGather.wreck) {
+    board(-0.18, 0.08, 1.36, 0.7, 0.1);
+    for (let i = 0; i < 3; i++) board(i * 0.45, 0.05, 0.09, 0.8, 0.2 + i * 0.08);
+    board(-0.12, 0.05, 1.26, 0.12, 0.17, 0.18);
+    if (nearIslandWreck(ctrl))
+      label(
+        p.x + 0.5,
+        p.y + 0.5,
+        z + 30 * ZS,
+        'HOLD ' +
+          keyName(KB.interact) +
+          ' · SALVAGE ' +
+          Math.floor((100 * p.progress) / islandGatherConfig().salvageSeconds) +
+          '%'
+      );
+  } else {
+    for (let i = 0; i < 3; i++) board(-0.1 + i * 0.06, 0.08 + i * 0.23, 1.12, 0.2, 0.17);
+    board(0.28, 0.06, 0.2, 0.85, 0.18, 0.16);
+    if (ctrl && Math.hypot(ctrl.x - p.x - 0.5, ctrl.y - p.y - 0.5) < 2)
+      label(p.x + 0.5, p.y + 0.5, z + 26 * ZS, 'CHOP DRIFTWOOD');
+  }
+}

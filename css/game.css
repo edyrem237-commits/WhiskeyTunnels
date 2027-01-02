@@ -23,6 +23,12 @@ canvas {
   height: 100vh;
   cursor: crosshair;
 }
+html.cutscene-preview #menu {
+  display: none !important;
+}
+html.cutscene-preview #devlab {
+  display: none !important;
+}
 #ui {
   position: fixed;
   top: 0;
@@ -40,6 +46,19 @@ canvas {
   background: #0a0908;
   overflow: auto;
   z-index: 5;
+}
+#loadGate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: #0a0908;
+}
+#menu #loadButton {
+  min-width: 220px;
+  padding: 16px 32px;
+  font-size: 24px;
 }
 #menu [hidden] {
   display: none;
@@ -333,15 +352,33 @@ input[type='range'] {
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before {
   content: '';
   position: absolute;
-  inset: 0 5% 0 50%;
+  left: 50%;
+  right: 5%;
+  top: 0;
+  bottom: 0;
   margin: auto;
-  /* sized to the art (608 x 843) so the sill sits right under it, centered in the screen */
-  height: min(88 * var(--vh), 62 * var(--vw), 990px);
-  aspect-ratio: 608 / 843;
+  /* sized to the art (608 x 843); whole pixels keep the frame, mask and emblem aligned at every scale */
+  width: var(--menu-window-w);
+  height: var(--menu-window-h);
   background-position: center;
-  background-size: contain;
+  background-size: 100% 100%;
   background-repeat: no-repeat;
   z-index: -1;
+  /* no baked gameplay shot while the live menu fight boots (js/64-attract.js); the still picture only with .menu-still-window */
+  background-color: var(--backdrop);
+  background-image: radial-gradient(
+    ellipse 85% 75% at 50% 42%,
+    color-mix(in srgb, var(--slate) 55%, transparent),
+    var(--backdrop) 78%
+  );
+}
+#menu.fight-window:not(.menu-still-window):not([data-screen='party']):not([data-screen='multiplayer'])
+  .menu-shell:before {
+  background-image: radial-gradient(
+    ellipse 85% 75% at 50% 42%,
+    color-mix(in srgb, var(--slate) 55%, transparent),
+    var(--backdrop) 78%
+  );
 }
 /* The width follows the height too, so the arch above the menu always has room at its own proportions. */
 .menu-shell {
@@ -392,10 +429,13 @@ input[type='range'] {
 /* The live fight (js/64-attract.js): in the window, cut to the glass and with the frame drawn over it, or behind the menu. */
 .menu-live {
   position: absolute;
-  inset: 0 5% 0 50%;
+  left: 50%;
+  right: 5%;
+  top: 0;
+  bottom: 0;
   margin: auto;
-  height: min(88 * var(--vh), 62 * var(--vw), 990px);
-  aspect-ratio: 608 / 843;
+  width: var(--menu-window-w);
+  height: var(--menu-window-h);
   z-index: -1;
   visibility: hidden; /* it keeps its size, which the fight is drawn at */
 }
@@ -406,17 +446,31 @@ input[type='range'] {
 #menu.fight-window .menu-live {
   visibility: visible;
 }
+/* The full-screen canvas still renders the fight for copy; hide it so only the masked pane shows. */
+html:has(#menu.fight-window[data-screen='home']) #c {
+  visibility: hidden;
+}
+.menu-live-scene {
+  position: absolute;
+  inset: 0;
+}
 .menu-live canvas {
   width: 100%;
   height: 100%;
   cursor: inherit;
-  mask: center / 100% 100% no-repeat; /* the window's own outline, named in index.html */
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+#menu.fight-ready.fight-window .menu-live canvas {
+  opacity: 1;
 }
 .menu-live:after {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 1;
   background: center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 #menu.fight-behind[data-screen='home'] {
   background: linear-gradient(90deg, color-mix(in srgb, var(--backdrop) 85%, transparent), transparent 62%);
@@ -431,16 +485,21 @@ input[type='range'] {
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:after {
   content: '';
   position: absolute;
-  inset: 0 5% 0 50%;
+  left: 50%;
+  right: 5%;
+  top: 0;
+  bottom: 0;
   margin: auto;
   height: 14px;
-  width: calc(min(88 * var(--vh), 62 * var(--vw), 990px) * 0.745);
-  translate: 0 calc(min(88 * var(--vh), 62 * var(--vw), 990px) / 2);
+  width: calc(var(--menu-window-w) * 0.745);
+  translate: 0 calc(var(--menu-window-h) / 2);
   background: var(--frame);
   border: 1px solid var(--line);
   box-shadow: 0 8px 16px #0006;
 }
 #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell {
+  --menu-window-h: round(min(88 * var(--vh), 62 * var(--vw), 990px), 1px);
+  --menu-window-w: round(calc(var(--menu-window-h) * 608 / 843), 1px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -465,7 +524,7 @@ input[type='range'] {
 .menu-nav:before {
   flex: none;
 }
-#menu .menu-nav :is(#versionButton, #creditsButton, #diffButton) {
+#menu .menu-nav :is(#codexButton, #versionButton, #creditsButton, #diffButton) {
   font:
     12px/1.5 system-ui,
     sans-serif;
@@ -478,7 +537,7 @@ input[type='range'] {
   border-top: 1px solid var(--edge);
   padding: 12px 0 4px;
 }
-#menu .menu-nav :is(#versionButton, #creditsButton, #diffButton):hover {
+#menu .menu-nav :is(#codexButton, #versionButton, #creditsButton, #diffButton):hover {
   background: var(--lift);
 }
 :is(#versionHistory, #credits, #editionDiff, #mapPage) {
@@ -709,7 +768,17 @@ input[type='range'] {
   letter-spacing: 0.06em;
 }
 #menu[data-screen='multiplayer']
-  :is(.menu-editor, .menu-modes, #play, #openMultiplayer, #openSet, #versionButton, #creditsButton, #diffButton) {
+  :is(
+    .menu-editor,
+    .menu-modes,
+    #play,
+    #openMultiplayer,
+    #openSet,
+    #codexButton,
+    #versionButton,
+    #creditsButton,
+    #diffButton
+  ) {
   display: none;
 }
 #menu[data-screen='multiplayer'] .menu-nav .screen-label {
@@ -807,7 +876,9 @@ input[type='range'] {
   #menu .menu-nav {
     margin-inline: auto;
   }
-  #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before,
+  #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-shell:before {
+    display: none;
+  }
   #menu.fight-behind[data-screen='home'] {
     background: color-mix(in srgb, var(--backdrop) 62%, transparent);
   }
@@ -862,7 +933,7 @@ input[type='range'] {
   #menu:not([data-screen='party']):not([data-screen='multiplayer']) .menu-nav {
     padding-bottom: 10px;
   }
-  #menu .menu-nav :is(#versionButton, #creditsButton, #diffButton) {
+  #menu .menu-nav :is(#codexButton, #versionButton, #creditsButton, #diffButton) {
     font-size: 11px;
     letter-spacing: 0.02em;
     padding: 6px 0 2px;
@@ -1952,6 +2023,10 @@ input[type='range'] {
   grid-template-columns: 1fr 1fr;
   align-items: start;
 }
+body.mp-chat-lobby #mpLobby .mp-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(168px, 280px);
+  column-gap: 36px;
+}
 #mpLobby .mp-hint {
   margin: 0 0 12px;
   font-size: 14px;
@@ -1967,6 +2042,20 @@ input[type='range'] {
   max-width: 1110px;
   margin: 0 auto 12px;
   text-align: center;
+}
+#mpChatDock[hidden] {
+  display: none;
+}
+body.mp-chat-lobby #mpChatDock:not([hidden]) {
+  display: flex;
+  justify-content: stretch;
+  align-items: flex-start;
+  grid-column: 3;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  min-height: 44px;
 }
 #mpLobby .mp-section-label {
   margin: 14px 0 6px;
@@ -2232,18 +2321,46 @@ input[type='range'] {
   display: none;
 }
 @container page (max-width: 720px) {
-  #mpLobby .mp-grid {
+  #mpLobby .mp-grid,
+  body.mp-chat-lobby #mpLobby .mp-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
+  }
+  body.mp-chat-lobby #mpChatDock:not([hidden]) {
+    grid-column: 1;
+    grid-row: auto;
+    order: 3;
   }
 }
 
 #mpChat {
   position: fixed;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   max-width: min(300px, 92vw);
   pointer-events: none;
   box-sizing: border-box;
+}
+#mpChat[data-touch='1'][data-open='0'] {
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+}
+#mpChat[data-touch='1'][data-open='1'] {
+  max-width: min(520px, 56vw);
+}
+/* Author display:flex / inline-flex otherwise wins over the hidden attribute. */
+#mpChat[hidden],
+#mpChatCompose[hidden],
+#mpChatToggle[hidden],
+#mpChatCloseBtn[hidden],
+#mpChatBadge[hidden],
+body:not(.mp-chat-on) #mpChat,
+body:not(.mp-chat-on) #mpChatToggle {
+  display: none;
 }
 #mpChatLog,
 #mpChatCompose,
@@ -2255,10 +2372,11 @@ input[type='range'] {
   pointer-events: auto;
 }
 #mpChatLog {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   padding: 6px 8px;
-  max-height: 7.5em;
-  overflow: hidden;
+  overflow: visible;
   background: color-mix(in srgb, var(--slate) 82%, transparent);
   border: 1px solid var(--edge);
   font:
@@ -2281,26 +2399,60 @@ body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+body.mp-chat-touch:not(.mp-chat-lobby) #mpChat[data-open='0'][data-peek='1'] #mpChatLog {
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body.mp-chat-touch:not(.mp-chat-lobby) #mpChat[data-open='0'][data-peek='1'] #mpChatLog .mp-chat-line {
+  margin: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+#mpChatLog .mp-chat-line:last-child {
+  margin-bottom: 0;
+}
 #mpChatLog strong {
   color: var(--paper);
   font-weight: 600;
 }
 #mpChat[data-open='0'] #mpChatLog {
-  max-height: 4.2em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+#mpChat[data-open='0'][data-peek='1'] #mpChatLog {
   opacity: 0.92;
 }
-#mpChat[data-open='1'] {
-  max-height: 7rem;
-  overflow: hidden;
+#mpChat[data-open='1'] #mpChatLog {
+  opacity: 1;
 }
-#mpChat[data-touch='1'][data-open='0'] #mpChatLog {
-  max-height: 3em;
+#mpChat[data-open='0'][data-idle='1'] #mpChatLog,
+#mpChat[data-touch='1'][data-open='0'] #mpChatLog[data-empty='1'] {
+  display: none;
 }
 #mpChatCompose {
   display: flex;
   gap: 6px;
-  margin-top: 6px;
   align-items: stretch;
+}
+#mpChat[data-touch='1'][data-open='1'] #mpChatCompose {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+#mpChat[data-touch='1'][data-open='1'] #mpChatCompose input {
+  flex: 1 1 auto;
+  min-width: 20ch;
+  width: 100%;
 }
 #mpChatCompose input {
   flex: 1 1 auto;
@@ -2319,13 +2471,409 @@ body:not(.mp-chat-touch) #mpChatLog[data-empty='1']::before {
   padding: 0 12px;
 }
 button.mp-chat-toggle {
-  position: fixed;
-  z-index: 2;
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 44px;
   min-width: 72px;
   font-size: 14px;
   pointer-events: auto;
+  flex: 0 0 auto;
 }
-html.touch button.mp-chat-toggle {
-  bottom: auto;
+span.mp-chat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--face);
+  font:
+    11px/1 system-ui,
+    sans-serif;
+  font-weight: 700;
+}
+button.mp-chat-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+  min-width: 36px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  pointer-events: auto;
+}
+/* Lobby chat lives in #mpChatDock (document flow), so it cannot cover headings or card arches. */
+body.mp-chat-lobby #mpChat {
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  width: 100%;
+  max-width: min(420px, 100%);
+}
+body.mp-chat-lobby #mpChat[data-touch='1'] {
+  max-width: 100%;
+}
+
+/* Codex (js/72-codex.js) */
+#menu .menu-nav #codexButton {
+  font:
+    12px/1.5 system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  margin-top: clamp(2px, 1.7 * var(--vh), 20px);
+  background: transparent;
+  color: var(--paper);
+  border: 0;
+  border-top: 1px solid var(--edge);
+  padding: 12px 0 4px;
+}
+#menu .menu-nav #codexButton:hover {
+  background: var(--lift);
+}
+#codex {
+  width: min(1100px, 96 * var(--vw));
+  height: min(760px, 94 * var(--vh));
+  max-height: 94 * var(--vh);
+  padding: 0;
+  color: var(--paper);
+  background: var(--slate);
+  border: 6px double var(--edge);
+  box-shadow: 0 12px 42px #0009;
+}
+#codex::backdrop {
+  background: #0b0808cf;
+}
+#codex header {
+  padding: 16px 20px 10px;
+  border-bottom: 1px solid var(--edge);
+}
+#codex h2 {
+  font: clamp(22px, 4 * var(--vw), 32px) var(--display);
+  margin: 0 80px 6px 0;
+  border: 0;
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+#codex header form {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+#codex .note {
+  margin: 0 0 10px;
+  color: var(--muted, #b8b0a0);
+  max-width: 70ch;
+}
+.codex-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+#codexSections {
+  display: flex;
+  gap: 4px;
+}
+#codexSections button {
+  min-height: 32px;
+  font-size: 12px;
+  box-shadow: 2px 2px 0 #000;
+  background: var(--face, #1c1916);
+  color: var(--paper);
+}
+#codexSections button[aria-selected='true'] {
+  background: var(--on);
+  color: var(--ink);
+}
+.codex-filters label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.codex-filters select,
+.codex-filters input[type='search'] {
+  min-height: 32px;
+  width: auto;
+  margin: 0;
+}
+.codex-filters input[type='search'] {
+  flex: 1;
+  min-width: 140px;
+  padding: 6px 10px;
+  background: #0a0908;
+  color: var(--paper);
+  border: 2px solid var(--edge);
+  font: inherit;
+}
+#codexLevel {
+  width: 90px;
+}
+.codex-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 8px 0 12px;
+}
+.codex-pick label,
+.codex-lv-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.codex-pick select {
+  min-height: 32px;
+  width: auto;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.codex-lv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.codex-lv button,
+.codex-steps button {
+  min-height: 32px;
+  font-size: 12px;
+  background: var(--face, #1c1916);
+  color: var(--paper);
+  box-shadow: 2px 2px 0 #000;
+}
+.codex-lv button[aria-pressed='true'],
+.codex-steps button[aria-pressed='true'] {
+  background: var(--on);
+  color: var(--ink);
+}
+.codex-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.codex-headline {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.codex-headline div {
+  border: 1px solid var(--edge);
+  padding: 8px 10px;
+}
+.codex-headline span {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted, #b8b0a0);
+}
+.codex-headline b {
+  display: block;
+  font-size: 22px;
+  color: var(--paper);
+  margin: 2px 0;
+}
+.codex-headline small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted, #b8b0a0);
+}
+.codex-dps i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted, #b8b0a0);
+}
+.codex-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 34%) 1fr;
+  height: calc(100% - 150px);
+  min-height: 280px;
+}
+#codexList {
+  margin: 0;
+  padding: 8px 0;
+  overflow: auto;
+  list-style: none;
+  border-right: 1px solid var(--edge);
+}
+#codexList li {
+  margin: 0;
+  padding: 8px 14px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--line);
+}
+#codexList li[aria-selected='true'] {
+  background: var(--lift);
+}
+#codexList li.locked {
+  opacity: 0.55;
+}
+#codexList strong {
+  display: block;
+  font-size: 14px;
+}
+#codexList span {
+  display: block;
+  font-size: 11px;
+  color: #b8b0a0;
+}
+#codexCard {
+  overflow: auto;
+  padding: 16px 20px 24px;
+}
+#codexCard.locked {
+  opacity: 0.72;
+}
+.codex-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+}
+.codex-tags i {
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--edge);
+  padding: 2px 6px;
+}
+.codex-bars {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.codex-bar {
+  cursor: pointer;
+}
+.codex-bar label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.codex-bar .track {
+  height: 10px;
+  background: var(--face, #1c1916);
+  border: 1px solid var(--edge);
+}
+.codex-bar .fill {
+  height: 100%;
+  background: var(--on);
+  max-width: 100%;
+}
+.codex-bar .num {
+  display: none;
+  font-size: 13px;
+  color: var(--paper);
+  margin-top: 2px;
+}
+.codex-bar.open .num,
+.codex-bar:hover .num,
+.codex-bar:focus-visible .num {
+  display: block;
+}
+.codex-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.codex-presets button {
+  min-height: 32px;
+  font-size: 12px;
+  background: var(--face, #1c1916);
+  color: var(--paper);
+  box-shadow: 2px 2px 0 #000;
+}
+.codex-presets button[aria-pressed='true'] {
+  background: var(--on);
+  color: var(--ink);
+}
+.codex-dps {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 4px 12px;
+  font-size: 13px;
+  margin: 8px 0 12px;
+}
+.codex-dps b {
+  color: var(--paper);
+}
+.codex-meta p {
+  margin: 4px 0;
+}
+#codexPreviewBtn {
+  margin-top: 12px;
+}
+@media (max-width: 720px) {
+  .codex-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 36% 1fr;
+  }
+  #codexList {
+    border-right: 0;
+    border-bottom: 1px solid var(--edge);
+  }
+}
+#codexPreviewHud {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+#codexPreviewHud[hidden] {
+  display: none;
+}
+#codexPreviewHud p,
+#codexPreviewHud .codex-preview-row {
+  pointer-events: auto;
+}
+#codexPreviewHud p {
+  margin: 0;
+  padding: 8px 12px;
+  background: #0a0908cc;
+  color: var(--paper);
+  max-width: 52ch;
+}
+.codex-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  background: #0a0908cc;
+  padding: 8px 10px;
+}
+.codex-preview-row button {
+  min-height: 32px;
+  font-size: 12px;
+  box-shadow: 2px 2px 0 #000;
+}
+.codex-preview-row button[aria-pressed='true'] {
+  background: var(--on);
+  color: var(--ink);
 }

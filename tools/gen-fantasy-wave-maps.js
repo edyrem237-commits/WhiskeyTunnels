@@ -403,6 +403,26 @@ function islands() {
     }
   return build(sc(112), sc(100), at, lanes, {
     name: 'The Islands',
+    gathering: {
+      piles: 2,
+      hits: 3,
+      woodPerPile: 3,
+      salvageSeconds: 2,
+      salvageRange: 1.6,
+      wreckIron: 2,
+      wreckWood: 1,
+      pileSites: [
+        [66, 69],
+        [94, 60],
+        [102, 81],
+        [71, 62],
+      ],
+      wreckSites: [
+        [85, 76],
+        [110, 67],
+        [52, 74],
+      ],
+    },
     palette: 'islands',
     fx: 'islands',
     dayTime: 60,
@@ -419,11 +439,11 @@ function islands() {
       [40, -26],
     ].map(p => p.map(sc)),
     ships: [
-      { kind: 'afloat', x: sc(-42) - 2 + sc(8), y: sc(-2), z: 0, face: Math.PI / 2 },
+      { kind: 'afloat', x: sc(-42) - 2 + sc(8), y: sc(-2), z: 0, face: Math.PI / 2, partsSpeed: 3 },
       // `drop`: zombies come down from it, so each hangs over its beach
-      { kind: 'small', x: 9, y: 46, z: 4.5, face: Math.PI / 2, drop: true },
-      { kind: 'large', x: 36.5, y: 2, z: 6, face: Math.PI / 2, drop: true },
-      { kind: 'small', x: 48.5, y: -39.5, z: 4.5, face: Math.PI / 2, drop: true },
+      { kind: 'small', x: 9, y: 46, z: 4.5, face: Math.PI / 2, drop: true, turnSpeed: 0.2417, partsSpeed: 8 },
+      { kind: 'large', x: 36.5, y: 2, z: 6, face: Math.PI / 2, drop: true, turnSpeed: -0.2094, partsSpeed: 8 },
+      { kind: 'small', x: 48.5, y: -39.5, z: 4.5, face: Math.PI / 2, drop: true, turnSpeed: 0.2618, partsSpeed: 8 },
     ],
     forts: palisade,
     look: ISLANDS_LOOK,

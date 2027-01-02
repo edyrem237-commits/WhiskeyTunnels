@@ -31,11 +31,11 @@ function aiStride(m, x0, y0, dt) {
 }
 
 /** The foe to go on with: the one m already faces, unless `best` (scoring bd) is clearly the more pressing one. */
-function keepFoe(m, best, bd, kept, maxD) {
+function keepFoe(m, best, bd, kept, maxD, better = AI_STEADY.better) {
   const cur = m.foeT;
   if (best === cur) return best;
   // a little past the limit is still in range for the one they are on
-  if (cur && kept < maxD * 1.1 && (bd > kept * AI_STEADY.better || time < (m.foeAt || 0) + AI_STEADY.hold)) return cur;
+  if (cur && kept < maxD * 1.1 && (bd > kept * better || time < (m.foeAt || 0) + AI_STEADY.hold)) return cur;
   m.foeAt = time;
   return (m.foeT = best);
 }
@@ -80,6 +80,7 @@ function blastDangerAt(x, y, who) {
     const d = Math.hypot(e.x - x, e.y - y) - pad - (e.r || 0.35);
     if (d < R) danger = Math.max(danger, (1 - d / R) * (e.flash > 0 ? 0.95 : 0.65));
   }
+  if (typeof powderTrailDangerAt === 'function') danger = Math.max(danger, powderTrailDangerAt(x, y, who));
   return danger;
 }
 
@@ -150,19 +151,78 @@ function foePriority(m, e) {
   return score;
 }
 
+/**
+ * The target a companion was told to go for (`m.rts.target`, js/54-orders.js): `score`, lower first, and how much
+ * better another must score to take over. Null leaves it to foePriority.
+ */
+const TARGET_PICK = {
+  near: { score: (m, e) => dist(e, m), better: AI_STEADY.better },
+  strong: { score: (m, e) => 1 / e.hp, better: 0.9 },
+  weak: { score: (m, e) => e.hp, better: 0.9 },
+};
+/** Whom m goes for first. Until told otherwise Venor picks the toughest, everyone else the biggest threat. */
+const targetOf = m => (m.rts && m.rts.target) || (m.storyId === 'venor' ? 'strong' : 'threat');
+const targetPick = m => TARGET_PICK[targetOf(m)] || null;
+
+/** nearestFoe for a companion with a target order: the best by it among the foes within maxD that they may fight. */
+function pickedFoe(m, maxD, pick, fits) {
+  const clear = e => !weapon(m).range || los(m.x, m.y, e.x, e.y);
+  let best = null,
+    bd = Infinity,
+    open = false;
+  for (const e of ents) {
+    if (dist(e, m) >= maxD || !fits(e)) continue;
+    // a shooter goes for one they have a shot at before one behind a wall
+    const sees = clear(e),
+      score = pick.score(m, e);
+    if (sees === open ? score < bd : sees) {
+      best = e;
+      bd = score;
+      open = sees;
+    }
+  }
+  const cur = m.foeT,
+    stays = cur && ents.includes(cur) && fits(cur) && dist(cur, m) < maxD * 1.1 && (!open || clear(cur));
+  return keepFoe(m, best, bd, stays ? pick.score(m, cur) : Infinity, Infinity, pick.better);
+}
+
 /** True when a flank or rear shot avoids the armored front plate. */
 function armoredFlankOpen(e, m) {
   if (e.type !== 'zombie_armored') return true;
   return !plateStops(e, m);
 }
 
-/** Worth spending Smite mana on this foe (skip dying stragglers). */
-function smiteWorthy(e) {
-  if (!e || e.hp <= 0) return false;
-  if (e.hp < 14) return false;
-  if (e.type === 'zombie_armored' || e.boss || (e.b && e.b.ai === 'heavy')) return true;
-  if (e.zombie && e.hp > 40) return true;
-  let near = false;
-  for (const p of party) if (p.hp > 0 && dist(e, p) < 3.5) near = true;
-  return near || e.type === 'zombie_runner' || e.type === 'zombie_bomber';
+// A zombie's blow is quick to read and there are many: guarding at every wind-up left no time to swing. Guard only
+// when it is about to land, and never with three or more winding up (then cutting them down is the better guard).
+const AI_GUARD = { lead: 0.2, crowd: 3 };
+const aiGuardWorth = (e, winding) => !e.zombie || (e.t < AI_GUARD.lead && winding < AI_GUARD.crowd);
+// A companion who fights only with spells gets away from enemies that come close, and casts on the way. With nowhere
+// better to go they stand and cast. `tether` keeps them from running off from you.
+const AI_FLEE = { near: 3.5, step: 1.2, dirs: 12, tether: 7, gain: 0.25 };
+/** Steps m (a caster) away from close enemies. True when it moved them. */
+function aiCasterFlee(m, step, allow, rts) {
+  if (!m.c.spells || allow.melee || !allow.magic || rts.dist === 'close' || focusOf(m) || holding(m)) return false;
+  const near = ents.filter(e => e.hp > 0 && dist(e, m) < AI_FLEE.near + AI_FLEE.step);
+  if (!near.some(e => dist(e, m) < AI_FLEE.near)) return false;
+  const room = (x, y) => {
+    let d = AI_FLEE.near;
+    for (const e of near) d = Math.min(d, Math.hypot(e.x - x, e.y - y));
+    return d - Math.max(0, Math.hypot(ctrl.x - x, ctrl.y - y) - AI_FLEE.tether);
+  };
+  let best = null,
+    score = room(m.x, m.y) + AI_FLEE.gain;
+  for (let i = 0; i < AI_FLEE.dirs; i++) {
+    const a = (i / AI_FLEE.dirs) * Math.PI * 2,
+      x = m.x + Math.cos(a) * AI_FLEE.step,
+      y = m.y + Math.sin(a) * AI_FLEE.step;
+    if (solid(Math.floor(x), Math.floor(y))) continue;
+    const s = room(x, y);
+    if (s > score) {
+      score = s;
+      best = a;
+    }
+  }
+  if (best === null) return false;
+  moveBody(m, Math.cos(best) * step, Math.sin(best) * step);
+  return true;
 }

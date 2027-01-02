@@ -109,7 +109,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   const [sheetPNG] = await Promise.all([ed.waitForEvent('download'), ed.click('#charSheetPNG')]);
   check(
     lineup === '16 views' &&
-      hairCount === '150 views' &&
+      hairCount === '152 views' &&
       turnCount === '6 views' &&
       beforeRefresh !== afterRefresh &&
       sheetPNG.suggestedFilename() === 'whiskeytunnels-character-turnaround.png' &&
@@ -130,8 +130,16 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
 
   // Author two class-specific boards, then test cross-tab notes and a real JSON download.
   await ed.click('[data-tab="skills"]');
-  await ed.selectOption('#draftClass', 'ranger');
+  // Every class ships with a tree: clear the Barbarian's to draw one from nothing.
+  await ed.selectOption('#draftClass', 'barbarian');
   const board = ed.locator('#draftCanvas');
+  const yes = d => d.accept();
+  ed.on('dialog', yes);
+  while (await board.locator('button').count()) {
+    await board.locator('button').first().click({ force: true });
+    await ed.click('#draftDelete');
+  }
+  ed.off('dialog', yes);
   await board.click({ position: { x: 100, y: 110 } });
   await ed.fill('#draftName', 'Scout');
   await ed.fill('#draftEntry', 'Spot hidden paths');
@@ -148,6 +156,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   await ed.selectOption('#draftClass', 'knight');
   check((await board.locator('button').count()) === 0, 'drafts are isolated by class');
   await ed.selectOption('#draftClass', 'ranger');
+  await ed.selectOption('#draftBoard', 'tree');
+  check((await board.locator('button').count()) === 13, 'Ranger authored tree loads from data/skills.json');
   const [god] = await Promise.all([ed.context().waitForEvent('page'), ed.click('#draftRun')]);
   watch(god, 'godmode');
   await god.waitForSelector('#godClass:not(:empty)');
@@ -181,14 +191,14 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     'U opens skills on an invulnerable Ranger at the selected level and floor'
   );
   const [file] = await Promise.all([ed.waitForEvent('download'), ed.click('#draftExport')]);
-  const draft = JSON.parse(fs.readFileSync(await file.path(), 'utf8')).classes.ranger;
+  const exported = JSON.parse(fs.readFileSync(await file.path(), 'utf8')).classes;
   check(
-    draft.tree.nodes[1].level === 3 &&
-      draft.tree.links[0].from === 1 &&
-      draft.tree.links[0].to === 2 &&
-      draft.skills.nodes[0].entry === 'Active tracking skill' &&
-      draft.notes.levels[2] === 'Level two' &&
-      draft.notes.floors[1] === 'First floor',
+    exported.barbarian.tree.nodes[1].level === 3 &&
+      exported.barbarian.tree.links[0].from === exported.barbarian.tree.nodes[0].id &&
+      exported.barbarian.tree.links[0].to === exported.barbarian.tree.nodes[1].id &&
+      exported.barbarian.skills.nodes[0].entry === 'Active tracking skill' &&
+      exported.ranger.notes.levels[2] === 'Level two' &&
+      exported.ranger.notes.floors[1] === 'First floor',
     'skill export includes nodes, links, class skills and Godmode notes'
   );
   await god.close();
@@ -198,17 +208,17 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   await ed.click('nav button[data-tab="skills"]');
   await ed.selectOption('#draftClass', 'knight');
   await ed.selectOption('#draftBoard', 'tree');
-  check((await board.locator('button').count()) === 25, 'Galvanian Knight tree loads 25 nodes from data/skills.json');
-  check((await ed.locator('#draftLines line').count()) === 24, 'Galvanian Knight tree loads 24 unlock links');
+  check((await board.locator('button').count()) === 11, 'Galvanian Knight tree loads 11 nodes from data/skills.json');
+  check((await ed.locator('#draftLines line').count()) === 10, 'Galvanian Knight tree loads 10 unlock links');
   await board.click({ position: { x: 180, y: 120 } });
-  check((await board.locator('button').count()) === 26, 'placing a skill dot adds a node');
+  check((await board.locator('button').count()) === 12, 'placing a skill dot adds a node');
   await ed.keyboard.press('Control+z');
   check(
-    (await board.locator('button').count()) === 25,
+    (await board.locator('button').count()) === 11,
     'Ctrl+Z undoes placing a skill dot even when Name auto-focused'
   );
   await ed.keyboard.press('Control+y');
-  check((await board.locator('button').count()) === 26, 'Ctrl+Y redoes placing the skill dot');
+  check((await board.locator('button').count()) === 12, 'Ctrl+Y redoes placing the skill dot');
   await ed.keyboard.press('Control+z');
 
   // Stats tab Ctrl+Z / Ctrl+Y
@@ -263,21 +273,17 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   await godKnight.keyboard.press('Control+y');
   check((await godKnight.inputValue('#levelNote')) === 'Knight note undo test', 'Ctrl+Y redoes a Godmode note edit');
 
-  // Polished data/skills.json: the 25-node Knight tree to level 20, keeps the designer's nodes, no dev-note parentheticals
+  // Polished data/skills.json: three-path Knight tree (Warden, Vanguard, Duelist)
   const skillsFile = JSON.parse(fs.readFileSync(path.join(root, 'data/skills.json'), 'utf8')).classes.knight.tree;
   check(
-    skillsFile.nodes.length === 25 &&
-      skillsFile.nodes.some(n => n.id === 20) &&
-      skillsFile.links.some(e => e.from === 11 && e.to === 20) &&
-      skillsFile.nextId === 41 &&
+    skillsFile.nodes.length === 11 &&
+      skillsFile.nodes.some(n => n.key === 'warden.cover') &&
+      skillsFile.nodes.some(n => n.key === 'warden.lastStand') &&
+      skillsFile.nodes.filter(n => n.soon).length === 0 &&
+      skillsFile.nodes.filter(n => n.key && n.key.startsWith('duelist.')).length === 4 &&
       skillsFile.nodes.every(n => n.entry && !/\(\s*(add\b|press v\b)/i.test(n.entry)) &&
-      skillsFile.nodes.every(n => n.level >= 1 && n.level <= 20) &&
-      skillsFile.nodes.some(n => n.level === 20) &&
-      skillsFile.nodes.find(n => n.id === 1).name === 'Knightly Training' &&
-      skillsFile.nodes.find(n => n.id === 2).level === 2 &&
-      skillsFile.nodes.find(n => n.id === 14).level === 3 &&
-      skillsFile.nodes.find(n => n.id === 11).entry === '+5% Damage',
-    'data/skills.json has the 25-node Knight tree to level 20 incl. Node 20 and link 11 -> 20, with no dev-note parentheticals'
+      skillsFile.nodes.find(n => n.id === 1).name === 'Knightly Oath',
+    'data/skills.json has the three-path Knight tree with Warden, Vanguard and Duelist nodes'
   );
 
   // Level up Knight to level 4 (3 skill points) and check level gates on Node 2 (LV 2) and Node 14 (LV 3)
@@ -285,94 +291,61 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   const levelGate = await godKnight.evaluate(() => {
     const tree = classSkillTree('knight');
     const n1 = tree.nodes.find(n => n.id === 1);
-    const n2 = tree.nodes.find(n => n.id === 2);
-    ctrl.points = 5;
-    const buy1 = buyTreeNode(ctrl, tree, n1);
-    const early2 = buyTreeNode(ctrl, tree, n2); // level 1 < 2
-    return { buy1, early2, level: ctrl.level };
+    const cover = tree.nodes.find(n => n.id === 10);
+    ctrl.pathPts = 5;
+    const buy1 = treeNodeOwned(ctrl, n1) && !buyTreeNode(ctrl, tree, n1); // the oath is free
+    const earlyCover = buyTreeNode(ctrl, tree, cover); // level 1 < 3
+    const earlyRiposte = buyTreeNode(
+      ctrl,
+      tree,
+      tree.nodes.find(n => n.id === 30)
+    );
+    return { buy1, earlyCover, earlyRiposte, level: ctrl.level };
   });
   await godKnight.click('#levelNext');
   await godKnight.click('#levelNext');
   await godKnight.click('#levelNext');
   const knightTreeResult = await godKnight.evaluate(() => {
     const tree = classSkillTree('knight');
-    const n2 = tree.nodes.find(n => n.id === 2);
-    const n11 = tree.nodes.find(n => n.id === 11);
-    const n12 = tree.nodes.find(n => n.id === 12);
-    const n14 = tree.nodes.find(n => n.id === 14);
-    const n20 = tree.nodes.find(n => n.id === 20);
-    ctrl.points = 5;
-    const staBefore = maxSta(ctrl);
-    const earlyBuy14 = buyTreeNode(ctrl, tree, n14);
-    const buy2 = buyTreeNode(ctrl, tree, n2);
-    const early20 = buyTreeNode(ctrl, tree, n20); // needs Node 11
-    const parryBefore = ctrl.add.parryWindow;
-    const buyGuard = buyTreeNode(ctrl, tree, n12);
-    const parryGain = ctrl.add.parryWindow - parryBefore;
-    const dmgBefore = ctrl.mul.damage;
-    const buy11 = buyTreeNode(ctrl, tree, n11);
-    const dmgGain = ctrl.mul.damage - dmgBefore;
-    ctrl.level = 2;
-    const lowLevel14 = buyTreeNode(ctrl, tree, n14); // level 2 < 3
-    ctrl.level = 4;
-    const buy14 = buyTreeNode(ctrl, tree, n14);
-    const activeAfter14 = activeAbility(ctrl);
-    const buy20 = buyTreeNode(ctrl, tree, n20);
-    const staAfter = maxSta(ctrl);
+    const cover = tree.nodes.find(n => n.id === 10);
+    const arrow = tree.nodes.find(n => n.id === 11);
+    const last = tree.nodes.find(n => n.id === 12);
+    ctrl.pathPts = 8;
+    ctrl.level = 20;
+    const buyCover = buyTreeNode(ctrl, tree, cover);
+    const buyArrow = buyTreeNode(ctrl, tree, arrow);
+    const buyLast = buyTreeNode(ctrl, tree, last);
     return {
-      earlyBuy14,
-      buy2,
-      early20,
-      buyGuard,
-      parryGain,
-      buy11,
-      dmgGain,
-      lowLevel14,
-      buy14,
-      activeAfter14,
-      buy20,
-      staRegenBonus: ctrl.add.staminaRegen,
-      swordDmgBonus: ctrl.mul.swordDamage,
-      atkSpeedBonus: ctrl.mul.attackSpeed,
-      staMul: ctrl.mul.stamina,
-      staIncreased: staAfter > staBefore,
-      unlockedFlurry: ctrl.abilities.swordFlurry,
-      unlockedDual: ctrl.abilities.dualWield,
-      activeBoth: activeAbility(ctrl),
-      dbg: [lowLevel14, ctrl.level, ctrl.points],
+      buyCover,
+      buyArrow,
+      buyLast,
+      cover: hasKnightSkill(ctrl, 'cover'),
+      arrow: hasKnightSkill(ctrl, 'arrowParry'),
+      last: hasKnightSkill(ctrl, 'lastStand'),
+      flurryLocked: !ctrl.abilities.swordFlurry,
     };
   });
   check(
-    levelGate.buy1 && !levelGate.early2 && levelGate.level === 1,
-    'Node 2 (level 2) cannot be learned at character level 1'
+    levelGate.buy1 && !levelGate.earlyCover && !levelGate.earlyRiposte && levelGate.level === 1,
+    'Cover and Riposte (level 3) cannot be learned at character level 1'
   );
   check(
-    !knightTreeResult.earlyBuy14 &&
-      knightTreeResult.buy2 &&
-      !knightTreeResult.early20 &&
-      knightTreeResult.buyGuard &&
-      Math.abs(knightTreeResult.parryGain - 0.05) < 1e-6 &&
-      knightTreeResult.buy11 &&
-      Math.abs(knightTreeResult.dmgGain - 0.05) < 1e-6 &&
-      !knightTreeResult.lowLevel14 &&
-      knightTreeResult.buy14 &&
-      knightTreeResult.buy20 &&
-      knightTreeResult.staRegenBonus === 5 &&
-      Math.abs(knightTreeResult.swordDmgBonus - 0.25) < 1e-6 &&
-      Math.abs(knightTreeResult.atkSpeedBonus - 0.25) < 1e-6 &&
-      Math.abs(knightTreeResult.staMul - 0.15) < 1e-6 &&
-      knightTreeResult.staIncreased &&
-      knightTreeResult.unlockedFlurry &&
-      knightTreeResult.unlockedDual &&
-      knightTreeResult.activeAfter14 === 'swordFlurry' &&
-      knightTreeResult.activeBoth === 'swordFlurry',
-    'Galvanian Knight skill tree enforces unlock order and level gates, applies stats (Guard +0.05s parry window, Node 11 +5% damage), and unlocks Sword Flurry + Dual Wield ' +
+    knightTreeResult.buyCover &&
+      knightTreeResult.buyArrow &&
+      knightTreeResult.buyLast &&
+      knightTreeResult.cover &&
+      knightTreeResult.arrow &&
+      knightTreeResult.last &&
+      knightTreeResult.flurryLocked,
+    'Galvanian Knight Warden path unlocks Cover, Arrow Parry and Last Stand in order ' +
       JSON.stringify(knightTreeResult)
   );
   await godKnight.keyboard.press('u');
 
-  // Trigger Sword Flurry on V with sword equipped, verify 15 thrusts within 1s, 35% damage, 17s cooldown, and sword-only rule
+  // Trigger Sword Flurry on V with sword equipped (tuning from knightSkills.swordFlurry in defaults.json)
   const flurryResult = await godKnight.evaluate(() => {
+    const F = knightFlurryCfg();
+    ctrl.abilities.swordFlurry = true;
     ctrl.face = 0;
     ctrl.sta = maxSta(ctrl);
     startSwing(ctrl, 'thrust');
@@ -385,7 +358,8 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     const cdStart = ctrl.abilityCd.swordFlurry;
     let thrusts = triggered ? 1 : 0;
     let lastAtk = ctrl.atk;
-    for (let i = 0; i < 60; i++) {
+    const frames = Math.ceil(((F.duration || 2) + 0.35) * 60);
+    for (let i = 0; i < frames; i++) {
       updateMember(ctrl, 1 / 60);
       if (ctrl.atk && ctrl.atk !== lastAtk && ctrl.atk.flurry) {
         thrusts++;
@@ -399,18 +373,30 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     readyHand(ctrl, 'secondary');
     const musketFlurry = triggerAbility(ctrl);
     readyHand(ctrl, 'weapon');
-    return { triggered, firstDmg, normalDmg, firstDir, cdStart, thrusts, cdBlocked, musketFlurry };
+    return {
+      triggered,
+      firstDmg,
+      normalDmg,
+      firstDir,
+      cdStart,
+      thrusts,
+      cdBlocked,
+      musketFlurry,
+      expectHits: F.hits || 15,
+      damageMul: F.damageMul || 0.35,
+      cooldown: F.cooldown || 17,
+    };
   });
   check(
     flurryResult.triggered &&
       flurryResult.firstDir === 'thrust' &&
       flurryResult.firstDmg > 0 &&
-      Math.abs(flurryResult.firstDmg / flurryResult.normalDmg - 0.35) < 0.02 &&
-      flurryResult.cdStart === 17 &&
-      flurryResult.thrusts === 15 &&
+      Math.abs(flurryResult.firstDmg / flurryResult.normalDmg - flurryResult.damageMul) < 0.02 &&
+      flurryResult.cdStart === flurryResult.cooldown &&
+      flurryResult.thrusts === flurryResult.expectHits &&
       !flurryResult.cdBlocked &&
       !flurryResult.musketFlurry,
-    'Sword Flurry executes 15 sword-only thrusts at 35% damage in 1s with 17s cooldown ' + JSON.stringify(flurryResult)
+    'Sword Flurry matches knightSkills.swordFlurry tuning over the full burst ' + JSON.stringify(flurryResult)
   );
 
   // Dual Wield on V: switch the equipped V ability, toggle on/off, +35% attack speed, -25% damage, both hands
@@ -419,15 +405,9 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     readyHand(ctrl, 'weapon');
     ctrl.sta = maxSta(ctrl);
     delete ctrl.reloads.one_handed_axe;
-    const tree = classSkillTree('knight');
-    const n20 = tree.nodes.find(n => n.id === 20);
-    // click the learned Dual Wield node in the L panel to equip it
-    skillsOpen = true;
-    const node = skillNodes().find(n => n.node.id === 20);
-    mouse.sx = node.x + 5;
-    mouse.sy = node.y + 5;
-    skillClick(0);
-    skillsOpen = false;
+    ctrl.abilities.dualWield = true;
+    ctrl.abilities.swordFlurry = true;
+    equipAbility(ctrl, 'dualWield');
     const equipped = activeAbility(ctrl);
     ctrl.flurry = null;
     ctrl.atk = null;
@@ -449,7 +429,6 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
     startSwing(ctrl, 'thrust');
     const secondWid = ctrl.atk.wid;
     ctrl.atk = null;
-    // Speed stacks additively with Node 14 (+25%): 1 + 0.25 + 0.35
     const speedMul = attackSpeedOf(ctrl);
     const offToggle = triggerAbility(ctrl);
     const off = ctrl.dualWieldOn;
@@ -488,7 +467,6 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
       missingOff,
       missingSwing,
       endOff: ctrl.dualWieldOn,
-      n20: n20.id,
     };
   });
   check(
@@ -500,7 +478,7 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
       Math.abs(dualResult.dualDmg / dualResult.baseDmg - 0.75) < 0.02 &&
       dualResult.firstWid === 'iron_sword' &&
       dualResult.secondWid === 'one_handed_axe' &&
-      Math.abs(dualResult.speedMul - 1.6) < 1e-6 &&
+      Math.abs(dualResult.speedMul - 1.35) < 1e-6 &&
       dualResult.offToggle &&
       !dualResult.off &&
       dualResult.offAfter === null &&
@@ -749,11 +727,13 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
   });
   check(
     hairReg.male.length === 75 &&
-      hairReg.female.length === 75 &&
-      hairReg.total === 150 &&
+      hairReg.female.length === 77 &&
+      hairReg.total === 152 &&
       ['m_spiky', 'm_swept', 'm_slick', 'm_curtain', 'm_ponytail'].every(id => hairReg.male.includes(id)) &&
-      ['f_twintails', 'f_long', 'f_ponytail', 'f_bob', 'f_braid'].every(id => hairReg.female.includes(id)),
-    'hairstyle registry has 75 male and 75 female styles'
+      ['f_twintails', 'f_teto', 'f_miku', 'f_long', 'f_ponytail', 'f_bob', 'f_braid'].every(id =>
+        hairReg.female.includes(id)
+      ),
+    'hairstyle registry has 75 male and 77 female styles'
   );
   check(
     hairReg.errors.length === 0 && hairReg.views.join() === 'ne,nw,se,sw' && hairReg.helmetOk,
@@ -761,11 +741,11 @@ module.exports = async ({ browser, base, check, watch, shots, root }) => {
       JSON.stringify([hairReg.errors, hairReg.views])
   );
   check(
-    hairReg.femaleCycle.length === 75 &&
+    hairReg.femaleCycle.length === 77 &&
       hairReg.femaleCycle.every(id => hairReg.female.includes(id)) &&
       hairReg.wrapped &&
-      hairReg.allCycle === 150 &&
-      hairReg.godOptions === 150,
+      hairReg.allCycle === 152 &&
+      hairReg.godOptions === 152,
     'hairstyles can be assigned and cycled (gender group or all styles) ' +
       JSON.stringify([hairReg.femaleCycle, hairReg.allCycle, hairReg.godOptions])
   );

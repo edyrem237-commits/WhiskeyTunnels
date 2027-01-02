@@ -12,10 +12,10 @@ const SHIP_UP = 44 * Math.SQRT2 * Math.cos(Math.PI / 6), // screen px per model 
 const shipPics = {}; // 'large-3' -> its picture, loaded when a ship first faces that way
 
 /**
- * Put an airship on this map; it stays there, quite still, until the next map (the designer wants them as decoration for
- * now: no flying, no turning propellers). (x, y) is the ship's middle in tiles, `face` its heading.
+ * Put an airship on this map; it stays there until the next map (optionally rotating in place with `turnSpeed` rad/s).
+ * (x, y) is the ship's middle in tiles, `face` its starting heading.
  * @param {'small' | 'pirate' | 'afloat' | 'large'} kind
- * @param {{ face?: number, z?: number, drop?: boolean }} [o] `drop`: zombies leave it down six planks (js/68-shipdrop.js)
+ * @param {{ face?: number, z?: number, drop?: boolean, turnSpeed?: number, partsSpeed?: number }} [o] `drop`: zombies leave it down six planks (js/68-shipdrop.js)
  */
 function addAirship(kind, x, y, o = {}) {
   const s = {
@@ -26,14 +26,35 @@ function addAirship(kind, x, y, o = {}) {
     fade: 1,
     pic: null,
     picDir: 0,
+    baseFace: 0,
+    turnSpeed: 0,
+    partsSpeed: 0,
     born: airships.length * 1.7,
     ...AIRSHIP_KINDS[kind],
     ...o,
   };
+  s.baseFace = s.face;
+  if (s.turnSpeed) preloadShipKind(s.kind);
   airships.push(s);
   return s;
 }
-const shipDir = face => ((Math.round((face / (Math.PI * 2)) * SHIP_DIRS) % SHIP_DIRS) + SHIP_DIRS) % SHIP_DIRS;
+function preloadShipKind(kind) {
+  for (let d = 0; d < SHIP_DIRS; d++) {
+    const id = kind + '-' + d;
+    if (shipPics[id]) continue;
+    const im = (shipPics[id] = new Image());
+    im.src = 'art/airships/' + id + '.webp?v=' + WT_V;
+  }
+}
+const shipFace = (s, atTime = time) =>
+  s && s.turnSpeed ? s.baseFace + (Number.isFinite(atTime) ? atTime : 0) * s.turnSpeed : (s && s.face) || 0;
+function syncAirships(atTime = time) {
+  for (const s of airships) if (s.turnSpeed) s.face = shipFace(s, atTime);
+}
+const shipDir = face => {
+  const f = Number.isFinite(face) ? face : 0;
+  return ((Math.round((f / (Math.PI * 2)) * SHIP_DIRS) % SHIP_DIRS) + SHIP_DIRS) % SHIP_DIRS;
+};
 /** The ground or water a ship hangs over. */
 const shipGround = s => elevAt(Math.floor(s.x), Math.floor(s.y));
 /** How clearly a ship shows through the fog of war: not at all over unexplored ground, dimmed out of sight. */
@@ -65,6 +86,7 @@ function shipOutline(s, A, w, k) {
 }
 /** Under everything that stands: shadows, and the pale water round a floating hull. */
 function drawShipShadows() {
+  syncAirships();
   for (const s of airships) {
     const A = AIRSHIP_ART[s.kind],
       v = shipSeen(s);
@@ -151,8 +173,11 @@ function drawAirship(s) {
   const X = Math.round(at.x + ox),
     Y = Math.round(at.y + oy);
   ctx.drawImage(s.pic, 0, 0, w, h, X, Y, w, h);
-  // the first of the moving parts' 4 frames; the other three wait in the picture for ships that move
-  for (const p of D.parts) ctx.drawImage(s.pic, p[4], p[5], p[2], p[3], X + p[0] - ox, Y + p[1] - oy, p[2], p[3]);
+  // Cycle baked 4-frame moving parts when partsSpeed or turnSpeed is set; static ships keep frame 0
+  const speed = s.partsSpeed || (s.turnSpeed ? 8 : 0);
+  const frame = speed ? ((Math.floor(time * speed + s.born) % 4) + 4) % 4 : 0;
+  const fi = 4 + frame * 2;
+  for (const p of D.parts) ctx.drawImage(s.pic, p[fi], p[fi + 1], p[2], p[3], X + p[0] - ox, Y + p[1] - oy, p[2], p[3]);
   drawShipSmoke(s, A, at, alpha, true);
   ctx.globalAlpha = 1;
 }

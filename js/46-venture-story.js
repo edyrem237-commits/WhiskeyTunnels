@@ -18,7 +18,7 @@ function ventureCast() {
   return venor && beatrice ? 'both' : venor ? 'venor' : beatrice ? 'beatrice' : 'solo';
 }
 
-/** A scene belongs to one cast. Lines are unique, except that a companion alone with you answers the line you'd say alone. */
+/** A scene belongs to one cast. Each exchange has its own lines. */
 function playVentureCast(phase, key, casts, then) {
   const cast = ventureCast(),
     scenes = casts[cast] || [];
@@ -157,7 +157,7 @@ function catchUp(m) {
     from = m.level;
   if (lv <= from) return;
   m.level = lv;
-  m.points += (lv - from) * LV.pointsPerLevel;
+  grantLevelPoints(m, from, lv);
   applyLevelGrowth(m, lv - from);
   gainLevelPerks(m, from, lv);
   autoSpendPoints(m);
@@ -192,8 +192,18 @@ function updateSubclass(m) {
   }
   m.mana = m.c.mana;
   if (alt.aiDist) m.rts.dist = alt.aiDist;
+  if (m.c.clerical) {
+    // the Nun has her own starters, and nobody keeps what was archived
+    for (const id of Object.keys(m.known)) if (!SP[id] || SP[id].archived || !riteOpen(m.c, id)) delete m.known[id];
+    m.slots = m.slots.map(id => (id && m.known[id] ? id : null));
+    if (!m.known[m.spell]) m.spell = null;
+    for (const id of startingSpells(m.c)) {
+      m.known[id] = true;
+      if (!m.slots.includes(id)) slotSpell(m, id);
+    }
+  }
   if (!R.spells) return;
-  // drop the plain cleric's starters; keep anything learned from scrolls since
+  // drop the plain class's starters; keep anything learned from scrolls since
   const starters = startingSpells(base),
     learned = Object.keys(m.known).filter(id => !starters.includes(id) && SP[id]);
   setRecruitSpells(m, [R.spells, ...learned].join(', '));
@@ -223,6 +233,7 @@ function recruit(id) {
   );
   Object.assign(m, recruitLook(id), { storyId: id });
   if (R.spells) setRecruitSpells(m, R.spells);
+  else m.discovered = {};
   catchUp(m);
   m.hp = m.maxhp;
   m.sta = maxSta(m);

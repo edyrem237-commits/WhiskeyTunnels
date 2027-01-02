@@ -83,7 +83,14 @@ function cellName(pics, look, back, flip, act, n, side) {
   const base = `foe${look}_${back ? 1 : 0}${flip ? 1 : 0}_`;
   const d = dirTag(dir);
   if (act === 'fall') {
-    if (n % 2 === 1) return pickName(pics, [`${base}fall${n}`, `${base}f${n}`, `${base}${7 + Math.floor(n / 2)}`, `${base}6`, `${base}0`]);
+    if (n % 2 === 1)
+      return pickName(pics, [
+        `${base}fall${n}`,
+        `${base}f${n}`,
+        `${base}${7 + Math.floor(n / 2)}`,
+        `${base}6`,
+        `${base}0`,
+      ]);
     return pickName(pics, [`${base}fall${n}`, `${base}${7 + Math.floor(n / 2)}`, `${base}6`, `${base}0`]);
   }
   if (act === 'hurt') return pickName(pics, [`${base}hurt0`, `${base}6`, `${base}0`]);
@@ -92,7 +99,8 @@ function cellName(pics, look, back, flip, act, n, side) {
   if (act === 'rec') return pickName(pics, [`${base}rec${n}${d}`, `${base}rec${n}`, `${base}5`, `${base}0`]);
   if (act === 'block') return pickName(pics, [`${base}block0`, `${base}0`]);
   if (act === 'idle') return pickName(pics, [`${base}idle${n}`, `${base}0`]);
-  if (n % 2 === 1) return pickName(pics, [`${base}walk${n}`, `${base}w${n}`, `${base}${Math.floor(n / 2)}`, `${base}0`]);
+  if (n % 2 === 1)
+    return pickName(pics, [`${base}walk${n}`, `${base}w${n}`, `${base}${Math.floor(n / 2)}`, `${base}0`]);
   return pickName(pics, [`${base}walk${n}`, `${base}${Math.floor(n / 2)}`, `${base}0`]);
 }
 
@@ -128,10 +136,15 @@ function mismatch(a, b) {
     const aa = a[i + 3],
       ba = b[i + 3];
     if (aa < 8 && ba < 8) continue;
-    const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]), Math.abs(aa - ba));
+    const d = Math.max(
+      Math.abs(a[i] - b[i]),
+      Math.abs(a[i + 1] - b[i + 1]),
+      Math.abs(a[i + 2] - b[i + 2]),
+      Math.abs(aa - ba)
+    );
     if (d > max) max = d;
     if (d > 12) miss++;
-    if ((aa < 40) !== (ba < 40)) outline++;
+    if (aa < 40 !== ba < 40) outline++;
   }
   return { max, miss, outline, px: n / 4 };
 }
@@ -202,7 +215,8 @@ function jobsOf() {
     }
     // 30 fps clip: 16 walk + 4 wind + 3 strike + 3 rec + 4 idle = 30
     const clip = [];
-    for (let i = 0; i < 16; i++) clip.push({ act: 'walk', n: i % 8, state: 0, walked: (i % 8) / 8, still: 0, clock: 0, netN: 0 });
+    for (let i = 0; i < 16; i++)
+      clip.push({ act: 'walk', n: i % 8, state: 0, walked: (i % 8) / 8, still: 0, clock: 0, netN: 0 });
     for (let n = 0; n < 4; n++) clip.push({ act: 'wind', n, state: 1, walked: 0, still: 9, clock: 0, netN: n });
     for (let n = 0; n < 3; n++) clip.push({ act: 'strike', n, state: 2, walked: 0, still: 9, clock: 0, netN: n });
     for (let n = 0; n < 3; n++) clip.push({ act: 'rec', n, state: 2, walked: 0, still: 9, clock: 0, netN: 3 + n });

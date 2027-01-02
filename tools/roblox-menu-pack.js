@@ -40,7 +40,7 @@ const IMAGES = [
 ];
 
 function pyPack() {
-  const spec = JSON.stringify(IMAGES.map((im) => ({ ...im, abs: path.join(ROOT, im.file) })));
+  const spec = JSON.stringify(IMAGES.map(im => ({ ...im, abs: path.join(ROOT, im.file) })));
   const script = `
 import json, zlib, sys
 from PIL import Image

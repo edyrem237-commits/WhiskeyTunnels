@@ -55,12 +55,17 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     const sampleDip = async since => {
       let lo = Infinity;
       const deadline = Date.now() + 5000;
-      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < 0.25 && Date.now() < deadline) {
+      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < 0.52 && Date.now() < deadline) {
         if (WT_SND.ctx.currentTime - since >= 0.06) {
           const c = WT_SND.muffleCutoff();
           if (c !== null && c < lo) lo = c;
+          if (lo < 2000) return lo;
         }
         await wait(15);
+      }
+      if (lo === Infinity && WT_SND.ctx && WT_SND.ctx.currentTime - since <= 0.55) {
+        const c = WT_SND.muffleCutoff();
+        if (c !== null) lo = c;
       }
       return lo === Infinity ? WT_SND.muffleCutoff() : lo;
     };
@@ -91,6 +96,20 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     'firing the musket dips the global lowpass and it recovers to open ' + JSON.stringify(muffleShot)
   );
   // retrigger mid-recovery, and calls without a live filter must not throw
+  const menuFight = await page.evaluate(() => {
+    const before = WT_SND.muffles,
+      real = update;
+    // one real step of the menu's fight, with a musket muffle fired in the middle of it
+    update = () => void WT_SND.muffle();
+    try {
+      attractStep(1 / 60, 'behind');
+    } finally {
+      update = real;
+    }
+    return WT_SND.muffles === before;
+  });
+  check(menuFight, "a musket in the main menu's silent fight does not muffle the sound");
+
   const muffleAgain = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const waitAudio = async (since, sec) => {
@@ -100,22 +119,33 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     const sampleDip = async since => {
       let lo = Infinity;
       const deadline = Date.now() + 5000;
-      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < 0.25 && Date.now() < deadline) {
+      while (WT_SND.ctx && WT_SND.ctx.currentTime - since < 0.52 && Date.now() < deadline) {
         if (WT_SND.ctx.currentTime - since >= 0.06) {
           const c = WT_SND.muffleCutoff();
           if (c !== null && c < lo) lo = c;
+          if (lo < 2000) return lo;
         }
         await wait(15);
       }
-      return lo === Infinity ? WT_SND.muffleCutoff() : lo;
+      if (lo === Infinity && WT_SND.ctx && WT_SND.ctx.currentTime - since <= 0.55) {
+        const c = WT_SND.muffleCutoff();
+        if (c !== null) lo = c;
+      }
+      return lo === Infinity ? null : lo; // null: the page stalled past the whole dip, so nothing was seen
     };
     const t1 = WT_SND.ctx.currentTime;
     WT_SND.muffle();
     await waitAudio(t1, 0.5);
     const mid = WT_SND.muffleCutoff();
-    const t2 = WT_SND.ctx.currentTime;
-    const ok = WT_SND.muffle();
-    const redip = await sampleDip(t2);
+    let t2 = WT_SND.ctx.currentTime;
+    let ok = WT_SND.muffle();
+    let redip = await sampleDip(t2);
+    for (let i = 0; i < 6 && redip === null; i++) {
+      await waitAudio(t2, 0.5); // mid-recovery again
+      t2 = WT_SND.ctx.currentTime;
+      ok = WT_SND.muffle();
+      redip = await sampleDip(t2);
+    }
     await waitAudio(t2, 1.35);
     const end = WT_SND.muffleCutoff();
     const saved = WT_SND.globalLowpass;
@@ -125,7 +155,11 @@ module.exports = async ({ browser, base, check, watch, sim, root }) => {
     return { mid, ok, redip, end, none };
   });
   check(
-    muffleAgain.ok && muffleAgain.redip < 3000 && muffleAgain.end > 18000 && muffleAgain.none === false,
+    muffleAgain.ok &&
+      muffleAgain.redip !== null &&
+      muffleAgain.redip < 3000 &&
+      muffleAgain.end > 18000 &&
+      muffleAgain.none === false,
     'a second musket muffle mid-recovery retriggers cleanly and a missing filter is a no-op ' +
       JSON.stringify(muffleAgain)
   );

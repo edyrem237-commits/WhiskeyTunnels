@@ -235,7 +235,7 @@ function princeSwing(e, tgt, a) {
 }
 /** This demon's own move for the frame, from foeThink (js/41-foes.js). */
 function demonThink(e, tgt, td, a, sp, dt, sees) {
-  const walk = (ang, k = 1) => moveBody(e, Math.cos(ang) * sp * k, Math.sin(ang) * sp * k);
+  const walk = (ang, k = 1) => moveBody(e, Math.cos(ang) * sp * k * stoneMul(e), Math.sin(ang) * sp * k * stoneMul(e));
   return DEMON_MINDS[e.b.ai](e, tgt, td, a, walk, sees, dt);
 }
 /** The wind-up of a demon's move ran out. False when it is not one of these. */
@@ -261,6 +261,7 @@ function demonSpecial(e, move, T) {
         sp = b.boltSpeed || 8,
         p = { x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, team: 'enemy', kind: 'void', dmg: b.damage, life: 1.4, r: 0.14, src: e }; // prettier-ignore
       applyAim3D(p, aimProjectile3D(e, e.x + Math.cos(a) * 7, e.y + Math.sin(a) * 7, sp, { hintZ: tgt ? tgt.z || 0 : e.z, angle: a })); // prettier-ignore
+      placeProjectileSpawn(e, a, PROJ.spawnForward, p);
       projs.push(p);
     }
   } else if (move === 'pools') {
@@ -289,7 +290,7 @@ function foeFlees(e, dt) {
   e.st = 'chase';
   e.anim = null;
   e.face = a;
-  moveBody(e, Math.cos(a) * e.b.speed * 1.5 * dt, Math.sin(a) * e.b.speed * 1.5 * dt);
+  moveBody(e, Math.cos(a) * e.b.speed * 1.5 * stoneMul(e) * dt, Math.sin(a) * e.b.speed * 1.5 * stoneMul(e) * dt);
 }
 
 // ---------- void out of the ground ----------

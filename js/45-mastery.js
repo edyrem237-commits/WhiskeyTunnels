@@ -4,26 +4,34 @@
 
 const MASTERY_CASTS = 20;
 const UPGRADES = {
-  wide: { label: 'Wider', keys: ['radius', 'impactRadius', 'arc', 'width'], mul: 1.35 },
+  wide: { label: 'Wider', keys: ['radius', 'fireRadius', 'impactRadius', 'arc', 'width'], mul: 1.35 },
   long: { label: 'Longer', keys: ['duration', 'burnTime', 'slowTime', 'freeze'], mul: 1.5 },
   far: { label: 'Farther', keys: ['range', 'maxRange', 'jumpRange', 'waterRange', 'speed'], mul: 1.35 },
   cheap: { label: 'Cheaper', keys: ['mana', 'manaPerTile', 'manaPerSecond'], mul: 0.7 },
+  quick: { label: 'Quicker', keys: ['cooldown'], mul: 0.8 }, // for a spell that costs nothing
+};
+/** The upgrade a member holds for `id`. Saves from before 'quick' hold 'cheap' on a free spell. */
+const masteryOf = (m, id) => {
+  const key = m && m.mastery && m.mastery[id];
+  return key === 'cheap' && SP[id] ? upgradesFor(id)[1] : key;
 };
 /** The spells of a category a member deals with: the campaign list (plus any they already know). */
 function catSpells(m, cat) {
-  const list = m && m.discovered && (CAMPAIGN.spells || {})[cat.id];
-  return list ? cat.spells.filter(id => list.includes(id) || (m.known && m.known[id])) : cat.spells;
+  const list = m && m.discovered && (CAMPAIGN.spells || {})[cat.id],
+    all = m && m.c && m.c.clerical ? cat.spells.filter(id => riteOpen(m.c, id)) : cat.spells;
+  return list ? all.filter(id => list.includes(id) || (m.known && m.known[id])) : all;
 }
 /** The two upgrades on offer for a spell. */
 function upgradesFor(id) {
   const s = SP[id],
     has = k => UPGRADES[k].keys.some(key => key !== 'speed' && s[key]);
-  return [has('wide') ? 'wide' : has('long') ? 'long' : 'far', 'cheap'];
+  return [has('wide') ? 'wide' : has('long') ? 'long' : 'far', has('cheap') ? 'cheap' : 'quick'];
 }
 const CLERIC_POWER_KEYS = [
   'heal',
   'healPerLevel',
   'healPerSecond',
+  'healGrowth',
   'undeadDamage',
   'stamina',
   'staminaPerSecond',
@@ -31,23 +39,28 @@ const CLERIC_POWER_KEYS = [
   'brandHeal',
   'brandPool',
 ];
-const DAMAGE_KEYS = ['damage', 'damagePerSecond', 'undeadDamage'],
-  HEAL_KEYS = ['heal', 'healPerLevel', 'healPerSecond', 'regen', 'brandHeal', 'brandPool'];
+const DAMAGE_KEYS = ['flingDamage', 'damage', 'damagePerSecond', 'undeadDamage'],
+  HEAL_KEYS = ['heal', 'healPerLevel', 'healPerSecond', 'healGrowth', 'regen', 'brandHeal', 'brandPool'];
 /** Run something that casts `id` with the caster's upgrade, clerical power and tome or staff in place. */
 function withMastery(m, id, fn) {
-  const up = m && m.mastery && UPGRADES[m.mastery[id]];
+  const up = UPGRADES[masteryOf(m, id)];
   // the nun's clerical power: more healing, stamina and undead damage; cost, range and cooldown stay
   const pow = (m && m.c && m.c.clericalPower) || 1;
   const boost = pow !== 1 && !!SP[id] && SP[id].element === 'clerical';
   const dmg = focusDamage(focusItem(m)),
     heal = focusHeal(focusItem(m)),
-    reach = shotReach(m); // the trumpet
+    path = pathCastMods(m), // js/44-paths.js
+    reach = shotReach(m) * (path ? path.far : 1); // the trumpet, and standing still
   // already in place when one cast runs inside another
-  if (!SP[id] || SP[id].asCast || (!up && !boost && dmg === 1 && heal === 1 && reach === 1)) return fn();
+  if (!SP[id] || SP[id].asCast || (!up && !boost && !path && dmg === 1 && heal === 1 && reach === 1)) return fn();
   const base = SP[id],
     s = { ...base, asCast: true };
   if (up) for (const k of up.keys) if (s[k]) s[k] *= up.mul;
   if (reach !== 1) for (const k of UPGRADES.far.keys) if (s[k]) s[k] *= reach;
+  if (path) {
+    for (const k of PATH_FAST_KEYS) if (s[k]) s[k] *= path.fast;
+    for (const k of PATH_LONG_KEYS) if (s[k]) s[k] *= path.long;
+  }
   if (boost) for (const k of CLERIC_POWER_KEYS) if (s[k]) s[k] *= pow;
   if (dmg !== 1) for (const k of DAMAGE_KEYS) if (s[k]) s[k] *= dmg;
   if (heal !== 1) for (const k of HEAL_KEYS) if (s[k]) s[k] *= heal;
@@ -70,7 +83,7 @@ function ripen(m, id) {
   m.mastery = m.mastery || {};
   if (m.mastery[id]) return;
   if (m.storyId !== 'player') {
-    m.mastery[id] = 'cheap';
+    m.mastery[id] = upgradesFor(id)[1];
     return;
   }
   m.ripe = m.ripe || [];
@@ -146,7 +159,7 @@ function lesson() {
   const m = storyPlayer();
   if (!m) return;
   const open = Object.keys(m.known || {}).filter(
-    id => SP[id] && !(m.mastery || {})[id] && !(m.ripe || []).includes(id)
+    id => SP[id] && !SP[id].toggle && !(m.mastery || {})[id] && !(m.ripe || []).includes(id)
   );
   if (!open.length) {
     m.points++;

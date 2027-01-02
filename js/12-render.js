@@ -138,6 +138,7 @@ function dpush(d) {
   o.darch = null;
   o.pbox = null;
   o.pinst = null;
+  o.islandResource = null;
   o.ship = null;
   o.post = null;
   o.dress = null;
@@ -354,7 +355,11 @@ function render() {
   lastOcclusion.prefabs.clear();
   lastOcclusion.bridges.clear();
   lastOcclusion.cliffs.clear();
-  const R = Math.ceil(Math.max(VW, VH) / HH / 2) + 2;
+  const cz = typeof cutsceneZoom === 'function' ? cutsceneZoom() : 1;
+  const zInv = cz < 1 ? 1 / cz : 1;
+  const padX = VW * (zInv - 1) * 0.5,
+    padY = VH * (zInv - 1) * 0.5;
+  const R = Math.ceil((Math.max(VW, VH) * zInv) / HH / 2) + 2;
   const cx = Math.floor(camX),
     cy = Math.floor(camY);
   const x0 = Math.max(0, cx - R),
@@ -391,7 +396,7 @@ function render() {
       const kind = t === 2 ? treeKindAt(i) : null,
         side = HW + 4 + (kind ? kind.crownWidth * HW : 0),
         below = kind ? kind.height * Z_PX * 1.2 : solid || flora[i] ? 130 : 4;
-      if (sx < -side || sx > VW + side || sy < -2 * HH - 4 || sy > VH + below) continue;
+      if (sx < -side - padX || sx > VW + side + padX || sy < -2 * HH - 4 - padY || sy > VH + below + padY) continue;
       const v = Math.round(fogSoft[i] * FOG_STEPS) / FOG_STEPS;
       if (v > 0 && nfVis > 0.05 && !solid && !(elev && elev[i] > 0)) {
         if (fireGlow.has(i)) fireFloor.push(sx, sy);
@@ -563,9 +568,11 @@ function render() {
       ctx.lineWidth = 1;
     }
   for (const f of fx) if (fxIsGround(f)) fxDrawGround(f);
+  if (typeof drawPowderTrail === 'function') drawPowderTrail();
   drawDelveGround();
   drawVoid();
   drawGlyphGround();
+  drawDivineGround();
   for (const m of party) dpush(m.x + m.y + (m.z || 0) * 0.35).ent = m;
   if (story) {
     queueResidents();
@@ -688,6 +695,7 @@ function render() {
   FLOOR_VIEW.near = pickups.length && ctrl && ctrl.hp > 0 ? (invOpen ? floorItemAtMouse() : nearFloorItem(ctrl)) : null;
   for (const p of pickups)
     if (vis[Math.floor(p.y) * MW + Math.floor(p.x)] && onScreen(p.x, p.y, 60)) dpush(p.x + p.y + p.z * 0.35).pick = p;
+  queueIslandResources();
   queueHeld();
   for (const s of airships) if (!s.z) dpush(s.x + s.y).ship = s;
   if (gate && !story && seen[9 * MW + 19]) dpush(19 + 9 + 1.05).lintel = true;
@@ -699,6 +707,10 @@ function render() {
   const pd = ctrl.x + ctrl.y,
     ps = toScreen(ctrl.x, ctrl.y);
   for (const o of draws) {
+    if (o.islandResource) {
+      drawIslandResource(o.islandResource);
+      continue;
+    }
     if (o.cliff) {
       const tidx = o.y * MW + o.x;
       const mt = map[tidx];
@@ -1431,9 +1443,8 @@ function render() {
   drawZones();
   drawSpellWorld();
   drawSpellPreview();
-  drawClericalOverlay();
+  drawDivine();
   drawDelveTags();
-  drawAuxCursor();
   if (ctrl.aimTime !== null && state === 'play') {
     if (weapon(ctrl).shape === 'crossbow') crossbowSpreadCone(ctrl);
     else drawMusketCone(ctrl);
@@ -1441,35 +1452,292 @@ function render() {
   if (ctrl.bowDrawing && ctrl.bowDraw !== null && state === 'play') drawBowReticle(ctrl);
   if (state === 'play') drawCrossbowReload(ctrl);
   if (state === 'play') drawElevationAim(ctrl);
+  if (typeof drawProjectileDebug === 'function' && PROJ_DEBUG.on) drawProjectileDebug(x0, x1, y0, y1);
   if (typeof drawOrigins === 'function') drawOrigins();
   if (worldOnly) return;
-  if (!dialogue) idleOverview();
-  drawOrderMarks();
-  drawQuips(); // over the night and weather tint, under the HUD
+  if (!cutscene) {
+    if (!dialogue) idleOverview();
+    drawOrderMarks();
+    drawQuips(); // over the night and weather tint, under the HUD
+    drawWaveLastHighlights();
+    if (typeof drawPowderTrailBright === 'function') drawPowderTrailBright();
+  }
   beginUi();
-  hud();
-  drawBayonetHud();
-  drawMusketLoadHud();
-  drawRuneHud();
-  drawDevBar();
-  drawQuestHud(); // first: the pointers keep out from under it
-  drawGatePointer();
-  drawGamblePointer();
-  drawSurgeBanner();
-  drawWaveBreaches();
-  drawResidentPointers();
-  drawQuestPointer();
-  drawBook();
-  drawInventory();
-  if (!buildOn) drawHotbar();
-  drawRadial();
-  drawOrders();
-  drawHealRadial();
-  drawSpellList();
-  drawScores();
-  drawSkills();
-  drawDialogue();
+  if (!cutscene) {
+    hud();
+    drawSpellHud();
+    drawBayonetHud();
+    drawMusketLoadHud();
+    drawRuneHud();
+    drawDivineHud();
+    drawDevBar();
+    drawQuestHud(); // first: the pointers keep out from under it
+    drawGatePointer();
+    drawGamblePointer();
+    drawSurgeBanner();
+    drawWaveBreaches();
+    drawResidentPointers();
+    drawQuestPointer();
+    drawBook();
+    drawInventory();
+    if (!buildOn) drawHotbar();
+    drawRadial();
+    drawOrders();
+    drawHealRadial();
+    drawSpellList();
+    drawPrayerBook();
+    drawScores();
+    drawSkills();
+  }
+  if (typeof drawProjectileDebugLegend === 'function' && PROJ_DEBUG.on) drawProjectileDebugLegend();
   if (typeof cutsceneLetterbox === 'function') cutsceneLetterbox(ctx);
+  drawDialogue(); // over the bars, which would cut off the bottom of the box
   if (typeof cutsceneDrawSkipHud === 'function') cutsceneDrawSkipHud();
-  if (typeof drawOriginLine === 'function') drawOriginLine();
+  if (typeof cutscenePreviewDrawEndCard === 'function') cutscenePreviewDrawEndCard();
+  if (!cutscene && typeof drawOriginLine === 'function') drawOriginLine();
+}
+
+function drawProjDebugPoly(pts, stroke, fill, dashed) {
+  if (!pts || pts.length < 3) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (dashed) ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = dashed ? 1.2 : 1.7;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawProjDebugCircle(cx, cy, r, z, stroke, fill, dashed) {
+  const pts = [];
+  const n = 16;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    pts.push(toScreenZ(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z));
+  }
+  drawProjDebugPoly(pts, stroke, fill, dashed);
+}
+
+function drawProjectileDebug(x0, x1, y0, y1) {
+  const seenRefs = new Set();
+  const minX = Math.max(0, x0),
+    maxX = Math.min(MW - 1, x1),
+    minY = Math.max(0, y0),
+    maxY = Math.min(MH - 1, y1);
+  for (let ty = minY; ty <= maxY; ty++) {
+    for (let tx = minX; tx <= maxX; tx++) {
+      const shapes = projectileBlockerShapesInTile(tx, ty, { includePassThrough: true });
+      for (const s of shapes) {
+        if (s.ref !== undefined) {
+          if (seenRefs.has(s.ref)) continue;
+          seenRefs.add(s.ref);
+        }
+        const zDraw = s.kind === 'cliff' ? s.z1 : Math.max(s.z0 || 0, 0);
+        let stroke = '#ff5a4f',
+          fill = 'rgba(255,90,79,0.16)',
+          dashed = false;
+        if (s.passThrough) {
+          stroke = 'rgba(165,176,192,0.55)';
+          fill = null;
+          dashed = true;
+        } else if (s.kind === 'tree') {
+          stroke = '#4ef2b8';
+          fill = 'rgba(78,242,184,0.22)';
+        } else if (s.kind === 'prefab') {
+          stroke = '#d96bff';
+          fill = 'rgba(217,107,255,0.18)';
+        } else if (s.kind === 'cliff') {
+          stroke = '#ffaa3b';
+          fill = null;
+        } else if (s.kind === 'fort') {
+          stroke = '#5cc8ff';
+          fill = 'rgba(92,200,255,0.18)';
+        }
+        if (s.shape === 'circle') {
+          drawProjDebugCircle(s.cx, s.cy, s.r, zDraw, stroke, fill, dashed);
+        } else if (s.shape === 'aabb') {
+          if (s.kind === 'cliff' && !s.isDeck) {
+            const ez = s.z1;
+            const edges = [
+              [0, -1, s.x0, s.y0, s.x1, s.y0],
+              [0, 1, s.x0, s.y1, s.x1, s.y1],
+              [-1, 0, s.x0, s.y0, s.x0, s.y1],
+              [1, 0, s.x1, s.y0, s.x1, s.y1],
+            ];
+            ctx.save();
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 1.6;
+            for (const [dx, dy, ax, ay, bx, by] of edges) {
+              if (elevAt(tx + dx, ty + dy) < ez - 0.05) {
+                const a = toScreenZ(ax, ay, ez),
+                  b = toScreenZ(bx, by, ez);
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.stroke();
+              }
+            }
+            ctx.restore();
+          } else {
+            const pts = [
+              toScreenZ(s.x0, s.y0, zDraw),
+              toScreenZ(s.x1, s.y0, zDraw),
+              toScreenZ(s.x1, s.y1, zDraw),
+              toScreenZ(s.x0, s.y1, zDraw),
+            ];
+            drawProjDebugPoly(pts, stroke, fill, dashed);
+            if (!s.passThrough && s.kind === 'wall') {
+              ctx.save();
+              ctx.fillStyle = '#ffd166';
+              const corners = [
+                [s.x0, s.y0, -1, -1],
+                [s.x1, s.y0, 1, -1],
+                [s.x1, s.y1, 1, 1],
+                [s.x0, s.y1, -1, 1],
+              ];
+              for (const [cx, cy, dx, dy] of corners) {
+                if (!projectileTileBlocks(tileAt(tx + dx, ty)) && !projectileTileBlocks(tileAt(tx, ty + dy))) {
+                  const sc = toScreenZ(cx, cy, zDraw);
+                  ctx.fillRect(sc.x - 2, sc.y - 2, 4, 4);
+                }
+              }
+              ctx.restore();
+            }
+          }
+        } else if (s.shape === 'capsule') {
+          drawProjDebugCircle(s.fx, s.fy, s.r, zDraw, stroke, fill, dashed);
+          for (const [adx, ady] of s.arms || []) {
+            const bx = s.fx + adx * 0.5,
+              by = s.fy + ady * 0.5;
+            const al = Math.hypot(bx - s.fx, by - s.fy);
+            if (al < 1e-6) continue;
+            const px = (-(by - s.fy) / al) * s.r,
+              py = ((bx - s.fx) / al) * s.r;
+            drawProjDebugPoly(
+              [
+                toScreenZ(s.fx + px, s.fy + py, zDraw),
+                toScreenZ(bx + px, by + py, zDraw),
+                toScreenZ(bx - px, by - py, zDraw),
+                toScreenZ(s.fx - px, s.fy - py, zDraw),
+              ],
+              stroke,
+              fill,
+              dashed
+            );
+          }
+        } else if (s.shape === 'poly' && s.edges) {
+          const pts = [
+            toScreenZ(s.x0, s.y0, zDraw),
+            toScreenZ(s.x1, s.y0, zDraw),
+            toScreenZ(s.x1, s.y1, zDraw),
+            toScreenZ(s.x0, s.y1, zDraw),
+          ];
+          drawProjDebugPoly(pts, stroke, fill, dashed);
+        }
+      }
+    }
+  }
+
+  ctx.save();
+  ctx.font = uiText(10, true);
+  ctx.textAlign = 'center';
+  for (const tr of PROJ_DEBUG.traces) {
+    if (!tr.pts || tr.pts.length < 2) continue;
+    const alpha = clamp(tr.ttl / 2, 0.25, 0.95);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = tr.team === 'enemy' ? '#ff6b8b' : '#7ef9ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    const p0 = toScreenZ(tr.pts[0][0], tr.pts[0][1], tr.pts[0][2]);
+    ctx.moveTo(p0.x, p0.y);
+    for (let i = 1; i < tr.pts.length; i++) {
+      const pi = toScreenZ(tr.pts[i][0], tr.pts[i][1], tr.pts[i][2]);
+      ctx.lineTo(pi.x, pi.y);
+    }
+    ctx.stroke();
+    for (const sl of tr.slips) {
+      const sa = toScreenZ(sl[0], sl[1], sl[4]),
+        sb = toScreenZ(sl[2], sl[3], sl[4]);
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sa.x, sa.y);
+      ctx.lineTo(sb.x, sb.y);
+      ctx.stroke();
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.moveTo(sa.x, sa.y - 4);
+      ctx.lineTo(sa.x + 4, sa.y);
+      ctx.lineTo(sa.x, sa.y + 4);
+      ctx.lineTo(sa.x - 4, sa.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+    if (tr.stop) {
+      const last = tr.pts[tr.pts.length - 1];
+      const sp = toScreenZ(last[0], last[1], last[2]);
+      ctx.strokeStyle = tr.stop === 'enemy' ? '#7eff8a' : '#ffdf6b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sp.x - 4, sp.y - 4);
+      ctx.lineTo(sp.x + 4, sp.y + 4);
+      ctx.moveTo(sp.x + 4, sp.y - 4);
+      ctx.lineTo(sp.x - 4, sp.y + 4);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(12,16,22,0.78)';
+      const lbl = tr.stop;
+      const lw = ctx.measureText(lbl).width + 6;
+      ctx.fillRect(sp.x - lw / 2, sp.y - 18, lw, 12);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(lbl, sp.x, sp.y - 9);
+    }
+  }
+  ctx.restore();
+
+  for (const p of projs) {
+    const z = p.z != null ? p.z : (p.src && p.src.z) || 0;
+    drawProjDebugCircle(p.x, p.y, projectileWorldRadius(p), z, '#ffffff', null, false);
+    drawProjDebugCircle(p.x, p.y, projectileEnemyRadius(p), z, p.team === 'enemy' ? '#ff6b8b' : '#7eff8a', null, true);
+  }
+}
+
+function drawProjectileDebugLegend() {
+  const rows = [
+    ['Wall', '#ff5a4f'],
+    ['Tree base', '#4ef2b8'],
+    ['Tall prop', '#d96bff'],
+    ['Cliff', '#ffaa3b'],
+    ['Fort', '#5cc8ff'],
+    ['Pass-through', 'rgba(165,176,192,0.7)'],
+    ['Corner slip', '#ffd166'],
+  ];
+  const w = 128,
+    h = 22 + rows.length * 14;
+  const x = VW - w - 12,
+    y = 118;
+  ctx.save();
+  ctx.fillStyle = 'rgba(12,16,22,0.82)';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = 'rgba(126,249,255,0.45)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x, y, w, h);
+  ctx.font = uiText(10, true);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#7ef9ff';
+  ctx.fillText('PROJ DEBUG [F4]', x + 8, y + 14);
+  rows.forEach(([label, col], i) => {
+    const ry = y + 27 + i * 14;
+    ctx.fillStyle = col;
+    ctx.fillRect(x + 8, ry - 7, 8, 8);
+    ctx.fillStyle = '#e9edf3';
+    ctx.fillText(label, x + 22, ry);
+  });
+  ctx.restore();
 }

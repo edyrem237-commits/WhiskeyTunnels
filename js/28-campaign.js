@@ -756,6 +756,8 @@ const MEMBER_SAVED = [
   'slots',
   'mem',
   'spell',
+  'spellCd',
+  'prayerCd',
   'known',
   'discovered',
   'casts',
@@ -774,6 +776,12 @@ const MEMBER_SAVED = [
   'spikeDone',
   'activeAbility',
   'glyphCasts',
+  'knightSk',
+  'rangerSk',
+  'pathSk',
+  'pathPick',
+  'pathPts',
+  'pointsMig',
 ];
 const pickKeys = (o, list) => Object.fromEntries(list.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 function saveCampaign() {
@@ -955,7 +963,7 @@ function arriveHome(triggers) {
   };
   next(0);
 }
-/** Highest legal pool for a restored member: shipped class, levels, skills, the class tree and the dot-tree caps. */
+/** Highest legal pool for a restored member: shipped class, levels, skills, and the class tree. */
 function classProgressCaps(m) {
   const cl = CL[m.cid] || {},
     base = Object.assign({}, cl);
@@ -974,20 +982,13 @@ function classProgressCaps(m) {
   const addSkill = sk => {
     if (!sk.pct && sk.stat in caps) caps[sk.stat] += sk.amt * sk.max;
   };
-  for (const sk of parseSkills(cl.skills)) addSkill(sk);
   for (const sk of parseSkills(LV.generalSkills)) addSkill(sk);
-  const tree = classSkillTree(m.cid);
+  const tree = classSkillTree(treeClass(m));
   if (tree)
     for (const n of tree.nodes) {
       const hp = String(n.entry || '').match(/\+([\d.]+)\s*max\s*hp\b/i);
       if (hp) caps.hp += +hp[1];
     }
-  const treeCaps = LV.tree && LV.tree.caps,
-    treePerks = LV.tree && LV.tree.perks;
-  caps.hp += (treeCaps && treeCaps.hp) || 0;
-  caps.stamina += (treeCaps && treeCaps.stamina) || 0;
-  caps.mana += (treeCaps && treeCaps.mana) || 0;
-  caps.speed += ((treeCaps && treeCaps.speed) || 0) + ((treePerks && treePerks.light) || 0);
   if (m.cid === 'mage') caps.mana = Math.round(caps.mana * ((LV.spike && LV.spike.mageMana) || 1.4));
   if (m.classless) caps.mana = Math.max(caps.mana, 24 + per('manaPerLevel') * grown);
   return caps;
@@ -1037,6 +1038,8 @@ function restoreMember(d) {
   m.classless = !!d.classless;
   m.xp = nonNegSaveNum(d.xp) ? d.xp : 0;
   m.points = nonNegSaveNum(d.points) ? d.points : 0;
+  m.pathPts = nonNegSaveNum(d.pathPts) ? d.pathPts : 0;
+  m.pointsMig = nonNegSaveNum(d.pointsMig) ? d.pointsMig : 0;
   m.ranks = {};
   if (isSaveObj(d.ranks)) for (const [k, v] of Object.entries(d.ranks)) if (nonNegSaveNum(v) && v > 0) m.ranks[k] = v;
   m.mul = restoreBonus(m.mul, d.mul, 2);
@@ -1047,19 +1050,41 @@ function restoreMember(d) {
   // items and spells the designer has since removed
   m.inv = (Array.isArray(m.inv) ? m.inv : []).filter(e => e && IT[e.id]).slice(0, 200);
   for (const k of Object.keys(m.eq)) if (!IT[m.eq[k]]) m.eq[k] = null;
-  m.slots = (Array.isArray(m.slots) ? m.slots : []).map(id => (SP[id] ? id : null));
+  // what was learned about the first heal holds for the one that took its place
+  for (const k of ['casts', 'mastery'])
+    if (isSaveObj(m[k]) && m[k].simple_heal) m[k] = { heal: m[k].simple_heal, ...m[k] };
+  // spells the designer has since removed or archived
+  const live = id => !!SP[id] && !SP[id].archived;
+  m.slots = (Array.isArray(m.slots) ? m.slots : []).map(id => (live(id) ? id : null));
   while (m.slots.length < (SP.slots || 8)) m.slots.push(null);
-  m.mem = (Array.isArray(m.mem) ? m.mem : []).filter(id => SP[id]);
-  if (!SP[m.spell]) m.spell = null;
-  if (m.known && typeof m.known === 'object') for (const id of Object.keys(m.known)) if (!SP[id]) delete m.known[id];
-  if (m.discovered && typeof m.discovered === 'object')
-    for (const id of Object.keys(m.discovered)) if (!SP[id]) delete m.discovered[id];
+  m.mem = (Array.isArray(m.mem) ? m.mem : []).filter(live);
+  if (!live(m.spell)) m.spell = null;
+  // older saves had prayers on the wheel: they are in the prayer book now, and their places come free
+  m.slots = m.slots.map(id => (id && SP[id].prayer ? null : id));
+  m.mem = m.mem.filter(id => !SP[id].prayer);
+  if (m.spell && SP[m.spell].prayer) {
+    if (!m.slots.some(Boolean) && m.mem.length) m.slots[0] = m.mem.shift();
+    m.spell = m.slots.find(Boolean) || null;
+    if (!m.spell && m.hand === 'spell') m.hand = 'weapon';
+  }
+  m.spellCd = {};
+  if (isSaveObj(d.spellCd)) {
+    for (const [id, v] of Object.entries(d.spellCd))
+      if (live(id) && nonNegSaveNum(v) && v > 0) m.spellCd[id] = Math.min(v, SP[id].cooldown || 60);
+  }
+  m.prayerCd = nonNegSaveNum(d.prayerCd)
+    ? Math.min(d.prayerCd, (SP.healing_prayer && SP.healing_prayer.cooldown) || 60)
+    : 0;
+  trimWheelSpecials(m);
   if (!m.discovered) m.discovered = {}; // older saves: only learned spells are known
-  if (m.casts && typeof m.casts === 'object') for (const id of Object.keys(m.casts)) if (!SP[id]) delete m.casts[id];
-  if (m.mastery && typeof m.mastery === 'object')
-    for (const id of Object.keys(m.mastery)) if (!SP[id]) delete m.mastery[id];
-  if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(id => SP[id]);
+  for (const k of ['known', 'discovered', 'casts', 'mastery'])
+    if (m[k] && typeof m[k] === 'object') for (const id of Object.keys(m[k])) if (!live(id)) delete m[k][id];
+  if (Array.isArray(m.ripe)) m.ripe = m.ripe.filter(live);
+  delete m.abilities.turnUndead;
   updateSubclass(m);
+  m.refunded = refundLevelPoints(m);
+  // a companion saved before their class had paths
+  if (m.ai && hasPaths(m) && m.pathPts > 0) autoSpendPoints(m);
   return m;
 }
 /** Wood, iron and seeds from a save, ignoring unknown keys and non-numeric amounts. */
@@ -1094,6 +1119,9 @@ function loadCampaign() {
   dialogue = null;
   enterFloor();
   state = 'play';
+  if (ctrl.refunded)
+    banner('LEVELS CHANGED: YOUR POINTS ARE YOURS TO SPEND AGAIN (' + keyName(KB.skills) + ')', '#f0ede4');
+  for (const m of party) delete m.refunded;
   if (story.pending) arriveHome(story.pending);
   return true;
 }

@@ -35,7 +35,12 @@ const PLACE_NOW = 86.89e6;
 const PLACE_CAP = 90e6;
 
 const idsArg = (process.argv.find(a => a.startsWith('--ids=')) || '').slice(6);
-const EXPLICIT = idsArg ? idsArg.split(',').map(s => s.trim()).filter(Boolean) : [];
+const EXPLICIT = idsArg
+  ? idsArg
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean)
+  : [];
 
 function skipId(id) {
   if (EXPLICIT.length) return !EXPLICIT.includes(id);
@@ -529,7 +534,10 @@ async function main() {
   if (measureOnly) {
     const fake = { luauDisk: rgba * 0.02, nPics: pics.length };
     const sizes = project(fake.luauDisk, pics.length, allStyles, TRIAL_STYLES, styles.length * views.length);
-    fs.writeFileSync(path.join(ART, 'hair-trial-size.json'), JSON.stringify({ pics: pics.length, rgba, sizes }, null, 2));
+    fs.writeFileSync(
+      path.join(ART, 'hair-trial-size.json'),
+      JSON.stringify({ pics: pics.length, rgba, sizes }, null, 2)
+    );
     console.log(JSON.stringify(sizes, null, 2));
     return;
   }

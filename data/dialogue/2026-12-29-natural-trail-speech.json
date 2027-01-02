@@ -1,0 +1,2637 @@
+{
+  "format": "whiskeytunnels-dialogue-change-v1",
+  "title": "Voices on the trail",
+  "at": "2026-12-29T05:00Z",
+  "asked": "Make dialogue natural, use onomatopoeia and check event context.",
+  "why": "Give repeated player lines distinct exchanges and let characters react to what they can hear.",
+  "context": "Solo and ranger venture lines follow the mission phase. The opening escape follows the impact at the sword rack. Village remarks and combat quips use their own triggers.",
+  "scenes": {
+    "events/terrain_desert/lines": {
+      "was": [
+        "venor: Sand in the boots, glare in the eyes, heat sitting on your chest like a bad debt. Lovely country.",
+        "player: Pace our swings and save breath?",
+        "venor: First smart thing you've said in a mile. Swinging wildly out here empties you out twice as fast and buys you half as much.",
+        "player: You sound like you’ve walked ground like this before.",
+        "venor: Once. With people who didn't listen about pacing. ...Keep your canteen shut until we stop, and stay sharp."
+      ],
+      "now": "j8bhcc"
+    },
+    "residents/survivors/people/baker_husband/talk": {
+      "was": [
+        "Got the wife out, got the kid out, still got both boots. By my math, we came out ahead.",
+        "She's been up since before dawn, giving orders. Point me at some timber before she hands me a broom.",
+        "Heavy lifting's my specialty. Thinking's hers. Keeps the marriage peaceful."
+      ],
+      "now": "1q6vc45"
+    },
+    "residents/caravan/people/settler_3/talk": {
+      "was": [
+        "Our rear axle creaked the whole last ten miles. I swear it waited till we passed your gate just to spite me.",
+        "I'll take whichever house is farthest from the woods, farthest from the river, and has the thickest door.",
+        "We can't leave. It's magic. I said it was bad luck and nobody listened."
+      ],
+      "now": "k0qnwn"
+    },
+    "ventureTalk/byCast/lead/chest/solo/0": {
+      "was": ["player: Anything in that chest will be more use at home."],
+      "now": "1bdzzy8"
+    },
+    "ventureTalk/byCast/lead/chest/solo/1": {
+      "was": ["player: We follow the trail until we see what’s guarding it."],
+      "now": "rem4dp"
+    },
+    "ventureTalk/byCast/lead/chest/solo/2": {
+      "was": ["player: I want enough daylight left to carry the haul back."],
+      "now": "17susbv"
+    },
+    "ventureTalk/byCast/lead/chest/solo/3": {
+      "was": ["player: We could open it and leave without fighting everybody."],
+      "now": "aut6s7"
+    },
+    "ventureTalk/byCast/lead/chest/solo/4": {
+      "was": ["player: I’ve left one pocket empty for anything small and useful."],
+      "now": "1q0tj2y"
+    },
+    "ventureTalk/byCast/lead/chest/solo/5": {
+      "was": ["player: I’ll watch for the return trail on the way in."],
+      "now": "1h146bl"
+    },
+    "ventureTalk/byCast/lead/chest/solo/6": {
+      "was": ["player: We should agree how far we’re willing to go for this."],
+      "now": "1uznljc"
+    },
+    "ventureTalk/byCast/lead/chest/solo/7": {
+      "was": ["player: I want to see the ground around the chest first."],
+      "now": "10gn60p"
+    },
+    "ventureTalk/byCast/lead/chest/solo/8": {
+      "was": ["player: I’d rather carry back one good thing than fill the pack with scraps."],
+      "now": "16qhvdb"
+    },
+    "ventureTalk/byCast/lead/chest/solo/9": {
+      "was": ["player: I’ll let you know when I can see the chest."],
+      "now": "pqs8q6"
+    },
+    "ventureTalk/byCast/lead/chest/venor/0": {
+      "was": [
+        "player: Anything in that chest will be more use at home.",
+        "venor: Provided we come back to open our own door."
+      ],
+      "now": "sg23qx"
+    },
+    "ventureTalk/byCast/lead/chest/venor/1": {
+      "was": [
+        "player: We follow the trail until we see what’s guarding it.",
+        "venor: Stop when you can see them. Keep going only if they can’t see you."
+      ],
+      "now": "e4ae4l"
+    },
+    "ventureTalk/byCast/lead/chest/venor/2": {
+      "was": [
+        "player: I want enough daylight left to carry the haul back.",
+        "venor: Then set out while you’re still talking about daylight."
+      ],
+      "now": "10yku6p"
+    },
+    "ventureTalk/byCast/lead/chest/venor/3": {
+      "was": [
+        "player: We could open it and leave without fighting everybody.",
+        "venor: You’re beginning to sound like someone who has to pay for bandages."
+      ],
+      "now": "hfcpid"
+    },
+    "ventureTalk/byCast/lead/chest/venor/4": {
+      "was": [
+        "player: I’ve left one pocket empty for anything small and useful.",
+        "venor: The first sensible thing anyone’s done with a pocket."
+      ],
+      "now": "1qoj14m"
+    },
+    "ventureTalk/byCast/lead/chest/venor/5": {
+      "was": [
+        "player: I’ll watch for the return trail on the way in.",
+        "venor: Good. It’s easier to learn before somebody’s chasing you."
+      ],
+      "now": "pbrogs"
+    },
+    "ventureTalk/byCast/lead/chest/venor/6": {
+      "was": [
+        "player: We should agree how far we’re willing to go for this.",
+        "venor: As far as our feet can bring us back."
+      ],
+      "now": "17jo1ej"
+    },
+    "ventureTalk/byCast/lead/chest/venor/7": {
+      "was": [
+        "player: I want to see the ground around the chest first.",
+        "venor: A chest generally stays where you left it. Its guards don’t."
+      ],
+      "now": "1hwbwib"
+    },
+    "ventureTalk/byCast/lead/chest/venor/8": {
+      "was": [
+        "player: I’d rather carry back one good thing than fill the pack with scraps.",
+        "venor: A heavy pack has never won a race."
+      ],
+      "now": "1pkdbyx"
+    },
+    "ventureTalk/byCast/lead/chest/venor/9": {
+      "was": [
+        "player: I’ll let you know when I can see the chest.",
+        "venor: Quietly is an excellent way to let me know."
+      ],
+      "now": "dyofmw"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/0": {
+      "was": ["player: We’re here for the marked one."],
+      "now": "wp8pvt"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/1": {
+      "was": ["player: I want to see it move before I close in."],
+      "now": "1w44vpc"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/2": {
+      "was": ["player: We can choose where to stand when it comes at us."],
+      "now": "akiljv"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/3": {
+      "was": ["player: I’ll follow the signs until I have a clear look."],
+      "now": "48q0v2"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/4": {
+      "was": ["player: Let’s settle what to do if we lose sight of it."],
+      "now": "xythzt"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/5": {
+      "was": ["player: I’m saving my strength for the target."],
+      "now": "bixfh7"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/6": {
+      "was": ["player: I want enough space to draw it away."],
+      "now": "1sw1bg1"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/7": {
+      "was": ["player: We only need one opening to get started."],
+      "now": "18z48f3"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/8": {
+      "was": ["player: I’ll call it when I know which one it is."],
+      "now": "8q3z6w"
+    },
+    "ventureTalk/byCast/lead/hunt/solo/9": {
+      "was": ["player: If I see it first, I’ll wait for you."],
+      "now": "mpfncx"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/0": {
+      "was": ["player: We’re here for the marked one.", "venor: Then spare your breath for the marked one."],
+      "now": "162r7oy"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/1": {
+      "was": ["player: I want to see it move before I close in.", "venor: See which direction it comes back in."],
+      "now": "cw0ms9"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/2": {
+      "was": [
+        "player: We can choose where to stand when it comes at us.",
+        "venor: Pick somewhere you can still leave."
+      ],
+      "now": "yuhu5j"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/3": {
+      "was": [
+        "player: I’ll follow the signs until I have a clear look.",
+        "venor: A sign can be old. Look up between them."
+      ],
+      "now": "1e203gy"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/4": {
+      "was": [
+        "player: Let’s settle what to do if we lose sight of it.",
+        "venor: Give it a little time to show itself again."
+      ],
+      "now": "yp7bzw"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/5": {
+      "was": ["player: I’m saving my strength for the target.", "venor: Tell your legs that on the way there."],
+      "now": "nb4jbe"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/6": {
+      "was": ["player: I want enough space to draw it away.", "venor: Where you draw it matters more than how fast."],
+      "now": "80wk0e"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/7": {
+      "was": ["player: We only need one opening to get started.", "venor: You may need several to finish."],
+      "now": "1658sk6"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/8": {
+      "was": ["player: I’ll call it when I know which one it is.", "venor: Call it once. We’ll hear you."],
+      "now": "fuc42s"
+    },
+    "ventureTalk/byCast/lead/hunt/venor/9": {
+      "was": ["player: If I see it first, I’ll wait for you.", "venor: A rare and welcome promise."],
+      "now": "1ocsbav"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/0": {
+      "was": ["player: Someone’s waiting at that camp for a way out."],
+      "now": "1hhvvqy"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/1": {
+      "was": ["player: I want a clear path before we reach the captive."],
+      "now": "hsjsrk"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/2": {
+      "was": ["player: I’ll check the camp before I call out."],
+      "now": "ey2xnw"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/3": {
+      "was": ["player: We should leave a way back through the approach."],
+      "now": "11y15ll"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/4": {
+      "was": ["player: I want to get them away from the guards quickly."],
+      "now": "1g9mti0"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/5": {
+      "was": ["player: If I reach them first, I’ll tell them we’ve come to help."],
+      "now": "ca84qm"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/6": {
+      "was": ["player: I’ll pay attention to where they’re holding them."],
+      "now": "ghxdn3"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/7": {
+      "was": ["player: I keep thinking about how long they’ve been waiting."],
+      "now": "143rlla"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/8": {
+      "was": ["player: Do we have room to bring someone back with us?"],
+      "now": "efg9bk"
+    },
+    "ventureTalk/byCast/lead/rescue/solo/9": {
+      "was": ["player: Once the way is clear, I’ll go straight to them."],
+      "now": "gz0g1p"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/0": {
+      "was": [
+        "player: Someone’s waiting at that camp for a way out.",
+        "venor: Get the guards away before you give them one."
+      ],
+      "now": "12wuovs"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/1": {
+      "was": [
+        "player: I want a clear path before we reach the captive.",
+        "venor: A person who’s been tied down may need time on their feet."
+      ],
+      "now": "2h30yy"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/2": {
+      "was": ["player: I’ll check the camp before I call out.", "venor: See who answers to a quiet camp first."],
+      "now": "1in8jkl"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/3": {
+      "was": [
+        "player: We should leave a way back through the approach.",
+        "venor: Leave it wide enough for someone who’s unsteady."
+      ],
+      "now": "di237d"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/4": {
+      "was": [
+        "player: I want to get them away from the guards quickly.",
+        "venor: Clear the ground around them. Then see how quickly they can move."
+      ],
+      "now": "137fpp4"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/5": {
+      "was": [
+        "player: If I reach them first, I’ll tell them we’ve come to help.",
+        "venor: You’ll sound more convincing once the camp’s clear."
+      ],
+      "now": "1k6lggq"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/6": {
+      "was": ["player: I’ll pay attention to where they’re holding them.", "venor: And where they’re keeping watch."],
+      "now": "1gpqb1o"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/7": {
+      "was": [
+        "player: I keep thinking about how long they’ve been waiting.",
+        "venor: Think about what you’ll do when you reach them."
+      ],
+      "now": "1836swi"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/8": {
+      "was": [
+        "player: Do we have room to bring someone back with us?",
+        "venor: A person fits better than anything else we could carry."
+      ],
+      "now": "1oipewg"
+    },
+    "ventureTalk/byCast/lead/rescue/venor/9": {
+      "was": [
+        "player: Once the way is clear, I’ll go straight to them.",
+        "venor: Have a look over your shoulder before you kneel."
+      ],
+      "now": "7zfzjq"
+    },
+    "ventureTalk/byCast/lead/hold/solo/0": {
+      "was": ["player: We need to hold the clearing."],
+      "now": "14p3rke"
+    },
+    "ventureTalk/byCast/lead/hold/solo/1": {
+      "was": ["player: I’ll watch the approaches as we go in."],
+      "now": "8kh4b4"
+    },
+    "ventureTalk/byCast/lead/hold/solo/2": {
+      "was": ["player: We can catch our breath between waves."],
+      "now": "ce7s6f"
+    },
+    "ventureTalk/byCast/lead/hold/solo/3": {
+      "was": ["player: I’ll try to keep us close to the ground we came to hold."],
+      "now": "10ia7kw"
+    },
+    "ventureTalk/byCast/lead/hold/solo/4": {
+      "was": ["player: I’m going to stay where I can see the party."],
+      "now": "1v1a38t"
+    },
+    "ventureTalk/byCast/lead/hold/solo/5": {
+      "was": ["player: We should move to the clearing together."],
+      "now": "tzf7q0"
+    },
+    "ventureTalk/byCast/lead/hold/solo/6": {
+      "was": ["player: I want to keep something in reserve."],
+      "now": "qpyvqm"
+    },
+    "ventureTalk/byCast/lead/hold/solo/7": {
+      "was": ["player: Once we take the position, I’ll watch our flank."],
+      "now": "u5znts"
+    },
+    "ventureTalk/byCast/lead/hold/solo/8": {
+      "was": ["player: Let’s agree where to meet if we’re pushed apart."],
+      "now": "1lm13u3"
+    },
+    "ventureTalk/byCast/lead/hold/solo/9": {
+      "was": ["player: If we make a stand there, they’ll come to us."],
+      "now": "1otrml5"
+    },
+    "ventureTalk/byCast/lead/hold/venor/0": {
+      "was": ["player: We need to hold the clearing.", "venor: Find your ground before they find you on it."],
+      "now": "10m35jn"
+    },
+    "ventureTalk/byCast/lead/hold/venor/1": {
+      "was": ["player: I’ll watch the approaches as we go in.", "venor: The best time to know them."],
+      "now": "tg5j9m"
+    },
+    "ventureTalk/byCast/lead/hold/venor/2": {
+      "was": ["player: We can catch our breath between waves.", "venor: Make a habit of it before you need to."],
+      "now": "178uux2"
+    },
+    "ventureTalk/byCast/lead/hold/venor/3": {
+      "was": [
+        "player: I’ll try to keep us close to the ground we came to hold.",
+        "venor: Close is good. In each other’s way is less good."
+      ],
+      "now": "trff55"
+    },
+    "ventureTalk/byCast/lead/hold/venor/4": {
+      "was": ["player: I’m going to stay where I can see the party.", "venor: Then tell the party where that is."],
+      "now": "1gleduv"
+    },
+    "ventureTalk/byCast/lead/hold/venor/5": {
+      "was": [
+        "player: We should move to the clearing together.",
+        "venor: Arrive together and we may get to stand together."
+      ],
+      "now": "16b41ij"
+    },
+    "ventureTalk/byCast/lead/hold/venor/6": {
+      "was": [
+        "player: I want to keep something in reserve.",
+        "venor: Put enough into the first wave to see the second."
+      ],
+      "now": "hcg59x"
+    },
+    "ventureTalk/byCast/lead/hold/venor/7": {
+      "was": [
+        "player: Once we take the position, I’ll watch our flank.",
+        "venor: Good. I’m tired of having to turn around."
+      ],
+      "now": "i9cquw"
+    },
+    "ventureTalk/byCast/lead/hold/venor/8": {
+      "was": [
+        "player: Let’s agree where to meet if we’re pushed apart.",
+        "venor: Pick a place you can actually get back to."
+      ],
+      "now": "vobtie"
+    },
+    "ventureTalk/byCast/lead/hold/venor/9": {
+      "was": [
+        "player: If we make a stand there, they’ll come to us.",
+        "venor: That’s the general idea. Be ready for the whole of it."
+      ],
+      "now": "tzv6pb"
+    },
+    "ventureTalk/byCast/lead/escort/solo/0": {
+      "was": ["player: We walk with the cart until it’s through."],
+      "now": "ohx7pf"
+    },
+    "ventureTalk/byCast/lead/escort/solo/1": {
+      "was": ["player: I’ll stay near the cart when it comes to a bend."],
+      "now": "1ujz2io"
+    },
+    "ventureTalk/byCast/lead/escort/solo/2": {
+      "was": ["player: We should clear the path before asking the driver to move."],
+      "now": "2uptyi"
+    },
+    "ventureTalk/byCast/lead/escort/solo/3": {
+      "was": ["player: Someone should watch the back of the cart."],
+      "now": "ghs98s"
+    },
+    "ventureTalk/byCast/lead/escort/solo/4": {
+      "was": ["player: If it stops, I’ll check what’s in front of it."],
+      "now": "1chlxea"
+    },
+    "ventureTalk/byCast/lead/escort/solo/5": {
+      "was": ["player: I think walking at the cart’s pace will take some getting used to."],
+      "now": "daqf9d"
+    },
+    "ventureTalk/byCast/lead/escort/solo/6": {
+      "was": ["player: I want to keep the trail clear all the way through."],
+      "now": "1she3zu"
+    },
+    "ventureTalk/byCast/lead/escort/solo/7": {
+      "was": ["player: I’ll hold close if anything comes at us."],
+      "now": "ktudoo"
+    },
+    "ventureTalk/byCast/lead/escort/solo/8": {
+      "was": ["player: It’s going to be a long way to keep looking over my shoulder."],
+      "now": "1jhs7r3"
+    },
+    "ventureTalk/byCast/lead/escort/solo/9": {
+      "was": ["player: We should move once the driver sees we’re there."],
+      "now": "1wshx9y"
+    },
+    "ventureTalk/byCast/lead/escort/venor/0": {
+      "was": [
+        "player: We walk with the cart until it’s through.",
+        "venor: A wheel has no idea you’re protecting it from a distance."
+      ],
+      "now": "1fv38z4"
+    },
+    "ventureTalk/byCast/lead/escort/venor/1": {
+      "was": [
+        "player: I’ll stay near the cart when it comes to a bend.",
+        "venor: Especially when the bend is the last thing you can see."
+      ],
+      "now": "10hytz5"
+    },
+    "ventureTalk/byCast/lead/escort/venor/2": {
+      "was": [
+        "player: We should clear the path before asking the driver to move.",
+        "venor: A driver might appreciate being able to see the bit we cleared."
+      ],
+      "now": "8ggj9y"
+    },
+    "ventureTalk/byCast/lead/escort/venor/3": {
+      "was": [
+        "player: Someone should watch the back of the cart.",
+        "venor: Somebody should. It’s an excellent job for somebody."
+      ],
+      "now": "sa8sek"
+    },
+    "ventureTalk/byCast/lead/escort/venor/4": {
+      "was": [
+        "player: If it stops, I’ll check what’s in front of it.",
+        "venor: And try standing where the driver can tell you’re still there."
+      ],
+      "now": "yyufr6"
+    },
+    "ventureTalk/byCast/lead/escort/venor/5": {
+      "was": [
+        "player: I think walking at the cart’s pace will take some getting used to.",
+        "venor: Think of it as a practice in arriving with what you came for."
+      ],
+      "now": "lqt7u1"
+    },
+    "ventureTalk/byCast/lead/escort/venor/6": {
+      "was": [
+        "player: I want to keep the trail clear all the way through.",
+        "venor: Start with the ground its wheels are about to cross."
+      ],
+      "now": "sh95ci"
+    },
+    "ventureTalk/byCast/lead/escort/venor/7": {
+      "was": [
+        "player: I’ll hold close if anything comes at us.",
+        "venor: Close to the cart. Remember what’s paying for all this walking."
+      ],
+      "now": "1osq1y6"
+    },
+    "ventureTalk/byCast/lead/escort/venor/8": {
+      "was": [
+        "player: It’s going to be a long way to keep looking over my shoulder.",
+        "venor: Then take turns with someone who can look forward."
+      ],
+      "now": "d5ee0y"
+    },
+    "ventureTalk/byCast/lead/escort/venor/9": {
+      "was": [
+        "player: We should move once the driver sees we’re there.",
+        "venor: And stay where they can see us after that."
+      ],
+      "now": "146iueb"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/0": {
+      "was": ["player: We’re going to look for the people waiting out there."],
+      "now": "si1hs6"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/1": {
+      "was": ["player: I hope they’re still at the camp."],
+      "now": "1tdia8a"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/2": {
+      "was": ["player: We should take the easiest path in."],
+      "now": "rwfzbw"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/3": {
+      "was": ["player: I want everyone back on the road together."],
+      "now": "4f812i"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/4": {
+      "was": ["player: I wonder what they’ve been living on out there."],
+      "now": "1ds96a6"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/5": {
+      "was": ["player: We can ask what happened once they’re away from the camp."],
+      "now": "7d8br8"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/6": {
+      "was": ["player: We’re going to have more feet on this trail coming back."],
+      "now": "1uhfuql"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/7": {
+      "was": ["player: I’ll wait for them to gather their things."],
+      "now": "1mi35hu"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/8": {
+      "was": ["player: I don’t want anybody to run out of fear when we arrive."],
+      "now": "bayugc"
+    },
+    "ventureTalk/byCast/lead/refugees/solo/9": {
+      "was": ["player: If they want to come with us, we’ll see them home."],
+      "now": "mqwmyi"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/0": {
+      "was": [
+        "player: We’re going to look for the people waiting out there.",
+        "venor: Find a way they can walk back with us."
+      ],
+      "now": "129z7i"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/1": {
+      "was": [
+        "player: I hope they’re still at the camp.",
+        "venor: Look for signs before you call. There may be others nearby."
+      ],
+      "now": "1f9xw9o"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/2": {
+      "was": ["player: We should take the easiest path in.", "venor: It’ll likely be the easiest path out."],
+      "now": "1b12k3l"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/3": {
+      "was": [
+        "player: I want everyone back on the road together.",
+        "venor: You’ll have to walk at the pace of everyone."
+      ],
+      "now": "17tajif"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/4": {
+      "was": [
+        "player: I wonder what they’ve been living on out there.",
+        "venor: Whatever it is, it won’t have left them much strength."
+      ],
+      "now": "ifzy2y"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/5": {
+      "was": [
+        "player: We can ask what happened once they’re away from the camp.",
+        "venor: Give them time to quiet their breathing first."
+      ],
+      "now": "2e8ps8"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/6": {
+      "was": [
+        "player: We’re going to have more feet on this trail coming back.",
+        "venor: Pick a trail that can bear them."
+      ],
+      "now": "1rg0yw8"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/7": {
+      "was": [
+        "player: I’ll wait for them to gather their things.",
+        "venor: Tell them what they’ll have to carry the whole way."
+      ],
+      "now": "1n2p2y3"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/8": {
+      "was": [
+        "player: I don’t want anybody to run out of fear when we arrive.",
+        "venor: Then make sure the camp is clear before you walk in."
+      ],
+      "now": "nu7ndw"
+    },
+    "ventureTalk/byCast/lead/refugees/venor/9": {
+      "was": [
+        "player: If they want to come with us, we’ll see them home.",
+        "venor: Keep that promise short enough to walk."
+      ],
+      "now": "34g2un"
+    },
+    "ventureTalk/byCast/lead/defend/solo/0": {
+      "was": ["player: We need to keep the people at the camp safe."],
+      "now": "1d9slzo"
+    },
+    "ventureTalk/byCast/lead/defend/solo/1": {
+      "was": ["player: I want to see which approaches leave the camp exposed."],
+      "now": "1dqufah"
+    },
+    "ventureTalk/byCast/lead/defend/solo/2": {
+      "was": ["player: We’ll hold close to where the people are."],
+      "now": "1cex8p4"
+    },
+    "ventureTalk/byCast/lead/defend/solo/3": {
+      "was": ["player: I’ll ask where the next raid is likely to come from."],
+      "now": "1yo8euh"
+    },
+    "ventureTalk/byCast/lead/defend/solo/4": {
+      "was": ["player: I want the camp to know we’ve come to stay through the attack."],
+      "now": "1nh8ipy"
+    },
+    "ventureTalk/byCast/lead/defend/solo/5": {
+      "was": ["player: I’ll try to spare enough strength for the later waves."],
+      "now": "2judmv"
+    },
+    "ventureTalk/byCast/lead/defend/solo/6": {
+      "was": ["player: Let’s leave an open path behind the defenders."],
+      "now": "1rpsi44"
+    },
+    "ventureTalk/byCast/lead/defend/solo/7": {
+      "was": ["player: We should decide where to regroup before we fight."],
+      "now": "og4w33"
+    },
+    "ventureTalk/byCast/lead/defend/solo/8": {
+      "was": ["player: I want to keep the fight from spilling into the camp."],
+      "now": "y0o2m2"
+    },
+    "ventureTalk/byCast/lead/defend/solo/9": {
+      "was": ["player: The aim is to get the camp through this."],
+      "now": "1x1sr6l"
+    },
+    "ventureTalk/byCast/lead/defend/venor/0": {
+      "was": [
+        "player: We need to keep the people at the camp safe.",
+        "venor: Stand where the raiders have to come through you."
+      ],
+      "now": "du4gk5"
+    },
+    "ventureTalk/byCast/lead/defend/venor/1": {
+      "was": [
+        "player: I want to see which approaches leave the camp exposed.",
+        "venor: Start with the one you’d use if you were coming to take it."
+      ],
+      "now": "1mj2cjv"
+    },
+    "ventureTalk/byCast/lead/defend/venor/2": {
+      "was": [
+        "player: We’ll hold close to where the people are.",
+        "venor: Close enough to move between them and trouble."
+      ],
+      "now": "djdhca"
+    },
+    "ventureTalk/byCast/lead/defend/venor/3": {
+      "was": [
+        "player: I’ll ask where the next raid is likely to come from.",
+        "venor: Keep looking elsewhere after they tell you."
+      ],
+      "now": "gpeemi"
+    },
+    "ventureTalk/byCast/lead/defend/venor/4": {
+      "was": [
+        "player: I want the camp to know we’ve come to stay through the attack.",
+        "venor: They’ll believe you more once they see where you stand."
+      ],
+      "now": "1b0sum3"
+    },
+    "ventureTalk/byCast/lead/defend/venor/5": {
+      "was": [
+        "player: I’ll try to spare enough strength for the later waves.",
+        "venor: Use enough of it to stop the first one reaching the camp."
+      ],
+      "now": "1nihkgq"
+    },
+    "ventureTalk/byCast/lead/defend/venor/6": {
+      "was": [
+        "player: Let’s leave an open path behind the defenders.",
+        "venor: Good. I’ve seen a crowd do more damage than it meant to."
+      ],
+      "now": "dxw9bb"
+    },
+    "ventureTalk/byCast/lead/defend/venor/7": {
+      "was": [
+        "player: We should decide where to regroup before we fight.",
+        "venor: Somewhere that’s still between the camp and the raiders."
+      ],
+      "now": "14w93mc"
+    },
+    "ventureTalk/byCast/lead/defend/venor/8": {
+      "was": ["player: I want to keep the fight from spilling into the camp.", "venor: Then meet it at the edge."],
+      "now": "2prjv2"
+    },
+    "ventureTalk/byCast/lead/defend/venor/9": {
+      "was": ["player: The aim is to get the camp through this.", "venor: Count the people when it ends."],
+      "now": "1eofcke"
+    },
+    "ventureTalk/byCast/lead/repair/solo/0": {
+      "was": ["player: The keeper needs the posts working again."],
+      "now": "ryfoaa"
+    },
+    "ventureTalk/byCast/lead/repair/solo/1": {
+      "was": ["player: I’ll find out where the repairs are before we split up."],
+      "now": "1tqd5z1"
+    },
+    "ventureTalk/byCast/lead/repair/solo/2": {
+      "was": ["player: We should take a look at the ground around each post."],
+      "now": "1lidpi6"
+    },
+    "ventureTalk/byCast/lead/repair/solo/3": {
+      "was": ["player: The keeper’s at the end of the trail. I’ll go there first."],
+      "now": "9wjhge"
+    },
+    "ventureTalk/byCast/lead/repair/solo/4": {
+      "was": ["player: I can do the work if someone watches the approach."],
+      "now": "1dyijbc"
+    },
+    "ventureTalk/byCast/lead/repair/solo/5": {
+      "was": ["player: I want to leave the place usable for the next people through."],
+      "now": "1urq75c"
+    },
+    "ventureTalk/byCast/lead/repair/solo/6": {
+      "was": ["player: We can check the nearest post as soon as we find the keeper."],
+      "now": "1fvbybk"
+    },
+    "ventureTalk/byCast/lead/repair/solo/7": {
+      "was": ["player: I don’t know what state the posts are in."],
+      "now": "1a52u4g"
+    },
+    "ventureTalk/byCast/lead/repair/solo/8": {
+      "was": ["player: I’ll call out whenever I start a repair."],
+      "now": "1yvq85j"
+    },
+    "ventureTalk/byCast/lead/repair/solo/9": {
+      "was": ["player: The road needs somewhere people can stop."],
+      "now": "p87b99"
+    },
+    "ventureTalk/byCast/lead/repair/venor/0": {
+      "was": [
+        "player: The keeper needs the posts working again.",
+        "venor: Put your hands to work where someone can watch them."
+      ],
+      "now": "1w742c8"
+    },
+    "ventureTalk/byCast/lead/repair/venor/1": {
+      "was": [
+        "player: I’ll find out where the repairs are before we split up.",
+        "venor: Better than guessing and finding each other in the dark."
+      ],
+      "now": "mmy48u"
+    },
+    "ventureTalk/byCast/lead/repair/venor/2": {
+      "was": [
+        "player: We should take a look at the ground around each post.",
+        "venor: All the ways into it, if you have the time."
+      ],
+      "now": "1oryoq2"
+    },
+    "ventureTalk/byCast/lead/repair/venor/3": {
+      "was": [
+        "player: The keeper’s at the end of the trail. I’ll go there first.",
+        "venor: A fine place to start when you want the keeper."
+      ],
+      "now": "1lu42nc"
+    },
+    "ventureTalk/byCast/lead/repair/venor/4": {
+      "was": [
+        "player: I can do the work if someone watches the approach.",
+        "venor: I can watch. Tell me how long you’ll have your hands full."
+      ],
+      "now": "cttqwc"
+    },
+    "ventureTalk/byCast/lead/repair/venor/5": {
+      "was": [
+        "player: I want to leave the place usable for the next people through.",
+        "venor: Then finish all the posts. Half a repair is a surprise for somebody else."
+      ],
+      "now": "1dqfqa4"
+    },
+    "ventureTalk/byCast/lead/repair/venor/6": {
+      "was": [
+        "player: We can check the nearest post as soon as we find the keeper.",
+        "venor: Leave enough room for us to stand around it."
+      ],
+      "now": "1ez53zv"
+    },
+    "ventureTalk/byCast/lead/repair/venor/7": {
+      "was": ["player: I don’t know what state the posts are in.", "venor: We’ll know when we get there."],
+      "now": "c2i6h2"
+    },
+    "ventureTalk/byCast/lead/repair/venor/8": {
+      "was": ["player: I’ll call out whenever I start a repair.", "venor: Call again if you have to leave it."],
+      "now": "7mrq3x"
+    },
+    "ventureTalk/byCast/lead/repair/venor/9": {
+      "was": [
+        "player: The road needs somewhere people can stop.",
+        "venor: Then let’s make sure it’s somewhere they can start again from, too."
+      ],
+      "now": "199u8ra"
+    },
+    "ventureTalk/byCast/meet/chest/solo/0": {
+      "was": ["player: There it is. I’m looking for a way across."],
+      "now": "r6i2cz"
+    },
+    "ventureTalk/byCast/meet/chest/solo/1": {
+      "was": ["player: I can see the lid from here."],
+      "now": "1hk4opy"
+    },
+    "ventureTalk/byCast/meet/chest/solo/2": {
+      "was": ["player: The last stretch is more open than the trail."],
+      "now": "fgcxv6"
+    },
+    "ventureTalk/byCast/meet/chest/solo/3": {
+      "was": ["player: I’ve got enough room to carry something."],
+      "now": "lt14jj"
+    },
+    "ventureTalk/byCast/meet/chest/solo/4": {
+      "was": ["player: The trail doubles back just here."],
+      "now": "1ikua3j"
+    },
+    "ventureTalk/byCast/meet/chest/solo/5": {
+      "was": ["player: I’m going to stop here for a breath."],
+      "now": "15wfn6n"
+    },
+    "ventureTalk/byCast/meet/chest/solo/6": {
+      "was": ["player: I want a clear route back from the chest."],
+      "now": "7ux0ub"
+    },
+    "ventureTalk/byCast/meet/chest/solo/7": {
+      "was": ["player: We’re close enough to move one at a time."],
+      "now": "1vz5kdk"
+    },
+    "ventureTalk/byCast/meet/chest/solo/8": {
+      "was": ["player: I can make the last few steps from cover."],
+      "now": "1671y15"
+    },
+    "ventureTalk/byCast/meet/chest/solo/9": {
+      "was": ["player: I’ll get what I can and signal when I’m ready."],
+      "now": "v7xgsg"
+    },
+    "ventureTalk/byCast/meet/chest/venor/0": {
+      "was": [
+        "player: There it is. I’m looking for a way across.",
+        "venor: Good. I was afraid you’d stop at seeing it."
+      ],
+      "now": "4rbmk1"
+    },
+    "ventureTalk/byCast/meet/chest/venor/1": {
+      "was": ["player: I can see the lid from here.", "venor: See if you can count who’s nearby, too."],
+      "now": "13e4r8n"
+    },
+    "ventureTalk/byCast/meet/chest/venor/2": {
+      "was": [
+        "player: The last stretch is more open than the trail.",
+        "venor: Keep the distance short when you cross it."
+      ],
+      "now": "wkurn7"
+    },
+    "ventureTalk/byCast/meet/chest/venor/3": {
+      "was": ["player: I’ve got enough room to carry something.", "venor: Then choose quickly when you get there."],
+      "now": "6ev91l"
+    },
+    "ventureTalk/byCast/meet/chest/venor/4": {
+      "was": ["player: The trail doubles back just here.", "venor: Remember it when we’re facing the other way."],
+      "now": "1oiv36t"
+    },
+    "ventureTalk/byCast/meet/chest/venor/5": {
+      "was": [
+        "player: I’m going to stop here for a breath.",
+        "venor: One breath is cheap. Falling over costs much more."
+      ],
+      "now": "1bvyq62"
+    },
+    "ventureTalk/byCast/meet/chest/venor/6": {
+      "was": [
+        "player: I want a clear route back from the chest.",
+        "venor: Pick the ground you’d use with both hands full."
+      ],
+      "now": "1uuzn9w"
+    },
+    "ventureTalk/byCast/meet/chest/venor/7": {
+      "was": ["player: We’re close enough to move one at a time.", "venor: I was hoping you’d notice that."],
+      "now": "nx8dmr"
+    },
+    "ventureTalk/byCast/meet/chest/venor/8": {
+      "was": ["player: I can make the last few steps from cover.", "venor: And you can make the same few steps back."],
+      "now": "xnihaq"
+    },
+    "ventureTalk/byCast/meet/chest/venor/9": {
+      "was": [
+        "player: I’ll get what I can and signal when I’m ready.",
+        "venor: Make it the same signal you gave me coming in."
+      ],
+      "now": "ki52fl"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/0": {
+      "was": ["player: I can see the marked one."],
+      "now": "8ei46m"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/1": {
+      "was": ["player: I’m close enough to get its attention."],
+      "now": "1fb4o82"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/2": {
+      "was": ["player: I can draw it toward this stretch of ground."],
+      "now": "2zkwxd"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/3": {
+      "was": ["player: I’m going to wait for a clean opening."],
+      "now": "1jgbrt1"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/4": {
+      "was": ["player: That’s the one. I’ll keep the others in view."],
+      "now": "13w7b3q"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/5": {
+      "was": ["player: I want to pick a spot where we can regroup."],
+      "now": "12bi8a2"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/6": {
+      "was": ["player: I’m turning to give myself more room."],
+      "now": "1t3i5j7"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/7": {
+      "was": ["player: I’m going in when it commits to a direction."],
+      "now": "1p80ime"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/8": {
+      "was": ["player: I’m still steady. I can take another pass."],
+      "now": "1l17j0x"
+    },
+    "ventureTalk/byCast/meet/hunt/solo/9": {
+      "was": ["player: I see a way past it if it rushes."],
+      "now": "7hk9z8"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/0": {
+      "was": ["player: I can see the marked one.", "venor: Keep it in sight while we close."],
+      "now": "1yizrny"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/1": {
+      "was": ["player: I’m close enough to get its attention.", "venor: Close enough to move when it answers?"],
+      "now": "j66gfo"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/2": {
+      "was": [
+        "player: I can draw it toward this stretch of ground.",
+        "venor: Draw it the whole way. I want room to work."
+      ],
+      "now": "1u2yjqn"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/3": {
+      "was": ["player: I’m going to wait for a clean opening.", "venor: There. You’ve already saved one swing."],
+      "now": "1kqbfyq"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/4": {
+      "was": [
+        "player: That’s the one. I’ll keep the others in view.",
+        "venor: You can watch more than one thing without chasing both."
+      ],
+      "now": "ng7tgg"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/5": {
+      "was": ["player: I want to pick a spot where we can regroup.", "venor: Pick it before we scatter."],
+      "now": "1fd79hf"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/6": {
+      "was": ["player: I’m turning to give myself more room.", "venor: Mind how far you turn your back."],
+      "now": "256hjo"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/7": {
+      "was": ["player: I’m going in when it commits to a direction.", "venor: Be ready to change yours."],
+      "now": "ul5nmh"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/8": {
+      "was": ["player: I’m still steady. I can take another pass.", "venor: Good. Keep your feet doing the thinking."],
+      "now": "ejlsrl"
+    },
+    "ventureTalk/byCast/meet/hunt/venor/9": {
+      "was": ["player: I see a way past it if it rushes.", "venor: Remember that way when it actually rushes."],
+      "now": "q6pwyc"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/0": {
+      "was": ["player: I’ve found the camp. Now I need to reach the captive."],
+      "now": "ev601e"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/1": {
+      "was": ["player: They’re close enough to hear me."],
+      "now": "19n84vl"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/2": {
+      "was": ["player: I’ll get the ground around them clear."],
+      "now": "1aw27cf"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/3": {
+      "was": ["player: I want to get between them and any guards."],
+      "now": "1nhfdxa"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/4": {
+      "was": ["player: I can see the space we’ll take them through."],
+      "now": "1bp09rq"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/5": {
+      "was": ["player: I’ll tell them when it’s safe to move."],
+      "now": "s6093m"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/6": {
+      "was": ["player: We’re near enough to finish this."],
+      "now": "ypselb"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/7": {
+      "was": ["player: I’ll free them as soon as we’re clear."],
+      "now": "1megx4a"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/8": {
+      "was": ["player: I know where they are now."],
+      "now": "1bvq7v5"
+    },
+    "ventureTalk/byCast/meet/rescue/solo/9": {
+      "was": ["player: We made it to them. I want to take this carefully."],
+      "now": "ertk02"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/0": {
+      "was": [
+        "player: I’ve found the camp. Now I need to reach the captive.",
+        "venor: Check who’s still inside the perimeter."
+      ],
+      "now": "ons3x1"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/1": {
+      "was": ["player: They’re close enough to hear me.", "venor: Wait until hearing you does them some good."],
+      "now": "s63h6i"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/2": {
+      "was": ["player: I’ll get the ground around them clear.", "venor: That’ll give you both time to stand up."],
+      "now": "1ydbdym"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/3": {
+      "was": [
+        "player: I want to get between them and any guards.",
+        "venor: Mind which way the guards can come around."
+      ],
+      "now": "2930zr"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/4": {
+      "was": [
+        "player: I can see the space we’ll take them through.",
+        "venor: Look at it from their height when they stand."
+      ],
+      "now": "1n5jbm3"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/5": {
+      "was": ["player: I’ll tell them when it’s safe to move.", "venor: Check first. You only want to say that once."],
+      "now": "13uup99"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/6": {
+      "was": ["player: We’re near enough to finish this.", "venor: Finish clearing the camp first."],
+      "now": "1iam33d"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/7": {
+      "was": [
+        "player: I’ll free them as soon as we’re clear.",
+        "venor: Keep your eyes on the camp even while your hands are busy."
+      ],
+      "now": "111rsct"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/8": {
+      "was": ["player: I know where they are now.", "venor: Then we can decide where it’s safest to stand."],
+      "now": "zuisqi"
+    },
+    "ventureTalk/byCast/meet/rescue/venor/9": {
+      "was": [
+        "player: We made it to them. I want to take this carefully.",
+        "venor: Careful will get them back on their feet."
+      ],
+      "now": "1q6buo3"
+    },
+    "ventureTalk/byCast/meet/hold/solo/0": {
+      "was": ["player: We’re in position. Watch the edges."],
+      "now": "2u2c0k"
+    },
+    "ventureTalk/byCast/meet/hold/solo/1": {
+      "was": ["player: I’m keeping the way behind us open."],
+      "now": "xq3brz"
+    },
+    "ventureTalk/byCast/meet/hold/solo/2": {
+      "was": ["player: They can come around either side of us."],
+      "now": "1j24gza"
+    },
+    "ventureTalk/byCast/meet/hold/solo/3": {
+      "was": ["player: I’m holding here for the next push."],
+      "now": "rfkdnr"
+    },
+    "ventureTalk/byCast/meet/hold/solo/4": {
+      "was": ["player: We’ve got space to stand shoulder to shoulder."],
+      "now": "10tk0pd"
+    },
+    "ventureTalk/byCast/meet/hold/solo/5": {
+      "was": ["player: I can see where I’d fall back from here."],
+      "now": "1anwas4"
+    },
+    "ventureTalk/byCast/meet/hold/solo/6": {
+      "was": ["player: I’m saving enough strength to move."],
+      "now": "gcwjd8"
+    },
+    "ventureTalk/byCast/meet/hold/solo/7": {
+      "was": ["player: I’ll call out if they come in behind us."],
+      "now": "j8w8pu"
+    },
+    "ventureTalk/byCast/meet/hold/solo/8": {
+      "was": ["player: I’m staying close to the position."],
+      "now": "o9rwol"
+    },
+    "ventureTalk/byCast/meet/hold/solo/9": {
+      "was": ["player: We can keep this ground if we stay together."],
+      "now": "1pqigzs"
+    },
+    "ventureTalk/byCast/meet/hold/venor/0": {
+      "was": ["player: We’re in position. Watch the edges.", "venor: Leave your feet facing somewhere useful."],
+      "now": "12ts85p"
+    },
+    "ventureTalk/byCast/meet/hold/venor/1": {
+      "was": ["player: I’m keeping the way behind us open.", "venor: A door is only useful if you can get to it."],
+      "now": "yl8296"
+    },
+    "ventureTalk/byCast/meet/hold/venor/2": {
+      "was": ["player: They can come around either side of us.", "venor: Then look where none of us is looking."],
+      "now": "1riguk9"
+    },
+    "ventureTalk/byCast/meet/hold/venor/3": {
+      "was": ["player: I’m holding here for the next push.", "venor: Keep your weapon where it can earn its weight."],
+      "now": "z1js7e"
+    },
+    "ventureTalk/byCast/meet/hold/venor/4": {
+      "was": ["player: We’ve got space to stand shoulder to shoulder.", "venor: Take some of it for your elbows."],
+      "now": "1mtux3v"
+    },
+    "ventureTalk/byCast/meet/hold/venor/5": {
+      "was": ["player: I can see where I’d fall back from here.", "venor: Good. Remember it before somebody fills it."],
+      "now": "16pnrqh"
+    },
+    "ventureTalk/byCast/meet/hold/venor/6": {
+      "was": ["player: I’m saving enough strength to move.", "venor: Sensible. Standing here takes moving."],
+      "now": "ya34vo"
+    },
+    "ventureTalk/byCast/meet/hold/venor/7": {
+      "was": [
+        "player: I’ll call out if they come in behind us.",
+        "venor: Call early. I’m slower turning than listening."
+      ],
+      "now": "a7w8ay"
+    },
+    "ventureTalk/byCast/meet/hold/venor/8": {
+      "was": ["player: I’m staying close to the position.", "venor: Make them come the rest of the way."],
+      "now": "ihmm6b"
+    },
+    "ventureTalk/byCast/meet/hold/venor/9": {
+      "was": ["player: We can keep this ground if we stay together.", "venor: Together still leaves room to swing."],
+      "now": "dtzn96"
+    },
+    "ventureTalk/byCast/meet/escort/solo/0": {
+      "was": ["player: I can see the cart. Let’s get alongside it."],
+      "now": "1o5fyw0"
+    },
+    "ventureTalk/byCast/meet/escort/solo/1": {
+      "was": ["player: I’ll keep pace while the trail is clear."],
+      "now": "pktn2r"
+    },
+    "ventureTalk/byCast/meet/escort/solo/2": {
+      "was": ["player: The cart needs space to get through here."],
+      "now": "bvoyb7"
+    },
+    "ventureTalk/byCast/meet/escort/solo/3": {
+      "was": ["player: I’m going a few steps ahead to check the bend."],
+      "now": "ek0nn6"
+    },
+    "ventureTalk/byCast/meet/escort/solo/4": {
+      "was": ["player: I want to make sure the driver’s ready."],
+      "now": "15jiogu"
+    },
+    "ventureTalk/byCast/meet/escort/solo/5": {
+      "was": ["player: I’ll stay on the wheel side where I can see the trail."],
+      "now": "6am56f"
+    },
+    "ventureTalk/byCast/meet/escort/solo/6": {
+      "was": ["player: There’s room for one of us ahead and one beside it."],
+      "now": "1945d5a"
+    },
+    "ventureTalk/byCast/meet/escort/solo/7": {
+      "was": ["player: If the cart stops, I’ll look for what’s blocking it."],
+      "now": "d7fz24"
+    },
+    "ventureTalk/byCast/meet/escort/solo/8": {
+      "was": ["player: We’re getting it through, one stretch at a time."],
+      "now": "z5bs0c"
+    },
+    "ventureTalk/byCast/meet/escort/solo/9": {
+      "was": ["player: I’ll watch for movement past the driver’s shoulder."],
+      "now": "1ninrav"
+    },
+    "ventureTalk/byCast/meet/escort/venor/0": {
+      "was": ["player: I can see the cart. Let’s get alongside it.", "venor: Clear anything near the wheels first."],
+      "now": "133n2mj"
+    },
+    "ventureTalk/byCast/meet/escort/venor/1": {
+      "was": ["player: I’ll keep pace while the trail is clear.", "venor: Keep close enough to matter when it isn’t."],
+      "now": "7c7jx8"
+    },
+    "ventureTalk/byCast/meet/escort/venor/2": {
+      "was": ["player: The cart needs space to get through here.", "venor: Open it up before the driver tries."],
+      "now": "1y0dzjh"
+    },
+    "ventureTalk/byCast/meet/escort/venor/3": {
+      "was": [
+        "player: I’m going a few steps ahead to check the bend.",
+        "venor: A few steps. You can count them on the way."
+      ],
+      "now": "1t38e2x"
+    },
+    "ventureTalk/byCast/meet/escort/venor/4": {
+      "was": ["player: I want to make sure the driver’s ready.", "venor: Ask without wandering away from the cart."],
+      "now": "2b2juf"
+    },
+    "ventureTalk/byCast/meet/escort/venor/5": {
+      "was": [
+        "player: I’ll stay on the wheel side where I can see the trail.",
+        "venor: Give the wheel enough space to do its job."
+      ],
+      "now": "136ngro"
+    },
+    "ventureTalk/byCast/meet/escort/venor/6": {
+      "was": [
+        "player: There’s room for one of us ahead and one beside it.",
+        "venor: Then pick who’s doing which before we walk."
+      ],
+      "now": "ouunea"
+    },
+    "ventureTalk/byCast/meet/escort/venor/7": {
+      "was": [
+        "player: If the cart stops, I’ll look for what’s blocking it.",
+        "venor: Good. Shouting at a wheel has never helped."
+      ],
+      "now": "1nu925k"
+    },
+    "ventureTalk/byCast/meet/escort/venor/8": {
+      "was": [
+        "player: We’re getting it through, one stretch at a time.",
+        "venor: That’s how most roads work. It’s nice to see one cooperate."
+      ],
+      "now": "a22o4p"
+    },
+    "ventureTalk/byCast/meet/escort/venor/9": {
+      "was": [
+        "player: I’ll watch for movement past the driver’s shoulder.",
+        "venor: Look where it could come from before it comes."
+      ],
+      "now": "1gfsuc7"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/0": {
+      "was": ["player: I see where they’re sheltering."],
+      "now": "1x3cfwu"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/1": {
+      "was": ["player: Once the camp is clear, I’ll ask them to come."],
+      "now": "1mqmwjo"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/2": {
+      "was": ["player: I’m looking for a place to gather everyone."],
+      "now": "bt6bzj"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/3": {
+      "was": ["player: I want to turn them back toward the way we came in."],
+      "now": "o3gja8"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/4": {
+      "was": ["player: I’ll wait where they can see me when they’re ready."],
+      "now": "15efpwm"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/5": {
+      "was": ["player: The way back narrows around the first turn."],
+      "now": "4cxtvx"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/6": {
+      "was": ["player: I’m going to look behind us before we set off."],
+      "now": "ltu5a9"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/7": {
+      "was": ["player: I want to check whether everyone can walk."],
+      "now": "a5215a"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/8": {
+      "was": ["player: We need one person watching each end of the group."],
+      "now": "1s6xm2j"
+    },
+    "ventureTalk/byCast/meet/refugees/solo/9": {
+      "was": ["player: We’ll lead them out the way we came."],
+      "now": "vfi86u"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/0": {
+      "was": [
+        "player: I see where they’re sheltering.",
+        "venor: Check the ground around them before you bring them through it."
+      ],
+      "now": "18nvy0j"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/1": {
+      "was": [
+        "player: Once the camp is clear, I’ll ask them to come.",
+        "venor: Point out the trail so they know where they’re headed."
+      ],
+      "now": "mg3m72"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/2": {
+      "was": [
+        "player: I’m looking for a place to gather everyone.",
+        "venor: Choose somewhere they can stand and still see the trail."
+      ],
+      "now": "2krok3"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/3": {
+      "was": [
+        "player: I want to turn them back toward the way we came in.",
+        "venor: Good. We already know where the bad footing is."
+      ],
+      "now": "1yy6dc2"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/4": {
+      "was": [
+        "player: I’ll wait where they can see me when they’re ready.",
+        "venor: Near enough to hear if someone needs help."
+      ],
+      "now": "3apk81"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/5": {
+      "was": [
+        "player: The way back narrows around the first turn.",
+        "venor: Have the people in front come down to a walk there."
+      ],
+      "now": "c8te9p"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/6": {
+      "was": [
+        "player: I’m going to look behind us before we set off.",
+        "venor: Look once more when we’ve actually moved."
+      ],
+      "now": "9y4odp"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/7": {
+      "was": [
+        "player: I want to check whether everyone can walk.",
+        "venor: Find out before we’re halfway to the trail head."
+      ],
+      "now": "x8593s"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/8": {
+      "was": [
+        "player: We need one person watching each end of the group.",
+        "venor: Pick your place and make it known."
+      ],
+      "now": "1skvc6k"
+    },
+    "ventureTalk/byCast/meet/refugees/venor/9": {
+      "was": ["player: We’ll lead them out the way we came.", "venor: Keep the front slow enough for the rear."],
+      "now": "1229eqq"
+    },
+    "ventureTalk/byCast/meet/defend/solo/0": {
+      "was": ["player: We’ve reached the camp. I’m taking the near side."],
+      "now": "1uqx9jx"
+    },
+    "ventureTalk/byCast/meet/defend/solo/1": {
+      "was": ["player: I can see where the raiders could get inside."],
+      "now": "uaig7z"
+    },
+    "ventureTalk/byCast/meet/defend/solo/2": {
+      "was": ["player: I’m going to stay between the camp and the approach."],
+      "now": "3sf3er"
+    },
+    "ventureTalk/byCast/meet/defend/solo/3": {
+      "was": ["player: I want everyone close enough to hear a warning."],
+      "now": "1m53csn"
+    },
+    "ventureTalk/byCast/meet/defend/solo/4": {
+      "was": ["player: I’m saving room to step back without backing into people."],
+      "now": "49ppjv"
+    },
+    "ventureTalk/byCast/meet/defend/solo/5": {
+      "was": ["player: We can keep the fighting at the edge."],
+      "now": "1oyicb5"
+    },
+    "ventureTalk/byCast/meet/defend/solo/6": {
+      "was": ["player: I’m going to check on the camp when there’s a pause."],
+      "now": "1w923au"
+    },
+    "ventureTalk/byCast/meet/defend/solo/7": {
+      "was": ["player: I’ll stand where I can reach the people in back."],
+      "now": "10apl0j"
+    },
+    "ventureTalk/byCast/meet/defend/solo/8": {
+      "was": ["player: The next push could come from another direction."],
+      "now": "148efz9"
+    },
+    "ventureTalk/byCast/meet/defend/solo/9": {
+      "was": ["player: I can hold here, but I need the rest of us nearby."],
+      "now": "l4ij48"
+    },
+    "ventureTalk/byCast/meet/defend/venor/0": {
+      "was": [
+        "player: We’ve reached the camp. I’m taking the near side.",
+        "venor: Keep one eye on the far side even then."
+      ],
+      "now": "174dca4"
+    },
+    "ventureTalk/byCast/meet/defend/venor/1": {
+      "was": [
+        "player: I can see where the raiders could get inside.",
+        "venor: Put yourself where getting inside costs them time."
+      ],
+      "now": "19c38x3"
+    },
+    "ventureTalk/byCast/meet/defend/venor/2": {
+      "was": [
+        "player: I’m going to stay between the camp and the approach.",
+        "venor: Move with the approach if it changes."
+      ],
+      "now": "t3zmib"
+    },
+    "ventureTalk/byCast/meet/defend/venor/3": {
+      "was": [
+        "player: I want everyone close enough to hear a warning.",
+        "venor: Warn them before you need them to move."
+      ],
+      "now": "hmx9na"
+    },
+    "ventureTalk/byCast/meet/defend/venor/4": {
+      "was": [
+        "player: I’m saving room to step back without backing into people.",
+        "venor: Check that they leave you that room."
+      ],
+      "now": "1sq3q86"
+    },
+    "ventureTalk/byCast/meet/defend/venor/5": {
+      "was": ["player: We can keep the fighting at the edge.", "venor: Keep a watch on anything that slips around."],
+      "now": "596u45"
+    },
+    "ventureTalk/byCast/meet/defend/venor/6": {
+      "was": ["player: I’m going to check on the camp when there’s a pause.", "venor: Take the pause when it comes."],
+      "now": "1vn4e40"
+    },
+    "ventureTalk/byCast/meet/defend/venor/7": {
+      "was": [
+        "player: I’ll stand where I can reach the people in back.",
+        "venor: Make sure you can also reach anything coming through the front."
+      ],
+      "now": "1f6xm8k"
+    },
+    "ventureTalk/byCast/meet/defend/venor/8": {
+      "was": [
+        "player: The next push could come from another direction.",
+        "venor: Keep your view wide until you see it."
+      ],
+      "now": "nqnuh1"
+    },
+    "ventureTalk/byCast/meet/defend/venor/9": {
+      "was": [
+        "player: I can hold here, but I need the rest of us nearby.",
+        "venor: Close enough to help. Give yourself room to swing."
+      ],
+      "now": "1po453x"
+    },
+    "ventureTalk/byCast/meet/repair/solo/0": {
+      "was": ["player: I’ll start with the nearest unfinished post."],
+      "now": "16dz6bk"
+    },
+    "ventureTalk/byCast/meet/repair/solo/1": {
+      "was": ["player: We need someone watching while the repairs are underway."],
+      "now": "yx4duy"
+    },
+    "ventureTalk/byCast/meet/repair/solo/2": {
+      "was": ["player: I can see the route from this post to the next one."],
+      "now": "c0cacu"
+    },
+    "ventureTalk/byCast/meet/repair/solo/3": {
+      "was": ["player: I’ll stay here until the repair takes."],
+      "now": "1spdeqi"
+    },
+    "ventureTalk/byCast/meet/repair/solo/4": {
+      "was": ["player: We’ll have to spend a little time at each post."],
+      "now": "wijb60"
+    },
+    "ventureTalk/byCast/meet/repair/solo/5": {
+      "was": ["player: I’m going to leave this side open while I work."],
+      "now": "1hd9flg"
+    },
+    "ventureTalk/byCast/meet/repair/solo/6": {
+      "was": ["player: I know what to do with the next post."],
+      "now": "g0pt9f"
+    },
+    "ventureTalk/byCast/meet/repair/solo/7": {
+      "was": ["player: I’m ready to work. Let me know when you’re in place."],
+      "now": "xjhnga"
+    },
+    "ventureTalk/byCast/meet/repair/solo/8": {
+      "was": ["player: I’m keeping track of which posts we’ve finished."],
+      "now": "15tpvqa"
+    },
+    "ventureTalk/byCast/meet/repair/solo/9": {
+      "was": ["player: I can finish this if we get a little quiet."],
+      "now": "2lj488"
+    },
+    "ventureTalk/byCast/meet/repair/venor/0": {
+      "was": ["player: I’ll start with the nearest unfinished post.", "venor: Say when your hands are busy."],
+      "now": "9fvpow"
+    },
+    "ventureTalk/byCast/meet/repair/venor/1": {
+      "was": [
+        "player: We need someone watching while the repairs are underway.",
+        "venor: I’ll take the side you can’t see."
+      ],
+      "now": "rkapi4"
+    },
+    "ventureTalk/byCast/meet/repair/venor/2": {
+      "was": [
+        "player: I can see the route from this post to the next one.",
+        "venor: Finish what’s in front of you before you start walking it."
+      ],
+      "now": "1a3tvh1"
+    },
+    "ventureTalk/byCast/meet/repair/venor/3": {
+      "was": ["player: I’ll stay here until the repair takes.", "venor: Good. I’ll stand where you can hear me."],
+      "now": "gcbits"
+    },
+    "ventureTalk/byCast/meet/repair/venor/4": {
+      "was": [
+        "player: We’ll have to spend a little time at each post.",
+        "venor: Give yourself a way to step off if you need one."
+      ],
+      "now": "1fn09zc"
+    },
+    "ventureTalk/byCast/meet/repair/venor/5": {
+      "was": [
+        "player: I’m going to leave this side open while I work.",
+        "venor: I’ll make use of it if something comes through."
+      ],
+      "now": "cu83ed"
+    },
+    "ventureTalk/byCast/meet/repair/venor/6": {
+      "was": [
+        "player: I know what to do with the next post.",
+        "venor: Do what it needs. It can tell you whether you’re right."
+      ],
+      "now": "1ucu4v4"
+    },
+    "ventureTalk/byCast/meet/repair/venor/7": {
+      "was": [
+        "player: I’m ready to work. Let me know when you’re in place.",
+        "venor: You’ll know when I tell you to begin."
+      ],
+      "now": "17wenot"
+    },
+    "ventureTalk/byCast/meet/repair/venor/8": {
+      "was": [
+        "player: I’m keeping track of which posts we’ve finished.",
+        "venor: Keep track of the one we still have to stand beside, too."
+      ],
+      "now": "qm9js6"
+    },
+    "ventureTalk/byCast/meet/repair/venor/9": {
+      "was": ["player: I can finish this if we get a little quiet.", "venor: Work with what quiet you’ve got."],
+      "now": "e0wqcr"
+    },
+    "ventureTalk/byCast/done/chest/solo/0": {
+      "was": ["player: I took what I could carry."],
+      "now": "1rgzyxz"
+    },
+    "ventureTalk/byCast/done/chest/solo/1": {
+      "was": ["player: One last look at the trail, then we go."],
+      "now": "6kakwa"
+    },
+    "ventureTalk/byCast/done/chest/solo/2": {
+      "was": ["player: I’d like to count what we got."],
+      "now": "mupv3b"
+    },
+    "ventureTalk/byCast/done/chest/solo/3": {
+      "was": ["player: We can make use of this."],
+      "now": "114z53d"
+    },
+    "ventureTalk/byCast/done/chest/solo/4": {
+      "was": ["player: The pack closes. That’s a good place to stop."],
+      "now": "j3lcv8"
+    },
+    "ventureTalk/byCast/done/chest/solo/5": {
+      "was": ["player: I’ve got the haul. Let’s get clear."],
+      "now": "1pf8iep"
+    },
+    "ventureTalk/byCast/done/chest/solo/6": {
+      "was": ["player: That’s less weight than I expected."],
+      "now": "87c9jl"
+    },
+    "ventureTalk/byCast/done/chest/solo/7": {
+      "was": ["player: I’m taking the route we came in on."],
+      "now": "16d46zh"
+    },
+    "ventureTalk/byCast/done/chest/solo/8": {
+      "was": ["player: Everybody ready to move?"],
+      "now": "bpiaxa"
+    },
+    "ventureTalk/byCast/done/chest/solo/9": {
+      "was": ["player: I’ll have a better look back at camp."],
+      "now": "h358qy"
+    },
+    "ventureTalk/byCast/done/chest/venor/0": {
+      "was": ["player: I took what I could carry.", "venor: Then you’ve taken enough."],
+      "now": "1vxpnzm"
+    },
+    "ventureTalk/byCast/done/chest/venor/1": {
+      "was": [
+        "player: One last look at the trail, then we go.",
+        "venor: Look at the trail. You’ve already looked in the chest."
+      ],
+      "now": "j5pft7"
+    },
+    "ventureTalk/byCast/done/chest/venor/2": {
+      "was": ["player: I’d like to count what we got.", "venor: Count the feet walking home first."],
+      "now": "a1a2bw"
+    },
+    "ventureTalk/byCast/done/chest/venor/3": {
+      "was": ["player: We can make use of this.", "venor: We can make use of you carrying it out, too."],
+      "now": "184n89x"
+    },
+    "ventureTalk/byCast/done/chest/venor/4": {
+      "was": [
+        "player: The pack closes. That’s a good place to stop.",
+        "venor: A man could get used to hearing you say that."
+      ],
+      "now": "1p2l9o2"
+    },
+    "ventureTalk/byCast/done/chest/venor/5": {
+      "was": ["player: I’ve got the haul. Let’s get clear.", "venor: Keep your free hand free."],
+      "now": "6dblww"
+    },
+    "ventureTalk/byCast/done/chest/venor/6": {
+      "was": [
+        "player: That’s less weight than I expected.",
+        "venor: Then we might make it back before you think of something else to lift."
+      ],
+      "now": "11fudku"
+    },
+    "ventureTalk/byCast/done/chest/venor/7": {
+      "was": ["player: I’m taking the route we came in on.", "venor: You’ve learned it once already. Use it."],
+      "now": "8345xh"
+    },
+    "ventureTalk/byCast/done/chest/venor/8": {
+      "was": ["player: Everybody ready to move?", "venor: I’ve been ready since the lid opened."],
+      "now": "1o5g2ui"
+    },
+    "ventureTalk/byCast/done/chest/venor/9": {
+      "was": ["player: I’ll have a better look back at camp.", "venor: Excellent time to look at something."],
+      "now": "ksm147"
+    },
+    "ventureTalk/byCast/done/hunt/solo/0": {
+      "was": ["player: The marked one’s down."],
+      "now": "fecaxj"
+    },
+    "ventureTalk/byCast/done/hunt/solo/1": {
+      "was": ["player: That was what we came for."],
+      "now": "13rwfu2"
+    },
+    "ventureTalk/byCast/done/hunt/solo/2": {
+      "was": ["player: I think we’re done here."],
+      "now": "1kn8pna"
+    },
+    "ventureTalk/byCast/done/hunt/solo/3": {
+      "was": ["player: I kept looking for a place to stand."],
+      "now": "xnxrd3"
+    },
+    "ventureTalk/byCast/done/hunt/solo/4": {
+      "was": ["player: I need a moment to get my breath."],
+      "now": "12e8in4"
+    },
+    "ventureTalk/byCast/done/hunt/solo/5": {
+      "was": ["player: We’ve finished the hunt. I’m heading out."],
+      "now": "4iuyok"
+    },
+    "ventureTalk/byCast/done/hunt/solo/6": {
+      "was": ["player: It took longer than I hoped."],
+      "now": "1b3cfqt"
+    },
+    "ventureTalk/byCast/done/hunt/solo/7": {
+      "was": ["player: I thought I’d have to follow it farther."],
+      "now": "yzpjb0"
+    },
+    "ventureTalk/byCast/done/hunt/solo/8": {
+      "was": ["player: I’m glad that one’s down."],
+      "now": "bayabh"
+    },
+    "ventureTalk/byCast/done/hunt/solo/9": {
+      "was": ["player: I’ll make sure everyone’s with us before we leave."],
+      "now": "15vcoyp"
+    },
+    "ventureTalk/byCast/done/hunt/venor/0": {
+      "was": ["player: The marked one’s down.", "venor: Give it some room all the same."],
+      "now": "6mw9e1"
+    },
+    "ventureTalk/byCast/done/hunt/venor/1": {
+      "was": ["player: That was what we came for.", "venor: I’m pleased you remember."],
+      "now": "yretuc"
+    },
+    "ventureTalk/byCast/done/hunt/venor/2": {
+      "was": ["player: I think we’re done here.", "venor: Your breathing sounds like it agrees."],
+      "now": "bq1ugc"
+    },
+    "ventureTalk/byCast/done/hunt/venor/3": {
+      "was": ["player: I kept looking for a place to stand.", "venor: And you’re still standing in it."],
+      "now": "4wo62q"
+    },
+    "ventureTalk/byCast/done/hunt/venor/4": {
+      "was": ["player: I need a moment to get my breath.", "venor: Stand somewhere you can see while you do."],
+      "now": "1vo1boo"
+    },
+    "ventureTalk/byCast/done/hunt/venor/5": {
+      "was": ["player: We’ve finished the hunt. I’m heading out.", "venor: Keep watching where you’re headed."],
+      "now": "fr0py2"
+    },
+    "ventureTalk/byCast/done/hunt/venor/6": {
+      "was": ["player: It took longer than I hoped.", "venor: It’s done. Time can argue with you at home."],
+      "now": "rmtsuh"
+    },
+    "ventureTalk/byCast/done/hunt/venor/7": {
+      "was": ["player: I thought I’d have to follow it farther.", "venor: Save the extra walking for the trip home."],
+      "now": "1p145z6"
+    },
+    "ventureTalk/byCast/done/hunt/venor/8": {
+      "was": ["player: I’m glad that one’s down.", "venor: A little relief is allowed."],
+      "now": "8a570h"
+    },
+    "ventureTalk/byCast/done/hunt/venor/9": {
+      "was": ["player: I’ll make sure everyone’s with us before we leave.", "venor: That’s the rest of the hunt."],
+      "now": "1iah94s"
+    },
+    "ventureTalk/byCast/done/rescue/solo/0": {
+      "was": ["player: They’re free. We can leave."],
+      "now": "i78waf"
+    },
+    "ventureTalk/byCast/done/rescue/solo/1": {
+      "was": ["player: I’ll show them the way back."],
+      "now": "1nildvp"
+    },
+    "ventureTalk/byCast/done/rescue/solo/2": {
+      "was": ["player: We got there in time."],
+      "now": "16l5nej"
+    },
+    "ventureTalk/byCast/done/rescue/solo/3": {
+      "was": ["player: They can move. I’ll stay near."],
+      "now": "ll9ke0"
+    },
+    "ventureTalk/byCast/done/rescue/solo/4": {
+      "was": ["player: That’s the part I was worried about."],
+      "now": "icf7eu"
+    },
+    "ventureTalk/byCast/done/rescue/solo/5": {
+      "was": ["player: I want to see them clear of the camp."],
+      "now": "cqeiui"
+    },
+    "ventureTalk/byCast/done/rescue/solo/6": {
+      "was": ["player: They’re coming back with us."],
+      "now": "1endvw6"
+    },
+    "ventureTalk/byCast/done/rescue/solo/7": {
+      "was": ["player: Do we have everything we need to go?"],
+      "now": "og404a"
+    },
+    "ventureTalk/byCast/done/rescue/solo/8": {
+      "was": ["player: I’ll keep everyone together until we’re out."],
+      "now": "axcj3d"
+    },
+    "ventureTalk/byCast/done/rescue/solo/9": {
+      "was": ["player: I’m glad we went in."],
+      "now": "121uo2a"
+    },
+    "ventureTalk/byCast/done/rescue/venor/0": {
+      "was": ["player: They’re free. We can leave.", "venor: Keep the way clear for them going out."],
+      "now": "12lz94b"
+    },
+    "ventureTalk/byCast/done/rescue/venor/1": {
+      "was": ["player: I’ll show them the way back.", "venor: Pick the even ground."],
+      "now": "12zvtzz"
+    },
+    "ventureTalk/byCast/done/rescue/venor/2": {
+      "was": ["player: We got there in time.", "venor: Then don’t spoil it by lingering."],
+      "now": "yirdx0"
+    },
+    "ventureTalk/byCast/done/rescue/venor/3": {
+      "was": ["player: They can move. I’ll stay near.", "venor: Near enough to help when they need you."],
+      "now": "lc7gfp"
+    },
+    "ventureTalk/byCast/done/rescue/venor/4": {
+      "was": [
+        "player: That’s the part I was worried about.",
+        "venor: You can worry about the exit now. It’s an improvement."
+      ],
+      "now": "1dl2e3"
+    },
+    "ventureTalk/byCast/done/rescue/venor/5": {
+      "was": ["player: I want to see them clear of the camp.", "venor: Start walking and you soon will."],
+      "now": "1r14npc"
+    },
+    "ventureTalk/byCast/done/rescue/venor/6": {
+      "was": ["player: They’re coming back with us.", "venor: Take them the way that’s easiest to walk."],
+      "now": "1btppf5"
+    },
+    "ventureTalk/byCast/done/rescue/venor/7": {
+      "was": ["player: Do we have everything we need to go?", "venor: We have the person we came for."],
+      "now": "111h9sd"
+    },
+    "ventureTalk/byCast/done/rescue/venor/8": {
+      "was": [
+        "player: I’ll keep everyone together until we’re out.",
+        "venor: Walk slow enough for the back to keep up."
+      ],
+      "now": "1c36mw6"
+    },
+    "ventureTalk/byCast/done/rescue/venor/9": {
+      "was": ["player: I’m glad we went in.", "venor: Say that again when we’re on the road home."],
+      "now": "1y1187"
+    },
+    "ventureTalk/byCast/done/hold/solo/0": {
+      "was": ["player: That was the last wave."],
+      "now": "q3cxja"
+    },
+    "ventureTalk/byCast/done/hold/solo/1": {
+      "was": ["player: We held the clearing."],
+      "now": "vcvskr"
+    },
+    "ventureTalk/byCast/done/hold/solo/2": {
+      "was": ["player: I can hear my own breathing again."],
+      "now": "18d16pj"
+    },
+    "ventureTalk/byCast/done/hold/solo/3": {
+      "was": ["player: Everyone still with me?"],
+      "now": "18jm6x2"
+    },
+    "ventureTalk/byCast/done/hold/solo/4": {
+      "was": ["player: I’d like to sit down."],
+      "now": "1b8n23u"
+    },
+    "ventureTalk/byCast/done/hold/solo/5": {
+      "was": ["player: The way out is open."],
+      "now": "4tod6g"
+    },
+    "ventureTalk/byCast/done/hold/solo/6": {
+      "was": ["player: I’m leaving the position."],
+      "now": "ocsf1o"
+    },
+    "ventureTalk/byCast/done/hold/solo/7": {
+      "was": ["player: We kept our ground. I didn’t know if we could."],
+      "now": "1uy1peb"
+    },
+    "ventureTalk/byCast/done/hold/solo/8": {
+      "was": ["player: I’m going to walk slower on the way back."],
+      "now": "uo8ahg"
+    },
+    "ventureTalk/byCast/done/hold/solo/9": {
+      "was": ["player: No more movement at the edge."],
+      "now": "vz78it"
+    },
+    "ventureTalk/byCast/done/hold/venor/0": {
+      "was": ["player: That was the last wave.", "venor: Wait half a breath and see what the quiet does."],
+      "now": "1tzda9r"
+    },
+    "ventureTalk/byCast/done/hold/venor/1": {
+      "was": ["player: We held the clearing.", "venor: And can now put it behind us."],
+      "now": "hutn2n"
+    },
+    "ventureTalk/byCast/done/hold/venor/2": {
+      "was": ["player: I can hear my own breathing again.", "venor: Make sure that’s all you hear."],
+      "now": "1lj6ztw"
+    },
+    "ventureTalk/byCast/done/hold/venor/3": {
+      "was": ["player: Everyone still with me?", "venor: Look before you ask a second time."],
+      "now": "1fr3pfs"
+    },
+    "ventureTalk/byCast/done/hold/venor/4": {
+      "was": ["player: I’d like to sit down.", "venor: Find a better place first."],
+      "now": "1rmh1kb"
+    },
+    "ventureTalk/byCast/done/hold/venor/5": {
+      "was": ["player: The way out is open.", "venor: Go while we know it is."],
+      "now": "sf6zz9"
+    },
+    "ventureTalk/byCast/done/hold/venor/6": {
+      "was": ["player: I’m leaving the position.", "venor: So am I. I’ve had a generous look at it."],
+      "now": "unpbbx"
+    },
+    "ventureTalk/byCast/done/hold/venor/7": {
+      "was": ["player: We kept our ground. I didn’t know if we could.", "venor: You know a little more now."],
+      "now": "vvhh58"
+    },
+    "ventureTalk/byCast/done/hold/venor/8": {
+      "was": ["player: I’m going to walk slower on the way back.", "venor: A speed I’ve spent years perfecting."],
+      "now": "nmnhal"
+    },
+    "ventureTalk/byCast/done/hold/venor/9": {
+      "was": ["player: No more movement at the edge.", "venor: Good time to make some of our own."],
+      "now": "15qwlul"
+    },
+    "ventureTalk/byCast/done/escort/solo/0": {
+      "was": ["player: The cart made it all the way."],
+      "now": "q2a074"
+    },
+    "ventureTalk/byCast/done/escort/solo/1": {
+      "was": ["player: We can let the driver take it from here."],
+      "now": "1qbxh0q"
+    },
+    "ventureTalk/byCast/done/escort/solo/2": {
+      "was": ["player: I spent half the trail watching that axle."],
+      "now": "6x20r6"
+    },
+    "ventureTalk/byCast/done/escort/solo/3": {
+      "was": ["player: It’s through. I think I’ll miss having something to walk beside."],
+      "now": "w31ycb"
+    },
+    "ventureTalk/byCast/done/escort/solo/4": {
+      "was": ["player: The way’s clear for them now."],
+      "now": "1pljtu6"
+    },
+    "ventureTalk/byCast/done/escort/solo/5": {
+      "was": ["player: We kept it moving."],
+      "now": "13yoi4k"
+    },
+    "ventureTalk/byCast/done/escort/solo/6": {
+      "was": ["player: I think the driver can breathe again."],
+      "now": "ox13xk"
+    },
+    "ventureTalk/byCast/done/escort/solo/7": {
+      "was": ["player: The cart’s reached the end of the trail."],
+      "now": "10n9jiw"
+    },
+    "ventureTalk/byCast/done/escort/solo/8": {
+      "was": ["player: That feels like a small thing until you’ve done it."],
+      "now": "vp3l9r"
+    },
+    "ventureTalk/byCast/done/escort/solo/9": {
+      "was": ["player: We’re done here. I’m taking the exit."],
+      "now": "1bejy63"
+    },
+    "ventureTalk/byCast/done/escort/venor/0": {
+      "was": ["player: The cart made it all the way.", "venor: I’ll try to stop walking at the speed of a wheel."],
+      "now": "1a4divb"
+    },
+    "ventureTalk/byCast/done/escort/venor/1": {
+      "was": ["player: We can let the driver take it from here.", "venor: A welcome change in duties."],
+      "now": "867mld"
+    },
+    "ventureTalk/byCast/done/escort/venor/2": {
+      "was": ["player: I spent half the trail watching that axle.", "venor: And it carried us to the end of the job."],
+      "now": "1mrme2h"
+    },
+    "ventureTalk/byCast/done/escort/venor/3": {
+      "was": [
+        "player: It’s through. I think I’ll miss having something to walk beside.",
+        "venor: I can find another cart if you need one."
+      ],
+      "now": "br8leo"
+    },
+    "ventureTalk/byCast/done/escort/venor/4": {
+      "was": ["player: The way’s clear for them now.", "venor: Use the one that’s clear for us."],
+      "now": "118xws1"
+    },
+    "ventureTalk/byCast/done/escort/venor/5": {
+      "was": ["player: We kept it moving.", "venor: Slowly and in the right direction. A respectable day."],
+      "now": "1wgdsg"
+    },
+    "ventureTalk/byCast/done/escort/venor/6": {
+      "was": ["player: I think the driver can breathe again.", "venor: So can the rest of us."],
+      "now": "1mq5v8e"
+    },
+    "ventureTalk/byCast/done/escort/venor/7": {
+      "was": ["player: The cart’s reached the end of the trail.", "venor: And my shoulders can come down at last."],
+      "now": "9xlmj2"
+    },
+    "ventureTalk/byCast/done/escort/venor/8": {
+      "was": [
+        "player: That feels like a small thing until you’ve done it.",
+        "venor: Small things generally take all afternoon."
+      ],
+      "now": "8u38ig"
+    },
+    "ventureTalk/byCast/done/escort/venor/9": {
+      "was": [
+        "player: We’re done here. I’m taking the exit.",
+        "venor: I’ll be glad to walk without listening for a wheel."
+      ],
+      "now": "13zdrz4"
+    },
+    "ventureTalk/byCast/done/refugees/solo/0": {
+      "was": ["player: They’ve reached the trail head."],
+      "now": "ha5p3v"
+    },
+    "ventureTalk/byCast/done/refugees/solo/1": {
+      "was": ["player: We brought the group through."],
+      "now": "zoar6w"
+    },
+    "ventureTalk/byCast/done/refugees/solo/2": {
+      "was": ["player: I can finally see them relax."],
+      "now": "bobd3t"
+    },
+    "ventureTalk/byCast/done/refugees/solo/3": {
+      "was": ["player: That was farther than it looked."],
+      "now": "d8bv5b"
+    },
+    "ventureTalk/byCast/done/refugees/solo/4": {
+      "was": ["player: We got them out of the camp."],
+      "now": "1mkqgpa"
+    },
+    "ventureTalk/byCast/done/refugees/solo/5": {
+      "was": ["player: I’m glad we took the same route back."],
+      "now": "yy7a6g"
+    },
+    "ventureTalk/byCast/done/refugees/solo/6": {
+      "was": ["player: Everyone at the entrance?"],
+      "now": "1et9tyo"
+    },
+    "ventureTalk/byCast/done/refugees/solo/7": {
+      "was": ["player: We can move at an easier pace from here."],
+      "now": "1m70h9y"
+    },
+    "ventureTalk/byCast/done/refugees/solo/8": {
+      "was": ["player: This is the first time I’ve had a chance to look at their faces."],
+      "now": "etfjdp"
+    },
+    "ventureTalk/byCast/done/refugees/solo/9": {
+      "was": ["player: They’re clear. Let’s head home."],
+      "now": "p4kes6"
+    },
+    "ventureTalk/byCast/done/refugees/venor/0": {
+      "was": ["player: They’ve reached the trail head.", "venor: Give them a minute there. They’ve done the walking."],
+      "now": "1z5g3y"
+    },
+    "ventureTalk/byCast/done/refugees/venor/1": {
+      "was": ["player: We brought the group through.", "venor: Take another count while everyone’s still."],
+      "now": "1nkolux"
+    },
+    "ventureTalk/byCast/done/refugees/venor/2": {
+      "was": ["player: I can finally see them relax.", "venor: I’ll try the same thing when we’re home."],
+      "now": "9ig23z"
+    },
+    "ventureTalk/byCast/done/refugees/venor/3": {
+      "was": [
+        "player: That was farther than it looked.",
+        "venor: It always is when you walk with someone who’s tired."
+      ],
+      "now": "13tcymb"
+    },
+    "ventureTalk/byCast/done/refugees/venor/4": {
+      "was": ["player: We got them out of the camp.", "venor: Next part’s getting them somewhere they can sleep."],
+      "now": "hm37kg"
+    },
+    "ventureTalk/byCast/done/refugees/venor/5": {
+      "was": ["player: I’m glad we took the same route back.", "venor: You only had to learn the turns once."],
+      "now": "ucm2pq"
+    },
+    "ventureTalk/byCast/done/refugees/venor/6": {
+      "was": ["player: Everyone at the entrance?", "venor: Give the rear time to answer."],
+      "now": "1o2y7vw"
+    },
+    "ventureTalk/byCast/done/refugees/venor/7": {
+      "was": ["player: We can move at an easier pace from here.", "venor: An idea I’d have welcomed a mile ago."],
+      "now": "exxuiz"
+    },
+    "ventureTalk/byCast/done/refugees/venor/8": {
+      "was": [
+        "player: This is the first time I’ve had a chance to look at their faces.",
+        "venor: Let them have a chance to look at yours."
+      ],
+      "now": "93any4"
+    },
+    "ventureTalk/byCast/done/refugees/venor/9": {
+      "was": ["player: They’re clear. Let’s head home.", "venor: Lead on. I’ll watch the last bend."],
+      "now": "1ao2aps"
+    },
+    "ventureTalk/byCast/done/defend/solo/0": {
+      "was": ["player: The last raiders are down. How’s the camp?"],
+      "now": "uje2am"
+    },
+    "ventureTalk/byCast/done/defend/solo/1": {
+      "was": ["player: We held them away long enough."],
+      "now": "6apzpb"
+    },
+    "ventureTalk/byCast/done/defend/solo/2": {
+      "was": ["player: I want to know who needs help before we go."],
+      "now": "1ytzsdn"
+    },
+    "ventureTalk/byCast/done/defend/solo/3": {
+      "was": ["player: The camp made it through."],
+      "now": "1cnzw59"
+    },
+    "ventureTalk/byCast/done/defend/solo/4": {
+      "was": ["player: I’m taking one more look around the edge."],
+      "now": "repqsl"
+    },
+    "ventureTalk/byCast/done/defend/solo/5": {
+      "was": ["player: We can lower our voices now."],
+      "now": "qlqwv8"
+    },
+    "ventureTalk/byCast/done/defend/solo/6": {
+      "was": ["player: I’ll let them know the last wave is over."],
+      "now": "2iz5t6"
+    },
+    "ventureTalk/byCast/done/defend/solo/7": {
+      "was": ["player: I think they can move freely again."],
+      "now": "qxaczc"
+    },
+    "ventureTalk/byCast/done/defend/solo/8": {
+      "was": ["player: I can finally see the whole camp without looking for movement."],
+      "now": "ssftp2"
+    },
+    "ventureTalk/byCast/done/defend/solo/9": {
+      "was": ["player: Let’s leave them with a clear path out."],
+      "now": "1duehl8"
+    },
+    "ventureTalk/byCast/done/defend/venor/0": {
+      "was": [
+        "player: The last raiders are down. How’s the camp?",
+        "venor: Check the people before you count anything else."
+      ],
+      "now": "1w4lyr8"
+    },
+    "ventureTalk/byCast/done/defend/venor/1": {
+      "was": ["player: We held them away long enough.", "venor: Then make sure nobody follows you out on their own."],
+      "now": "u0q6wl"
+    },
+    "ventureTalk/byCast/done/defend/venor/2": {
+      "was": ["player: I want to know who needs help before we go.", "venor: Keep a watch while you find out."],
+      "now": "1oki2ip"
+    },
+    "ventureTalk/byCast/done/defend/venor/3": {
+      "was": ["player: The camp made it through.", "venor: That’s what we came to do."],
+      "now": "s2wn9g"
+    },
+    "ventureTalk/byCast/done/defend/venor/4": {
+      "was": ["player: I’m taking one more look around the edge.", "venor: It’s the right time for a last look."],
+      "now": "c5wk22"
+    },
+    "ventureTalk/byCast/done/defend/venor/5": {
+      "was": ["player: We can lower our voices now.", "venor: And lower the rest of ourselves somewhere safe."],
+      "now": "1odv7yu"
+    },
+    "ventureTalk/byCast/done/defend/venor/6": {
+      "was": [
+        "player: I’ll let them know the last wave is over.",
+        "venor: Let them finish looking before you ask them to believe you."
+      ],
+      "now": "ccnr3r"
+    },
+    "ventureTalk/byCast/done/defend/venor/7": {
+      "was": ["player: I think they can move freely again.", "venor: I’ll check the way they’ll use first."],
+      "now": "1s3jayw"
+    },
+    "ventureTalk/byCast/done/defend/venor/8": {
+      "was": [
+        "player: I can finally see the whole camp without looking for movement.",
+        "venor: See if there’s anyone you missed while you were looking."
+      ],
+      "now": "1qy7tti"
+    },
+    "ventureTalk/byCast/done/defend/venor/9": {
+      "was": ["player: Let’s leave them with a clear path out.", "venor: Make one for ourselves while we’re at it."],
+      "now": "159a8vq"
+    },
+    "ventureTalk/byCast/done/repair/solo/0": {
+      "was": ["player: All the posts are repaired."],
+      "now": "7hdc02"
+    },
+    "ventureTalk/byCast/done/repair/solo/1": {
+      "was": ["player: It’ll be easier to stop here now."],
+      "now": "krnz1w"
+    },
+    "ventureTalk/byCast/done/repair/solo/2": {
+      "was": ["player: We can leave the posts in the keeper’s hands."],
+      "now": "kmyws3"
+    },
+    "ventureTalk/byCast/done/repair/solo/3": {
+      "was": ["player: The last repair held."],
+      "now": "1xui5ny"
+    },
+    "ventureTalk/byCast/done/repair/solo/4": {
+      "was": ["player: I’m glad we got to do something with our hands."],
+      "now": "3fi8z3"
+    },
+    "ventureTalk/byCast/done/repair/solo/5": {
+      "was": ["player: There’s nothing else we need to repair here."],
+      "now": "rxg4pu"
+    },
+    "ventureTalk/byCast/done/repair/solo/6": {
+      "was": ["player: I wonder who’ll be the first to stop here."],
+      "now": "176tcul"
+    },
+    "ventureTalk/byCast/done/repair/solo/7": {
+      "was": ["player: The work’s done. I’ll tell the keeper."],
+      "now": "1mldhps"
+    },
+    "ventureTalk/byCast/done/repair/solo/8": {
+      "was": ["player: That’s one place on the road people can rely on."],
+      "now": "tziovy"
+    },
+    "ventureTalk/byCast/done/repair/solo/9": {
+      "was": ["player: We can head back now."],
+      "now": "cc1pzt"
+    },
+    "ventureTalk/byCast/done/repair/venor/0": {
+      "was": ["player: All the posts are repaired.", "venor: Good. My part of watching them is over."],
+      "now": "5bl2df"
+    },
+    "ventureTalk/byCast/done/repair/venor/1": {
+      "was": ["player: It’ll be easier to stop here now.", "venor: That’s the idea of a place called a waystation."],
+      "now": "drgehn"
+    },
+    "ventureTalk/byCast/done/repair/venor/2": {
+      "was": [
+        "player: We can leave the posts in the keeper’s hands.",
+        "venor: I’ll be glad to leave them in somebody’s hands."
+      ],
+      "now": "vsyeh7"
+    },
+    "ventureTalk/byCast/done/repair/venor/3": {
+      "was": ["player: The last repair held.", "venor: That’s a sound reason to let it stand on its own."],
+      "now": "alm7bc"
+    },
+    "ventureTalk/byCast/done/repair/venor/4": {
+      "was": [
+        "player: I’m glad we got to do something with our hands.",
+        "venor: You do. I prefer a post that stays where you put it."
+      ],
+      "now": "icqxsp"
+    },
+    "ventureTalk/byCast/done/repair/venor/5": {
+      "was": [
+        "player: There’s nothing else we need to repair here.",
+        "venor: An excellent thing to say before we find more."
+      ],
+      "now": "44z6sa"
+    },
+    "ventureTalk/byCast/done/repair/venor/6": {
+      "was": [
+        "player: I wonder who’ll be the first to stop here.",
+        "venor: Probably somebody who’s spent all day walking."
+      ],
+      "now": "1lw3u7p"
+    },
+    "ventureTalk/byCast/done/repair/venor/7": {
+      "was": [
+        "player: The work’s done. I’ll tell the keeper.",
+        "venor: Keep it short and we’ll be home before you describe every post."
+      ],
+      "now": "1jwwp45"
+    },
+    "ventureTalk/byCast/done/repair/venor/8": {
+      "was": [
+        "player: That’s one place on the road people can rely on.",
+        "venor: Somebody has to keep looking after it."
+      ],
+      "now": "1th38wu"
+    },
+    "ventureTalk/byCast/done/repair/venor/9": {
+      "was": ["player: We can head back now.", "venor: A road going home is my favorite kind."],
+      "now": "uyris7"
+    },
+    "ventureTalk/byCast/failed/escort/solo/0": {
+      "was": ["player: We’ve lost the cart. We need to leave."],
+      "now": "qorawe"
+    },
+    "ventureTalk/byCast/failed/escort/solo/1": {
+      "was": ["player: I wanted to keep it going."],
+      "now": "9re9c4"
+    },
+    "ventureTalk/byCast/failed/escort/solo/2": {
+      "was": ["player: There’s no escort left to finish here."],
+      "now": "1x8y9u5"
+    },
+    "ventureTalk/byCast/failed/escort/solo/3": {
+      "was": ["player: I keep looking back at it."],
+      "now": "c1jeb2"
+    },
+    "ventureTalk/byCast/failed/escort/solo/4": {
+      "was": ["player: I should have stayed closer."],
+      "now": "128v3s9"
+    },
+    "ventureTalk/byCast/failed/escort/solo/5": {
+      "was": ["player: The cart won’t finish the trail."],
+      "now": "10tmfpu"
+    },
+    "ventureTalk/byCast/failed/escort/solo/6": {
+      "was": ["player: I can’t put this right here."],
+      "now": "1w7q1m0"
+    },
+    "ventureTalk/byCast/failed/escort/solo/7": {
+      "was": ["player: We’re done with the escort. Head to the exit."],
+      "now": "ywrb1w"
+    },
+    "ventureTalk/byCast/failed/escort/solo/8": {
+      "was": ["player: I thought we’d get it through."],
+      "now": "13wghmc"
+    },
+    "ventureTalk/byCast/failed/escort/solo/9": {
+      "was": ["player: I’m pulling back. I don’t want anybody left behind."],
+      "now": "hbwntz"
+    },
+    "ventureTalk/byCast/failed/escort/venor/0": {
+      "was": ["player: We’ve lost the cart. We need to leave.", "venor: Keep your eyes on the way out."],
+      "now": "8fymta"
+    },
+    "ventureTalk/byCast/failed/escort/venor/1": {
+      "was": ["player: I wanted to keep it going.", "venor: We can still keep ourselves moving."],
+      "now": "1xi38nd"
+    },
+    "ventureTalk/byCast/failed/escort/venor/2": {
+      "was": ["player: There’s no escort left to finish here.", "venor: Then our next job is simple. Get clear."],
+      "now": "qnp08"
+    },
+    "ventureTalk/byCast/failed/escort/venor/3": {
+      "was": ["player: I keep looking back at it.", "venor: Give the ground ahead the same attention."],
+      "now": "9wid0q"
+    },
+    "ventureTalk/byCast/failed/escort/venor/4": {
+      "was": [
+        "player: I should have stayed closer.",
+        "venor: Remember where you were when it went wrong. Tell me later."
+      ],
+      "now": "1iy98io"
+    },
+    "ventureTalk/byCast/failed/escort/venor/5": {
+      "was": ["player: The cart won’t finish the trail.", "venor: We still have a way out of it."],
+      "now": "1c23db8"
+    },
+    "ventureTalk/byCast/failed/escort/venor/6": {
+      "was": ["player: I can’t put this right here.", "venor: Neither can I. Get your feet moving."],
+      "now": "15b8dez"
+    },
+    "ventureTalk/byCast/failed/escort/venor/7": {
+      "was": ["player: We’re done with the escort. Head to the exit.", "venor: One at a time if the ground’s tight."],
+      "now": "hypa0v"
+    },
+    "ventureTalk/byCast/failed/escort/venor/8": {
+      "was": ["player: I thought we’d get it through.", "venor: So did I. Keep moving."],
+      "now": "af885e"
+    },
+    "ventureTalk/byCast/failed/escort/venor/9": {
+      "was": [
+        "player: I’m pulling back. I don’t want anybody left behind.",
+        "venor: Say it loud enough for the back to hear."
+      ],
+      "now": "1awdv0i"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/0": {
+      "was": ["player: I can’t bring the group through. We have to get clear."],
+      "now": "o5ts1g"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/1": {
+      "was": ["player: I thought we had enough room on the trail."],
+      "now": "ifs191"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/2": {
+      "was": ["player: I don’t know who’s still with us."],
+      "now": "5xas8q"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/3": {
+      "was": ["player: I wanted to get every one of them back."],
+      "now": "1vqa40y"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/4": {
+      "was": ["player: We’ve lost the way to bring them out together."],
+      "now": "19v7xix"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/5": {
+      "was": ["player: I can’t hear them over the fighting."],
+      "now": "81218j"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/6": {
+      "was": ["player: I don’t want to leave this like it is."],
+      "now": "18gg5z4"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/7": {
+      "was": ["player: We can’t finish the rescue from here."],
+      "now": "5z2wd6"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/8": {
+      "was": ["player: I thought we’d have time to stop and help."],
+      "now": "18d4q6w"
+    },
+    "ventureTalk/byCast/failed/refugees/solo/9": {
+      "was": ["player: I’m heading for the exit. Follow my voice."],
+      "now": "1l5gyom"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/0": {
+      "was": [
+        "player: I can’t bring the group through. We have to get clear.",
+        "venor: Call a direction. We can still get people moving."
+      ],
+      "now": "i9peda"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/1": {
+      "was": [
+        "player: I thought we had enough room on the trail.",
+        "venor: Tell me where it closed in once we’re out."
+      ],
+      "now": "bhist5"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/2": {
+      "was": ["player: I don’t know who’s still with us.", "venor: Stop somewhere you can see both ways and count."],
+      "now": "1ow2rqa"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/3": {
+      "was": ["player: I wanted to get every one of them back.", "venor: I heard you. Keep walking."],
+      "now": "29cp9o"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/4": {
+      "was": ["player: We’ve lost the way to bring them out together.", "venor: Use the way out we still have."],
+      "now": "ssqj2g"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/5": {
+      "was": ["player: I can’t hear them over the fighting.", "venor: Call once. Then move toward the exit."],
+      "now": "jlymw5"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/6": {
+      "was": ["player: I don’t want to leave this like it is.", "venor: I know. We need to get beyond it first."],
+      "now": "1vkbuvh"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/7": {
+      "was": [
+        "player: We can’t finish the rescue from here.",
+        "venor: Then keep somebody from having to come rescue us."
+      ],
+      "now": "1cutbem"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/8": {
+      "was": ["player: I thought we’d have time to stop and help.", "venor: We had less than we thought. Move."],
+      "now": "1q16hb1"
+    },
+    "ventureTalk/byCast/failed/refugees/venor/9": {
+      "was": ["player: I’m heading for the exit. Follow my voice.", "venor: I’m close. Keep calling."],
+      "now": "l2soor"
+    },
+    "ventureTalk/byCast/failed/defend/solo/0": {
+      "was": ["player: The camp’s overrun. We have to pull back."],
+      "now": "100ex4r"
+    },
+    "ventureTalk/byCast/failed/defend/solo/1": {
+      "was": ["player: They reached the people we were guarding."],
+      "now": "1utgkcy"
+    },
+    "ventureTalk/byCast/failed/defend/solo/2": {
+      "was": ["player: We lost the position."],
+      "now": "1w9xjnw"
+    },
+    "ventureTalk/byCast/failed/defend/solo/3": {
+      "was": ["player: I keep counting the places they got through."],
+      "now": "rbjz16"
+    },
+    "ventureTalk/byCast/failed/defend/solo/4": {
+      "was": ["player: I can’t see a way to hold the camp anymore."],
+      "now": "yt0yx1"
+    },
+    "ventureTalk/byCast/failed/defend/solo/5": {
+      "was": ["player: I should have been closer to the camp."],
+      "now": "psst4a"
+    },
+    "ventureTalk/byCast/failed/defend/solo/6": {
+      "was": ["player: We’re done here. Head for the exit."],
+      "now": "xewpfg"
+    },
+    "ventureTalk/byCast/failed/defend/solo/7": {
+      "was": ["player: I thought we were holding them."],
+      "now": "mxq1xw"
+    },
+    "ventureTalk/byCast/failed/defend/solo/8": {
+      "was": ["player: I don’t want to leave people in that camp."],
+      "now": "10kvwab"
+    },
+    "ventureTalk/byCast/failed/defend/solo/9": {
+      "was": ["player: We can’t finish the defense. We can still get out."],
+      "now": "gp41t1"
+    },
+    "ventureTalk/byCast/failed/defend/venor/0": {
+      "was": ["player: The camp’s overrun. We have to pull back.", "venor: Name the way you’re taking and go."],
+      "now": "jzmri8"
+    },
+    "ventureTalk/byCast/failed/defend/venor/1": {
+      "was": [
+        "player: They reached the people we were guarding.",
+        "venor: We won’t help them by getting boxed in here."
+      ],
+      "now": "7o1usf"
+    },
+    "ventureTalk/byCast/failed/defend/venor/2": {
+      "was": ["player: We lost the position.", "venor: We can keep everyone with us while we leave it."],
+      "now": "1bd8uk5"
+    },
+    "ventureTalk/byCast/failed/defend/venor/3": {
+      "was": ["player: I keep counting the places they got through.", "venor: Count the routes we can get out by."],
+      "now": "189eaya"
+    },
+    "ventureTalk/byCast/failed/defend/venor/4": {
+      "was": [
+        "player: I can’t see a way to hold the camp anymore.",
+        "venor: Then look for a way to take us clear of it."
+      ],
+      "now": "uxd48g"
+    },
+    "ventureTalk/byCast/failed/defend/venor/5": {
+      "was": ["player: I should have been closer to the camp.", "venor: Stay close to us now."],
+      "now": "1wikyzw"
+    },
+    "ventureTalk/byCast/failed/defend/venor/6": {
+      "was": ["player: We’re done here. Head for the exit.", "venor: Stay on your feet the whole way there."],
+      "now": "2qh32s"
+    },
+    "ventureTalk/byCast/failed/defend/venor/7": {
+      "was": ["player: I thought we were holding them.", "venor: So did I, until we weren’t. Give me a direction."],
+      "now": "1wqlxny"
+    },
+    "ventureTalk/byCast/failed/defend/venor/8": {
+      "was": ["player: I don’t want to leave people in that camp.", "venor: Get the ones you can reach to follow you."],
+      "now": "o40pog"
+    },
+    "ventureTalk/byCast/failed/defend/venor/9": {
+      "was": [
+        "player: We can’t finish the defense. We can still get out.",
+        "venor: Keep your hands free where the trail narrows."
+      ],
+      "now": "vzytla"
+    },
+    "quips/speakers/venor/musket_misfire": {
+      "was": [
+        "*scoffs* Were you saving that powder for later?",
+        "A click. Terrifying. They're trembling.",
+        "Check your flint before you blame the steel.",
+        "Dry pan, clean tap. Do it right and it stops humiliating you."
+      ],
+      "now": "g84afl"
+    },
+    "quips/speakers/nun/musket_fumble": {
+      "was": [
+        "I'll pretend I didn't see that. Mostly.",
+        "Shall I pray for your fingers?",
+        "Deep breath, dear. Loud iron hates being rushed.",
+        "Oh, don't blush — Venor's seen much worse. Probably did half of it."
+      ],
+      "now": "1ko17l5"
+    },
+    "code/strikeLines": {
+      "was": [
+        "What in the blazes was that?!",
+        "Stones! Get your heads down!",
+        "Get out of there, kid! Run! Out the back, past the tower.",
+        "They’re too busy ducking stones to come looking for me. I’ll keep them off you.",
+        "I have the sword. I need to get out of here."
+      ],
+      "now": "13pm9ye"
+    },
+    "events/caravan_arrives/lines": {
+      "was": [
+        "caravan_leader: Hands where you can see them, friends. Your gate stood wide, and we're not looking for a fight.",
+        "venor: The gate's about the only thing left standing straight. State your business.",
+        "caravan_leader: Settlers tired of the road, plus a merchant who follows coin wherever it rolls. We saw smoke two days back, then saw folks clearing rubble anyway. Figured this town still has spine.",
+        "caravan_leader: We'd meant to keep moving. Magic had other ideas. Nobody's leaving.",
+        "venor: Magic.",
+        "caravan_leader: That's the word we've got for it. I don't know what kind. I only know we can't get out.",
+        "player: Then we'd better make this somewhere worth being stuck.",
+        "player: We won't lie to you — most of the village is ash. It'll be hard work before it's comfortable.",
+        "caravan_leader: We've got stout wagons for bunks and plenty of backs ready to haul. We've staked claims on far worse.",
+        "venor: Your town, kid. Call it.",
+        "player: If you're willing to pull your weight, you're welcome here. Park the wagons by the north gate for now.",
+        "trader: Splendid! Nothing lifts a town's spirits quite like fresh inventory — and my prices are practically charitable."
+      ],
+      "now": "189ot1h"
+    }
+  }
+}

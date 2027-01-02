@@ -20,11 +20,7 @@ const SECONDS = Number(process.argv[3]) || 8;
 const CLASS_WANT = process.argv[4] || '';
 
 function luauBin() {
-  const candidates = [
-    path.join(process.env.HOME || '', '.local/bin/luau'),
-    '/home/ubuntu/.local/bin/luau',
-    'luau',
-  ];
+  const candidates = [path.join(process.env.HOME || '', '.local/bin/luau'), '/home/ubuntu/.local/bin/luau', 'luau'];
   for (const c of candidates) {
     if (c !== 'luau' && !fs.existsSync(c)) continue;
     try {
@@ -324,7 +320,8 @@ function firstDiff(webTicks, rbxTicks) {
     const rM = byClass(rt);
     const classes = [...new Set([...Object.keys(wM), ...Object.keys(rM)])];
     for (const c of classes) {
-      const w = wM[c], r = rM[c];
+      const w = wM[c],
+        r = rM[c];
       if (!w || !r) {
         diffs.push({ t: rt.t, who: c, field: 'present', web: !!w, rbx: !!r, rule: 'same party roster' });
         continue;
@@ -342,14 +339,17 @@ function firstDiff(webTicks, rbxTicks) {
         diffs.push({ t: rt.t, who: c, field: 'dNear', web: w.dNear, rbx: r.dNear, w, r });
       }
     }
-    const wZ = wt.zT || {}, rZ = rt.zT || {};
+    const wZ = wt.zT || {},
+      rZ = rt.zT || {};
     for (const c of [...new Set([...Object.keys(wZ), ...Object.keys(rZ)])]) {
-      const a = wZ[c] || 0, b = rZ[c] || 0;
+      const a = wZ[c] || 0,
+        b = rZ[c] || 0;
       if (Math.abs(a - b) >= 3) {
         diffs.push({ t: rt.t, who: 'zombies', field: 'target:' + c, web: a, rbx: b });
       }
     }
-    const wC = wt.knightCrowd || 0, rC = rt.knightCrowd || 0;
+    const wC = wt.knightCrowd || 0,
+      rC = rt.knightCrowd || 0;
     if (Math.abs(wC - rC) >= 2) {
       diffs.push({
         t: rt.t,
@@ -467,7 +467,9 @@ const RULE = {
     timeout: 180000,
   });
   const rbx = parseLuau(luauOut);
-  console.log(`roblox ticks=${rbx.ticks.length} start zN=${rbx.start && rbx.start.zN} warmup=${rbx.start && rbx.start.warmup}`);
+  console.log(
+    `roblox ticks=${rbx.ticks.length} start zN=${rbx.start && rbx.start.zN} warmup=${rbx.start && rbx.start.warmup}`
+  );
 
   const { server, base } = await serve();
   const browser = await chromium.launch();
@@ -475,7 +477,9 @@ const RULE = {
   try {
     await page.goto(base + 'index.html?noaudio=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => window.WT_DEV, null, { timeout: 30000 });
-    await page.evaluate(() => { window.__game.paused = true; });
+    await page.evaluate(() => {
+      window.__game.paused = true;
+    });
     const web = await page.evaluate(
       ({ seed, seconds, classWant, boot }) => {
         eval(boot);
@@ -516,7 +520,10 @@ const RULE = {
     console.log(`web ticks=${web.ticks.length} warmup=${web.start && web.start.warmup}`);
     const fmtH = h => {
       if (!h) return '(none)';
-      const sp = (h.spawns || []).slice(0, 8).map(s => `t=${s.t} (${s.x},${s.y})${s.wet ? ' wet' : ''}`).join('; ');
+      const sp = (h.spawns || [])
+        .slice(0, 8)
+        .map(s => `t=${s.t} (${s.x},${s.y})${s.wet ? ' wet' : ''}`)
+        .join('; ');
       return [
         `n=${h.n} water%=${(h.waterPct * 100).toFixed(1)} idleSp=${h.idleSp.toFixed(3)} lurchSp=${h.lurchSp.toFixed(3)} flowSp=${h.flowSp.toFixed(3)}`,
         `  spawn→d<5 ${h.t5 != null ? h.t5.toFixed(2) + 's n=' + h.t5n : '-'}  spawn→d<2.5 ${h.t25 != null ? h.t25.toFixed(2) + 's n=' + h.t25n : '-'}`,
@@ -534,7 +541,9 @@ const RULE = {
     if (!firstIn) {
       console.log('no zombie entered 2.5 of the knight in this window');
     } else {
-      console.log(`t=${firstIn.t.toFixed(3)}s  near web=${firstIn.webN} rbx=${firstIn.rbxN}  tktOnKnight web=${firstIn.webTkt} rbx=${firstIn.rbxTkt}  deskHeld web=${firstIn.webHeld} rbx=${firstIn.rbxHeld}`);
+      console.log(
+        `t=${firstIn.t.toFixed(3)}s  near web=${firstIn.webN} rbx=${firstIn.rbxN}  tktOnKnight web=${firstIn.webTkt} rbx=${firstIn.rbxTkt}  deskHeld web=${firstIn.webHeld} rbx=${firstIn.rbxHeld}`
+      );
       console.log('  web near ' + (firstIn.wNear || []).join(' | '));
       console.log('  rbx near ' + (firstIn.rNear || []).join(' | '));
     }
@@ -542,13 +551,18 @@ const RULE = {
     if (!tktMis) {
       console.log('none (ticket counts, waiter counts, lurch counts stay within 1)');
     } else {
-      console.log(`t=${tktMis.t.toFixed(3)}s  tktOnKnight web=${tktMis.webTkt} rbx=${tktMis.rbxTkt}  waiters web=${tktMis.webHold} rbx=${tktMis.rbxHold}  lurch web=${tktMis.webLurch} rbx=${tktMis.rbxLurch}`);
+      console.log(
+        `t=${tktMis.t.toFixed(3)}s  tktOnKnight web=${tktMis.webTkt} rbx=${tktMis.rbxTkt}  waiters web=${tktMis.webHold} rbx=${tktMis.rbxHold}  lurch web=${tktMis.webLurch} rbx=${tktMis.rbxLurch}`
+      );
       console.log('  web near ' + (tktMis.wNear || []).join(' | '));
       console.log('  rbx near ' + (tktMis.rNear || []).join(' | '));
     }
     if (firstIn) {
       let wiM = 0;
-      while (wiM + 1 < web.ticks.length && Math.abs(web.ticks[wiM + 1].t - firstIn.t) < Math.abs(web.ticks[wiM].t - firstIn.t)) {
+      while (
+        wiM + 1 < web.ticks.length &&
+        Math.abs(web.ticks[wiM + 1].t - firstIn.t) < Math.abs(web.ticks[wiM].t - firstIn.t)
+      ) {
         wiM += 1;
       }
       const wtM = web.ticks[wiM];
@@ -558,7 +572,8 @@ const RULE = {
       const wPM = byClass(wtM || { members: [] });
       const rPM = byClass(rtM || { members: [] });
       for (const c of ['knight', 'mage', 'cleric', 'barbarian']) {
-        const w = wPM[c], r = rPM[c];
+        const w = wPM[c],
+          r = rPM[c];
         if (!w && !r) continue;
         console.log(
           `${c} | ${w ? w.x.toFixed(2) + ',' + w.y.toFixed(2) + ' lead=' + w.dLead + ' near=' + w.dNear + ' ' + w.goal : '-'} | ${r ? r.x.toFixed(2) + ',' + r.y.toFixed(2) + ' lead=' + r.dLead + ' near=' + r.dNear + ' ' + r.goal : '-'}`
@@ -574,7 +589,10 @@ const RULE = {
       for (const rt of rbx.ticks) {
         if (rt.t < t0 - 0.2) continue;
         if (rt.t > t0 + 2.2) break;
-        while (wi2 + 1 < web.ticks.length && Math.abs(web.ticks[wi2 + 1].t - rt.t) < Math.abs(web.ticks[wi2].t - rt.t)) {
+        while (
+          wi2 + 1 < web.ticks.length &&
+          Math.abs(web.ticks[wi2 + 1].t - rt.t) < Math.abs(web.ticks[wi2].t - rt.t)
+        ) {
           wi2 += 1;
         }
         const wt = web.ticks[wi2];
@@ -615,14 +633,16 @@ const RULE = {
         if (n >= 8) break;
       }
     }
-    const w0 = web.ticks[0], r0 = rbx.ticks[0];
+    const w0 = web.ticks[0],
+      r0 = rbx.ticks[0];
     console.log('\n## t=0 after warmup\n');
     console.log(`ctrlFace web=${w0 && w0.ctrlFace} rbx=${r0 && r0.ctrlFace}`);
     console.log('class | web x,y | rbx x,y | web goal | rbx goal | web dNear | rbx dNear');
     const wM = byClass(w0 || { members: [] });
     const rM = byClass(r0 || { members: [] });
     for (const c of ['knight', 'mage', 'cleric', 'barbarian', 'ranger', 'bard', 'carpenter']) {
-      const w = wM[c], r = rM[c];
+      const w = wM[c],
+        r = rM[c];
       if (!w && !r) continue;
       console.log(
         `${c} | ${w ? w.x.toFixed(2) + ',' + w.y.toFixed(2) : '-'} | ${r ? r.x.toFixed(2) + ',' + r.y.toFixed(2) : '-'} | ${w ? w.goal : '-'} | ${r ? r.goal : '-'} | ${w && w.dNear != null ? w.dNear.toFixed(2) : '-'} | ${r && r.dNear != null ? r.dNear.toFixed(2) : '-'}`
@@ -637,7 +657,9 @@ const RULE = {
     const bardR = rbx.ticks.filter(t => (t.members || []).some(m => m.c === 'bard'));
     if (bardW.length && bardR.length) {
       console.log('\n## Bard tune choices (matched 30 Hz ticks)\n');
-      let same = 0, n = 0, shown = 0;
+      let same = 0,
+        n = 0,
+        shown = 0;
       for (let i = 0; i < Math.min(bardW.length, bardR.length); i++) {
         const wt = (bardW[i].members.find(m => m.c === 'bard') || {}).tune || null;
         const rt = (bardR[i].members.find(m => m.c === 'bard') || {}).tune || null;

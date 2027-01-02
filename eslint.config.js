@@ -20,5 +20,7 @@ module.exports = [
     files: ['eslint.config.js', 'tools/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },
+  // The Roblox copy tools leave early with a top-level return, which Node allows in CommonJS.
+  { files: ['tools/roblox-*.js'], languageOptions: { sourceType: 'commonjs' } },
   { files: ['tools/airships/*.mjs'], languageOptions: { globals: { ...globals.browser } } },
 ];

@@ -111,6 +111,114 @@ function musketPoints(m) {
   };
 }
 const SOOT = ['#0a0908', '#141210', '#1f1c1a', '#2c2825', '#3b3530', '#4d4640'];
+
+/** Chunky blaze + dark_smoke like the flamethrower; scorch only on the ground (no rings or cracks). */
+function gunpowderStreamBurst(x, y, n, speedLo, speedHi) {
+  const smokeCols = ['#1c1917', '#2b2623', '#3b3530'],
+    blazeCols = ['#e14b4b', '#ff8a3d', '#f3c76a'];
+  for (let i = 0; i < n; i++) {
+    const a = fxRand(0, 6.28),
+      sp = fxRand(speedLo, speedHi);
+    const bdur = fxRand(0.26, 0.54);
+    fxAdd({
+      kind: 'blaze',
+      x: x + fxRand(-0.45, 0.45),
+      y: y + fxRand(-0.45, 0.45),
+      z: fxRand(3, 12),
+      vx: Math.cos(a) * sp * 0.55,
+      vy: Math.sin(a) * sp * 0.55,
+      vz: fxRand(30, 56),
+      size: fxRand(8, 17),
+      c: blazeCols[i % blazeCols.length],
+      t: bdur,
+      dur: bdur,
+    });
+    const sdur = fxRand(0.85, 2.2);
+    fxAdd({
+      kind: 'dark_smoke',
+      x: x + fxRand(-0.5, 0.5),
+      y: y + fxRand(-0.5, 0.5),
+      z: fxRand(10, 26),
+      vx: Math.cos(a) * sp * 0.32,
+      vy: Math.sin(a) * sp * 0.32,
+      vz: fxRand(22, 44),
+      size: fxRand(11, 22),
+      c: smokeCols[i % smokeCols.length],
+      t: sdur,
+      dur: sdur,
+    });
+  }
+}
+
+function gunpowderBlastFx(x, y, z, radius) {
+  const gz = z != null ? z : surfaceZAt(x, y);
+  const R = clamp(radius, 1.2, 3.4);
+  fireFlash(x, y, R * 4.2, 0.45);
+  gunpowderStreamBurst(x, y, 40, 1.8, 7.2);
+  fxGlint(x, y, gz, 10 * R, '#fffdf0', gz, 0.08);
+  fxAdd({ kind: 'scorch', x, y, r: R * 0.95, seed: Math.random() * 90, plain: true, t: 3.6, dur: 3.6 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * 6.28 + fxRand(-0.15, 0.15),
+      spd = fxRand(3.2, 8.5);
+    fxAdd({
+      kind: 'chunk',
+      x,
+      y,
+      z: 18,
+      gz,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      vz: fxRand(55, 145),
+      grav: 320,
+      drag: 1.2,
+      sz: fxRand(4, 7),
+      rot: a,
+      vrot: fxRand(-8, 8),
+      t: fxRand(0.85, 1.5),
+      dur: fxRand(0.85, 1.5),
+    });
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = fxRand(0, 6.28),
+      spd = fxRand(3.5, 9);
+    fxAdd({
+      kind: 'mote',
+      x,
+      y,
+      gz,
+      z: 24,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      vz: fxRand(35, 110),
+      grav: 280,
+      drag: 1.8,
+      sz: fxRand(3, 5),
+      c: '#4a4f58',
+      t: fxRand(0.65, 1.1),
+      dur: fxRand(0.65, 1.1),
+    });
+  }
+  for (let i = 0; i < 44; i++) {
+    const fountain = i % 2 === 0;
+    fxSpark(
+      x,
+      y,
+      14,
+      Math.random() * 6.28,
+      fountain ? fxRand(1.6, 5.8) : fxRand(3.5, 10),
+      fountain ? fxRand(130, 290) : fxRand(32, 88),
+      {
+        gz,
+        drag: fountain ? 1 : 2,
+        bounce: fxRand(0.5, 0.66),
+        bounces: fountain ? 2 : 1,
+        dur: fxRand(0.55, 1.25),
+        len: fountain ? 1 : 1.35,
+      }
+    );
+  }
+}
+
 // A musket shot: pan sparks and priming smoke at the lock, a muzzle blast, a torrent of sparks and a plume of black soot.
 function musketBlastFx(m, a, muzzle, lock) {
   const gz = m.z || 0,
@@ -270,7 +378,11 @@ function fxCast(m, el, a, plain = false) {
 }
 /** Where a bolt ends on a body, a wall or the ground: at the higher power tiers js/64-power.js takes over. */
 function boltLands(p) {
-  if (p.look >= 2) powerImpact(p);
+  // a top-tier Firebolt passing through: only the first enemy gets the big blast, the rest a small spark
+  const spark = p.spell === 'fire_bolt' && p.look >= 3 && p.landed;
+  p.landed = true;
+  if (spark) fireboltBurst(p);
+  else if (p.look >= 2) powerImpact(p);
   else if (p.spell === 'fire_bolt') fireboltBurst(p);
 }
 /** A tier 1 Firebolt bursting: a small splash of flame, kept well under the tier 2 blast. Only for show. */
@@ -657,19 +769,21 @@ function fxDrawGround(f) {
     const fade = Math.min(1, f.t);
     ctx.globalAlpha = 0.55 * fade;
     poly(fxRingPts(f, f.r * 0.85), '#141110');
-    ctx.globalAlpha = 0.8 * fade * Math.min(1, f.t / 2);
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = '#ff8a3d';
-    for (let i = 0; i < 6; i++) {
-      const a = f.seed + (i / 6) * 6.283;
-      const p0 = fxFloorPt(f, f.x, f.y),
-        p1 = fxFloorPt(f, f.x + Math.cos(a + 0.16) * f.r * 0.5, f.y + Math.sin(a + 0.16) * f.r * 0.5),
-        p2 = fxFloorPt(f, f.x + Math.cos(a - 0.1) * f.r * 0.9, f.y + Math.sin(a - 0.1) * f.r * 0.9);
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.stroke();
+    if (!f.plain) {
+      ctx.globalAlpha = 0.8 * fade * Math.min(1, f.t / 2);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#ff8a3d';
+      for (let i = 0; i < 6; i++) {
+        const a = f.seed + (i / 6) * 6.283;
+        const p0 = fxFloorPt(f, f.x, f.y),
+          p1 = fxFloorPt(f, f.x + Math.cos(a + 0.16) * f.r * 0.5, f.y + Math.sin(a + 0.16) * f.r * 0.5),
+          p2 = fxFloorPt(f, f.x + Math.cos(a - 0.1) * f.r * 0.9, f.y + Math.sin(a - 0.1) * f.r * 0.9);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
     }
   } else if (f.kind === 'earth_crack') {
     ctx.globalAlpha = 0.85 * Math.min(1, f.t);

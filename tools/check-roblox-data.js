@@ -127,11 +127,14 @@ function grab(src, re, label) {
   }
   return m.slice(1).map(Number);
 }
-const webAxe = grab(
+// The web code keeps fallbacks, and data/defaults.json `abilities` overrides them.
+const fallbackAxe = grab(
   fs.readFileSync(path.join(__dirname, '../js/44-abilities.js'), 'utf8'),
-  /throwingAxe:\s*\{\s*cooldown:\s*([\d.]+),\s*range:\s*([\d.]+),\s*speed:\s*([\d.]+),\s*damage:\s*([\d.]+)\s*\}/,
+  /throwingAxe:\s*Object\.assign\(\{\s*cooldown:\s*([\d.]+),\s*range:\s*([\d.]+),\s*speed:\s*([\d.]+),\s*damage:\s*([\d.]+)\s*\}/,
   'js/44-abilities.js ABIL.throwingAxe'
 );
+const setAxe = (require('../data/defaults.json').abilities || {}).throwingAxe || {};
+const webAxe = fallbackAxe && ['cooldown', 'range', 'speed', 'damage'].map((k, n) => setAxe[k] ?? fallbackAxe[n]);
 const numText = fs.readFileSync(path.join(DIR, 'Numbers.luau'), 'utf8');
 const numAxe = grab(
   numText,
@@ -276,7 +279,14 @@ if (!distM) {
     errors += 1;
   }
   const shared = path.join(GAME, 'src/shared');
-  for (const f of ['SpriteKind.luau', 'SpritePool.luau', 'DrawPool.luau', 'DrawTrace.luau', 'WorldDraw.luau', 'TreeKind.luau']) {
+  for (const f of [
+    'SpriteKind.luau',
+    'SpritePool.luau',
+    'DrawPool.luau',
+    'DrawTrace.luau',
+    'WorldDraw.luau',
+    'TreeKind.luau',
+  ]) {
     if (!fs.existsSync(path.join(shared, f))) {
       console.error(`ERROR missing src/shared/${f}`);
       errors += 1;

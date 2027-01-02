@@ -265,7 +265,10 @@ function fingerprint(seed) {
   };
 }
 
-const seeds = process.argv.slice(2).map(Number).filter(n => Number.isFinite(n));
+const seeds = process.argv
+  .slice(2)
+  .map(Number)
+  .filter(n => Number.isFinite(n));
 const list = seeds.length ? seeds : [7, 1, 42, 99, 12345, 481516, 999999, 2024, 314159, 65536];
 const out = list.map(fingerprint);
 if (require.main === module) {

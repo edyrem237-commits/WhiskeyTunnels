@@ -274,6 +274,33 @@
         ]
       }
     },
+    "riposte": {
+      "label": "Riposte (knight counter)",
+      "cat": "combat",
+      "bus": "sfx",
+      "files": ["sounds/parry-1.mp3", "sounds/parry-2.mp3", "sounds/parry-3.mp3"],
+      "volume": 0.92,
+      "pitchVar": 0.06,
+      "volVar": 0.1,
+      "pitch": 1.12,
+      "lowpass": 0,
+      "highpass": 0,
+      "reverb": 0.12,
+      "maxVoices": 4,
+      "cooldown": 0.1,
+      "priority": 9,
+      "loop": false,
+      "positional": true,
+      "synth": {
+        "dur": 0.75,
+        "layers": [
+          { "wave": "sine", "f": [1960, 1880], "a": 0.001, "d": 0.38, "gain": 0.52 },
+          { "wave": "sine", "f": [2940, 2840], "a": 0.001, "d": 0.28, "gain": 0.34 },
+          { "wave": "tri", "f": [3920, 3780], "a": 0.002, "d": 0.14, "gain": 0.2 },
+          { "wave": "noise", "f": [9200, 3600], "a": 0.001, "d": 0.032, "gain": 0.68, "hp": 2400 }
+        ]
+      }
+    },
     "hurt": {
       "label": "Party member hurt",
       "cat": "combat",
@@ -3053,8 +3080,8 @@
       "label": "Music: start menu",
       "cat": "music",
       "bus": "music",
-      "files": [],
-      "volume": 0.8,
+      "files": ["sounds/music_menu-1.mp3"],
+      "volume": 1,
       "pitchVar": 0,
       "volVar": 0,
       "pitch": 1,
@@ -3064,6 +3091,7 @@
       "maxVoices": 1,
       "cooldown": 0,
       "priority": 10,
+      "fadeIn": 5,
       "loop": true,
       "positional": false,
       "synth": null
@@ -5651,7 +5679,7 @@
           }
         ]
       },
-      "loopSeconds": 12
+      "loopSeconds": 18
     },
     "weather_wind": {
       "label": "Weather: wind (loop)",

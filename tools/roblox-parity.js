@@ -36,6 +36,7 @@ function webMove() {
     const SLIDE_STAM_COST = 14, SLIDE_STAM_PER_SEC = 4, BHOP_JUMP_STAM_COST = 10, JUMP_STAM_COST = 12, MOVE_STAM_DELAY = 0.55;
     const say = () => {}, sfx = () => {}, fx = { push() {} };
     const elevAt = () => 0, groundZ = () => 0;
+    const onIce = () => false; // no Freeze ice on this track
     const inputDir = () => m._d;
     const crouchHeld = () => m._crouch;
     const keys = { sprint: m._sprint };
@@ -260,7 +261,9 @@ console.log(
   });
   const byTag = {};
   for (const line of simOut.split('\n')) {
-    const m = line.match(/^(sim|game)-([a-zA-Z]+),(\d+),([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+),(\d+),([-\d.]+)/);
+    const m = line.match(
+      /^(sim|game)-([a-zA-Z]+),(\d+),([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+),(\d+),([-\d.]+)/
+    );
     if (!m) continue;
     const tag = `${m[1]}-${m[2]}`;
     byTag[tag] = byTag[tag] || [];
@@ -282,8 +285,14 @@ console.log(
       for (let i = 0; i < n2; i++) {
         const dx = Math.abs(wrows[i].x - w0 - (rrows[i].x - r0));
         const ds = Math.abs(wrows[i].speed - rrows[i].speed);
-        if (dx > 0.45) extraFails.push(`${side}-${kind} frame ${i} dx web ${(wrows[i].x - w0).toFixed(3)} rbx ${(rrows[i].x - r0).toFixed(3)}`);
-        if (ds > 0.55) extraFails.push(`${side}-${kind} frame ${i} speed web ${wrows[i].speed.toFixed(3)} rbx ${rrows[i].speed.toFixed(3)}`);
+        if (dx > 0.45)
+          extraFails.push(
+            `${side}-${kind} frame ${i} dx web ${(wrows[i].x - w0).toFixed(3)} rbx ${(rrows[i].x - r0).toFixed(3)}`
+          );
+        if (ds > 0.55)
+          extraFails.push(
+            `${side}-${kind} frame ${i} speed web ${wrows[i].speed.toFixed(3)} rbx ${rrows[i].speed.toFixed(3)}`
+          );
         if (kind === 'jump' || kind === 'slideJump') {
           const dz = Math.abs((wrows[i].z || 0) - (rrows[i].z || 0));
           if (dz > 0.35) extraFails.push(`${side}-${kind} frame ${i} z web ${wrows[i].z} rbx ${rrows[i].z}`);
@@ -331,14 +340,7 @@ function webVisionRange() {
   const defaults = JSON.parse(fs.readFileSync(path.join(root, 'data/defaults.json'), 'utf8'));
   const src = extractFn(physics, 'visionRange');
   const ctrl = { _ctrl: true };
-  const fn = new Function(
-    'D',
-    'light',
-    'tuneOf',
-    'weapon',
-    'ctrl',
-    `${src}\nreturn visionRange;`
-  );
+  const fn = new Function('D', 'light', 'tuneOf', 'weapon', 'ctrl', `${src}\nreturn visionRange;`);
   const visionRange = fn(
     { vision: defaults.vision, bard: { reachSight: 0 } },
     m => m.light || 0,

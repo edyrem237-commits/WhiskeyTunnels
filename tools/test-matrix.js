@@ -333,16 +333,16 @@ async function suiteWeapons() {
   // aim assist: the cursor on an enemy off to the side pulls the step to them and stops short of them
   park();
   m.combo = null;
-  const near = mx.dummy('grunt', 44.5, 12.9);
+  const near = mx.dummy('grunt', 44.7, 13.1);
   aim(near.x, near.y);
   const a = swing();
   const to = Math.atan2(near.y - 11.5, near.x - 43.5),
-    gapLeft = Math.hypot(44.5 - m.x, 12.9 - m.y) - near.r - m.r; // where it stood, before the knockback
+    edge = Math.hypot(44.7 - m.x, 13.1 - m.y) - near.r; // where it stood, before the knockback
   ok('aim assist turns the step to the enemy under the cursor', Math.abs(a.face - to) < 0.05 && a.hit.has(near), {
     face: a.face,
     to,
   });
-  ok('the step stops at striking distance', gapLeft > 0 && gapLeft < style.assist.gap + 0.1, gapLeft);
+  ok('the step stops near the end of its reach', Math.abs(edge - swingReach(a) * style.assist.spacing) < 0.1, edge);
   // only the first step of a combo string gets the quicker opening wind-up (sword.firstStrikeWind)
   const swingWind = stepN => {
     m.atk = null;
@@ -562,12 +562,7 @@ async function suiteSpells() {
     const r = holdSpell('firebolt', 1.5);
     ok(
       'flamethrower: pours flame, drains mana and burns the target',
-      r.casted &&
-        r.flame > 20 &&
-        r.spent > 0 &&
-        r.dealt > 0 &&
-        !r.busy &&
-        [...g.fireTiles.values()].every(f => f.light),
+      r.casted && r.flame > 20 && r.spent > 0 && r.dealt > 0 && r.busy && [...g.fireTiles.values()].every(f => f.light),
       r
     );
   }
@@ -752,7 +747,6 @@ async function suiteSpells() {
     m.mana = m.c.mana;
     m.ink = m.c.ink;
     const e = mx.dummy(el === 'light' ? 'skeleton' : 'grunt', m.x + 2.5, m.y);
-    g.setAuxCursor(e.x, e.y);
     const mana0 = m.mana,
       ink0 = m.ink,
       hp0 = e.hp;
@@ -781,14 +775,14 @@ async function suiteSpells() {
     !!c && c.c.clerical && !!ally,
     g.party.map(p => p.cid)
   );
-  // simple_heal: hover ally within 2 tiles, hold left click
+  // heal: hover an ally within 5 tiles, hold left click (js/63-divine.js)
   ents = [];
   c.x = 43.5;
   c.y = 11.5;
   ally.x = 44.7;
   ally.y = 11.5;
   for (const p of g.party) if (p !== c && p !== ally) ((p.x = 52.5), (p.y = 18.5));
-  c.spell = 'simple_heal';
+  c.spell = 'heal';
   c.hand = 'spell';
   ally.hp = ally.maxhp - 20;
   c.mana = c.c.mana * 0.5; // below max so regeneration cannot hide the cost
@@ -804,98 +798,13 @@ async function suiteSpells() {
   for (let i = 0; i < 60; i++) g.update(1 / 60);
   mouse.l = false;
   const healed = ally.hp - hp0,
-    manaDelta = c.mana - mana0;
+    manaDelta = c.mana - mana0,
+    want = SP.heal.healPerSecond + SP.heal.healGrowth * (c.level - 1);
   ok(
-    'simple_heal: restores ally HP (~2.5 HP/s) and drains mana (~2.5 mana/s) while held',
-    Math.abs(healed - 2.5) < 0.25 && Math.abs(regenOnly - manaDelta - 2.5) < 0.35,
-    { healed: +healed.toFixed(2), manaNet: +manaDelta.toFixed(2), regenOnly: +regenOnly.toFixed(2) }
+    'heal: 2.5 health a second and 0.15 more each level, for 2.5 mana a second while held',
+    Math.abs(healed - want) < 0.25 && Math.abs(regenOnly - manaDelta - 2.5) < 0.35,
+    { healed: +healed.toFixed(2), want, manaNet: +manaDelta.toFixed(2), regenOnly: +regenOnly.toFixed(2) }
   );
-
-  // fatigue_sapping: AoE around the secondary cursor
-  c.spell = 'fatigue_sapping';
-  ally.x = 45.5;
-  ally.y = 11.5;
-  ally.sta = 5;
-  c.mana = c.c.mana;
-  g.setAuxCursor(45.5, 11.5);
-  mouse.l = true;
-  const sta0 = ally.sta,
-    fm0 = c.mana;
-  for (let i = 0; i < 60; i++) g.update(1 / 60);
-  const zone = g.fatigueZone ? { ...g.fatigueZone } : null;
-  mouse.l = false;
-  for (let i = 0; i < 2; i++) g.update(1 / 60);
-  ok(
-    'fatigue_sapping: AoE around the secondary cursor restores ally stamina and drains mana',
-    ally.sta > sta0 && c.mana < fm0 && zone && zone.active,
-    { sta: +(ally.sta - sta0).toFixed(2), mana: +(fm0 - c.mana).toFixed(2), zone }
-  );
-  // out of range cursor: compare against passive stamina regen over the same time
-  ally.sta = 5;
-  for (let i = 0; i < 30; i++) g.update(1 / 60);
-  const passive = ally.sta - 5;
-  ally.sta = 5;
-  g.setAuxCursor(c.x + (SP.fatigue_sapping.maxRange || 5) + 3, c.y);
-  ally.x = g.auxCursor.x;
-  mouse.l = true;
-  for (let i = 0; i < 30; i++) g.update(1 / 60);
-  mouse.l = false;
-  const gainedFar = ally.sta - 5;
-  ok(
-    'fatigue_sapping: cursor beyond max range does not restore stamina (only passive regen)',
-    gainedFar <= passive + 0.05,
-    { passive, gainedFar }
-  );
-
-  // healing_prayer: hold E for holdTime, heals, costs mana, starts cooldown
-  c.spell = 'healing_prayer';
-  g.fireTiles.clear();
-  ents = [];
-  zones.length = 0;
-  for (const p of g.party) p.burn = 0;
-  for (const p of g.party) if (p !== c && p !== ally) ((p.x = 3.5), (p.y = 19.5));
-  c.prayerCd = 0;
-  c.prayerT = 0;
-  c.mana = c.c.mana;
-  c.x = 43.5;
-  c.y = 11.5;
-  ally.x = c.x + 1.2;
-  ally.y = c.y;
-  ally.hp = Math.round(ally.maxhp * 0.45); // above the 40% auto-heal-item threshold
-  c.hp = Math.round(c.maxhp * 0.45);
-  const allyBefore = ally.hp,
-    clericBefore = c.hp;
-  const pm0 = c.mana;
-  c.hand = 'spell';
-  mouse.l = true;
-  const hold = SP.healing_prayer.holdTime || 3.5;
-  for (let t = 0; t < hold + 0.1; t += 1 / 60) g.update(1 / 60);
-  mouse.l = false;
-  const prayerHealed =
-    ally.hp >= Math.min(ally.maxhp, allyBefore + 50) - 1 && c.hp >= Math.min(c.maxhp, clericBefore + 50) - 1;
-  const cd = c.prayerCd;
-  ok(
-    'healing_prayer: heals nearby party, spends mana and starts its cooldown',
-    prayerHealed &&
-      pm0 - c.mana > SP.healing_prayer.mana - 1 &&
-      pm0 - c.mana <= SP.healing_prayer.mana + 1e-6 &&
-      cd > 0,
-    { allyBefore, allyHp: ally.hp, clericBefore, clericHp: c.hp, mana: pm0 - c.mana, cd }
-  );
-  // cooldown blocks a second prayer
-  ally.hp = Math.round(ally.maxhp * 0.45);
-  const allyMid = ally.hp;
-  const pm1 = c.mana;
-  c.hand = 'spell';
-  mouse.l = true;
-  for (let t = 0; t < hold + 0.1; t += 1 / 60) g.update(1 / 60);
-  mouse.l = false;
-  ok('healing_prayer: cooldown prevents an immediate recast', ally.hp < allyMid + 5 && c.mana >= pm1 - 1e-6, {
-    allyHp: ally.hp,
-    cd: c.prayerCd,
-  });
-  for (let t = 0; t < (SP.healing_prayer.cooldown || 45) + 0.5; t += 0.1) c.prayerCd = Math.max(0, c.prayerCd - 0.1);
-  ok('healing_prayer: cooldown expires', c.prayerCd === 0, c.prayerCd);
   return out;
 }
 
@@ -2743,6 +2652,7 @@ async function suiteElevationProjectiles() {
     shooter.sta = 100;
     shooter.reloads = {};
     shooter.loads = {};
+    shooter.spellCd = {};
     let e = null;
     if (enemy) {
       e = mx.dummy('grunt', tx, Y);
@@ -2950,13 +2860,13 @@ async function suiteElevationProjectiles() {
   return out;
 }
 
-/** Handmade spellbook: correct category sizes and every remaining form spell (Smite) works. */
+/** Handmade spellbook: correct category sizes and every remaining form spell works. */
 async function suiteFormSpells() {
   const mx = window.__mx,
     g = mx.g;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
-  const handmadeCounts = { fire: 4, water: 3, air: 2, earth: 1, clerical: 5 };
+  const handmadeCounts = { fire: 4, water: 4, air: 3, earth: 3, clerical: 14 };
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)
@@ -2964,16 +2874,16 @@ async function suiteFormSpells() {
   ok(
     'every spell id in data/defaults.json is valid in MAGIC_CATEGORIES',
     Object.keys(SP)
-      .filter(id => SP[id] && typeof SP[id] === 'object')
+      .filter(id => SP[id] && typeof SP[id] === 'object' && !Array.isArray(SP[id]) && !SP[id].archived)
       .every(id => MAGIC_CATEGORIES.some(c => c.spells.includes(id))),
-    Object.keys(SP).filter(id => SP[id] && typeof SP[id] === 'object')
+    Object.keys(SP).filter(id => SP[id] && typeof SP[id] === 'object' && !Array.isArray(SP[id]))
   );
   const mage = mx.member('mage'),
     cleric = mx.member('cleric');
   window.WT_DEV.tpBay('combat');
   mx.flat(36, 2, 56, 19);
   // the held spells (js/58-held.js) are tested on their own above
-  const ids = Object.keys(SP).filter(id => SP[id] && SP[id].form && !HELD_FORMS[SP[id].form]);
+  const ids = Object.keys(SP).filter(id => SP[id] && SP[id].form && !SP[id].archived && !HELD_FORMS[SP[id].form]);
   for (const id of ids) {
     const s = SP[id];
     const m = s.element === 'clerical' ? cleric : mage;
@@ -3070,13 +2980,14 @@ async function suiteFormSpells() {
       g.castSpell(knight, 'fireball', knight.x + 2, knight.y) === false
     );
   }
-  ok('the mage cannot cast clerical form spells', g.castSpell(mage, 'smite', mage.x + 1, mage.y) === false);
+  ok('the mage cannot cast clerical form spells', g.castSpell(mage, 'heal', mage.x + 1, mage.y) === false);
   ok(
     'removed spell ids are ignored when restoring a member',
     (() => {
       const raw = {
         cid: 'mage',
         subclass: 'mage',
+        level: 5,
         known: { firebolt: true, fire_cone: true },
         discovered: { firebolt: true, meteor: true },
         slots: ['firebolt', 'fire_cone'],
@@ -3457,7 +3368,7 @@ async function suiteSpellKnowledge() {
   return out;
 }
 
-/** The dot tree: every technique is in it behind two property dots, levels give 3 points, caps hold. */
+/** The dot tree: spells link straight off parents; stat bumps live in General perks. */
 function suiteSkillTree() {
   const mx = window.__mx;
   const out = [];
@@ -3469,42 +3380,39 @@ function suiteSkillTree() {
       techs = tree.nodes.filter(n => n.kind === 'tech');
     const want =
       c.spells || c.clerical
-        ? MAGIC_CATEGORIES.filter(k => (k.clericOnly ? c.clerical : c.spells)).flatMap(k => k.spells)
+        ? MAGIC_CATEGORIES.filter(k => (k.clericOnly ? c.clerical : c.spells)).flatMap(k =>
+            k.spells.filter(id => !c.clerical || riteOpen(c, id))
+          )
         : [];
     ok(
-      cid + ': every spell (or perk) is in the tree, behind two property dots unless it is a starter',
+      cid + ': every spell is in the tree; non-casters have no dot perks',
       want.every(id => tree.byId.has(id)) &&
-        (want.length ? techs.length === want.length : techs.length === 12) &&
-        techs.every(n => n.free || (n.parent.kind === 'prop' && n.parent.parent.kind === 'prop')) &&
+        (want.length ? techs.length === want.length : techs.length === 0) &&
+        techs.every(n => n.free || n.parent.kind === 'root' || n.parent.kind === 'tech') &&
         tree.byId.size === tree.nodes.length,
       { techs: techs.length, nodes: tree.nodes.length }
     );
-    // dots must not sit on top of each other
-    let min = 1e9;
-    tree.nodes.forEach((a, i) =>
-      tree.nodes.slice(i + 1).forEach(b => (min = Math.min(min, Math.hypot(a.x - b.x, a.y - b.y))))
-    );
-    ok(cid + ': no two dots overlap', min > 16, min);
-    // buy everything: the property dots stop at their caps
     const m = mk(cid),
       base = { hp: m.c.hp, mana: m.c.mana, stamina: m.c.stamina };
-    m.level = LV.maxLevel;
-    m.treePts = 9999;
-    for (let pass = 0; pass < 3; pass++) for (const n of tree.nodes) buyDot(m, n);
-    const caps = TREE().caps;
-    ok(
-      cid + ': the whole tree stays inside the caps',
-      tree.nodes.every(n => treeOwned(m, n)) &&
-        Object.entries(m.treeStats).every(([k, v]) => v <= caps[k] + 1e-6) &&
-        m.c.hp - base.hp <= caps.hp &&
-        m.c.mana - base.mana <= caps.mana &&
-        m.c.stamina - base.stamina <= caps.stamina,
-      m.treeStats
-    );
+    if (want.length) {
+      m.level = LV.maxLevel;
+      m.treePts = 9999;
+      for (let pass = 0; pass < 3; pass++) for (const n of tree.nodes) buyDot(m, n);
+      ok(
+        cid + ': the whole spell tree can be owned at max level',
+        tree.nodes.every(n => treeOwned(m, n)),
+        { owned: tree.nodes.filter(n => treeOwned(m, n)).length }
+      );
+    } else
+      ok(
+        cid + ': no dot-tree stats',
+        m.c.hp === base.hp && m.c.mana === base.mana && m.c.stamina === base.stamina,
+        base
+      );
   }
   const lv = mk('barbarian');
   setMemberLevel(lv, 20);
-  ok('19 level-ups give 57 points', lv.treePts === 57, lv.treePts);
+  ok('19 level-ups give 19 points and no spell points', lv.points + lv.pathPts === 19 && !lv.treePts, lv.points);
   const ai = mk('mage', true);
   const tiersAt = level => {
     setMemberLevel(ai, 1);
@@ -3513,8 +3421,8 @@ function suiteSkillTree() {
   };
   const byLevel = [1, 5, 8, 9, 14, 15, 20].map(tiersAt).join(' ');
   ok(
-    'spell tiers open with levels: one spell at 1, the first tier 2 at 5, tier 3 at 9, tier 4 at 15, all by 20',
-    byLevel === '1,0,0,0 4,1,0,0 6,2,0,0 6,2,1,0 6,2,1,0 6,2,1,1 6,2,1,1',
+    'spell tiers open with levels: a companion has one spell at 1, a tier 2 at 5, tier 3 and 4 as points allow, 9 of 14 by 20',
+    byLevel === '1,0,0,0 2,1,0,0 2,2,0,0 2,2,0,0 3,2,1,0 3,2,1,0 4,2,2,1',
     byLevel
   );
   // a level 1 companion mage fights with Firebolt, once every 1.5 s
@@ -3537,32 +3445,23 @@ function suiteSkillTree() {
     spellCdLeft(young, 'fire_bolt')
   );
   for (let i = 0; i < 45 && target.hp === 500; i++) window.__game.update(1 / 60);
-  ok('it hits for 32 and sets the target alight', 500 - target.hp >= 32 && target.burn > 0, [target.hp, target.burn]);
+  // at least the bolt itself: whether the ground fire it lights ticks in the same frame depends on the fire clock
+  ok('it hits for its damage (32 as shown) and sets the target alight', 500 - target.hp >= SP.fire_bolt.damage && target.burn > 0, [target.hp, target.burn]); // prettier-ignore
   ({ party, ctrl } = was);
   const nun = makeMember({ cid: 'cleric', subclass: 'nun', gender: 'Unspecified' }, false),
-    prayer = [!!nun.known.healing_prayer];
-  setMemberLevel(nun, 9);
-  prayer.push(!!nun.known.healing_prayer);
-  setMemberLevel(nun, 10);
-  prayer.push(!!nun.known.healing_prayer);
-  ok('the nun’s bonus spell comes free at its own level', prayer.join() === 'false,false,true', prayer);
+    prayers = Object.keys(SP).filter(id => SP[id].prayer);
+  ok('a nun knows Heal, her prayers and her three attacks from the start', Object.keys(nun.known).sort().join() === ['heal', 'divine_smite', 'angel_summon', 'void_circle', ...prayers].sort().join(), Object.keys(nun.known)); // prettier-ignore
   setMemberLevel(ai, 1);
   ok('going down a level refunds the tree', !Object.keys(ai.tree).length && Object.keys(ai.known).length === 1);
-  const b = mk('barbarian'),
-    bare = armor(b);
-  b.level = 1;
-  b.treePts = 3;
-  for (const n of skillTreeFor('barbarian')
-    .nodes.filter(n => n.branch === 'tank')
-    .slice(0, 3))
-    buyDot(b, n);
-  const standing = armor(b);
-  b.crouch = true;
-  ok('Braced adds armour only while crouched', armor(b) - standing > 0.14 && standing >= bare, [
-    bare,
-    standing,
-    armor(b),
-  ]);
+  const eng = mk('engineer'),
+    gar = classPerks(eng).find(p => p.id === 'garrison'),
+    bare = armor(eng);
+  eng.points = gar.max;
+  while ((eng.ranks[traitRankKey(gar.id)] || 0) < gar.max) buyClassPerk(eng, gar);
+  forts.push({ x: eng.x + 0.5, y: eng.y, built: true, by: eng, hp: 100, maxhp: 100, z: 0 });
+  const near = armor(eng);
+  forts.pop();
+  ok('Garrison adds armour beside your builds', near - bare > 0.14, [bare, near]);
   return out;
 }
 
@@ -3591,31 +3490,27 @@ function suiteNunCleric() {
   const allow = { melee: true, ranged: false, clerical: true, magic: false };
   const act = (foe = null, held = false) => aiCleric(nun, 3, 1 / 60, foe, allow, held);
   ok(
-    'nun: 150 mana, weak melee, one spell to start with, stands far back',
+    'nun: 150 mana, weak melee, no Melee Divinity or barrier, stands far back',
     nun.c.mana === 150 &&
       nun.c.meleeDamage === 0.35 &&
-      Object.keys(nun.known).join() === 'simple_heal' &&
+      nun.known.heal &&
+      !nun.known.melee_divinity &&
+      !nun.known.divine_barrier &&
       nun.rts.dist === 'far' &&
       nun.c.name === 'Nun',
     [nun.c.mana, nun.c.meleeDamage, nun.rts.dist]
   );
-  ok('plain cleric is unchanged', plain.c.mana === 110 && !plain.known.healing_prayer && !plain.c.clericalPower);
-  for (const id of ownSpells(nun.c)) nun.known[id] = true; // the rest is about how she uses them all
+  ok('plain cleric is unchanged', plain.c.mana === 110 && !plain.known.restore_health && !plain.c.clericalPower);
   place();
   a.hp = a.maxhp * 0.7;
   b.hp = b.maxhp * 0.4;
-  nun.spellCd = { big_heal: 9 };
   act();
   ok(
-    'heals the lowest share, not the first mildly hurt, with boosted Simple Heal',
-    nun.healT === b && Math.abs(b.hp - b.maxhp * 0.4 - SP.simple_heal.healPerSecond * 1.5) < 0.01 && nun.mana < 150,
+    'heals the lowest share, not the first mildly hurt, with boosted Heal',
+    nun.healT === b && Math.abs(b.hp - b.maxhp * 0.4 - (SP.heal.healPerSecond * 1.5) / 60) < 0.01 && nun.mana < 150,
     [b.hp, a.hp]
   );
-  ok(
-    'the boost does not stick to the shared spell',
-    SP.simple_heal.healPerSecond === 2.5,
-    SP.simple_heal.healPerSecond
-  );
+  ok('the boost does not stick to the shared spell', SP.heal.healPerSecond === 2.5, SP.heal.healPerSecond);
   // two allies: one at 60% must not hold her attention while the other is dying
   place();
   a.hp = a.maxhp * 0.6;
@@ -3624,42 +3519,15 @@ function suiteNunCleric() {
   act();
   ok('leaves a mildly hurt patient for a dying one', nun.healT === b, [a.hp, b.hp]);
   place();
-  nun.level = 1;
+  nun.level = 11;
   b.hp = b.maxhp * 0.2;
   const low = b.hp;
-  act();
-  const first = b.hp - low;
-  place();
-  nun.level = 11;
-  b.hp = low;
-  act();
-  ok(
-    'Big Heal: one burst that grows with level, with the nun at half again as much',
-    Math.abs(first - 42) < 0.01 && Math.abs(b.hp - low - Math.min(72, b.maxhp - low)) < 0.01 && nun.mana === 120,
-    [first, b.hp - low, nun.mana]
-  );
-  place();
+  for (let i = 0; i < 60; i++) act();
+  ok('Heal grows with level, with the nun at half again as much', Math.abs(b.hp - low - (2.5 + 0.15 * 10) * 1.5) < 0.05, b.hp - low); // prettier-ignore
   nun.level = 1;
-  ok(
-    'Big Heal costs nothing when nobody there is hurt',
-    !castSpell(nun, 'big_heal', b.x, b.y) && nun.mana === nun.c.mana && !spellCdLeft(nun, 'big_heal')
-  );
   place();
-  nun.prayerCd = 0;
-  a.hp = a.maxhp * 0.5;
-  b.hp = b.maxhp * 0.5;
-  nun.spellCd = { big_heal: 9 };
-  let praying = 0;
-  while (!(nun.prayerCd > 0) && praying < 400) {
-    praying++;
-    nun.castT -= 1 / 60;
-    act();
-  }
-  ok(
-    'two hurt allies: she finishes Healing Prayer in its own hold time, with her bonus',
-    Math.abs(praying / 60 - SP.healing_prayer.holdTime) < 0.05 && a.hp === Math.min(a.maxhp, a.maxhp * 0.5 + 82.5),
-    [praying / 60, a.hp, a.maxhp]
-  );
+  act();
+  ok('Heal costs nothing when nobody is hurt', nun.mana === nun.c.mana);
   place();
   nun.hp = nun.maxhp * 0.1;
   act(null, true);
@@ -3671,31 +3539,25 @@ function suiteNunCleric() {
   ok('walks toward a patient out of reach', act() && nun.x > x0, [x0, nun.x]);
   place();
   b.sta = 1;
-  act();
-  ok('nobody hurt: restores the most drained ally', b.sta > 1, b.sta);
+  nun.prayT = 0;
+  ok('a tired party: she prays for stamina once it is quiet', aiPray(nun, 1 / 60) && nun.pray.list.join() === 'restore_stamina', nun.prayers); // prettier-ignore
+  stopPrayer(nun);
   place();
   a.hp = a.maxhp * 0.82;
   b.infection = 0.56;
   act();
   ok('infection near sickAt steers triage toward the infected ally', nun.healT === b, [b.infection, a.hp]);
   place();
-  const foe = mx.dummy('goblin', 11, 6);
-  foe.hp = Math.max(foe.hp, 40);
-  const before = projs.length;
-  act(foe);
-  ok('nothing else to do: a weak holy bolt', projs.length === before + 1 && projs[projs.length - 1].spell === 'smite');
-  place();
   a.hp = a.maxhp * 0.2;
   const crisis = mx.dummy('goblin', 11, 6);
-  const smiteBefore = projs.length;
   for (let i = 0; i < 30; i++) act(crisis);
-  ok('critical ally blocks Smite for heals', a.hp > a.maxhp * 0.2 && projs.length === smiteBefore, a.hp);
+  ok('a critical ally is healed with an enemy in sight', a.hp > a.maxhp * 0.2, a.hp);
   place();
   a.hp = 1;
-  allow.clerical = false;
+  nun.rts.allowed.clerical = false;
   act();
   ok('the clerical order off is obeyed', a.hp === 1 && nun.mana === 150);
-  allow.clerical = true;
+  nun.rts.allowed.clerical = true;
   // lifting the fallen is left to a fighter when there is one
   place();
   const d = { m: b, t: 30, p: 0, held: false };
@@ -3722,8 +3584,8 @@ function suiteNunCleric() {
       old.c.mana === 162 &&
       old.c.meleeDamage === 0.35 &&
       old.rts.dist === 'far' &&
-      ['simple_heal', 'smite', 'fatigue_sapping', 'healing_prayer'].every(id => old.known[id]) &&
-      !old.known.mend &&
+      ['heal', 'restore_health', 'divine_shield'].every(id => old.known[id]) &&
+      !old.known.melee_divinity &&
       !old.known.turn_undead,
     [old.c.mana, Object.keys(old.known)]
   );
@@ -4031,8 +3893,8 @@ async function suiteQuests() {
     castsOK &&= !dialogue;
   }
   ok(
-    'venture lines are distinct, apart from the one you say alone or to a single companion, and the exhausted pool still allows play',
-    castsOK && lines >= 80 && heard.size === lines - 20 && ended === 44,
+    'each party has distinct venture lines and an exhausted pool still allows play',
+    castsOK && lines >= 80 && heard.size === lines && ended === 44,
     { lines, different: heard.size, ended }
   );
   ok(

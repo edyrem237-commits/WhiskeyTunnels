@@ -26,6 +26,13 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   const expected =
     'arrive_bow,arrive_sword,arrive_tome,take_bow,take_later,take_sword,take_tome,venor_fleeing,venor_spotted';
   check(never.sort().join() === expected, 'scenes new games never show are marked: ' + never);
+  await page.fill('#search', 'lead chest');
+  await page.click('#list [data-key="ventureTalk/lead/chest/0"]');
+  check(
+    (await page.textContent('#scene .when')).includes('Fallback scene'),
+    'superseded venture dialogue is identified'
+  );
+  await page.fill('#search', '');
   await page.click('#list [data-key="events/venor_burned_village/lines"]');
   check(
     (await page.textContent('#scene .when')).includes('not seen'),

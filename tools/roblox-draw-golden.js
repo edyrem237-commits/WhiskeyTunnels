@@ -239,13 +239,16 @@ async function run() {
           return '';
         };
 
-        const specs = QUICK ? SPECS.filter(s => s.who === 'knight' || s.who === 'mage' || s.who === 'carpenter') : SPECS;
+        const specs = QUICK
+          ? SPECS.filter(s => s.who === 'knight' || s.who === 'mage' || s.who === 'carpenter')
+          : SPECS;
         const poses = QUICK ? ['idle', 'walk', 'attack'] : ['idle', 'walk', 'attack', 'block', 'hurt', 'death', 'cast'];
         const dirs = DIRS;
 
         for (const spec of specs) {
           for (const g of GENDERS) {
-            const hair = (CLASS_HAIR[spec.who] && CLASS_HAIR[spec.who][g.tag]) || (g.tag === 'f' ? 'f_long' : 'm_spiky');
+            const hair =
+              (CLASS_HAIR[spec.who] && CLASS_HAIR[spec.who][g.tag]) || (g.tag === 'f' ? 'f_long' : 'm_spiky');
             const me = makeMember({ cid: spec.cid, subclass: spec.subclass || spec.cid, gender: g.gender, hair }, true);
             me.ai = false;
             me.inspectAllViews = false;
@@ -369,7 +372,8 @@ async function run() {
           const ROUND = 17,
             DOWN = 11,
             ACROSS = 21;
-          const ids = typeof TREE_IDS !== 'undefined' ? TREE_IDS : Object.keys(typeof TREES !== 'undefined' ? TREES : {});
+          const ids =
+            typeof TREE_IDS !== 'undefined' ? TREE_IDS : Object.keys(typeof TREES !== 'undefined' ? TREES : {});
           for (let y = Math.max(0, hy - ROUND); y <= Math.min(MH - 1, hy + ROUND + DOWN); y++) {
             for (let x = Math.max(0, hx - ROUND); x <= Math.min(MW - 1, hx + ROUND + DOWN); x++) {
               if (Math.abs(x - hx - (y - hy)) >= ACROSS) continue;
@@ -412,7 +416,9 @@ async function run() {
       '}\n';
 
     fs.writeFileSync(OUT, text);
-    console.log(`wrote ${path.relative(ROOT, OUT)} cases=${captured.n} trees=${captured.trees.length} props=${captured.props.length}`);
+    console.log(
+      `wrote ${path.relative(ROOT, OUT)} cases=${captured.n} trees=${captured.trees.length} props=${captured.props.length}`
+    );
   } finally {
     await lab.close();
   }

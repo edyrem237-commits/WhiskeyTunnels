@@ -87,7 +87,7 @@ function refreshFortArms(f) {
   for (let y = ty - 1; y <= ty + 1; y++)
     for (let x = tx - 1; x <= tx + 1; x++) {
       const o = fortOn(x, y);
-      if (o) o.arms = fortArms(o.kind, x, y, kindOnTile);
+      if (o && o.kind !== 'barrier') o.arms = fortArms(o.kind, x, y, kindOnTile);
     }
 }
 /**
@@ -142,17 +142,17 @@ function fortPen(f, px, py, r) {
 }
 const inFort = (f, px, py) => fortPen(f, px, py, 0) >= 0;
 function addFort(f) {
-  const i = fortTile(f);
-  (fortCells[i] || (fortCells[i] = [])).push(f);
+  // a piece of a Divine Barrier can lie across a border, so it names every tile it touches
+  for (const i of f.cells || [fortTile(f)]) (fortCells[i] || (fortCells[i] = [])).push(f);
   forts.push(f);
   refreshFortArms(f);
   queueFlowRebuild();
   markVisDirty();
 }
 function removeFort(f) {
-  const i = fortTile(f),
-    L = fortCells[i];
-  if (L) {
+  for (const i of f.cells || [fortTile(f)]) {
+    const L = fortCells[i];
+    if (!L) continue;
     const k = L.indexOf(f);
     if (k >= 0) L.splice(k, 1);
     if (!L.length) fortCells[i] = undefined;
@@ -167,13 +167,18 @@ function fortAt(px, py, pred) {
   return f && (!pred || pred(f)) && inFort(f, px, py) ? f : null;
 }
 /** Hurt a piece, whatever does it. */
-function fortHit(f, dmg) {
+/** `by`: the enemy who did it, where somebody did. */
+function fortHit(f, dmg, by = null) {
   if (f.hp <= 0 || !f.built) return;
+  if (f.kind === 'barrier') dmg = barrierHurt(f, dmg, by);
+  else dmg *= pathFortMul(f);
+  if (!dmg) return void (f.flash = 0.1);
   f.hp -= dmg;
   f.flash = 0.1;
   sfx(f.hp <= 0 ? 'fort_break' : 'fort_hit', f);
   if (f.hp <= 0) {
-    fx.push({ kind: 'puff', x: f.x, y: f.y, t: 0.5, c: f.mat === 'iron' ? '#8fa3b8' : '#8a6a3a' });
+    if (f.kind === 'barrier') barrierShards(f);
+    else fx.push({ kind: 'puff', x: f.x, y: f.y, t: 0.5, c: f.mat === 'iron' ? '#8fa3b8' : '#8a6a3a' });
     removeFort(f);
   }
 }
@@ -365,17 +370,23 @@ function fortNeeds(f) {
   if (f.up !== null) return 'iron';
   return f.hp < f.maxhp - 0.5 && (res.wood > 0 || f.owed < 0) ? 'repair' : '';
 }
+/** Whether this party member can build or repair fortifications (Barbarian cannot). */
+const memberCanBuild = m => !!(m && m.c && m.c.canBuild !== false);
 /** m works on the piece for dt seconds. False when there is nothing to do. */
 function workOn(f, m, dt) {
+  if (!memberCanBuild(m)) return false;
   const job = fortNeeds(f);
   if (!job) return false;
   if (job === 'repair' && isCarpenter(m)) dt *= WORKS.carpenterRepair;
   else dt *= isCarpenter(m) && hasSpike(m) ? SPK().carpenterBuild || WORKS.carpenterBuild : isEngineer(m) ? 1.25 : 1;
+  if (job === 'repair' && pathHas(m, 'quickHands')) dt *= 1 + PSK().quickHands.repair;
   f.workT = time + 0.15;
   if (rnd() < dt * 7) fx.push({ kind: 'spark', x: f.x, y: f.y, t: 0.16 });
   if (job === 'repair') {
     // paid a whole piece of wood ahead at a time
     const got = repairFort(f, (f.maxhp / BU.repairSeconds) * dt);
+    if (got > 0 && typeof traitAdd === 'function' && traitAdd(m, 'repairSta'))
+      m.sta = Math.min(maxSta(m), m.sta + traitAdd(m, 'repairSta') * (got / Math.max(1, f.maxhp)));
     f.owed += (got / f.maxhp) * f.d.woodCost * BU.repairCost;
     if (f.owed > 0) {
       f.owed--;
@@ -426,14 +437,15 @@ function setNoWay(m, f, seconds) {
 }
 /** Holding the interact key works on whatever is closest. */
 function tickBuildEffort(m, dt) {
-  if (!m || m.hp <= 0 || invOpen || radial || orderMenu || skillsOpen || book || healRad) return false;
+  if (!memberCanBuild(m) || m.hp <= 0 || invOpen || radial || prayerBook || orderMenu || skillsOpen || book || healRad)
+    return false;
   if (!keys[KB.interact] || !forts.length || !canBuild()) return false;
   const f = nearestWork(m);
   return !!f && workOn(f, m, dt);
 }
 /** A companion with nothing to fight builds and repairs near you. True while they are at it. */
 function aiBuild(m, sp, dt) {
-  if (!forts.length || !canBuild()) return false;
+  if (!forts.length || !canBuild() || !memberCanBuild(m)) return false;
   let J = m.job;
   if (J && (!forts.includes(J.f) || !fortNeeds(J.f) || Math.hypot(J.f.x - ctrl.x, J.f.y - ctrl.y) > BU.helpRange + 3))
     J = m.job = null;

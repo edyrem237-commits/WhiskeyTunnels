@@ -55,6 +55,18 @@ function Dev.caster(m: Member): Common.Mind?
 	return m.mind or ((m :: any).castMind :: Common.Mind?)
 end
 
+-- The web game has no dev kit for players, so here it opens only in Studio or for the
+-- game's owner: the creating account, or rank 255 in the creating group.
+function Dev.allowed(studio: boolean, userId: number, creatorId: number, groupRank: number?): boolean
+	if studio then
+		return true
+	end
+	if groupRank ~= nil then
+		return groupRank == 255
+	end
+	return creatorId > 0 and userId == creatorId
+end
+
 function Dev.spellIds(): { string }
 	return Magic.ids()
 end

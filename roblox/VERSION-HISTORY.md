@@ -2,6 +2,12 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2027-01-02 (cv) — F4 dev kit locked
+
+Any player could turn on god mode or All spells. The server now honors the F4 kit only in Studio or for the game's owner (the creating account, or rank 255 in a creating group), and the panel opens only for them.
+
+- **Tests:** `luau --codegen test.luau -a quick` (who is allowed and refused). Not checked in Studio.
+
 ## 2026-12-31 (cu) — Knight swings land; F3 combat log
 
 Studio swings always missed, even standing still, because `FireServer("attack", nil, face, slot)` is a Roblox RemoteEvent: everything after the first nil is dropped, so the server never got facing or the aimed zombie and `cut` used spawn face. Attack/strike/ability now send MoveSeq in that slot. `cut` rewinds party and horde poses to that seq for ~200 ms (no double hits). F3 lists the last ~20 hurt/hit/miss/refuse lines with kind + source (bite slot, infect, fire, blast, trap, companion). Companion overlap uses the web crowd hash (both halves) and the client predicts the held body's half. A refused swing (`winded`) rolls back the local combo. Enemies in melee still draw when unlit. Web: mage/ground fire does hurt the player; bite ties prefer the Knight. Phantom belt HP with no fire/bomber is unseen bites and infection — both now show in F3. Movement feel unchanged.
@@ -165,7 +171,7 @@ Web `flowCost` (`js/05-physics.js`) counts a water tile as `1 / water.speedMulti
 
 ## 2026-12-30 (ch) — Companions drink and fall back as on web
 
-Web companions drink from the pack (`quickUse` health_potion then bandage) when below 40% health, wait 3s after a drink or 1s after a miss, and skip the drink while they are falling back (below 25%). They walk to three tiles behind your facing and come back when they are no longer low. Roblox had potion *counters* and an empty pack, so a Mage’s starting health potion never sat in inventory, and a drink always posted as a bandage. Starting kits now place those items in the pack the way `startingItems` does (`data/defaults.json` class `items` / `companions.kits` potions and bandages, heal 40 / 15, `DOWN.low` 0.25). AI uses the same `quickUse` path. Class abilities still tick while they fall back, but no longer skip the drink pass.
+Web companions drink from the pack (`quickUse` health_potion then bandage) when below 40% health, wait 3s after a drink or 1s after a miss, and skip the drink while they are falling back (below 25%). They walk to three tiles behind your facing and come back when they are no longer low. Roblox had potion _counters_ and an empty pack, so a Mage’s starting health potion never sat in inventory, and a drink always posted as a bandage. Starting kits now place those items in the pack the way `startingItems` does (`data/defaults.json` class `items` / `companions.kits` potions and bandages, heal 40 / 15, `DOWN.low` 0.25). AI uses the same `quickUse` path. Class abilities still tick while they fall back, but no longer skip the drink pass.
 
 Web `updateZombie` leaves spawn `st:'idle'` until a wind-up. Roblox was forcing `chase` on every walk, so a ticketed lurcher was already chasing before it had a ticket. Walk and ticket-hold no longer change state.
 
@@ -177,7 +183,7 @@ Web `updateZombie` leaves spawn `st:'idle'` until a wind-up. Roblox was forcing 
 
 ## 2026-12-30 (cg) — Ticket ring wait; wave props stop arrows
 
-Web #343: a zombie without a ticket walks to `zombieRing+r` (~1.97) and shuffles there (`ticketHold` in `js/41-tickets.js`: inward to the ring at full step, then `zombiePace` 0.45 shuffle and `tktSide` spread; `st` unchanged). Web `updateZombie` holds only inside `approach` 2.5 and only *queues* (`ticketFor`) there; farther away they `stepFlow`. Roblox already had that gate; this ports spawn `idle` (web), keeps idle while waiting, and takes the ring numbers from `sword.tickets` through the data tool. Ticketed walkers lurch in (`zombieLurch` 1.6).
+Web #343: a zombie without a ticket walks to `zombieRing+r` (~1.97) and shuffles there (`ticketHold` in `js/41-tickets.js`: inward to the ring at full step, then `zombiePace` 0.45 shuffle and `tktSide` spread; `st` unchanged). Web `updateZombie` holds only inside `approach` 2.5 and only _queues_ (`ticketFor`) there; farther away they `stepFlow`. Roblox already had that gate; this ports spawn `idle` (web), keeps idle while waiting, and takes the ring numbers from `sword.tickets` through the data tool. Ticketed walkers lurch in (`zombieLurch` 1.6).
 
 Web `buildWaves` `addProp` stamps a chest (`cx-3,cy-3`), crate (`cx+3,cy-3`) and supply post (`cx+6,cy`) as map tile 6: `solidT` for arrows (top elev+1) but not `opaqueT` for vision. Soak seed 4 inflight miss: tile (69,69), t=6, topZ=1, arrow z=0.534 / z0=0.55 / arc=0. WaveLand.land never emits 6, and packed Field.json soak does not run `beginPlay`, so Roblox had floor there (arrows sailed through). Field.load now marks those three tiles `blocksShot` so `terrainHit` kills the arrow; they stay out of `solid[]` so companion `los` (web `opaqueT`) still takes the shot. Launch height already matched.
 
@@ -277,15 +283,15 @@ Web `js/07-skills-screen.js` (#333): U opens Class perks / General perks / Skill
 
 **Compare (web `origin/main` `js/07-skills-screen.js` vs Roblox `SkillsView` at 1280×800):**
 
-| Item | Web | Roblox |
-| ---- | --- | ------ |
-| tabs | class / general / tree | same |
-| paths panel | 940×640 at 170,80 | same |
-| board | 182,236 916×336 | same |
-| close | 1010,90 92×28 | same |
-| path cx | 0.5 / 0.12 / 0.88 | same |
-| dots chrome | 132 | same |
-| treeLayout | 16,148 1248×636 cx 640 cy 486 | same |
+| Item        | Web                           | Roblox |
+| ----------- | ----------------------------- | ------ |
+| tabs        | class / general / tree        | same   |
+| paths panel | 940×640 at 170,80             | same   |
+| board       | 182,236 916×336               | same   |
+| close       | 1010,90 92×28                 | same   |
+| path cx     | 0.5 / 0.12 / 0.88             | same   |
+| dots chrome | 132                           | same   |
+| treeLayout  | 16,148 1248×636 cx 640 cy 486 | same   |
 
 - **Not this stage:** Studio play-test. Wood-arch chrome and Waves `shown()` HP labels (web HEALTH +35,000 at look 3.83).
 - **Tests:** `luau --codegen test.luau -a quick` (tabs, 1280×800 paths geometry, gen_hp / gen_mana on knight, no ink, barbarian hides mana, buy trait:shield_drill and gen_hp). `node tools/check-roblox-data.js`.
@@ -309,7 +315,7 @@ Web Execution face is the attack mood in `js/24-characters.js` `face()`: fierce 
 
 ## 2026-12-30 (bw) — Arrow flight after the horde; attack tickets; target priority
 
-Web arrows miss about a fifth of the time because they fly *after* zombies take their step (and the overlap push). Roblox had `Magic.step` before `stepZombies`, so every shot landed. Projectiles now move at the end of the frame, same as `js/11-update.js`. Melee enemies take turns: `Tickets.luau` is `#343` / `js/41-tickets.js` (`sword.tickets`). A walker this close needs a free ticket on its target or it waits on the ring and shuffles; bombers, forts, and bosses skip the line. Companions keep a Target order (`threat` / closest / highest HP / lowest HP) from `860747ec`; Venor still defaults to the toughest, everyone else to the biggest threat.
+Web arrows miss about a fifth of the time because they fly _after_ zombies take their step (and the overlap push). Roblox had `Magic.step` before `stepZombies`, so every shot landed. Projectiles now move at the end of the frame, same as `js/11-update.js`. Melee enemies take turns: `Tickets.luau` is `#343` / `js/41-tickets.js` (`sword.tickets`). A walker this close needs a free ticket on its target or it waits on the ring and shuffles; bombers, forts, and bosses skip the line. Companions keep a Target order (`threat` / closest / highest HP / lowest HP) from `860747ec`; Venor still defaults to the toughest, everyone else to the biggest threat.
 
 - **Not this stage:** Studio play. Drawing, menu, Knight combat files.
 - **Tests:** `luau --codegen test.luau -a quick` (ticket caps 6→12, eight walkers hold at most six, Target row cycles threat→near). `node tools/check-roblox-data.js`.
@@ -333,17 +339,17 @@ Web `js/64-knight-execution.js`: Galvanian Knights with the Duelist Execution no
 
 **Compare (web `origin/main` `593edb72` vs Roblox):**
 
-| Item | Web | Roblox |
-| ---- | --- | ------ |
-| healthThreshold / reachMul | 0.3 / 1.05 | same |
-| staminaRestore | 0.35 | same |
-| heavyHitShare / knockback | 0.45 / 4 | same |
-| wind / strike / recover / land | 0.38 / 0.22 / 0.34 / 0.52 | same |
-| hitStop / forward | 0.11 / 0.42 | same |
-| immuneAi / types / flags | heavy / troll,brute / sturdy,boss,elite | same |
-| pose keys | 5 (8°→4°) | same |
-| default key | `;` | Semicolon |
-| gated on Duelist node 31 | yes | yes |
+| Item                           | Web                                     | Roblox    |
+| ------------------------------ | --------------------------------------- | --------- |
+| healthThreshold / reachMul     | 0.3 / 1.05                              | same      |
+| staminaRestore                 | 0.35                                    | same      |
+| heavyHitShare / knockback      | 0.45 / 4                                | same      |
+| wind / strike / recover / land | 0.38 / 0.22 / 0.34 / 0.52               | same      |
+| hitStop / forward              | 0.11 / 0.42                             | same      |
+| immuneAi / types / flags       | heavy / troll,brute / sturdy,boss,elite | same      |
+| pose keys                      | 5 (8°→4°)                               | same      |
+| default key                    | `;`                                     | Semicolon |
+| gated on Duelist node 31       | yes                                     | yes       |
 
 - **Roblox-only:** Prompt slot is server `ExecSlot` (client packets have no stun flag). Mailed gauntlets are omitted during the hilt-grip (web draws a skin ellipse). U Paths layout is #326/#329/#333.
 - **Not this stage:** Studio play-test. U screen, Teto/Miku.
@@ -369,19 +375,19 @@ Web three-path Galvanian Knight tree (11 nodes, 10 links). Warden: Cover, Arrow 
 
 **Compare (web `origin/main` `593edb72` vs Roblox):**
 
-| Item | Web | Roblox |
-| ---- | --- | ------ |
-| nodes / links | 11 / 10 | 11 / 10 |
-| cover range / arc / allyDamageMul | 2.5 / 1.35 / 0.45 | same |
-| lastStand recharge / leftover | 180 s / hp−1 | same |
-| arrowParry reflectSpeed / dmg | 36 / 0.85 | same |
-| sweepingEnder reach / dmg | 1.12 / 0.88 / 2π | same |
-| parryShock radius / stun | 2.8 / 0.45 | same |
-| wheel sta/s / tick / dmg / arc / reach | 24 / 0.2 / 0.55 / 3.6 / 2.25 | same |
-| flurry hits / duration / dmg / cd / extend | 15 / 2 / 0.35 / 17 / 0.65+4 | same |
-| Dual Wield speed / dmg | +0.35 / 0.75 | same |
-| old node:14+node:27 refund | points 1→3, mig 2 | same |
-| riposte without Duelist node | no | no |
+| Item                                       | Web                          | Roblox  |
+| ------------------------------------------ | ---------------------------- | ------- |
+| nodes / links                              | 11 / 10                      | 11 / 10 |
+| cover range / arc / allyDamageMul          | 2.5 / 1.35 / 0.45            | same    |
+| lastStand recharge / leftover              | 180 s / hp−1                 | same    |
+| arrowParry reflectSpeed / dmg              | 36 / 0.85                    | same    |
+| sweepingEnder reach / dmg                  | 1.12 / 0.88 / 2π             | same    |
+| parryShock radius / stun                   | 2.8 / 0.45                   | same    |
+| wheel sta/s / tick / dmg / arc / reach     | 24 / 0.2 / 0.55 / 3.6 / 2.25 | same    |
+| flurry hits / duration / dmg / cd / extend | 15 / 2 / 0.35 / 17 / 0.65+4  | same    |
+| Dual Wield speed / dmg                     | +0.35 / 0.75                 | same    |
+| old node:14+node:27 refund                 | points 1→3, mig 2            | same    |
+| riposte without Duelist node               | no                           | no      |
 
 - **Roblox-only:** U Paths tab layout is #326/#329/#333 (this stage buys through `Game.buySkill` / `ClassTree`). Enemy arrow simulation is still thin — Arrow Parry is the reflect helper, wired when a parry-timed enemy `arrow`/`bolt`/`ebolt` exists. Execution finisher motion is #324 (flag unlocks here).
 - **Not this stage:** Studio play-test. Execution animation, U screen, Teto/Miku.
@@ -407,13 +413,13 @@ Web `drawRiposteWindowCue`: a cyan `#7fe3ff` ring 28 px above the RIPOSTE WINDOW
 
 **Compare (web `origin/main` `593edb72` vs Roblox):**
 
-| Item | Web | Roblox |
-| ---- | --- | ------ |
-| pulse at t=0 | 0.7 | 0.7 |
-| alpha / radius at t=0 | 0.245 / 20.8 | same |
-| pulse peak (t=π/14) | 1 / 0.35 / 22 | same |
-| tag Y / ring offset | 68% / −28 px | same |
-| colour | #7fe3ff | 127,227,255 |
+| Item                  | Web           | Roblox      |
+| --------------------- | ------------- | ----------- |
+| pulse at t=0          | 0.7           | 0.7         |
+| alpha / radius at t=0 | 0.245 / 20.8  | same        |
+| pulse peak (t=π/14)   | 1 / 0.35 / 22 | same        |
+| tag Y / ring offset   | 68% / −28 px  | same        |
+| colour                | #7fe3ff       | 127,227,255 |
 
 - **Roblox-only:** `UIStroke` circle (web is a canvas arc). Tag stays opaque (web `drawUiTag` does not fade).
 - **Not this stage:** Studio play-test. Knight tree, Execution, U screen, Teto/Miku.
@@ -429,18 +435,18 @@ Web `#323`: after a parry or block stagger, a Knight with a sword skips the comb
 
 **Compare (web `origin/main` `593edb72` vs Roblox):**
 
-| Item | Web | Roblox |
-| ---- | --- | ------ |
-| damageMul | 1.5 | 1.5 |
-| iron riposte damage (vigor 1) | 28×0.7×1.5 = 29.4 | 29.4 |
-| knockback | 4.2×1.65 = 6.93 | 6.93 |
-| wind (haste 1) | 0.16×0.12×0.52 = 0.009984 | 0.009984 |
-| strike / recover (haste 1) | 0.13×1.15 = 0.1495 / 0.22×0.4 = 0.088 | same |
-| a.reach / swingReach | 1.62×1.12 = 1.8144 / ×1.2 thrust = 2.17488 | same |
-| arc / land / hitStop | 0.52 / 0.3 / 0.07 | same |
-| window | 0.55 | 0.55 |
-| grip2 / crouch / smear | 0.12 / 0.26 / 1.18 | same |
-| barbarian knightRip | no | no |
+| Item                          | Web                                        | Roblox   |
+| ----------------------------- | ------------------------------------------ | -------- |
+| damageMul                     | 1.5                                        | 1.5      |
+| iron riposte damage (vigor 1) | 28×0.7×1.5 = 29.4                          | 29.4     |
+| knockback                     | 4.2×1.65 = 6.93                            | 6.93     |
+| wind (haste 1)                | 0.16×0.12×0.52 = 0.009984                  | 0.009984 |
+| strike / recover (haste 1)    | 0.13×1.15 = 0.1495 / 0.22×0.4 = 0.088      | same     |
+| a.reach / swingReach          | 1.62×1.12 = 1.8144 / ×1.2 thrust = 2.17488 | same     |
+| arc / land / hitStop          | 0.52 / 0.3 / 0.07                          | same     |
+| window                        | 0.55                                       | 0.55     |
+| grip2 / crouch / smear        | 0.12 / 0.26 / 1.18                         | same     |
+| barbarian knightRip           | no                                         | no       |
 
 - **Roblox-only:** no packed `riposte` sound — Riposte! uses the existing parry stand-in. Co-op guests get flag 2 on `swing` news instead of a host snap row. Pulsing cyan ring is (bq).
 - **Not this stage:** Studio play-test. Knight tree (#322/#325/#327), Execution, U screen, Teto/Miku.
@@ -456,15 +462,15 @@ Web `#330`: combo steps stop at `max(body+gap, swingReach×spacing)` instead of 
 
 **Compare (web `origin/main` `593edb72` vs Roblox):**
 
-| Item | Web | Roblox |
-| ---- | --- | ------ |
-| assist.spacing | 0.85 | 0.85 |
-| opener swingReach | 1.62×1.08×1.2 = 2.09952 | 2.0995 |
-| opener keep | max(0.55, 2.09952×0.85) = 1.7846 | 1.7846 |
-| step 2 keep | max(0.55, 1.62×0.85) = 1.377 | 1.377 |
-| lunge from 2.6 vs orc (r 0.36) | 0.4554 | 0.4554 |
-| flinch seconds / immunity | 0.35 / 2.5 | 0.35 / 2.5 |
-| flinch sets stun | no | no |
+| Item                           | Web                              | Roblox     |
+| ------------------------------ | -------------------------------- | ---------- |
+| assist.spacing                 | 0.85                             | 0.85       |
+| opener swingReach              | 1.62×1.08×1.2 = 2.09952          | 2.0995     |
+| opener keep                    | max(0.55, 2.09952×0.85) = 1.7846 | 1.7846     |
+| step 2 keep                    | max(0.55, 1.62×0.85) = 1.377     | 1.377      |
+| lunge from 2.6 vs orc (r 0.36) | 0.4554                           | 0.4554     |
+| flinch seconds / immunity      | 0.35 / 2.5                       | 0.35 / 2.5 |
+| flinch sets stun               | no                               | no         |
 
 - **Roblox-only:** no dedicated foe “flinch” film — recover at 0.35 s is web `st='rec'`. Combo carry on the server used to move 1 tile along facing; it now uses the web `fwd` (step.forward, capped by keep).
 - **Not this stage:** Studio play-test. Riposte, tree, execution, U screen, Teto/Miku.
@@ -479,18 +485,18 @@ Web `#337`: all ten knight swords have 20% more reach and a longer, thinner blad
 
 **Compare (web `origin/main` `593edb72` vs Roblox):**
 
-| Item | Web | Roblox |
-| ---- | --- | ------ |
-| iron_sword reach | 1.62 | 1.62 |
-| mythril zweihander reach | 2.28 | 2.28 |
-| opener (thrust) reach | 1.62 × 1.08 × 1.2 = 2.09952 | 2.0995 |
-| step 2 reach | 1.62 | 1.62 |
-| step 5 reach | 1.62 × 1.12 = 1.8144 | 1.8144 |
-| opener wind / strike / rec | 0.0693 / 0.2158 / 0.1173 | same (unchanged) |
-| opener damage | 8.526 | 8.526 |
-| combo reset / link | 0.5 / 0.1 | 0.5 / 0.1 |
-| mythril reachScale | 2.28 / 1.62 | 2.28 / 1.62 |
-| slim sword tip | 112+16 / 120+16 | canonLen +16 |
+| Item                       | Web                         | Roblox           |
+| -------------------------- | --------------------------- | ---------------- |
+| iron_sword reach           | 1.62                        | 1.62             |
+| mythril zweihander reach   | 2.28                        | 2.28             |
+| opener (thrust) reach      | 1.62 × 1.08 × 1.2 = 2.09952 | 2.0995           |
+| step 2 reach               | 1.62                        | 1.62             |
+| step 5 reach               | 1.62 × 1.12 = 1.8144        | 1.8144           |
+| opener wind / strike / rec | 0.0693 / 0.2158 / 0.1173    | same (unchanged) |
+| opener damage              | 8.526                       | 8.526            |
+| combo reset / link         | 0.5 / 0.1                   | 0.5 / 0.1        |
+| mythril reachScale         | 2.28 / 1.62                 | 2.28 / 1.62      |
+| slim sword tip             | 112+16 / 120+16             | canonLen +16     |
 
 - **Not this stage:** Studio play-test. Safer melee (#330), riposte, tree, execution, U screen, Teto/Miku.
 - **Tests:** `luau --codegen test.luau -a quick` (iron 1.62, mythril 2.28, combo opener 1.7496×1.62/1.35, reachScale, canonLen+16).
@@ -651,7 +657,7 @@ Block/parry uses `guard.stance` hand `[ahead, right, height]` and weapon `a`/`ti
 
 **Compare (same facing, view, clock, pose, whole figure, weapon + mouth):** dest-px grip. Worst weapon-tip / hand on a full swing: knight atk **0.6 / 0.2**, engineer **0.3 / 0.0**, cleric **0.2 / 0.0**, barbarian **0.2 / 0.1**, mage **0.2 / 0.0**, ranger **0.1 / 0.0**, bard/carpenter cut **0.2 / 0.0**. Block **0.0 / 0.0** every class. Bow **0.0 / 0.0**. Gun **0.1 / 0.0**. Cast **0.1 / 0.0**. Down/revive ~**4 px** (weapon hidden). Stand outline after packing origin: knight **182**, engineer **134**, mage **225** (dagger angle), ranger **3872** (2D bow vs 3D string). Pixel miss on attack is still tens of thousands: web 3D `Weapons2D` + smear vs packed identity sprite; outline vs fill is that gap, not the grip.
 
-**Size:** extra overlay *sheets* dropped (no second copy of the pixels). `hair_*` / `eyes_*` / `mouth_*` / `beard_*` stay as **736** atlas *names* pointing at the same `doll_look_*` cells with feet origin (`oy + 108×k`) so menu `Looks.pic` still finds unshifted hair. `dump-review.luau` `emit("hair-default", "hair_m_spiky_2")` is a debug name, not a second sheet. Party walk/cut films were already gone. Squeeze trimmed empty pixels and aliased identical cells (each name keeps its own origin). Atlas **140 → 117** sheets. Place **87.92 MiB** (`rojo build` 92188327 bytes) — above 85, under 100. Outfit `Diff_*` is 33 MiB and still used. Extra foe `left`/`right`/`thrust` films: **960** cells, about **16 MB** packed; **87.87 + 16 > 100**, so armed dungeon swings still use the `over` cell.
+**Size:** extra overlay _sheets_ dropped (no second copy of the pixels). `hair_*` / `eyes_*` / `mouth_*` / `beard_*` stay as **736** atlas _names_ pointing at the same `doll_look_*` cells with feet origin (`oy + 108×k`) so menu `Looks.pic` still finds unshifted hair. `dump-review.luau` `emit("hair-default", "hair_m_spiky_2")` is a debug name, not a second sheet. Party walk/cut films were already gone. Squeeze trimmed empty pixels and aliased identical cells (each name keeps its own origin). Atlas **140 → 117** sheets. Place **87.92 MiB** (`rojo build` 92188327 bytes) — above 85, under 100. Outfit `Diff_*` is 33 MiB and still used. Extra foe `left`/`right`/`thrust` films: **960** cells, about **16 MB** packed; **87.87 + 16 > 100**, so armed dungeon swings still use the `over` cell.
 
 - **Not this stage:** Studio play-test. 3D imported weapon models. Spear/thrown styles (none in web `WeaponAnims`). Extra foe swing dirs.
 - **Tests:** `luau --codegen test.luau -a quick` (sword moves, combo recover → rest, attack mouth 2.8, block raises, bowDrawFrac, musketPose). `node tools/roblox-doll.js` (30 fps GIFs).
@@ -805,7 +811,7 @@ The comparison now starts both games when a zombie is within 12 tiles and steers
 
 Designer: “when you switch, PC originals' hair still renders” / later “floating in center.” After `~` the Humanoid root is moved onto the companion you hold (camera centre). Three things could put hair there without a body: the Roblox avatar (hair accessories / face / layered clothes the client never hid, or that ApplyDescription put back), overlay and DollDraw layers left at the last Humanoid pose (including a picture that loads late), and Player attributes that mixed the held look onto the parked Knight.
 
-The avatar is hidden on server and client, again after appearance loads, including Texture and LocalTransparencyModifier — a dummy without hair would not have shown this. Overlay and DollDraw layers of a hidden, removed, or renderer-changed figure park off-world. Looks, clothes, block, crouch, slide, face, torch and orb used to *draw* a body are that body’s; the HUD satchel still reads the one you hold.
+The avatar is hidden on server and client, again after appearance loads, including Texture and LocalTransparencyModifier — a dummy without hair would not have shown this. Overlay and DollDraw layers of a hidden, removed, or renderer-changed figure park off-world. Looks, clothes, block, crouch, slide, face, torch and orb used to _draw_ a body are that body’s; the HUD satchel still reads the one you hold.
 
 - **Not this stage:** Studio play-test / `.rbxl`. Outfit Diff_* layers. MenuDoll.
 - **Tests:** `luau --codegen test.luau -a quick` (8a4ce51 mix writes Mage hair on the Knight card and leaves Texture hair visible; current hide + draw looks fail that; Knight→each companion and back, companion→companion, walk/crouch/slide/block/down/death, two players; parts-based dolls and picture fallback; no hair without a body at the held spot).
@@ -936,14 +942,16 @@ The boot screen was a dark stack of plain buttons. It now uses the web home layo
 Designer: animations are stuttery; equal the web; rework only where Roblox cannot. Outfit-difference pose-align tooling stays on `cursor/outfit-pose-align-07c2`, not this ship.
 
 **Causes (measured, not guessed):**
+
 - **Real, primary:** `Pose.party` swaps baked cells. Walk **8.35 pic/s** (6 cells, 3.2 tiles/s, 2.3-tile cycle; ~120 ms hold). Run **13.36 pic/s**. Idle breath **1.91 pic/s**. Own walk over 2 s at 60 fps: **8.00 picture changes/s**.
 - **Real, turning:** `facingHeld` **8 snaps** per 360°. Web gameplay `spriteFacing` **6 snaps** (skips E/W). Dolls use the 6.
-- **Not the stutter:** own position at 60 fps is **0.053 tiles/frame** (smooth). Companion `Interp.at` at 18 Hz, **0.01 tile** snaps, **100 ms extra lag**, uneven packets: speed stddev **0.125 tiles/s**, max step **0.056 tiles** — small next to an 8 Hz picture swap. Face attributes at 0.05 rad are the turn *target*; companions already ease toward them.
+- **Not the stutter:** own position at 60 fps is **0.053 tiles/frame** (smooth). Companion `Interp.at` at 18 Hz, **0.01 tile** snaps, **100 ms extra lag**, uneven packets: speed stddev **0.125 tiles/s**, max step **0.056 tiles** — small next to an 8 Hz picture swap. Face attributes at 0.05 rad are the turn _target_; companions already ease toward them.
 - Zombies use **8 walk cells** (`Pose.zombieWalkCell`); same class of hitch. Not started. Dungeon foes are the same baked-cell pattern. Porting them would mean filming `foeart` parts + a foe `movementPose` (no party lean/hair), on the order of one sheet per archetype, not started.
 
 **Trial held, then the rest of the party:** export web `cached()` parts (legs, coat, mantle, skin, hair, tail, hands) plus a **rest-pose weapon** still, per facing and outfit tier, for knight, mage, cleric, barbarian, ranger, engineer, bard, carpenter, both genders, T1–T5. Port `movementPose` / `spriteFacing` / lift / crouch to `DollPose.luau`; draw every frame with pooled panels (`DollDraw`, nothing created per frame). Stamp-replay vs live `Dolls.body`: **stand/walk/run max 0–3, miss 0, outline 0** on every class. Turn/crouch/slide/block/cast/down/get-up/cuts: **~17–21 pixels**, outline 0 (non-cached face strokes). Hurt: **flash tint** (web `flashing()` scratch+filter), not a different body.
 
 **Closest methods where a part changes shape:**
+
 - Weapon: rest-pose blade rotated around the torso pivot (no reach stretch, no smear; bows/muskets stay the rest picture).
 - Blink: hide the eye overlay for 0.12 s of each 3.9 s cycle (not packed closed lids).
 - Hurt: Color3 flash.
@@ -1142,7 +1150,7 @@ Merged `origin/main` `a1dd9b8` into `roblox` (no force-push). Numbers from `node
 
 ## 2026-12-28 (af) — Switch seq, every-frame draw, bursted inputs
 
-- **Found (on `02c58d3`):** (1) The client has one rising `inputSeq`, but `Game.applyMove` compared it to the *body*. `switch`, control orders and `fresh()` on restart left a companion at 0, so after ~48 inputs the server rejected every move (`seq > last + 48`). (2) `control()` only stepped `pred` at 30 Hz, and `Snap.draw` keep snapped to that pose, so 60/144 Hz frames were still and a key waited for the next tick; small replay errors also snapped. (3) `applyMove` acked seq immediately. A burst of more than two samples dropped later jumps while still advancing seq; 45 remotes/s dropped hitch catch-up.
+- **Found (on `02c58d3`):** (1) The client has one rising `inputSeq`, but `Game.applyMove` compared it to the _body_. `switch`, control orders and `fresh()` on restart left a companion at 0, so after ~48 inputs the server rejected every move (`seq > last + 48`). (2) `control()` only stepped `pred` at 30 Hz, and `Snap.draw` keep snapped to that pose, so 60/144 Hz frames were still and a key waited for the next tick; small replay errors also snapped. (3) `applyMove` acked seq immediately. A burst of more than two samples dropped later jumps while still advancing seq; 45 remotes/s dropped hitch catch-up.
 - **Fix:** Switch / control copy the player's last seq onto the new body; restart folds the highest seq onto the Knight. Inputs queue and `Game.step` processes one; seq advances only then, so a burst still delivers its jump and its stop. Admit 90 remotes/s into the queue. The client previews leftover dt with current keys (`SimMove.preview`) so a press moves this frame at 60/144 Hz; `Snap.draw` follows one frame of motion and eases larger corrections.
 - **Not this stage:** Studio play-test. Campaign excluded. Combat/content/balance unchanged.
 - **Tests:** `luau --codegen test.luau -a quick` (switch after 3 s, switch-back, control order, restart, 60/144 Hz preview, burst jump+stop, four players). `node tools/roblox-parity.js`. Compile of every `src` script. GIF is a SimMove simulation, not Studio.
