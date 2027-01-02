@@ -587,7 +587,10 @@ local function pick(run: Run, m: Member, mind: Mind, leader: Member, ctrl: Membe
 	if forced and forced.hp > 0 then
 		return forced
 	end
-	local reach = if mind.class == "bard" then 14 else SIGHT
+	-- a shooter looks as far as the weapon reaches (web nearestFoe)
+	local held = Gear.item(Gear.weaponOf(m))
+	local shot = if held then (held :: any).range else nil
+	local reach = if mind.class == "bard" then 14 else math.max(if type(shot) == "number" then shot else 0, SIGHT)
 	local rule = TARGET_PICK[Orders.targetOf(m)]
 	if rule then
 		return pickedFoe(run, m, mind, ctrl, reach, rule)
@@ -727,7 +730,7 @@ local function praying(run: Run, m: Member, leader: Member, dt: number): boolean
 		a.prayT = 3
 		return false
 	end
-	if Divine.rite(m) ~= "nun" or not Orders.allows(m, "stamina") then
+	if Divine.rite(m) ~= "nun" or not Orders.allows(m, "prayers") then
 		return false
 	end
 	a.prayT = (a.prayT or 0) - dt
@@ -760,7 +763,7 @@ local function clericArts(run: Run, m: Member, foe: Zombie?, dt: number)
 			crisis = crisis or p.hp < p.maxHp * Healer.critical or p.infection >= Healer.infectUrgent
 		end
 	end
-	local want = foe ~= nil and apart(foe, m) < 2.5 and Orders.allows(m, "melee") and not crisis
+	local want = foe ~= nil and apart(foe, m) < 2.5 and Orders.allows(m, "melee") and Orders.allows(m, "divinity") and not crisis
 	if m.divinity then
 		if not want or m.mana < Healer.manaReserve * 0.3 then
 			Divine.setDivinity(run :: any, m, false)
@@ -769,7 +772,7 @@ local function clericArts(run: Run, m: Member, foe: Zombie?, dt: number)
 		Divine.setDivinity(run :: any, m, true)
 	end
 	a.barrierT = (a.barrierT or 0) - dt
-	if a.barrierT > 0 or not Divine.knows(m, "divine_barrier") then
+	if a.barrierT > 0 or not Orders.allows(m, "barrier") or not Divine.knows(m, "divine_barrier") then
 		return
 	end
 	a.barrierT = 0.5
@@ -805,7 +808,7 @@ local function offense(run: Run, m: Member, dt: number): boolean
 		return true
 	end
 	a.castT = (a.castT or 0) - dt
-	if a.castT > 0 or a.pray or not Orders.allows(m, "smite") then
+	if a.castT > 0 or a.pray or not Orders.allows(m, "offense") then
 		return false
 	end
 	a.castT = 0.5
@@ -1062,7 +1065,7 @@ local function castMage(run: Run, m: Member, mind: Mind, foe: Zombie)
 	local pick = if #specials > 0 then specials else able
 	if #pick > 0 then
 		Magic.cast(run, m, pick[math.random(#pick)], foe)
-		mind.cast = 1.6
+		mind.cast = 1.6 / (1 + ((m :: any).closeSpeed or 0))
 	end
 end
 
@@ -1451,7 +1454,7 @@ local function playBard(run: Run, m: Member, foe: Zombie?, leader: Member, far: 
 	local near = apart(foe, m)
 	local others = 0
 	local hurt = false
-	local songOld = true
+	local songOld = false
 	for _, p in run.members do
 		if standing(p) and apart(p, m) <= Bard.range then
 			if p ~= m then
@@ -1460,14 +1463,15 @@ local function playBard(run: Run, m: Member, foe: Zombie?, leader: Member, far: 
 			if p.hp < p.maxHp * 0.5 then
 				hurt = true
 			end
+			-- worth a song when any hearer's has run low
+			local fresh = false
 			local tunes = p.tunes
 			if tunes then
 				for _, t in tunes do
-					if t.kind == "song" and t.left > 4 then
-						songOld = false
-					end
+					fresh = fresh or (t.kind == "song" and t.left > 4)
 				end
 			end
+			songOld = songOld or not fresh
 		end
 	end
 	local song = Bard.indexForBuff(if hurt then "guard" else "power")
@@ -1697,9 +1701,12 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		* (if m.blocking then 0.5 else 1)
 		* (if m.swing:rooted() then 0 elseif m.swing.n > 0 then 0.5 else 1)
 	local far = pace * dt
-	if dodge(run, m, mind, leader, far) or lift(run, m, mind, far) then
+	mind.lifting = nil
+	m.helping = false
+	if dodge(run, m, mind, leader, far) then
 		return
 	end
+	-- web order: a task you gave beats lifting, and someone told to hold a spot stays on it
 	if Orders.runTask(run, rules, m, ctrl, pace, dt) then
 		return
 	end
@@ -1707,18 +1714,15 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		local h = m.holdAt
 		if apart(m, h) > (if m.held then 1 else 0.3) then
 			m.held = false
-			if Field.clear(m.x, m.y, h.x, h.y) then
-				local dx, dy = h.x - m.x, h.y - m.y
-				local l = math.sqrt(dx * dx + dy * dy)
-				m.face = math.atan2(dy, dx)
-				walk(m, m.face, math.min(l, far))
-			else
-				trail(run, m, leader, far)
-			end
+			m.blocking = false
+			Orders.walkTo(run, m, h, pace, dt, 0.25)
 			return
 		end
 		m.held = true
-		pace = 0
+		-- fight from the spot without a step
+		far = 0
+	elseif lift(run, m, mind, far) then
+		return
 	end
 	local healer = mind.class == "cleric"
 	-- js/11-update.js: aiRetreat, then return unless clerical (items and fights wait). Web
@@ -1741,9 +1745,13 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		if tend(t, foe, back) or back then
 			return
 		end
-	elseif foe and mind.class == "mage" and (casterFlee(run, m, mind, ctrl, far) or mind.cast <= 0) then
+	elseif foe and mind.class == "mage" then
+		-- they cast and move in the same turn; with no spell ready they still keep their place
 		if mind.cast <= 0 then
 			castMage(run, m, mind, foe)
+		end
+		if not m.blocking and not Fort.perched(m) and casterFlee(run, m, mind, ctrl, far) then
+			return
 		end
 	-- Web places a swivel/glyph turret in aiClassAbility then keeps fighting (js/11-update.js
 	-- has no walk-to-gun). Camping the piece left them ~6.5 tiles from the horde.
@@ -1865,10 +1873,16 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 			end
 		end
 		if form then
-			if apart(m, form) > 0.55 and Field.clear(m.x, m.y, form.x, form.y) then
-				local a = math.atan2(form.y - m.y, form.x - m.x)
-				m.face = a
-				walk(m, a, far)
+			-- a wall in the way, or left far behind: find the way round instead of standing there
+			if apart(m, ctrl) > 7 then
+				trail(run, m, ctrl, far)
+			elseif apart(m, form) > 0.55 then
+				if Field.clear(m.x, m.y, form.x, form.y) then
+					m.face = math.atan2(form.y - m.y, form.x - m.x)
+					walk(m, m.face, far)
+				else
+					trail(run, m, ctrl, far)
+				end
 			end
 		else
 			-- web formation uses ctrl, not a per-companion leader share-out

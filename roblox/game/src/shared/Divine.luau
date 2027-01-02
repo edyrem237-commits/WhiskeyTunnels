@@ -110,6 +110,10 @@ function Divine.healRate(m): number
 end
 
 -- dt seconds of Heal from m to p. False when it can't be.
+-- Mana a second of Heal costs this caster (web healCost).
+function Divine.healCost(m): number
+	return cost(m, SP.heal.manaPerSecond - Paths.add(m, "lighterHeal", "mana"))
+end
 function Divine.healTick(run, rules, m, p, dt: number): boolean
 	if not p or not up(p) or not up(m) or not Divine.knows(m, "heal") or apart(m, p) > Divine.healReach(m) then
 		return false
