@@ -4,6 +4,7 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
@@ -327,12 +328,32 @@ fn extract_zip(bytes: &[u8], dest: &Path, app: &tauri::AppHandle) -> Result<(), 
     Ok(())
 }
 
+/// Origin is scheme + host + port. Beta N always uses 19000+N so a restart or a
+/// shuffle of the version list keeps that build's localStorage and IndexedDB.
+fn port_for_beta(beta: u32) -> u16 {
+    19000u16.saturating_add(beta as u16)
+}
+
+fn bind_beta_port(beta: u32) -> Result<(TcpListener, u16), String> {
+    let port = port_for_beta(beta);
+    let mut last = None;
+    for i in 0..20 {
+        match TcpListener::bind(("127.0.0.1", port)) {
+            Ok(listener) => return Ok((listener, port)),
+            Err(e) => {
+                last = Some(e);
+                thread::sleep(Duration::from_millis(50 * (i + 1)));
+            }
+        }
+    }
+    Err(format!(
+        "could not bind 127.0.0.1:{port} for Beta {beta} (that address is how this version keeps its saves): {}",
+        last.map(|e| e.to_string()).unwrap_or_default()
+    ))
+}
+
 fn start_server(root: PathBuf, beta: u32) -> Result<GameServer, String> {
-    let preferred = 19000u16.saturating_add(beta as u16);
-    let listener = TcpListener::bind(("127.0.0.1", preferred))
-        .or_else(|_| TcpListener::bind("127.0.0.1:0"))
-        .map_err(|e| e.to_string())?;
-    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let (listener, port) = bind_beta_port(beta)?;
     let server = Arc::new(
         tiny_http::Server::from_listener(listener, None).map_err(|e| e.to_string())?,
     );

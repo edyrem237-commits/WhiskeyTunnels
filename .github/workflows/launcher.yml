@@ -2,10 +2,26 @@ name: Version launcher
 # Boots every public milestone in headless Chromium, and builds the portable
 # Windows exe on a Windows runner (not cross-compiled).
 on:
+  workflow_dispatch:
   push:
     branches: [main]
+    paths:
+      - 'tools/launcher/**'
+      - 'tools/versions-map.js'
+      - 'tools/milestone-files.js'
+      - 'tools/test-milestones.js'
+      - 'tools/smoke/launcher.js'
+      - 'versions.json'
+      - '.github/workflows/launcher.yml'
   pull_request:
-  workflow_dispatch:
+    paths:
+      - 'tools/launcher/**'
+      - 'tools/versions-map.js'
+      - 'tools/milestone-files.js'
+      - 'tools/test-milestones.js'
+      - 'tools/smoke/launcher.js'
+      - 'versions.json'
+      - '.github/workflows/launcher.yml'
 permissions:
   contents: read
 concurrency:
