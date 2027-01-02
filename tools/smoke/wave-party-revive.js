@@ -23,7 +23,7 @@ module.exports = async ({ browser, base, check, watch, shot }) => {
   });
   check(before.alive === 5 && before.whileDown === 5, 'no revive for the living or the merely downed');
   check(
-    before.state === 'play' && before.tile?.[2] === 300,
+    before.state === 'play' && before.tile?.[2] === 100,
     'the dead are offered at the post ' + JSON.stringify(before)
   );
 
@@ -36,8 +36,8 @@ module.exports = async ({ browser, base, check, watch, shot }) => {
     tiles: waveShelf().length,
     price: waveRevivePrice(),
   }));
-  check(after.coins === 200 && after.hp.length === 2 && after.hp[1] > 0, 'bought back ' + JSON.stringify(after));
-  check(after.tiles === 5 && after.price === 600, 'the tile goes and the price doubles');
+  check(after.coins === 400 && after.hp.length === 2 && after.hp[1] > 0, 'bought back ' + JSON.stringify(after));
+  check(after.tiles === 5 && after.price === 300, 'the tile goes and the price goes up');
 
   const wiped = await page.evaluate(() => {
     coins = 5000;

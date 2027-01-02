@@ -51,7 +51,10 @@ function memberDown(m) {
   if (story?.venture?.opening) (story.venture.wentDown ||= new Set()).add(m.storyId);
   say(m, m.c.name + ' is down', '#e14b4b', 1.6);
   partyQuip('down', m);
-  if (ctrl === m && !takeControl(party.find(canControl))) dropActions();
+  if (ctrl === m) {
+    if (!takeControl(party.find(canControl))) dropActions();
+    else if (mode === 'waves') banner('YOU ARE NOW THE ' + ctrl.c.name.toUpperCase(), '#f0ede4');
+  }
 }
 function getUp(d, frac) {
   const m = d.m;

@@ -785,11 +785,11 @@ module.exports = async ({ browser, base, check, watch, sim, shots, root }) => {
     };
   });
   check(
-    s.sizes.join() === '100,200,150,130,260,975' &&
-      s.prelim.join() === '100,150,200' &&
-      s.total === Math.round(100 * (1 + 0.3 * (s.party - 1))) &&
+    s.sizes.join() === '60,200,150,60,260,975' &&
+      s.prelim.join() === '60,150,200' &&
+      s.total === 60 &&
       s.late === 3000 &&
-      s.seconds.join() === '60,240' &&
+      s.seconds.join() === '45,150' &&
       s.hp.join() === '0.21,0.21,0.48',
     'zombie rounds: three prelims then the power tiers, party growth and 3,000 cap ' + JSON.stringify(s)
   );

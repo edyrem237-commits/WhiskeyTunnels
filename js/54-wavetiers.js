@@ -72,7 +72,7 @@ const waveShareTune = n => {
   return a[Math.max(0, Math.min(a.length, n) - 1)] || 1;
 };
 /** Ordinary shambler health for display wave w (specials are tankier; fair share uses this). */
-const waveShareTypicalHp = w => EN.zombie.hp * waveHp(Math.max(1, w));
+const waveShareTypicalHp = w => EN.zombie.hp * waveHp(Math.max(1, w)) * wavePartyHp(Math.max(1, w));
 function waveShareResetMember(m) {
   m.waveDmg = 0;
   m.waveDmgPlaced = 0;
@@ -272,4 +272,23 @@ function gradeForts() {
     f.grade = grade;
     f.look = fortLook();
   }
+}
+
+// ---------- late help (data `waves.late`) ----------
+// Only in Zombie Waves: the classes whose weapons take the fewest at once hit more of them as the crowds grow.
+/** A Knight's sword, a Cleric's mace and a Carpenter's axe from `bladeFrom`: more targets, more of them in full, more damage. */
+function waveLateSwing(m, a) {
+  if (mode !== 'waves' || !isMember(m) || wave < WV.late.bladeFrom) return;
+  const L = WV.late[isCarpenter(m) ? 'carpenter' : m.cid];
+  if (!L || !a.maxTargets) return;
+  a.maxTargets = Math.max(a.maxTargets, L.targets);
+  a.fullCleave = Math.max(a.fullCleave, L.full);
+  a.dmg *= L.damage;
+}
+/** Extra zombies a musket ball or crossbow bolt goes through by this wave. */
+function wavePierce() {
+  if (mode !== 'waves') return 0;
+  let n = 0;
+  for (const [from, more] of WV.late.pierce) if (wave >= from) n = more;
+  return n;
 }

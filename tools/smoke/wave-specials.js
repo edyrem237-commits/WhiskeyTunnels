@@ -75,7 +75,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     'late waves mix all, mostly ordinary ' + JSON.stringify(s[3])
   );
   check(s[4] && s[5], 'zombie health keeps growing past the scaled wave 20');
-  check(s[6] === 150 && s[7] === 100, 'wave 4 opens the first tier with 150');
+  check(s[6] === 150 && s[7] === 60, 'wave 4 opens the first tier with 150');
 
   s = await page.evaluate(() => {
     fresh();
