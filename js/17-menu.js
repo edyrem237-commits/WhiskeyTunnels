@@ -1769,6 +1769,11 @@ const versionNotes = [
     'The Nun now holds the Void Circle in her casting hand. While she winds it up, a purple and gold sphere grows there from a marble to about the size of her head, clerical mana pools at her feet and streams into it, and spikes and arcs jump off it. On release she still dashes, with it thrust out ahead: the ground bursts into spikes and thrown rock on both sides, each enemy she goes through sets off its own blast, and it ends in an explosion that leaves a torn, glowing trench for a few seconds. The look is all that changed: damage, reach, cost and wait are as before.',
     ['Spells', 'The Nun holds her Void Circle in her hand, and its dash is far flashier'],
   ],
+  [
+    'A new Divine Smite',
+    'Divine Smite looks far bigger. While the Nun calls it she raises her hand, gold mana arcs up into a spiked star over the target, and a turning seal fills on the ground whose rim is exactly what will be hit. She throws her hand forward and a thick pillar of light wrapped in lightning slams down, with bursts, spikes and thrown rock, leaving a glowing cracked crater for a few seconds. Only the look changed: damage, area, cost and charge time are as before.',
+    ['Spells', "The Nun's Divine Smite has a new, much bigger look"],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
