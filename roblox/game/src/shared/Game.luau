@@ -2594,6 +2594,11 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 			z.face = away
 			z.stun = math.max(z.stun, 0.15)
 		end
+		-- Breach Sight (web traitExposeFortShot): a field gun's shot turns a plated zombie's back to the Engineer
+		if z.name == "armored" and (from :: any).fort and Gear.classOf(m) == "engineer" and Perks.trait(m, "fortExpose") > 0 then
+			z.face = math.atan2(z.y - m.y, z.x - m.x)
+			z.stun = math.max(z.stun, 0.15)
+		end
 		if damage >= W.zombieHit.minDamage and (how == "swing" or how == "blow") and Melee.horde(z) then
 			z.dazed = math.max(z.dazed, W.zombieHit.strikeStunSeconds)
 			z.slow = math.max(z.slow, W.zombieHit.slowSeconds)
