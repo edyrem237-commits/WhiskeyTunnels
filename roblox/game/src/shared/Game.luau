@@ -1441,7 +1441,7 @@ local function shootCrossbow(self: Game, m: Member, face: number)
 	if not m.mind then
 		m.xb = Crossbow.newLoad()
 	end
-	fireBolt(self, m, m.x, m.y, aim, Crossbow.damage(m), Crossbow.range(), Crossbow.maxTargets(id), Crossbow.speed(), "crossbow")
+	fireBolt(self, m, m.x, m.y, aim, Crossbow.damage(m), Crossbow.range(), Crossbow.maxTargets(id) - 1 + Waves.latePierce(self.mode, self.wave), Crossbow.speed(), "crossbow")
 	m.firedAt = self.clock
 	table.insert(self.news, { "bolt", m.id, aim })
 end
@@ -1467,7 +1467,7 @@ local function shootBow(self: Game, m: Member, face: number)
 	m.bowDrawing = false
 	m.bowDraw = nil
 	m.quickNockT = 0
-	fireBolt(self, m, m.x, m.y, aim, Bow.damage(m) * bm.power, Bow.shotRange(m), Bow.maxTargets(m), speed, "bow")
+	fireBolt(self, m, m.x, m.y, aim, Bow.damage(m) * bm.power, Bow.shotRange(m), Bow.maxTargets(m) - 1, speed, "bow")
 	m.firedAt = self.clock
 	table.insert(self.news, { "bolt", m.id, aim })
 end
@@ -1486,7 +1486,7 @@ local function shootMusket(self: Game, m: Member, face: number)
 		spent = Runes.spend(m.runes)
 	end
 	local n = Runes.volleyCount(spent)
-	local pierce = Musket.pierce() + Runes.pierceExtra(spent)
+	local pierce = Musket.pierce(m) + Runes.pierceExtra(spent) + Waves.latePierce(self.mode, self.wave)
 	local spread = Musket.spread(m.crouch == true)
 	m.face = face
 	m.loads = m.loads or {}
@@ -2496,6 +2496,19 @@ local function cut(self: Game, m: Member)
 	if sweep then
 		arc, reach, damage = sweep.arc, sweep.reach, sweep.dmg
 	end
+	-- How many one swing reaches, and how many of those in full (js/07-melee.js applyStep). The riposte has no cap.
+	local cap = if spec or K then 0 else ((step :: any).maxTargets or 0)
+	local full = if spec or K then 1 else ((step :: any).fullCleave or 1)
+	-- js/54-wavetiers.js waveLateSwing: late in Zombie Waves a sword, mace or carpenter's axe hits more, harder.
+	local late = (Numbers.waves :: any).late
+	if cap > 0 and self.mode == "waves" and self.wave >= late.bladeFrom then
+		local L = late[if m.subclass == "carpenter" then "carpenter" else Gear.classOf(m)]
+		if L then
+			cap = math.max(cap, L.targets)
+			full = math.max(full, L.full)
+			damage *= L.damage
+		end
+	end
 	local struck: { Struck } = {}
 	local savedM: { x: number, y: number, z: number }? = nil
 	local savedZ: { [any]: { x: number, y: number } }? = nil
@@ -2542,8 +2555,11 @@ local function cut(self: Game, m: Member)
 	end)
 	local kb = ((if step then step.knockback else nil) or 3) * knock
 	for _, s in struck do
+		if cap > 0 and m.struck >= cap then
+			break
+		end
 		m.hit[s.z] = true
-		local share = math.max(Numbers.pierce.min, Numbers.pierce.keep ^ m.struck)
+		local share = if m.struck < full then 1 else math.max(Numbers.pierce.min, Numbers.pierce.keep ^ (m.struck - (full - 1)))
 		m.struck += 1
 		hitZombie(self, m, s.z, damage * share, kb, m, "swing")
 		m.swing:hit()

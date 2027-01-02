@@ -1780,7 +1780,7 @@ do
 	assert(math.abs(Move.classSpeed("knight", 1) - Numbers.knight.speed) < 0.001)
 	assert(math.abs(Move.classSpeed("mage", 1) - 3) < 0.001)
 	assert(math.abs(Move.classSpeed("cleric", 1) - 3.1) < 0.001)
-	assert(math.abs(Move.classSpeed("barbarian", 1) - 3.4) < 0.001)
+	assert(math.abs(Move.classSpeed("barbarian", 1) - 3) < 0.001)
 	local dt = 1 / 30
 	local seen: { [string]: boolean } = {}
 	local startId = st.pilotId
@@ -2391,8 +2391,8 @@ do
 	do
 		-- Web startSwing + applyStep: equipped weapon × class meleeDamage, not a parent-kit film.
 		assert((Numbers :: any).meleeStyles and #(Numbers :: any).meleeStyles > 0, "meleeStyles from defaults.json")
-		assert((Numbers :: any).meleeClass.carpenter.meleeDamage == 1.3)
-		assert((Numbers :: any).meleeClass.carpenter.meleeSpeed == 1.2)
+		assert((Numbers :: any).meleeClass.carpenter.meleeDamage == 0.52)
+		assert((Numbers :: any).meleeClass.carpenter.meleeSpeed == 0.88)
 		local function avg(c: any): number
 			local s = 0
 			for _, st in c.steps do
@@ -2405,11 +2405,11 @@ do
 		assert(math.abs(knight.steps[1].damage - 8.526) < 0.02, `knight {knight.steps[1].damage}`)
 		local carp = Melee.comboOf({ weapon = "one_handed_axe", subclass = "carpenter", mind = { class = "engineer" } })
 		assert(carp and #carp.steps == 4, "carpenter is the axe combo, not engineer hammer or knight sword")
-		assert(math.abs(carp.steps[1].damage - 24.817) < 0.05, `carpenter first {carp.steps[1].damage}`)
-		assert(math.abs(avg(carp) - 28.704) < 0.08, `carpenter avg {avg(carp)}`)
+		assert(math.abs(carp.steps[1].damage - 9.927) < 0.05, `carpenter first {carp.steps[1].damage}`)
+		assert(math.abs(avg(carp) - 11.482) < 0.08, `carpenter avg {avg(carp)}`)
 		local eng = Melee.comboOf({ weapon = "eng_hammer", subclass = "engineer", mind = { class = "engineer" } })
 		assert(eng and #eng.steps == 3)
-		assert(math.abs(eng.steps[1].damage - 13.041) < 0.05, `engineer first {eng.steps[1].damage}`)
+		assert(math.abs(eng.steps[1].damage - 9.688) < 0.05, `engineer first {eng.steps[1].damage}`)
 		local bard = Melee.comboOf({ weapon = "bard_short_blade", subclass = "bard", mind = { class = "bard" } })
 		assert(bard and #bard.steps == 5)
 		assert(math.abs(bard.steps[1].damage - 6.09) < 0.04, `bard first {bard.steps[1].damage}`)
@@ -2417,8 +2417,8 @@ do
 		assert(cleric and #cleric.steps == 3)
 		assert(math.abs(cleric.steps[1].damage - 14.742) < 0.05, `cleric first {cleric.steps[1].damage}`)
 		local barb = Melee.comboOf({ weapon = "two_handed_axe", subclass = "barbarian", mind = { class = "barbarian" } })
-		assert(barb and #barb.steps == 4)
-		assert(math.abs(barb.steps[1].damage - 35.152) < 0.08, `barb first {barb.steps[1].damage}`)
+		assert(barb and #barb.steps == 3)
+		assert(math.abs(barb.steps[1].damage - 54.6) < 0.08, `barb first {barb.steps[1].damage}`)
 		local mageTome = Melee.comboOf({ weapon = "tome", subclass = "mage", mind = { class = "mage" } })
 		assert(mageTome and #mageTome.steps == 3)
 		assert(math.abs(mageTome.steps[1].damage - 6.384) < 0.04, `mage tome {mageTome.steps[1].damage}`)
@@ -2439,12 +2439,51 @@ do
 		assert(you.subclass == "carpenter")
 		assert(Gear.weaponOf(you) == "one_handed_axe")
 		assert(#you.swing.combo.steps == 4, "player carpenter outfit is the axe combo, not the engineer kit film")
-		assert(math.abs(you.swing.combo.steps[1].damage - 24.817) < 0.05, `player carpenter first {you.swing.combo.steps[1].damage}`)
+		assert(math.abs(you.swing.combo.steps[1].damage - 9.927) < 0.05, `player carpenter first {you.swing.combo.steps[1].damage}`)
 		you.x, you.y, you.face, you.stamina = 72, 72, 0, you.maxStamina
 		gYou:attack(you, 0, 1)
 		gYou:strike(you, 0, 1)
 		assert(#you.swing.combo.steps == 4)
-		assert(math.abs(you.swing.combo.steps[1].damage - 24.817) < 0.05)
+		assert(math.abs(you.swing.combo.steps[1].damage - 9.927) < 0.05)
+	end
+	do
+		-- Web target caps: a sword's first cut reaches 2, and late in Zombie Waves 5 (3 in full, double damage).
+		for _, case in { { wave = 1, hit = 2 }, { wave = 18, hit = 5 } } do
+			local g = Game.new(true)
+			g.begun = false
+			local you = g:join(1)
+			g.mode, g.wave = "waves", case.wave
+			g.begun, g.phase, g.timer, g.toCome = true, "fight", 99, 0
+			g.members = { you }
+			you.x, you.y, you.face, you.stamina = 72, 72, 0, you.maxStamina
+			g.zombies = {}
+			for i = 1, 7 do
+				table.insert(g.zombies, {
+					slot = i, name = "dummy", kind = Numbers.orc, look = 0,
+					x = 72.7 + i * 0.16, y = 72 + (i % 3 - 1) * 0.12, face = 0, hp = 1e6, maxHp = 1e6, level = 1, bite = 0,
+					state = "stun", side = 0, t = 9, stun = 9, dazed = 0, slow = 0, hurt = 0,
+					pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+					stillX = 0, stillY = 0, still = 0, strayX = 0, strayY = 0, stillT = 0, lonely = 0,
+					tf = nil, tfCommit = 0, chokeT = 0, stuck = false, stuckT = 0,
+				} :: any)
+			end
+			g:attack(you, 0, 1)
+			g:strike(you, 0, 1)
+			for _ = 1, 40 do
+				g:step(1 / 30)
+			end
+			local hit = 0
+			for _, z in g.zombies do
+				if z.hp < 1e6 then
+					hit += 1
+				end
+			end
+			assert(hit == case.hit, `wave {case.wave} first cut hit {hit}`)
+		end
+		local ranger = { weapon = "musket", subclass = "musketeer", level = 10, mind = { class = "ranger" } }
+		assert(Musket.pierce(ranger) == 2, "a musket ball passes 2 beyond the first")
+		assert(Waves.latePierce("waves", 10) == 0 and Waves.latePierce("waves", 11) == 2)
+		assert(Waves.latePierce("waves", 18) == 4 and Waves.latePierce("delve", 18) == 0)
 	end
 	do
 		-- Web #322/#325/#327: three-path Knight tree, Warden/Vanguard/Duelist, old ranks refund.

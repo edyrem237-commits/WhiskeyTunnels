@@ -5,6 +5,7 @@
 //   node tools/roblox-game.js field      also draws up a new field
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
 //   node tools/roblox-game.js patch-numbers   tree, spell tiers, build, vision, dungeon, enemies, item sizes from defaults.json (no Playwright)
+//   node tools/roblox-game.js patch-kits    companions' level numbers, charge and combo from the web game (Playwright)
 //   node tools/roblox-game.js patch-melee     meleeStyles, meleeClass, firstStrikeWind, dagger from defaults.json (no Playwright)
 //   node tools/roblox-game.js squeeze    drop unused sheets and recompress (lossless, no Playwright)
 //   node tools/roblox-game.js recompress rewrite sheets with the current codec (deflate; keeps packing)
@@ -1187,6 +1188,18 @@ function patchNumbersFromWebDefaults() {
     };
     text = text.replace(/(\n\tbandage = \{)/, `\n\tvision = ${luau(v, '\t')},$1`);
   }
+  const smite = D.spells && D.spells.smite;
+  if (smite) {
+    for (const key of ['mana', 'damage', 'undeadDamage', 'brandTime', 'brandHeal', 'brandGap', 'brandPool', 'speed'])
+      text = text.replace(/\n(\t+)smite = \{\n[\s\S]*?\n\1\},/g, block =>
+        block.replace(new RegExp(`(\\n\\t+${key} = )[\\d.]+,`), (m, head) => `${head}${smite[key]},`)
+      );
+  }
+  const cap = D.musketLoad && D.musketLoad.maxTargets;
+  if (cap && !/\n\t\tmaxTargets = \d+,/.test(text))
+    text = text.replace(/(\n\tmusketLoad = \{)/, `$1\n\t\tmaxTargets = ${cap},`);
+  const late = D.waves && D.waves.late;
+  if (late && !/\n\t\tlate = \{/.test(text)) text = text.replace(/(\n\twaves = \{)/, `$1\n\t\tlate = ${luau(late, '\t\t')},`);
   const ENEMY_IDS = [
     'goblin',
     'grunt',
@@ -1456,6 +1469,8 @@ function patchMeleeCombat(text, D) {
         knockback: st.knockback,
         land: st.land,
         hitStop: st.hitStop,
+        maxTargets: st.maxTargets ?? s.maxTargets ?? 0,
+        fullCleave: st.fullCleave ?? s.fullCleave ?? 1,
       })),
     });
   }
@@ -4384,11 +4399,42 @@ if (process.argv[2] === 'foes') {
   return;
 }
 
+/** Rewrite only the companions' level numbers, charge and combo in Numbers.luau. Their spell lists stay as they are. */
+function patchKits(text, kits) {
+  const from = text.indexOf('\n\t\tkits = {', text.indexOf('\n\tcompanions = {'));
+  const to = text.indexOf('\n\t\t},', from);
+  let body = text.slice(from, to);
+  for (const [cid, kit] of Object.entries(kits)) {
+    const re = new RegExp(`\\n\\t\\t\\t${cid} = \\{[\\s\\S]*?\\n\\t\\t\\t\\},`);
+    if (!re.test(body)) continue;
+    body = body.replace(re, block => {
+      let level = -1;
+      let out = block.replace(/\n\t{4}charge = [^,]+,/, `\n\t\t\t\tcharge = ${luau(kit.charge)},`);
+      out = out.replace(/\n\t{4}levels = \{[\s\S]*?\n\t{4}\},/, levels =>
+        levels.replace(/\n\t{5}\{[\s\S]*?\n\t{5}\},/g, one => {
+          const web = kit.levels[++level];
+          return one.replace(/\n(\t{6})(\w+) = [^{\n]+,/g, (line, tab, key) =>
+            typeof web[key] === 'number' ? `\n${tab}${key} = ${luau(web[key])},` : line
+          );
+        })
+      );
+      return out.replace(/\n\t{4}combo = \{[\s\S]*?\n\t{4}\},/, `\n\t\t\t\tcombo = ${luau(kit.combo, '\t\t\t\t')},`);
+    });
+  }
+  return text.slice(0, from) + body + text.slice(to);
+}
+
 (async () => {
   const { open } = require('./devlab-browser.js');
   const lab = await open();
   await lab.page.evaluate(addHelpers);
   const companions = await lab.page.evaluate(readCompanions, SEED);
+  if (process.argv[2] === 'patch-kits') {
+    const file = path.join(OUT, 'Numbers.luau');
+    fs.writeFileSync(file, patchKits(fs.readFileSync(file, 'utf8'), companions.kits));
+    await lab.close();
+    return;
+  }
   await lab.reload(); // so the map comes out as it does on a first visit
   await lab.page.evaluate(addHelpers);
   await lab.page.evaluate(seed => {

@@ -232,6 +232,8 @@ function Melee.comboOf(m: Body): any?
 			knockback = S.knockback or 3,
 			land = S.land or 0,
 			hitStop = S.hitStop or 0.04,
+			maxTargets = S.maxTargets or 0,
+			fullCleave = S.fullCleave or 1,
 			forward = S.forward or 0,
 			side = S.side or 0,
 			thrust = S.dir == "thrust",

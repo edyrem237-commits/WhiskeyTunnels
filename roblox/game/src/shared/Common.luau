@@ -312,6 +312,8 @@ export type Flame = {
 export type Run = {
 	members: { Member },
 	zombies: { Zombie },
+	mode: string?,
+	wave: number?,
 	fuses: { Fuse },
 	shots: { Shot },
 	shotId: number,

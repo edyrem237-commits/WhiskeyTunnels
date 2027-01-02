@@ -20,6 +20,7 @@ local Bayonet = require("./Bayonet")
 local Fort = require("./Fort")
 local Runes = require("./Runes")
 local Vision = require("./Vision")
+local Waves = require("./Waves")
 local Inv = require("./Inv")
 
 local C, W = Numbers.companions, Numbers.waves
@@ -287,7 +288,7 @@ function Companion.throwAxe(run: Run, m: Member, aimX: number, aimY: number): bo
 	end
 	local a = math.atan2(aimY - m.y, aimX - m.x)
 	local it = Gear.item(Gear.weaponOf(m))
-	local dmg = (if it then it.damage else 23) * AXE.damage * (1 + (m.stats and m.stats.damage or 0))
+	local dmg = (if it then it.damage else 23) * Melee.statsOf(m).meleeDamage * AXE.damage * (1 + (m.stats and m.stats.damage or 0))
 	any.axe = {
 		x = m.x,
 		y = m.y,
@@ -999,7 +1000,7 @@ local function shootMusket(run: Run, m: Member, mind: Mind, foe: Zombie)
 		spent = Runes.spend(m.runes)
 	end
 	local n = math.max(1, Runes.volleyCount(spent))
-	local pierce = Musket.pierce() + Runes.pierceExtra(spent)
+	local pierce = Musket.pierce(m) + Runes.pierceExtra(spent) + Waves.latePierce(run.mode, run.wave)
 	local speed = Musket.speed()
 	local range = Musket.range()
 	local hurt = Musket.damage(m)
@@ -1078,7 +1079,7 @@ local function shootMissile(run: Run, rules: Rules, m: Member, foe: Zombie): boo
 	end
 	run.shotId += 1
 	local c, s = math.cos(m.face), math.sin(m.face)
-	local pierce = if shape == "crossbow" then math.max(0, Crossbow.maxTargets(Gear.weaponOf(m)) - 1) else math.max(0, Bow.maxTargets(m) - 1)
+	local pierce = if shape == "crossbow" then math.max(0, Crossbow.maxTargets(Gear.weaponOf(m)) - 1) + Waves.latePierce(run.mode, run.wave) else math.max(0, Bow.maxTargets(m) - 1)
 	local shot: Common.Shot = {
 		id = run.shotId,
 		spell = if shape == "crossbow" then "crossbow" else "bow",

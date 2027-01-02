@@ -2,6 +2,12 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2027-01-02 (cw) — Combat numbers match the web
+
+Barbarian, Engineer and Carpenter melee, the 3-cut greataxe, sword/axe/mace target caps, musket pierce, the late Zombie Waves help, companion level stats, and Smite's numbers now follow the web game. A player's bow and crossbow no longer pass through one extra zombie.
+
+- **Tests:** `luau --codegen test.luau -a quick`, `node tools/check-roblox-data.js`, `node tools/roblox-parity.js`. Not checked in Studio.
+
 ## 2027-01-02 (cv) — F4 dev kit locked
 
 Any player could turn on god mode or All spells. The server now honors the F4 kit only in Studio or for the game's owner (the creating account, or rank 255 in a creating group), and the panel opens only for them.
