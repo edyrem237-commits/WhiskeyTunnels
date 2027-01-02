@@ -10751,3 +10751,76 @@ do
 	end
 	print("ok menu levels")
 end
+
+-- Companions as on the web: holding, a mage with nothing to cast, long shots and order switches.
+do
+	local Orders = require("./src/shared/Orders")
+	local Companion = require("./src/shared/Companion")
+	local function setup()
+		local g = Game.new(true)
+		local knight = g:join(1)
+		local by: { [string]: any } = {}
+		for _, m in g.members do
+			if m.mind then
+				by[m.mind.class] = m
+			end
+		end
+		table.clear(g.zombies)
+		return g, knight, by
+	end
+	local function zombieAt(g: any, x: number, y: number): any
+		local z: any = {
+			slot = 1, name = "zombie", kind = Numbers.zombie, look = 0, x = x, y = y, face = 0, hp = 1e6, maxHp = 1e6, level = 1, bite = 0,
+			state = "idle", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0,
+			pushX = 0, pushY = 0, target = nil, lastBy = nil, burn = 0, burnTick = 0,
+		}
+		table.insert(g.zombies, z)
+		return z
+	end
+	do
+		local g, knight, by = setup()
+		local b = by.barbarian
+		knight.x, knight.y = 20, 20
+		b.x, b.y = 20, 22
+		assert(Orders.apply(g :: any, b, knight, "hold"))
+		zombieAt(g, 23, 22)
+		for _ = 1, 60 do
+			g.clock += 1 / 60
+			Companion.act(g :: any, ({ cost = function(_m: any, c: number) return c end, swing = function() end } :: any), b, 1 / 60, knight)
+		end
+		assert(math.abs(b.x - 20) < 0.01 and math.abs(b.y - 22) < 0.01, "held: fights without a step")
+	end
+	do
+		local g, knight, by = setup()
+		local mage = by.mage
+		knight.x, knight.y = 20, 20
+		mage.x, mage.y = 20, 17
+		mage.mana = 0
+		zombieAt(g, 20, 24)
+		mage.mind.cast = 0
+		local y0 = mage.y
+		for _ = 1, 60 do
+			g.clock += 1 / 60
+			Companion.act(g :: any, ({ cost = function(_m: any, c: number) return c end, swing = function() end } :: any), mage, 1 / 60, knight)
+		end
+		assert(mage.y > y0 + 0.3, "a mage with no mana still keeps their place in the fight")
+	end
+	do
+		local g, knight, by = setup()
+		local c = by.cleric
+		local ids = {}
+		for _, r in Orders.rows(c, knight, g :: any) do
+			ids[r.id] = r
+		end
+		assert(ids.barrier and ids.divinity and not ids.smite and not ids.stamina_own and not ids.prayer)
+		assert(Orders.apply(g :: any, c, knight, "divinity", false))
+		assert(not Orders.allows(c, "divinity") and Orders.allows(c, "barrier"))
+		knight.hp = knight.maxHp / 2
+		assert(Orders.apply(g :: any, c, knight, "healMe"))
+		c.mana = 0
+		assert(not Orders.runTask(g :: any, ({ cost = function(_m: any, c: number) return c end, swing = function() end } :: any), c, knight, 3, 1 / 60) and c.task.dry, "waits for mana")
+		c.mana = require("./src/shared/Divine").healCost(c) * 2
+		assert(not Orders.runTask(g :: any, ({ cost = function(_m: any, c: number) return c end, swing = function() end } :: any), c, knight, 3, 1 / 60), "until there is a few seconds of it")
+	end
+	print("ok companions match web")
+end
