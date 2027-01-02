@@ -323,11 +323,16 @@ function Menu.paint()
 					icon.BackgroundTransparency = 0.15
 					icon.BorderSizePixel = 0
 					icon.Size = UDim2.fromOffset(side, side)
-					icon.Position = UDim2.fromOffset(4, math.max(2, (n.h - side) / 2))
+					-- the padding keeps the name clear of the emblem, and moves the emblem too
+					local gap = side + 8
+					local pad = Instance.new("UIPadding")
+					pad.PaddingLeft = UDim.new(0, gap)
+					pad.Parent = b
+					icon.Position = UDim2.fromOffset(4 - gap, math.max(2, (n.h - side) / 2))
 					icon.Parent = b
 					pcall(Panels.picture, icon, "emblem_" .. cid)
 					b.TextXAlignment = Enum.TextXAlignment.Left
-					b.Text = "      " .. (n.text or "")
+					b.Text = n.text or ""
 				end
 			end
 			if n.role == "roster" then
@@ -693,6 +698,27 @@ function Menu.paint()
 	end
 end
 
+local loaded = false
+local looksCatalog = false
+
+-- Full 150-hairstyle pack. Boot Load stays fast; Play warms only the active party.
+local function ensureLooksCatalog()
+	if looksCatalog then
+		return
+	end
+	looksCatalog = true
+	task.spawn(function()
+		local ok = pcall(Panels.loadMode, "looks")
+		if not ok then
+			looksCatalog = false
+			return
+		end
+		if open then
+			Menu.paint()
+		end
+	end)
+end
+
 function Menu.go(dest: string)
 	clickSound()
 	if string.sub(dest, 1, 5) == "bind:" then
@@ -847,27 +873,6 @@ local function setChatVisible(on: boolean)
 	end)
 	pcall(function()
 		game:GetService("TextChatService").ChatWindowConfiguration.Enabled = on
-	end)
-end
-
-local loaded = false
-local looksCatalog = false
-
--- Full 150-hairstyle pack. Boot Load stays fast; Play warms only the active party.
-local function ensureLooksCatalog()
-	if looksCatalog then
-		return
-	end
-	looksCatalog = true
-	task.spawn(function()
-		local ok = pcall(Panels.loadMode, "looks")
-		if not ok then
-			looksCatalog = false
-			return
-		end
-		if open then
-			Menu.paint()
-		end
 	end)
 end
 

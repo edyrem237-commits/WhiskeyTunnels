@@ -784,7 +784,7 @@ function readEffects() {
 }
 
 /** In the page: the lettering, the damage numbers, the class emblems and the pictures in the belt. */
-async function readScreen() {
+async function readScreen(noBelt) {
   const out = window.artMade;
   out.length = 0;
   await Promise.all(['48px Cormorant', '48px "Germania One"', '48px "Metal Mania"'].map(f => document.fonts.load(f)));
@@ -830,7 +830,8 @@ async function readScreen() {
       }
       numbers[look + 1] = { size: NUMBER_LOOKS[look].px, scale: 1.4, advance: at };
     }
-  for (const id of ['knight', 'mage', 'cleric', 'barbarian']) {
+  for (const id of ['knight', 'mage', 'cleric', 'barbarian', 'ranger', 'engineer', 'bard']) {
+    await gameArt[id].decode();
     const c = paper(64, 64),
       g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
@@ -838,6 +839,7 @@ async function readScreen() {
     window.addArt('emblem_' + id, c, 0, 0, false);
   }
   // the belt's slots for the weapon and for bandages, as the web game paints them, without their words
+  if (noBelt) return { pics: out }; // the belt needs a party in play
   const main = ctx,
     c = paper(VW, VH),
     b = beltWidth() / 4;
@@ -3048,6 +3050,33 @@ if (process.argv[2] === 'patch-numbers') {
 if (process.argv[2] === 'menu') {
   writeMenuStats();
   process.exit(0);
+}
+
+// Films only the damage numbers and class emblems the atlas is missing, onto new sheets.
+if (process.argv[2] === 'screen-missing') {
+  (async () => {
+    const { open } = require('./devlab-browser.js');
+    const lab = await open({ width: 1280, height: 800 });
+    await lab.page.evaluate(addHelpers);
+    // readArt's opening defines window.addArt; run that part alone
+    const head = readArt.toString();
+    const addArt = head.slice(head.indexOf('const out'), head.indexOf('const snap'));
+    await lab.page.evaluate(`(() => {${addArt}\nwindow.artMade = out;})()`);
+    const screen = await lab.page.evaluate(readScreen, true);
+    const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
+    const pics = screen.pics.filter(p => /^(number|emblem)_/.test(p.name) && !atlas.includes(`["${p.name}"]`));
+    for (const p of pics) p.px = Buffer.from(p.px, 'base64');
+    if (pics.length) {
+      const first = +atlas.match(/sheets = (\d+)/)[1] + 1;
+      const info = appendNamedPics(pics, first);
+      console.log(`screen-missing: ${pics.length} pictures on ${info.nNew} sheet(s) from ${first}`);
+    }
+    await lab.close();
+  })().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  return;
 }
 
 if (process.argv[2] === 'squeeze') {

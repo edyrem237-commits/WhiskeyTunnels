@@ -24,6 +24,7 @@ local Pose = require(Shared.Pose)
 local Inv = require(Shared.Inv)
 local OrdersMenu = require(Shared.OrdersMenu)
 local CombatLog = require(Shared.CombatLog)
+local SpellWheel = require(Shared.SpellWheel)
 
 -- the web game's colours (js/09-themes.js)
 local IVORY = Color3.fromRGB(240, 237, 228)
@@ -1001,7 +1002,9 @@ function Hud.party(friends: { Friend })
 		local fem = Looks.feminine(Menu.look())
 		if card.class ~= friend.class or card.fem ~= fem then
 			cropPortrait(card.portrait, friend.class, fem)
-			card.class = friend.class
+			-- a face whose sheet did not unpack is asked for again next time
+			local face = Atlas.pics[idlePic(friend.class, fem)]
+			card.class = if face and Panels.ready(face[1]) then friend.class else nil
 			card.fem = fem
 		end
 		card.portrait.ImageColor3 = if warn then Color3.fromRGB(255, 180, 180) else Color3.new(1, 1, 1)
@@ -1457,7 +1460,7 @@ local function fillSpellList(list: ScrollingFrame)
 		end
 	end
 	for _, id in Dev.spellIds() do
-		local b = button(list, id:gsub("_", " "), UDim2.new(), UDim2.new(1, -8, 0, 24), Vector2.zero)
+		local b = button(list, SpellWheel.title(id), UDim2.new(), UDim2.new(1, -8, 0, 24), Vector2.zero)
 		b.Size = UDim2.new(1, -8, 0, 24)
 		b.TextXAlignment = Enum.TextXAlignment.Left
 		b.TextSize = 15

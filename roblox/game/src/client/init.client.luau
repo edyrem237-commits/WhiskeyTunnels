@@ -647,7 +647,6 @@ local function openCompanionOrders(targetId: number)
 		return
 	end
 	local rows = Orders.rows(fakeMember(target.id, target.facts), fakeMember(ctrl.id, ctrl.facts))
-	orderMenuOn = targetId
 	local function reopen()
 		openCompanionOrders(targetId)
 	end
@@ -1744,7 +1743,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any, g: 
 	end,
 	heal = function(id, amount)
 		local at = chest(id)
-		if at then
+		if at and amount > 0 then
 			Hud.word(`+{amount}`, at, Color3.fromRGB(126, 224, 126))
 		end
 	end,
@@ -1948,12 +1947,12 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any, g: 
 	end,
 	coin = function(_id, n)
 		play("coin")
-		if feetNow then
+		if feetNow and n > 0 then
 			Hud.word(`+{n}`, feetNow + Vector3.new(0, 5, 0), Color3.fromRGB(227, 194, 106))
 		end
 	end,
 	points = function(_id, extra, label)
-		if feetNow then
+		if feetNow and extra > 0 then
 			Hud.word(`+{extra} {label}`, feetNow + Vector3.new(0, 6, 0), Color3.fromRGB(227, 194, 106))
 		end
 	end,
@@ -2003,7 +2002,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any, g: 
 	potion = function(id, amount)
 		if HudView.mineFeel(id, pilotId()) then
 			play("heal_item")
-			if feetNow then
+			if feetNow and amount > 0 then
 				Hud.word(`+{amount}`, feetNow + Vector3.new(0, 5, 0), Color3.fromRGB(126, 224, 126))
 			end
 		end

@@ -2,13 +2,19 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
-## 2027-01-02 (cx) — Zombie Waves rules match the web
+## 2027-01-02 (cy) — Zombie Waves rules match the web
 
 XP is shared by whoever takes part in a round. Skipping a wave has the web's safeguards (hold N, everyone holding in co-op, no skip with someone down, and so on), and a skipped wave pays once all of it is dead. Bombers leak powder that fire lights and water washes away, and their kegs break forts and go for walls that shield the party. The last tenth of a wave is marked. No infection in the warm-up, a break does more against it with no healer, bigger parties meet tougher zombies and earn more, wave 1 is 60 for any party, the first revive costs 100, and a wipe ends the run. Companions guard later and casters back away.
 
 Different from the web, because Roblox can't draw it the same way: a marked zombie is tinted red with a marker above scenery, not a flat red outline; powder is drawn as plain dark grains and the existing ground-fire picture.
 
 - **Tests:** `luau --codegen test.luau` (all), `node tools/check-roblox-data.js`, `node tools/roblox-parity.js`. Not checked in Studio.
+
+## 2027-01-02 (cx) — Screen errors
+
+Fixed the error that repeated on every dark frame (and stopped the rest of that frame drawing), the crash on damage of 10 or more (the 2–5 digit hit and hurt pictures are filmed again, `node tools/roblox-game.js screen-missing`), and a missing picture can no longer crash a number or a tree. Ranger, Engineer and Bard have their own emblems, emblems no longer cover class names, subclasses go by their own names, F4 lists Firebolt and Flamethrower by name, "+0" no longer pops up, and the main menu no longer reads two names before they exist.
+
+- **Tests:** `node tools/check-roblox-data.js` now fails on a name used before it is declared; `test.luau -a quick` checks every number and emblem picture. Not checked in Studio.
 
 ## 2027-01-02 (cw) — Combat numbers match the web
 

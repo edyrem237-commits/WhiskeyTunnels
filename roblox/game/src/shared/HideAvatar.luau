@@ -185,7 +185,13 @@ function HideAvatar.watch(character: any)
 	HideAvatar.sweep(character)
 	pcall(function()
 		(character :: any).DescendantAdded:Connect(function(thing)
-			HideAvatar.hide(thing)
+			-- unparenting clothes while Roblox is still parenting them is an error, so wait a moment
+			local later = (task :: any)
+			if later and HideAvatar.kind(thing) == "clothes" then
+				later.defer(HideAvatar.hide, thing)
+			else
+				HideAvatar.hide(thing)
+			end
 		end)
 	end)
 	local find = (character :: any).FindFirstChildOfClass

@@ -43,6 +43,20 @@ MenuParty.PARENT = {
 export type Member = { class: string, subclass: string, looks: string }
 export type Spec = { mode: string, map: string, members: { Member }, seed: number? }
 
+-- A subclass goes by its own name; a plain class keeps the kit's.
+local TITLES: { [string]: string } = {
+	nun = "Nun",
+	bowman = "Bowman",
+	musketeer = "Musketeer",
+	mage_musketeer = "Mage Musketeer",
+	glyph_engineer = "Glyph Engineer",
+	carpenter = "Carpenter",
+}
+
+function MenuParty.title(subclass: string?, otherwise: string): string
+	return TITLES[subclass or ""] or otherwise
+end
+
 function MenuParty.parentOf(id: string): string
 	return MenuParty.PARENT[id] or id
 end
