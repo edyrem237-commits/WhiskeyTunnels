@@ -11,6 +11,58 @@ const SMITE = {
   scar: 3.2, // seconds the crater stays
   dark: '#b97a12',
 };
+/**
+ * The look grows with the caster's power tier (levels 1-7, 8-14, 15 up); the marked area and the timing never do.
+ * `beam` and `star` scale the pillar and the star over the target, the rest count what is drawn.
+ */
+const SMITE_LOOKS = [
+  {
+    beam: 0.4,
+    star: 0.4,
+    seal: 1,
+    teeth: 0,
+    streams: 0,
+    bolts: 0,
+    spikes: 0,
+    burst: 0,
+    rocks: 4,
+    embers: 5,
+    slabs: 0,
+    cracks: 5,
+    shake: 0,
+  },
+  {
+    beam: 0.7,
+    star: 0.68,
+    seal: 2,
+    teeth: 11,
+    streams: 8,
+    bolts: 1,
+    spikes: 10,
+    burst: 72,
+    rocks: 13,
+    embers: 10,
+    slabs: 6,
+    cracks: 8,
+    shake: 0.5,
+  },
+  {
+    beam: 1,
+    star: 1,
+    seal: 3,
+    teeth: 18,
+    streams: 16,
+    bolts: 3,
+    spikes: 16,
+    burst: 120,
+    rocks: 26,
+    embers: 18,
+    slabs: 12,
+    cracks: 11,
+    shake: 1,
+  },
+];
+const smiteLook = m => SMITE_LOOKS[powerTier(combatLevel(m)) - 1];
 /** Where a Smite landed lately: { m, x, y, z, r, at, hits: [{ x, y, z }] }. Only for drawing. */
 const smiteScars = [];
 /** In someone else's game: the last charge seen of each Nun, to know when hers lands. */
@@ -48,8 +100,9 @@ function smiteLands(m, c, z, r) {
   const hits = ents
     .filter(e => e.team === 'enemy' && Math.hypot(e.x - c.x, e.y - c.y) <= r + e.r && los(c.x, c.y, e.x, e.y))
     .map(e => ({ x: e.x, y: e.y, z: e.z || 0 }));
-  smiteScars.push({ m, x: c.x, y: c.y, z, r, at: time, hits });
-  if (Math.hypot(c.x - ctrl.x, c.y - ctrl.y) < 14) joltCamera(m === ctrl ? 1.3 : 0.6);
+  const L = smiteLook(m);
+  smiteScars.push({ m, L, x: c.x, y: c.y, z, r, at: time, hits });
+  if (L.shake && Math.hypot(c.x - ctrl.x, c.y - ctrl.y) < 14) joltCamera((m === ctrl ? 1.3 : 0.6) * L.shake);
 }
 function trackSmites() {
   for (let i = smiteScars.length - 1; i >= 0; i--)
@@ -81,7 +134,7 @@ function smiteLine(pts, colour, wide, shut = false) {
   ctx.stroke();
 }
 /** The seal under the target: its rim is exactly what will be hit, and fills like a clock. */
-function drawSmiteSeal(c, r, w) {
+function drawSmiteSeal(c, r, w, L) {
   const spin = time * (0.5 + 2.2 * w),
     ring = (k, from = 0, part = 1) =>
       Array.from({ length: 49 }, (_, i) => smitePoint(c, from + (i / 48) * Math.PI * 2 * part, r * k)),
@@ -98,12 +151,12 @@ function drawSmiteSeal(c, r, w) {
   smiteLine(ring(1), SMITE.dark, 5, true);
   smiteLine(ring(1), DIVINE.gold, 2.6, true);
   smiteLine(ring(1, -Math.PI / 2, w), VOID.white, 4.2);
-  smiteLine(ring(0.84), DIVINE.gold, 1.5, true);
+  if (L.seal > 1) smiteLine(ring(0.84), DIVINE.gold, 1.5, true);
   ctx.globalAlpha = 0.55 + 0.45 * w;
-  smiteLine(star(0.84, 0.36, 8, spin), DIVINE.gold, 2, true);
-  smiteLine(star(0.56, 0.2, 4, -spin * 1.4), VOID.white, 1.8, true);
+  if (L.seal > 2) smiteLine(star(0.84, 0.36, 8, spin), DIVINE.gold, 2, true);
+  smiteLine(star(0.56, L.seal > 1 ? 0.2 : 0.14, 4, -spin * 1.4), VOID.white, 1.8, true);
   // marks running round between the two rims
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; L.seal > 1 && i < 16; i++) {
     const a = -spin * 0.7 + (i / 16) * Math.PI * 2;
     smiteLine(
       [smitePoint(c, a, r * 0.87), smitePoint(c, a + (i % 2 ? 0.08 : 0), r * 0.97)],
@@ -144,8 +197,8 @@ function drawSmiteCrater(S) {
   if (t < SMITE.fall) return;
   ctx.save();
   ctx.lineJoin = 'round';
-  for (let i = 0; i < 11; i++) {
-    let a = (i / 11) * Math.PI * 2 + voidNoise(i, 71) * 0.4;
+  for (let i = 0; i < S.L.cracks; i++) {
+    let a = (i / S.L.cracks) * Math.PI * 2 + voidNoise(i, 71) * 0.4;
     const far = S.r * (0.95 + 0.4 * voidNoise(i, 72)),
       pts = [0.4, 0.6, 0.8, 1].map((k, j) => smitePoint(S, (a += (voidNoise(i, 73 + j) - 0.5) * 0.34), far * k));
     ctx.globalAlpha = fade;
@@ -162,8 +215,8 @@ function drawSmiteCrater(S) {
   voidShape(ring(0.26 * (0.9 + 0.1 * Math.sin(time * 24)), 84), VOID.white);
   // slabs left tipped up round it
   ctx.globalAlpha = fade;
-  for (let i = 0; i < 12; i++) {
-    const a = ((i + voidNoise(i, 91) * 0.6) / 12) * Math.PI * 2,
+  for (let i = 0; i < S.L.slabs; i++) {
+    const a = ((i + voidNoise(i, 91) * 0.6) / S.L.slabs) * Math.PI * 2,
       p = smitePoint(S, a, S.r * 0.8),
       h = (6 + 12 * voidNoise(i, 92)) * ZS,
       w = (5 + 4 * voidNoise(i, 93)) * ZS,
@@ -182,9 +235,17 @@ function drawSmiteGround() {
       k = clamp(t / SMITE.burst, 0, 1);
     drawSmiteCrater(S);
     if (t < 0) continue;
-    voidRing(S.x, S.y, S.z, 0.2 + (S.r + 1.3) * Math.sqrt(k), 8 * (1 - k) + 0.5, DIVINE.gold, 1 - k);
+    voidRing(
+      S.x,
+      S.y,
+      S.z,
+      0.2 + (S.r + 1.3 * S.L.shake) * Math.sqrt(k),
+      8 * S.L.beam * (1 - k) + 0.5,
+      DIVINE.gold,
+      1 - k
+    );
     voidRing(S.x, S.y, S.z, 0.1 + S.r * Math.sqrt(k), 5 * (1 - k) + 0.5, VOID.white, 1 - k);
-    drawSmiteSpikes(S, S.r, 16, false, 105 * Math.min(1, t / 0.06) * (1 - k * 0.5), 50, 1 - k);
+    drawSmiteSpikes(S, S.r, S.L.spikes, false, 105 * S.L.beam * Math.min(1, t / 0.06) * (1 - k * 0.5), 50, 1 - k);
   }
   for (const m of party) {
     const w = smiteWound(m);
@@ -192,13 +253,14 @@ function drawSmiteGround() {
     const s = spellAs(m, 'divine_smite'),
       at = smiteAt(m, m.cast.x, m.cast.y),
       c = { x: at.x, y: at.y, z: targetFloorZAt(at.x, at.y) };
-    drawSmiteSeal(c, s.radius, w);
+    const L = smiteLook(m);
+    drawSmiteSeal(c, s.radius, w, L);
     drawSmiteSpikes(
       c,
       s.radius,
-      18,
+      L.teeth,
       false,
-      (8 + 26 * w * w) * (0.75 + 0.25 * Math.sin(time * 16)),
+      (8 + 26 * w * w) * L.beam * (0.75 + 0.25 * Math.sin(time * 16)),
       Math.floor(time * 7)
     );
   }
@@ -212,14 +274,22 @@ function drawSmiteCharge(m, w) {
     hx = p.x,
     hy = p.y - bobOf(m) - (m.z || 0) * Z_PX - 5 * ZS,
     foot = smitePoint(c, 0, 0),
+    L = smiteLook(m),
     top = { x: foot.x, y: foot.y - SMITE.high * ZS };
-  drawSmiteSpikes(c, r, 18, true, (8 + 26 * w * w) * (0.75 + 0.25 * Math.sin(time * 16)), Math.floor(time * 7));
+  drawSmiteSpikes(
+    c,
+    r,
+    L.teeth,
+    true,
+    (8 + 26 * w * w) * L.beam * (0.75 + 0.25 * Math.sin(time * 16)),
+    Math.floor(time * 7)
+  );
   ctx.save();
   // a faint shaft already marks where it will come down
   const shaft = ctx.createLinearGradient(0, top.y, 0, foot.y);
   shaft.addColorStop(0, 'rgba(255,246,200,0.55)');
   shaft.addColorStop(1, 'rgba(255,217,90,0.05)');
-  ctx.globalAlpha = w;
+  ctx.globalAlpha = w * L.star;
   ctx.fillStyle = shaft;
   const wide = r * HW * 1.1;
   ctx.beginPath();
@@ -231,7 +301,7 @@ function drawSmiteCharge(m, w) {
   // mana from her hand to the star, in a high arc
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = 'round';
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < L.streams; i++) {
     const beat = time * (0.9 + 0.6 * voidNoise(i)) + voidNoise(i, 3),
       k = beat % 1,
       off = (voidNoise(i, Math.floor(beat)) - 0.5) * 46 * ZS,
@@ -245,12 +315,12 @@ function drawSmiteCharge(m, w) {
   }
   ctx.restore();
   // the palm
-  drawGlow(hx, hy, (16 + 20 * w) * ZS, GLOW_GOLD, 0.8);
-  drawSmiteStar(hx, hy, 6 + 7 * w, 8, 0.5);
+  drawGlow(hx, hy, (16 + 20 * w) * L.star * ZS, GLOW_GOLD, 0.8);
+  drawSmiteStar(hx, hy, (6 + 7 * w) * L.star, L.seal > 1 ? 8 : 4, 0.5);
   // the star, with everything near it falling in
-  drawGlow(top.x, top.y, (30 + 75 * w) * ZS, GLOW_GOLD, 0.35 + 0.6 * w);
-  drawVoidStreams(top.x, top.y, w);
-  drawSmiteStar(top.x, top.y, 10 + 34 * w, 12, w);
+  drawGlow(top.x, top.y, (30 + 75 * w) * L.star * ZS, GLOW_GOLD, 0.35 + 0.6 * w);
+  if (L.streams) drawVoidStreams(top.x, top.y, w * L.star);
+  drawSmiteStar(top.x, top.y, (10 + 34 * w) * L.star, L.seal * 4, w * L.star);
 }
 /** A many-pointed star of light, flickering. */
 function drawSmiteStar(x, y, r, n, w) {
@@ -285,7 +355,7 @@ function drawSmitePillar(S) {
     top = foot.y - SMITE.sky * ZS,
     low = top + (foot.y - top) * down,
     thin = t < SMITE.fall ? 0.55 : (1 - k) ** 0.8 * (1 + 0.25 * Math.exp(-(t - SMITE.fall) * 18)),
-    wide = S.r * HW * 1.0 * thin,
+    wide = S.r * HW * S.L.beam * thin,
     beat = Math.floor(time * 24),
     n = 15,
     shape = (size, jag, seed) => {
@@ -313,7 +383,7 @@ function drawSmitePillar(S) {
   voidShape(shape(0.36, 0.25, 4), '#ffffff');
   // lightning wound round it
   ctx.lineJoin = 'round';
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < S.L.bolts; i++) {
     const pts = Array.from({ length: 12 }, (_, j) => {
       const q = j / 11,
         y = top + (low - top) * q;
@@ -344,15 +414,15 @@ function drawSmites() {
     drawSmitePillar(S);
     if (t < 0) continue;
     if (k < 1) {
-      drawSmiteSpikes(S, S.r, 16, true, 88 * Math.min(1, t / 0.06) * (1 - k * 0.5), 60, 1 - k);
-      drawVoidBurst(foot.x, foot.y - 8 * ZS, k, 120, 33, SMITE.dark, DIVINE.pale);
-      for (const h of S.hits) {
+      drawSmiteSpikes(S, S.r, S.L.spikes, true, 88 * S.L.beam * Math.min(1, t / 0.06) * (1 - k * 0.5), 60, 1 - k);
+      if (S.L.burst) drawVoidBurst(foot.x, foot.y - 8 * ZS, k, S.L.burst, 33, SMITE.dark, DIVINE.pale);
+      for (const h of S.L.burst ? S.hits : []) {
         const p = toScreenZ(h.x, h.y, h.z);
-        drawVoidBurst(p.x, p.y - 20 * ZS, k, 58, Math.floor(h.x * 9 + h.y * 5), SMITE.dark, DIVINE.pale);
+        drawVoidBurst(p.x, p.y - 20 * ZS, k, S.L.burst * 0.48, Math.floor(h.x * 9 + h.y * 5), SMITE.dark, DIVINE.pale);
       }
     }
     ctx.save();
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < S.L.rocks; i++) {
       const air = 0.55 + 0.5 * voidNoise(i, 7),
         u = t / air;
       if (u >= 1) break;
@@ -366,7 +436,7 @@ function drawSmites() {
       voidRock(p.x, p.y, 3 + 5.5 * voidNoise(i, 11), t * (8 + 9 * voidNoise(i, 12)), i);
     }
     // embers of light drifting up out of the crater
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < S.L.embers; i++) {
       const u = (t - 0.15 - voidNoise(i, 21) * 1.2) / (0.9 + 0.5 * voidNoise(i, 22));
       if (u <= 0 || u >= 1) continue;
       const p = smitePoint(S, voidNoise(i, 23) * Math.PI * 2, S.r * 0.85 * voidNoise(i, 24), 95 * u),
