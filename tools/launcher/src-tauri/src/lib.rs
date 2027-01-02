@@ -9,7 +9,7 @@ use std::time::Duration;
 use serde::Serialize;
 use tauri::{Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
-const BUNDLED_MAP: &str = include_str!("../../../versions.json");
+const BUNDLED_MAP: &str = include_str!("../../ui/versions.json");
 const LOCK_JS: &str = include_str!("../../lock.js");
 const LOCK_PATH: &str = "/__wt/lock.js";
 const LOCK_TAG: &str = r#"<script src="/__wt/lock.js"></script>"#;
