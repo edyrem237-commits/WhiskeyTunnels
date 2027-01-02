@@ -8,10 +8,15 @@ const VOID = {
   white: '#fffdf0',
   r: [3.5, 11], // the sphere's size, from the first moment to ready
   draw: 62, // how far off the mana starts toward it
-  trail: 0.42, // seconds a dash's wake lasts
+  scar: 3.2, // seconds the torn ground behind a dash stays
+  gap: 0.34, // tiles between one thing breaking out of the ground and the next
+  end: 0.75, // seconds the blast at the end lasts
 };
-/** Where members have dashed lately: m -> [{ x, y, z, at }]. Only for drawing. */
-const voidWakes = new WeakMap();
+/**
+ * Where members have dashed lately, kept only for drawing and worked out from where they are, so a guest's are the same:
+ * { m, x, y, z, dx, dy, len, at, end, hits: [{ x, y, z, at }], seen }.
+ */
+const voidScars = [];
 /** A steady random number, 0 to 1, for thing i at beat n. */
 const voidNoise = (i, n = 0) => {
   const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453;
@@ -49,7 +54,8 @@ function voidHands(m) {
   };
 }
 /** A hand's spot on screen in the space a body is drawn in (js/13-anim.js): bob and height are already moved there. */
-function voidHandAt(m, [x, y]) {
+function voidHandAt(m, at) {
+  const [x, y] = at;
   const s = toScreen(m.x, m.y);
   return { x: s.x + x * ZS, y: s.y + y * ZS };
 }
@@ -188,9 +194,9 @@ function drawVoidArcs(x, y, r, w) {
   ctx.restore();
 }
 /** The sphere itself with its crown of spikes: dark and purple within, gold round it, spinning up. */
-function drawVoidSphere(x, y, w, back = null) {
+function drawVoidSphere(x, y, w, back = null, big = 1) {
   const ready = w >= 1,
-    r = (VOID.r[0] + (VOID.r[1] - VOID.r[0]) * w) * ZS * (ready ? 1 + 0.06 * Math.sin(time * 22) : 1),
+    r = (VOID.r[0] + (VOID.r[1] - VOID.r[0]) * w) * big * ZS * (ready ? 1 + 0.06 * Math.sin(time * 22) : 1),
     spin = time * (4 + 12 * w),
     beat = time * 15,
     n = 13;
@@ -240,65 +246,358 @@ function drawVoidSphere(x, y, w, back = null) {
   }
   ctx.restore();
 }
-/** The wake of a dash, as wide as what it hits: purple between two gold edges, with shards standing off them. */
-function drawVoidWake(m) {
-  let L = voidWakes.get(m);
-  if (m.voidDash) {
-    if (!L) voidWakes.set(m, (L = []));
-    const last = L[L.length - 1];
-    if (last && Math.hypot(last.x - m.x, last.y - m.y) > 3) L.length = 0;
-    if (!last || Math.hypot(last.x - m.x, last.y - m.y) > 0.05) L.push({ x: m.x, y: m.y, z: m.z || 0, at: time });
-  }
-  if (!L) return;
-  while (L.length && (time - L[0].at > VOID.trail || time < L[0].at)) L.shift();
-  if (L.length < 2) return m.voidDash ? undefined : void voidWakes.delete(m);
-  const wide = SP.void_circle.width,
-    dx = L[L.length - 1].x - L[0].x,
-    dy = L[L.length - 1].y - L[0].y,
-    len = Math.hypot(dx, dy) || 1,
-    nx = -dy / len,
-    ny = dx / len,
-    side = (p, k) => toScreenZ(p.x + nx * wide * k, p.y + ny * wide * k, p.z);
-  ctx.save();
-  for (let i = 1; i < L.length; i++) {
-    const p = L[i - 1],
-      q = L[i],
-      fresh = 1 - (time - q.at) / VOID.trail,
-      [a, b, c, d] = [side(p, fresh), side(q, fresh), side(q, -fresh), side(p, -fresh)];
-    ctx.globalAlpha = 0.55 * fresh;
-    ctx.fillStyle = VOID.mid;
-    ctx.beginPath();
-    for (const s of [a, b, c, d]) ctx.lineTo(s.x, s.y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.globalAlpha = fresh;
-    ctx.strokeStyle = DIVINE.gold;
-    ctx.lineWidth = 3 * ZS * fresh;
-    for (const [s, e] of [
-      [a, b],
-      [d, c],
-    ]) {
-      ctx.beginPath();
-      ctx.moveTo(s.x, s.y);
-      ctx.lineTo(e.x, e.y);
-      ctx.stroke();
+/** Keeps the scars: a new one when a dash starts, its length while it runs, the blast when it stops. */
+function trackVoid() {
+  for (const m of party) {
+    let S = voidScars.find(q => q.m === m && !q.end);
+    if (m.voidDash && !S) {
+      S = {
+        m,
+        x: m.x,
+        y: m.y,
+        z: m.z || 0,
+        dx: Math.cos(m.face),
+        dy: Math.sin(m.face),
+        len: 0,
+        at: time,
+        end: 0,
+        hits: [],
+        seen: new Set(),
+      };
+      voidScars.push(S);
+      if (m === ctrl) joltCamera(0.8);
     }
-    for (const s of [b, c]) {
-      const tall = (8 + 20 * voidNoise(i, s === b ? 1 : 2)) * fresh * ZS;
-      voidSpike(s.x, s.y, -Math.PI / 2 + (voidNoise(i, 4) - 0.5) * 0.7, 0, tall, 2.6 * ZS, DIVINE.gold);
-      voidSpike(s.x, s.y, -Math.PI / 2 + (voidNoise(i, 4) - 0.5) * 0.7, 0, tall * 0.6, 1.1 * ZS, VOID.white);
+    if (!S) continue;
+    const far = Math.hypot(m.x - S.x, m.y - S.y);
+    if (far > S.len && far < SP.void_circle.distance + 1) {
+      S.len = far;
+      if (far > 0.2) [S.dx, S.dy] = [(m.x - S.x) / far, (m.y - S.y) / far];
+    }
+    const near = e => e.team === 'enemy' && Math.hypot(e.x - m.x, e.y - m.y) <= SP.void_circle.width + e.r + 0.2;
+    for (const e of [...((m.voidDash && m.voidDash.hit) || []), ...ents.filter(near)]) {
+      if (S.seen.has(e)) continue;
+      S.seen.add(e);
+      S.hits.push({ x: e.x, y: e.y, z: e.z || 0, at: time });
+    }
+    if (m.voidDash) continue;
+    S.end = time;
+    if (m === ctrl) joltCamera(1.5);
+  }
+  for (let i = voidScars.length - 1; i >= 0; i--) {
+    const S = voidScars[i];
+    if (time < S.at || time - S.at > VOID.scar + 1 || Math.hypot(S.m.x - S.x, S.m.y - S.y) > 40) voidScars.splice(i, 1);
+  }
+}
+/** A spot s tiles along a scar, o to its side and h up, on screen. */
+function scarAt(S, s, o, h = 0) {
+  const p = toScreenZ(S.x + S.dx * s - S.dy * o, S.y + S.dy * s + S.dx * o, S.z);
+  return { x: p.x, y: p.y - h * ZS };
+}
+/** Draws a closed shape. */
+function voidShape(pts, fill, ink = null, wide = 1.4) {
+  ctx.beginPath();
+  for (const p of pts) ctx.lineTo(p.x, p.y);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (!ink) return;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = wide * ZS;
+  ctx.stroke();
+}
+/** A lump of the ground, tumbling. */
+function voidRock(x, y, size, turn, n) {
+  const pts = [0, 1, 2, 3, 4].map(i => {
+    const a = turn + i * 1.257,
+      r = size * (0.75 + 0.4 * voidNoise(i, n)) * ZS;
+    return { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * 0.85 };
+  });
+  voidShape(pts, '#6a5c4c', '#1a1410');
+  voidShape([pts[3], pts[4], pts[0], { x, y }], '#a08c70');
+}
+/** The ground a dash tore open: a black gash, lit from inside, slabs heaved up along it. */
+function drawVoidGash(S) {
+  const age = time - S.at,
+    fade = clamp((VOID.scar - age) / 1, 0, 1),
+    heat = clamp(1 - (age - 0.5) / 1.6, 0, 1),
+    wide = SP.void_circle.width,
+    n = Math.max(2, Math.ceil(S.len / 0.28)),
+    edge = k => {
+      const up = [],
+        down = [];
+      for (let i = 0; i <= n; i++) {
+        const s = (i / n) * S.len,
+          tip = Math.min(1, i / 2);
+        up.push(scarAt(S, s, -wide * k * tip * (0.72 + 0.34 * voidNoise(i, 11))));
+        down.unshift(scarAt(S, s, wide * k * tip * (0.72 + 0.34 * voidNoise(i, 12))));
+      }
+      return [...up, ...down];
+    };
+  ctx.save();
+  ctx.globalAlpha = fade;
+  voidShape(edge(1.06), '#2b2119', '#120c08', 2);
+  voidShape(edge(0.86), '#0c0412');
+  if (heat > 0) {
+    ctx.globalAlpha = fade * heat;
+    voidShape(edge(0.74), VOID.mid);
+    voidShape(edge(0.5), VOID.rim);
+    voidShape(edge(0.26 * (0.8 + 0.2 * Math.sin(time * 30))), VOID.white);
+  }
+  // cracks forking away from it on both sides, lit gold while it is fresh
+  for (let i = 1; i * 0.55 < S.len; i++) {
+    const side = i % 2 ? 1 : -1,
+      s = i * 0.55,
+      long = 0.35 + 0.65 * voidNoise(i, 13),
+      pts = [
+        scarAt(S, s, side * wide * 0.85),
+        scarAt(S, s + 0.22, side * (wide + long * 0.4)),
+        scarAt(S, s + 0.1, side * (wide + long * 0.65)),
+        scarAt(S, s + 0.4, side * (wide + long)),
+      ];
+    for (const [lw, c, a] of /** @type {[number, string, number][]} */ ([
+      [3.2, '#120c08', 1],
+      [1.8, DIVINE.gold, heat],
+    ])) {
+      ctx.globalAlpha = fade * a;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = lw * ZS;
+      ctx.beginPath();
+      for (const p of pts) ctx.lineTo(p.x, p.y);
+      ctx.stroke();
     }
   }
   ctx.restore();
 }
-/** Under everyone: the pool she stands in, and the wake behind her. */
+/** What breaks out of the ground on one side of a dash as it goes by: spears of light, slabs and flying rock. */
+function drawVoidEruption(S, side) {
+  const wide = SP.void_circle.width,
+    speed = SP.void_circle.speed;
+  ctx.save();
+  for (let i = 0; i * VOID.gap < S.len; i++) {
+    const s = i * VOID.gap,
+      t = time - S.at - s / speed;
+    if (t < 0) continue;
+    const grow = Math.min(1, t / 0.07),
+      n = side > 0 ? i + 50 : i,
+      foot = scarAt(S, s, side * wide * (0.95 + 0.2 * voidNoise(n, 1)));
+    // a slab of the ground, tipped up and left leaning
+    const fade = clamp(VOID.scar - t, 0, 1),
+      tall = (8 + 15 * voidNoise(n, 2)) * grow * ZS,
+      w = (6 + 5 * voidNoise(n, 3)) * ZS,
+      lean = (side > 0 ? -1 : 1) * 5 * ZS + (voidNoise(n, 4) - 0.5) * 10 * ZS;
+    if (i % 2 === 0) {
+      ctx.globalAlpha = fade;
+      const a = { x: foot.x - w, y: foot.y },
+        b = { x: foot.x + w, y: foot.y + 2 * ZS },
+        c = { x: foot.x + w * 0.6 + lean, y: foot.y - tall * 0.8 },
+        d = { x: foot.x - w * 0.5 + lean, y: foot.y - tall };
+      voidShape([a, b, c, d], '#5a4d40', '#1a1410');
+      voidShape([a, { x: foot.x - w * 0.2, y: foot.y }, d], '#a08c70');
+    }
+    // a spear of light, up in a moment and gone in half a second
+    const gone = clamp(1 - (t - 0.16) / 0.4, 0, 1);
+    if (gone > 0) {
+      const high = (34 + 62 * voidNoise(n, 5)) * grow * ZS * (0.5 + 0.5 * gone),
+        a = -Math.PI / 2 + (voidNoise(n, 6) - 0.5) * 0.55 - S.dx * 0.12;
+      ctx.globalAlpha = gone;
+      voidSpike(foot.x, foot.y, a, 0, high * 1.08, 7.5 * ZS * gone, i % 3 ? '#b97a12' : VOID.mid);
+      voidSpike(foot.x, foot.y, a, 0, high, 5.5 * ZS * gone, i % 3 ? DIVINE.gold : VOID.rim);
+      voidSpike(foot.x, foot.y, a, 0, high * 0.75, 2.3 * ZS * gone, VOID.white);
+    }
+    // rock thrown clear
+    for (let j = 0; j < 2; j++) {
+      const q = n * 2 + j,
+        air = 0.5 + 0.45 * voidNoise(q, 7);
+      if (t > air) continue;
+      const u = t / air,
+        p = scarAt(
+          S,
+          s + t * 3 * voidNoise(q, 8),
+          side * (wide + t * (0.8 + 2.4 * voidNoise(q, 9))),
+          4 * u * (1 - u) * (30 + 65 * voidNoise(q, 10))
+        );
+      ctx.globalAlpha = Math.min(1, (1 - u) * 5);
+      voidRock(p.x, p.y, 2.6 + 4.6 * voidNoise(q, 11), t * (8 + 9 * voidNoise(q, 12)), q);
+    }
+  }
+  ctx.restore();
+}
+/** A ring racing outward on the ground. */
+function voidRing(x, y, z, r, wide, colour, alpha) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  groundRing(x, y, z, r, colour, null, wide * ZS);
+  ctx.restore();
+}
+/** Light and rock flung out from a point: k runs 0 to 1. */
+function drawVoidBurst(x, y, k, size, seed) {
+  const open = 1 - (1 - k) ** 3;
+  ctx.save();
+  ctx.globalAlpha = (1 - k) ** 0.7;
+  for (let i = 0; i < 16; i++) {
+    const a = ((i + voidNoise(i, seed) * 0.7) / 16) * Math.PI * 2,
+      far = size * (0.55 + 0.75 * voidNoise(i, seed + 1)) * open * ZS,
+      w = (i % 2 ? 7 : 4.5) * (size / 60) * (1 - k) * ZS;
+    voidSpike(x, y, a, far * k * 0.8, far, w * 1.35, i % 4 ? '#b97a12' : VOID.mid);
+    voidSpike(x, y, a, far * k * 0.8, far * 0.97, w, i % 4 ? DIVINE.gold : VOID.rim);
+    voidSpike(x, y, a, far * k * 0.8, far * 0.75, w * 0.4, VOID.white);
+  }
+  ctx.restore();
+}
+/** The blast where a dash ends: the sphere lets go of everything it holds. */
+function drawVoidBlast(S) {
+  const t = time - S.end,
+    k = t / VOID.end;
+  if (!S.end || k >= 1) return;
+  const c = scarAt(S, S.len + 0.4, 0, 16),
+    R = HW * 1.5 * (1 - (1 - Math.min(1, k * 1.6)) ** 3),
+    thin = clamp(1 - k * 1.5, 0, 1);
+  drawGlow(c.x, c.y, R * 2.6, GLOW_GOLD, (1 - k) * 0.95);
+  // a column of light straight up
+  ctx.save();
+  const beam = ctx.createLinearGradient(0, c.y - 260 * ZS, 0, c.y);
+  beam.addColorStop(0, 'rgba(255,217,90,0)');
+  beam.addColorStop(1, 'rgba(255,250,220,0.95)');
+  ctx.globalAlpha = thin;
+  ctx.fillStyle = beam;
+  for (const [w, glow] of [
+    [34, 0.3],
+    [22, 0.45],
+    [10, 1],
+  ]) {
+    ctx.globalAlpha = thin * glow;
+    voidSpike(c.x, c.y + 10 * ZS, -Math.PI / 2, 0, 290 * ZS, w * ZS * thin, /** @type {any} */ (beam));
+  }
+  // the dark bubble, swelling and then only a shell
+  const fill = ctx.createRadialGradient(c.x, c.y, R * 0.2, c.x, c.y, Math.max(1, R));
+  fill.addColorStop(0, VOID.deep);
+  fill.addColorStop(0.7, VOID.mid);
+  fill.addColorStop(1, VOID.rim);
+  ctx.globalAlpha = thin * 0.85;
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.ellipse(c.x, c.y, R, R * 0.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1 - k;
+  ctx.strokeStyle = DIVINE.gold;
+  ctx.lineWidth = 6 * ZS * (1 - k);
+  ctx.stroke();
+  ctx.restore();
+  drawVoidBurst(c.x, c.y, k, 105, 21);
+  drawVoidArcs(c.x, c.y, R * 0.8, 1 - k);
+  ctx.save();
+  for (let i = 0; i < 18; i++) {
+    const a = voidNoise(i, 31) * Math.PI * 2,
+      out = (40 + 75 * voidNoise(i, 32)) * k * ZS,
+      up = 4 * k * (1 - k) * (35 + 75 * voidNoise(i, 33)) * ZS;
+    ctx.globalAlpha = Math.min(1, (1 - k) * 5);
+    voidRock(
+      c.x + Math.cos(a) * out,
+      c.y + 16 * ZS * k + Math.sin(a) * out * 0.5 - up,
+      3 + 6 * voidNoise(i, 34),
+      t * (7 + i),
+      i
+    );
+  }
+  ctx.restore();
+}
+/** The crater under that blast. */
+function drawVoidCrater(S) {
+  if (!S.end) return;
+  const fade = clamp(VOID.scar - (time - S.at), 0, 1),
+    k = (time - S.end) / VOID.end,
+    heat = clamp(1 - k * 0.6, 0, 1),
+    ring = (r, seed) =>
+      Array.from({ length: 18 }, (_, i) => {
+        const a = (i / 18) * Math.PI * 2,
+          q = r * (0.78 + 0.4 * voidNoise(i, seed));
+        return scarAt(S, S.len + 0.4 + Math.cos(a) * q, Math.sin(a) * q);
+      });
+  ctx.save();
+  ctx.globalAlpha = fade;
+  voidShape(ring(1.05, 41), '#2b2119', '#120c08', 2);
+  voidShape(ring(0.82, 41), '#0c0412');
+  ctx.globalAlpha = fade * heat;
+  voidShape(ring(0.6, 42), VOID.mid);
+  voidShape(ring(0.3, 43), DIVINE.pale);
+  ctx.restore();
+  const x = S.x + S.dx * (S.len + 0.4),
+    y = S.y + S.dy * (S.len + 0.4);
+  voidRing(x, y, S.z, 0.3 + 3.1 * Math.sqrt(clamp(k, 0, 1)), 7 * (1 - k) + 0.5, DIVINE.gold, 1 - k);
+  voidRing(x, y, S.z, 0.2 + 2.2 * Math.sqrt(clamp(k, 0, 1)), 4 * (1 - k) + 0.5, VOID.rim, 1 - k);
+}
+/** The front of a dash: a much bigger sphere, the air folding round it, and light torn off it in long streaks. */
+function drawVoidComet(x, y, back) {
+  const c = Math.cos(back),
+    s = Math.sin(back),
+    r = VOID.r[1] * 1.55 * ZS;
+  drawGlow(x, y, r * 5, GLOW_GOLD, 0.5);
+  ctx.save();
+  ctx.lineCap = 'round';
+  // streaks
+  for (let i = 0; i < 20; i++) {
+    const t = Math.floor(time * 24 + voidNoise(i, 1)),
+      o = (voidNoise(i, t) - 0.5) * 2,
+      from = r * (0.4 + voidNoise(i, t + 1)),
+      long = (45 + 90 * voidNoise(i, t + 2)) * (1 - 0.5 * Math.abs(o)) * ZS,
+      px = x - s * o * r * 1.9 + c * from,
+      py = y + c * o * r * 1.9 + s * from;
+    voidSpike(px, py, back, 0, long, 3.4 * ZS, i % 3 ? DIVINE.gold : VOID.rim);
+    voidSpike(px, py, back, 0, long * 0.6, 1.3 * ZS, VOID.white);
+  }
+  // bow waves, one behind another
+  for (let i = 2; i >= 0; i--) {
+    const flick = 1 + 0.07 * Math.sin(time * 40 + i * 2),
+      q = r * (1.55 + i * 0.5) * flick,
+      a = back + Math.PI,
+      half = 1.25 - i * 0.16;
+    ctx.globalAlpha = 1 - i * 0.27;
+    ctx.beginPath();
+    ctx.arc(x, y, q, a - half, a + half);
+    ctx.arc(x + c * q * 0.3, y + s * q * 0.3, q * 1.02, a + half * 0.86, a - half * 0.86, true);
+    ctx.closePath();
+    ctx.fillStyle = [VOID.white, DIVINE.gold, VOID.rim][i];
+    ctx.fill();
+  }
+  ctx.restore();
+  drawVoidSphere(x, y, 1, back, 1.55);
+  drawVoidArcs(x, y, r, 1);
+}
+/** Under everyone: the pool she stands in, and the ground a dash tore up. */
 function drawVoidGround() {
+  trackVoid();
+  for (const S of voidScars) {
+    drawVoidGash(S);
+    drawVoidCrater(S);
+    const k = (time - S.at) / 0.5;
+    voidRing(S.x, S.y, S.z, 0.3 + 2.4 * Math.sqrt(k), 6 * (1 - k), DIVINE.gold, 1 - k);
+    voidRing(S.x, S.y, S.z, 0.2 + 1.5 * Math.sqrt(k), 4 * (1 - k), VOID.rim, 1 - k);
+    // the side further from the eye goes under everyone, the nearer one over them
+    drawVoidEruption(S, S.dx - S.dy > 0 ? -1 : 1);
+  }
   for (const m of party) {
     const w = m.hp > 0 ? voidWound(m) : null;
-    drawVoidWake(m);
     if (w === null || m.voidDash) continue;
     drawVoidPool(m, w);
     drawVoidShards(m, w, false);
+  }
+}
+/** Over the world: the near side of what a dash broke, and its blasts. */
+function drawVoidBreak() {
+  for (const S of voidScars) {
+    drawVoidEruption(S, S.dx - S.dy > 0 ? 1 : -1);
+    const k = (time - S.at) / 0.3,
+      c = scarAt(S, 0, 0, 20);
+    if (k < 1) drawVoidBurst(c.x, c.y, k, 70, 20);
+    for (const h of S.hits) {
+      const q = (time - h.at) / 0.38,
+        p = toScreenZ(h.x, h.y, h.z);
+      if (q >= 1) continue;
+      drawGlow(p.x, p.y - 20 * ZS, 60 * ZS, GLOW_GOLD, 1 - q);
+      drawVoidBurst(p.x, p.y - 20 * ZS, q, 62, Math.floor(h.x * 7));
+    }
+    drawVoidBlast(S);
   }
 }
 /** Over the world: everything about the hand. */
@@ -309,10 +608,10 @@ function drawVoidCircle(m) {
     x = p.x,
     y = p.y - bobOf(m) - (m.z || 0) * Z_PX - (m.voidDash ? 2 : 7 + 5 * H.w) * ZS;
   if (m.voidDash) {
-    const back = Math.atan2(-(m.voidDash.dx + m.voidDash.dy) * HH, -(m.voidDash.dx - m.voidDash.dy) * HW);
-    drawVoidSphere(x, y, 1, back);
-    drawVoidArcs(x, y, VOID.r[1] * ZS, 1);
-    return;
+    const fx = Math.cos(m.face),
+      fy = Math.sin(m.face),
+      back = Math.atan2(-(fx + fy) * HH, -(fx - fy) * HW);
+    return drawVoidComet(x - Math.cos(back) * 8 * ZS, y - Math.sin(back) * 8 * ZS, back);
   }
   drawVoidShards(m, H.w, true);
   drawVoidStreams(x, y, H.w);

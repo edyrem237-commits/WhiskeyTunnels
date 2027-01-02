@@ -248,6 +248,7 @@ function drawSmiteGround() {
   }
 }
 function drawOffense() {
+  drawVoidBreak();
   for (const A of angels) if (vis[Math.floor(A.y) * MW + Math.floor(A.x)]) drawAngel(A);
   for (const m of party) {
     if (m.hp <= 0) continue;
