@@ -2,6 +2,12 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2027-01-02 Cleric and Nun paths
+
+- Companion Clerics learn Zeal, Bulwark and Mercy, and Nuns Mercy, Supplication and Grace, as they level, with the web's numbers.
+
+**Suggested web `versionNotes` line (do not commit on this branch):** `['Roblox: Cleric and Nun paths', 'Clerics and Nuns learn their path skills in Roblox Zombie Waves.', ['Classes', 'Class skills added.']]`
+
 ## 2027-01-02 Ranger skills
 
 - Companion Rangers learn the web's Deadeye, Warden and Volley skills as they level, for the starter shortbow. Arrow Rain replaces Mark Target once learned.

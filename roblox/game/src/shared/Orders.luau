@@ -333,7 +333,7 @@ function Orders.runTask(run: Run, rules: Rules, m: Member, ctrl: Member, sp: num
 			return false
 		end
 		T.dry = false
-		local reach = Divine.healReach()
+		local reach = Divine.healReach(m)
 		if p ~= m and not walkTo(run, m, p, sp, dt, reach * 0.8) then
 			return hold()
 		end

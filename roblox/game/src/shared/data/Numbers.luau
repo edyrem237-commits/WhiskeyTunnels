@@ -2235,6 +2235,316 @@ return {
 		wood = 15,
 		iron = 0,
 	},
+	pathSkills = {
+		holdImmunity = 3,
+		mixedElements = {
+			bonus = 0.25,
+			window = 5,
+			gap = 0.6,
+		},
+		returningFlow = {
+			mana = 4,
+		},
+		prismaticCast = {
+			cooldown = 24,
+			ready = 10,
+			window = 2.5,
+		},
+		spellGuard = {
+			manaPerStamina = 0.8,
+		},
+		closeCasting = {
+			range = 3.5,
+			speed = 0.35,
+		},
+		forcePulse = {
+			cooldown = 16,
+			radius = 3.2,
+			damage = 24,
+			push = 13,
+			stun = 0.4,
+		},
+		stillFocus = {
+			after = 0.6,
+			range = 0.25,
+		},
+		lastingHold = {
+			last = 0.5,
+		},
+		slowField = {
+			cooldown = 26,
+			range = 9,
+			radius = 3.6,
+			duration = 6,
+		},
+		overflowingGrace = {
+			archived = true,
+			share = 0.2,
+		},
+		leapingLight = {
+			archived = true,
+			share = 0.35,
+			range = 5,
+		},
+		distantRevival = {
+			archived = true,
+			cooldown = 60,
+			range = 10,
+			health = 0.35,
+		},
+		judgement = {
+			archived = true,
+			seconds = 6,
+			bonus = 0.2,
+		},
+		consecration = {
+			archived = true,
+			radius = 3.5,
+			duration = 6,
+			damage = 14,
+			slow = 0.8,
+		},
+		judgementBeam = {
+			archived = true,
+			cooldown = 24,
+			damage = 40,
+			undeadDamage = 70,
+			range = 12,
+			width = 1.1,
+		},
+		sharperDivinity = {
+			bonus = 0.05,
+		},
+		steadyDivinity = {
+			drain = 1,
+		},
+		zealousKills = {
+			mana = 4,
+		},
+		thickerBarrier = {
+			health = 0.25,
+		},
+		lastingBarrier = {
+			seconds = 4,
+		},
+		readyBarrier = {
+			cooldown = 4,
+		},
+		strongerHeal = {
+			heal = 0.75,
+		},
+		longerReach = {
+			range = 2,
+		},
+		lighterHeal = {
+			mana = 0.75,
+		},
+		quickRestoration = {
+			base = 0.6,
+		},
+		fullerRestoration = {
+			share = 0.1,
+		},
+		swiftRestoration = {
+			base = 0.6,
+		},
+		lastingGrace = {
+			seconds = 10,
+		},
+		strongerShield = {
+			hits = 1,
+		},
+		quickGrace = {
+			base = 1,
+		},
+		shelter = {
+			archived = true,
+			seconds = 5,
+			cut = 0.12,
+		},
+		rebuke = {
+			archived = true,
+			range = 2.4,
+			push = 8,
+			gap = 2,
+		},
+		sanctuary = {
+			archived = true,
+			cooldown = 40,
+			radius = 3.5,
+			duration = 8,
+			cut = 0.35,
+			heal = 2,
+		},
+		contagion = {
+			seconds = 8,
+			damage = 4,
+			spread = 3,
+			targets = 4,
+		},
+		wasting = {
+			seconds = 3,
+		},
+		outbreak = {
+			cooldown = 22,
+			range = 10,
+			damage = 32,
+			radius = 2.2,
+		},
+		inkblood = {
+			ink = 0.5,
+		},
+		lingeringDrain = {
+			seconds = 5,
+			damage = 3,
+			heal = 0.4,
+			targets = 4,
+		},
+		harvest = {
+			cooldown = 22,
+			radius = 4.5,
+			damage = 20,
+			heal = 5,
+			ink = 5,
+			targets = 6,
+		},
+		quickScript = {
+			power = 0.8,
+			gap = 0.8,
+			companion = 0.7,
+		},
+		sparePage = {
+			traps = 1,
+		},
+		closingWord = {
+			cooldown = 18,
+			power = 1.25,
+		},
+		relentless = {
+			perHit = 0.04,
+			most = 6,
+			keep = 3,
+		},
+		recklessRage = {
+			deal = 0.15,
+			take = 0.1,
+		},
+		deathBlow = {
+			cooldown = 18,
+			range = 2.4,
+			damage = 3.2,
+			finish = 0.3,
+		},
+		bowlOver = {
+			stun = 0.7,
+		},
+		shockingKill = {
+			radius = 2.2,
+			stun = 0.6,
+		},
+		groundStomp = {
+			cooldown = 18,
+			radius = 3.4,
+			damage = 0.9,
+			stun = 1,
+			push = 7,
+		},
+		unstoppable = {
+		},
+		dreadPresence = {
+			range = 3,
+			cut = 0.12,
+		},
+		rallyingRoar = {
+			cooldown = 35,
+			range = 7,
+			ward = 0.15,
+			seconds = 8,
+			stamina = 0.35,
+		},
+		oiledGears = {
+			range = 5,
+			speed = 0.25,
+		},
+		spotter = {
+			keep = 6,
+			bonus = 0.1,
+		},
+		barrage = {
+			cooldown = 30,
+			range = 12,
+			seconds = 4,
+			speed = 1.5,
+			shots = 7,
+			damage = 0.6,
+		},
+		reinforced = {
+			cut = 0.25,
+		},
+		spikedWalls = {
+			damage = 10,
+		},
+		holdFast = {
+			cooldown = 35,
+			range = 8,
+			seconds = 4,
+		},
+		quickHands = {
+			repair = 0.6,
+			mend = 0.04,
+			range = 3,
+		},
+		workshop = {
+			range = 3,
+			stamina = 3,
+		},
+		shockTrap = {
+			cooldown = 20,
+			arm = 0.6,
+			trigger = 1,
+			radius = 2.4,
+			damage = 30,
+			stun = 1.2,
+			lasts = 30,
+			ahead = 1.2,
+		},
+		battleHymn = {
+			power = 0.06,
+		},
+		drivingBeat = {
+			power = 0.1,
+			seconds = 5,
+		},
+		crescendo = {
+			cooldown = 22,
+			radius = 4.5,
+			damage = 45,
+			push = 11,
+		},
+		draggingBeat = {
+			slow = 2.5,
+		},
+		dirge = {
+			range = 5,
+			cut = 0.12,
+		},
+		sleepSong = {
+			cooldown = 32,
+			radius = 4.5,
+			seconds = 4,
+			tough = 0.5,
+		},
+		lightFeet = {
+		},
+		fadingNote = {
+			seconds = 8,
+		},
+		grandEncore = {
+			cooldown = 45,
+			seconds = 20,
+			stamina = 0.25,
+		},
+	},
 	rangerSkills = {
 		steadyDraw = {
 			walkSpeedMul = 0.42,

@@ -4,56 +4,14 @@
 local Common = require("./Common")
 local Gear = require("./Gear")
 local Numbers = require("./data/Numbers")
-local Data = require("./data/Skills")
+local Paths = require("./Paths")
 
 local S = (Numbers :: any).rangerSkills
 
 local Ranger = {}
 
--- The nodes a Ranger has bought by this level: a path point at each path level, spent on the furthest skill open
--- (web js/21-story.js autoSpendPoints).
 function Ranger.learned(level: number): { [string]: boolean }
-	local tree = (Data :: any).ranger.tree
-	local byLevel = table.clone(tree.nodes)
-	local order: { [any]: number } = {}
-	for i, n in tree.nodes do
-		order[n] = i
-	end
-	table.sort(byLevel, function(a: any, b: any)
-		local x, y = a.level or 1, b.level or 1
-		if x ~= y then
-			return x > y
-		end
-		return order[a] < order[b]
-	end)
-	local byId: { [any]: any } = {}
-	for _, n in tree.nodes do
-		byId[n.id] = n
-	end
-	local owned: { [any]: boolean } = {}
-	local out: { [string]: boolean } = {}
-	for l = 1, level do
-		if not table.find((Numbers.levels :: any).pathPointLevels, l) then
-			continue
-		end
-		for _, n in byLevel do
-			if n.free or owned[n.id] or l < (n.level or 1) or not n.key then
-				continue
-			end
-			local open = true
-			for _, e in tree.links do
-				if e.to == n.id and not byId[e.from].free and not owned[e.from] then
-					open = false
-				end
-			end
-			if open then
-				owned[n.id] = true
-				out[string.match(n.key, "%.(%w+)$") :: string] = true
-				break
-			end
-		end
-	end
-	return out
+	return Paths.learned("ranger", level)
 end
 
 function Ranger.setup(m: any, level: number)

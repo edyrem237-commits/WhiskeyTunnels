@@ -12,6 +12,7 @@ local SP: { [string]: any } = D.spells
 local PRAY: any = D.prayer
 local HOLD: { [string]: boolean } = { divine_smite = true, void_circle = true }
 
+local Paths = require("./Paths")
 local Divine = {}
 Divine.spells = SP
 Divine.max = PRAY.max
@@ -101,22 +102,22 @@ function Divine.cooldown(m, id: string): number
 end
 
 ---------- Heal ----------
-function Divine.healReach(): number
-	return SP.heal.maxRange
+function Divine.healReach(m): number
+	return SP.heal.maxRange + (if m then Paths.add(m, "longerReach", "range") else 0)
 end
 function Divine.healRate(m): number
-	return (SP.heal.healPerSecond + SP.heal.healGrowth * ((m.level or 1) - 1)) * healMul(m)
+	return (SP.heal.healPerSecond + SP.heal.healGrowth * ((m.level or 1) - 1) + Paths.add(m, "strongerHeal", "heal")) * healMul(m)
 end
 
 -- dt seconds of Heal from m to p. False when it can't be.
 function Divine.healTick(run, rules, m, p, dt: number): boolean
-	if not p or not up(p) or not up(m) or not Divine.knows(m, "heal") or apart(m, p) > SP.heal.maxRange then
+	if not p or not up(p) or not up(m) or not Divine.knows(m, "heal") or apart(m, p) > Divine.healReach(m) then
 		return false
 	end
 	if m.mana <= 0 or (p.hp >= p.maxHp and (p.infection or 0) <= 0) then
 		return false
 	end
-	local want = cost(m, SP.heal.manaPerSecond * dt)
+	local want = cost(m, (SP.heal.manaPerSecond - Paths.add(m, "lighterHeal", "mana")) * dt)
 	local part = math.min(1, m.mana / math.max(1e-6, want))
 	m.mana = math.max(0, m.mana - want * part)
 	m.healing = { to = p, at = run.clock }
@@ -131,7 +132,7 @@ end
 
 ---------- Melee Divinity ----------
 function Divine.mul(m): number
-	return if m.divinity and m.hp > 0 then 1 + SP.melee_divinity.damage else 1
+	return if m.divinity and m.hp > 0 then 1 + SP.melee_divinity.damage + Paths.add(m, "sharperDivinity", "bonus") else 1
 end
 function Divine.setDivinity(run, m, on: boolean): boolean
 	if (m.divinity == true) == on then
@@ -216,7 +217,7 @@ local function raise(run, m, a, b): string
 		return "Not enough mana"
 	end
 	if not B then
-		B = { by = m, segs = {}, left = S.duration, open = true, at = a }
+		B = { by = m, segs = {}, left = S.duration + Paths.add(m, "lastingBarrier", "seconds"), open = true, at = a }
 		table.insert(run.barriers, B)
 		m.acted = true
 	end
@@ -225,8 +226,8 @@ local function raise(run, m, a, b): string
 		mat = "wood",
 		x = (a.x + b.x) / 2,
 		y = (a.y + b.y) / 2,
-		hp = S.health,
-		maxHp = S.health,
+		hp = S.health * (1 + Paths.add(m, "thickerBarrier", "health")),
+		maxHp = S.health * (1 + Paths.add(m, "thickerBarrier", "health")),
 		built = true,
 		effort = 1,
 		effortMax = 1,
@@ -330,7 +331,7 @@ local function endBarrier(run, i: number)
 		Fort.remove(f)
 	end
 	run.flow, run.flowRun = nil, nil
-	cds(B.by).divine_barrier = SP.divine_barrier.cooldown
+	cds(B.by).divine_barrier = SP.divine_barrier.cooldown - Paths.add(B.by, "readyBarrier", "cooldown")
 end
 
 ---------- prayers ----------
@@ -358,7 +359,7 @@ function Divine.queue(run, m, id: string): boolean
 	return true
 end
 
-function Divine.prayerTime(list): number
+function Divine.prayerTime(list, m): number
 	if #list == 0 then
 		return 0
 	end
@@ -367,6 +368,9 @@ function Divine.prayerTime(list): number
 		if SP[id].buff then
 			base = PRAY.buffBase
 		end
+	end
+	if m then
+		base -= if base == PRAY.buffBase then Paths.add(m, "quickGrace", "base") else Paths.add(m, "quickRestoration", "base") + Paths.add(m, "swiftRestoration", "base")
 	end
 	return math.min(PRAY.cap, base * 2 ^ (#list - 1))
 end
@@ -385,7 +389,7 @@ function Divine.shieldHits(m): number
 			hits = row[2]
 		end
 	end
-	return hits
+	return hits + Paths.add(m, "strongerShield", "hits")
 end
 
 -- Begin what is on the ribbons. "" when they do, else why not.
@@ -414,7 +418,7 @@ function Divine.startPrayer(run, m): string
 	end
 	m.swing:stop()
 	m.blocking, m.sliding, m.sprinting = false, false, false
-	m.pray = { list = list, t = 0, dur = Divine.prayerTime(list), x = m.x, y = m.y, r = r }
+	m.pray = { list = list, t = 0, dur = Divine.prayerTime(list, m), x = m.x, y = m.y, r = r }
 	return ""
 end
 
@@ -455,23 +459,24 @@ end
 
 local function answer(run, rules, m, p, id: string)
 	local s = SP[id]
+	local more = Paths.add(m, "fullerRestoration", "share")
 	if s.restores == "health" then
 		if p.hp < p.maxHp or (p.infection or 0) > 0 then
-			rules.heal(run, m, p, math.floor(p.maxHp * s.share + 0.5))
+			rules.heal(run, m, p, math.floor(p.maxHp * (s.share + more) + 0.5))
 		end
 	elseif s.restores == "mana" then
 		-- never their own, or they could pray mana back for ever
 		if p ~= m and p.maxMana > 0 then
-			p.mana = math.min(p.maxMana, p.mana + p.maxMana * s.share)
+			p.mana = math.min(p.maxMana, p.mana + p.maxMana * (s.share + more))
 		end
 	elseif s.restores == "stamina" then
-		p.stamina = math.min(p.maxStamina, p.stamina + p.maxStamina * s.share)
+		p.stamina = math.min(p.maxStamina, p.stamina + p.maxStamina * (s.share + more))
 	else
 		-- praying again starts the time over; the same blessing twice is still one
 		p.buffs = p.buffs or {}
 		p.buffs[s.buff] = {
 			v = if s.buff == "divineShield" then Divine.shieldHits(m) else 1 + s.bonus,
-			t = s.duration,
+			t = s.duration + Paths.add(m, "lastingGrace", "seconds"),
 		}
 		local st = STATS[s.buff]
 		if st then
@@ -843,7 +848,7 @@ function Divine.tickMember(run, rules, m, dt: number)
 		m.healOn = nil
 	end
 	if m.divinity then
-		local drain = cost(m, SP.melee_divinity.manaPerSecond)
+		local drain = cost(m, SP.melee_divinity.manaPerSecond - Paths.add(m, "steadyDivinity", "drain"))
 		-- mana still comes back while it burns, but never faster than it goes
 		local over = math.max(0, regen - drain * SP.melee_divinity.regenShare)
 		m.mana = math.max(0, m.mana - (drain + over) * dt)
