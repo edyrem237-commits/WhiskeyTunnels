@@ -428,6 +428,8 @@ function drawEnt(o) {
     swing = swingBody(o);
   o.face += swing.twist;
   if (swing.crouch) o.crouchPose = Math.max(crouch || 0, swing.crouch);
+  const wound = o.team === 'party' ? voidWound(o) : null; // sinking into it as it winds up
+  if (wound !== null) o.crouchPose = Math.max(o.crouchPose || 0, 0.45 * wound);
   const sheet = entSprite(o), // your sprite sheet, if this action has one
     art = !sheet && (FoeArt.draw(o) || drawMimic(o)), // else the sprite drawn in code, if this enemy has one
     spr = sheet || art;
