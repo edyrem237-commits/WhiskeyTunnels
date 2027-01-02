@@ -1770,6 +1770,11 @@ const versionNotes = [
     ['Spells', 'The Nun holds her Void Circle in her hand, and its dash is far flashier'],
   ],
   [
+    'A new Divine Smite',
+    'Divine Smite looks far bigger. While the Nun calls it she raises her hand, gold mana arcs up into a spiked star over the target, and a turning seal fills on the ground whose rim is exactly what will be hit. She throws her hand forward and a thick pillar of light wrapped in lightning slams down, with bursts, spikes and thrown rock, leaving a glowing cracked crater for a few seconds. Only the look changed: damage, area, cost and charge time are as before.',
+    ['Spells', "The Nun's Divine Smite has a new, much bigger look"],
+  ],
+  [
     'Prayer book',
     'The Nun chooses her prayers in an open book: her ultimate key (Q) opens it, restoring prayers on the left, blessings on the right, three ribbons for the order. The key again begins praying; Esc or right click closes it. Prayers left the spell wheel and spell list, and a prayer under way shows a progress bar and who is inside the circle.',
     ['Magic', 'A new way to choose some spells.'],
