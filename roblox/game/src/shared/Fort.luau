@@ -173,10 +173,22 @@ function Fort.blocksBody(x: number, y: number, r: number, ox: number, oy: number
 	if #Fort.pieces == 0 then
 		return false
 	end
+	-- A Divine Barrier's pieces stand half a tile apart, two to a tile and off its middle, so each is tried for itself.
+	if not party then
+		for _, f in Fort.pieces do
+			if f.kind ~= "barrier" or not f.built then
+				continue
+			end
+			local pn = Fort.pen(f, x, y, r)
+			if pn > 0 and pn >= Fort.pen(f, ox, oy, r) - 1e-6 then
+				return true
+			end
+		end
+	end
 	for ty = math.floor(y - r), math.floor(y + r) do
 		for tx = math.floor(x - r), math.floor(x + r) do
 			local f = Fort.at(tx + 0.5, ty + 0.5)
-			if not f or not f.built then
+			if not f or not f.built or f.kind == "barrier" then
 				continue
 			end
 			local d = B[f.kind]
