@@ -72,6 +72,7 @@
     "js/63-freeze.js",
     "js/63-stone.js",
     "js/63-divine.js",
+    "js/63-prayerbook.js",
     "js/63-smite.js",
     "js/63-angel.js",
     "js/63-void.js",

@@ -247,6 +247,7 @@ function updateWeapons(m, dt) {
     memOpen ||
     book ||
     radial ||
+    prayerBook ||
     orderMenu ||
     healRad ||
     aiming ||

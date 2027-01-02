@@ -225,33 +225,6 @@ module.exports = async ({ browser, base, check, watch }) => {
     JSON.stringify(net)
   );
 
-  // the wheel with real clicks: two prayers queued, then the middle begins them
-  await page.evaluate(() => {
-    const { m } = window.holy('nun', 1);
-    m.mana = m.c.mana;
-    Object.assign(mouse, { sx: 640, sy: 360 });
-    window.__game.paused = false;
-    openRadial();
-  });
-  for (const id of ['restore_health', 'restore_stamina', '']) {
-    const at = await page.evaluate(i => {
-      const s = radialLayout().find(t => t.id === i);
-      return s && i ? { x: s.x, y: s.y } : { x: radial.cx, y: radial.cy };
-    }, id);
-    await page.mouse.move(at.x, at.y);
-    await page.mouse.down();
-    await page.mouse.up();
-  }
-  const wheel = await page.evaluate(() => {
-    const out = { list: ctrl.pray && ctrl.pray.list.join(), closed: !radial };
-    window.__game.paused = true;
-    return out;
-  });
-  check(
-    'the spell wheel queues prayers click by click and its middle begins them',
-    wheel.list === 'restore_health,restore_stamina' && wheel.closed,
-    JSON.stringify(wheel)
-  );
   check(
     'the old clerical spells, Turn Undead and paths are archived, and both know clerical magic only',
     old.data && !old.shelf && old.paths.join() === 'mender,exorcist,guardian' && gone(old.cleric) && gone(old.nun),
@@ -292,6 +265,10 @@ module.exports = async ({ browser, base, check, watch }) => {
         refunded: r.refunded,
         again,
         want: Object.keys(m.known).sort().join(),
+        wheel: Object.keys(m.known)
+          .filter(id => !SP[id].prayer)
+          .sort()
+          .join(),
       };
     }
     return out;
@@ -299,7 +276,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(
     'an old save drops the archived spells and elements and gets every spent point back, once',
     Object.values(save).every(
-      s => s.known === s.want && s.slots === s.want && s.spell && s.pts === 8 && !s.ranks && !s.sk && !s.turn && s.casts === 7 && s.refunded && !s.again // prettier-ignore
+      s => s.known === s.want && s.slots === s.wheel && s.spell && s.pts === 8 && !s.ranks && !s.sk && !s.turn && s.casts === 7 && s.refunded && !s.again // prettier-ignore
     ),
     JSON.stringify(save)
   );
@@ -573,14 +550,9 @@ module.exports = async ({ browser, base, check, watch }) => {
       window.step(3);
       out.broken = [m.pray, m.mana >= mana, m.prayers.join()];
     }
-    // the button: a prayer in hand and left click
+    // a step ends it
     {
-      const { m } = window.holy('nun');
-      queuePrayer(m, 'restore_stamina');
-      Object.assign(m, { hand: 'spell', spell: 'restore_stamina' });
-      mouse.l = true;
-      window.step(0.1);
-      mouse.l = false;
+      const { m } = go(1, ['restore_stamina'], 0.1);
       out.click = !!m.pray;
       m.x += 1;
       window.step(0.1);

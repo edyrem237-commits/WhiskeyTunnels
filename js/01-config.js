@@ -280,7 +280,7 @@ const KB_LABEL = {
   ability: 'Class ability (magic users: spell wheel)',
   pathAbility: 'Path ability (Sword Flurry, Kick Off, and similar)',
   execution: 'Knight: Execution finisher on a stunned wounded foe in reach',
-  ultimate: 'Ultimate (glyph users: hold to draw a glyph; Ranger Heartseeker)',
+  ultimate: 'Ultimate (glyph users: hold to draw a glyph; Ranger Heartseeker; Nun: prayer book)',
   plant: 'Plant a seed',
   nextWave: 'Skip wave / start the next now',
   worldMap: 'Campaign: world map',

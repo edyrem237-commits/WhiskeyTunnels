@@ -646,6 +646,8 @@ function processNetEdges(m) {
   if (edge & 32 && typeof pressAbilityKey === 'function') pressAbilityKey(m);
   if (edge & 256 && typeof triggerPathAbility === 'function') triggerPathAbility(m);
   if (edge & 64 && typeof startBurst === 'function') startBurst();
+  // the queue in the same message, before the key that begins it
+  if (edge & 512 && m.c.rite === 'nun') divineHandNet(m);
   if (edge & 512) canOpenMagicRadial(m) ? triggerAbility(m) : triggerUltimate(m);
   if (edge & 128 && typeof triggerKnightExecution === 'function') triggerKnightExecution(m);
 }

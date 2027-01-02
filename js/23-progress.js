@@ -180,7 +180,8 @@ function trimWheelSpecials(m) {
 }
 /** Put a newly learned spell on the first free place of the wheel, else leave it in the spell list. */
 function slotSpell(m, id) {
-  if (m.slots.includes(id) || m.mem.includes(id)) return;
+  // prayers are in the prayer book, never on the wheel
+  if ((SP[id] && SP[id].prayer) || m.slots.includes(id) || m.mem.includes(id)) return;
   if (isSpecialSpell(id) && wheelSpecialCount(m) >= maxWheelSpecials(m)) {
     m.mem.push(id);
     if (!m.spell) m.spell = m.slots.find(Boolean) || id;
@@ -198,7 +199,7 @@ function wheelChanged(m, off) {
 }
 /** Put a known spell on place i of the wheel. One already on the wheel trades places with what was there. */
 function placeSpell(m, id, i) {
-  if (!magicSpellUnlocked(m, id) || !(i in m.slots)) return false;
+  if (!magicSpellUnlocked(m, id) || SP[id].prayer || !(i in m.slots)) return false;
   const from = m.slots.indexOf(id),
     old = m.slots[i];
   if (from < 0 && (isSpecialSpell(id) || isSpecialSpell(old))) {
