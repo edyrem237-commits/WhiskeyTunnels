@@ -33,8 +33,6 @@ type Rules = Common.Rules
 
 local Magic = {}
 
-local EXTRA: { [string]: boolean } = { stream = true, freeze = true, lightning = true, firewall = true, water = true, air = true, earth = true }
-
 function Magic.spec(id: string): any
 	return spec(id)
 end
@@ -110,11 +108,7 @@ function Magic.knows(m: Member, id: string): boolean
 		local rite = if m.subclass == "nun" then "nun" else "cleric"
 		return cls == "cleric" and (s.rite == nil or s.rite == rite) and m.level >= (s.level or 1)
 	end
-	if m.stats.spells[id] == true then
-		return true
-	end
-	local cls = if m.mind then m.mind.class else "knight"
-	return cls == "mage" and EXTRA[id] == true
+	return m.stats.spells[id] == true
 end
 -- Held while the button is down (web js/58-held.js and clerical channels). Instant bolts fire on release.
 function Magic.channeled(id: string): boolean

@@ -1311,6 +1311,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 				cid = nowClass,
 				level = fact(now, "Level", fact(me, "Level", 1)),
 				points = fact(now, "SkillPoints", fact(me, "SkillPoints", 0)),
+				pathPts = fact(now, "PathPoints", fact(me, "PathPoints", 0)),
 				treePts = fact(now, "TreePoints", fact(me, "TreePoints", 0)),
 				maxMana = fact(now, "MaxMana", fact(me, "MaxMana", 0)),
 				ranks = require(Shared.Perks).decodeRanks((now:GetAttribute("SkillRanks") or me:GetAttribute("SkillRanks")) :: string?),

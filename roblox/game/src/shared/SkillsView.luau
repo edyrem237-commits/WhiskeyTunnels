@@ -45,13 +45,13 @@ function SkillsView.hasAuthoredTree(cid: string): boolean
 	return ClassTree.forClass(cid) ~= nil
 end
 
-function SkillsView.hasDotTree(): boolean
-	return true
+function SkillsView.hasDotTree(cid: string): boolean
+	return cid == "mage"
 end
 
 function SkillsView.tabIds(cid: string): { string }
 	local ids = { "class", "general" }
-	if SkillsView.hasAuthoredTree(cid) or SkillsView.hasDotTree() then
+	if SkillsView.hasAuthoredTree(cid) or SkillsView.hasDotTree(cid) then
 		table.insert(ids, "tree")
 	end
 	return ids
@@ -62,7 +62,7 @@ function SkillsView.paneOptions(cid: string): { string }
 	if SkillsView.hasAuthoredTree(cid) then
 		table.insert(o, "paths")
 	end
-	if SkillsView.hasDotTree() then
+	if SkillsView.hasDotTree(cid) then
 		table.insert(o, "dots")
 	end
 	return o

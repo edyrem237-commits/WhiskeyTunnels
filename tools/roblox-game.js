@@ -232,6 +232,7 @@ function readGame({ WAVES, PARTY }) {
       max: LV.maxLevel, first: LV.xpFirst, growth: LV.xpGrowth, share: LV.teamXpShare, spike: LV.spikeLevel,
       followWindow: SPK().followWindow, followWindup: SPK().followWindup, pointsPerLevel: LV.pointsPerLevel,
       spellTierLevels: LV.spellTierLevels, tree: LV.tree,
+      pathPointLevels: LV.pathPointLevels, spellPointLevels: LV.spellPointLevels,
     },
   }; // prettier-ignore
 
@@ -1183,6 +1184,10 @@ function patchNumbersFromWebDefaults() {
       `$1\t\tspellTierLevels = ${tiersLuau},\n\t\ttree = ${treeLuau},\n$2`
     );
   }
+  // which levels give a path point and a spell point (web js/50-skilltree.js)
+  const points = `\t\tpathPointLevels = ${luau(D.levels.pathPointLevels, '\t\t')},\n\t\tspellPointLevels = ${luau(D.levels.spellPointLevels, '\t\t')},\n`;
+  text = text.replace(/\t\tpathPointLevels = \{[^}]*\},\n/, '').replace(/\t\tspellPointLevels = \{(?:[^{}]|\{[^}]*\})*\},\n/, '');
+  text = text.replace(/(\n\t\tpointsPerLevel = \d+,\n)/, (m, a) => a + points);
   const BU = D.build || {};
   const kinds = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier', 'piano'];
   const buildObj = {

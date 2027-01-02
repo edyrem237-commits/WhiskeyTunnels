@@ -2244,6 +2244,12 @@ return {
 		followWindow = 0.4,
 		followWindup = 0.1,
 		pointsPerLevel = 1,
+		pathPointLevels = { 3, 5, 8, 10, 13, 15, 18, 20 },
+		spellPointLevels = {
+			mage = { 2, 5, 8, 11, 14, 17, 19, 20 },
+			cleric = {  },
+			darkpriest = {  },
+		},
 		generalSkills = "hp +10 x5, stamina +10 x5, armor +2% x5, speed +0.1 x3, mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaIdle +25% x2, manaOnKill +3 x3, ink +8 x5, overchannel +1 x1 @5",
 		perkSections = {
 			class = {
