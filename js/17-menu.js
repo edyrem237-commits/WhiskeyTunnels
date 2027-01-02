@@ -1785,6 +1785,11 @@ const versionNotes = [
     ['Allies', 'Companions fight better when surrounded.'],
   ],
   [
+    'A gentler first night',
+    'Zombie Waves opens with 60 zombies and no infection, then shorter waves. Four tips you can skip teach attacking, guarding, reviving, building and buying. The levels screen no longer opens by itself, you are told who you become when you fall, the first revive costs 100, a cleared wave shows kills, points and level, and the end screen counts the waves to your next weapon. Fixed: the Execute button on phones, and the build bar covering the supply post.',
+    ['Waves', 'The opening of a run is easier to learn.'],
+  ],
+  [
     'Windows version launcher',
     'A small portable Windows program (tools/launcher, WebView2) lists every published milestone — each fiftieth Beta plus the live public build — downloads that commit’s game files from GitHub, and plays them on a local server so each version keeps its own saves. The Dev lab (F4, WT_DEV, test links) stays locked, including in old builds. New milestones show up from versions.json on the site; the exe does not need a rebuild.',
     ['Launcher', 'A Windows program can open older published builds of the game.'],
