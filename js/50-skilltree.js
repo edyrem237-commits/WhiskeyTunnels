@@ -197,7 +197,8 @@ function openTree() {
 /** After a level-up that opened a skill or a spell, show them as soon as nothing is close and your hands are free. */
 function updateTreePopup() {
   const m = ctrl;
-  if (!usesTree() || !m || !m.treeNew || skillsOpen || godmode) return;
+  // never in Zombie Waves: the card's "+2" badge says there is something to spend
+  if (!usesTree() || !m || !m.treeNew || skillsOpen || godmode || mode === 'waves') return;
   if (invOpen || book || radial || memOpen || prayerBook || orderMenu || healRad || buildOn || dialogue || aiming)
     return;
   if (mouse.l || mouse.r || m.atk || m.hp <= 0) return;

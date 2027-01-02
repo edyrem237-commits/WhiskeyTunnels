@@ -227,11 +227,10 @@ function waveLedgerPay(w) {
     m.hp = Math.min(m.maxhp, m.hp + m.maxhp * heal);
     m.infection = Math.max(0, (m.infection || 0) - push);
   }
-  let xp = 0;
   const saveWave = wave;
   wave = w;
   if (!skipped) {
-    xp = payWaveClear();
+    payWaveClear();
     if (typeof knightRechargeLastStand === 'function') knightRechargeLastStand('wave');
     if (mode === 'waves' && w > bestWave && !sandbox) {
       bestWave = w;
@@ -257,10 +256,14 @@ function waveLedgerPay(w) {
       ' WOOD  +' +
       iron +
       ' IRON' +
-      (xp ? '  +' + xp + ' XP' : '') +
+      (skipped
+        ? ''
+        : '  · ' + waveKillCount + ' KILLS  +' + Math.round(waveRoundPoints) + ' POINTS  · LEVEL ' + leadLevel()) +
       (opened ? '  · NEW STARTING WEAPONS' : ''),
     '#f0ede4'
   );
+  bannerT = 5; // long enough to read what the round paid
+  waveKillCount = waveRoundPoints = 0;
 }
 
 function tickWaveLedger() {

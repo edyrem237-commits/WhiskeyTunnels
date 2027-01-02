@@ -1785,6 +1785,11 @@ const versionNotes = [
     ['Allies', 'Companions fight better when surrounded.'],
   ],
   [
+    'A gentler first night',
+    'Zombie Waves opens with 60 zombies and no infection, then shorter waves. Four tips you can skip teach attacking, guarding, reviving, building and buying. The levels screen no longer opens by itself, you are told who you become when you fall, the first revive costs 100, a cleared wave shows kills, points and level, and the end screen counts the waves to your next weapon. Fixed: the Execute button on phones, and the build bar covering the supply post.',
+    ['Waves', 'The opening of a run is easier to learn.'],
+  ],
+  [
     'Divine Smite grows with the Nun',
     'Divine Smite now looks modest when the Nun first has it and grows with her. Levels 1 to 7: a plain ring, a small star and a thin beam that leaves a small crater, with no screen shake. Levels 8 to 14: a few spikes and marks, a thicker beam with one strand of lightning and a light shake. From level 15: the full pillar of light. The marked area, damage, cost and charge time are the same at every level.',
     ['Spells', "Divine Smite's look now grows with the Nun's level"],

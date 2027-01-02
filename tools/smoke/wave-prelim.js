@@ -133,7 +133,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     };
   });
 
-  check(s.counts.join() === '100,150,200', 'prelim waves spawn 100, 150, 200 ' + JSON.stringify(s.counts));
+  check(s.counts.join() === '60,150,200', 'prelim waves spawn 60, 150, 200 ' + JSON.stringify(s.counts));
   check(
     s.hp[0] <= 25 && s.ttk1 <= 1.0 && s.dps.dps >= 28,
     'prelim shamblers die in ~1s vs iron sword opener ' + JSON.stringify({ hp: s.hp[0], ttk: s.ttk1, dps: s.dps })

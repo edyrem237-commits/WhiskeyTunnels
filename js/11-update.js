@@ -1003,7 +1003,8 @@ function wavePartyMul(n) {
 function waveSize(w, n) {
   if (isPrelimWave(w)) {
     const counts = WV.prelim.counts;
-    return Math.round(counts[w - 1] * wavePartyMul(n));
+    // the first round is the same small crowd for everyone, to learn on
+    return Math.round(counts[w - 1] * (w === 1 ? 1 : wavePartyMul(n)));
   }
   return Math.min(WV.maxPerWave, Math.round(tierCrowd(waveScale(w)) * wavePartyMul(n)));
 }
