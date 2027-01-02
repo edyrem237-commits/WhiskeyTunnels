@@ -1759,6 +1759,11 @@ const versionNotes = [
     'Two higher earth spells. Petrify (tier 2, level 5) is a short cone that walls stop: each hit slows an enemy more and greys it, and the third freezes it in stone for 3 seconds. Stone Moon (a special, tier 3, level 10) is held to tear up four great pieces of ground, grass, soil and stones, which circle you for 6 seconds, knocking enemies back, then fly off on their own.',
     ['Magic', 'Two new spells.'],
   ],
+  [
+    'Prayer book',
+    'The Nun chooses her prayers in an open book: her ultimate key (Q) opens it, restoring prayers on the left, blessings on the right, three ribbons for the order. The key again begins praying; Esc or right click closes it. Prayers left the spell wheel and spell list, and a prayer under way shows a progress bar and who is inside the circle.',
+    ['Magic', 'A new way to choose some spells.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -2070,7 +2075,7 @@ function controlsTable() {
     ],
     [
       K('ultimate'),
-      'Ultimate. Rangers with Heartseeker charge it on Q. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
+      'Ultimate. A Nun opens her prayer book: choose up to three prayers, then press it again to begin (again, or right click, to stop). Rangers with Heartseeker charge it on Q. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
     ],
     [
       K('slide') + ' or Ctrl / ' + K('jump'),

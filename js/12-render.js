@@ -1485,6 +1485,7 @@ function render() {
     drawOrders();
     drawHealRadial();
     drawSpellList();
+    drawPrayerBook();
     drawScores();
     drawSkills();
   }

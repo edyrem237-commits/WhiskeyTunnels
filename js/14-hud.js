@@ -257,7 +257,7 @@ function drawHotbar() {
     ctx.textAlign = 'left';
     return;
   }
-  if (!ctrl || state !== 'play' || invOpen || book || skillsOpen || radial || memOpen) return;
+  if (!ctrl || state !== 'play' || invOpen || book || skillsOpen || radial || memOpen || prayerBook) return;
   const w = beltWidth(),
     left = beltLeft(),
     y = beltTop(),
@@ -393,7 +393,8 @@ function drawHotbar() {
 /** Compact strip above the hotbar showing equipped specials and any spell currently on cooldown. */
 function drawSpellHud() {
   if (!ctrl || state !== 'play' || ctrl.hp <= 0 || !canOpenMagicRadial(ctrl)) return;
-  if (buildOn || invOpen || book || skillsOpen || radial || memOpen || orderMenu || healRad || dialogue) return;
+  if (buildOn || invOpen || book || skillsOpen || radial || memOpen || prayerBook || orderMenu || healRad || dialogue)
+    return;
   const slots = Array.isArray(ctrl.slots) ? ctrl.slots : [];
   const items = [];
   for (let i = 0; i < slots.length; i++) {
@@ -650,7 +651,6 @@ function hud() {
           (ctrl.hand === 'spell'
             ? (() => {
                 const sid = curSpell();
-                if (isPrayer(sid)) return 'LMB PRAY';
                 const scd = spellCooldownLeft(ctrl, sid);
                 return (
                   'hold LMB ' +
@@ -660,7 +660,7 @@ function hud() {
                 );
               })()
             : 'pick a spell to cast') +
-          (ctrl.c.rite ? '   ' + K('ultimate') + (ctrl.c.rite === 'nun' ? ' pray' : ' Divinity') : '')
+          (ctrl.c.rite ? '   ' + K('ultimate') + (ctrl.c.rite === 'nun' ? ' prayer book' : ' Divinity') : '')
         : null,
       isBard(ctrl) ? bardHint(ctrl) : null,
       ctrl.c.glyphs ? 'hold ' + K('ultimate') + ' draw a glyph' : null,

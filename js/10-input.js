@@ -42,6 +42,10 @@ function uiCloseLayer() {
     skillsOpen = false;
     return true;
   }
+  if (prayerBookOpen()) {
+    closePrayerBook(false);
+    return true;
+  }
   if (memOpen) {
     closeSpellList();
     return true;
@@ -105,6 +109,7 @@ function canBlock(m) {
     !skillsOpen &&
     !memOpen &&
     !radial &&
+    !prayerBook &&
     !orderMenu &&
     !healRad &&
     !book &&
@@ -168,6 +173,7 @@ function switchControl(next) {
   radial = null;
   orderMenu = null;
   /* the skill screen follows the new member */ memOpen = false;
+  prayerBook = null;
   closeInv();
   closeBook(false);
   aiming = false;
@@ -292,6 +298,11 @@ addEventListener('keydown', e => {
     return;
   }
   if (spectating()) return; // down with nobody to take over (js/43-downed.js)
+  if (prayerBookOpen()) {
+    if (k !== KB.ultimate && prayerBookInput(k)) return e.preventDefault();
+    // reaching for something else shuts the book
+    if ([KB.ability, KB.inventory, KB.skills].includes(k)) closePrayerBook(false);
+  }
   if (memOpen && k !== KB.ability && spellListKey(k)) return e.preventDefault();
   if (radial && k !== KB.ability && radialKey(k)) return e.preventDefault();
   if (waveShopKey(k)) return;
@@ -403,6 +414,7 @@ addEventListener('keydown', e => {
   }
   // Q: glyph users hold to draw and let go to cast (js/51-glyphcast.js); others use their ultimate
   if (k === KB.ultimate && !buildOn && !invOpen) {
+    if (prayerBookKey()) return; // a Nun's book (js/63-prayerbook.js)
     if (ctrl.c.glyphs) openBook();
     else if (typeof MP !== 'undefined' && MP.running && MP.role === 'guest') mpLatchInputEdge(512);
     else if (canOpenMagicRadial(ctrl))
@@ -575,6 +587,10 @@ cv.addEventListener('mousedown', e => {
     spellListPress(e.button);
     return;
   }
+  if (prayerBookOpen()) {
+    prayerBookPress(e.button);
+    return;
+  }
   if (orderMenu) {
     orderClick(e.button, e.shiftKey);
     return;
@@ -588,6 +604,8 @@ cv.addEventListener('mousedown', e => {
     return;
   }
   if (invOpen && invClick(e.button)) return;
+  // right click stops a prayer, whatever is in her hand
+  if (e.button === 2 && ctrl.pray) return quitPrayer();
   if (book) {
     e.preventDefault();
     if (e.button === 2) turnBookPage();
@@ -625,7 +643,6 @@ cv.addEventListener('mousedown', e => {
       aiming = false;
       endFirewall();
       cancelHeld(ctrl);
-      quitPrayer();
       return;
     }
     if (e.button === 2) {
@@ -764,7 +781,11 @@ const turnCap = () => (D.vision.turnDegreesPerSecond * Math.PI) / 180;
 /** Turn m toward the cursor (or the wheel angle) with some weight. aim: a ready-made target angle (bow, musket). */
 function steerFacing(m, dt, aim = null) {
   // no turning mid-swing
-  if (aim === null && ((m.atk && !meleeHeld(m.atk)) || radial || orderMenu || memOpen || skillsOpen || healRad)) return;
+  if (
+    aim === null &&
+    ((m.atk && !meleeHeld(m.atk)) || radial || orderMenu || memOpen || prayerBook || skillsOpen || healRad)
+  )
+    return;
   let target;
   if (aim !== null) target = aim;
   else if (wheelMode) {
