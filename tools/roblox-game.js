@@ -1199,7 +1199,8 @@ function patchNumbersFromWebDefaults() {
   if (cap && !/\n\t\tmaxTargets = \d+,/.test(text))
     text = text.replace(/(\n\tmusketLoad = \{)/, `$1\n\t\tmaxTargets = ${cap},`);
   const late = D.waves && D.waves.late;
-  if (late && !/\n\t\tlate = \{/.test(text)) text = text.replace(/(\n\twaves = \{)/, `$1\n\t\tlate = ${luau(late, '\t\t')},`);
+  if (late && !/\n\t\tlate = \{/.test(text))
+    text = text.replace(/(\n\twaves = \{)/, `$1\n\t\tlate = ${luau(late, '\t\t')},`);
   const ENEMY_IDS = [
     'goblin',
     'grunt',
