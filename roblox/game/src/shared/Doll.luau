@@ -489,26 +489,9 @@ function Doll.plan(o: DollPose.PoseIn, state: DollPose.ViewState, opts: {
 		local M_mantle = Affine.mul(M_lean, Affine.rotateFrom(64, 85, motion.follow))
 		addM("mantle", bodyView, M_mantle)
 	end
-	do
-		-- Packed N/NE skins reuse the S/SE face cell. Drawing that on a back view
-		-- is a front face (and its eye sockets) on the back of the hair.
-		local skinPic = pickExact(who, gender, tier, headView, "skin")
-		local skipSkin = false
-		if skinPic and back then
-			local a = Atlas.pics[skinPic]
-			for _, fv in { 1, 2, 3 } do
-				local front = pickExact(who, gender, tier, fv, "skin")
-				local b = if front then Atlas.pics[front] else nil
-				if a and b and a[1] == b[1] and a[2] == b[2] and a[3] == b[3] then
-					skipSkin = true
-					break
-				end
-			end
-		end
-		if not skipSkin then
-			addM("skin", headView, M_head, skinPic)
-		end
-	end
+	-- The web draws the head on every view. It is symmetric, so a back view's cell
+	-- is the same pixels as a front one: a plain head, with no face on it.
+	addM("skin", headView, M_head, pickExact(who, gender, tier, headView, "skin"))
 
 	-- Eyes / brows / mouth follow the new head, not the old film idle lift.
 	-- Blink is web's squash at y=54 (closed lids), not missing eyes.

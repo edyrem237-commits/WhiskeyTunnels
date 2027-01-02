@@ -2,6 +2,12 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2027-01-02 — Second playtest faults
+
+Fixed the `Fog is locked` errors after Start the Waves (fog reused parts that had been destroyed), heads missing when a figure faces away, and an error on every spawn (the avatar hider read a member a Humanoid does not have).
+
+- **Tests:** `luau --codegen test.luau -a quick`, `node tools/check-roblox-data.js`. Not checked in Studio.
+
 ## 2027-01-02 (cz) — Mage spells match the web
 
 Firebolt, Fireball, Flamethrower, Firewall, Stream, Freeze and Lightning use the web's mana, cooldowns, damage and targets. Firebolt passes through 1, 2 then 4 enemies by tier, 25% less each time; Fireball flies through what it kills; Flamethrower pours for 4 seconds and takes 20 to come back; Firewall is drawn under the cursor while held (8 tiles, one wall, 18 seconds); Lightning and Freeze run only through water that touches, and fire thaws the frozen. The wheel holds one special spell from level 5 and two from level 9, and they cannot be swapped with enemies near. The Mage companion casts Lightning too and saves specials for crowds and bosses.
