@@ -39,7 +39,7 @@ const CLERIC_POWER_KEYS = [
   'brandHeal',
   'brandPool',
 ];
-const DAMAGE_KEYS = ['damage', 'damagePerSecond', 'undeadDamage'],
+const DAMAGE_KEYS = ['flingDamage', 'damage', 'damagePerSecond', 'undeadDamage'],
   HEAL_KEYS = ['heal', 'healPerLevel', 'healPerSecond', 'healGrowth', 'regen', 'brandHeal', 'brandPool'];
 /** Run something that casts `id` with the caster's upgrade, clerical power and tome or staff in place. */
 function withMastery(m, id, fn) {

@@ -113,7 +113,8 @@ module.exports = async ({ browser, base, check, failures }) => {
       knew = Object.keys(mage.known).length;
     useItem(mage, hard);
     out.tooHard = mage.inv.includes(hard) && Object.keys(mage.known).length === knew;
-    mage.level = 5; // Flamethrower opens here, Firewall a level later
+    mage.level = 5; // Flamethrower and Petrify open here, Firewall a level later
+    mage.known.petrify = true; // one of the two already, so the scroll can only teach the other
     useItem(mage, hard);
     out.readLater = !!mage.known.firebolt && !mage.known.firewall && !mage.inv.includes(hard);
     mage.level = 6;
@@ -253,7 +254,7 @@ module.exports = async ({ browser, base, check, failures }) => {
       camp.up &&
       camp.charge &&
       camp.heavy === 'heavy' &&
-      camp.eight === '4,14,3,2,1' &&
+      camp.eight === '4,14,3,2,3' &&
       camp.scroll === 2 &&
       camp.tooHard &&
       camp.readLater &&

@@ -123,6 +123,7 @@ function packEnemy(e) {
     e.waveCarry ? 1 : 0,
     e.waveCarryWave || 0,
     e.waveCarryTotal || 0,
+    e.stone || 0,
   ];
 }
 
@@ -241,6 +242,7 @@ function applyGuestSnap(snap) {
       e.waveCarry = !!row[10];
       e.waveCarryWave = row[11] || 0;
       e.waveCarryTotal = row[12] || 0;
+      e.stone = row[13] || 0;
     }
   }
   wave = snap.wave ?? wave;
@@ -255,6 +257,7 @@ function applyGuestSnap(snap) {
   if (snap.intensity && typeof applyIntensitySnap === 'function') applyIntensitySnap(snap.intensity);
   syncGuestForts(snap.forts || []);
   applyDivine(snap.divine);
+  applyStone(snap.stone);
   if (snap.projs) {
     projs.length = 0;
     for (const r of snap.projs) {
@@ -431,6 +434,7 @@ function buildHostSnap() {
     intensity: typeof intensitySnapExtra === 'function' ? intensitySnapExtra() : null,
     forts: forts.length ? forts.filter(f => f.kind !== 'barrier').map(packFort) : null,
     divine: packDivine(),
+    stone: packStone(),
     projs: projs.length ? projs.slice(0, 120).map(packProj) : [],
     projStops: MP.projStops.length ? MP.projStops.slice() : null,
     paths: packPaths(),
@@ -684,6 +688,7 @@ function collectLocalInput() {
     flags,
     edge,
     div: packDivineInput(),
+    stone: packStoneInput(),
   };
 }
 
