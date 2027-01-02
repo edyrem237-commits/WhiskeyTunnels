@@ -199,13 +199,24 @@ end
 
 local function applyGeneral(m: any, sk: Skill)
 	m.stats = m.stats or {}
-	if sk.pct then
+	if sk.stat == "manaCost" then
+		-- stats.manaCost is what a spell's price is multiplied by, so a reduction comes off it
+		m.mul = m.mul or {}
+		m.mul.manaCost = (m.mul.manaCost or 0) + sk.amt / 100
+		m.stats.manaCost = (m.stats.manaCost or 1) - sk.amt / 100
+	elseif sk.pct then
 		m.mul = m.mul or {}
 		m.mul[sk.stat] = (m.mul[sk.stat] or 0) + sk.amt / 100
 		m.stats[sk.stat] = (m.stats[sk.stat] or 0) + sk.amt / 100
 	elseif sk.stat == "hp" then
 		m.maxHp = (m.maxHp or 0) + sk.amt
 		m.hp = (m.hp or 0) + sk.amt
+	elseif sk.stat == "stamina" then
+		m.maxStamina = (m.maxStamina or 0) + sk.amt
+		m.stamina = (m.stamina or 0) + sk.amt
+	elseif sk.stat == "mana" then
+		m.maxMana = (m.maxMana or 0) + sk.amt
+		m.mana = (m.mana or 0) + sk.amt
 	else
 		m.stats[sk.stat] = (m.stats[sk.stat] or 0) + sk.amt
 	end
@@ -234,6 +245,50 @@ function Perks.buyGeneral(m: any, sk: Skill): boolean
 	m.ranks[sk.id] = r + 1
 	applyGeneral(m, sk)
 	return true
+end
+
+-- Perk points a player has left at this level: one for every level that is not a path level, less the ranks bought.
+function Perks.unspent(m: any, level: number): number
+	local tally = { points = 0, pathPts = 0 }
+	Perks.grant(tally, 1, level)
+	for key, r in m.ranks or {} do
+		if string.sub(key, 1, 6) == "trait:" or string.sub(key, 1, 4) == "gen_" then
+			tally.points -= r
+		end
+	end
+	return math.max(0, tally.points)
+end
+
+-- What the general board's health, stamina and mana ranks add to the level's own maximum.
+function Perks.flat(m: any, stat: string): number
+	local r = (m.ranks and m.ranks["gen_" .. stat]) or 0
+	if r > 0 then
+		for _, sk in Perks.parseSkills(tostring((Numbers.levels :: any).generalSkills or "")) do
+			if sk.id == stat then
+				return sk.amt * r
+			end
+		end
+	end
+	return 0
+end
+
+-- Put the bought ranks back on a level row of stats. `m.stats` must be the member's own copy;
+-- health, stamina and mana maximums are added by the caller (Perks.flat).
+function Perks.reapply(m: any, cid: string)
+	local ranks = m.ranks or {}
+	m.mul, m.add = {}, {}
+	for _, pk in Perks.classOf(cid) do
+		for _ = 1, ranks[Perks.traitKey(pk.id)] or 0 do
+			applyClass(m, pk)
+		end
+	end
+	for _, sk in Perks.parseSkills(tostring((Numbers.levels :: any).generalSkills or "")) do
+		if sk.stat ~= "hp" and sk.stat ~= "stamina" and sk.stat ~= "mana" then
+			for _ = 1, ranks["gen_" .. sk.id] or 0 do
+				applyGeneral(m, sk)
+			end
+		end
+	end
 end
 
 function Perks.buy(m: any, id: any): boolean
