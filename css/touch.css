@@ -140,6 +140,14 @@ html.touch * {
   --x: 290px;
   --y: 182px;
 }
+#t-execution {
+  --x: 110px;
+  --y: 264px;
+}
+#t-path {
+  --x: 290px;
+  --y: 264px;
+}
 #t-cancel {
   --x: 20px;
   --y: 264px;
