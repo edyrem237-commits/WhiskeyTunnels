@@ -6457,10 +6457,14 @@ do
 		lonely = 0,
 	} :: any
 	assert(until_(g, 4, function()
+		if barbarian.kills > k0 then
+			return true -- putting the dead ember back would leave a zombie nothing can kill, and wave 1 never ends
+		end
 		g.zombies = { ember }
 		g.toCome = 0
-		return barbarian.kills > k0
+		return false
 	end), "a downed lastBy got no kill credit")
+	assert(table.find(g.zombies, ember) == nil, "the dead ember was left in the list")
 	for _, one in g.members do
 		one.hp, one.down, one.dead, one.help, one.infection = one.maxHp, 0, false, 0, 0
 	end
@@ -10323,6 +10327,7 @@ do
 
 	-- powder: dropped behind a walking bomber, lit by fire, races to the keg, washed by water, burns the living
 	g, a, b = round(6)
+	table.clear(g.powder.pieces) -- a live bomber of the round may have dropped a pinch already
 	local bomber: any = { name = "bomber", hp = 50, maxHp = 50, x = 10, y = 10, slot = 1, kind = Numbers.bomber }
 	g.zombies = { bomber }
 	for i = 0, 10 do
@@ -10591,4 +10596,46 @@ do
 	table.clear(Fort.pieces)
 	assert(through == 0, `{through} bodies got through a barrier`)
 	print("ok barrier")
+end
+
+do
+	-- A Mage picked on the menu: a player's body with no mind. Wheel, keys, casting, mana and glyphs all work.
+	local HudView = require("./src/shared/HudView")
+	local MenuParty = require("./src/shared/MenuParty")
+	local Glyphs = require("./src/shared/Glyphs")
+	assert(HudView.casterClass("knight", "mage") == "mage")
+	local g: any = Game.new(true)
+	local m = g:join(1)
+	local spec = MenuParty.fromMenu("waves", "field", { { class = "mage", subclass = "mage" } }, 7)
+	assert(g:applyMenuParty(MenuParty.encode(spec)), "the menu pick is taken")
+	assert(m.mind == nil and Magic.classOf(m) == "mage" and Glyphs.has(m))
+	g.begun = true
+	g:step(DT)
+	assert(string.find(Game.spellWheelCsv(m), "fire_bolt", 1, true), "the starter spell is on the wheel")
+	-- what spell points would buy
+	m.stats.spells = table.clone(m.stats.spells)
+	m.stats.spells.stream, m.stats.spells.freeze, m.stats.spells.divine_barrier = true, true, true
+	m.slots = nil
+	assert(string.find(Game.spellWheelCsv(m), "stream", 1, true), "the Mage's spells are on the wheel")
+	for _, id in string.split(Game.spellWheelCsv(m), ",") do
+		assert(id == "" or SpellWheel.catOpen(id, "mage"), `a Mage's wheel holds {id}`)
+	end
+	assert(g:placeSpell(m, "freeze", 8), "and can be placed")
+	g:pickSpell(m, "freeze", 8)
+	m.mana = m.maxMana - 20
+	local mana = m.mana
+	for _ = 1, 30 do
+		g:step(DT)
+	end
+	assert(m.mana > mana, "mana comes back")
+	mana = m.mana
+	local shots = #g.shots
+	g:cast(m, "freeze", 0, nil, m.x + 3, m.y, false)
+	assert(#g.shots == shots + 3 and m.mana < mana, "Freeze casts")
+	for _ = 1, 60 do
+		g:step(DT)
+	end
+	g:cast(m, "freeze", 0, nil, m.x + 3, m.y, false)
+	assert(#g.shots >= 3, "and again once it is back")
+	print("ok menu mage")
 end

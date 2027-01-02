@@ -25,7 +25,7 @@ function Glyphs.kinds(): { string }
 end
 
 function Glyphs.has(m: { mind: any?, subclass: string? }): boolean
-	local cls = if m.mind then m.mind.class else "knight"
+	local cls = if m.mind then m.mind.class else m.subclass
 	return cls == "mage"
 end
 

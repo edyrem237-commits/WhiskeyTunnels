@@ -2,6 +2,12 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2027-01-02 — Menu-picked Mage can cast
+
+A Mage picked on the menu now opens the spell wheel, casts, draws glyphs and gets mana back. A Mage's wheel no longer takes clerical spells. Two test faults behind random test failures are fixed (a dead zombie put back into wave 1, and a stray pinch of powder); neither was in the game.
+
+- **Tests:** `luau --codegen test.luau`, `node tools/check-roblox-data.js`, `node tools/roblox-parity.js`. Not checked in Studio.
+
 ## 2027-01-02 Cleric and Nun paths
 
 - Companion Clerics learn Zeal, Bulwark and Mercy, and Nuns Mercy, Supplication and Grace, as they level, with the web's numbers.

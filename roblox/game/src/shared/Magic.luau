@@ -95,6 +95,14 @@ function Magic.caster(m: Member): any
 	return m.mind or (m :: any).castMind
 end
 
+-- A Mage picked on the menu has no mind (the server calls that body the Knight), so the subclass says what they are.
+function Magic.classOf(m: Member): string
+	if m.mind then
+		return m.mind.class
+	end
+	return if m.subclass == "mage" then "mage" else "knight"
+end
+
 function Magic.knows(m: Member, id: string): boolean
 	if (m :: any).devSpells == true and spec(id) ~= nil then
 		return true
