@@ -672,6 +672,8 @@ module.exports = async ({ browser, base, check, watch }) => {
     paint();
     out.seal.push(!smiteScars.length, smiteSwing(m) === null);
     up();
+    // and it grows with her: modest, then stronger, then the full look
+    out.tiers = [1, 7, 8, 14, 15].map(l => SMITE_LOOKS.indexOf(smiteLook(nun(l))));
     // its picture: both gloves round the sphere, and a dash leaves a trench that fades
     m = nun(15);
     const draw = () => (drawVoidGround(), drawWeapon(m, 0, 'front'), drawOffense());
@@ -758,6 +760,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     attack.seal.every(Boolean),
     JSON.stringify(attack)
   );
+  check("Divine Smite's look grows at levels 8 and 15", attack.tiers.join() === '0,0,1,1,2', JSON.stringify(attack));
   check(
     'Void Circle is held in her hand, and its dash tears a trench that fades',
     attack.look.every(Boolean),

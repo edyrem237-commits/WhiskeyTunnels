@@ -1784,6 +1784,11 @@ const versionNotes = [
     'Companions now guard against zombies only when a blow is about to land, mage companions cast with enemies on top of them and back away while doing it, and with no Cleric or Nun a break clears more infection.',
     ['Allies', 'Companions fight better when surrounded.'],
   ],
+  [
+    'Divine Smite grows with the Nun',
+    'Divine Smite now looks modest when the Nun first has it and grows with her. Levels 1 to 7: a plain ring, a small star and a thin beam that leaves a small crater, with no screen shake. Levels 8 to 14: a few spikes and marks, a thicker beam with one strand of lightning and a light shake. From level 15: the full pillar of light. The marked area, damage, cost and charge time are the same at every level.',
+    ['Spells', "Divine Smite's look now grows with the Nun's level"],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
