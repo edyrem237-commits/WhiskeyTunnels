@@ -185,9 +185,10 @@ function makeMember(
   m.known = {};
   for (const id of known) m.known[id] = true;
   const n = Math.max(1, SP.slots || 8);
-  m.slots = Array.from({ length: n }, (_, i) => known[i] || null);
-  m.mem = known.slice(n);
-  m.spell = known[0] || null;
+  const wheel = known.filter(id => !(SP[id] && SP[id].prayer)); // prayers are in the prayer book
+  m.slots = Array.from({ length: n }, (_, i) => wheel[i] || null);
+  m.mem = wheel.slice(n);
+  m.spell = wheel[0] || null;
   const rtsDef = AI_CLASS_DEFAULTS[subclass] || AI_CLASS_DEFAULTS[cid] || AI_CLASS_DEFAULTS.knight;
   m.rts = { rank: rtsDef.rank, dist: c.aiDist || rtsDef.dist, allowed: Object.assign({}, rtsDef.allowed) };
   m.hand = 'weapon';

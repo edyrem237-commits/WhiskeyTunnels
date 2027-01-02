@@ -437,7 +437,8 @@ function setNoWay(m, f, seconds) {
 }
 /** Holding the interact key works on whatever is closest. */
 function tickBuildEffort(m, dt) {
-  if (!memberCanBuild(m) || m.hp <= 0 || invOpen || radial || orderMenu || skillsOpen || book || healRad) return false;
+  if (!memberCanBuild(m) || m.hp <= 0 || invOpen || radial || prayerBook || orderMenu || skillsOpen || book || healRad)
+    return false;
   if (!keys[KB.interact] || !forts.length || !canBuild()) return false;
   const f = nearestWork(m);
   return !!f && workOn(f, m, dt);

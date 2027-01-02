@@ -9,7 +9,19 @@ const divineGuest = () => typeof MP !== 'undefined' && MP.running && MP.role ===
 /** Nothing else has the mouse. */
 const handsFree = () =>
   state === 'play' &&
-  !(invOpen || radial || memOpen || orderMenu || skillsOpen || book || buildOn || healRad || dialogue || burst);
+  !(
+    invOpen ||
+    radial ||
+    memOpen ||
+    prayerBook ||
+    orderMenu ||
+    skillsOpen ||
+    book ||
+    buildOn ||
+    healRad ||
+    dialogue ||
+    burst
+  );
 /**
  * What the person steering m does with the spell in hand: which spell, whether the button is down, where they point
  * and at whom. Null for companions, and for anyone without a spell in hand.
@@ -365,7 +377,7 @@ function startPrayer(m) {
   const list = prayersOf(m).filter(id => spellKnown(m, id));
   if (m.pray) return 'Already praying';
   if (m.hp <= 0 || m.stunT > 0) return 'Not now';
-  if (!list.length) return touchOn ? 'Choose prayers first' : 'Choose prayers first (' + keyName(KB.ability) + ')';
+  if (!list.length) return touchOn ? 'Choose prayers first' : 'Choose prayers first (' + keyName(KB.ultimate) + ')';
   if (m.mana < prayerMana(m, list)) return 'Not enough mana';
   m.atk = null;
   m.blocking = m.sliding = m.sprint = false;
@@ -386,17 +398,9 @@ function stopPrayer(m, why = '') {
   return true;
 }
 const inPrayer = (P, p) => p.hp > 0 && Math.hypot(p.x - P.x, p.y - P.y) <= P.r;
-function tickPrayer(m, dt, H) {
+function tickPrayer(m, dt) {
   const P = m.pray;
-  if (H && !H.held) m.prayHeld = false;
-  if (!P) {
-    if (H && H.held && isPrayer(H.id) && !m.prayHeld) {
-      m.prayHeld = true;
-      const why = startPrayer(m);
-      if (why && m === ctrl) denyBarrier(m, why);
-    }
-    return;
-  }
+  if (!P) return;
   // a step too far from where she knelt, a swing or a guard ends it
   if (Math.hypot(m.x - P.x, m.y - P.y) > PRAY.slack || m.atk || m.blocking || m.stunT > 0) {
     stopPrayer(m, 'Prayer stopped');
@@ -519,7 +523,7 @@ function tickDivine(m, dt) {
   if (m.barrierCd > 0) m.barrierCd = Math.max(0, m.barrierCd - dt);
   if (m.c.rite === 'cleric') paintBarrier(m, H);
   else if (m.c.rite === 'nun') {
-    tickPrayer(m, dt, H);
+    tickPrayer(m, dt);
     tickOffense(m, dt, H);
   }
 }
@@ -741,6 +745,21 @@ function drawPrayerLight(P) {
   }
   ctx.restore();
 }
+/** Over a prayer's circle: how far along it is, and who stands in it and will get it. */
+function drawPrayerProgress(P) {
+  // the far corner of the circle is its top on the screen
+  const top = toScreenZ(P.x - P.r * 0.707, P.y - P.r * 0.707, P.z),
+    w = 130 * ZS,
+    x = top.x - w / 2,
+    y = top.y - 30 * ZS,
+    names = party.filter(p => inPrayer(P, p)).map(p => p.name || p.c.name);
+  ctx.save();
+  drawSlate(x - 3, y - 3, w + 6, 14);
+  ctx.fillStyle = DIVINE.gold;
+  ctx.fillRect(x, y, w * clamp(P.t / P.dur, 0, 1), 8);
+  if (names.length) drawUiTag(top.x, y - 16, names.join(' · '), {});
+  ctx.restore();
+}
 /** Over the world, under the HUD. */
 function drawDivine() {
   for (const m of party) if (m.pray && m.hp > 0) drawPrayerLight(m.pray);
@@ -755,6 +774,7 @@ function drawDivine() {
     drawHealStream(m, p);
   }
   drawOffense();
+  for (const m of party) if (m.pray && m.hp > 0) drawPrayerProgress(m.pray);
   drawHealAim();
   drawBarrierAim();
 }
@@ -769,7 +789,18 @@ const PRAYER_SHORT = {
 };
 /** The strip of a Cleric or a Nun: Divinity and the barrier, or the three places of the queue and how far it is. */
 function drawDivineHud() {
-  if (!ctrl || state !== 'play' || ctrl.hp <= 0 || buildOn || invOpen || skillsOpen || memOpen || dialogue) return;
+  if (
+    !ctrl ||
+    state !== 'play' ||
+    ctrl.hp <= 0 ||
+    buildOn ||
+    invOpen ||
+    skillsOpen ||
+    memOpen ||
+    prayerBook ||
+    dialogue
+  )
+    return;
   const w = touchOn ? 190 : 330,
     h = 28,
     x = Math.round(beltLeft() + (beltWidth() - w) / 2),
@@ -802,11 +833,14 @@ function drawDivineHud() {
   }
   const P = ctrl.pray,
     note = P
-      ? 'Praying   ' + Math.ceil(P.dur - P.t) + 's'
+      ? 'Praying   ' +
+        Math.ceil(P.dur - P.t) +
+        's' +
+        (touchOn ? '' : '   ' + keyName(KB.ultimate) + ' / right click: stop')
       : offenseNote(ctrl)
         ? offenseNote(ctrl)
         : cells.length && prayersOf(ctrl).length
-          ? prayerCost(ctrl) + (touchOn ? '' : '   ' + keyName(KB.ultimate) + ': pray')
+          ? prayerCost(ctrl) + (touchOn ? '' : '   ' + keyName(KB.ultimate) + ': prayer book')
           : '';
   let ty = y + (cells.length || isMageMusketeer(ctrl) ? -14 : 14);
   if (note) {
@@ -822,7 +856,7 @@ function divineCells(m) {
   if (m.c.rite === 'nun') {
     const P = m.pray,
       L = P ? P.list : prayersOf(m);
-    if (!L.length && !(m.hand === 'spell' && isPrayer(m.spell))) return [];
+    if (!L.length) return [];
     return Array.from({ length: PRAY.max }, (_, i) => ({
       id: L[i] || '',
       text: L[i] ? SP[L[i]].name : '·',

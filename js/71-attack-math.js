@@ -1222,6 +1222,7 @@ function attackMathFrom(D, opts) {
           (s.piercePerTier
             ? 'Hits 1 enemy, 2 from level 8, 4 from level 15, each taking 25% less than the one before. '
             : '') +
+          (s.prayer ? 'Chosen in the prayer book, on the ultimate key. ' : '') +
           (s.special ? 'Special spell (wheel limit: lv 5 1, lv 9 2). ' : '') +
           'Opens at level ' +
           openAt +

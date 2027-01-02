@@ -51,10 +51,12 @@ function applyStoryStartKit(m) {
   if (IT[m.eq.weapon] && IT[m.eq.weapon].shape === 'dagger') m.eq.weapon = m.eq.secondary || m.eq.weapon;
   m.eq.secondary = IT[sec] ? sec : null;
   const n = Math.max(0, kit.spells === undefined ? 1 : kit.spells);
-  const known = m.slots.filter(Boolean).concat(m.mem).slice(0, n);
-  m.slots = m.slots.map((_, i) => known[i] || null);
+  // a Nun's prayers are known but never on the wheel
+  const known = [...new Set(m.slots.filter(Boolean).concat(m.mem, Object.keys(m.known)))].slice(0, n),
+    wheel = known.filter(id => !(SP[id] && SP[id].prayer));
+  m.slots = m.slots.map((_, i) => wheel[i] || null);
   m.mem = [];
-  m.spell = known[0] || null;
+  m.spell = wheel[0] || null;
   m.known = {};
   for (const id of known) m.known[id] = true;
   m.discovered = {}; // only learned spells are known for now (spell knowledge, js/23-progress.js)

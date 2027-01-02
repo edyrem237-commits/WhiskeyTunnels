@@ -82,14 +82,16 @@ function updateGamepad(dt) {
   if (typeof codexIsOpen === 'function' && codexIsOpen()) padCodex(left, hit);
   else if (inCut) padCutscene(hit, down);
   else if (state === 'play' && skillsOpen) padLevels(left, hit);
-  else if (state === 'play' && (radial || memOpen)) padSpells(left, hit);
+  else if (state === 'play' && (radial || memOpen || prayerBookOpen())) padSpells(left, hit);
   else if (state === 'play' && !settingsOpen()) padPlay(left, right, down, hit);
   else padRelease();
   pad.buttons.forEach((b, i) => (padWas[i] = down(i)));
 }
 function padSpells(left, hit) {
   padRelease();
-  const send = key => (memOpen ? spellListKey(key) : radialKey(key));
+  const send = key => (prayerBook ? prayerBookInput(key) : memOpen ? spellListKey(key) : radialKey(key));
+  // the bumper that opened a Nun's book begins the prayer
+  if (prayerBook && hit(5)) return closePrayerBook(true);
   if (hit(0)) send('enter');
   if (hit(1)) send('escape');
   if (hit(2) && memOpen) send('delete');
