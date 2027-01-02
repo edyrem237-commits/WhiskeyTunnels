@@ -2,6 +2,14 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2027-01-02 (cz) — Mage spells match the web
+
+Firebolt, Fireball, Flamethrower, Firewall, Stream, Freeze and Lightning use the web's mana, cooldowns, damage and targets. Firebolt passes through 1, 2 then 4 enemies by tier, 25% less each time; Fireball flies through what it kills; Flamethrower pours for 4 seconds and takes 20 to come back; Firewall is drawn under the cursor while held (8 tiles, one wall, 18 seconds); Lightning and Freeze run only through water that touches, and fire thaws the frozen. The wheel holds one special spell from level 5 and two from level 9, and they cannot be swapped with enemies near. The Mage companion casts Lightning too and saves specials for crowds and bosses.
+
+Not yet like the web: water flies instantly (no travel time for Stream), water and ice are whole tiles, frozen ground is not slippery, and there is no ice, lightning-bolt, bigger-fireball or wheel-countdown picture.
+
+- **Tests:** `luau --codegen test.luau`, `node tools/check-roblox-data.js`, `node tools/roblox-parity.js`. Not checked in Studio. Spell numbers refresh with `node tools/roblox-game.js patch-numbers`.
+
 ## 2027-01-02 (cy) — Zombie Waves rules match the web
 
 XP is shared by whoever takes part in a round. Skipping a wave has the web's safeguards (hold N, everyone holding in co-op, no skip with someone down, and so on), and a skipped wave pays once all of it is dead. Bombers leak powder that fire lights and water washes away, and their kegs break forts and go for walls that shield the party. The last tenth of a wave is marked. No infection in the warm-up, a break does more against it with no healer, bigger parties meet tougher zombies and earn more, wave 1 is 60 for any party, the first revive costs 100, and a wipe ends the run. Companions guard later and casters back away.

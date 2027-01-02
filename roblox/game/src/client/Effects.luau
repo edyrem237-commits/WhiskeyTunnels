@@ -61,7 +61,7 @@ function Effects.shot(id: number, spell: string, x: number, y: number, goX: numb
 	end
 	shots[id] = {
 		panel = Panels.take("projectile", name), name = name, at = spot(x, y, HAND), go = Vector3.new(goX, 0, goY) * TILE,
-		left = 1.5, spell = spell, tier = tier,
+		left = if spell == "fireball" then 3 else 1.5, spell = spell, tier = tier,
 	}
 	if spell == "fireball" then
 		Effects.play("cast_fire", spot(x, y, 0))

@@ -865,10 +865,12 @@ local function ensureSlots(m: Member)
 		return
 	end
 	local n = (Numbers :: any).spellSlots or 8
-	if m.slots and #m.slots >= n then
+	local limit = Magic.maxSpecials(m.level)
+	local a = m :: any
+	local fresh = not m.slots or a.slotsBuilt ~= m.slots
+	if not fresh and limit <= (a.slotLimit or 0) then
 		return
 	end
-	m.slots = table.create(n)
 	local known: { string } = {}
 	for id, on in book or {} do
 		if on then
@@ -883,9 +885,29 @@ local function ensureSlots(m: Member)
 			end
 		end
 	end
+	local slots: { any } = if fresh then table.create(n) else m.slots :: any
+	local specials = 0
 	for i = 1, n do
-		m.slots[i] = known[i]
+		if slots[i] and Magic.isSpecial(slots[i]) then
+			specials += 1
+		end
 	end
+	-- everyday spells take their places first; specials only as many as the level allows (web slotSpell)
+	for _, special in { false, true } do
+		for _, id in known do
+			if Magic.isSpecial(id) == special and not table.find(slots, id) and (fresh or special) and (not special or specials < limit) then
+				for i = 1, n do
+					if not slots[i] then
+						slots[i] = id
+						specials += if special then 1 else 0
+						break
+					end
+				end
+			end
+		end
+	end
+	m.slots = slots
+	a.slotsBuilt, a.slotLimit = slots, limit
 	if not m.spell then
 		m.spell = m.slots[1]
 	end
@@ -927,6 +949,15 @@ local function wheelFollowsHand(m: Member)
 	end
 end
 
+local function foeNear(self: Game, m: Member): boolean
+	for _, z in self.zombies do
+		if z.hp > 0 and apart(z, m) < Magic.swapRange then
+			return true
+		end
+	end
+	return false
+end
+
 -- Web placeSpell: a known spell goes on place i; one already on the wheel swaps.
 function Game.placeSpell(self: Game, m: Member, spellId: string, index: number): boolean
 	ensureSlots(m)
@@ -945,6 +976,24 @@ function Game.placeSpell(self: Game, m: Member, spellId: string, index: number):
 	if not SpellWheel.catOpen(spellId, cls, (m :: any).devSpells == true) then
 		return false
 	end
+	local old = m.slots[i]
+	if not table.find(m.slots, spellId) and (Magic.isSpecial(spellId) or (old and Magic.isSpecial(old))) and (m :: any).devSpells ~= true then
+		if foeNear(self, m) then
+			table.insert(self.news, { "wheelDenied", m.id, "Cannot swap specials while enemies are near" })
+			return false
+		end
+		local count = 0
+		for k = 1, (Numbers :: any).spellSlots or 8 do
+			local id = m.slots[k]
+			count += if k ~= i and id and Magic.isSpecial(id) then 1 else 0
+		end
+		local limit = Magic.maxSpecials(m.level)
+		if Magic.isSpecial(spellId) and count >= limit then
+			local said = if limit == 0 then "Specials unlock at level 5" else `Max {limit} special{if limit > 1 then "s" else ""} on the wheel`
+			table.insert(self.news, { "wheelDenied", m.id, said })
+			return false
+		end
+	end
 	if not SpellWheel.place(m.slots, spellId, i) then
 		return false
 	end
@@ -959,6 +1008,11 @@ function Game.takeOffSpell(self: Game, m: Member, index: number): boolean
 		return false
 	end
 	local SpellWheel = require("./SpellWheel")
+	local old = m.slots[index // 1]
+	if old and Magic.isSpecial(old) and (m :: any).devSpells ~= true and foeNear(self, m) then
+		table.insert(self.news, { "wheelDenied", m.id, "Cannot swap specials while enemies are near" })
+		return false
+	end
 	if not SpellWheel.takeOff(m.slots, index // 1) then
 		return false
 	end
@@ -996,8 +1050,10 @@ function Game.cancelSpell(self: Game, m: Member)
 	m.healOn, m.fatigueAt, m.prayerHold = nil, nil, nil
 	local mind = Magic.caster(m)
 	if mind then
-		mind.stream, mind.prayer = nil, 0
+		Magic.endStream(m)
+		mind.prayer = 0
 	end
+	Fire.finish(self :: any, m)
 end
 
 function Game.setGod(self: Game, on: boolean)
@@ -1029,6 +1085,26 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 	local ax, ay, foe = aimPoint(self, m, slot, tx, ty)
 	m.face = math.atan2(ay - m.y, ax - m.x)
 	local down = held == true
+	-- a special spell is cast from the wheel, where the level limits it
+	if Magic.isSpecial(id) and (m :: any).devSpells ~= true and not (m.slots and table.find(m.slots, id)) then
+		return
+	end
+	local mindNow = Magic.caster(m)
+	local left = mindNow and mindNow.cooldowns[id] or 0
+	if left > 0 and down and self.clock >= ((m :: any).cdSaid or 0) then
+		(m :: any).cdSaid = self.clock + 1.5
+		table.insert(self.news, { "spellWait", m.id, id, math.ceil(left) })
+	end
+	if id == "firewall" then
+		if not down then
+			Fire.finish(self :: any, m)
+		elseif Magic.knows(m, id) and left <= 0 and m.stun <= 0 then
+			Fire.lay(self :: any, m, if tx then tx else ax, if ty then ty else ay, s, function(tiles: number): boolean
+				return Magic.pay(m, s.manaPerTile * tiles)
+			end)
+		end
+		return
+	end
 
 	if id == "simple_heal" then
 		if not down then
@@ -1075,21 +1151,21 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 		end
 		return
 	end
-	if id == "firebolt" then
+	if id == "firebolt" or id == "stream" or id == "water" then
 		local mind = Magic.caster(m)
 		if not down then
-			if mind then
-				mind.stream = nil
-			end
+			Magic.endStream(m)
 			return
 		end
 		if mind and Magic.ready(m, id, 0) then
 			local at: { x: number, y: number, hp: number? } = if foe then foe else { x = ax, y = ay }
-			if mind.stream then
+			if mind.stream and (mind.stream :: any).kind == id then
 				mind.stream.at = at
 				mind.stream.left = 1
 			else
+				Magic.endStream(m)
 				mind.stream = { at = at, left = 1, tick = 0 }
+				;(mind.stream :: any).kind = id
 			end
 		end
 		return
@@ -1124,28 +1200,7 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 		table.insert(self.news, { "bless", who.x, who.y, 0.8, m.id })
 		return
 	end
-	if id == "stream" or id == "water" then
-		local mind = Magic.caster(m)
-		if not down then
-			if mind then
-				mind.stream = nil
-			end
-			return
-		end
-		if mind and Magic.ready(m, id, 0) then
-			local at: { x: number, y: number, hp: number? } = if foe then foe else { x = ax, y = ay }
-			if mind.stream then
-				mind.stream.at = at
-				mind.stream.left = 1
-				;(mind.stream :: any).kind = id
-			else
-				mind.stream = { at = at, left = 1, tick = 0 }
-				;(mind.stream :: any).kind = id
-			end
-		end
-		return
-	end
-	if Magic.bolt(id) or id == "lightning" or id == "firewall" or id == "air" then
+	if Magic.bolt(id) or id == "lightning" or id == "air" then
 		if down then
 			return
 		end
@@ -3162,6 +3217,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 		Companion.tick(self :: any, RULES, m, dt, self:piloted(m))
 	else
 		if Magic.caster(m) then
+			Magic.recharge(m, Magic.caster(m).cooldowns, dt)
 			Magic.stream(self :: any, RULES, m, dt)
 		end
 		if m.auto then
@@ -3492,7 +3548,12 @@ local function stepZombies(self: Game, dt: number)
 			continue
 		end
 		if ((z :: any).frozenT or 0) > 0 then
-			(z :: any).frozenT -= ldt
+			local a = z :: any
+			a.frozenT -= ldt * (if z.burn > 0 then 4 else 1) -- fire thaws them faster
+			if a.frozenT <= 0 then
+				a.frozenT, a.frostRest = 0, self.clock + 4
+				z.slow = math.max(z.slow, 1)
+			end
 			continue
 		end
 		local moveX, moveY = z.pushX * ldt, z.pushY * ldt
