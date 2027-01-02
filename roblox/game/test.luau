@@ -10302,6 +10302,55 @@ do
 	assert(MenuParty.title("ranger", "Ranger") == "Ranger")
 end
 
+---------- second playtest: fog after a map change, heads from behind, spawn ----------
+do
+	local made = 0
+	local pool = require("./src/shared/Pool").new(function()
+		made += 1
+		return { n = made }
+	end)
+	local first = pool.take()
+	pool.give(first)
+	assert(pool.take() == first, "a spare is used again")
+	pool.give(first)
+	pool.clear()
+	assert(pool.take() ~= first, "a cleared pool never hands back a destroyed part")
+
+	local Doll = require("./src/shared/Doll")
+	local DollPose = require("./src/shared/DollPose")
+	for _, cls in { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard" } do
+		for _, face in { math.pi, math.pi * 5 / 4, math.pi * 3 / 2 } do -- screen views 4 to 6, away from us
+			local plan = Doll.plan({
+				face = face, stride = 0, clock = 1.6, still = true, partyIndex = 0, hp = 1, weaponId = "iron_sword",
+			}, DollPose.newState(), { className = cls, feminine = false, tier = 1 })
+			local head = false
+			for _, L in plan.layers do
+				head = head or (L.kind == "skin" and L.pic ~= nil)
+				assert(L.kind ~= "eyes" and L.kind ~= "mouth", `{cls} has a face on the back of the head`)
+			end
+			assert(head, `{cls} has no head facing away`)
+		end
+	end
+
+	local human = setmetatable({ ClassName = "Humanoid" }, {
+		__index = function(_, key)
+			if key == "CharacterAppearanceLoaded" or key == "HasAppearanceLoaded" then
+				error(`{key} is not a valid member of Humanoid`)
+			end
+			return nil
+		end,
+	})
+	require("./src/shared/HideAvatar").watch({
+		GetDescendants = function()
+			return {}
+		end,
+		FindFirstChildOfClass = function()
+			return human
+		end,
+		DescendantAdded = { Connect = function() end },
+	})
+end
+
 print("ok")
 
 do

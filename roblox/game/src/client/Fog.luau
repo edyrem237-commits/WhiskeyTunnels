@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Field = require(Shared.Field)
+local Pool = require(Shared.Pool)
 local Vision = require(Shared.Vision)
 
 local TILE, STEP = Config.tile, Config.step
@@ -15,7 +16,6 @@ local TILE, STEP = Config.tile, Config.step
 type Cover = { part: BasePart, t: number, w: number, seen: number, at: Vector3 }
 
 local folder: Folder? = nil
-local pool: { BasePart } = {}
 local placed: { [number]: Cover } = {}
 local turn = 0
 local lastCount = 0
@@ -35,13 +35,8 @@ local function folderOf(): Folder
 	return f
 end
 
-local function take(): BasePart
-	local p = table.remove(pool)
-	if p then
-		p.Parent = folderOf()
-		return p
-	end
-	p = Instance.new("Part")
+local pool = Pool.new(function(): BasePart
+	local p = Instance.new("Part")
 	p.Name = "Fog"
 	p.Anchored = true
 	p.CanCollide = false
@@ -53,13 +48,18 @@ local function take(): BasePart
 	p.Size = Vector3.new(TILE, 0.16, TILE)
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	return p
+end)
+
+local function take(): BasePart
+	local p = pool.take()
 	p.Parent = folderOf()
 	return p
 end
 
 local function give(p: BasePart)
 	p.CFrame = CFrame.new(0, -500, 0)
-	table.insert(pool, p)
+	pool.give(p)
 end
 
 local function keyOf(x: number, y: number): number
@@ -132,6 +132,8 @@ function Fog.clear()
 		give(had.part)
 		placed[i] = nil
 	end
+	-- The folder takes its parts with it, and a destroyed part cannot be parented again.
+	pool.clear()
 	if folder then
 		folder:Destroy()
 		folder = nil

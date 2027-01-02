@@ -194,18 +194,8 @@ function HideAvatar.watch(character: any)
 			end
 		end)
 	end)
-	local find = (character :: any).FindFirstChildOfClass
-	local human = if type(find) == "function" then find(character, "Humanoid") else nil
-	if human then
-		pcall(function()
-			human.CharacterAppearanceLoaded:Connect(function()
-				HideAvatar.sweep(character)
-			end)
-		end)
-		if human.HasAppearanceLoaded == true then
-			HideAvatar.sweep(character)
-		end
-	end
+	-- Looks that load late arrive as instances, so DescendantAdded above sees them. (A Humanoid has no
+	-- appearance-loaded member: reading one errored on every spawn.)
 end
 
 return HideAvatar
