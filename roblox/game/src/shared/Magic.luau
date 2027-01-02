@@ -11,6 +11,7 @@ local Fort = require("./Fort")
 local Numbers = require("./data/Numbers")
 local Ranger = require("./Ranger")
 local ClassPaths = require("./ClassPaths")
+local Perks = require("./Perks")
 local ELEMENT: { [string]: string } = { fire_bolt = "fire", fireball = "fire", freeze = "water", earth = "earth" }
 
 local Spells, M = Numbers.companions.spells, Numbers.companions.magic
@@ -141,14 +142,13 @@ function Magic.ready(m: Member, id: string, reserve: number): boolean
 		return false
 	end
 	local mana = if (s.mana or 0) > 0 then s.mana elseif s.manaPerTile then s.manaPerTile * 0.34 else (s.manaPerSecond or 0) * 0.2
-	return Magic.knows(m, id) and mind ~= nil and (mind.cooldowns[id] or 0) <= 0 and m.mana >= mana * m.stats.manaCost + reserve
+	return Magic.knows(m, id) and mind ~= nil and (mind.cooldowns[id] or 0) <= 0 and Perks.canPay(m, mana * m.stats.manaCost + reserve)
 end
 function Magic.pay(m: Member, mana: number): boolean
 	mana *= m.stats.manaCost
-	if m.mana < mana then
+	if not Perks.pay(m, mana) then
 		return false
 	end
-	m.mana -= mana
 	ClassPaths.onCast(m)
 	return true
 end

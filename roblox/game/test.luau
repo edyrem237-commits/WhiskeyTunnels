@@ -10890,3 +10890,48 @@ do
 	end
 	print("ok companions match web")
 end
+
+do
+	-- bought perks do what they say
+	local function close(a: number, b: number, what: string)
+		assert(math.abs(a - b) < 1e-6, what .. " " .. tostring(a))
+	end
+	local Perks = require("./src/shared/Perks")
+	local ClassPaths = require("./src/shared/ClassPaths")
+	local Magic = require("./src/shared/Magic")
+	local g: any = Game.new(true)
+	local m: any = g:join(1)
+	m.points, m.level = 10, 20
+	assert(g:buySkill(m, "gen_overchannel"))
+	m.mana, m.maxMana, m.hp = 3, 0, 100
+	assert(Magic.pay(m, 5) and m.mana == 0 and m.hp == 100 - 2 * Perks.overchannelHp() / 1, "overchannel pays in health")
+	m.hp = 2
+	assert(not Magic.pay(m, 5), "never the last of it")
+	assert(g:buySkill(m, "gen_manaIdle%"))
+	m.idleT = 0
+	local busy = Perks.regen(m)
+	m.idleT = 5
+	close(Perks.regen(m), busy + 0.25, "focused regen")
+	m.add = { idleCastDmg = 0.08, rageTime = 0.7, markTime = 1 }
+	Perks.cast(m)
+	assert(m.idleCast and m.idleT == 0, "still mind primes")
+	close(Perks.triage({ add = { lowHealMana = 0.06 } }, { hp = 10, maxHp = 100 }), 0.94, "triage")
+	assert(Perks.triage({ add = { lowHealMana = 0.06 } }, { hp = 90, maxHp = 100 }) == 1)
+	local tunes: any = {}
+	local by: any = { add = { songExtend = 1.2 }, pathSk = {} }
+	local song: any = nil
+	local Bard = require("./src/shared/Bard")
+	for _, i in Bard.list() do
+		if i.kind == "song" then
+			song = i
+		end
+	end
+	local plain: any = {}
+	ClassPaths.give({ pathSk = {} }, plain, song)
+	ClassPaths.give(by, tunes, song)
+	close(tunes[song.buff].left, plain[song.buff].left + 1.2, "longer song")
+	local MenuParty = require("./src/shared/MenuParty")
+	assert(g:applyMenuParty(MenuParty.encode(MenuParty.fromMenu("waves", "field", { { class = "mage", subclass = "mage" } }, 7))))
+	assert(m.add == nil or next(m.add) == nil, "nothing carried to another class")
+	print("ok perk effects")
+end

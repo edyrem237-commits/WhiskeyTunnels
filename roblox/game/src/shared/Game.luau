@@ -72,6 +72,9 @@ local function walkOf(m: Common.Member): number
 	if m.playing == true and ClassPaths.classOf(m) == "bard" and not Paths.has(m, "lightFeet") then
 		song = Bard.at(m.instrument or 1).walk
 	end
+	if m.playing == true then
+		song *= 1 + Perks.trait(m, "playWalk")
+	end
 	-- Steady Draw walks slowly with the string back (web rangerDrawWalkMul)
 	if m.bowDrawing == true and Ranger.has(m, "steadyDraw") then
 		song *= (Numbers :: any).rangerSkills.steadyDraw.walkSpeedMul or 0.42
@@ -385,6 +388,7 @@ local function fresh(m: Member)
 	m.healOn = nil
 	Divine.fell(m)
 	local a = m :: any
+	a.mul, a.add, a.idleCast, a.idleT = nil, nil, nil, nil
 	if a.castMind then
 		a.castMind.stream = nil
 		table.clear(a.castMind.cooldowns)
@@ -1257,7 +1261,7 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 		if not who then
 			return
 		end
-		if not Magic.ready(m, id, 0) or not Magic.pay(m, s.mana) then
+		if not Magic.ready(m, id, 0) or not Magic.pay(m, s.mana * Perks.triage(m, who)) then
 			return
 		end
 		local mind = Magic.caster(m)
@@ -1563,6 +1567,9 @@ local function fireBolt(self: Game, m: Member, x: number, y: number, face: numbe
 		seen = {},
 		heavy = tag == "crossbow",
 	}
+	if (tag == "bow" or tag == "musket") and m.sprinting and Gear.classOf(m) == "ranger" then
+		(shot :: any).sprintShot = true
+	end
 	if explode and explode > 0 then
 		(shot :: any).explode = explode
 	end
@@ -1914,8 +1921,9 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 		for _, o in self.zombies do
 			o.markT = 0
 		end
-		best.markT = 8
-		m.markOn, m.markLeft = best, 8
+		local mark = 8 + Perks.trait(m, "markTime")
+		best.markT = mark
+		m.markOn, m.markLeft = best, mark
 		if cd then
 			cd.markTarget = 12
 		end
@@ -1931,7 +1939,7 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 			return false
 		end
 		if cd then
-			cd.swivelGun = Engineer.spec(auto).cooldown
+			cd.swivelGun = math.max(3, Engineer.spec(auto).cooldown * (1 - math.min(0.35, Perks.trait(m, "deployCd"))))
 		end
 		table.insert(self.news, { "turret", g.x, g.y, m.id, if auto then 1 else 0 })
 		return true
@@ -1948,7 +1956,7 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 			cd.charge = (C.charge and C.charge.cooldown) or 10
 		end
 		if m.mind then
-			m.mind.dash = { x = math.cos(m.face), y = math.sin(m.face), left = C.charge.time, hit = {} }
+			m.mind.dash = { x = math.cos(m.face), y = math.sin(m.face), left = C.charge.time * (1 + Perks.trait(m, "chargeDist") / C.charge.dist), hit = {} }
 		end
 		table.insert(self.news, { "charge", m.id, m.face })
 		return true
@@ -2378,6 +2386,9 @@ local function heal(self: Game, by: Member, to: Member, amount: number): number
 	if given > 0 then
 		by.acted = true
 		to.hp += given
+		-- Steady Pulse: a second of healing is worth the whole amount of stamina
+		local sta = Perks.trait(by, "healSta") * math.min(1, given / ((Numbers.levels :: any).traitHealStaHp or 2.5))
+		to.stamina = math.min(to.maxStamina, to.stamina + sta)
 		to.infection = math.max(0, to.infection - given / to.maxHp * Infection.healPush * (1 + ward(self, to)))
 		if self.mode == "waves" then
 			ShareXp.heal(self, by, given / to.maxHp)
@@ -2437,6 +2448,7 @@ local function killed(self: Game, z: Zombie, away: number, damage: number, how: 
 		if standing(by) then
 			by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
 			by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
+			by.mana = math.min(by.maxMana, by.mana + Perks.stat(by, "manaOnKill"))
 			Companion.enrage(self, by)
 			ClassPaths.onKill(self, by, z)
 		end
@@ -2498,6 +2510,19 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 	end
 	damage *= Ranger.hitMul(m, z)
 	damage *= ClassPaths.hitMul(self, m, z, how)
+	local bolt = (from :: any).spell
+	if (bolt == "bow" or bolt == "musket") and Gear.classOf(m) == "ranger" and apart(m, z) > ((Numbers.levels :: any).traitFarShotTiles or 6) then
+		damage *= 1 + Perks.trait(m, "farShotBonus")
+	end
+	if (from :: any).sprintShot then
+		damage *= 1 + Perks.trait(m, "sprintShotBonus")
+	end
+	if how ~= "swing" and how ~= "burn" and (m :: any).idleCast then
+		damage *= 1 + Perks.trait(m, "idleCastDmg")
+	end
+	if how ~= "burn" then
+		(m :: any).idleCast = nil
+	end
 	ClassPaths.wake(z)
 	damage *= 1 + Bard.amount(m.tunes, "power")
 	if how == "swing" then
@@ -2910,7 +2935,7 @@ local function bite(self: Game, z: Zombie, m: Member)
 			table.insert(self.news, { if parried then "parry" else "block", m.id })
 			return
 		else
-			damage *= math.max(0.1, Numbers.wrongGuard)
+			damage *= math.max(0.1, Numbers.wrongGuard - Perks.trait(m, "wrongGuard"))
 			table.insert(self.news, { "wrong", m.id })
 		end
 	end
@@ -3023,6 +3048,20 @@ local function bomberGoal(z: any, target: any): any
 end
 
 ---------- a member's moment ----------
+-- Breathing Space: stamina comes back faster with no zombie within 4 tiles.
+local function safeRegen(self: Game, m: Member): number
+	local b = Perks.trait(m, "safeStaRegen")
+	if b <= 0 then
+		return 1
+	end
+	for _, z in self.zombies do
+		if z.hp > 0 and apart(z, m) < 4 then
+			return 1
+		end
+	end
+	return 1 + b
+end
+
 local function stepDowned(self: Game, m: Member, dt: number)
 	local helper: Member? = nil
 	for _, other in self.members do
@@ -3038,7 +3077,7 @@ local function stepDowned(self: Game, m: Member, dt: number)
 		elseif helper.hurt > 0 then
 			rate = (Down :: any).hitSlow or 0.5
 		end
-		m.help += dt * rate / Down.hold
+		m.help += dt * rate * (1 + Perks.trait(helper, "reviveHaste")) / Down.hold
 		if m.help >= 1 then
 			m.down, m.help, m.hp = 0, 0, math.max(1, math.round(m.maxHp * Down.hp))
 			m.infection = math.min(m.infection, Infection.afterRevive)
@@ -3314,7 +3353,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 	else
 		if Magic.classOf(m) == "mage" then
 			-- a companion's mana comes back in Companion.tick
-			m.mana = math.min(m.maxMana, m.mana + Numbers.companions.magic.regen * m.stats.manaRegen * dt)
+			m.mana = math.min(m.maxMana, m.mana + Numbers.companions.magic.regen * Perks.regen(m) * dt)
 		end
 		if Magic.caster(m) then
 			Magic.recharge(m, Magic.caster(m).cooldowns, dt)
@@ -3352,12 +3391,12 @@ local function stepMember(self: Game, m: Member, dt: number)
 		end
 	end
 	if m.sprinting and not m.crouch and not m.sliding and m.stamina > 0 and not m.blocking and m.swing.n == 0 then
-		m.stamina = math.max(0, m.stamina - costOf(m, Knight.sprintCost) * dt)
+		m.stamina = math.max(0, m.stamina - costOf(m, Knight.sprintCost) * (1 - Perks.stat(m, "sprintSave")) * dt)
 		m.rest = 0.5
 	end
 	m.rest -= dt
 	if m.rest <= 0 and not m.blocking then
-		m.stamina = math.min(m.maxStamina, m.stamina + (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt * Divine.staminaGain(m))
+		m.stamina = math.min(m.maxStamina, m.stamina + (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt * Divine.staminaGain(m) * safeRegen(self, m))
 	end
 	if m.knightExec then
 		if m.swing.n == 0 then
@@ -3389,7 +3428,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 		;(m :: any).reachMiss = nil
 		local learns = not m.mind or m.mind.class == "barbarian"
 		if learns and m.struck > 0 and m.level >= Numbers.levels.spike then
-			m.follow = Numbers.levels.followWindow
+			m.follow = Numbers.levels.followWindow + Perks.trait(m, "followWindow")
 		end
 		if again and m.stun <= 0 then
 			m.aimed = m.nextAimed

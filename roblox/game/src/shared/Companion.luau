@@ -3,6 +3,7 @@
 --!optimize 2
 -- How the Mage, the Cleric and the Barbarian fight by themselves (updateMemberMove in js/11-update.js, js/53-companionai.js,
 -- js/53-clericai.js, aiRevive in js/43-downed.js and the Shoulder Charge of js/44-abilities.js in the web game).
+local Perks = require("./Perks")
 local Common = require("./Common")
 local Field = require("./Field")
 local Ranger = require("./Ranger")
@@ -231,7 +232,7 @@ function Companion.enrage(run: Run, m: Member)
 	local r = (m.mind or m) :: any
 	if ClassPaths.classOf(m) == "barbarian" then
 		local had = Companion.rage(m)
-		r.rage, r.rageLeft = math.min(Rage.max, had + 1), Rage.time
+		r.rage, r.rageLeft = math.min(Rage.max, had + 1), Rage.time + Perks.trait(m, "rageTime")
 		if had < Rage.max and r.rage == Rage.max then
 			table.insert(run.news, { "rage", m.id })
 		end
@@ -1078,7 +1079,7 @@ function Companion.tick(run: Run, rules: Rules, m: Member, dt: number, controlle
 	mind.item -= dt
 	mind.rageLeft -= dt
 	Magic.recharge(m, mind.cooldowns, dt)
-	m.mana = math.min(m.maxMana, m.mana + C.magic.regen * m.stats.manaRegen * dt)
+	m.mana = math.min(m.maxMana, m.mana + C.magic.regen * Perks.regen(m) * dt)
 	Magic.stream(run, rules, m, dt)
 	tickAxe(run, rules, m, dt)
 	if controlled then

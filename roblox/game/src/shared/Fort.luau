@@ -286,7 +286,13 @@ function Fort.work(who: { x: number, y: number, level: number, subclass: string?
 	dt *= mul
 	if job == "repair" then
 		local per = (best.maxHp / ((B :: any).repairSeconds or 8)) * dt
-		best.hp = math.min(best.maxHp, best.hp + per)
+		local got = math.min(best.maxHp - best.hp, per)
+		best.hp += got
+		-- Salvage: stamina back for the share of the piece repaired
+		local w = who :: any
+		if got > 0 and w.add and w.add.repairSta then
+			w.stamina = math.min(w.maxStamina, w.stamina + w.add.repairSta * got / math.max(1, best.maxHp))
+		end
 		return true
 	end
 	best.effort = math.min(best.effortMax, best.effort + dt)
