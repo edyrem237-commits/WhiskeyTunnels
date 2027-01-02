@@ -9,6 +9,7 @@ An isometric party dungeon crawler and zombie waves game for the browser. Lead a
 - **Zombie Waves:** hold out as long as you can, on several maps.
 - **Multiplayer:** host a game and share a room code or link.
 - Works on computers and phones. On a phone, add it to the Home Screen to play without internet.
+- **Older published builds:** a portable Windows launcher (CI artifact `whiskey-tunnels-launcher-windows`) lists every fiftieth Beta plus the live public release.
 
 ## Run locally
 

@@ -1774,6 +1774,11 @@ const versionNotes = [
     'Divine Smite looks far bigger. While the Nun calls it she raises her hand, gold mana arcs up into a spiked star over the target, and a turning seal fills on the ground whose rim is exactly what will be hit. She throws her hand forward and a thick pillar of light wrapped in lightning slams down, with bursts, spikes and thrown rock, leaving a glowing cracked crater for a few seconds. Only the look changed: damage, area, cost and charge time are as before.',
     ['Spells', "The Nun's Divine Smite has a new, much bigger look"],
   ],
+  [
+    'Windows version launcher',
+    'A small portable Windows program (tools/launcher, WebView2) lists every published milestone — each fiftieth Beta plus the live public build — downloads that commit’s game files from GitHub, and plays them on a local server so each version keeps its own saves. The Dev lab (F4, WT_DEV, test links) stays locked, including in old builds. New milestones show up from versions.json on the site; the exe does not need a rebuild.',
+    ['Launcher', 'A Windows program can open older published builds of the game.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

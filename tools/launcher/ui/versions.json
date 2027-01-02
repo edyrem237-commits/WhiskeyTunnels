@@ -1,0 +1,56 @@
+{
+  "source": "tools/versions-map.js",
+  "repo": "edyrem237-commits/WhiskeyTunnels",
+  "versionsUrl": "https://edyrem237-commits.github.io/WhiskeyTunnels/versions.json",
+  "public": {
+    "sha": "a698ac11a9ec141164afd79aba6f27c53f744dd7",
+    "beta": 339,
+    "date": "2026-12-31",
+    "title": "Codex numbers"
+  },
+  "versions": [
+    {
+      "beta": 50,
+      "sha": "7ab31847b18ec737fb6203e105ed34f43663493a",
+      "date": "2026-12-22",
+      "title": "Personal XP"
+    },
+    {
+      "beta": 100,
+      "sha": "59f7a3f84145c99894084bb23dc17b6ae2cfdd73",
+      "date": "2026-12-23",
+      "title": "Dialogue portraits"
+    },
+    {
+      "beta": 150,
+      "sha": "b04a36d03a17101f461fe699fdcfb8e75133044a",
+      "date": "2026-12-25",
+      "title": "Playing on a phone"
+    },
+    {
+      "beta": 200,
+      "sha": "521a0242c28cb0421ab74fdc4082b5e413591a09",
+      "date": "2026-12-26",
+      "title": "Freeze"
+    },
+    {
+      "beta": 250,
+      "sha": "819ecfa0865ab6c793dc95eecd7d928585ed5318",
+      "date": "2026-12-27",
+      "title": "A death for every weapon and spell"
+    },
+    {
+      "beta": 300,
+      "sha": "e05ef09c0293e91958f07b55d990da59c84edaa0",
+      "date": "2026-12-29",
+      "title": "Knight Warden skills"
+    },
+    {
+      "beta": 339,
+      "sha": "a698ac11a9ec141164afd79aba6f27c53f744dd7",
+      "date": "2026-12-31",
+      "title": "Codex numbers",
+      "public": true
+    }
+  ]
+}

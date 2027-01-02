@@ -1,3 +1,7 @@
 node_modules/
 smoke-shots/
+milestone-shots/
 site/
+tools/launcher/node_modules/
+tools/launcher/src-tauri/target/
+tools/launcher/src-tauri/gen/
