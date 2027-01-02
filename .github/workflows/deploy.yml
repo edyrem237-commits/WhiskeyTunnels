@@ -27,6 +27,13 @@ jobs:
         run: npm run check
       - name: Install Playwright and Chromium
         run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      # the Roblox movement comparison in npm test runs the Luau command line
+      - name: Install Luau
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/luau.zip" https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip
+          unzip -oq "$RUNNER_TEMP/luau.zip" -d "$RUNNER_TEMP/luau"
+          chmod +x "$RUNNER_TEMP"/luau/*
+          echo "$RUNNER_TEMP/luau" >> "$GITHUB_PATH"
       - name: Tests, in parts
         shell: bash
         run: |
