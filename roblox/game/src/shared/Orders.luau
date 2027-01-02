@@ -4,6 +4,7 @@ local Common = require("./Common")
 local Field = require("./Field")
 local Magic = require("./Magic")
 local Divine = require("./Divine")
+local Gear = require("./Gear")
 local Numbers = require("./data/Numbers")
 local Bard = require("./Bard")
 local Engineer = require("./Engineer")
@@ -37,8 +38,7 @@ export type Rts = {
 export type Task =
 	{ type: "heal", who: Common.Member, dry: boolean? }
 	| { type: "focus", foe: Common.Zombie }
-	| { type: "stamina" }
-	| { type: "prayer", id: string, begun: boolean }
+	| { type: "prayer", list: { string }, begun: boolean }
 	| { type: "song", id: number, begun: boolean? }
 	| { type: "fold" }
 	| { type: "revive", who: Common.Member }
@@ -63,7 +63,7 @@ local DEFAULTS: { [string]: Rts } = {
 		post = "follow",
 		fire = "free",
 		dist = "mid",
-		allowed = { melee = true, ranged = false, clerical = true, magic = false, heal = true, smite = true, stamina = true },
+		allowed = { melee = true, ranged = false, clerical = true, magic = false, heal = true },
 	},
 	mage = { post = "follow", fire = "free", dist = "far", allowed = { melee = false, ranged = false, clerical = false, magic = true } },
 	ranger = { post = "follow", fire = "free", dist = "far", allowed = { melee = false, ranged = true, clerical = false, magic = false } },
@@ -78,13 +78,13 @@ local DEFAULTS: { [string]: Rts } = {
 		post = "follow",
 		fire = "free",
 		dist = "far",
-		allowed = { melee = true, ranged = false, clerical = true, magic = false, heal = true, smite = true, stamina = true },
+		allowed = { melee = true, ranged = false, clerical = true, magic = false, heal = true },
 	},
 	darkpriest = {
 		post = "follow",
 		fire = "free",
 		dist = "mid",
-		allowed = { melee = true, ranged = false, clerical = true, magic = true, heal = true, smite = true, stamina = true },
+		allowed = { melee = true, ranged = false, clerical = true, magic = true, heal = true },
 	},
 }
 
@@ -176,7 +176,7 @@ local function allows(m: Member, flag: string): boolean
 	if a[flag] ~= nil then
 		return a[flag] :: boolean
 	end
-	if flag == "heal" or flag == "smite" or flag == "stamina" then
+	if flag == "heal" then
 		local clerical = a.clerical
 		if clerical ~= nil then
 			return clerical
@@ -281,6 +281,7 @@ function Orders.clearNow(m: Member)
 	m.held = false
 end
 
+-- Walks m to within `reach` of p, by a path when there is no straight way (web orderWalk).
 local function walkTo(run: Run, m: Member, p: { x: number, y: number }, sp: number, dt: number, reach: number): boolean
 	local d = apart(m, p)
 	if d <= reach and (Field.clear(m.x, m.y, p.x, p.y) or d < 0.3) then
@@ -310,6 +311,30 @@ local function walkTo(run: Run, m: Member, p: { x: number, y: number }, sp: numb
 	return false
 end
 
+Orders.walkTo = walkTo
+
+-- The Nun's three rows (web orderRows).
+local PRAYERS = {
+	{ id = "prayRestore", label = "Pray: health and stamina", list = { "restore_health", "restore_stamina" } },
+	{ id = "prayShield", label = "Pray: Divine Shield", list = { "divine_shield" } },
+	{ id = "prayStrength", label = "Pray: more health and stamina", list = { "bless_health", "bless_stamina" } },
+}
+
+-- A barrier two tiles ahead of you, across the way you look, or the way the nearest enemy comes (web orderBarrier).
+local function orderBarrier(run: Run, m: Member, ctrl: Member)
+	local near, d = nil :: Common.Zombie?, 9
+	for _, z in run.zombies do
+		local far = apart(z, ctrl)
+		if z.hp > 0 and far < d and Field.clear(ctrl.x, ctrl.y, z.x, z.y) then
+			near, d = z, far
+		end
+	end
+	local a = if near then math.atan2(near.y - ctrl.y, near.x - ctrl.x) else ctrl.face
+	local at = if near then math.min(2, d * 0.5) else 2
+	local why = Divine.raiseAcross(run :: any, m, ctrl.x + math.cos(a) * at, ctrl.y + math.sin(a) * at, Divine.spells.divine_barrier.segments)
+	return why == ""
+end
+
 -- One frame of a standing order. True when the task used the frame.
 function Orders.runTask(run: Run, rules: Rules, m: Member, ctrl: Member, sp: number, dt: number): boolean
 	local T = m.task
@@ -328,7 +353,9 @@ function Orders.runTask(run: Run, rules: Rules, m: Member, ctrl: Member, sp: num
 			endTask(m)
 			return false
 		end
-		if m.mana <= 0.5 then
+		-- out of mana: carry on as usual until there is enough for a few seconds of it
+		local cost = Divine.healCost(m)
+		if m.mana < cost * (if T.dry then 4 else 0.2) then
 			T.dry = true
 			return false
 		end
@@ -349,7 +376,9 @@ function Orders.runTask(run: Run, rules: Rules, m: Member, ctrl: Member, sp: num
 			endTask(m)
 			return false
 		end
-		local reach = math.max(3, ORD.farHit)
+		local item = Gear.item(Gear.weaponOf(m))
+		local range = if item then (item :: any).range else nil
+		local reach = math.max((if type(range) == "number" then range else 0) * 0.9, ORD.farHit)
 		if Orders.holding(m) or (apart(e, m) <= reach and Field.clear(m.x, m.y, e.x, e.y)) then
 			return false
 		end
@@ -376,10 +405,10 @@ function Orders.runTask(run: Run, rules: Rules, m: Member, ctrl: Member, sp: num
 			endTask(m, "Amen")
 			return false
 		end
-		if not walkTo(run, m, ctrl, sp, dt, 1.5) then
+		if not walkTo(run, m, ctrl, sp, dt, 1.2) then
 			return hold()
 		end
-		a.prayers = { T.id }
+		a.prayers = table.clone(T.list)
 		T.begun = true
 		if Divine.startPrayer(run, m) ~= "" then
 			endTask(m)
@@ -482,14 +511,24 @@ function Orders.apply(run: Run, m: Member, ctrl: Member, id: string, extra: any)
 		table.insert(run.news, { "say", m.id, "task", "heal" })
 		return true
 	end
-	if id == "prayer" or id == "stamina" then
-		local want = if id == "prayer" then "restore_health" else "restore_stamina"
-		if not Magic.knows(m, want) then
-			return false
+	if id == "barrier" and Divine.rite(m) == "cleric" and extra == nil then
+		return orderBarrier(run, m, ctrl)
+	end
+	for _, row in PRAYERS do
+		if id == row.id then
+			local list: { string } = {}
+			for _, want in row.list do
+				if Magic.knows(m, want) then
+					table.insert(list, want)
+				end
+			end
+			if #list == 0 then
+				return false
+			end
+			m.task = { type = "prayer", list = list, begun = false }
+			table.insert(run.news, { "say", m.id, "task", "prayer" })
+			return true
 		end
-		m.task = { type = "prayer", id = want, begun = false }
-		table.insert(run.news, { "say", m.id, "task", "prayer" })
-		return true
 	end
 	if id == "fold" then
 		m.task = { type = "fold" }
@@ -562,13 +601,12 @@ function Orders.apply(run: Run, m: Member, ctrl: Member, id: string, extra: any)
 		end
 		return true
 	end
-	if id == "magic" or id == "melee" or id == "heal" or id == "smite" or id == "stamina_own" or id == "ranged" or id == "music" or id == "items" or id == "build" or id == "runes" then
-		local flag = if id == "stamina_own" then "stamina" else id
+	if id == "magic" or id == "melee" or id == "heal" or id == "ranged" or id == "music" or id == "items" or id == "build" or id == "runes" or id == "divinity" or id == "barrier" or id == "prayers" then
 		local on = extra
 		if type(on) ~= "boolean" then
 			on = nil
 		end
-		return toggle(flag, on)
+		return toggle(id, on)
 	end
 	if (ABILITY_ORDER :: any)[id] then
 		local on = extra
@@ -589,10 +627,6 @@ function Orders.apply(run: Run, m: Member, ctrl: Member, id: string, extra: any)
 		return toggle("heal", true)
 	elseif id == "heal_off" then
 		return toggle("heal", false)
-	elseif id == "smite_on" then
-		return toggle("smite", true)
-	elseif id == "smite_off" then
-		return toggle("smite", false)
 	end
 	return false
 end
@@ -676,12 +710,14 @@ function Orders.rows(m: Member, ctrl: Member, run: Run?): { Row }
 			local label = if worst == m then "Heal yourself" else "Heal " .. ((worst.kit and worst.kit.name) or "ally")
 			add("now", "healWorst", label, { off = if no ~= "" then no else nil })
 		end
-		if Magic.knows(m, "restore_health") then
-			add("now", "prayer", "Pray for health beside me")
-		end
-		if Magic.knows(m, "restore_stamina") then
-			local full = ctrl.stamina >= ctrl.maxStamina - 0.5
-			add("now", "stamina", "Pray for my stamina", { off = if full then "full" else nil })
+	end
+	if Divine.rite(m) == "cleric" then
+		local why = if run then Divine.barrierBlocked(run :: any, m) else ""
+		add("now", "barrier", "Raise a barrier in front of me", { off = if why ~= "" then string.lower(why) else nil })
+	elseif Divine.rite(m) == "nun" then
+		for _, row in PRAYERS do
+			local off = if (m :: any).pray then "praying" elseif m.mana < Divine.prayerMana(m, row.list) then "low mana" else nil
+			add("now", row.id, row.label, { off = off })
 		end
 	end
 	local seenFoe = false
@@ -748,12 +784,12 @@ function Orders.rows(m: Member, ctrl: Member, run: Run?): { Row }
 	end
 	if clerical(m) then
 		own("heal", "Heal allies")
-		if Magic.knows(m, "restore_health") then
-			own("stamina_own", "Pray when it is quiet")
-		end
-		if Magic.knows(m, "divine_smite") then
-			own("smite", "Offense spells")
-		end
+	end
+	if Divine.rite(m) == "cleric" then
+		own("divinity", "Use Melee Divinity")
+		own("barrier", "Raise barriers")
+	elseif Divine.rite(m) == "nun" then
+		own("prayers", "Pray when it is quiet")
 	end
 	if bardOf(m) then
 		own("music", "Play music")
