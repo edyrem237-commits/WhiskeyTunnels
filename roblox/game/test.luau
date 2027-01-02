@@ -2520,9 +2520,9 @@ do
 
 		local Perks = require("./src/shared/Perks")
 		local SkillsView = require("./src/shared/SkillsView")
-		assert(SkillsView.tabIds("knight")[1] == "class" and SkillsView.tabIds("knight")[2] == "general" and SkillsView.tabIds("knight")[3] == "tree")
+		assert(SkillsView.tabIds("knight")[1] == "perks" and SkillsView.tabIds("knight")[2] == "paths", "web: two pages")
 		assert(SkillsView.paneOptions("knight")[1] == "paths" and #SkillsView.paneOptions("knight") == 1)
-		assert(SkillsView.paneOptions("mage")[1] == "dots")
+		assert(SkillsView.paneOptions("mage")[1] == "paths" and SkillsView.paneOptions("mage")[2] == "dots")
 		local L = SkillsView.layout(1280, 800, "tree", "paths", "knight", 4)
 		assert(L.w == 940 and L.h == 640 and L.x == 170 and L.y == 80, "web skillLayout paths at 1280×800")
 		assert(L.board and L.board.x == 182 and L.board.y == 236 and L.board.w == 916 and L.board.h == 336)
@@ -2530,7 +2530,7 @@ do
 		local close = SkillsView.closeBtn(L)
 		assert(close.x == 1010 and close.y == 90 and close.w == 92 and close.h == 28)
 		local tabs = SkillsView.tabs(L, "knight")
-		assert(#tabs == 3 and tabs[1].id == "class" and tabs[3].id == "tree" and tabs[1].y == 124 and tabs[1].h == 30)
+		assert(#tabs == 2 and tabs[1].id == "perks" and tabs[2].id == "paths" and tabs[1].y == 124 and tabs[1].h == 30)
 		assert(SkillsView.knightPaths()[1].label == "Warden" and SkillsView.knightPaths()[1].cx == 0.5)
 		assert(SkillsView.knightPaths()[2].cx == 0.12 and SkillsView.knightPaths()[3].cx == 0.88)
 		assert(SkillsView.knightPathOf(1) == "core" and SkillsView.knightPathOf(10) == "warden" and SkillsView.knightPathOf(21) == "vanguard" and SkillsView.knightPathOf(31) == "duelist")
@@ -10678,4 +10678,76 @@ do
 	g:cast(m, "freeze", 0, nil, m.x + 3, m.y, false)
 	assert(#g.shots >= 3, "and again once it is back")
 	print("ok menu mage")
+end
+
+do
+	-- the Levels screen's rows, and a menu-picked class buying from them
+	local SkillsView = require("./src/shared/SkillsView")
+	local ClassTree = require("./src/shared/ClassTree")
+	for _, cid in { "knight", "ranger", "mage", "cleric", "nun", "barbarian", "engineer", "bard" } do
+		local cols = SkillsView.pathColumns({ level = 20, pathPts = 8, ranks = {} }, cid)
+		assert(#cols > 0, cid .. " has paths")
+		for _, col in cols do
+			assert(#col.rows > 0, cid .. " " .. col.id)
+		end
+	end
+	assert(#SkillsView.spellColumns({ level = 20, treePts = 8, tree = {}, stats = { spells = {} } }, "mage") >= 3)
+	local g = Game.new(false)
+	g:join(1)
+	local m = g.members[1] :: any
+	local Companion = require("./src/shared/Companion")
+	m.kit, m.mind, m.subclass = Companion.kit("barbarian"), nil, "barbarian"
+	m.level, m.ranks, m.pathPts = 20, {}, 2
+	local cols = SkillsView.pathColumns(m, "barbarian")
+	local first = cols[1].rows[1]
+	assert(first.state == "available")
+	local text, send = SkillsView.action({ cid = "barbarian" }, first)
+	assert(text == "LEARN · 1 PATH POINT" and send)
+	assert(ClassTree.buy(m, send) and m.pathPts == 1 and m.pathSk.relentless)
+	assert(not ClassTree.buy(m, send), "not twice")
+	print("ok levels rows")
+end
+
+do
+	-- every class picked on the menu: its own paths on the Levels screen, and its points to spend
+	local MenuParty = require("./src/shared/MenuParty")
+	local ClassTree = require("./src/shared/ClassTree")
+	local SkillsView = require("./src/shared/SkillsView")
+	local Skills = require("./src/shared/Skills")
+	local wants = { mage = "mage", cleric = "cleric", nun = "nun", barbarian = "barbarian", ranger = "ranger", bowman = "ranger", musketeer = "ranger", mage_musketeer = "ranger", engineer = "engineer", glyph_engineer = "engineer", carpenter = "engineer", bard = "bard" }
+	for sub, tree in wants do
+		local g: any = Game.new(true)
+		local m = g:join(1)
+		local spec = MenuParty.fromMenu("waves", "field", { { class = MenuParty.parentOf(sub), subclass = sub } }, 7)
+		assert(g:applyMenuParty(MenuParty.encode(spec)), sub)
+		assert(ClassTree.classOf(m) == tree, `{sub} sees the {ClassTree.classOf(m)} tree`)
+		assert(#SkillsView.pathColumns(m, tree) > 0, sub .. " has path columns")
+		local paths = 0
+		for _, l in Numbers.levels.pathPointLevels do
+			paths += if l <= m.level then 1 else 0
+		end
+		assert(m.pathPts == paths, sub .. " path points")
+		if sub == "mage" then
+			m.level = 1
+			m.ranks, m.tree = {}, {}
+			Skills.menuMage(m)
+			assert(m.treePts == 0)
+			m.level = 20
+			Skills.menuMage(m)
+			assert(m.treePts > 0, "a menu Mage gets spell points")
+			local before = m.treePts
+			local bought: string? = nil
+			for _, n in Skills.treeFor("mage").nodes do
+				if n.kind ~= "root" and Skills.blocked(m, n) == "" then
+					assert(g:buySkill(m, n.id), "and buys with them")
+					bought = n.spell
+					break
+				end
+			end
+			assert(bought and m.stats.spells[bought] and m.treePts == before - 1)
+			Skills.menuMage(m)
+			assert(m.stats.spells[bought] and m.treePts == before - 1, "kept on a level up")
+		end
+	end
+	print("ok menu levels")
 end

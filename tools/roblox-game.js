@@ -1193,6 +1193,9 @@ function patchNumbersFromWebDefaults() {
   // the other classes' path skills (web js/44-paths.js), for src/shared/Paths.luau
   text = text.replace(/\n\tpathSkills = \{\n[\s\S]*?\n\t\},/, '');
   text = text.replace(/\n\tlevels = \{\n/, () => `\n\tpathSkills = ${luau(D.pathSkills, '\t')},\n\tlevels = {\n`);
+  // each class's path columns on the Levels screen (web `levels.paths`)
+  text = text.replace(/\n\tpathLooks = \{[\s\S]*?\n\t\},/, '');
+  text = text.replace(/\n\tlevels = \{\n/, () => `\n\tpathLooks = ${luau(D.levels.paths, '\t')},\n\tlevels = {\n`);
   // the Ranger's path skills (web js/44-ranger.js), for src/shared/Ranger.luau
   text = text.replace(/\n\trangerSkills = \{\n[\s\S]*?\n\t\},/, '');
   text = text.replace(/\n\tlevels = \{\n/, () => `\n\trangerSkills = ${luau(D.rangerSkills, '\t')},\n\tlevels = {\n`);

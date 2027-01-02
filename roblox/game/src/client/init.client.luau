@@ -1316,14 +1316,15 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	elseif named == "light" then
 		act:FireServer("light")
 	elseif named == "skills" then
-		local cls = me:GetAttribute("PilotClass") :: string or "knight"
+		local cls = me:GetAttribute("LevelsClass") :: string or "knight"
 		local facts = bodyFacts()
 		SkillTree.toggle(cls, fact(facts, "Level", fact(me, "Level", 1)), fact(facts, "SkillPoints", fact(me, "SkillPoints", 0)), function(nodeId)
 			act:FireServer("skill", nodeId)
 		end, function()
 			local now = bodyFacts()
-			local nowClass = me:GetAttribute("PilotClass") :: string or "knight"
+			local nowClass = me:GetAttribute("LevelsClass") :: string or "knight"
 			return {
+				pathPick = now:GetAttribute("PathPick") or me:GetAttribute("PathPick"),
 				cid = nowClass,
 				level = fact(now, "Level", fact(me, "Level", 1)),
 				points = fact(now, "SkillPoints", fact(me, "SkillPoints", 0)),

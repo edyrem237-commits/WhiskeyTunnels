@@ -305,6 +305,29 @@ local function setLevel(m: Member, level: number)
 	else
 		(m :: any).rangerSk = nil
 	end
+	-- a menu-picked class spends its own path points on the Levels screen
+	if m.kit and not m.mind then
+		local a = m :: any
+		local spent = 0
+		for key in m.ranks or {} do
+			spent += if string.sub(key, 1, 5) == "node:" then 1 else 0
+		end
+		local earned = 0
+		for _, l in (Numbers :: any).levels.pathPointLevels do
+			earned += if l <= level then 1 else 0
+		end
+		m.ranks = m.ranks or {}
+		m.pathPts, m.points, m.treePts = math.max(0, earned - spent), 0, 0
+		a.pathSk = nil
+		ClassTree.apply(m)
+		m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
+		if Magic.classOf(m) == "mage" then
+			Skills.menuMage(m)
+		else
+			m.tree = {}
+		end
+		return
+	end
 	local rite = if m.kit then Divine.rite(m) else nil
 	local cls = if m.kit then ClassPaths.classOf(m) else nil
 	m.pathSk = if rite then Paths.learned(rite, level) elseif cls then ClassPaths.learned(cls, level) else nil
@@ -362,6 +385,10 @@ local function fresh(m: Member)
 	m.spellPick = 0
 	m.slots, m.spell = nil, nil
 	;(m :: any).newSpells = nil
+	if m.kit and not m.mind then
+		m.ranks, m.pathPts, m.pathSk, m.rangerSk, m.pathPick = {}, 0, nil, nil, nil
+		m.tree, m.treePts = {}, 0
+	end
 	if not m.kit then
 		m.points, m.pathPts, m.ranks = 0, 0, {}
 		m.treePts, m.tree, m.treeStats = 0, {}, {}
@@ -1263,6 +1290,16 @@ function Game.build(self: Game, m: Member, kind: string, tx: number, ty: number,
 end
 
 function Game.buySkill(self: Game, m: Member, nodeId: any)
+	-- "equip:id" puts a learned ability on its key
+	local equip = if type(nodeId) == "string" then string.match(nodeId, "^equip:(%w+)$") else nil
+	if equip then
+		local a = m :: any
+		if Paths.has(m, equip) then
+			a.pathPick = equip
+			return true
+		end
+		return false
+	end
 	if ClassTree.buy(m, nodeId) then
 		table.insert(self.news, { "skill", m.id, nodeId })
 		return true
