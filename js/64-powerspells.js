@@ -1,7 +1,7 @@
 // How the spells of tier 2 and up look in the campaign's power tiers. The rules are those of js/64-power.js: drawing
 // only, and 1 is the plain look, which Dungeons keep. In the campaign and Zombie Waves a spell never looks weaker than
-// its own tier (the designer's rule of 2026-12-26): Flamethrower, Firewall and Big Heal have a tier 2 and a tier 3
-// look; Lightning, Healing Prayer and Fireball only a tier 3 one. In the same power tier a spell of a higher tier is
+// its own tier (the designer's rule of 2026-12-26): Flamethrower, Firewall and every clerical spell have a tier 2 and a
+// tier 3 look; Lightning and Fireball only a tier 3 one. In the same power tier a spell of a higher tier is
 // the more impressive: Fireball beats Lightning, Lightning beats Flamethrower, Flamethrower beats Firebolt.
 
 const GLOW_BOLT = ['#d8f4ffff', '#5fb4ff77', '#3f8cff00'],
@@ -256,4 +256,70 @@ function powerMotes(x, y, gz, n, r) {
       d = fxRand(0.8, 1.6);
     fxAdd({ kind: 'mote', x: x + Math.cos(b) * q, y: y + Math.sin(b) * q, gz, z: fxRand(2, 20), vx: 0, vy: 0, vz: fxRand(50, 150), sz: fxRand(4, 7.5), c: i % 2 ? '#fff6c0' : '#a8f09a', cross: true, t: d, dur: d }); // prettier-ignore
   }
+}
+
+// ---------- Clerical (js/63-divine.js, js/63-smite.js, js/63-angel.js) ----------
+const BEAM_DIVINE = ['#fffdf0', '#ffd95a', '#fff2b0'];
+/** A prayer's look follows whichever of its pieces asks for more. */
+const prayerLook = (m, list) => (list || []).reduce((best, id) => Math.max(best, spellLook(m, id)), 1);
+/** Rising halos over someone being healed at tier 3. */
+function powerHealHalos(x, y, gz) {
+  for (let i = 0; i < 3; i++)
+    fxAdd({ kind: 'halo', x, y, gz, z: 6 + i * 14, vz: 62, r: 0.62 - i * 0.12, c: i % 2 ? '#fff6c0' : '#ffd95a', t: 0.75 + i * 0.1, dur: 0.75 + i * 0.1 }); // prettier-ignore
+}
+/** The beam and rings when a prayer lands. */
+function powerPrayerBurst(x, y, gz, r, look) {
+  const top = look >= 3,
+    mid = look >= 2,
+    beamR = top ? 44 : mid ? 36 : 30,
+    beamH = top ? 440 : mid ? 380 : 320;
+  fxRing(x, y, 0.3, r * (top ? 1.15 : 1.1), top ? 5 : 4, DIVINE.gold, top ? 0.92 : 0.8, gz);
+  fxRing(x, y, 0.2, r * (top ? 0.78 : 0.7), top ? 3.2 : 2.5, DIVINE.pale, top ? 0.72 : 0.6, gz);
+  fxAdd({
+    kind: 'pw_beam',
+    x,
+    y,
+    gz,
+    r: beamR,
+    h: beamH,
+    cols: BEAM_DIVINE,
+    t: top ? 0.95 : 0.8,
+    dur: top ? 0.95 : 0.8,
+  });
+  powerMotes(x, y, gz, top ? 22 : mid ? 16 : 10, r * (top ? 1.05 : 0.95));
+  if (top) fxAdd({ kind: 'seal', x, y, gz, r: r * 1.15, t: 1.4, dur: 1.4 });
+}
+/** Divine Smite's column and rings. */
+function powerSmiteStrike(m, c, z, radius, look) {
+  const top = look >= 3,
+    mid = look >= 2,
+    beamR = radius * (top ? 32 : mid ? 27 : 22),
+    beamH = top ? 520 : mid ? 470 : 420;
+  powerCast(m, '#fff2c8');
+  powerGlow(c.x, c.y, z, 14, top ? 78 : mid ? 64 : 52, 0.35, 0.11, GLOW_GOLD);
+  fireFlash(c.x, c.y, top ? 5 : 4, top ? 0.06 : 0.05);
+  fxGlint(c.x, c.y, top ? 16 : 12, top ? 48 : 38, '#fffdf0', z, 0.1);
+  fxAdd({
+    kind: 'pw_beam',
+    x: c.x,
+    y: c.y,
+    gz: z,
+    r: beamR,
+    h: beamH,
+    cols: BEAM_DIVINE,
+    t: top ? 0.42 : 0.36,
+    dur: top ? 0.42 : 0.36,
+  });
+  fxRing(
+    c.x,
+    c.y,
+    0.2,
+    radius * (top ? 1.08 : mid ? 1.03 : 1),
+    top ? 4.5 : 3.6,
+    '#fffdf0',
+    top ? 0.34 : mid ? 0.28 : 0.22,
+    z
+  );
+  fxRing(c.x, c.y, 0.1, radius * (top ? 0.82 : mid ? 0.74 : 0.68), top ? 2.8 : 2.3, DIVINE.gold, top ? 0.42 : 0.34, z);
+  if (top) fxAdd({ kind: 'seal', x: c.x, y: c.y, gz: z, r: radius * 0.75, t: 0.9, dur: 0.9 });
 }

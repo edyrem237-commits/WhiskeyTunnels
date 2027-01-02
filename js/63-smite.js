@@ -33,9 +33,7 @@ function smiteStrike(m, x, y) {
   for (const e of smiteFoes())
     if (Math.hypot(e.x - c.x, e.y - c.y) <= s.radius + e.r && los(c.x, c.y, e.x, e.y)) damage(e, s.damage, m, { by: m }); // prettier-ignore
   sfx('cast_lightning', c);
-  fxAdd({ kind: 'pw_beam', x: c.x, y: c.y, gz: z, r: s.radius * 26, h: 620, c: '#ffffff', t: 0.5, dur: 0.5 });
-  fxRing(c.x, c.y, 0.2, s.radius, 5, '#ffffff', 0.45, z);
-  fxRing(c.x, c.y, 0.1, s.radius * 0.7, 3, DIVINE.gold, 0.6, z);
+  powerSmiteStrike(m, c, z, s.radius, spellLook(m, 'divine_smite'));
 }
 
 function summonAngel(m, x, y) {
@@ -240,11 +238,13 @@ function drawSmiteGround() {
     const C = m.cast;
     if (!C || C.id !== 'divine_smite' || m.hp <= 0) continue;
     const s = spellAs(m, 'divine_smite'),
+      look = spellLook(m, 'divine_smite'),
+      top = look >= 3,
       c = smiteAt(m, C.x, C.y),
       z = targetFloorZAt(c.x, c.y),
       part = clamp(C.t / s.charge, 0, 1);
-    groundRing(c.x, c.y, z, s.radius, DIVINE.gold, 0.1 + 0.12 * part, 3);
-    groundRing(c.x, c.y, z, s.radius * part, '#ffffff', 0.12, 2);
+    groundRing(c.x, c.y, z, s.radius * (top ? 1.05 : 1), DIVINE.gold, (top ? 0.14 : 0.1) + 0.12 * part, top ? 3.6 : 3);
+    groundRing(c.x, c.y, z, s.radius * part * (top ? 1.08 : 1), '#ffffff', top ? 0.16 : 0.12, top ? 2.4 : 2);
   }
 }
 function drawOffense() {
@@ -254,7 +254,7 @@ function drawOffense() {
     if (m.hp <= 0) continue;
     if (m.voidDash) drawVoidCircle(m);
     else if (m.cast) {
-      drawHolyAura(m);
+      drawHolyAura(m, 1, spellLook(m, m.cast.id));
       if (m.cast.id === 'void_circle') drawVoidCircle(m);
     }
   }

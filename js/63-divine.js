@@ -117,16 +117,25 @@ function tickDivinity(m, dt) {
 
 /** The gold edge round a weapon Divinity burns on, drawn under the weapon itself (js/13-anim.js). */
 function drawDivinityOutline(o, look, rig, alpha) {
-  if (alpha !== 1) return;
-  const beat = 0.8 + 0.2 * Math.sin(time * 5);
+  if (alpha !== 1 || !divinityOn(o)) return;
+  const tier = spellLook(o, 'melee_divinity'),
+    top = tier >= 3,
+    mid = tier >= 2,
+    beat = 0.8 + 0.2 * Math.sin(time * 5),
+    bloom = top ? 40 : mid ? 28 : 14;
   ctx.save();
-  for (const [x, y, blur, colour] of /** @type {[number, number, number, string][]} */ ([
-    [0, 0, 16 * beat, DIVINE.gold],
+  const pass = /** @type {[number, number, number, string][]} */ ([
+    [0, 0, bloom * beat, DIVINE.gold],
     [2, 0, 0, DIVINE.gold],
     [-2, 0, 0, DIVINE.gold],
     [0, 2, 0, DIVINE.gold],
     [0, -2, 0, DIVINE.pale],
-  ])) {
+  ]);
+  if (top) {
+    pass.push([0, 0, 0, DIVINE.pale], [3, 0, 0, DIVINE.pale], [-3, 0, 0, DIVINE.pale], [0, 0, 12 * beat, '#fffdf0']);
+    pass.push([0, -3, 0, DIVINE.gold], [0, 3, 0, DIVINE.pale]);
+  } else if (mid) pass.push([0, 0, 0, DIVINE.pale], [0, 0, 8 * beat, DIVINE.gold]);
+  for (const [x, y, blur, colour] of pass) {
     ctx.shadowColor = colour;
     ctx.shadowBlur = blur * ZS;
     ctx.shadowOffsetX = x * ZS;
@@ -414,14 +423,7 @@ function finishPrayer(m, P) {
   m.prayers = [];
   m.prayed = (m.prayed || 0) + 1;
   sfx('clerical', m);
-  fxRing(P.x, P.y, 0.3, P.r * 1.1, 4, DIVINE.gold, 0.8, P.z);
-  fxRing(P.x, P.y, 0.2, P.r * 0.7, 2.5, DIVINE.pale, 0.6, P.z);
-  fxAdd({ kind: 'pw_beam', x: P.x, y: P.y, gz: P.z, r: 30, h: 320, t: 0.8, dur: 0.8 });
-  for (let i = 0; i < 26; i++) {
-    const q = Math.sqrt((i + 0.5) / 26) * P.r,
-      d = fxRand(0.8, 1.6);
-    fxAdd({ kind: 'mote', x: P.x + Math.cos(i * 2.4) * q, y: P.y + Math.sin(i * 2.4) * q, gz: P.z, z: fxRand(2, 20), vx: 0, vy: 0, vz: fxRand(50, 150), sz: fxRand(4, 7.5), c: i % 2 ? DIVINE.pale : DIVINE.gold, cross: true, t: d, dur: d }); // prettier-ignore
-  }
+  powerPrayerBurst(P.x, P.y, P.z, P.r, prayerLook(m, P.list));
 }
 /** One prayer of m's, answered for p. */
 function answerPrayer(m, p, id) {
@@ -525,22 +527,82 @@ function tickDivine(m, dt) {
 }
 
 // ---------- drawing ----------
+/** Gold fire round a Cleric with Melee Divinity on. */
+function drawDivinityAura(m) {
+  const look = spellLook(m, 'melee_divinity'),
+    top = look >= 3,
+    mid = look >= 2;
+  drawHolyAura(m, top ? 1 : mid ? 0.88 : 0.7, look);
+  if (!vis[Math.floor(m.y) * MW + Math.floor(m.x)]) return;
+  groundRing(
+    m.x,
+    m.y,
+    m.z || 0,
+    m.r + (top ? 0.3 : mid ? 0.24 : 0.18),
+    DIVINE.gold,
+    top ? 0.28 : mid ? 0.2 : 0.14,
+    top ? 3.8 : mid ? 3 : 2.2
+  );
+  if (top) groundRing(m.x, m.y, m.z || 0, m.r + 0.12, DIVINE.pale, 0.18, 1.6);
+}
 /** The yellow light round someone the magic is on. k: how strong, 0 to 1. */
-function drawHolyAura(p, k = 1) {
+function drawHolyAura(p, k = 1, look = 1) {
   if (!vis[Math.floor(p.y) * MW + Math.floor(p.x)]) return;
-  const s = toScreenZ(p.x, p.y, p.z || 0),
+  const top = look >= 3,
+    mid = look >= 2,
+    s = toScreenZ(p.x, p.y, p.z || 0),
     beat = 0.85 + 0.15 * Math.sin(time * 4 + p.x);
-  drawGlow(s.x, s.y - 20 * ZS, 46 * ZS * beat, GLOW_GOLD, 0.4 * k);
-  groundRing(p.x, p.y, p.z || 0, p.r + 0.16, DIVINE.gold, 0.16 * k, 2);
+  drawGlow(s.x, s.y - 20 * ZS, (top ? 58 : mid ? 52 : 46) * ZS * beat, GLOW_GOLD, (top ? 0.52 : mid ? 0.46 : 0.4) * k);
+  groundRing(p.x, p.y, p.z || 0, p.r + (top ? 0.2 : 0.16), DIVINE.gold, (top ? 0.22 : 0.16) * k, top ? 2.5 : 2);
   ctx.save();
-  drawRisingLights(s.x, s.y - 2, 17 * ZS, 6, DIVINE.pale);
+  drawRisingLights(s.x, s.y - 2, (top ? 22 : 17) * ZS, top ? 8 : mid ? 7 : 6, DIVINE.pale);
+  ctx.restore();
+}
+/** A full shield from Divine Shield: a turning hex round the ally. */
+function drawDivineShield(p, look) {
+  if (!vis[Math.floor(p.y) * MW + Math.floor(p.x)]) return;
+  const top = look >= 3,
+    mid = look >= 2,
+    z = p.z || 0,
+    s = toScreenZ(p.x, p.y, z),
+    beat = 0.85 + 0.15 * Math.sin(time * 4 + p.y),
+    pts = i => {
+      const a = (i / 6) * Math.PI * 2 + time * (top ? 0.45 : 0.35),
+        q = toScreenZ(p.x + Math.cos(a) * (p.r + 0.22), p.y + Math.sin(a) * (p.r + 0.22), z);
+      return { x: q.x, y: q.y };
+    };
+  ctx.save();
+  ctx.globalAlpha = (top ? 0.75 : mid ? 0.62 : 0.5) * beat;
+  ctx.strokeStyle = DIVINE.pale;
+  ctx.lineWidth = (top ? 3 : mid ? 2.6 : 2.2) * ZS;
+  ctx.beginPath();
+  for (let i = 0; i <= 6; i++) {
+    const q = pts(i);
+    if (i) ctx.lineTo(q.x, q.y);
+    else ctx.moveTo(q.x, q.y);
+  }
+  ctx.stroke();
+  if (top) {
+    ctx.globalAlpha = 0.35 * beat;
+    ctx.beginPath();
+    for (let i = 0; i <= 6; i++) {
+      const q = pts(i + 3);
+      if (i) ctx.lineTo(q.x, q.y);
+      else ctx.moveTo(q.x, q.y);
+    }
+    ctx.stroke();
+  }
+  drawGlow(s.x, s.y - 16 * ZS, (top ? 44 : 36) * ZS, GLOW_GOLD, top ? 0.32 : 0.24);
   ctx.restore();
 }
 /** The light flowing from a healer to the one they heal. */
 function drawHealStream(m, p) {
-  const a = toScreenZ(m.x, m.y, m.z || 0),
+  const look = spellLook(m, 'heal'),
+    top = look >= 3,
+    mid = look >= 2,
+    a = toScreenZ(m.x, m.y, m.z || 0),
     b = toScreenZ(p.x, p.y, p.z || 0),
-    lift = 22 * ZS,
+    lift = (top ? 26 : mid ? 24 : 22) * ZS,
     bow = Math.min(26, Math.hypot(b.x - a.x, b.y - a.y) * 0.16) * ZS,
     at = (k, side) => ({
       x: a.x + (b.x - a.x) * k,
@@ -549,9 +611,9 @@ function drawHealStream(m, p) {
   ctx.save();
   ctx.lineCap = ctx.lineJoin = 'round';
   for (const [side, width, colour, alpha] of /** @type {[number, number, string, number][]} */ ([
-    [0, 13, DIVINE.gold, 0.22],
-    [1, 3, DIVINE.gold, 0.9],
-    [-1, 2, DIVINE.pale, 0.9],
+    [0, top ? 18 : mid ? 16 : 13, DIVINE.gold, top ? 0.28 : 0.22],
+    [1, top ? 4 : 3, DIVINE.gold, 0.9],
+    [-1, top ? 3 : 2, DIVINE.pale, 0.9],
   ])) {
     ctx.beginPath();
     for (let i = 0; i <= 16; i++) {
@@ -566,11 +628,14 @@ function drawHealStream(m, p) {
   }
   ctx.restore();
   // motes carried along it, always from the healer to the healed
-  for (let i = 0; i < 7; i++) {
-    const k = (time * 0.9 + i / 7) % 1,
+  const motes = top ? 9 : mid ? 8 : 7;
+  for (let i = 0; i < motes; i++) {
+    const k = (time * 0.9 + i / motes) % 1,
       q = at(k, i % 2 ? 1 : -1);
-    drawGlow(q.x, q.y, 11 * ZS, GLOW_GOLD, 0.9 * Math.sin(k * Math.PI));
+    drawGlow(q.x, q.y, (top ? 14 : 11) * ZS, GLOW_GOLD, 0.9 * Math.sin(k * Math.PI));
   }
+  drawGlow(b.x, b.y - 10 * ZS, (top ? 38 : mid ? 30 : 22) * ZS, GLOW_GOLD, top ? 0.42 : mid ? 0.32 : 0.24);
+  if (top && Math.sin(time * 2.2 + p.x) > 0.94) powerHealHalos(p.x, p.y, p.z || 0);
 }
 /** The reach of the Heal in your hand, and the one it would go to. */
 function drawHealAim() {
@@ -594,11 +659,15 @@ function drawHealAim() {
 }
 /** One piece: a low sheet of yellow light with bright edges, which cracks and thins as its health goes. */
 function drawBarrierPiece(f) {
-  const [dx, dy] = f.arms[0],
+  const look = spellLook(f.by, 'divine_barrier'),
+    top = look >= 3,
+    mid = look >= 2,
+    [dx, dy] = f.arms[0],
     z = fortBase(f),
     part = clamp(f.hp / f.maxhp, 0, 1),
     rise = Math.min(1, (time - f.born) / 0.18 || 0),
-    H = f.d.height * ZS * (rise < 0 ? 1 : rise),
+    height = f.d.height * (top ? 1.22 : mid ? 1.1 : 1),
+    H = height * ZS * (rise < 0 ? 1 : rise),
     a = toScreenZ(f.x - dx / 2, f.y - dy / 2, z),
     b = toScreenZ(f.x + dx / 2, f.y + dy / 2, z),
     B = barriers.find(o => o.segs.includes(f)),
@@ -606,7 +675,13 @@ function drawBarrierPiece(f) {
     beat = 0.85 + 0.15 * Math.sin(time * 3 + f.x * 2 + f.y),
     light = (0.35 + 0.65 * part) * fading;
   if (f.flash > 0) f.flash -= 1 / 60;
-  drawGlow((a.x + b.x) / 2, (a.y + b.y) / 2 - H * 0.5, 40 * ZS, GLOW_GOLD, 0.5 * beat * light);
+  drawGlow(
+    (a.x + b.x) / 2,
+    (a.y + b.y) / 2 - H * 0.5,
+    (top ? 52 : mid ? 46 : 40) * ZS,
+    GLOW_GOLD,
+    (top ? 0.62 : 0.5) * beat * light
+  );
   // a point on the face: k along the piece, h up it
   const at = (k, h) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k - H * h }),
     // a standing hexagon, shrunk toward the middle by `in`
@@ -620,19 +695,25 @@ function drawBarrierPiece(f) {
   ctx.save();
   ctx.lineJoin = ctx.lineCap = 'round';
   const fill = ctx.createLinearGradient(0, Math.min(a.y, b.y) - H, 0, Math.max(a.y, b.y));
-  fill.addColorStop(0, 'rgba(255,242,176,0.35)');
-  fill.addColorStop(1, 'rgba(255,207,90,0.75)');
+  fill.addColorStop(0, top ? 'rgba(255,246,210,0.42)' : 'rgba(255,242,176,0.35)');
+  fill.addColorStop(1, top ? 'rgba(255,215,96,0.82)' : 'rgba(255,207,90,0.75)');
   ctx.globalAlpha = (f.flash > 0 ? 1 : 0.9) * light;
-  path(hex(1.08));
+  path(hex(top ? 1.12 : 1.08));
   ctx.fillStyle = f.flash > 0 ? '#fffdf0' : fill;
   ctx.fill();
   ctx.strokeStyle = DIVINE.gold;
-  ctx.lineWidth = 2.5 * ZS;
+  ctx.lineWidth = (top ? 3.2 : mid ? 2.8 : 2.5) * ZS;
   ctx.stroke();
-  path(hex(0.62));
+  path(hex(top ? 0.72 : 0.62));
   ctx.strokeStyle = DIVINE.pale;
-  ctx.lineWidth = 1.5 * ZS;
+  ctx.lineWidth = (top ? 2 : 1.5) * ZS;
   ctx.stroke();
+  if (top) {
+    path(hex(0.42));
+    ctx.strokeStyle = 'rgba(255,255,240,0.55)';
+    ctx.lineWidth = 1.1 * ZS;
+    ctx.stroke();
+  }
   // cracks: one more for every quarter of its health lost
   ctx.strokeStyle = 'rgba(110,70,10,0.8)';
   ctx.lineWidth = 1.2 * ZS;
@@ -688,8 +769,10 @@ function drawBarrierAim() {
   );
 }
 /** The circle of a prayer: a seal that draws itself as the prayer goes on, with light rising from it. */
-function drawPrayerCircle(P) {
-  const part = clamp(P.t / P.dur, 0, 1),
+function drawPrayerCircle(P, look) {
+  const top = look >= 3,
+    mid = look >= 2,
+    part = clamp(P.t / P.dur, 0, 1),
     at = (a, r) => toScreenZ(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, P.z),
     beat = 0.85 + 0.15 * Math.sin(time * 3),
     line = (pts, colour, width, alpha) => {
@@ -700,9 +783,10 @@ function drawPrayerCircle(P) {
       pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
       ctx.stroke();
     };
-  groundRing(P.x, P.y, P.z, P.r, DIVINE.gold, 0.13 * beat, 3);
-  groundRing(P.x, P.y, P.z, P.r * 0.88, DIVINE.gold, 0, 1.2);
-  groundRing(P.x, P.y, P.z, P.r * 0.4, DIVINE.pale, 0.1, 1.5);
+  groundRing(P.x, P.y, P.z, P.r, DIVINE.gold, (top ? 0.18 : 0.13) * beat, top ? 3.6 : 3);
+  groundRing(P.x, P.y, P.z, P.r * 0.88, DIVINE.gold, 0, top ? 1.5 : 1.2);
+  groundRing(P.x, P.y, P.z, P.r * (top ? 0.45 : 0.4), DIVINE.pale, top ? 0.14 : 0.1, top ? 1.8 : 1.5);
+  if (top) groundRing(P.x, P.y, P.z, P.r * 0.2, '#fffdf0', 0.12, 1);
   ctx.save();
   ctx.lineCap = ctx.lineJoin = 'round';
   // two squares turning against each other make an eight-pointed star
@@ -710,48 +794,59 @@ function drawPrayerCircle(P) {
     line(
       [0, 1, 2, 3, 4].map(i => at(time * 0.25 * way + (i * Math.PI) / 2, P.r * 0.88)),
       DIVINE.gold,
-      1.5,
-      0.65
+      top ? 2 : mid ? 1.7 : 1.5,
+      top ? 0.75 : 0.65
     );
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4 - time * 0.12;
-    line([at(a, P.r * 0.4), at(a, P.r * 0.52)], DIVINE.pale, 2, 0.8);
+    line([at(a, P.r * 0.4), at(a, P.r * (top ? 0.56 : 0.52))], DIVINE.pale, top ? 2.6 : 2, top ? 0.88 : 0.8);
   }
   // how far along it is, round the rim
   const n = Math.ceil(part * 48);
-  if (n) line(Array.from({ length: n + 1 }, (_, i) => at(-Math.PI / 2 + (Math.min(part, i / 48) * Math.PI * 2), P.r)), DIVINE.pale, 5, 0.95); // prettier-ignore
+  if (n) line(Array.from({ length: n + 1 }, (_, i) => at(-Math.PI / 2 + (Math.min(part, i / 48) * Math.PI * 2), P.r)), DIVINE.pale, top ? 6 : 5, 0.95); // prettier-ignore
   ctx.restore();
 }
 /** The circles on the ground, under everyone who stands in them (js/12-render.js). */
 function drawDivineGround() {
-  for (const m of party) if (m.pray && m.hp > 0) drawPrayerCircle(m.pray);
+  for (const m of party) if (m.pray && m.hp > 0) drawPrayerCircle(m.pray, prayerLook(m, m.pray.list));
   drawSmiteGround();
   drawVoidGround();
 }
 /** The light that rises out of a prayer's circle, over them. */
-function drawPrayerLight(P) {
-  const c = toScreenZ(P.x, P.y, P.z);
-  drawGlow(c.x, c.y, P.r * 62 * ZS, GLOW_GOLD, 0.22);
+function drawPrayerLight(P, look) {
+  const top = look >= 3,
+    mid = look >= 2,
+    c = toScreenZ(P.x, P.y, P.z);
+  drawGlow(c.x, c.y, P.r * (top ? 78 : mid ? 70 : 62) * ZS, GLOW_GOLD, top ? 0.3 : 0.22);
   ctx.save();
-  for (let i = 0; i < 9; i++) {
+  const n = top ? 12 : mid ? 10 : 9;
+  for (let i = 0; i < n; i++) {
     const a = i * 2.4,
-      r = P.r * Math.sqrt((i + 0.5) / 9) * 0.95,
+      r = P.r * Math.sqrt((i + 0.5) / n) * 0.95,
       q = toScreenZ(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, P.z);
-    drawRisingLights(q.x, q.y, 9 * ZS, 2, DIVINE.pale);
+    drawRisingLights(q.x, q.y, (top ? 12 : 9) * ZS, top ? 3 : 2, DIVINE.pale);
   }
   ctx.restore();
 }
 /** Over the world, under the HUD. */
 function drawDivine() {
-  for (const m of party) if (m.pray && m.hp > 0) drawPrayerLight(m.pray);
+  for (const m of party) if (m.hp > 0 && divinityOn(m)) drawDivinityAura(m);
   for (const m of party) {
-    if (m.hp > 0 && m.pray) drawHolyAura(m);
-    else if (m.hp > 0 && blessingsOn(m).length) drawHolyAura(m, 0.45);
+    if (m.pray && m.hp > 0) drawPrayerLight(m.pray, prayerLook(m, m.pray.list));
+    if (m.hp > 0 && buffVal(m, 'divineShield')) {
+      const by = m.buffs.divineShield.by;
+      drawDivineShield(m, by ? spellLook(by, 'divine_shield') : 1);
+    }
+  }
+  for (const m of party) {
+    const healLook = spellLook(m, 'heal');
+    if (m.hp > 0 && m.pray) drawHolyAura(m, 1, prayerLook(m, m.pray.list));
+    else if (m.hp > 0 && blessingsOn(m).length) drawHolyAura(m, 0.45, healLook);
     const p = m.hp > 0 && healingNow(m);
     if (!p) continue;
-    drawHolyAura(m, 0.6);
+    drawHolyAura(m, 0.6, healLook);
     if (p === m) continue;
-    drawHolyAura(p);
+    drawHolyAura(p, 1, healLook);
     drawHealStream(m, p);
   }
   drawOffense();
