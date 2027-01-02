@@ -839,7 +839,7 @@ function igniteArea(wx, wy, radius, by = null, boost = 0) {
   return count;
 }
 // Water magic extinguishes active fire tiles & firewall points, clears burn status, and wets tiles against re-ignition.
-function douseFire(wx, wy, radius, wetDuration = 14) {
+function douseFire(wx, wy, radius, wetDuration = 14, quiet = false) {
   const r = Math.ceil(radius);
   const cx = Math.floor(wx),
     cy = Math.floor(wy);
@@ -865,6 +865,7 @@ function douseFire(wx, wy, radius, wetDuration = 14) {
   for (const p of party) if (p.hp > 0 && Math.hypot(p.x - wx, p.y - wy) <= radius + p.r) p.burn = 0;
   for (const e of ents) if (e.hp > 0 && Math.hypot(e.x - wx, e.y - wy) <= radius + e.r) e.burn = 0;
   if (typeof dousePowderTrail === 'function') dousePowderTrail(wx, wy, radius);
+  if (quiet) return putOut; // something that draws its own water
   fx.push({ kind: 'ring', x: wx, y: wy, r: radius, t: 0.45, c: ELCOL.water });
   fx.push({ kind: 'puff', x: wx, y: wy, t: 0.4, c: ELCOL.water });
   return putOut;

@@ -123,6 +123,8 @@ function dropRocks(m) {
 function resetHeld() {
   flames = [];
   resetStream();
+  resetTornado();
+  resetTidalWaves();
   resetStone();
   frosts = [];
   whipFades = [];
@@ -181,6 +183,8 @@ function updateHeld(dt) {
   tickFlames(dt);
   tickJets(dt);
   tickSurges(dt);
+  tickTornadoes(dt);
+  tickTidalWaves(dt);
   tickFrost(dt);
   tickStone(dt);
   for (const w of whipFades) w.t -= dt;
@@ -643,6 +647,8 @@ const onFloor = p => toScreenZ(p.x, p.y, p.z);
 /** Add the held spells' pieces to the depth-sorted draw list (js/12-render.js). */
 function queueHeld() {
   queueJets();
+  queueTornadoes();
+  queueTidalWaves();
   queueIce();
   queueStone();
   queueDeaths();
@@ -679,6 +685,8 @@ function drawHeld(o) {
   else if (o.death) drawDeath(o);
   else if (o.fallen) MemberFalls.draw(o.fallen);
   else if (o.strike) drawStrikeBolt(o.strike);
+  else if (o.tornado) drawTornado(o.tornado);
+  else if (o.wave) drawWaveLane(o.wave, o.lane);
   else drawFlamePuff(o);
 }
 

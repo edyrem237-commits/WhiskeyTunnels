@@ -36,6 +36,8 @@ function packPaths() {
   });
   if (MP.pathFx.length) out.fx = MP.pathFx.splice(0);
   if (spellZones.length) out.zones = spellZones.map(z => [z.x, z.y, z.r, +z.t.toFixed(2), z.el]);
+  if (tornadoes.length) out.tornadoes = packTornadoes();
+  if (tidalWaves.length) out.waves = packTidalWaves();
   if (shockTraps.length) out.traps = shockTraps.map(t => [t.x, t.y, t.armT > 0 ? 1 : 0]);
   const marks = ents.slice(0, MP_SNAP_ZOMBIE_CAP).map(pathMarks);
   if (marks.some(Boolean)) out.marks = marks;
@@ -67,6 +69,8 @@ function applyPaths(s) {
     }
   });
   spellZones = (s.zones || []).map(([x, y, r, t, el]) => ({ x, y, r, t, dur: t, tick: 0, el, s: {}, src: null }));
+  applyTornadoes(s.tornadoes);
+  applyTidalWaves(s.waves);
   shockTraps = (s.traps || []).map(([x, y, arming]) => ({ x, y, armT: arming, t: 1, by: null }));
   ents.forEach((e, i) => (e.pathMark = (s.marks && s.marks[i]) || 0));
   for (const f of s.fx || []) fx.push(f);

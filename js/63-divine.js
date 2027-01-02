@@ -730,6 +730,7 @@ function drawPrayerCircle(P) {
 function drawDivineGround() {
   for (const m of party) if (m.pray && m.hp > 0) drawPrayerCircle(m.pray);
   drawSmiteGround();
+  drawVoidGround();
 }
 /** The light that rises out of a prayer's circle, over them. */
 function drawPrayerLight(P) {

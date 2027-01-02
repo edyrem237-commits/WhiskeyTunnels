@@ -2866,7 +2866,7 @@ async function suiteFormSpells() {
     g = mx.g;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
-  const handmadeCounts = { fire: 4, water: 3, air: 2, earth: 3, clerical: 14 };
+  const handmadeCounts = { fire: 4, water: 4, air: 3, earth: 3, clerical: 14 };
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)
@@ -3421,8 +3421,8 @@ function suiteSkillTree() {
   };
   const byLevel = [1, 5, 8, 9, 14, 15, 20].map(tiersAt).join(' ');
   ok(
-    'spell tiers open with levels: a companion has one spell at 1, a tier 2 at 5, tier 3 and 4 as points allow, 8 of 12 by 20',
-    byLevel === '1,0,0,0 2,1,0,0 2,2,0,0 2,2,0,0 3,2,1,0 3,2,1,0 4,2,1,1',
+    'spell tiers open with levels: a companion has one spell at 1, a tier 2 at 5, tier 3 and 4 as points allow, 9 of 14 by 20',
+    byLevel === '1,0,0,0 2,1,0,0 2,2,0,0 2,2,0,0 3,2,1,0 3,2,1,0 4,2,2,1',
     byLevel
   );
   // a level 1 companion mage fights with Firebolt, once every 1.5 s
@@ -3445,7 +3445,8 @@ function suiteSkillTree() {
     spellCdLeft(young, 'fire_bolt')
   );
   for (let i = 0; i < 45 && target.hp === 500; i++) window.__game.update(1 / 60);
-  ok('it hits for 32 and sets the target alight', 500 - target.hp >= 32 && target.burn > 0, [target.hp, target.burn]);
+  // at least the bolt itself: whether the ground fire it lights ticks in the same frame depends on the fire clock
+  ok('it hits for its damage (32 as shown) and sets the target alight', 500 - target.hp >= SP.fire_bolt.damage && target.burn > 0, [target.hp, target.burn]); // prettier-ignore
   ({ party, ctrl } = was);
   const nun = makeMember({ cid: 'cleric', subclass: 'nun', gender: 'Unspecified' }, false),
     prayers = Object.keys(SP).filter(id => SP[id].prayer);

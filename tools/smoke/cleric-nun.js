@@ -657,6 +657,23 @@ module.exports = async ({ browser, base, check, watch }) => {
     const safe = m.hp === hp;
     window.step(1);
     out.dash = [safe, +(m.x - from).toFixed(1), a.hp <= 0, lost(b), spellCdLeft(m, 'void_circle') > 50];
+    // its picture: both gloves round the sphere, and a dash leaves a trench that fades
+    m = nun(15);
+    const draw = () => (drawVoidGround(), drawWeapon(m, 0, 'front'), drawOffense());
+    out.look = [!drawVoidHands(m, 'back')];
+    cast(m, 'void_circle', m.x + 5, m.y, 1);
+    draw();
+    out.look.push(drawVoidHands(m, 'back'), voidWound(m) > 0.4 && voidWound(m) < 0.6, weaponLook(m) === null);
+    window.step(1.2);
+    mouse.l = false;
+    voidScars.length = 0;
+    for (let i = 0; i < 40; i++) (window.step(1 / 60), draw());
+    const S = voidScars[0];
+    out.look.push(voidScars.length === 1 && S.len > 6 && S.end > 0, voidWound(m) === null);
+    window.step(VOID.scar + 1.2);
+    draw();
+    out.look.push(!voidScars.length);
+    up();
     // a wall stops the dash
     m = nun(15);
     const wx = Math.floor(m.x) + 3,
@@ -719,6 +736,11 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(
     'Void Circle: short or interrupted costs nothing; the dash kills zombies, hurts bosses once and nothing hurts her',
     attack.short.join() === 'true,true,0' && attack.hit.join() === 'true,0,true' && attack.dash[0] && attack.dash[1] > 7 && attack.dash[2] && attack.dash[3] > 0 && attack.dash[4], // prettier-ignore
+    JSON.stringify(attack)
+  );
+  check(
+    'Void Circle is held in her hand, and its dash tears a trench that fades',
+    attack.look.every(Boolean),
     JSON.stringify(attack)
   );
   check(

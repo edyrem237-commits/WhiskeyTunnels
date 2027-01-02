@@ -297,6 +297,8 @@ module.exports = async ({ browser, base, check, watch, shots, failures }) => {
     const aiLowSpecCd =
       spellCdLeft(ai, 'fireball') +
       spellCdLeft(ai, 'lightning') +
+      spellCdLeft(ai, 'tornado') +
+      spellCdLeft(ai, 'tidal_wave') +
       spellCdLeft(ai, 'firewall') +
       (ai.channel && ai.channel.id === 'firebolt' ? 1 : 0);
     ai.channel = null;
@@ -312,6 +314,8 @@ module.exports = async ({ browser, base, check, watch, shots, failures }) => {
     const aiCrowdSpec =
       spellCdLeft(ai, 'fireball') > 0 ||
       spellCdLeft(ai, 'lightning') > 0 ||
+      spellCdLeft(ai, 'tornado') > 0 ||
+      spellCdLeft(ai, 'tidal_wave') > 0 ||
       (ai.channel && ai.channel.id === 'firebolt');
     const aiNoWall = spellCdLeft(ai, 'firewall') === 0;
     ok(
