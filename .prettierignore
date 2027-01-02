@@ -1,7 +1,11 @@
 node_modules
 package-lock.json
 smoke-shots
+milestone-shots
 js/vendor
 site/
 data/attack-data.json
 docs/attack-data.md
+tools/launcher/src-tauri
+tools/launcher/node_modules
+tools/launcher/package-lock.json

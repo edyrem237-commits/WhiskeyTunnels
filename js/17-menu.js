@@ -1794,6 +1794,11 @@ const versionNotes = [
     'In Zombie Waves a Knight, Cleric or Carpenter hits more zombies and harder from wave 18, musket balls and crossbow bolts go through more from waves 11 and 18, and bigger parties meet tougher zombies and earn more points.',
     ['Waves', 'Later rounds are balanced differently.'],
   ],
+  [
+    'Windows version launcher',
+    'A small portable Windows program (tools/launcher, WebView2) lists every published milestone — each fiftieth Beta plus the live public build — downloads that commit’s game files from GitHub, and plays them on a local server so each version keeps its own saves. The Dev lab (F4, WT_DEV, test links) stays locked, including in old builds. New milestones show up from versions.json on the site; the exe does not need a rebuild.',
+    ['Launcher', 'A Windows program can open older published builds of the game.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
