@@ -942,7 +942,8 @@ local function castSpell(on: boolean): boolean
 		return false
 	end
 	local sub = facts:GetAttribute("Subclass") or me:GetAttribute("PilotSubclass")
-	if class ~= "mage" and class ~= "cleric" and sub ~= "cleric" and sub ~= "nun" and not Hud.devCasting() then
+	local caster = HudView.casterClass(class, sub)
+	if caster ~= "mage" and caster ~= "cleric" and not Hud.devCasting() then
 		return false
 	end
 	local _, slot = aim(feetNow)
@@ -1272,8 +1273,8 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		act:FireServer("pathAbility")
 	elseif named == "ultimate" then
 		local facts = bodyFacts()
-		local cls = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
 		local sub = facts:GetAttribute("Subclass") or me:GetAttribute("PilotSubclass")
+		local cls = HudView.casterClass(facts:GetAttribute("Class") or me:GetAttribute("PilotClass"), sub)
 		if cls == "ranger" then
 			act:FireServer("pathUltimate")
 			return
@@ -3334,6 +3335,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 		do
 			local cls = bodyFacts():GetAttribute("Class") or me:GetAttribute("PilotClass")
 			local sub = bodyFacts():GetAttribute("Subclass") or me:GetAttribute("PilotSubclass") or cls
+			cls = HudView.casterClass(cls, sub)
 			if shape and shape.shape == "musket" then
 				local loaded = me:GetAttribute("MusketLoaded") == true
 				local act = me:GetAttribute("BayonetAction")

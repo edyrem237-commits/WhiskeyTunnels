@@ -352,6 +352,10 @@ local function fresh(m: Member)
 	m.healOn = nil
 	Divine.fell(m)
 	local a = m :: any
+	if a.castMind then
+		a.castMind.stream = nil
+		table.clear(a.castMind.cooldowns)
+	end
 	a.buffs, a.divCd, a.prayers, a.barrierPen, a.castLatch = nil, nil, {}, nil, false
 	m.rts, m.task, m.holdAt, m.way, m.orderTrail = nil, nil, nil, nil, nil
 	m.held = false
@@ -895,7 +899,7 @@ local function ensureSlots(m: Member)
 	if m.stats ~= nil then
 		book = m.stats.spells
 	end
-	if not m.mind and not (book and next(book)) and not Divine.rite(m) then
+	if not m.mind and not (book and next(book)) and not Divine.rite(m) and Magic.classOf(m) ~= "mage" then
 		return
 	end
 	-- F4 All spells: every web id is on the wheel, not only the first eight alphabetically.
@@ -929,8 +933,10 @@ local function ensureSlots(m: Member)
 		return
 	end
 	local known: { string } = {}
+	local mage = Magic.classOf(m) == "mage"
 	for id, on in book or {} do
-		if on then
+		-- a kit's list carries other classes' spells; a Mage's wheel takes only a Mage's
+		if on and (not mage or require("./SpellWheel").catOpen(id, "mage")) then
 			table.insert(known, id)
 		end
 	end
@@ -1034,7 +1040,7 @@ function Game.placeSpell(self: Game, m: Member, spellId: string, index: number):
 		return false
 	end
 	local SpellWheel = require("./SpellWheel")
-	local cls = if m.mind then m.mind.class else "knight"
+	local cls = Magic.classOf(m)
 	if not SpellWheel.catOpen(spellId, cls, (m :: any).devSpells == true) then
 		return false
 	end
@@ -1976,6 +1982,9 @@ local function applyOutfit(self: Game, who: Member, classId: string, asCompanion
 		who.mind.potions = kit.potions
 	else
 		who.mind = nil
+		if parent == "mage" then
+			Dev.ensureCaster(who) -- holds their cooldowns and held spells
+		end
 	end
 	who.subclass = classId
 	who.size = kit.size
@@ -3256,6 +3265,10 @@ local function stepMember(self: Game, m: Member, dt: number)
 	if m.mind then
 		Companion.tick(self :: any, RULES, m, dt, self:piloted(m))
 	else
+		if Magic.classOf(m) == "mage" then
+			-- a companion's mana comes back in Companion.tick
+			m.mana = math.min(m.maxMana, m.mana + Numbers.companions.magic.regen * m.stats.manaRegen * dt)
+		end
 		if Magic.caster(m) then
 			Magic.recharge(m, Magic.caster(m).cooldowns, dt)
 			Magic.stream(self :: any, RULES, m, dt)
