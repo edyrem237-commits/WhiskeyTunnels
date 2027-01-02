@@ -1097,6 +1097,8 @@ function attackMathFrom(D, opts) {
       tornado: ['mage'],
       tidal_wave: ['mage'],
       earth: ['mage'],
+      petrify: ['mage'],
+      stone_moon: ['mage'],
       heal: ['cleric', 'nun'],
       melee_divinity: ['cleric'],
       divine_barrier: ['cleric'],
@@ -1125,6 +1127,8 @@ function attackMathFrom(D, opts) {
       tornado: { kind: 'aoe', spec: { radius: 1.4 } },
       tidal_wave: { kind: 'lane', spec: { range: 8, half: 2.5 } },
       earth: { kind: 'line', spec: { range: 12, maxTargets: 1 } },
+      petrify: { kind: 'cone', spec: { range: 4, arc: 60, penetrate: 20 } },
+      stone_moon: { kind: 'aoe', spec: { radius: 2 } },
     };
     function spellTierLevel(id) {
       const s = SP[id];
@@ -1182,7 +1186,9 @@ function attackMathFrom(D, opts) {
         cycle = 1;
         duty = caster && mps > 0 ? manaDuty(mps, 1, caster.mana, regen, true) : 1;
       } else {
-        if (id === 'earth') {
+        if (id === 'stone_moon') {
+          stored = s.damage * 3 + s.flingDamage; // a few touches and the parting blow, once a cooldown
+        } else if (id === 'earth') {
           cycle = s.gather || 0.11;
           stored = s.damage;
         } else if (s.form === 'whip') {
@@ -1301,6 +1307,9 @@ function attackMathFrom(D, opts) {
       if (id === 'freeze')
         return 'dry dummy DPS is the three shards; a frozen water pool hits everyone in it (situational, not in dummy layouts)';
       if (id === 'stream') return 'damagePerSecond, pierce 3 per water bit, shots/s from data';
+      if (id === 'petrify') return 'no damage: each hit adds a stage of stone (slow, slow, frozen)';
+      if (id === 'stone_moon')
+        return 'damage per touch while circling (once every hitGap s per enemy); flingDamage when a chunk flies off';
       if (id === 'earth')
         return 'one stone every gather s, damage each, up to max 6 held; sustained includes mana regen';
       if (id === 'heal') return 'healPerSecond + healGrowth × (level − 1), for manaPerSecond, on one ally in maxRange';

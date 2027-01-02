@@ -6,10 +6,11 @@
 //   gust    charge for `charge` seconds, then a blast that throws    (air)
 //   orbit   rubble gathers behind you, a stone every `gather`
 //           seconds; a tap of the button shoots one                  (earth)
+//   moon    big chunks gathered, then set circling on release, js/63-stone.js (stone_moon)
 // A cast is m.channel. The player's lasts while the button is held (manual); companions and scripts get one
 // that runs by itself (heldCast). Gathered rubble is m.rocks and stays until shot or dropped.
 
-const HELD_FORMS = { stream: 1, hose: 1, whip: 1, gust: 1, orbit: 1 };
+const HELD_FORMS = { stream: 1, hose: 1, whip: 1, gust: 1, orbit: 1, moon: 1 };
 const HELD_TAP = 0.18; // a shorter press than this shoots a stone
 const WHIP_DRAW = 0.2; // seconds to materialise
 const WHIP_SWING = 0.45; // seconds of one lash
@@ -27,7 +28,10 @@ const rockCount = m => (m && m.rocks ? m.rocks.length : 0);
 /** What a held spell costs, for menus. */
 function heldCost(s) {
   if (s.manaPerSecond) return (s.manaPerSecond || 0) + ' MP/S';
-  return (s.mana || 0) + (s.form === 'whip' ? ' MP / LASH' : s.form === 'orbit' ? ' MP / STONE' : ' MP');
+  return (
+    (s.mana || 0) +
+    (s.form === 'moon' ? ' MP / CHUNK' : s.form === 'whip' ? ' MP / LASH' : s.form === 'orbit' ? ' MP / STONE' : ' MP')
+  );
 }
 
 function heldDenied(m) {
@@ -89,6 +93,7 @@ function endChannel(m) {
   const c = m.channel;
   if (!c) return;
   const s = SP[c.id];
+  if (s && s.form === 'moon') withMastery(m, c.id, () => launchMoon(m, SP[c.id]));
   if (s && s.form === 'whip' && c.t > 0.05) whipFades.push({ pts: whipPoints(m), t: 0.25, look: powerLook(m) });
   m.channel = null;
   if (c.acted && s && s.cooldown) startSpellCd(m, c.id, s);
@@ -97,6 +102,11 @@ function endChannel(m) {
 /** Right click: drop the cast and any gathered rubble. */
 function cancelHeld(m) {
   if (!m) return;
+  // a moon still gathering is dropped, not launched
+  if (m.channel && SP[m.channel.id].form === 'moon') {
+    m.moonRocks = 0;
+    m.channel.acted = false;
+  }
   endChannel(m);
   dropRocks(m);
 }
@@ -115,6 +125,7 @@ function resetHeld() {
   resetStream();
   resetTornado();
   resetTidalWaves();
+  resetStone();
   frosts = [];
   whipFades = [];
   whipCracks = [];
@@ -126,6 +137,7 @@ function resetHeld() {
 
 /** Where a channel points: the cursor for the player, the foe or spot it was cast at otherwise. */
 function channelAim(m, c) {
+  if (c.net) return m.netIn && { x: m.netIn.ax, y: m.netIn.ay, z: m.netIn.az };
   if (!c.auto) return cursorWorld();
   if (c.target && c.target.hp > 0) return (c.at = { x: c.target.x, y: c.target.y, z: c.target.z || 0 });
   if (SP[c.id] && SP[c.id].maxBurst) {
@@ -146,7 +158,8 @@ function channelBroken(m, c) {
   if (m.hp <= 0 || m.stunT > 0) return true;
   const s = SP[c.id];
   if (s && s.maxBurst && c.t >= s.maxBurst) return true;
-  if (c.auto) return (!(s && s.maxBurst) && !!(c.target && c.target.hp <= 0)) || c.left <= 0;
+  if (c.net) return !m.netIn || !m.netIn.stone;
+  if (c.auto) return (!(s && (s.maxBurst || s.form === 'moon')) && !!(c.target && c.target.hp <= 0)) || c.left <= 0;
   return !aiming || !mouse.l || m !== ctrl || m.hand !== 'spell' || m.spell !== c.id;
 }
 
@@ -173,6 +186,7 @@ function updateHeld(dt) {
   tickTornadoes(dt);
   tickTidalWaves(dt);
   tickFrost(dt);
+  tickStone(dt);
   for (const w of whipFades) w.t -= dt;
   keepIf(whipFades, w => w.t > 0);
   for (const w of whipCracks) w.t -= dt;
@@ -188,6 +202,7 @@ function tickChannel(m, c, s, dt) {
   else if (s.form === 'hose') tickHose(m, c, s, a, dt, dist(aim, m));
   else if (s.form === 'whip') tickWhip(m, c, s, a, dt);
   else if (s.form === 'gust') tickGust(m, c, s, a);
+  else if (s.form === 'moon') tickMoon(m, c, s);
   else tickOrbit(m, c, s, aim);
 }
 
@@ -635,6 +650,7 @@ function queueHeld() {
   queueTornadoes();
   queueTidalWaves();
   queueIce();
+  queueStone();
   queueDeaths();
   MemberFalls.queue();
   for (const f of flames) if (!seen || seen[Math.floor(f.y) * MW + Math.floor(f.x)]) dpush(f.x + f.y + 0.05).held = f;
@@ -665,6 +681,7 @@ function drawHeld(o) {
   else if (o.crack) drawCrack(o.crack);
   else if (o.jet) drawJet(o);
   else if (o.ice) drawIceBlock(o.ice);
+  else if (o.chunk || o.bit || o.flash || o.crust) drawStonePiece(o);
   else if (o.death) drawDeath(o);
   else if (o.fallen) MemberFalls.draw(o.fallen);
   else if (o.strike) drawStrikeBolt(o.strike);
@@ -806,6 +823,7 @@ function drawHeldPreview(m, id) {
   if (s.maxBurst && c && c.id === id) text += '  ' + Math.max(0, s.maxBurst - c.t).toFixed(1) + 'S';
   else if (s.maxBurst && spellCdLeft(m, id) > 0) text += '  CD ' + Math.ceil(spellCdLeft(m, id)) + 'S';
   if (s.form === 'gust' && c && !c.done) text += '  ' + Math.round(Math.min(1, c.t / s.charge) * 100) + '%';
+  if (s.form === 'moon') text += '  ' + (m.moonRocks || 0) + '/' + s.max + (m.moonRocks ? '  LET GO' : '  HOLD');
   if (s.form === 'orbit') text += '  ' + rockCount(m) + '/' + s.max + (rockCount(m) ? '  TAP TO SHOOT' : '');
   drawUiTag(mouse.sx, mouse.sy - 24, text, { color: ELCOL[spellEl(id)] });
 }

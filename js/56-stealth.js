@@ -152,7 +152,7 @@ function stealthThink(e, dt) {
       e.face = Math.atan2(seen.y - e.y, seen.x - e.x);
     }
   } else if (e.watch === 'post') e.aware = Math.max(0, e.aware - dt * 0.3);
-  const sp = e.b.speed * (e.urgent ? 0.95 : 0.55) * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * dt;
+  const sp = e.b.speed * (e.urgent ? 0.95 : 0.55) * (e.slowT > 0 ? 0.5 : 1) * stoneMul(e) * waterMul(e) * dt;
   if (e.watch === 'go') {
     if (stealthWalk(e, e.lk, sp)) {
       e.watch = 'look';

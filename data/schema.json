@@ -19571,6 +19571,194 @@
           "required": ["name", "element", "form", "mana", "damage", "gather", "max", "stun", "speed", "size", "tier"],
           "additionalProperties": false
         },
+        "petrify": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "range": {
+              "type": "number",
+              "minimum": 0
+            },
+            "arc": {
+              "type": "number",
+              "minimum": 0
+            },
+            "slow": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "heavySlow": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "freeze": {
+              "type": "number",
+              "minimum": 0
+            },
+            "heavyFreeze": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fade": {
+              "type": "number",
+              "minimum": 0
+            },
+            "rest": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "form",
+            "mana",
+            "range",
+            "arc",
+            "slow",
+            "heavySlow",
+            "freeze",
+            "heavyFreeze",
+            "fade",
+            "rest",
+            "cooldown",
+            "tier"
+          ],
+          "additionalProperties": false
+        },
+        "stone_moon": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "string"
+            },
+            "element": {
+              "type": "string"
+            },
+            "form": {
+              "type": "string"
+            },
+            "special": {
+              "type": "boolean"
+            },
+            "mana": {
+              "type": "number",
+              "minimum": 0
+            },
+            "gather": {
+              "type": "number",
+              "minimum": 0
+            },
+            "max": {
+              "type": "number",
+              "minimum": 0
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "orbit": {
+              "type": "number",
+              "minimum": 0
+            },
+            "spin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "size": {
+              "type": "number",
+              "minimum": 0
+            },
+            "damage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knockback": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hitGap": {
+              "type": "number",
+              "minimum": 0
+            },
+            "flingDamage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "flingSpeed": {
+              "type": "number",
+              "minimum": 0
+            },
+            "flingLife": {
+              "type": "number",
+              "minimum": 0
+            },
+            "cooldown": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tier": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "name",
+            "desc",
+            "element",
+            "form",
+            "special",
+            "mana",
+            "gather",
+            "max",
+            "duration",
+            "orbit",
+            "spin",
+            "size",
+            "damage",
+            "knockback",
+            "hitGap",
+            "flingDamage",
+            "flingSpeed",
+            "flingLife",
+            "cooldown",
+            "tier"
+          ],
+          "additionalProperties": false
+        },
         "stream": {
           "type": "object",
           "properties": {
@@ -21180,6 +21368,8 @@
         "firebolt",
         "firewall",
         "earth",
+        "petrify",
+        "stone_moon",
         "stream",
         "freeze",
         "lightning",

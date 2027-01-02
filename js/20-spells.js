@@ -334,7 +334,8 @@ function castFormSpell(m, id, tx, ty, floorZ) {
   else if (f === 'burst') {
     const p = clampToRange(m, tx, ty, s.range || 8);
     spellArea(p.x, p.y, s.radius || 1.5, s, el, m);
-  } else if (f === 'cone') castCone(m, s, el, a);
+  } else if (f === 'petrify') castPetrify(m, s, a);
+  else if (f === 'cone') castCone(m, s, el, a);
   else if (f === 'beam') castBeam(m, s, el, a);
   else if (f === 'rain') {
     const p = clampToRange(m, tx, ty, s.range || 9);

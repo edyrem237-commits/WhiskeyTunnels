@@ -709,6 +709,7 @@ function drawSpellPreview() {
   withMastery(ctrl, curSpell(), drawAimedSpell);
 }
 function drawAimedSpell() {
+  if (curSpell() === 'petrify') return drawPetrifyAim(ctrl, SP.petrify);
   if (isHeldSpell(curSpell())) return drawHeldPreview(ctrl, curSpell());
   if (isFormSpell(curSpell()) && !PROJECTILE_FORMS[SP[curSpell()].form]) return drawFormPreview(ctrl, curSpell());
   const id = curSpell(),
