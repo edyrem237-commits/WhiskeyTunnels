@@ -1440,7 +1440,8 @@ const FoeArt = (() => {
       const s = stateOf(o),
         p = toScreen(o.x, o.y);
       s.frame = pick(o, s);
-      stampFrame(s.frame, p.x, p.y, o.b.big);
+      const shown = o.stone ? { ...s.frame, image: stoneImage(s.frame.image, o.stone) } : s.frame;
+      stampFrame(shown, p.x, p.y, o.b.big);
       if (o.flash > 0) {
         // brighten by adding the body to itself, like the party's hurt flash
         ctx.globalCompositeOperation = 'lighter';

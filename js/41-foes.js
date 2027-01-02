@@ -48,7 +48,7 @@ function foeSpecial(e) {
 /** A heavy's rush: fast, straight, and it stops at the first body it hits. */
 function foeCharge(e, dt) {
   e.chargeT -= dt;
-  const sp = e.b.speed * 4 * dt;
+  const sp = e.b.speed * 4 * stoneMul(e) * dt;
   moveBody(e, Math.cos(e.face) * sp, Math.sin(e.face) * sp);
   if (!e.chargeHit) {
     const hit = partyWithin(e.x, e.y, e.r + 0.3)[0];
@@ -89,7 +89,7 @@ function foeThink(e, tgt, td, a, sp, dt, sees, go = true) {
   e.cdA = (e.cdA || 0) - dt;
   e.cdB = (e.cdB || 0) - dt;
   if (DEMON_MINDS[ai]) return demonThink(e, tgt, td, a, sp, dt, sees);
-  const walk = (ang, k = 1) => moveBody(e, Math.cos(ang) * sp * k, Math.sin(ang) * sp * k);
+  const walk = (ang, k = 1) => moveBody(e, Math.cos(ang) * sp * k * stoneMul(e), Math.sin(ang) * sp * k * stoneMul(e));
 
   if (ai === 'skirmisher') {
     // hurt badly: run once, then come back with whoever is near

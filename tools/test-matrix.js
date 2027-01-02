@@ -2866,7 +2866,7 @@ async function suiteFormSpells() {
     g = mx.g;
   const out = [];
   const ok = (name, cond, info) => out.push({ name, ok: !!cond, info });
-  const handmadeCounts = { fire: 4, water: 3, air: 2, earth: 1, clerical: 14 };
+  const handmadeCounts = { fire: 4, water: 3, air: 2, earth: 3, clerical: 14 };
   mx.reset();
   const SP = window.WT_DEFAULTS.spells;
   for (const cat of MAGIC_CATEGORIES)
@@ -3421,8 +3421,8 @@ function suiteSkillTree() {
   };
   const byLevel = [1, 5, 8, 9, 14, 15, 20].map(tiersAt).join(' ');
   ok(
-    'spell tiers open with levels: a companion has one spell at 1, a tier 2 at 5, tier 3 and 4 as points allow, 7 of 10 by 20',
-    byLevel === '1,0,0,0 2,1,0,0 2,2,0,0 2,2,0,0 3,2,1,0 3,2,1,0 3,2,1,1',
+    'spell tiers open with levels: a companion has one spell at 1, a tier 2 at 5, tier 3 and 4 as points allow, 8 of 12 by 20',
+    byLevel === '1,0,0,0 2,1,0,0 2,2,0,0 2,2,0,0 3,2,1,0 3,2,1,0 4,2,1,1',
     byLevel
   );
   // a level 1 companion mage fights with Firebolt, once every 1.5 s

@@ -636,7 +636,7 @@ function foeMarch(e, dt) {
     }
   }
   const d = Math.hypot(gx - e.x, gy - e.y) || 1,
-    sp = Math.min(d, e.b.speed * 0.8 * waterMul(e) * dt);
+    sp = Math.min(d, e.b.speed * 0.8 * stoneMul(e) * waterMul(e) * dt);
   e.face = Math.atan2(gy - e.y, gx - e.x);
   moveBody(e, ((gx - e.x) / d) * sp, ((gy - e.y) / d) * sp);
 }

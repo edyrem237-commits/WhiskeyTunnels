@@ -162,7 +162,10 @@ function updateMemberMove(m, dt) {
     m.z = groundZ(m);
     return;
   }
-  if (!m.ai && m.netRemote) processNetEdges(m);
+  if (!m.ai && m.netRemote) {
+    processNetEdges(m);
+    stoneHandNet(m);
+  }
   if (!m.ai)
     m.blocking = (m.netRemote ? netGuardHeld(m) : guardHeld(m)) && !m.atk && !m.flurry && !m.wheelSpin && !m.knightExec; // a swing under way finishes first
   let sp =
@@ -463,13 +466,16 @@ function updateMemberMove(m, dt) {
       (ents.some(e => e.hp > 0 && e.boss && dist(e, m) <= 12) ||
         enemiesNear(m.x, m.y, 10).length >= 5 ||
         enemiesNear(foe.x, foe.y, 6).length >= 5);
-    const mageCast = ['fire_bolt', 'firebolt', 'lightning', 'fireball'].filter(id => {
+    const mageCast = ['fire_bolt', 'firebolt', 'lightning', 'fireball', 'petrify', 'stone_moon'].filter(id => {
       const s = SP[id];
       if (!s || !spellKnown(m, id) || spellCdLeft(m, id)) return false;
       if (isSpecialSpell(id) && !specialOk) return false;
       const need = s.form === 'stream' ? s.manaPerSecond * (s.maxBurst || 4) : s.mana || s.manaPerSecond || 0;
       if (need > 0 && m.mana < manaCostOf(m, need)) return false;
       if (s.form === 'stream' && !(foe && dist(foe, m) < s.range * 0.85)) return false;
+      // Petrify only on someone in the cone's reach who can still take it; the moon only with company
+      if (id === 'petrify' && !(foe && dist(foe, m) <= s.range - 0.3 && !(foe.stoneT > 0 || foe.stoneRest > time))) return false; // prettier-ignore
+      if (id === 'stone_moon' && (m.moon || !(foe && dist(foe, m) <= 5))) return false;
       if (s.form === 'strike' && !(foe && dist(foe, m) <= (s.range || 9))) return false;
       return true;
     });
@@ -699,7 +705,7 @@ function updateZombie(e, dt) {
   if (!tgt) return;
   td = Math.sqrt(td);
   e.target = tgt;
-  const sp = b.speed * zombieMoveSlow(e) * waterMul(e) * ticketPace(e) * dt;
+  const sp = b.speed * zombieMoveSlow(e) * stoneMul(e) * waterMul(e) * ticketPace(e) * dt;
   const lineBlocked = forts.length > 0 && segmentFortBlocked(e.x, e.y, tgt.x, tgt.y);
   const clear = !forts.length || (!lineBlocked && !fortAt((e.x + tgt.x) / 2, (e.y + tgt.y) / 2, fortStands));
   const fortCommit = WV.fortAttackCommitSeconds ?? 0.9;
@@ -1269,7 +1275,7 @@ function updateEnemy(e, dt) {
   }
   e.st = 'chase';
   const sees = td < 12 && los(e.x, e.y, tgt.x, tgt.y),
-    sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * waterMul(e) * ticketPace(e) * dt;
+    sp = b.speed * (e.slowT > 0 ? 0.5 : 1) * stoneMul(e) * waterMul(e) * ticketPace(e) * dt;
   if (forts.length && !b.ranged && foeBreaksFort(e, tgt, td)) return;
   // a melee attack takes a ticket (js/41-tickets.js); a heavy asks from as far as its rush reaches
   const go = b.ranged || !sees || td > (b.ai === 'heavy' && !(e.cdB > 0) ? 6.5 : 4) || ticketFor(e, tgt, td, dt);
