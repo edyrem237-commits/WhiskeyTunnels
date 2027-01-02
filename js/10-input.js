@@ -187,6 +187,7 @@ function switchControl(next) {
 }
 addEventListener('keydown', e => {
   const k = normKey(e);
+  if (k === 'backspace' && state === 'play' && waveTipsShown()) return skipWaveTips();
   if (typeof mpChatKeydown === 'function' && mpChatKeydown(e, k)) return;
   if (typeof mpChatCapturing === 'function' && mpChatCapturing()) return;
   if (editOn) return editKey(e, k);
@@ -367,6 +368,7 @@ addEventListener('keydown', e => {
   if (k === KB.build) {
     if (!buildOn && !canBuild()) return say(ctrl, 'Building is for Zombie Waves', '#8c8578', 1.2);
     buildOn = !buildOn;
+    if (buildOn) waveShop = null; // the two bars share the bottom of the screen
     buildLine = buildTurn = null;
     closeInv();
     closeBook(false);
@@ -578,7 +580,7 @@ cv.addEventListener('mousedown', e => {
   const aimed = !!(/** @type {any} */ (e).aimed); // sent by the touch attack button: the place is an aim, not something on screen
   if (!aimed && e.button === 0 && devBarClick(mouse.sx, mouse.sy)) return;
   if (spectating()) return;
-  if (e.button === 0 && waveShopClick(mouse.sx, mouse.sy)) return;
+  if (e.button === 0 && (waveTipClick(mouse.sx, mouse.sy) || waveShopClick(mouse.sx, mouse.sy))) return;
   if (skillsOpen) {
     skillClick(e.button);
     return;

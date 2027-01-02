@@ -18,6 +18,14 @@ let waveShop = null;
 let gamble = null;
 let wavePointsEarned = 0;
 let waveBestBefore = 0; // your best when this run began
+let waveKillCount = 0, // kills and points of the round being fought, for the line that clears it
+  waveRoundPoints = 0;
+/** Which tip of the first round shows, how long it has, and whether they were waved off. */
+let waveTip = 0,
+  waveTipT = 0,
+  waveTipsOff = false;
+/** @type {{ x: number, y: number, w: number, h: number } | null} where the skip button was drawn */
+let waveTipSkip = null;
 /** @type {{ wave: number, best: number, cause: string, crowd: number, points: number, seconds: number } | null} */
 let waveEnd = null;
 /** How many members were bought back this run; cost doubles each time (300, 600, 1200, …). */
@@ -31,13 +39,21 @@ function resetWaveKit() {
   if (typeof resetPowderTrail === 'function') resetPowderTrail();
   wavePointsEarned = 0;
   waveBestBefore = bestWave;
+  waveKillCount = waveRoundPoints = waveTip = waveTipT = 0;
+  waveTipSkip = null;
+  try {
+    waveTipsOff = !!localStorage.getItem('wt-waves-tips');
+  } catch (e) {
+    waveTipsOff = false;
+  }
   waveReviveCount = 0;
   waveDead = [];
   runnerDue = 0.5;
   resetIntensity();
   if (typeof resetWaveSkip === 'function') resetWaveSkip();
 }
-const waveRevivePrice = () => 300 * (1 << waveReviveCount);
+// the first one back is cheap, so a death in the opening rounds isn't for good
+const waveRevivePrice = () => (waveReviveCount ? 300 * (1 << (waveReviveCount - 1)) : 100);
 /** The post by the start and the first gamble chest. Optional kit.supply is [tx, ty] on dry ground. */
 function startWaveKit(cx, cy, kit) {
   let px = kit && kit.supply ? kit.supply[0] : cx + 6;
@@ -302,7 +318,7 @@ function clericWard(m) {
 }
 /** A zombie's blow got through to m. */
 function infect(m, e) {
-  if (mode !== 'waves' || !(m.hp > 0) || m.team !== 'party') return;
+  if (mode !== 'waves' || isPrelimWave(wave) || !(m.hp > 0) || m.team !== 'party') return;
   const I = WV.infection,
     had = m.infection || 0;
   m.infection = Math.min(1, had + (e.type === 'zombie_runner' ? I.runnerWound : I.wound) * (1 - clericWard(m)));
@@ -372,6 +388,8 @@ function waveKill(t) {
       (isPrelimWave(w) ? WV.prelim.pointsScale : 1);
   coins += n;
   wavePointsEarned += n;
+  waveRoundPoints += n;
+  waveKillCount++;
   if (extra) texts.push({ x: t.x, y: t.y, z: 1.8, s: '+' + extra + ' ' + currency(), c: '#e3c26a', t: 1 });
 }
 function payPoints(price) {
@@ -615,6 +633,7 @@ function gamblePays() {
   }
 }
 function tickWaveKit(dt) {
+  tickWaveTips(dt);
   for (const m of party) if (m.graceT > 0) m.graceT -= dt;
   tickInfection(dt);
   if (waveFuses.length) {
@@ -734,5 +753,88 @@ function drawWaveDeath() {
   );
   drawTally(VW / 2, y + 170);
   ctx.textAlign = 'center';
-  line((touchOn ? 'Tap' : 'Press R') + ' to pick a new party', y + h - 16, uiText(14), UI.text);
+  // what another run is for: the next weapon your class can open
+  const next = ctrl && waveWeapons(ctrl.cid, ctrl.subclass).find(u => !u.open),
+    more = next ? next.round - bestWave : 0;
+  line(
+    (next ? 'Clear ' + more + ' more ' + (more === 1 ? 'wave' : 'waves') + ' for a new weapon   ·   ' : '') +
+      (touchOn ? 'Tap' : 'Press R') +
+      ' to pick a new party',
+    y + h - 16,
+    uiText(14),
+    UI.text
+  );
+}
+
+// ---------- tips for the first round ----------
+const WAVE_TIP_SECONDS = 9;
+// js/70-gamepad.js loads after the first frames can draw
+const padUsed = () => {
+  try {
+    return padSeen;
+  } catch (e) {
+    return false;
+  }
+};
+function waveTipLines() {
+  if (touchOn)
+    return [
+      'Move with the stick. Tap Attack to swing at what is in front of you.',
+      'Hold Guard to block. Zombies wind up before they bite.',
+      'Someone down? Stand by them and hold Use.',
+      'Menu, then Build, puts up walls. Use at the Supply Post spends your points.',
+    ];
+  if (padUsed())
+    return [
+      'Left stick moves, right stick aims, right trigger attacks.',
+      'Hold the left trigger to guard. Zombies wind up before they bite.',
+      'Someone down? Stand by them and hold X.',
+      'X at the Supply Post spends your points. Kills earn them.',
+    ];
+  return [
+    'Move with ' + [KB.up, KB.left, KB.down, KB.right].map(keyName).join(' ') + '. Click to attack.',
+    'Hold ' + keyName(KB.block) + ' to guard. Zombies wind up before they bite.',
+    'Someone down? Stand by them and hold ' + keyName(KB.interact) + '.',
+    keyName(KB.build) + ' builds with wood and iron. ' + keyName(KB.interact) + ' at the Supply Post spends points.',
+  ];
+}
+const waveTipsShown = () => mode === 'waves' && !waveTipsOff && wave <= 1 && waveTip < 4 && !waveShop;
+/** No more tips, in this run or later ones. */
+function skipWaveTips() {
+  waveTipsOff = true;
+  waveTipSkip = null;
+  try {
+    localStorage.setItem('wt-waves-tips', 'seen');
+  } catch (e) {}
+}
+function tickWaveTips(dt) {
+  if (!waveTipsShown()) return;
+  waveTipT += dt;
+  if (waveTipT < WAVE_TIP_SECONDS) return;
+  waveTipT = 0;
+  if (++waveTip >= 4) skipWaveTips();
+}
+function drawWaveTips() {
+  waveTipSkip = null;
+  if (!waveTipsShown()) return;
+  const text = waveTipLines()[waveTip],
+    y = 96;
+  const skip = touchOn ? 'SKIP TIPS' : 'SKIP TIPS (' + (padUsed() ? 'B' : 'BACKSPACE') + ')';
+  ctx.font = uiText(15, true);
+  const w = Math.min(VW - 24, ctx.measureText(text).width + 32);
+  drawSlate(VW / 2 - w / 2, y, w, 34, UI.paper);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = UI.paper;
+  ctx.fillText(text, VW / 2, y + 22, w - 20);
+  waveTipSkip = { x: VW / 2 - 90, y: y + 40, w: 180, h: 30 };
+  drawSlate(waveTipSkip.x, waveTipSkip.y, waveTipSkip.w, waveTipSkip.h, UI.edge);
+  ctx.fillStyle = UI.text;
+  ctx.font = uiText(12, true);
+  ctx.fillText(skip, VW / 2, waveTipSkip.y + 20);
+}
+function waveTipClick(sx, sy) {
+  const r = waveTipSkip;
+  if (!r || sx < r.x || sx > r.x + r.w || sy < r.y || sy > r.y + r.h) return false;
+  skipWaveTips();
+  return true;
 }

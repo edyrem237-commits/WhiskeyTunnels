@@ -569,6 +569,7 @@ function hud() {
     ctx.textAlign = 'right';
   }
   drawWaveShop();
+  drawWaveTips();
   drawDelveHud(right);
   drawPrinceHud();
   if (buildOn && state === 'play') {
