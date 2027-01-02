@@ -829,6 +829,12 @@ local function aim(from: Vector3): (number, number)
 	return math.atan2(ty - from.Z / TILE, tx - from.X / TILE), 0
 end
 
+-- Abilities that land on a spot need to know where the cursor is.
+local function tellCursor(from: Vector3)
+	local x, y = cursorTile(from)
+	act:FireServer("aim", x, y)
+end
+
 -- A step carries the Knight up to the zombie it is meant for, and stops near the end of the weapon's reach.
 local function plan(from: Vector3, slot: number)
 	local step = swing:step()
@@ -1109,6 +1115,7 @@ local function hold(what: string, on: boolean)
 				})
 			elseif cls == "ranger" or cls == "engineer" or cls == "bard" or cls == "barbarian" or cls == "knight" then
 				local toward = aim(feetNow)
+				tellCursor(feetNow)
 				act:FireServer(Act.fireArgs("ability", inputSeq, toward, 0))
 			end
 		else
@@ -1261,6 +1268,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 			end
 		end)
 	elseif named == "path" then
+		tellCursor(feetNow)
 		act:FireServer("pathAbility")
 	elseif named == "ultimate" then
 		local facts = bodyFacts()
@@ -2113,6 +2121,9 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any, g: 
 	end,
 	powderOff = function(id)
 		Marks.off(id)
+	end,
+	ring = function(x, y, r, color, seconds)
+		Effects.ring(floorAt(x, y), r * TILE, Color3.fromHex(color), seconds)
 	end,
 	xbSay = function(id, words)
 		if HudView.mineFeel(id, pilotId()) and type(words) == "string" then

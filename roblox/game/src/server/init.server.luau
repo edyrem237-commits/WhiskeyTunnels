@@ -319,8 +319,12 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		if why ~= "" then
 			table.insert(run.news, { "holy", m.id, why })
 		end
+	elseif what == "aim" then
+		if type(a) == "number" and type(b) == "number" and a == a and b == b then
+			run:aimAt(m, a, b)
+		end
 	elseif what == "pathAbility" then
-		run:rangerPath(m, false)
+		run:pathAbility(m)
 	elseif what == "pathUltimate" then
 		run:rangerPath(m, true)
 	elseif what == "turn" then

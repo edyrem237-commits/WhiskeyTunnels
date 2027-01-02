@@ -10592,3 +10592,43 @@ do
 	assert(through == 0, `{through} bodies got through a barrier`)
 	print("ok barrier")
 end
+
+do
+	-- the Mage's, Barbarian's, Engineer's and Bard's paths
+	local ClassPaths = require("./src/shared/ClassPaths")
+	local g = Game.new(true)
+	g:join(1)
+	local m = g.members[2] :: any
+	m.x, m.y = 72, 72
+	local function dummy(x: number): any
+		return { x = x, y = 72, hp = 1000, maxHp = 1000, stun = 0, slow = 0, t = 0, pushX = 0, pushY = 0, state = "chase", name = "walker", level = m.level, kind = { size = 0.3 } }
+	end
+	local function hit(run: any, by: any, z: any, damage: number)
+		z.hp -= damage
+	end
+	local rules = { hit = hit } :: any
+	for class, ids in { mage = { "forcePulse", "slowField", "prismaticCast" }, barbarian = { "deathBlow", "groundStomp", "rallyingRoar" }, engineer = { "barrage", "holdFast", "shockTrap" }, bard = { "crescendo", "sleepSong", "grandEncore" } } do
+		m.mind, m.subclass = nil, class
+		assert(ClassPaths.classOf(m) == class, class)
+		m.pathSk = ClassPaths.learned(class, 20)
+		assert(ClassPaths.capstone(m), class .. " learns an ability by 20")
+		for _, id in ids do
+			m.pathSk = { [id] = true }
+			m.pathPick, m.pathCd, m.stun, m.hp = nil, 0, 0, 100
+			table.clear(g.zombies)
+			local z = dummy(73.5)
+			table.insert(g.zombies, z)
+			local fired = ClassPaths.use(g, rules, m, z.x, z.y, function() end)
+			-- nothing built, so Hold Fast says no
+			assert(fired == (id ~= "holdFast"), id)
+			ClassPaths.tickWorld(g, rules, 1)
+		end
+	end
+	local z = dummy(73)
+	assert(ClassPaths.hold(g, z, 1) and not ClassPaths.hold(g, z, 1), "nobody is held twice in a row")
+	local b = dummy(73)
+	b.boss = true
+	assert(not ClassPaths.hold(g, b, 1), "a boss is never held")
+	table.clear(g.zombies)
+	print("ok class paths")
+end

@@ -14,6 +14,8 @@ local Classes = require("./data/Classes")
 local Bow = require("./Bow")
 local Crossbow = require("./Crossbow")
 local Bard = require("./Bard")
+local ClassPaths = require("./ClassPaths")
+local Paths = require("./Paths")
 local Engineer = require("./Engineer")
 local Gear = require("./Gear")
 local Melee = require("./Melee")
@@ -45,6 +47,11 @@ local RUNE_AI_MAX = (RuneAi.max or 3) :: number
 local Stride = (C :: any).stride or { ease = 9, dodge = 20 }
 local HELP_RANGE = ((Numbers.build :: any).helpRange or 14) :: number
 local AXE = (C :: any).throwingAxe :: { cooldown: number, range: number, speed: number, damage: number }
+
+-- What the blow being dealt is, for the path skills (run.element, run.worked).
+local function tag(run: any, key: string, value: any)
+	run[key] = value
+end
 
 type Member = Common.Member
 type Mind = Common.Mind
@@ -218,14 +225,14 @@ end
 
 ---------- the Barbarian ----------
 function Companion.rage(m: Member): number
-	return if m.mind and m.mind.rageLeft > 0 then m.mind.rage else 0
+	return ClassPaths.rage(m)
 end
 function Companion.enrage(run: Run, m: Member)
-	local mind = m.mind
-	if mind and mind.class == "barbarian" then
+	local r = (m.mind or m) :: any
+	if ClassPaths.classOf(m) == "barbarian" then
 		local had = Companion.rage(m)
-		mind.rage, mind.rageLeft = math.min(Rage.max, had + 1), Rage.time
-		if had < Rage.max and mind.rage == Rage.max then
+		r.rage, r.rageLeft = math.min(Rage.max, had + 1), Rage.time
+		if had < Rage.max and r.rage == Rage.max then
 			table.insert(run.news, { "rage", m.id })
 		end
 	end
@@ -253,6 +260,10 @@ local function lane(run: Run, m: Member): number?
 	end
 	return best
 end
+local function heavy(z: Zombie): boolean
+	local k = z.kind :: any
+	return k.sturdy == true or k.boss == true or k.ai == "heavy" or z.name == "brute" or z.name == "troll" or z.name == "bear"
+end
 local function charge(run: Run, rules: Rules, m: Member, mind: Mind, dt: number)
 	local dash = mind.dash
 	if dash then
@@ -265,8 +276,10 @@ local function charge(run: Run, rules: Rules, m: Member, mind: Mind, dt: number)
 				-- to whichever side of the charge it stands
 				local side = if dash.x * (z.y - m.y) - dash.y * (z.x - m.x) >= 0 then 1 else -1
 				local kx, ky = dash.x * 0.5 - dash.y * side, dash.y * 0.5 + dash.x * side
-				z.stun = math.max(z.stun, Charge.stun)
-				z.state, z.t = "stun", Charge.stun
+				-- Bowl Over keeps lesser foes down longer
+				local stun = Charge.stun + (if heavy(z) then 0 else Paths.add(m, "bowlOver", "stun"))
+				z.stun = math.max(z.stun, stun)
+				z.state, z.t = "stun", stun
 				local zr = z :: any
 				zr.r = z.kind.size
 				Field.moveBody(z, kx * Charge.knock * 0.6, ky * Charge.knock * 0.6)
@@ -341,7 +354,9 @@ local function tickAxe(run: Run, rules: Rules, m: Member, dt: number)
 			local d = math.sqrt((z.x - axe.x) ^ 2 + (z.y - axe.y) ^ 2)
 			if d < z.kind.size + 0.35 then
 				axe.hit[z.slot] = true
+				tag(run, "worked", true)
 				rules.hit(run, m, z, axe.hurt, 2, m, "blow")
+				tag(run, "worked", nil)
 			end
 		end
 	end
@@ -1513,10 +1528,6 @@ local function faceGroup(m: Member, list: { Zombie })
 	end
 	m.face = math.atan2(y / #list - m.y, x / #list - m.x)
 end
-local function heavy(z: Zombie): boolean
-	local k = z.kind :: any
-	return k.sturdy == true or k.boss == true or k.ai == "heavy" or z.name == "brute" or z.name == "troll" or z.name == "bear"
-end
 -- js/44-abilities.js updateClassAbility / aiClassAbility.
 local function classAbility(run: Run, _rules: Rules, m: Member, mind: Mind, _ctrl: Member): boolean
 	local fire = if m.rts then (m.rts :: any).fire else "free"
@@ -1909,6 +1920,10 @@ function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	local x0, y0 = m.x, m.y
 	actMove(run, rules, m, dt, ctrl)
 	Ranger.ai(run, rules, m, Field.clear)
+	local pathAi = (rules :: any).pathAi
+	if pathAi and m.pathSk then
+		pathAi(run, m)
+	end
 	stride(run, m, x0, y0, dt)
 	any.faceWant = m.face
 	if m.swing.n == 0 then

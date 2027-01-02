@@ -279,6 +279,10 @@ function Fort.work(who: { x: number, y: number, level: number, subclass: string?
 	elseif engineer then
 		mul = 1.25
 	end
+	local sk = (who :: any).pathSk
+	if job == "repair" and sk and sk.quickHands then
+		mul *= 1 + (Numbers :: any).pathSkills.quickHands.repair
+	end
 	dt *= mul
 	if job == "repair" then
 		local per = (best.maxHp / ((B :: any).repairSeconds or 8)) * dt
@@ -314,8 +318,13 @@ end
 
 -- js/06-build.js fortHit
 function Fort.hit(f: Piece, amount: number): boolean
-	if f.hp <= 0 or not f.built then
-		return false
+	if f.hp <= 0 or not f.built or (f :: any).safeT then
+		return false -- safeT: Hold Fast
+	end
+	-- Reinforced: what its builder made takes less
+	local by = (f :: any).by
+	if type(by) == "table" and by.pathSk and by.pathSk.reinforced then
+		amount *= 1 - (Numbers :: any).pathSkills.reinforced.cut
 	end
 	f.hp -= amount
 	if f.hp <= 0 then

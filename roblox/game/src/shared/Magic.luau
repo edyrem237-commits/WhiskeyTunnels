@@ -10,6 +10,8 @@ local Powder = require("./Powder")
 local Fort = require("./Fort")
 local Numbers = require("./data/Numbers")
 local Ranger = require("./Ranger")
+local ClassPaths = require("./ClassPaths")
+local ELEMENT: { [string]: string } = { fire_bolt = "fire", fireball = "fire", freeze = "water", earth = "earth" }
 
 local Spells, M = Numbers.companions.spells, Numbers.companions.magic
 -- The other book spells and the special-spell rules, from data/defaults.json (`patch-numbers` writes both).
@@ -27,6 +29,11 @@ local SHOTS: { [string]: { speed: number, size: number } } = {
 	freeze = { speed = BOOK.freeze.speed, size = BOOK.freeze.size },
 	earth = { speed = BOOK.earth.speed, size = BOOK.earth.size },
 }
+-- What the blow being dealt is, for the path skills (run.element, run.worked).
+local function tag(run: any, key: string, value: any)
+	run[key] = value
+end
+
 type Member = Common.Member
 type Zombie = Common.Zombie
 type Run = Common.Run
@@ -85,7 +92,7 @@ end
 
 -- Spells come back; other abilities keep their own time.
 function Magic.recharge(m: Member, cooldowns: { [string]: number }, dt: number)
-	local rate = Magic.rechargeRate(m)
+	local rate = Magic.rechargeRate(m) * (1 + ((m :: any).closeSpeed or 0))
 	for id, left in cooldowns do
 		cooldowns[id] = left - dt * (if spec(id) then rate else 1)
 	end
@@ -134,6 +141,7 @@ function Magic.pay(m: Member, mana: number): boolean
 		return false
 	end
 	m.mana -= mana
+	ClassPaths.onCast(m)
 	return true
 end
 
@@ -459,7 +467,7 @@ function Magic.cast(run: Run, m: Member, id: string, at: { x: number, y: number,
 		local down = if Magic.wetAt(run, at.x, at.y) then (Common.apart(m, at) - 0.4) / s.speed else M.life
 		for k = 1, n do
 			local face = m.face + (k - (n + 1) / 2) * (spread / math.max(1, n - 1))
-			fireShot(run, m, "freeze", face, s.speed, s.size, math.clamp(down, 0.02, M.life))
+			fireShot(run, m, "freeze", face, s.speed, s.size, math.clamp(down, 0.02, M.life) * ClassPaths.reach(m))
 		end
 		return
 	end
@@ -469,7 +477,9 @@ function Magic.cast(run: Run, m: Member, id: string, at: { x: number, y: number,
 	end
 	if id == "air" then
 		local rules = (run :: any)._rules
-		for _, z in near(run, m.x, m.y, s.range or 6) do
+		local far = (s.range or 6) * ClassPaths.reach(m)
+		tag(run, "element", "air")
+		for _, z in near(run, m.x, m.y, far) do
 			local a = math.atan2(z.y - m.y, z.x - m.x)
 			if math.abs(Common.turn(m.face, a)) < math.rad(s.arc or 60) / 2 + 0.2 then
 				z.pushX += math.cos(a) * (s.knockback or 8)
@@ -479,6 +489,7 @@ function Magic.cast(run: Run, m: Member, id: string, at: { x: number, y: number,
 				end
 			end
 		end
+		tag(run, "element", nil)
 		table.insert(run.news, { "gust", m.id, m.face })
 		return
 	end
@@ -486,7 +497,7 @@ function Magic.cast(run: Run, m: Member, id: string, at: { x: number, y: number,
 	if not shot then
 		return
 	end
-	local new = fireShot(run, m, id, m.face, shot.speed, shot.size, s.life or M.life) :: any
+	local new = fireShot(run, m, id, m.face, shot.speed, shot.size, (s.life or M.life) * ClassPaths.reach(m)) :: any
 	if id == "fire_bolt" then
 		-- passes through more enemies in a higher tier: it hits 1, 2, then 4
 		local look = math.max(powerTier(run, m.level), math.min(3, s.tier))
@@ -503,7 +514,7 @@ function Magic.strike(run: Run, m: Member, at: { x: number, y: number }, s: any)
 	local rules = (run :: any)._rules
 	local angle = math.atan2(at.y - m.y, at.x - m.x)
 	local ux, uy = math.cos(angle), math.sin(angle)
-	local reach = math.min(s.range, math.max(0.5, Common.apart(m, at)))
+	local reach = math.min(s.range * ClassPaths.reach(m), math.max(0.5, Common.apart(m, at)))
 	local first: Zombie? = nil
 	local best = math.huge
 	for _, z in near(run, m.x, m.y, reach + 0.5) do
@@ -520,7 +531,9 @@ function Magic.strike(run: Run, m: Member, at: { x: number, y: number }, s: any)
 		hit[first] = true
 		first.stun = math.max(first.stun, s.stun)
 		if rules and rules.hit then
+			tag(run, "element", "air")
 			rules.hit(run, m, first, s.damage, s.knockback, m, "blow")
+			tag(run, "element", nil)
 		end
 	end
 	local water, far = waterFrom(run, hx, hy, s.waterRange)
@@ -539,6 +552,9 @@ local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?, on: 
 		table.insert(run.news, { "arrowMiss", if shot.by then shot.by.id else 0, shot.spell, why, shot.x, shot.y })
 	end
 	local from = { x = shot.x - shot.goX, y = shot.y - shot.goY }
+	local long = if shot.by then ClassPaths.lasting(shot.by) else 1
+	tag(run, "element", ELEMENT[shot.spell])
+	tag(run, "worked", shot.spell == "turret" or shot.spell == "ballista")
 	if shot.spell == "fireball" then
 		local s = Spells.fireball
 		local spare = (shot :: any).spare
@@ -552,7 +568,7 @@ local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?, on: 
 	elseif shot.spell == "freeze" then
 		local s = spec("freeze")
 		if z then
-			z.slow = math.max(z.slow, s.slowTime)
+			z.slow = math.max(z.slow, s.slowTime * long)
 			rules.hit(run, shot.by, z, s.damage, s.knockback, from, "blow")
 		end
 		-- one that stands in water freezes it, wherever on them the shard struck
@@ -580,6 +596,8 @@ local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?, on: 
 			end
 		end
 	end
+	tag(run, "element", nil)
+	tag(run, "worked", nil)
 	if not on then
 		table.insert(run.news, { "shotEnd", shot.id, shot.x, shot.y })
 	end
@@ -842,13 +860,16 @@ function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 		return
 	end
 	stream.tick = 0.2
+	local reach, long = ClassPaths.reach(m), ClassPaths.lasting(m)
+	tag(run, "element", if isHose or water then "water" else "fire")
 	if isHose or water then
 		table.insert(run.news, { if water then "water" else "hose", m.id, m.face, m.x, m.y })
 		if isHose then
 			hose(run, rules, m, stream.at, s, 0.2)
+			tag(run, "element", nil)
 			return
 		end
-		local far = math.min(s.range, Common.apart(m, stream.at))
+		local far = math.min(s.range * reach, Common.apart(m, stream.at))
 		local x, y = m.x + math.cos(m.face) * far, m.y + math.sin(m.face) * far
 		Magic.wet(run, x, y, s.wetDuration)
 		if (run :: any).powder then
@@ -856,8 +877,9 @@ function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 		end
 		for _, z in near(run, x, y, 1.4) do
 			rules.hit(run, m, z, s.damage * s.interval, s.knockback * 0.2, m, "tick")
-			z.slow = math.max(z.slow, s.slowTime or 0)
+			z.slow = math.max(z.slow, (s.slowTime or 0) * long)
 		end
+		tag(run, "element", nil)
 		return
 	end
 	table.insert(run.news, { "flame", m.id, m.face, m.x, m.y })
@@ -878,6 +900,7 @@ function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 		z.burn = math.max(z.burn, s.burnTime)
 		rules.hit(run, m, z, s.damagePerSecond * 0.2, s.knockback, m, "tick")
 	end
+	tag(run, "element", nil)
 end
 
 function Magic.step(run: Run, rules: Rules, dt: number)

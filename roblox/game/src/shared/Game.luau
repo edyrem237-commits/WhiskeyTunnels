@@ -28,6 +28,7 @@ local WaveKit = require("./WaveKit")
 local Waves = require("./Waves")
 local Ranger = require("./Ranger")
 local Paths = require("./Paths")
+local ClassPaths = require("./ClassPaths")
 local Skills = require("./Skills")
 local Fort = require("./Fort")
 local Move = require("./Move")
@@ -68,8 +69,12 @@ local function walkOf(m: Common.Member): number
 	local base = if m.kit and stats and stats.speed > 0 then stats.speed else Knight.speed
 	local pace = Bard.amount(m.tunes, "pace")
 	local song = 1
-	if m.playing == true and m.mind and m.mind.class == "bard" then
+	if m.playing == true and ClassPaths.classOf(m) == "bard" and not Paths.has(m, "lightFeet") then
 		song = Bard.at(m.instrument or 1).walk
+	end
+	-- Steady Draw walks slowly with the string back (web rangerDrawWalkMul)
+	if m.bowDrawing == true and Ranger.has(m, "steadyDraw") then
+		song *= (Numbers :: any).rangerSkills.steadyDraw.walkSpeedMul or 0.42
 	end
 	return base * (1 + pace) * song * (1 + Clothes.bodyBonus(m).speed)
 end
@@ -301,7 +306,8 @@ local function setLevel(m: Member, level: number)
 		(m :: any).rangerSk = nil
 	end
 	local rite = if m.kit then Divine.rite(m) else nil
-	m.pathSk = if rite then Paths.learned(rite, level) else nil
+	local cls = if m.kit then ClassPaths.classOf(m) else nil
+	m.pathSk = if rite then Paths.learned(rite, level) elseif cls then ClassPaths.learned(cls, level) else nil
 	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
 	-- Companions already have their web-recorded kit stats (including tree spends). The radial tree is for the Knight.
 	if not m.kit then
@@ -1732,6 +1738,9 @@ function Game.block(_self: Game, m: Member, on: boolean, side: number)
 		m.blocking = false
 		return
 	end
+	if on and ClassPaths.accent(_self, m) then
+		return
+	end
 	if on and not m.guard then
 		m.parry = Guard.parry
 	end
@@ -1756,6 +1765,32 @@ end
 
 -- Belt slot 3 / key 3: js/04-world.js setTorch. Toggles eq.offhand torch.
 -- E: Mage/Cleric wheel is client-side. Ranger marks, Engineer deploys, Bard cycles, Barbarian charges.
+-- Where the player's cursor was when they pressed the key.
+function Game.aimAt(_self: Game, m: Member, x: number, y: number)
+	local a = m :: any
+	a.aimX, a.aimY = x, y
+end
+
+-- One bolt of an Engineer's hand volley (Barrage with no gun near).
+local function volleyOf(self: Game, m: Member): (number, number) -> ()
+	return function(angle: number, damage: number)
+		fireBolt(self, m, m.x, m.y, angle, damage, 9, 1, 17, "turret")
+	end
+end
+
+function Game.pathAbility(self: Game, m: Member)
+	if not standing(m) then
+		return
+	end
+	if m.rangerSk then
+		Ranger.kickOff(self :: any, RULES, m)
+		return
+	end
+	local a = m :: any
+	local x, y = a.aimX or m.x + math.cos(m.face), a.aimY or m.y + math.sin(m.face)
+	ClassPaths.use(self, RULES, m, x, y, volleyOf(self, m))
+end
+
 -- A piloted Ranger's Kick Off (Y) and Heartseeker (Q).
 function Game.rangerPath(self: Game, m: Member, heart: boolean)
 	if not standing(m) then
@@ -1796,13 +1831,13 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 		return true
 	elseif cls == "ranger" then
 		if Ranger.usesRain(m) then
-			-- on the toughest foe ahead, else a few steps along the facing
-			local x, y = m.x + math.cos(m.face) * 6, m.y + math.sin(m.face) * 6
-			local bh = 0
-			for _, z in self.zombies do
-				if z.hp > 0 and z.maxHp > bh and apart(z, m) < 9 and math.abs(turn(m.face, math.atan2(z.y - m.y, z.x - m.x))) < 0.55 then
-					x, y, bh = z.x, z.y, z.maxHp
-				end
+			-- at the cursor, no farther than a mark reaches (web useClassAbility)
+			local A = (Numbers :: any).rangerSkills.arrowRain
+			local am = m :: any
+			local x, y = am.aimX or m.x + math.cos(m.face) * 6, am.aimY or m.y + math.sin(m.face) * 6
+			local d = math.sqrt((x - m.x) ^ 2 + (y - m.y) ^ 2)
+			if d > A.markRange then
+				x, y = m.x + (x - m.x) / d * A.markRange, m.y + (y - m.y) / d * A.markRange
 			end
 			return Ranger.arrowRain(self :: any, m, x, y)
 		end
@@ -2347,6 +2382,7 @@ local function killed(self: Game, z: Zombie, away: number, damage: number, how: 
 			by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
 			by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
 			Companion.enrage(self, by)
+			ClassPaths.onKill(self, by, z)
 		end
 	end
 	if z.name == "bomber" and not (z :: any).kegBlown then
@@ -2405,6 +2441,8 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 		damage *= 1.15
 	end
 	damage *= Ranger.hitMul(m, z)
+	damage *= ClassPaths.hitMul(self, m, z, how)
+	ClassPaths.wake(z)
 	damage *= 1 + Bard.amount(m.tunes, "power")
 	if how == "swing" then
 		damage *= Divine.mul(m)
@@ -2701,7 +2739,16 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 	Inv.ensure(m)
 	local armor = Inv.armor(m)
 	armor = math.min(0.9, armor + Bard.amount(m.tunes, "guard"))
-	damage = math.round(damage * (1 - armor))
+	local foe: any = nil
+	if src then
+		for _, z in self.zombies do
+			if z.slot == src then
+				foe = z
+				break
+			end
+		end
+	end
+	damage = math.round(damage * (1 - armor) * ClassPaths.guardMul(self, m, foe))
 	if from then
 		damage = math.round(damage * KnightSkills.coverMul(m, self.members, from.x, from.y))
 	end
@@ -2779,6 +2826,7 @@ local function bite(self: Game, z: Zombie, m: Member)
 		local right = m.side == z.side
 		local cost, had = damage * gap * Guard.cost, m.stamina
 		cost *= if m.kit then m.kit.blockCost * (1 - math.min(0.7, m.stats.blockCost)) else Knight.blockCost
+		cost = ClassPaths.blockCost(m, cost)
 		m.stamina = math.max(0, had - cost)
 		m.rest = 0.7
 		if cost > had then
@@ -2995,7 +3043,10 @@ end
 local function scorch(self: Game, m: Member, damage: number, by: Member?)
 	hurtMember(self, m, damage, nil, 0, "fire", if by then by.id else 0)
 end
-RULES = { hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any, shift = Companion.shift :: any }
+RULES = {
+		pathAi = function(run: any, m: any)
+			ClassPaths.ai(run, RULES, m, volleyOf(run, m))
+		end, hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any, shift = Companion.shift :: any }
 
 local function playerDriven(self: Game, m: Member): boolean
 	if m.mind then
@@ -3114,12 +3165,13 @@ local function stepMember(self: Game, m: Member, dt: number)
 	if m.tunes then
 		Bard.tick(m.tunes, dt)
 	end
-	if m.playing == true and m.mind and m.mind.class == "bard" then
+	ClassPaths.tick(self, m, dt)
+	if m.playing == true and ClassPaths.classOf(m) == "bard" then
 		local inst = Bard.at(m.instrument or 1)
 		for _, p in self.members do
 			if standing(p) and apart(p, m) <= Bard.range then
 				p.tunes = p.tunes or {}
-				Bard.apply(p.tunes, inst, true)
+				ClassPaths.give(m, p.tunes, inst)
 				if p ~= m and #self.zombies > 0 then
 					ShareXp.buff(self, m, dt / math.max(1, countStanding(self) - 1))
 				end
@@ -3565,7 +3617,9 @@ local function stepZombies(self: Game, dt: number)
 				else
 					if z.tf and z.tf.built and z.tf.hp > 0 then
 						local mul = if z.name == "armored" then (W.armored.pieceMultiplier or 4) else 1
-						Fort.hit(z.tf, kind.damage * mul)
+						local struck = z.tf
+						Fort.hit(struck, kind.damage * mul)
+						ClassPaths.fortStruck(self, RULES, struck, z)
 						z.tf = nil
 					else
 						local prey = z.target
@@ -4885,7 +4939,18 @@ function Game.step(self: Game, dt: number)
 	end
 	for i = #self.guns, 1, -1 do
 		local g = self.guns[i]
-		g.cd = math.max(0, g.cd - dt)
+		local owned: Member? = nil
+		for _, mem in self.members do
+			if mem.id == g.by then
+				owned = mem
+				break
+			end
+		end
+		local rate, free = 1, false
+		if owned and g.kind == "turret" then
+			rate, free = ClassPaths.gunRate(self, owned, g)
+		end
+		g.cd = math.max(0, g.cd - dt * rate)
 		if g.kind == "barricade" then
 			g.left -= dt
 			-- js/44-engineer.js barricadeSpikes: carpenter extra, 0.15s ticks.
@@ -4957,10 +5022,15 @@ function Game.step(self: Game, dt: number)
 				end
 			end
 		end
+		-- Spotter: the foe its owner last hit comes first
+		local spot = if Paths.has(owner, "spotter") then ClassPaths.spotted(self, owner) else nil
+		if spot and apart(spot, g) < spec.range then
+			best = spot
+		end
 		if best then
 			g.idle = 0
 			g.cd = spec.reload
-			g.left -= 1
+			g.left -= if free then 0 else 1
 			g.face = math.atan2(best.y - g.y, best.x - g.x)
 			local dmg = Gear.item(Gear.weaponOf(owner))
 			local hurt = (if dmg then dmg.damage else 23) * spec.damage * (1 + owner.stats.damage)
@@ -4970,6 +5040,7 @@ function Game.step(self: Game, dt: number)
 			end
 		end
 	end
+	ClassPaths.tickWorld(self, RULES, dt)
 	stepZombies(self, dt)
 	-- Web update(): members → enemies → overlap → projectiles. Overlap is inside stepZombies.
 	-- Flying before zombies move made arrows hit every time; web misses ~20% on moving bodies.
