@@ -1259,10 +1259,16 @@ UserInputService.InputBegan:Connect(function(input, taken)
 				act:FireServer("skip", true)
 			end
 		end)
+	elseif named == "path" then
+		act:FireServer("pathAbility")
 	elseif named == "ultimate" then
 		local facts = bodyFacts()
 		local cls = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
 		local sub = facts:GetAttribute("Subclass") or me:GetAttribute("PilotSubclass")
+		if cls == "ranger" then
+			act:FireServer("pathUltimate")
+			return
+		end
 		if sub == "nun" then
 			if DivineView.bookOpen() then
 				DivineView.closeBook(true)

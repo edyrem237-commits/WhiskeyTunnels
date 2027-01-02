@@ -1190,6 +1190,9 @@ function patchNumbersFromWebDefaults() {
     .replace(/\t\tpathPointLevels = \{[^}]*\},\n/, '')
     .replace(/\t\tspellPointLevels = \{(?:[^{}]|\{[^}]*\})*\},\n/, '');
   text = text.replace(/(\n\t\tpointsPerLevel = \d+,\n)/, (m, a) => a + points);
+  // the Ranger's path skills (web js/44-ranger.js), for src/shared/Ranger.luau
+  text = text.replace(/\n\trangerSkills = \{\n[\s\S]*?\n\t\},/, '');
+  text = text.replace(/\n\tlevels = \{\n/, () => `\n\trangerSkills = ${luau(D.rangerSkills, '\t')},\n\tlevels = {\n`);
   const BU = D.build || {};
   const kinds = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier', 'piano'];
   const buildObj = {

@@ -2235,6 +2235,73 @@ return {
 		wood = 15,
 		iron = 0,
 	},
+	rangerSkills = {
+		steadyDraw = {
+			walkSpeedMul = 0.42,
+			fullDrawBonus = 0.18,
+			overholdBonusPerFrac = 0.22,
+		},
+		weakPoint = {
+			critDamage = 0.55,
+		},
+		pierce = {
+			extraTargets = 1,
+		},
+		heartseeker = {
+			chargeSeconds = 0.55,
+			cooldown = 9,
+			damageMul = 2.35,
+			executeThreshold = 0.35,
+			immuneAi = { "heavy", "prince" },
+			immuneTypes = { "troll", "brute", "bear" },
+		},
+		quickstep = {
+			readySeconds = 2.2,
+		},
+		pinningShot = {
+			duration = 3,
+			slowSeconds = 2.4,
+			bonusDamage = 0.22,
+			immunity = 3.6,
+		},
+		kickOff = {
+			range = 1.45,
+			hopDistance = 2.15,
+			shoveDistance = 1.05,
+			knockback = 4.8,
+			shoveImmune = 2.6,
+			cooldown = 6.5,
+		},
+		untouchable = {
+			perfectWindow = 0.28,
+			instantShots = 2,
+		},
+		splitShot = {
+			count = 3,
+			spreadDeg = 7.5,
+		},
+		ricochet = {
+			range = 4.6,
+			damageMul = 0.72,
+			speedMul = 0.84,
+		},
+		fireArrows = {
+			burnSeconds = 4.2,
+			spreadRadius = 1.12,
+			spreadMax = 2,
+			spreadBurnSeconds = 3,
+			maxBurning = 8,
+		},
+		arrowRain = {
+			markRange = 9,
+			duration = 2.8,
+			tick = 0.14,
+			radius = 1.75,
+			damageMul = 0.48,
+			cooldown = 14,
+			activeArrowCap = 24,
+		},
+	},
 	levels = {
 		max = 20,
 		first = 160,

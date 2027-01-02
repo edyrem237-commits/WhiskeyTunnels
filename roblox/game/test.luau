@@ -5817,6 +5817,47 @@ do
 end
 
 do
+	-- Ranger paths: companions learn them by level, shortbow only
+	local Ranger = require("./src/shared/Ranger")
+	local function count(t: any): number
+		local n = 0
+		for _ in t do
+			n += 1
+		end
+		return n
+	end
+	assert(count(Ranger.learned(2)) == 0 and count(Ranger.learned(3)) == 1 and count(Ranger.learned(20)) == 8)
+	local g = Game.new(true)
+	g:join(1)
+	local m = g.members[2] :: any
+	m.weapon, m.rangerSk = "shortbow", {}
+	m.mind = { class = "ranger" }
+	Ranger.setup(m, 20)
+	for _, id in { "weakPoint", "pinningShot", "splitShot", "ricochet", "fireArrows", "arrowRain", "heartseeker", "kickOff" } do
+		m.rangerSk[id] = true
+	end
+	assert(Ranger.shortbow(m), "starter bow")
+	m.x, m.y, m.hp, m.stun = 72, 72, 50, 0
+	assert(Ranger.hitMul(m, { pinT = 1, stun = 0, slow = 0 }) > 1.8, "pin and weak point")
+	g.shots = {}
+	local base = { id = 1, spell = "bow", x = 72, y = 72, goX = 20, goY = 0, left = 0.5, size = 0.15, by = m, pierce = 2, hurt = 10, seen = {} }
+	table.insert(g.shots, base)
+	Ranger.loosed(g, m, base)
+	assert(#g.shots == 3 and base.pierce == 0, "split shot fans three")
+	assert(Ranger.arrowRain(g, m, 75, 72) and not Ranger.arrowRain(g, m, 75, 72))
+	g.shots = {}
+	for _ = 1, 10 do
+		Ranger.tick(g, m, 0.15)
+	end
+	assert(#g.shots > 3, "arrows fall")
+	assert(Ranger.heartseeker(m))
+	for _ = 1, 5 do
+		Ranger.tick(g, m, 0.15)
+	end
+	assert((m.rangerSk.heartCd or 0) > 7)
+end
+
+do
 	-- path points at the path levels, perk points at the others, spell points for the Mage
 	local Perks = require("./src/shared/Perks")
 	local m = { points = 0 } :: any
