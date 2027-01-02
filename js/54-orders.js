@@ -3,7 +3,7 @@
 // Three kinds of order, each on the member:
 // - `m.task`: something to do once ("Heal me"). It runs until it is done, then they go back to what they were doing.
 // - `m.rts`: standing orders, saved with them. `post` where they stand, `dist` how close they fight, `fire` whom they
-//   fight, `allowed` what they do on their own (a flag that is missing counts as on, see `allows`).
+//   fight, `target` which of them first, `allowed` what they do on their own (a flag that is missing counts as on, see `allows`).
 // - `m.holdAt`: the spot they were told to hold on this map.
 // The rows of the list come from `orderRows`: a new order for a class is one more row there.
 
@@ -26,10 +26,10 @@ let orderPress = /** @type {any} */ (null);
 let rosterCards = /** @type {any[]} */ ([]);
 
 // ---------- what they are allowed ----------
-/** Whether m may do `flag` on their own. Healing, Smite and stamina follow the older `clerical` flag until set. */
+/** Whether m may do `flag` on their own. Healing follows the older `clerical` flag until set. */
 function allows(m, flag) {
   const a = (m.rts && m.rts.allowed) || {};
-  return a[flag] ?? (['heal', 'smite', 'stamina'].includes(flag) ? a.clerical : undefined) ?? true;
+  return a[flag] ?? (flag === 'heal' ? a.clerical : undefined) ?? true;
 }
 const postOf = m => (m.rts && m.rts.post) || 'follow';
 /** Told to hold a spot. While you are down with nobody to steer, everyone comes to you. */
@@ -97,8 +97,7 @@ const nameFor = p => (p === ctrl ? 'you' : p.name || p.c.name);
 function taskText(m) {
   const T = m.task;
   if (T.type === 'heal') return (T.dry ? 'Waiting for mana to heal ' : 'Healing ') + nameFor(T.who);
-  if (T.type === 'stamina') return 'Restoring your stamina';
-  if (T.type === 'prayer') return 'Healing Prayer';
+  if (T.type === 'pray') return 'Praying';
   if (T.type === 'focus') return 'Attacking ' + (T.foe.b.name || 'target');
   if (T.type === 'revive') return 'Getting ' + nameFor(T.d.m) + ' up';
   if (T.type === 'song') return 'Playing the ' + D.bard.instruments[T.id].name.toLowerCase();
@@ -112,8 +111,8 @@ function giveTask(m, task) {
 }
 function endTask(m, word = '') {
   if (!m.task) return;
-  if (m.task.type === 'prayer') m.prayerT = 0;
   if (m.task.type === 'song') stopPlaying(m);
+  if (m.task.type === 'pray') stopPrayer(m);
   m.task = m.way = null;
   m.reviving = null;
   if (word) say(m, word, '#7ee07e', 1);
@@ -127,31 +126,26 @@ function runTask(m, sp, dt) {
     return true;
   };
   if (T.type === 'heal') {
-    const p = T.who,
-      s = SP.simple_heal;
+    const p = T.who;
     if (p.hp <= 0 || !party.includes(p)) return (endTask(m), false);
-    if (p.hp >= p.maxhp - 0.01 && !(p.infection > 0.01)) return (endTask(m, 'All healed'), false);
+    if (p.hp >= p.maxhp - 0.01) return (endTask(m, 'All healed'), false);
     // out of mana: carry on as usual until there is enough for a few seconds of it
-    const cost = manaCostOf(m, s.manaPerSecond) + CLERIC_AI.manaReserve * 0.25;
-    if (T.dry ? m.mana < cost * 3 : m.mana < cost) return !(T.dry = true);
+    const cost = healCost(m);
+    if (T.dry ? m.mana < cost * 4 : m.mana < cost * 0.2) return !(T.dry = true);
     T.dry = false;
-    if (p !== m && !orderWalk(m, p, sp, dt, s.maxRange * 0.8)) return busy();
+    if (p !== m && !orderWalk(m, p, sp, dt, healReach(m) * 0.8)) return busy();
     if (p !== m) m.face = Math.atan2(p.y - m.y, p.x - m.x);
-    if (m.castT <= 0 && (aiBigHeal(m, p) || aiSimpleHeal(m, p))) m.castT = CLERIC_AI.healEvery;
+    healTick(m, p, dt);
     return busy();
   }
-  if (T.type === 'stamina') {
-    const s = SP.fatigue_sapping;
-    if (ctrl.sta >= maxSta(ctrl) - 0.5) return (endTask(m, 'Done'), false);
-    if (m.mana < manaCostOf(m, s.manaPerSecond)) return false;
-    if (!orderWalk(m, ctrl, sp, dt, s.maxRange * 0.8)) return busy();
-    if (m.castT <= 0) aiStamina(m, 0, ctrl);
-    return busy();
-  }
-  if (T.type === 'prayer') {
-    if (m.prayerCd > 0) return (endTask(m), false);
-    if (!m.prayerT && !orderWalk(m, ctrl, sp, dt, SP.healing_prayer.radius * 0.5)) return busy();
-    if (!aiHealingPrayer(m, dt, true)) return (endTask(m), false);
+  if (T.type === 'pray') {
+    if (m.pray) return busy();
+    if (T.begun) return (endTask(m), false);
+    if (!orderWalk(m, ctrl, sp, dt, 1.2)) return busy();
+    m.prayers = T.list.slice();
+    T.begun = true;
+    const why = startPrayer(m);
+    if (why) return (endTask(m, why), false);
     return busy();
   }
   if (T.type === 'focus') {
@@ -195,6 +189,7 @@ const orderFoeSeen = e => e.hp > 0 && vis[Math.floor(e.y) * MW + Math.floor(e.x)
 const orderable = m => !!m && m !== ctrl && m.ai && !m.netRemote && m.hp > 0 && party.includes(m);
 const POST_TEXT = { follow: 'Follow me', point: 'Take point', guard: 'Stay at my side', hold: 'Hold here' };
 const FIRE_TEXT = { free: 'Any enemy', near: 'Only close ones', hold: 'Nobody' };
+const TARGET_TEXT = { threat: 'Biggest threat', near: 'Closest', strong: 'Highest HP', weak: 'Lowest HP' };
 const DIST_TEXT = { close: 'Up close', mid: 'A step back', far: 'From afar' };
 const ABILITY_ORDER = {
   shoulderCharge: 'Charge the nearest enemy',
@@ -235,29 +230,38 @@ function orderRows(m) {
   if (m.task) add('now', 'stop', 'Stop: ' + taskText(m).toLowerCase(), () => endTask(m));
   if (m.c.clerical) {
     const heal = p => () => giveTask(m, { type: 'heal', who: p, dry: false }),
-      whole = p => p.hp >= p.maxhp && !(p.infection > 0.01),
-      no = spellKnown(m, 'simple_heal') ? '' : 'not learned';
+      whole = p => p.hp >= p.maxhp,
+      no = spellKnown(m, 'heal') ? '' : 'not learned';
     add('now', 'healMe', 'Heal me', heal(ctrl), { off: no || (whole(ctrl) ? 'unhurt' : '') });
     const worst = party
       .filter(p => p !== ctrl && p.hp > 0 && !whole(p))
       .sort((a, b) => triageBurden(b) - triageBurden(a))[0];
     if (worst)
       add('now', 'healWorst', worst === m ? 'Heal yourself' : 'Heal ' + nameFor(worst), heal(worst), { off: no });
-    if (spellKnown(m, 'healing_prayer'))
-      add('now', 'prayer', 'Healing Prayer beside me', () => giveTask(m, { type: 'prayer' }), {
-        off: m.prayerCd > 0 ? Math.ceil(m.prayerCd) + 's' : canPayMana(m, SP.healing_prayer.mana) ? '' : 'low mana',
-      });
-    if (spellKnown(m, 'fatigue_sapping'))
-      add('now', 'stamina', 'Restore my stamina', () => giveTask(m, { type: 'stamina' }), {
-        off: ctrl.sta >= maxSta(ctrl) - 0.5 ? 'full' : '',
-      });
   }
+  if (m.c.rite === 'cleric')
+    add('now', 'barrier', 'Raise a barrier in front of me', () => orderBarrier(m), {
+      off: barrierBlocked(m).toLowerCase(),
+    });
+  if (m.c.rite === 'nun')
+    for (const [id, label, list] of /** @type {[string, string, string[]][]} */ ([
+      ['prayRestore', 'Pray: health and stamina', ['restore_health', 'restore_stamina']],
+      ['prayShield', 'Pray: Divine Shield', ['divine_shield']],
+      ['prayStrength', 'Pray: more health and stamina', ['bless_health', 'bless_stamina']],
+    ]))
+      add('now', id, label, () => giveTask(m, { type: 'pray', list, begun: false }), {
+        off: m.pray ? 'praying' : m.mana < prayerMana(m, list) ? 'low mana' : '',
+      });
   const seenFoe = ents.some(orderFoeSeen);
   add('now', 'attack', 'Attack a target…', () => {}, { pick: 'foe', off: seenFoe ? '' : 'none in sight' });
   for (const id of classAbilities(m)) {
     const cd = (m.abilityCd && m.abilityCd[id]) || 0,
       aimed = id === 'shoulderCharge' || id === 'throwingAxe' || id === 'markTarget';
-    add('now', id, ABILITY_ORDER[id], () => orderAbility(m, id), {
+    const abLabel =
+      id === 'markTarget' && typeof rangerUsesArrowRain === 'function' && rangerUsesArrowRain(m)
+        ? 'Mark ground for Arrow Rain'
+        : ABILITY_ORDER[id];
+    add('now', id, abLabel, () => orderAbility(m, id), {
       off: cd > 0 ? Math.ceil(cd) + 's' : aimed && !seenFoe ? 'none in sight' : '',
     });
   }
@@ -289,6 +293,7 @@ function orderRows(m) {
     });
   };
   cycle('fire', 'Fight', FIRE_TEXT, m.rts.fire || 'free');
+  cycle('target', 'Target', TARGET_TEXT, targetOf(m));
   cycle('dist', 'Stand', DIST_TEXT, m.rts.dist);
   /** A switch for something they do on their own. */
   const own = (flag, label) =>
@@ -296,21 +301,32 @@ function orderRows(m) {
   const musket = weapon(m).shape === 'musket' || m.subclass === 'musketeer' || isMageMusketeer(m),
     shoots = [m.eq.weapon, m.eq.secondary].some(id => id && IT[id].range);
   if (m.c.clerical) {
-    // an older save's single order against all of it becomes one switch each
-    if (A.clerical === false) Object.assign(A, { heal: false, smite: false, stamina: false, clerical: true });
+    // an older save's single order against all of it
+    if (A.clerical === false) Object.assign(A, { heal: false, clerical: true });
     own('heal', 'Heal allies');
-    if (spellKnown(m, 'fatigue_sapping')) own('stamina', 'Restore stamina');
-    if (spellKnown(m, 'smite')) own('smite', 'Smite enemies');
   }
+  if (m.c.rite === 'cleric') {
+    own('divinity', 'Use ' + SP.melee_divinity.name);
+    own('barrier', 'Raise barriers');
+  }
+  if (m.c.rite === 'nun') own('prayers', 'Pray when it is quiet');
   if (isBard(m)) own('music', 'Play music');
   if (m.c.spells || m.c.glyphs) own('magic', m.c.spells ? 'Cast attack spells' : 'Cast glyphs');
   if (shoots) own('ranged', 'Shoot');
   if (isMageMusketeer(m)) own('runes', 'Inscribe runes');
   own('melee', musket ? 'Bayonet charges' : 'Fight hand to hand');
   for (const id of classAbilities(m)) own(id, 'Use ' + ABILITY_NAME[id]);
-  if (canBuild()) own('build', 'Build and repair');
+  if (canBuild() && memberCanBuild(m)) own('build', 'Build and repair');
   own('items', 'Use potions and bandages');
   return rows;
+}
+/** A barrier two tiles ahead of you, across the way you look, or the way the nearest enemy comes. */
+function orderBarrier(m) {
+  const e = nearestFoe(ctrl, 9),
+    a = e ? Math.atan2(e.y - ctrl.y, e.x - ctrl.x) : ctrl.face,
+    d = e ? Math.min(2, dist(e, ctrl) * 0.5) : 2,
+    why = raiseAcross(m, ctrl.x + Math.cos(a) * d, ctrl.y + Math.sin(a) * d, SP.divine_barrier.segments);
+  say(m, why || SP.divine_barrier.name + '!', why ? '#8c8578' : '#f0ede4', 1);
 }
 /** Use a class ability because you said so. */
 function orderAbility(m, id) {
@@ -485,7 +501,8 @@ function drawOrders() {
   if (!ctrl || state !== 'play' || dialogue) return;
   if (!orderMenu) {
     // say that they take orders, while nothing is going on
-    if (touchOn || command || buildOn || invOpen || skillsOpen || memOpen || radial || healRad || book) return;
+    if (touchOn || command || buildOn || invOpen || skillsOpen || memOpen || radial || prayerBook || healRad || book)
+      return;
     const m = !ents.some(e => e.hp > 0 && e.aggro) && orderTargetAt(mouse.sx, mouse.sy);
     if (m) drawUiTag(mouse.sx, mouse.sy - 26, 'RIGHT CLICK: ORDERS', { font: uiText(11, true), h: 18 });
     return;

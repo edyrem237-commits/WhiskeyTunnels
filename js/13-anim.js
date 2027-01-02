@@ -122,7 +122,15 @@ function weaponLook(o) {
   if (o.team === 'party' && o.hand === 'heal' && o.healPick && IT[o.healPick])
     return { shape: 'fist', len: 0.5, col: IT[o.healPick].color, twoHanded: false };
   if (o.team === 'party') {
-    if (o.hand === 'offhand' || o.hand === 'spell' || o.hand === 'instrument') return null;
+    if (
+      o.hand === 'offhand' ||
+      o.hand === 'spell' ||
+      o.hand === 'instrument' ||
+      voidWound(o) !== null ||
+      smiteWound(o) !== null ||
+      smiteSwing(o) !== null
+    )
+      return null;
     // a dual wield swing draws the weapon that is actually swinging
     const id = dualWielding(o) && o.atk && o.atk.wid ? o.atk.wid : weaponId(o),
       w = IT[id];
@@ -251,12 +259,16 @@ function drawBox3D(rig, f0, f1, r0, r1, u0, u1, col) {
 function drawBlade(o, look, pose, face, handZ, alpha, side = 1) {
   let rig = weaponRigidPose(o, look, pose, face, handZ, side);
   if (alpha === 1 && !pose.stowed) rig = guardRig(o, rig, handZ / GRIP_Z, side);
+  if (o.divinity && o.team === 'party' && !pose.stowed) drawDivinityOutline(o, look, rig, alpha);
   renderWeaponRig(o, look, rig, alpha);
   if (alpha !== 1 || o.team !== 'party' || pose.stowed) return;
   Dolls.hand(o, localPt(rig, look.shape === 'bow' ? 0.09 : 0, 0, 0), side);
   if (look.twoHanded && !dualOffId(o)) {
     const f = look.shape === 'bow' ? bowStringPoint(o) : Weapons2D.grip2(look, rig.L);
     Dolls.hand(o, localPt(rig, f, 0, 0), -side);
+  } else if (o.atk && o.atk.knightRip && strikeAt(o.atk) < 0.92) {
+    const g2 = o.atk.knightRip.grip2 ?? 0.12;
+    Dolls.hand(o, localPt(rig, g2, 0, 0), -side);
   }
 }
 function bowStringPoint(o) {
@@ -378,7 +390,7 @@ function drawWeapon(o, h, pass) {
       }
     }
     if (o.hand === 'instrument') return drawInstrument(o, h, pass);
-    if (!torchLit(o) && !dualOffId(o) && !look?.twoHanded) {
+    if (!drawVoidHands(o, pass) && !torchLit(o) && !dualOffId(o) && !look?.twoHanded) {
       const punching = look?.shape === 'fist' && o.atk?.fig?.offHand;
       for (const side of look ? [punching ? 1 : -1] : [1, -1]) {
         const ang = o.face + side * 1.35,
@@ -442,6 +454,7 @@ function drawWeapon(o, h, pass) {
             if (tt > an.wind) drawBlade(o, look, poseAt(an, tt), an.face, handZ, 0.12 * (5 - k), side);
           }
         drawBlade(o, look, pose0, face0, handZ, 1, side);
+        if (typeof drawKnightHiltGrip === 'function') drawKnightHiltGrip(o, handZ, side, pass);
       }
     }
   }
@@ -703,7 +716,8 @@ function drawProj(p) {
     return;
   }
   if (p.spell === 'earth') return drawStone(s.x, s.y, 7 * ZS, time * 9);
-  if (p.aoe && !p.aim3d && !(p.look >= 2) && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0)) return;
+  if (p.aoe && !p.aim3d && !(p.look >= 2) && !p.big && drawSprite('object.fx.fireball', p.x, p.y, 0, p.vx - p.vy < 0))
+    return;
   const k = p.form
     ? Math.max(3, Math.round(p.r * 28))
     : p.kind === 'earth'
@@ -713,7 +727,7 @@ function drawProj(p) {
         : p.spell === 'firebolt'
           ? 4
           : 6;
-  fxOrb(s, k, p);
+  fxOrb(s, k * (p.big || 1), p);
 }
 function bar(x, y, w, v, max, col, label) {
   if (max <= 0) return;

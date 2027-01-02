@@ -19,6 +19,11 @@ const MP = {
   zombieSeedSnap: 0,
   guestInterp: new Map(),
   edgeLatch: 0,
+  projStops: [],
+  pathFx: /** @type {any[]} */ ([]), // js/61-mp-paths.js
+  projStopSeq: 0,
+  lastGuestStopSeq: 0,
+  lastProjStops: [],
 };
 
 const MP_SNAP_ZOMBIE_CAP = 480;
@@ -53,7 +58,30 @@ function packMember(m) {
     (m.eq && m.eq.body) || '',
     m.lamp ? 1 : 0,
     (m.eq && m.eq.offhand) || '',
+    m.atk ? m.atk.t : 0,
+    m.atk ? (typeof mpRiposteAtkFlags === 'function' ? mpRiposteAtkFlags(m.atk) : 0) : 0,
   ];
+}
+
+function mpCosmeticAtk(m) {
+  const w = typeof weapon === 'function' ? weapon(m) : null;
+  const shape = (w && w.shape) || 'sword';
+  return {
+    dir: m.dir || 'right',
+    t: 0,
+    wind: 0.22,
+    strike: 0.14,
+    rec: 0.2,
+    dmg: 0,
+    reach: ((w && w.reach) || 1.5) * (typeof armReach === 'function' ? armReach(m) : 1),
+    face: m.face || 0,
+    hit: new Set(),
+    hold: false,
+    wid: null,
+    shape,
+    col: (w && w.color) || '#e9e4d4',
+    mpCosmetic: true,
+  };
 }
 
 function unpackMember(m, row) {
@@ -68,7 +96,11 @@ function unpackMember(m, row) {
   m.crouch = !!row[8];
   m.sliding = !!row[9];
   const atkOn = !!row[10];
-  if (!atkOn) m.atk = null;
+  if (atkOn) {
+    if (!m.atk) m.atk = mpCosmeticAtk(m);
+    if (row[16] !== undefined) m.atk.t = row[16];
+    if (row[17] && typeof mpApplyRiposteAtkFlags === 'function') mpApplyRiposteAtkFlags(m, m.atk, row[17]);
+  } else m.atk = null;
   if (row[13] !== undefined && m.eq) m.eq.body = row[13] || null;
   // your own light is yours to switch
   if (row[14] !== undefined && m !== ctrl) m.lamp = !!row[14];
@@ -91,6 +123,7 @@ function packEnemy(e) {
     e.waveCarry ? 1 : 0,
     e.waveCarryWave || 0,
     e.waveCarryTotal || 0,
+    e.stone || 0,
   ];
 }
 
@@ -122,6 +155,53 @@ function mpBindGuestCtrl() {
     camSY = (ctrl.x + ctrl.y) * HH - (ctrl.z || 0) * Z_PX;
   }
   return true;
+}
+
+/** Host always steers slot 0; guests never take peer-owned slots. */
+function mpPartySlotOf(m) {
+  return party && m ? party.indexOf(m) : -1;
+}
+function mpPeerOwnsSlot(slot) {
+  return slot > 0 && MP.peerOfSlot.has(slot);
+}
+function mpMemberTakenByPeer(m) {
+  if (typeof MP === 'undefined' || !MP.running || MP.role !== 'host' || !m) return false;
+  const slot = mpPartySlotOf(m);
+  return mpPeerOwnsSlot(slot);
+}
+
+function mpBindHostCtrl() {
+  if (MP.role !== 'host' || !MP.running || !party || !party.length) return false;
+  const hostChar = party[0];
+  if (!hostChar || ctrl === hostChar) return false;
+  if (ctrl) ctrl.ai = true;
+  ctrl = hostChar;
+  ctrl.ai = false;
+  ctrl.netRemote = false;
+  faceTarget = ctrl.face;
+  return true;
+}
+
+function mpGuestAnimTick(dt) {
+  if (MP.role !== 'guest' || !MP.running || !party) return;
+  for (const m of party) {
+    if (m.hp <= 0) continue;
+    const bx = m.x,
+      by = m.y,
+      strideBefore = m.stride;
+    if (typeof updateLook === 'function') updateLook(m, dt);
+    if (m.atk && typeof updateSwing === 'function') updateSwing(m, dt, []);
+    if (typeof updateFlurry === 'function') updateFlurry(m, dt);
+    const walked = Math.hypot(m.x - bx, m.y - by);
+    if (m.sliding || (typeof airZ === 'function' ? airZ(m) > 0.02 : false) || walked < 0.00008) {
+      m.bob = (m.bob || 0) * Math.exp(-14 * dt);
+      if (m.bob < 0.05) m.bob = 0;
+      m.bobWalk = false;
+    } else if (typeof updateWalkBob === 'function') updateWalkBob(m, dt, walked, strideBefore);
+    m.crouchPose +=
+      ((m.crouch || m.sliding || m.lifting || (typeof seatOf === 'function' && seatOf(m)) ? 1 : 0) - m.crouchPose) *
+      (1 - Math.exp(-16 * dt));
+  }
 }
 
 function applyGuestSnap(snap) {
@@ -162,6 +242,7 @@ function applyGuestSnap(snap) {
       e.waveCarry = !!row[10];
       e.waveCarryWave = row[11] || 0;
       e.waveCarryTotal = row[12] || 0;
+      e.stone = row[13] || 0;
     }
   }
   wave = snap.wave ?? wave;
@@ -170,10 +251,65 @@ function applyGuestSnap(snap) {
   if (Number.isFinite(snap.waveTotal)) waveTotal = snap.waveTotal;
   if (snap.waveCarryBatches) waveCarryBatches = snap.waveCarryBatches.map(b => ({ ...b }));
   time = snap.time ?? time;
+  if (snap.islandGather && islandGatherConfig()) islandGather = snap.islandGather;
   if (snap.res) Object.assign(res, snap.res);
   if (snap.waveKit) applyWaveKitSnap(snap.waveKit);
   if (snap.intensity && typeof applyIntensitySnap === 'function') applyIntensitySnap(snap.intensity);
-  if (snap.forts) syncGuestForts(snap.forts);
+  syncGuestForts(snap.forts || []);
+  applyDivine(snap.divine);
+  applyStone(snap.stone);
+  if (snap.projs) {
+    projs.length = 0;
+    for (const r of snap.projs) {
+      const p = {
+        id: r[0],
+        x: r[1],
+        y: r[2],
+        z: r[3],
+        vx: r[4],
+        vy: r[5],
+        team: r[6] ? 'enemy' : 'party',
+        kind: r[7] || 'arrow',
+        aim3d: !!r[8],
+        look: r[9] || 0,
+        px: r[10],
+        py: r[11],
+        pz: r[12],
+        r: r[13] || 0.15,
+        life: 1,
+        hits: new Set(),
+      };
+      projs.push(p);
+      if (typeof projDebugRecord === 'function') projDebugRecord(p, p.px, p.py, p.pz, p.x, p.y, p.z, null);
+    }
+  }
+  if (snap.projStops) {
+    for (const s of snap.projStops) {
+      const seq = s[0];
+      if (seq <= MP.lastGuestStopSeq) continue;
+      MP.lastGuestStopSeq = seq;
+      MP.lastProjStops.push({
+        seq,
+        id: s[1],
+        x: s[2],
+        y: s[3],
+        z: s[4],
+        reason: s[5],
+        kind: s[6],
+        team: s[7] ? 'enemy' : 'party',
+      });
+      if (MP.lastProjStops.length > 64) MP.lastProjStops.shift();
+      if (typeof projDebugRecord === 'function') {
+        projDebugRecord({ id: s[1], team: s[7] ? 'enemy' : 'party', kind: s[6] }, s[2], s[3], s[4], s[2], s[3], s[4], {
+          stop: s[5],
+        });
+      }
+      if (s[5] !== 'expire' && s[5] !== 'enemy' && typeof fx !== 'undefined') {
+        fx.push({ kind: 'puff', x: s[2], y: s[3], gz: s[4], t: 0.18, c: s[6] === 'fire' ? '#ff8a3d' : '#d8d2c5' });
+      }
+    }
+  }
+  applyPaths(snap.paths);
   if (typeof cutsceneMpApplySnap === 'function') cutsceneMpApplySnap(snap);
 }
 
@@ -245,6 +381,40 @@ function syncGuestForts(rows) {
   }
 }
 
+function mpRecordProjStop(p, reason, x, y, z) {
+  if (typeof MP === 'undefined' || MP.role !== 'host' || !MP.running) return;
+  MP.projStops.push([
+    ++MP.projStopSeq,
+    (p && p.id) || 0,
+    +x.toFixed(3),
+    +y.toFixed(3),
+    +(z || 0).toFixed(3),
+    reason || 'wall',
+    (p && p.kind) || 'arrow',
+    p && p.team === 'enemy' ? 1 : 0,
+  ]);
+  if (MP.projStops.length > 64) MP.projStops.shift();
+}
+
+function packProj(p) {
+  return [
+    p.id || 0,
+    +p.x.toFixed(3),
+    +p.y.toFixed(3),
+    +(p.z || 0).toFixed(3),
+    +p.vx.toFixed(2),
+    +p.vy.toFixed(2),
+    p.team === 'enemy' ? 1 : 0,
+    p.kind || 'arrow',
+    p.aim3d ? 1 : 0,
+    p.look || 0,
+    +(p.px != null ? p.px : p.x).toFixed(3),
+    +(p.py != null ? p.py : p.y).toFixed(3),
+    +(p.pz != null ? p.pz : p.z || 0).toFixed(3),
+    +(p.r || 0).toFixed(2),
+  ];
+}
+
 function buildHostSnap() {
   return {
     t: 'snap',
@@ -259,9 +429,15 @@ function buildHostSnap() {
     waveCarryBatches,
     time,
     res: { wood: res.wood, iron: res.iron, seeds: res.seeds },
+    ...(islandGatherConfig() && { islandGather }),
     waveKit: waveKitSnap(),
     intensity: typeof intensitySnapExtra === 'function' ? intensitySnapExtra() : null,
-    forts: forts.length ? forts.map(packFort) : null,
+    forts: forts.length ? forts.filter(f => f.kind !== 'barrier').map(packFort) : null,
+    divine: packDivine(),
+    stone: packStone(),
+    projs: projs.length ? projs.slice(0, 120).map(packProj) : [],
+    projStops: MP.projStops.length ? MP.projStops.slice() : null,
+    paths: packPaths(),
     cutscene: typeof cutsceneMpSnap === 'function' ? cutsceneMpSnap() : null,
   };
 }
@@ -385,6 +561,8 @@ function assignSlot(peerId, slot, meta) {
     m.netIn = m.netIn || { mx: 0, my: 0, ax: m.x, ay: m.y, az: 0, flags: 0, edge: 0 };
   }
   MP.transport.send(peerId, { t: 'assign', slot, roster: lobbyRoster() });
+  if (MP.running && prev === undefined && MP.mode === 'waves')
+    MP.transport.send(peerId, { ...mpRunStartMessage(), slot });
   sendLobby();
   if (typeof mpSyncAdvertise === 'function') mpSyncAdvertise();
 }
@@ -404,15 +582,24 @@ function onTransportMessage(peerId, msg) {
       sendLobby();
     }
   } else if (msg.t === 'pick' && MP.role === 'host') {
-    const slot = msg.slot | 0;
-    if (slot > 0 && slot < partySize && !MP.peerOfSlot.has(slot)) assignSlot(peerId, slot, msg);
+    let slot = msg.slot | 0;
+    const cur = MP.slotOfPeer.get(peerId);
+    if (!(slot > 0 && slot < partySize && !MP.peerOfSlot.has(slot))) {
+      const open = lobbyRoster().find(r => !r.taken && r.slot > 0);
+      slot = open ? open.slot : (cur ?? -1);
+    }
+    if (slot > 0) {
+      if (cur !== slot) assignSlot(peerId, slot, msg);
+      else MP.transport.send(peerId, { t: 'assign', slot, roster: lobbyRoster() });
+    } else MP.transport.send(peerId, { t: 'lobby_full' });
   } else if (msg.t === 'in' && MP.role === 'host') {
     const slot = MP.slotOfPeer.get(peerId);
     if (slot === undefined || !party[slot]) return;
     const m = party[slot];
     m.netIn = msg;
     if (msg.edge) m._netEdge = (m._netEdge || 0) | msg.edge;
-  } else if (msg.t === 'snap' && MP.role === 'guest') {
+  } else if (msg.t === 'spend' && MP.role === 'host') mpSpend(peerId, msg);
+  else if (msg.t === 'snap' && MP.role === 'guest') {
     applyGuestSnap(msg);
     if (msg.tick) MP.pingMs = Math.min(999, (performance.now() - (msg._rx || performance.now())) | 0);
   } else if (msg.t === 'init' && MP.role === 'guest') {
@@ -441,7 +628,12 @@ function onTransportMessage(peerId, msg) {
     MP.hostDropped = true;
     mpDisconnectCleanup(true);
   } else if (msg.t === 'cut_skip' && typeof cutsceneMpOnMessage === 'function') cutsceneMpOnMessage(peerId, msg);
-  else if (msg.t === 'cut_skip_n' && MP.role === 'guest') cutscene && (cutscene._skipRemote = msg.votes || 0);
+  else if (msg.t === 'cut_skip_n' && MP.role === 'guest' && cutscene) {
+    cutscene._skipVotes = msg.votes || 0;
+    cutscene._skipNeed = msg.need || 1;
+  } else if (msg.t === 'cut_done' && MP.role === 'guest' && typeof endCutscene === 'function') endCutscene(true);
+  else if (msg.t === 'wave_skip' && typeof waveSkipMpOnMessage === 'function') waveSkipMpOnMessage(peerId, msg);
+  else if (msg.t === 'wave_skip_n' && typeof waveSkipMpApply === 'function') waveSkipMpApply(msg);
 }
 
 function processNetEdges(m) {
@@ -450,9 +642,14 @@ function processNetEdges(m) {
   if (!edge) return;
   if (edge & 1) mouse.l = true;
   if (edge & 4) m.jumpBufT = MOVE.jumpBuf;
-  if (edge & 8) tryInteract(m);
-  if (edge & 32 && typeof useClassAbility === 'function') useClassAbility(m);
+  if (edge & 8 && !nearIslandWreck(m)) tryInteract(m);
+  if (edge & 32 && typeof pressAbilityKey === 'function') pressAbilityKey(m);
+  if (edge & 256 && typeof triggerPathAbility === 'function') triggerPathAbility(m);
   if (edge & 64 && typeof startBurst === 'function') startBurst();
+  // the queue in the same message, before the key that begins it
+  if (edge & 512 && m.c.rite === 'nun') divineHandNet(m);
+  if (edge & 512) canOpenMagicRadial(m) ? triggerAbility(m) : triggerUltimate(m);
+  if (edge & 128 && typeof triggerKnightExecution === 'function') triggerKnightExecution(m);
 }
 
 function collectLocalInput() {
@@ -476,6 +673,7 @@ function collectLocalInput() {
     my = d.y;
   }
   let flags = 0;
+  if (keys[KB.interact] && !invOpen && islandGatherConfig()) flags |= 16;
   if (keys[KB.sprint]) flags |= 1;
   if (keys[KB.block]) flags |= 2;
   if (crouchHeld()) flags |= 4;
@@ -491,6 +689,8 @@ function collectLocalInput() {
     az: mouse.wz,
     flags,
     edge,
+    div: packDivineInput(),
+    stone: packStoneInput(),
   };
 }
 
@@ -563,6 +763,8 @@ function hostNetTick(dt) {
     MP.snapAccum = 0;
     const snap = buildHostSnap();
     MP.transport.broadcast(snap);
+    MP.projStops.length = 0;
+    MP.pathFx.length = 0;
   }
 }
 
@@ -612,6 +814,11 @@ function mpDisconnectCleanup(hostLeft) {
   MP.running = false;
   MP.hostDropped = false;
   MP.edgeLatch = 0;
+  MP.projStops.length = 0;
+  MP.pathFx.length = 0;
+  MP.projStopSeq = 0;
+  MP.lastGuestStopSeq = 0;
+  MP.lastProjStops.length = 0;
   if (MP._guestHelloTimer) {
     clearInterval(MP._guestHelloTimer);
     MP._guestHelloTimer = null;
@@ -639,21 +846,25 @@ function startMpHostGame() {
       m.netIn = { mx: 0, my: 0, ax: m.x, ay: m.y, az: 0, flags: 0, edge: 0 };
     }
   }
-  const seed = zombieSeed;
-  const startMsg = {
+  const startMsg = mpRunStartMessage();
+  for (const [peerId, slot] of MP.slotOfPeer) {
+    MP.transport.send(peerId, { ...startMsg, slot });
+  }
+  MP.running = true;
+  if (typeof mpSyncAdvertise === 'function') mpSyncAdvertise();
+}
+
+function mpRunStartMessage() {
+  return {
     t: 'start',
-    seed,
+    waveLandVersion,
+    seed: zombieSeed,
     delve: delve ? delve.seed : 0,
     mode: MP.mode,
     partySize,
     slots: partySlots.slice(0, partySize).map(s => ({ ...s })),
     wavesMapId: MP.mode === 'waves' ? wavesMapId || '' : '',
   };
-  for (const [peerId, slot] of MP.slotOfPeer) {
-    MP.transport.send(peerId, { ...startMsg, slot });
-  }
-  MP.running = true;
-  if (typeof mpSyncAdvertise === 'function') mpSyncAdvertise();
 }
 
 function startMpGuestRun(msg) {
@@ -665,6 +876,7 @@ function startMpGuestRun(msg) {
     applyWavesMapChoice(msg.wavesMapId || '');
   else if (msg.wavesMapId !== undefined) wavesMapId = msg.wavesMapId || null;
   rnd = seededDice(msg.seed || 1);
+  waveLandVersion = msg.waveLandVersion ?? 1;
   waveSeed = mode === 'waves' ? msg.seed || 0 : null; // the host's field
   story = null;
   dialogue = null;
@@ -751,8 +963,15 @@ window.WT_MP = {
   syncGuestPartySlotsFromRoster,
   syncGuestForts,
   packFort,
+  packProj,
+  mpRecordProjStop,
   mpGuestControlledMember,
   mpBindGuestCtrl,
+  mpBindHostCtrl,
+  mpGuestAnimTick,
+  mpMemberTakenByPeer,
+  mpPeerOwnsSlot,
+  mpCosmeticAtk,
   MP_SNAP_ZOMBIE_CAP,
   WT_MP_TRANSPORT,
 };

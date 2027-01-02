@@ -92,7 +92,12 @@ module.exports = async ({ browser, base, check, watch }) => {
       window.WT_DEV.freeze(true);
       Object.assign(ctrl, { x: 20, y: 15, face: 0, mana: 99 });
       ents = [];
-      for (const x of [24, 25]) spawnEnemy('orc', x, 15);
+      for (const [x, y] of [
+        [24, 15],
+        [25, 15],
+        [24, 16.4],
+      ])
+        spawnEnemy('orc', x, y);
       for (const e of ents) e.hp = e.maxhp = 500;
       castFormBolts(ctrl, 'fire_bolt', SP.fire_bolt, 'fire', 24, 15, undefined, 0);
       const look = Math.floor(projs[0].look);
@@ -103,12 +108,17 @@ module.exports = async ({ browser, base, check, watch }) => {
         fires = Math.max(fires, fx.filter(f => f.kind === 'pw_fire').length);
       }
       for (let i = 0; i < 20; i++) window.WT_DEV.step(1 / 60);
-      out.push({ look, first: ents[0].hp < 500 - 20, second: ents[1].hp, fires });
+      const [a, b, side] = ents.map(e => 500 - e.hp);
+      out.push({ look, first: a > 20, through: b > 0 && b < a, second: b, side, fires });
     }
     return out;
   });
   check(bolts.map(b => b.look).join() === '1,2,3', 'a Firebolt wears the look of its tier');
-  check(bolts.every(b => b.first && b.second === 500), 'its bigger blast hurts only what the bolt hit ' + JSON.stringify(bolts)); // prettier-ignore
+  check(bolts.every(b => b.first && b.side === 0), 'its bigger blast hurts only what the bolt hit ' + JSON.stringify(bolts)); // prettier-ignore
+  check(
+    bolts[0].second === 0 && bolts[1].through && bolts[2].through,
+    'from the second tier it passes through, for less damage'
+  );
   check(bolts[2].fires > 0 && !bolts[1].fires, 'only the third tier ends in a fireball');
 
   // a tier 1 Firebolt bursts where it lands, on a body or a wall
@@ -189,8 +199,6 @@ module.exports = async ({ browser, base, check, watch }) => {
       ['firewall', 'mage'],
       ['lightning', 'mage'],
       ['fireball', 'mage'],
-      ['big_heal', 'cleric'],
-      ['healing_prayer', 'cleric'],
     ])
       // prettier-ignore
       out[what] = [7, 17].map(level => {
@@ -204,13 +212,11 @@ module.exports = async ({ browser, base, check, watch }) => {
           ents = [];
           for (const [x, y] of [[23, 15], [23.4, 16.6], [28.5, 15]]) spawnEnemy('orc', x, y); // prettier-ignore
           for (const e of ents) e.hp = e.maxhp = 1e6;
-          const s = SP[what];
           if (what === 'firewall') {
             layFire(ctrl, 0.1);
             fireLay.pts.push({ x: 23, y: 15, t: 3 });
             fireLay = null;
-          } else if (what === 'healing_prayer') finishPrayer(ctrl, s);
-          else if (what === 'firebolt') heldCast(ctrl, what, 23, 15, 0);
+          } else if (what === 'firebolt') heldCast(ctrl, what, 23, 15, 0);
           else castSpell(ctrl, what, cls === 'cleric' ? 20 : 23, 15, 0);
           for (let i = 0; i < 90; i++) {
             window.WT_DEV.step(1 / 60);
@@ -226,7 +232,7 @@ module.exports = async ({ browser, base, check, watch }) => {
     return { out, dungeon: spellLook(ctrl, 'fireball') };
   });
   for (const [what, [low, high]] of Object.entries(later.out)) {
-    const own = { firebolt: 2, firewall: 2, big_heal: 2 }[what] || 3;
+    const own = { firebolt: 2, firewall: 2 }[what] || 3;
     check(low.look === own && high.look === 3, `${what} looks tier ${own} at level 7 and tier 3 at 17`);
     check([low, high].every(r => r.strong === r.plain && /1|healed/.test(r.strong)), `${what} does the same as with the plain look ${JSON.stringify([low, high])}`); // prettier-ignore
   }

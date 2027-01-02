@@ -1,18 +1,21 @@
 // Engineer (manual iron), Glyph Engineer (automated runes), Carpenter (wood): field pieces, wave build bonuses, companions.
 // Numbers: ABIL in js/44-abilities.js, WORKS.
 
-const WORKS = {
-  woodHp: 1.5,
-  ironCost: 0.5,
-  overdrive: 1.5,
-  reach: 2.2,
-  tap: 0.35,
-  carpenterRepair: 2,
-  carpenterBuild: 1.5,
-  fieldCap: 3,
-  barricadeSpike: 10,
-  barricadeSlow: 0.45,
-};
+const WORKS = Object.assign(
+  {
+    woodHp: 1.5,
+    ironCost: 0.5,
+    overdrive: 1.5,
+    reach: 2.2,
+    tap: 0.35,
+    carpenterRepair: 2,
+    carpenterBuild: 1.5,
+    fieldCap: 3,
+    barricadeSpike: 10,
+    barricadeSlow: 0.45,
+  },
+  (typeof D !== 'undefined' && D && D.abilities && D.abilities.works) || null
+);
 const isCarpenter = m => m.cid === 'engineer' && m.subclass === 'carpenter';
 const isGlyphEngineer = m => m.cid === 'engineer' && m.subclass === 'glyph_engineer';
 const isBaseEngineer = m => m.cid === 'engineer' && !isCarpenter(m) && !isGlyphEngineer(m);
@@ -66,7 +69,8 @@ function fieldCount(m) {
 }
 const fieldAngle = m => (m === ctrl ? Math.atan2((mouse.wy ?? mouse.y) - m.y, (mouse.wx ?? mouse.x) - m.x) : m.face);
 const fieldPieceOf = (m, auto) =>
-  forts.find(f => f.field && f.by === m && (auto === undefined || !!f.field.auto === auto)) || null;
+  forts.find(f => f.field && f.by === m && f.kind !== 'barrier' && (auto === undefined || !!f.field.auto === auto)) ||
+  null;
 
 function placeAhead(m, place) {
   if (fieldCount(m) >= WORKS.fieldCap) return false;
@@ -157,6 +161,7 @@ function foldField(f) {
 /** Someone is manning a manual emplacement (hold interact in reach). */
 function manning(f) {
   if (!f.field?.manual) return false;
+  if (barraging(f)) return true;
   for (const m of party) {
     if (m.hp <= 0) continue;
     if (Math.hypot(f.x - m.x, f.y - m.y) > WORKS.reach) continue;
@@ -170,7 +175,7 @@ function manning(f) {
 function updateFieldForts(dt) {
   if (!forts.length) return;
   for (const f of forts.slice()) {
-    if (!f.field) continue;
+    if (!f.field || f.kind === 'barrier') continue;
     if (f.kind === 'turret') updateFieldGun(f, dt);
     else {
       if (f.field.spikes) barricadeSpikes(f, dt);
@@ -192,6 +197,8 @@ function barricadeSpikes(f, dt) {
   }
 }
 function turretTarget(f) {
+  const spotted = gunFocus(f);
+  if (spotted) return spotted;
   let best = null,
     bd = f.d.range;
   for (const e of ents) {
@@ -212,7 +219,7 @@ function fireFieldGun(f, A, m, a, e) {
   f.aim = a;
   f.cd = f.d.reload / overdrive(f);
   f.field.idle = 0;
-  if (f.field.left > 0) f.field.left--;
+  if (f.field.left > 0 && !barraging(f)) f.field.left--;
   sfx('ballista', f);
   if (f.field.glyph) fx.push({ kind: 'glyphstamp', x: f.x, y: f.y, z: f.z || 0, el: 'light', chain: false, t: 0.25 });
   const w = IT[m.eq.weapon] || weapon(m),
@@ -232,8 +239,10 @@ function fireFieldGun(f, A, m, a, e) {
       hits: new Set(),
       src: m,
       color: f.field.glyph ? '#c8b0ff' : null,
+      fortShot: true,
     };
   if (e) applyAim3D(bolt, aimProjectile3D(f, e.x, e.y, A.boltSpeed, { hintZ: e.z || 0 }));
+  placeProjectileSpawn(f, a, 0.4, bolt);
   projs.push(bolt);
 }
 function updateFieldGun(f, dt) {
@@ -292,7 +301,7 @@ function tickOverdrive(m) {
       if (rnd() < 0.12) fx.push({ kind: 'spark', x: f.x, y: f.y, t: 0.16 });
     }
 }
-const overdrive = f => (f.overT > time ? WORKS.overdrive : 1);
+const overdrive = f => (f.overT > time ? WORKS.overdrive : 1) * pathGunRate(f);
 
 // ---------- enemies ----------
 function foeBreaksFort(e, tgt, td) {

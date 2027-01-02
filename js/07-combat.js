@@ -247,6 +247,7 @@ function updateWeapons(m, dt) {
     memOpen ||
     book ||
     radial ||
+    prayerBook ||
     orderMenu ||
     healRad ||
     aiming ||
@@ -319,7 +320,9 @@ function startSwing(m, dir) {
   if (w.shape === 'musket' && holdStandShot(m, wid)) return;
   // Level 5 Quick Nock (Ranger bow): a hit lets the next arrow fly at once, at full draw, with no draw or reload.
   const quickNock = w.shape === 'bow' && m.quickNockT > 0 && spikeIs(m, 'ranger');
-  if (!quickNock && (m.reloads[wid] > 0 || !crossbowReady(m, wid))) return;
+  const rangerInstant =
+    w.shape === 'bow' && typeof rangerConsumeInstantShot === 'function' && rangerConsumeInstantShot(m);
+  if (!quickNock && !rangerInstant && (m.reloads[wid] > 0 || !crossbowReady(m, wid))) return;
   const swingCost = actionCost(m, w.staminaCost);
   if (!useSta(m, swingCost)) {
     if (m === ctrl) {
@@ -341,9 +344,10 @@ function startSwing(m, dir) {
       m.dualHand = m.dualHand === 'secondary' ? 'weapon' : 'secondary';
     const bow = w.shape === 'bow';
     m.firedAt = time;
+    if (m.cid === 'ranger' && m.sprint && (w.shape === 'bow' || w.shape === 'musket')) m.sprintShot = true;
     const musket = w.shape === 'musket';
     const bowMetrics =
-      bow && quickNock
+      bow && (quickNock || rangerInstant)
         ? bowDrawMetrics(BOW_DRAW.fullDraw, steadiness(m))
         : bow && !m.ai && m.bowDraw !== null
           ? bowDrawMetrics(m.bowDraw, steadiness(m))
@@ -416,6 +420,10 @@ function startSwing(m, dir) {
     const aim = aimProjectile3D(m, cw.x, cw.y, shotSpeed, { floorZ: cw.z, angle });
     const look = powerLook(m); // stronger looks in the campaign's power tiers (js/64-powershots.js)
     if (look >= 2 && !musket) powerShot(m, angle, look);
+    const rangerDmgMul = bow && typeof rangerDrawDamageMul === 'function' ? rangerDrawDamageMul(m, bowMetrics) : 1;
+    const rangerPierce = bow && typeof rangerPierceBonus === 'function' ? rangerPierceBonus(m, bowMetrics) : 0;
+    const splitTag =
+      bow && typeof rangerShortbow === 'function' && rangerShortbow(m) && hasRangerSkill(m, 'splitShot') ? 'split' : '';
     const shot = {
       team: 'party',
       src: m,
@@ -429,11 +437,19 @@ function startSwing(m, dir) {
       vy: Math.sin(angle) * shotSpeed,
       r: 0.15,
       life: (w.range * shotReach(m)) / shotSpeed,
-      dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m) * (bowMetrics ? bowMetrics.power : 1),
+      dmg: w.damage * (1 + m.mul.damage) * dualDamageOf(m) * (bowMetrics ? bowMetrics.power : 1) * rangerDmgMul,
       // Projectile collision counts extra targets beyond the first hit.
-      pierce: w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0),
+      pierce: splitTag
+        ? 0
+        : w.shape === 'musket'
+          ? Math.min(
+              w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0) + rangerPierce,
+              (ML.maxTargets ?? 3) - 1
+            )
+          : w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0) + rangerPierce,
       hits: new Set(),
       look,
+      rangerTag: splitTag || undefined,
     };
     applyAim3D(shot, aim);
     if (m.ai && m.team === 'party') {
@@ -444,7 +460,16 @@ function startSwing(m, dir) {
       );
     }
     if (musket && isMageMusketeer(m)) fireRunes(m, wid, shot, angle);
-    projs.push(shot);
+    const fan = bow && typeof rangerExpandBowShot === 'function' ? rangerExpandBowShot(m, shot, angle) : [shot];
+    for (let i = 0; i < fan.length; i++) {
+      const s = fan[i];
+      placeProjectileSpawn(m, angle, PROJ.spawnForward, s);
+      if (i === 0 && fx.length && fx[fx.length - 1].kind === 'tracer') {
+        fx[fx.length - 1].x0 = s.x;
+        fx[fx.length - 1].y0 = s.y;
+      }
+      projs.push(s);
+    }
     return;
   }
   const swordBonus = w.shape === 'sword' && m.mul ? m.mul.swordDamage || 0 : 0;
@@ -461,6 +486,7 @@ function startSwing(m, dir) {
   const C = CI();
   const windMul =
     (1 - Math.min(0.5, (m.mul && m.mul.windup) || 0)) *
+    (typeof traitCastWindupMul === 'function' ? traitCastWindupMul(m) : 1) *
     (rip ? C.riposteWindup || 0.12 : follow ? SPK().followWindup || 0.1 : 1);
   // Level 5 Cleave (Barbarian): two-handed swings cover a wider arc with more reach.
   const cleave = spikeIs(m, 'barbarian') && w.twoHanded;
@@ -490,7 +516,7 @@ function startSwing(m, dir) {
     col: w.color || '#e9e4d4',
   };
   m.swingQueued = false;
-  choreograph(m, m.atk);
+  if (!applyKnightRiposteSwing(m, m.atk)) choreograph(m, m.atk);
   if (m.team === 'party') m.guardT = 0;
 }
 /** The share of a swing's damage left for the next enemy once it has gone through `n` others. */
@@ -510,12 +536,25 @@ function updateSwing(m, dt, foes) {
     if (!a.fig) return;
     a.t += dt * 0.2;
   } else a.t += dt;
+  if (a.mpCosmetic) {
+    stepSwing(m, a);
+    if (!a.sw && a.t > a.wind) a.sw = true;
+    if (a.t > a.wind + a.strike + a.rec) m.atk = null;
+    return;
+  }
   if (a.hold && a.t >= a.wind) {
     a.t = a.wind;
     a.face = m.face;
     a.held = true;
   }
   stepSwing(m, a);
+  if (a.execution) {
+    if (a.t > a.wind + a.strike + a.rec) {
+      m.atk = null;
+      if (typeof endKnightExecution === 'function') endKnightExecution(m);
+    }
+    return;
+  }
   if (!a.sw && a.t > a.wind) {
     a.sw = true;
     const swSnd = a.bayonet
@@ -541,8 +580,14 @@ function updateSwing(m, dt, foes) {
       });
   }
   if (a.t > a.wind && a.t < a.wind + a.strike && (!a.fig || swingBeat(m, a))) {
-    const arc = (a.arc || (a.dir === 'thrust' ? 0.45 : 1.15)) * (a.cleave ? SPK().cleaveArc || 1.4 : 1),
-      reach = a.reach * (a.dir === 'thrust' ? 1.2 : 1);
+    const fin = typeof knightFinisherArc === 'function' ? knightFinisherArc(m, a) : null;
+    const arc =
+      (fin ? fin.arc : null) || (a.arc || (a.dir === 'thrust' ? 0.45 : 1.15)) * (a.cleave ? SPK().cleaveArc || 1.4 : 1);
+    let reach = swingReach(a);
+    if (fin) {
+      reach = fin.reach * (a.dir === 'thrust' ? 1.2 : 1);
+      if (fin.dmg) a.dmg = fin.dmg;
+    }
     const struck = foes.filter(e => {
       if (e.hp <= 0 || a.hit.has(e) || dist(e, m) - e.r > reach) return false;
       const ang = Math.atan2(e.y - m.y, e.x - m.x);
@@ -552,12 +597,14 @@ function updateSwing(m, dt, foes) {
     if (struck.length > 1)
       struck.sort((p, q) => Number(q === a.aimed) - Number(p === a.aimed) || dist(p, m) - dist(q, m));
     for (const e of struck) {
-      const dmg = a.dmg * pierceShare(a.hit.size);
+      if (a.maxTargets > 0 && a.hit.size >= a.maxTargets) break;
+      const full = a.fullCleave || 1;
+      const dmg = a.hit.size < full ? a.dmg : a.dmg * pierceShare(a.hit.size - (full - 1));
       a.hit.add(e);
       const look = powerLook(m);
       meleeHit(m, e, dmg, a.dir, look >= 2 ? (a.kb ?? 3) * powerKnock(m) : a.kb);
       if (look >= 2) powerHit(m, e, look);
-      swingImpact(a);
+      swingImpact(a, m);
     }
     if (m.team === 'party' && !a.chop && !m.ai) {
       // cut the tree you are swinging at (a weapon with chopRadius also cuts every tree near it)
@@ -565,6 +612,10 @@ function updateSwing(m, dt, foes) {
         const tx = Math.floor(m.x + Math.cos(a.face) * d),
           ty = Math.floor(m.y + Math.sin(a.face) * d),
           t = tileAt(tx, ty);
+        if (chopIslandPile(tx, ty)) {
+          a.chop = true;
+          break;
+        }
         if (t === 2) {
           a.chop = true;
           chopSwing(m, weapon(m), a.dmg, tx, ty);
@@ -590,17 +641,40 @@ function stagger(att, secs) {
     att.anim = null;
   }
 }
+/** Too big to be put off a swing by a plain hit (data: sword.flinch). */
+function flinchResists(e) {
+  const F = SW.flinch,
+    b = e.b || {};
+  return (
+    F.immuneFlags.some(k => e[k] || b[k]) || F.immuneAi.includes(b.ai) || F.immuneTypes.includes(e.type) || !!e.dummy
+  );
+}
+/**
+ * A light enemy hit in its wind-up loses that attack and stands a moment. Not a stun: `stunT` stays put, so it opens
+ * no Riposte or Execution. After one it can't be put off again for `immunity` seconds, so it gets its swing in.
+ */
+function flinch(e) {
+  const F = SW.flinch;
+  if (!F || e.hp <= 0 || e.st !== 'wind' || time < (e.flinchReady || 0) || flinchResists(e)) return;
+  e.flinchReady = time + F.immunity;
+  e.tktCut = true; // js/41-tickets.js
+  e.st = 'rec';
+  e.t = F.seconds;
+  e.anim = null;
+  foeInterrupt(e);
+}
 /** A plain block staggers lesser enemies: not the big ones, nor those well above the blocker's level. */
 const blockStuns = (att, def) =>
   att.team === 'enemy' && !att.b.sturdy && combatLevel(att) - combatLevel(def) < SW.blockStunLead;
 // resolve a melee hit, including directional block and parry
 function meleeHit(att, def, dmg, dir, kb = 3) {
+  if (att.divinity) dmg *= divinityMul(att);
   if (def.blocking && def.stunT <= 0) {
     const right = def.blockDir === dir;
     const bc =
       def.team === 'party' ? (def.c.blockCost || 1) * (1 - Math.min(0.7, (def.mul && def.mul.blockCost) || 0)) : 1;
     // a much stronger attacker drains a weaker guard by as much as it out-levels it
-    const cost = dmg * gap(att, def) * SW.blockCostPerDamage * bc,
+    const cost = pathBlockCost(def, dmg * gap(att, def) * SW.blockCostPerDamage * bc),
       had = def.sta ?? 0;
     def.sta = Math.max(0, had - cost);
     def.staT = 0.7;
@@ -630,12 +704,15 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
     // a heavy only staggers to a parry made on nearly full stamina
     const braced = att.b && att.b.ai === 'heavy' && had < 0.9 * (def.team === 'party' ? maxSta(def) : def.maxSta || 1);
     if (right && def.parryT > 0 && !braced) {
+      if (typeof waveShareOnBlock === 'function') waveShareOnBlock(def, dmg);
       stagger(att, SW.parryStun + ((def.add && def.add.parryStun) || 0));
       markRiposte(def, att);
       say(def, 'Parry!', '#7fe3ff');
       sfx('parry', def);
       guardCaught(def, dir, SW.guard.parryHold);
       if (def === ctrl) partyQuip('parry', def);
+      if (typeof knightParryShock === 'function') knightParryShock(def);
+      if (typeof knightFlurryParryExtend === 'function') knightFlurryParryExtend(def);
       {
         const mx = (att.x + def.x) / 2,
           my = (att.y + def.y) / 2;
@@ -647,6 +724,7 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
       return;
     }
     if (right) {
+      if (typeof waveShareOnBlock === 'function') waveShareOnBlock(def, dmg);
       say(def, 'Block', '#9fb0c8', 0.5);
       sfx('block', def);
       guardCaught(def, dir);
@@ -670,26 +748,56 @@ function meleeHit(att, def, dmg, dir, kb = 3) {
   }
   if (burstRoom('spark')) fxHitSparks(def.x, def.y, 20, Math.atan2(def.y - att.y, def.x - att.x), 8, def.z || 0);
   damage(def, dmg, att, { kb });
+  if (att.team === 'party' && def.team === 'enemy') flinch(def);
 }
 function damage(t, dmg, src, o = {}) {
   if ((godmode || devGod) && t.team === 'party') return;
-  if (t.hp <= 0) return;
+  if (t.hp <= 0 || t.voidDash) return; // nothing reaches a Nun inside her Void Circle
   if (t.warded) return void (time - (t.wardAt || 0) > 0.8 && ((t.wardAt = time), say(t, 'Warded', '#b98cff', 0.8)));
   if (t.type === 'zombie_bomber' && t.hp > 0 && intensityRangedDetonate(t, src, o)) return;
+  const att = attackerOf(src, o);
   if (t.team === 'enemy') {
     if (supporting(o.by || src)) dmg *= SUPPORT_DAMAGE;
-    if (t.markT > 0) dmg *= 1 + ABIL.markTarget.bonus;
+    if (t.markT > 0 && (!att || typeof rangerUsesArrowRain !== 'function' || !rangerUsesArrowRain(att)))
+      dmg *= 1 + ABIL.markTarget.bonus;
+    if (att && typeof rangerPinDamageMul === 'function') dmg *= rangerPinDamageMul(t);
+    if (att && typeof rangerWeakPointMul === 'function') dmg *= rangerWeakPointMul(att, t);
     const by = o.by || src;
     if (by && by.add && by.add.execute && t.hp < t.maxhp * 0.3) dmg *= 1 + by.add.execute;
   }
-  const att = attackerOf(src, o);
+  if (att && att.team === 'party' && t.team === 'enemy') {
+    if (typeof traitAdd === 'function') {
+      if (traitAdd(att, 'infectBonus') && (t.infection || 0) > 0) dmg *= 1 + traitAdd(att, 'infectBonus');
+      if (traitAdd(att, 'lowHpDamage') && att.maxhp > 0 && att.hp / att.maxhp <= (LV.traitLowHpThreshold || 0.35))
+        dmg *= 1 + traitAdd(att, 'lowHpDamage');
+      if (att.traitIdleCast && traitAdd(att, 'idleCastDmg') && (o.spell || att.spell || o.proj || o.die))
+        dmg *= 1 + traitAdd(att, 'idleCastDmg');
+      const far = traitAdd(att, 'farShotBonus');
+      if (
+        far &&
+        att.cid === 'ranger' &&
+        dist(att, t) > (LV.traitFarShotTiles || 6) &&
+        (o.proj === 'arrow' || o.proj === 'bullet' || o.sprintShot)
+      )
+        dmg *= 1 + far;
+      if (att.sprintShot && traitAdd(att, 'sprintShotBonus')) dmg *= 1 + traitAdd(att, 'sprintShotBonus');
+    }
+  }
+  if (att && att.team === 'party' && t.team === 'enemy') dmg *= pathHitMul(att, t, src, o);
+  if (att && att.traitIdleCast) att.traitIdleCast = false;
+  if (att && att.sprintShot) att.sprintShot = false;
   dmg *= gap(att, t);
   if (t.team === 'enemy') dmg *= 1 + tuneOf(att, 'power');
-  if (t.team === 'party') dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard'));
+  if (t.team === 'party') {
+    dmg *= (1 - armor(t)) * (1 - tuneOf(t, 'guard')) * pathGuardMul(t, src, att);
+    if (typeof knightCoverMul === 'function') dmg *= knightCoverMul(t, src);
+    if (typeof rangerTryPerfectDodge === 'function') dmg = rangerTryPerfectDodge(t, dmg);
+  }
   const plated = t.zombie && dmg > 0 && !o.heavy && plateStops(t, src);
   if (plated) dmg *= WV.armored.plate;
   dmg = Math.round(dmg);
   if (dmg <= 0) return;
+  if (t.team === 'party' && prayerHit(t, src, att)) return;
   if (t.team === 'party') waveHurtBy(t, src, att);
   if (t.team === 'party' && shieldOf(t)) {
     dmg = throughShield(t, dmg);
@@ -700,16 +808,23 @@ function damage(t, dmg, src, o = {}) {
   // a blow nobody saw coming lands harder; a survivor knows where it came from
   const unaware = t.team === 'enemy' && t.post && !t.aggro && stealthOn();
   if (unaware && src && src !== t) dmg *= STEALTH().sneakDamage || 1;
-  if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, t.hp), t)); // no overkill
+  const had = t.hp;
+  if (t.team === 'enemy' && !t.dummy) addTally(att, 'damage', shown(Math.min(dmg, had), t)); // no overkill
   if (t.team === 'enemy' && !t.dummy && dmg > 0) waveActed(att);
+  const taken = Math.min(Math.max(0, dmg), Math.max(0, had));
   t.hp -= dmg;
+  if (t.zombie && taken > 0 && typeof waveShareOnDamage === 'function')
+    waveShareOnDamage(att, taken, t, typeof waveSharePlacedHit === 'function' && waveSharePlacedHit(src, o));
+  if (t.team === 'party' && typeof knightTryLastStand === 'function') dmg = knightTryLastStand(t, dmg);
   if (t.team === 'party' && t.graceT > 0 && t.hp <= 0) t.hp = 1;
   if (
     t.hp > 0 &&
     t.type === 'zombie_armored' &&
     att &&
     att.team === 'party' &&
-    ((att.atk && (att.atk.riposte || att.atk.finisher)) || o.exposeBack)
+    ((att.atk && (att.atk.riposte || att.atk.finisher)) ||
+      o.exposeBack ||
+      (typeof traitExposeFortShot === 'function' && traitExposeFortShot(att, o)))
   )
     exposeArmoredBack(t, att);
   if (unaware && t.hp > 0) alarm(t, (src && src.team === 'party' ? src : src && src.src) || ctrl);
@@ -720,6 +835,7 @@ function damage(t, dmg, src, o = {}) {
     if (by) t.lastBy = by;
   }
   if (t.brand && src !== t) brandPay(t, att); // not from burning
+  pathAfterHit(t, src, att);
   t.flash = 0.12;
   t.hurtT = 0.2;
   if (t.hp > 0 && zombieStrikeQualifies(t, dmg, src, o)) zombieStrikeHit(t);
@@ -751,13 +867,15 @@ function damage(t, dmg, src, o = {}) {
       enemyDies(t, src, o, att);
       if (isMember(att) && att === src) refundSwing(att); // a kill with the swing itself
       if (isMember(att) && !o.proj && att.team === 'party') gainAggression(att, !!(att.atk && att.atk.finisher));
-      onPartyKill(t.lastBy);
+      onPartyKill(t.lastBy, t);
+      pathFoeDies(t);
       waveKill(t);
       delveKill(t);
       gainXp(enemyXp(t), t.lastBy);
       if (t.b && (t.b.ai === 'heavy' || t.type === 'troll' || t.type === 'brute' || t.boss || t.elite))
         partyQuip('big_kill', t.lastBy || ctrl);
       enemyDrops(t);
+      if (t.zombie && typeof tickWaveLedger === 'function') tickWaveLedger();
     }
   }
 }
@@ -794,25 +912,30 @@ const SKILL_NAME = {
   manaIdle: 'Focused regen (3s idle)',
   manaOnKill: 'Mana per kill',
   overchannel: 'Overchannel',
+  execute: 'Execute damage',
+  sprintSave: 'Sprint stamina save',
+  crouchSpeed: 'Crouch move speed',
+  crouchArmor: 'Crouch armour',
 };
-/** Player-facing line for a stat board skill. */
-function skillLabel(sk) {
-  if (sk.stat === 'hp' && !/%/.test(sk.id) && ctrl) return 'HEALTH  +' + fmtNum(shown(sk.amt, ctrl)) + ' per rank';
-  if (sk.stat === 'overchannel') return 'OVERCHANNEL: ' + (LV.overchannelHpPerMana || 2) + ' HP PER MISSING MANA';
-  return (SKILL_NAME[sk.stat] || sk.stat).toUpperCase() + '  +' + sk.amt + (sk.pct ? '%' : '') + ' per rank';
-}
-/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive, more to a bard who was helping. */
+/** XP for a kill: all of it to the member who made it, teamXpShare of it to everyone else alive, more to a bard who was helping. Zombie Waves pays equal-share XP instead (js/54-wavetiers.js). */
 function gainXp(n, killer) {
+  if (mode === 'waves') return;
   // a companion who is holding back hands you the kill
   if (supporting(killer)) killer = storyPlayer() || killer;
   const share = delving() ? DG.xpShare : LV.teamXpShare;
   for (const m of party)
     addXp(m, m === killer ? n : n * (helpedBy(killer, m) ? Math.max(share, D.bard.xpShare) : share));
 }
-/** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). */
+/** After a spell gave `patient` back hp health: it pushes an infection back, and earns a Cleric XP (nobody else earns it, and overhealing counts for nothing). Zombie Waves counts the heal toward equal-share qualification instead. */
 function healXp(m, hp, patient) {
   if (patient) pushInfection(patient, m, hp);
   if (hp > 0) waveActed(m);
+  if (hp > 0 && typeof traitOnHeal === 'function') traitOnHeal(m, patient || m, hp);
+  pathOnHeal(m, patient, hp);
+  if (mode === 'waves') {
+    if (hp > 0 && typeof waveShareOnHeal === 'function') waveShareOnHeal(m, hp, patient);
+    return;
+  }
   if (m && m.cid === 'cleric' && m.hp > 0 && hp > 0) addXp(m, hp * LV.xpPerHeal);
 }
 function addXp(m, n) {
@@ -822,7 +945,7 @@ function addXp(m, n) {
   while (m.level < levelCap() && m.xp >= xpNeed(m.level)) {
     m.xp -= xpNeed(m.level);
     m.level++;
-    m.points += LV.pointsPerLevel;
+    grantLevelPoints(m, m.level - 1, m.level);
     applyLevelGrowth(m, 1);
     const newTier = tiered() && PT.from.includes(m.level);
     if (newTier) powerTierUp(m);
@@ -835,9 +958,11 @@ function addXp(m, n) {
         (!newTier ? '' : canBuild() ? 'YOUR ATTACKS AND BUILDINGS GROW STRONGER · ' : 'YOUR ATTACKS GROW STRONGER · ') +
           'LEVEL ' +
           m.level +
-          ' · +' +
-          LV.pointsPerLevel +
-          ' SKILL POINT (' +
+          ' · +1 ' +
+          (isPathLevel(m.level) ? 'PATH' : 'PERK') +
+          ' POINT' +
+          (usesTree() && spellPointsFor(m.cid, m.level - 1, m.level) ? ' · +1 SPELL POINT' : '') +
+          ' (' +
           keyName(KB.skills) +
           ')',
         '#f0ede4'
@@ -867,39 +992,82 @@ function applyLevelGrowth(m, levels) {
     m.mana = m.c.mana;
   }
 }
-function buySkill(m, sk) {
-  const r = m.ranks[sk.id] || 0;
-  if (m.points <= 0 || r >= sk.max || m.level < (sk.level || 1)) return false;
-  m.points--;
-  m.ranks[sk.id] = r + 1;
+function applySkillRank(m, sk) {
   if (sk.pct) {
     if (sk.stat in m.mul) m.mul[sk.stat] += sk.amt / 100;
+    else if (sk.stat in m.add) m.add[sk.stat] += sk.amt / 100;
   } else if (sk.stat === 'hp') {
     m.c.hp += sk.amt;
     m.maxhp += sk.amt;
     m.hp += sk.amt;
   } else if (sk.stat in m.c) m.c[sk.stat] += sk.amt;
   else if (sk.stat in m.add) m.add[sk.stat] += sk.amt;
+}
+function buySkill(m, sk) {
+  const r = m.ranks[sk.id] || 0;
+  if (m.points <= 0 || r >= sk.max || m.level < (sk.level || 1)) return false;
+  m.points--;
+  m.ranks[sk.id] = r + 1;
+  applySkillRank(m, sk);
   return true;
 }
-// ---------- class abilities (Sword Flurry) ----------
-const SWORD_FLURRY_HITS = 15;
-const SWORD_FLURRY_INTERVAL = 1 / 15; // 15 thrusts at 0, 1/15 ... 14/15s (all start within 1.0s)
-const SWORD_FLURRY_DMG_MULT = 0.35;
-const SWORD_FLURRY_COOLDOWN = 17;
+// ---------- class perks (levels.classPerks) ----------
+const traitRankKey = id => 'trait:' + id;
+/** The title of a page of the levels screen (`levels.perkSections`). */
+function perkSection(id) {
+  const s = (LV.perkSections && LV.perkSections[id]) || {};
+  return { title: s.title || id };
+}
+function classPerks(m) {
+  const list = LV.classPerks && LV.classPerks[m.cid];
+  return Array.isArray(list) && !m.classless ? list.filter(pk => !pk.archived) : [];
+}
+function applyClassPerkRank(m, pk) {
+  const amt = pk.amt || 0;
+  if (pk.mul && m.mul[pk.mul] !== undefined) m.mul[pk.mul] += amt;
+  else if (pk.add && m.add[pk.add] !== undefined) {
+    if (pk.add === 'wrongGuard') m.add.wrongGuard += amt / 100;
+    else m.add[pk.add] += amt;
+  }
+}
+function buyClassPerk(m, pk) {
+  const key = traitRankKey(pk.id);
+  const r = m.ranks[key] || 0;
+  if (m.points <= 0 || r >= pk.max || m.level < (pk.level || 1)) return false;
+  m.points--;
+  m.ranks[key] = r + 1;
+  applyClassPerkRank(m, pk);
+  return true;
+}
+// ---------- class abilities (Sword Flurry — Duelist capstone; numbers in defaults.json knightSkills.swordFlurry) ----------
+function knightFlurryCfg() {
+  const F = /** @type {any} */ ((D.knightSkills && D.knightSkills.swordFlurry) || {});
+  const hits = F.hits != null ? F.hits : 15;
+  const duration = F.duration != null ? F.duration : 2;
+  return {
+    hits,
+    duration,
+    interval: duration / Math.max(1, hits),
+    damageMul: F.damageMul != null ? F.damageMul : 0.35,
+    cooldown: F.cooldown != null ? F.cooldown : 17,
+    parryExtend: F.parryExtendSeconds != null ? F.parryExtendSeconds : 0.65,
+    parryHits: F.parryBonusHits != null ? F.parryBonusHits : 4,
+  };
+}
 
 function startFlurryThrust(m) {
   const v = velocity(m),
     w = weapon(m);
   if (w.shape !== 'sword') return;
   const swordBonus = m.mul ? m.mul.swordDamage || 0 : 0;
+  const { damageMul } = knightFlurryCfg();
   m.atk = {
     dir: 'thrust',
     t: 0,
     wind: 0.04,
     strike: 0.1,
     rec: 0.04,
-    dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * SWORD_FLURRY_DMG_MULT,
+    dmg: w.damage * (m.c.meleeDamage || 1) * v * (1 + (m.mul ? m.mul.damage : 0) + swordBonus) * damageMul,
     reach: w.reach * armReach(m),
     face: m.face,
     hit: new Set(),
@@ -908,11 +1076,12 @@ function startFlurryThrust(m) {
   };
 }
 // Which V abilities the member has unlocked, in tree order.
-const ABILITY_IDS = ['swordFlurry', 'dualWield', 'turnUndead'];
+const ABILITY_IDS = ['swordFlurry', 'dualWield', 'wheelStrike', 'kickOff'];
 const ABILITY_NAME = {
   swordFlurry: 'Sword Flurry',
   dualWield: 'Dual Wield',
-  turnUndead: 'Turn Undead',
+  wheelStrike: 'Wheel Strike',
+  kickOff: 'Kick Off',
   shoulderCharge: 'Shoulder Charge',
   throwingAxe: 'Throwing Axe',
   swivelGun: 'Swivel Volley',
@@ -930,6 +1099,11 @@ function activeAbility(m) {
 }
 // Equip an unlocked V ability. Leaving Dual Wield switches it off.
 function equipAbility(m, id) {
+  if (PATH_ABILITIES[id]) {
+    if (!pathHas(m, id)) return false;
+    m.pathPick = id;
+    return true;
+  }
   if (!unlockedAbilities(m).includes(id)) return false;
   if (id !== 'dualWield') m.dualWieldOn = false;
   m.activeAbility = id;
@@ -955,15 +1129,28 @@ function toggleDualWield(m) {
 // Q: each class's ultimate. None are designed yet, so non-glyph classes get a placeholder notice.
 function triggerUltimate(m) {
   if (!m || m.hp <= 0 || m.stunT > 0) return false;
+  if (
+    typeof rangerShortbow === 'function' &&
+    rangerShortbow(m) &&
+    hasRangerSkill(m, 'heartseeker') &&
+    typeof rangerTryStartHeartseeker === 'function'
+  )
+    return rangerTryStartHeartseeker(m);
   if (m === ctrl) {
     say(m, 'No ultimate unlocked yet', '#8c8578');
     sfx('ui_denied');
   }
   return false;
 }
-function triggerAbility(m) {
+/** The path ability on its own key: the one put there, else the first learned. */
+function pathAbilityOf(m) {
+  const own = m.abilities ? ABILITY_IDS.filter(id => m.abilities[id]) : [];
+  return own.includes(m.activeAbility) ? m.activeAbility : own[0] || null;
+}
+function triggerAbility(m, ability = activeAbility(m)) {
   if (!m || m.hp <= 0 || m.stunT > 0) return false;
-  const ability = activeAbility(m);
+  // a Cleric's own key turns Melee Divinity on and off (js/63-divine.js)
+  if (!ability && m.c.rite && !m.classless) return divineKey(m);
   if (!ability) {
     if (m === ctrl) {
       say(m, 'No ability unlocked', '#8c8578');
@@ -972,8 +1159,10 @@ function triggerAbility(m) {
     return false;
   }
   if (ability === 'dualWield') return toggleDualWield(m);
-  if (ability === 'turnUndead') return castTurnUndeadAbility(m);
+  if (ability === 'wheelStrike' && typeof startWheelStrike === 'function') return startWheelStrike(m);
+  if (ability === 'kickOff' && typeof rangerKickOff === 'function') return rangerKickOff(m);
   if (ABIL[ability]) return useClassAbility(m, ability);
+  if (!m.abilities || !m.abilities.swordFlurry) return false;
   if (m.flurry) return false;
   const cd = m.abilityCd ? m.abilityCd.swordFlurry || 0 : 0;
   if (cd > 0) {
@@ -993,22 +1182,29 @@ function triggerAbility(m) {
   m.blocking = false;
   m.parryT = 0;
   m.aimTime = null;
-  const hits = SWORD_FLURRY_HITS + ((m.add && m.add.flurryHits) || 0);
-  m.abilityCd.swordFlurry = Math.max(3, SWORD_FLURRY_COOLDOWN - ((m.add && m.add.flurryCd) || 0));
-  m.flurry = { left: hits - 1, timer: 1 / hits, interval: 1 / hits };
+  const F = knightFlurryCfg();
+  const hits = F.hits + ((m.add && m.add.flurryHits) || 0);
+  m.abilityCd.swordFlurry = Math.max(3, F.cooldown - ((m.add && m.add.flurryCd) || 0));
+  m.flurry = { left: hits - 1, timer: F.interval, interval: F.interval, timeLeft: F.duration };
   startFlurryThrust(m);
   if (m === ctrl) say(m, 'Sword Flurry!', '#f0ede4', 0.9);
   return true;
 }
 function updateFlurry(m, dt) {
   if (m.abilityCd && m.abilityCd.swordFlurry > 0) m.abilityCd.swordFlurry = Math.max(0, m.abilityCd.swordFlurry - dt);
-  if (m.abilityCd && m.abilityCd.turnUndead > 0) m.abilityCd.turnUndead = Math.max(0, m.abilityCd.turnUndead - dt);
   if (m.followT > 0) m.followT = Math.max(0, m.followT - dt);
   if (m.quickNockT > 0) m.quickNockT = Math.max(0, m.quickNockT - dt);
   if (!m.flurry) return;
   if (m.stunT > 0 || weapon(m).shape !== 'sword') {
     m.flurry = null;
     return;
+  }
+  if (m.flurry.timeLeft != null) {
+    m.flurry.timeLeft -= dt;
+    if (m.flurry.timeLeft <= 0) {
+      m.flurry = null;
+      return;
+    }
   }
   m.flurry.timer -= dt;
   if (m.flurry.timer <= 0) {
@@ -1023,17 +1219,33 @@ function updateFlurry(m, dt) {
 }
 
 // ---------- authored class skill trees (data/skills.json) ----------
+const skillTrees = new Map();
+/** The tree of a class, without the skills marked `archived`. A subclass may have its own: see treeClass. */
 function classSkillTree(cid) {
-  const cls = window.WT_SKILLS_DEFAULT && WT_SKILLS_DEFAULT.classes && WT_SKILLS_DEFAULT.classes[cid];
-  return cls && cls.tree && cls.tree.nodes && cls.tree.nodes.length ? cls.tree : null;
+  if (skillTrees.has(cid)) return skillTrees.get(cid);
+  const cls = window.WT_SKILLS_DEFAULT && WT_SKILLS_DEFAULT.classes && WT_SKILLS_DEFAULT.classes[cid],
+    all = (cls && cls.tree && cls.tree.nodes) || [],
+    nodes = all.filter(n => !n.archived),
+    ids = new Set(nodes.map(n => n.id)),
+    tree = nodes.length
+      ? { ...cls.tree, nodes, links: cls.tree.links.filter(e => ids.has(e.from) && ids.has(e.to)) }
+      : null;
+  skillTrees.set(cid, tree);
+  return tree;
 }
+/** Whose skill tree and paths a member has: their subclass's own where `levels.paths` lists it, else their class's. */
+const treeClass = m => ((LV.paths || {})[m.subclass] ? m.subclass : m.cid);
+const classPaths = m => ((LV.paths || {})[treeClass(m)] || []).filter(p => !p.archived);
 const treeRankKey = id => 'node:' + id;
 const treeNodeIsPlaceholder = n => !n.entry || !n.entry.trim();
+const treeNodeSoon = n => !!(n && n.soon);
+const treeParents = (tree, n) => tree.links.filter(e => e.to === n.id).map(e => tree.nodes.find(p => p.id === e.from));
+/** The oath at the root is everyone's from the start (`free`). */
+const treeNodeOwned = (m, n) => !!n.free || (m.ranks[treeRankKey(n.id)] || 0) > 0;
 function treeNodeUnlocked(m, tree, n) {
-  if (treeNodeIsPlaceholder(n)) return false;
+  if (treeNodeIsPlaceholder(n) || treeNodeSoon(n)) return false;
   if (m.level < (n.level || 1)) return false;
-  const parents = tree.links.filter(e => e.to === n.id);
-  return parents.every(e => (m.ranks[treeRankKey(e.from)] || 0) > 0);
+  return treeParents(tree, n).every(p => treeNodeOwned(m, p));
 }
 // Polished entry lines (see HANDOFF.md rules) drive the effects; older raw phrasings are still accepted.
 function applyTreeNodeEffect(m, n) {
@@ -1087,410 +1299,46 @@ function applyTreeNodeEffect(m, n) {
   const before = unlockedAbilities(m).length;
   if (/Sword\s+Flurry/i.test(entry) && /ability/i.test(entry)) m.abilities.swordFlurry = true;
   if (/Dual\s+Wield/i.test(entry) && /ability/i.test(entry)) m.abilities.dualWield = true;
+  if (/Wheel\s+strike/i.test(entry) && /ability/i.test(entry)) m.abilities.wheelStrike = true;
+  if (/Kick\s+Off/i.test(entry) && /ability/i.test(entry)) m.abilities.kickOff = true;
+  if (/Heartseeker/i.test(entry) && /ability/i.test(entry)) m.abilities.heartseeker = true;
+  if (/Arrow\s+Rain/i.test(entry) && /ability/i.test(entry)) m.abilities.arrowRain = true;
+  if (n.key && typeof knightSkillUnlock === 'function') knightSkillUnlock(m, n.key);
+  if (n.key && typeof rangerSkillUnlock === 'function') rangerSkillUnlock(m, n.key);
+  if (n.key) pathSkillUnlock(m, n.key);
   // The first ability unlocked equips itself on V.
   if (!before && unlockedAbilities(m).length) m.activeAbility = unlockedAbilities(m)[0];
 }
 // Which V ability a node grants, or null.
 function treeNodeAbility(n) {
+  const own = String((n && n.key) || '').split('.')[1];
+  if (own && PATH_ABILITIES[own]) return own;
   const text = String((n && n.entry) || '');
   if (!/ability/i.test(text)) return null;
   if (/Sword\s+Flurry/i.test(text)) return 'swordFlurry';
   if (/Dual\s+Wield/i.test(text)) return 'dualWield';
+  if (/Wheel\s+strike/i.test(text)) return 'wheelStrike';
+  if (/Kick\s+Off/i.test(text)) return 'kickOff';
   return null;
 }
 function buyTreeNode(m, tree, n) {
   const key = treeRankKey(n.id);
-  if (m.points <= 0 || m.ranks[key] || !treeNodeUnlocked(m, tree, n)) return false;
-  m.points--;
+  if (!(m.pathPts > 0) || treeNodeOwned(m, n) || !treeNodeUnlocked(m, tree, n)) return false;
+  m.pathPts--;
   m.ranks[key] = 1;
   applyTreeNodeEffect(m, n);
   return true;
 }
 let skillsOpen = false;
-let skillTab = 'class'; // 'class', 'general' or 'tree' (the dot tree, js/50-skilltree.js)
-/** The upgrades every class shares (`levels.generalSkills`), bought with the same skill points; mana only for casters. */
+let skillTab = 'perks'; // or 'paths'
+/** Only a caster has a use for these. */
+const CASTER_STATS = ['mana', 'manaRegen', 'manaCost', 'manaIdle', 'manaOnKill', 'overchannel'];
+/** The upgrades every class shares (`levels.generalSkills`), without those this member can't use. */
 const generalSkills = m =>
   parseSkills(LV.generalSkills)
-    .filter(sk => sk.stat !== 'mana' || m.c.mana > 0)
+    .filter(sk => !CASTER_STATS.includes(sk.stat) || (m.c.mana > 0 && castsSpells(m)))
+    .filter(sk => sk.stat !== 'ink' || (m.c.ink || 0) > 0)
     .map(sk => ({ ...sk, id: 'gen_' + sk.id }));
-/** The tabs at the top right of the skill screen (the dot tree is not part of the campaign). */
-function skillTabs(L) {
-  const ids = usesTree() ? ['class', 'general', 'tree'] : ['class', 'general'];
-  return ids.map((id, i) => ({ id, x: L.x + L.w - 14 - (ids.length - i) * 104, y: L.y + 36, w: 98, h: 22 }));
-}
-function skillLayout() {
-  const general = skillTab === 'general',
-    tree = general ? null : classSkillTree(ctrl.cid);
-  if (tree) {
-    const w = Math.min(780, VW - 32),
-      h = Math.min(560, VH - 32);
-    const x = Math.round((VW - w - (VW >= 1160 && VH >= 700 ? 326 : 0)) / 2),
-      y = Math.max(16, Math.round((VH - h) / 2));
-    const board = { x: x + 20, y: y + 96, w: w - 40, h: h - 240 };
-    return { x, y, w, h, tree, board, sk: [] };
-  }
-  // Long stat boards (the casters' mana skills) use two columns.
-  const sk = general ? generalSkills(ctrl) : parseSkills(ctrl.c.skills),
-    cols = sk.length > 5 && VW >= 940 ? 2 : 1,
-    w = cols === 2 ? 900 : 560,
-    h = 150 + Math.ceil(sk.length / cols) * 62;
-  return { x: (VW - w) / 2, y: Math.max(16, (VH - h) / 2), w, h, tree: null, board: null, sk, cols };
-}
-function skillNodes() {
-  const L = skillLayout();
-  if (L.tree && L.board) {
-    const bw = 84,
-      bh = 36;
-    return L.tree.nodes.map(node => {
-      const cx = L.board.x + (node.x / 100) * L.board.w,
-        cy = L.board.y + (node.y / 100) * L.board.h;
-      return {
-        node,
-        cx,
-        cy,
-        x: Math.round(clamp(cx - bw / 2, L.board.x + 4, L.board.x + L.board.w - bw - 4)),
-        y: Math.round(clamp(cy - bh / 2, L.board.y + 4, L.board.y + L.board.h - bh - 4)),
-        w: bw,
-        h: bh,
-      };
-    });
-  }
-  const cols = L.cols || 1,
-    rows = Math.ceil(L.sk.length / cols),
-    cw = (L.w - 40) / cols;
-  return L.sk.map((sk, i) => {
-    const col = Math.floor(i / rows),
-      row = i % rows;
-    return { sk, col, x: L.x + 40 + col * cw, y: L.y + 110 + row * 62, w: cw - 40, h: 46 };
-  });
-}
-function skillClick(button) {
-  if (treeOpen()) {
-    treeClick(button);
-    return;
-  }
-  const L = skillLayout();
-  if (button === 2 || mouse.sx < L.x || mouse.sx > L.x + L.w || mouse.sy < L.y || mouse.sy > L.y + L.h) {
-    skillsOpen = false;
-    return;
-  }
-  if (abilitySwitchClick(L.x + L.w - 320, L.y + 8)) return;
-  const tab = skillTabs(L).find(
-    t => mouse.sx >= t.x && mouse.sx < t.x + t.w && mouse.sy >= t.y && mouse.sy < t.y + t.h
-  );
-  if (tab) {
-    skillTab = tab.id;
-    sfx('ui_click');
-    return;
-  }
-  // Later nodes are drawn on top, so hit-test them first where designer-placed nodes overlap (Nodes 11 and 20).
-  const n = skillNodes()
-    .reverse()
-    .find(n => mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h);
-  if (!n) return;
-  if (L.tree && n.node) {
-    if (treeNodeIsPlaceholder(n.node)) {
-      say(ctrl, 'Placeholder node', '#8c8578', 0.6);
-      sfx('ui_denied');
-      return;
-    }
-    if (ctrl.ranks[treeRankKey(n.node.id)]) {
-      // Clicking a learned ability node equips that ability on V.
-      const ab = treeNodeAbility(n.node);
-      if (ab && unlockedAbilities(ctrl).length > 1) {
-        if (activeAbility(ctrl) === ab)
-          say(ctrl, ABILITY_NAME[ab] + ' already on ' + keyName(KB.ability), '#8c8578', 0.7);
-        else {
-          equipAbility(ctrl, ab);
-          say(ctrl, ABILITY_NAME[ab] + ' equipped on ' + keyName(KB.ability), '#f0ede4', 0.9);
-        }
-        sfx('ui_click');
-        return;
-      }
-      say(ctrl, 'Already learned', '#8c8578', 0.6);
-      sfx('ui_denied');
-      return;
-    }
-    if (!buyTreeNode(ctrl, L.tree, n.node)) {
-      const msg =
-        ctrl.points <= 0
-          ? 'No skill points'
-          : ctrl.level < (n.node.level || 1)
-            ? 'Requires level ' + n.node.level
-            : 'Unlock prior node first';
-      say(ctrl, msg, '#8c8578', 0.7);
-      sfx('ui_denied');
-    } else sfx('ui_click');
-    return;
-  }
-  if (!buySkill(ctrl, n.sk)) {
-    const msg =
-      ctrl.points <= 0 ? 'No skill points' : ctrl.level < (n.sk.level || 1) ? 'Requires level ' + n.sk.level : 'Maxed';
-    say(ctrl, msg, '#8c8578', 0.6);
-    sfx('ui_denied');
-  } else sfx('ui_click');
-}
-function drawSkills() {
-  if (!skillsOpen || !ctrl) return;
-  if (treeOpen()) {
-    drawTree();
-    return;
-  }
-  const L = skillLayout(),
-    m = ctrl;
-  ctx.save();
-  ctx.globalAlpha = 0.78;
-  woodBackdrop();
-  ctx.restore();
-  drawArchPanel(L.x, L.y, L.w, L.h);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#f0ede4';
-  ctx.font = uiDisplay(23);
-  ctx.fillText('SKILLS: ' + m.c.name.toUpperCase(), L.x + 20, L.y + 28);
-  drawAbilitySwitch(L.x + L.w - 320, L.y + 8);
-  ctx.fillStyle = '#e9e4d4';
-  ctx.font = 'bold 13px system-ui';
-  ctx.fillText(
-    'LEVEL ' + m.level + '   POINTS ' + m.points + (usesTree() ? '   TREE POINTS ' + (m.treePts || 0) : ''),
-    L.x + 20,
-    L.y + 52
-  );
-  for (const t of skillTabs(L)) {
-    const on = skillTab === t.id;
-    ctx.fillStyle = on ? UI.on : UI.face;
-    ctx.fillRect(t.x, t.y, t.w, t.h);
-    ctx.strokeStyle = UI.edge;
-    ctx.strokeRect(t.x + 0.5, t.y + 0.5, t.w - 1, t.h - 1);
-    ctx.fillStyle = on ? '#000' : '#e9e4d4';
-    ctx.font = 'bold 11px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText(t.id.toUpperCase(), t.x + t.w / 2, t.y + 15);
-    ctx.textAlign = 'left';
-  }
-  const full = m.level >= levelCap();
-  bar(
-    L.x + 20,
-    L.y + 64,
-    L.w - 40,
-    full ? 1 : m.xp,
-    full ? 1 : xpNeed(m.level),
-    '#f0ede4',
-    full ? 'MAX LEVEL' : 'XP ' + Math.floor(m.xp) + ' / ' + xpNeed(m.level)
-  );
-  // The class's level 5 power spike, reached or not.
-  if (!m.classless && CL[m.cid].spike) {
-    const on = hasSpike(m);
-    ctx.fillStyle = on ? UI.on : '#8c8578';
-    ctx.font = '11px system-ui';
-    ctx.fillText(
-      'LV ' + (LV.spikeLevel || 5) + ' POWER SPIKE' + (on ? ' (ACTIVE): ' : ': ') + (m.c.spike || CL[m.cid].spike),
-      L.x + 20,
-      L.y + 91,
-      L.w - 40
-    );
-  }
-  const nodes = skillNodes();
-  if (L.tree && L.board) {
-    const B = L.board;
-    ctx.fillStyle = UI.face;
-    ctx.fillRect(B.x, B.y, B.w, B.h);
-    ctx.strokeStyle = UI.edge;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(B.x, B.y, B.w, B.h);
-    const byId = new Map(nodes.map(n => [n.node.id, n]));
-    // draw unlock links
-    for (const edge of L.tree.links) {
-      const a = byId.get(edge.from),
-        b = byId.get(edge.to);
-      if (!a || !b) continue;
-      const ax = a.x + a.w / 2,
-        ay = a.y + a.h / 2,
-        bx = b.x + b.w / 2,
-        by = b.y + b.h / 2;
-      const owned = !!m.ranks[treeRankKey(edge.from)];
-      ctx.strokeStyle = owned ? UI.paper : UI.edge;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(bx, by);
-      ctx.stroke();
-      const ang = Math.atan2(by - ay, bx - ax),
-        mx = (ax + bx) / 2,
-        my = (ay + by) / 2;
-      ctx.fillStyle = owned ? UI.paper : UI.edge;
-      ctx.beginPath();
-      ctx.moveTo(mx + Math.cos(ang) * 7, my + Math.sin(ang) * 7);
-      ctx.lineTo(mx + Math.cos(ang + 2.4) * 6, my + Math.sin(ang + 2.4) * 6);
-      ctx.lineTo(mx + Math.cos(ang - 2.4) * 6, my + Math.sin(ang - 2.4) * 6);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.lineWidth = 1;
-    let hovered = null;
-    for (const n of nodes) {
-      const nd = n.node;
-      const placeholder = treeNodeIsPlaceholder(nd);
-      const owned = !!m.ranks[treeRankKey(nd.id)];
-      const can = !owned && !placeholder && m.points > 0 && treeNodeUnlocked(m, L.tree, nd);
-      const hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
-      if (hov) hovered = n;
-      ctx.fillStyle = owned ? UI.lift : hov && can ? UI.on : placeholder ? '#12110f' : UI.face;
-      ctx.fillRect(n.x, n.y, n.w, n.h);
-      ctx.strokeStyle = owned ? UI.paper : can ? '#e9e4d4' : placeholder ? '#2f2c28' : UI.edge;
-      ctx.lineWidth = owned || can ? 2 : 1;
-      ctx.strokeRect(n.x, n.y, n.w, n.h);
-      ctx.lineWidth = 1;
-      const label = nd.name || (placeholder ? 'TBD #' + nd.id : nd.entry.split('\n')[0] || 'Node #' + nd.id);
-      const short = label.length > 11 ? label.slice(0, 10) + '…' : label;
-      ctx.fillStyle = hov && can ? '#000' : owned ? UI.paper : placeholder ? '#5e5850' : '#e9e4d4';
-      ctx.font = 'bold 11px system-ui';
-      ctx.fillText(short, n.x + 6, n.y + 15);
-      ctx.fillStyle = hov && can ? '#000' : owned ? '#e9e4d4' : '#bfbcb6';
-      ctx.font = '10px system-ui';
-      const ab = owned ? treeNodeAbility(nd) : null;
-      const equipped = ab && unlockedAbilities(m).length > 1 && activeAbility(m) === ab;
-      ctx.fillText(
-        equipped
-          ? '[EQUIPPED]'
-          : owned
-            ? ab && unlockedAbilities(m).length > 1
-              ? touchWords('CLICK: EQUIP')
-              : 'LEARNED'
-            : placeholder
-              ? 'PLACEHOLDER'
-              : can
-                ? touchWords('CLICK: LEARN')
-                : m.level < (nd.level || 1)
-                  ? 'NEEDS LV ' + nd.level
-                  : 'LV ' + (nd.level || 1),
-        n.x + 6,
-        n.y + 30
-      );
-    }
-    // Keep the interactive board at full width. Short screens put details below it.
-    const beside = VW >= 1160 && VH >= 700;
-    const dx = beside ? L.x + L.w + 28 : L.x + 20,
-      dy = beside ? L.y + 252 : B.y + B.h + 10,
-      dw = beside ? 298 : L.w - 40,
-      dh = beside ? L.h - 252 : 104;
-    if (beside) {
-      drawArchPanel(dx, L.y + 56, dw, L.h - 56);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#f0ede4';
-      ctx.font = uiDisplay(26);
-      ctx.fillText('SKILL DETAILS', dx + dw / 2, L.y + 95);
-      const icon = gameArt[m.cid];
-      if (icon?.naturalWidth) ctx.drawImage(icon, dx + dw / 2 - 64, L.y + 110, 128, 128);
-      ctx.textAlign = 'left';
-    } else drawSlate(dx, dy, dw, dh);
-    const focus =
-      hovered || nodes.find(n => !m.ranks[treeRankKey(n.node.id)] && !treeNodeIsPlaceholder(n.node)) || nodes[0];
-    if (focus) {
-      const nd = focus.node;
-      const title = (nd.name || (treeNodeIsPlaceholder(nd) ? 'Placeholder #' + nd.id : 'Node #' + nd.id)).toUpperCase();
-      ctx.fillStyle = '#f0ede4';
-      ctx.font = 'bold 12px system-ui';
-      const fab = treeNodeAbility(nd);
-      const fOwned = !!m.ranks[treeRankKey(nd.id)];
-      const status = treeNodeIsPlaceholder(nd)
-        ? ''
-        : fOwned
-          ? fab && unlockedAbilities(m).length > 1
-            ? activeAbility(m) === fab
-              ? '   [EQUIPPED ON ' + keyName(KB.ability) + ']'
-              : touchWords('   [CLICK TO EQUIP ON ' + keyName(KB.ability) + ']')
-            : '   [LEARNED]'
-          : m.level < (nd.level || 1)
-            ? '   [NEEDS LEVEL ' + nd.level + ']'
-            : '';
-      ctx.fillText(title + '  (LV ' + (nd.level || 1) + ')' + (beside ? '' : status), dx + 14, dy + 18, dw - 28);
-      if (beside) ctx.fillText(status.trim(), dx + 14, dy + 40, dw - 28);
-      const lines = (nd.entry || 'Empty placeholder node.').split('\n');
-      ctx.fillStyle = '#e9e4d4';
-      ctx.font = '11px system-ui';
-      if (beside) ctx.font = '14px system-ui';
-      let ly = dy + (beside ? 68 : 34);
-      for (const raw of lines) {
-        // Raw designer notes in parentheses are never shown to the player.
-        const clean = raw.replace(/\s*\(\s*(add\b|press v\b)[^)]*\)\s*/gi, ' ').trim();
-        let line = '';
-        for (const word of clean.split(' ')) {
-          if (ctx.measureText(line + word).width > dw - 28 && line) {
-            if (ly < dy + dh - 6) ctx.fillText(line, dx + 14, ly, dw - 28);
-            line = '';
-            ly += beside ? 20 : 14;
-          }
-          line += word + ' ';
-        }
-        if (ly < dy + dh - 6) ctx.fillText(line, dx + 14, ly, dw - 28);
-        ly += beside ? 20 : 14;
-      }
-    }
-    ctx.fillStyle = '#bfbcb6';
-    ctx.font = '11px system-ui';
-    ctx.fillText(
-      (unlockedAbilities(m).length > 1
-        ? 'Click unlocked nodes to learn; click a learned ability to equip it on ' + keyName(KB.ability) + '. '
-        : 'Click unlocked nodes to learn. ') +
-        keyName(KB.skills) +
-        ' or right click: close   ' +
-        keyName(KB.switchChar) +
-        ': next member',
-      L.x + 20,
-      L.y + L.h - 12
-    );
-    return;
-  }
-  ctx.strokeStyle = UI.edge;
-  ctx.lineWidth = 4;
-  for (let col = 0; col < (L.cols || 1); col++) {
-    const cn = nodes.filter(n => n.col === col);
-    if (!cn.length) continue;
-    ctx.beginPath();
-    ctx.moveTo(cn[0].x - 10, cn[0].y + 23);
-    ctx.lineTo(cn[0].x - 10, cn[cn.length - 1].y + 23);
-    ctx.stroke();
-  }
-  ctx.lineWidth = 1;
-  for (const n of nodes) {
-    const r = m.ranks[n.sk.id] || 0,
-      maxed = r >= n.sk.max,
-      gated = m.level < (n.sk.level || 1),
-      can = !maxed && !gated && m.points > 0,
-      hov = mouse.sx >= n.x && mouse.sx < n.x + n.w && mouse.sy >= n.y && mouse.sy < n.y + n.h;
-    ctx.fillStyle = UI.edge;
-    ctx.fillRect(n.x - 10, n.y + 21, 10, 4);
-    ctx.fillStyle = hov && can ? UI.on : r ? '#2a2724' : UI.face;
-    ctx.fillRect(n.x, n.y, n.w, n.h);
-    ctx.strokeStyle = maxed ? '#f0ede4' : can ? '#e9e4d4' : '#3a3631';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(n.x, n.y, n.w, n.h);
-    ctx.lineWidth = 1;
-    ctx.fillStyle = hov && can ? '#000' : '#e9e4d4';
-    ctx.font = 'bold 13px system-ui';
-    ctx.fillText(skillLabel(n.sk), n.x + 12, n.y + 20, n.w - 110);
-    for (let k = 0; k < n.sk.max; k++) {
-      ctx.fillStyle = k < r ? (hov && can ? '#000' : '#f0ede4') : hov && can ? '#c9a43a' : '#3a3631';
-      ctx.fillRect(n.x + 12 + k * 18, n.y + 28, 14, 10);
-    }
-    ctx.textAlign = 'right';
-    ctx.font = '11px system-ui';
-    ctx.fillText(
-      maxed ? 'MAXED' : gated ? 'NEEDS LV ' + n.sk.level : can ? touchWords('CLICK: +1') : r + ' / ' + n.sk.max,
-      n.x + n.w - 12,
-      n.y + 20
-    );
-    ctx.textAlign = 'left';
-  }
-  ctx.fillStyle = '#bfbcb6';
-  ctx.font = '11px system-ui';
-  ctx.fillText(
-    touchWords(keyName(KB.skills) + ' or right click: close   ' + keyName(KB.switchChar) + ': next member'),
-    L.x + 20,
-    L.y + L.h - 14
-  );
-}
-/** `down`: they were lying there and nobody came. */
 function memberDied(m, down = false) {
   if (attractBusy) return void (m.hp = m.maxhp);
   addTally(m, 'deaths');

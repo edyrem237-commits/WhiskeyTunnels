@@ -1414,6 +1414,376 @@ const versionNotes = [
     'Venor’s new scenes have clearer wording and fewer typos: the alarm now tells the player to grab a sword or not, then get to him.',
     ['Story', 'Some conversations have been tidied up.'],
   ],
+  [
+    'Burned village after being seen',
+    'Updated the burned-village return scene when spotted on the first venture to match the designer’s rewrite of the unseen scene while keeping the player’s guilt about being seen.',
+    ['Story', 'A conversation has been updated.'],
+  ],
+  [
+    'Voices on the trail',
+    'Solo venture remarks and exchanges with Venor now vary with the job and who is there. Villagers and companions have new reactions to familiar sounds.',
+    ['Campaign', 'New dialogue on the road and at home.'],
+  ],
+  [
+    'Co-op control and chat',
+    'In online co-op, joining players animate correctly again on every screen, each person’s camera stays on their own character (including after cutscenes), two friends can’t claim the same party slot, and session chat stays off the playfield: Enter or T opens it on a computer with no Chat button, and on a phone a Chat button with an unread badge sits under the party list.',
+    ['Multiplayer', 'Online co-op handles characters and friends chat more reliably.'],
+  ],
+  [
+    'Chat stays put until a session',
+    'The Chat button and the typing box no longer show on the main menu or in solo play. In a co-op session the log, the box you type in, and Send stay fully on screen; long lines wrap without being cut in half. On a computer there is still no Chat button (Enter opens chat). On a phone the Chat button sits beside the messages instead of on top of them.',
+    [
+      'Multiplayer',
+      'Friends chat stays hidden until you play with others, and the box you type in is fully on screen.',
+    ],
+  ],
+  [
+    'Chat has its own lobby place',
+    'In a co-op lobby, chat sits in its own column beside the Host and Party cards (or under them on a narrow screen) so it never covers Play with friends, the header, or the card arches. In a session on a phone it hugs the left edge under the party list, clear of the character, the stick and the stage banner; a new message shows briefly then fades, and the Chat button stays when the log is gone.',
+    ['Multiplayer', 'Friends chat no longer sits on top of the lobby or the party list.'],
+  ],
+  [
+    'Phone chat you can read',
+    'On a phone in a session, a new message shows the sender and the start of the line, with an ellipsis if it is long — never the tail or a half-cut line. With chat open the typing box is wide enough for about twenty characters (Send moves to its own row if needed) and the log shows whole lines only.',
+    ['Multiplayer', 'Friends chat on a phone now shows who spoke and leaves room to type.'],
+  ],
+  [
+    'Knight Warden skills',
+    'The Galvanian Knight skill tree is now three paths — Duelist, Warden and Vanguard — with fewer percentage nodes. The Warden path adds Cover (allies behind your block take less damage), Arrow Parry (timed blocks return enemy shots) and Last Stand (one automatic survive per wave, dungeon floor or three minutes). Older saves refund spent Knight skill points once when they load. Vanguard and Duelist nodes are visible but locked until their updates land.',
+    ['Classes', 'The Knight skill tree has new defensive paths and refunds old saves.'],
+  ],
+  [
+    'Knight Vanguard skills',
+    'The Vanguard path on the Galvanian Knight tree adds Sweeping ender (combo finishers strike in a full circle), Parry shock (parries stagger nearby foes) and Wheel strike on V (a stamina-fueled spin that hits all around you). Duelist nodes stay locked until their update.',
+    ['Classes', 'The Knight can learn area-combat skills on a new Vanguard path.'],
+  ],
+  [
+    'Knight riposte',
+    'After a parry or block stagger, Knights see a brief RIPOSTE WINDOW tag, then a short two-handed hilt counter-thrust that deals 50% more damage and throws zombies back harder, with its own Riposte! callout and sound. Other classes keep the existing riposte timing; co-op syncs the cue and counter animation from the host.',
+    ['Combat', 'Knights get a clearer riposte counter after a successful block or parry.'],
+  ],
+  [
+    'Knight Execution',
+    'The Galvanian Knight can finish stunned enemies below 30% health with a separate rebindable key (; by default) and an on-screen prompt over the target. A short two-handed sword finisher kills ordinary foes and restores 35% of max stamina; heavies, trolls, brutes, elites and bosses take a heavy hit instead. Works in co-op (the host decides) and ends cleanly if the target dies mid-animation. Tunable in data under sword.knightExecution; not the Executioner perk.',
+    ['Combat', 'Knights can deliver a finisher on helpless foes.'],
+  ],
+  [
+    'Skills screen on U again',
+    'Pressing U opens class perks on the Class tab again. The Galvanian Knight path tree moved to the Paths tab; Dungeons and Zombie Waves spell dots stay on Tree (still pop up after a level-up). Close works with U, Escape, the Close button, or a click outside.',
+    ['Interface', 'The skills menu opens and closes normally from U again.'],
+  ],
+  [
+    'Safer melee combos',
+    'Combo steps now stop near the end of your weapon’s reach instead of up against the enemy. A melee hit on a light enemy during its wind-up makes it flinch and lose that attack, then it cannot flinch again for a couple of seconds. Heavies, trolls, brutes, elites and bosses never flinch, and a flinch opens no Riposte or Execution.',
+    ['Combat', 'Close fighting is less risky.'],
+  ],
+  [
+    'Knight Duelist skills',
+    'The Duelist path unlocks Riposte (upgraded counter after a block stagger), Execution (a finisher on low stunned foes), Dual Wield on V (+35% attack speed while toggled) and Sword Flurry as the capstone (a 2s burst of quick thrusts; parries extend the burst). Riposte and Execution require their tree nodes — they no longer apply to every Knight by default.',
+    ['Classes', 'The Knight Duelist path adds Riposte, Execution, Dual Wield and Sword Flurry from the skill tree.'],
+  ],
+  [
+    'Perks and skill tree',
+    'The levels screen (U) is split into Class perks, General perks and Skill tree, each with a short description. Class perks are unique traits per class; General perks hold plain stat upgrades for everyone; the skill tree is only abilities and button behaviour. Every class has new trait lines in data (Knights get cheaper blocks, wider parries and longer Follow-through). Older saves refund spent class-stat and dot-tree stat ranks once.',
+    ['Classes', 'Class, general and skill-tree sections are separate on the levels screen.'],
+  ],
+  [
+    'Cleaner play HUD',
+    'During play on a keyboard and mouse, the long controls cheat sheet and the companion orders reminder are gone from the bottom edge. Your weapon, class prompts and the facing readout stay; every binding is still listed under Settings > Controls.',
+    ['Interface', 'The bottom of the screen no longer lists every control while you play.'],
+  ],
+  [
+    'Main menu music',
+    'The main menu now plays its own track, “Main Menu!!”, composed by CrosSHaru in BandLab. It starts with your first click or key press, fades in the first time, loops, and follows the Music volume slider. Credits names it.',
+    ['Sound', 'The main menu has music.'],
+  ],
+  [
+    'Teto and Miku hairstyles',
+    'Added two new female hairstyles: Teto drills (f_teto, layered corkscrew twin-drills with wispy parted bangs) and Miku twin-tails (f_miku, extra-long split-tip twin-tails with dark square cuffs and magenta trim, straight slotted bangs, and long side locks). Extended drawHairParts to support per-part fill/shade colors and a wider cel-shadow plane.',
+    ['Character creator', 'Added two new hairstyles.'],
+  ],
+  [
+    'Menu music no longer muffles',
+    'Musket shots in the silent fight on the main menu were muffling the menu music for a moment each time. They no longer do; musket shots in your own games still muffle as before.',
+    ['Sound', 'The main menu music stays clear.'],
+  ],
+  [
+    'Longer, slimmer knight swords',
+    'Every knight sword, iron sword to mythril zweihander, has 20% more reach and a longer, thinner blade.',
+    ['Combat', 'Some blades are longer, slimmer and reach farther.'],
+  ],
+  [
+    'Companion target priority',
+    'The companion orders list has a new Target setting under Fighting: Biggest threat (how they always chose), Closest, Highest HP or Lowest HP. Shift + click sets everyone, and the choice is saved. Venor starts on Highest HP.',
+    ['Companions', 'You can choose which enemy each companion goes for first.'],
+  ],
+  [
+    'Main menu window on load',
+    'The home screen no longer flashes the old still picture inside the gothic window before the live menu fight draws; you see a dark plate until the real Islands scene fades in, and the still window art for reduced-motion and “off” modes is regenerated from the current game (run npm run theme-art).',
+    ['Interface', 'The main menu window loads more cleanly.'],
+  ],
+  [
+    'Load button before the menu',
+    'The game opens on a screen with one Load button in the middle. Pressing it starts the sound, so the main menu appears with its music already playing and fading in. Links straight into a game skip it.',
+    ['Main menu', 'A Load button comes before the main menu.'],
+  ],
+  [
+    'Levels screen layout',
+    'Pressing U opens a clearer Levels screen with three tabs — Class perks, General perks, and Skill tree — each with a short description and how many points you can spend there. Every perk and path node shows its name, effect, rank, and whether it is locked, available, or maxed; buying asks you to confirm before spending a point. Knight paths are labelled Warden, Vanguard, and Duelist in three columns; spell trees use the same chrome in Dungeons and Zombie Waves. Arrow keys and Tab move around; Esc closes.',
+    ['Interface', 'The levels screen is easier to read and navigate.'],
+  ],
+  [
+    'Cutscene editor preview',
+    'The Cutscenes tab’s Preview scene button plays unsaved timeline edits on the home village in a full-screen letterboxed player (no play HUD). Esc or Close returns to the editor; in-game cutscenes also hide the HUD. The headless cutscene-preview tool captures real frames again.',
+    ['Tools', 'Cutscene previews in the editor now match in-game gameplay.'],
+  ],
+  [
+    'Recorded rain ambience',
+    'Replaced the procedural weather_rain loop with a soft, filtered 18-second padded MP3 loop cut, equal-power crossfaded, and loudness-matched (-22 dBFS RMS) from the CC0 field recording "Soft rain" by barkenov on Freesound (640655). Removed tools/gen-weather-rain.js and credited the source in data/origins.json.',
+    ['Sound', 'Improved rain ambience audio.'],
+  ],
+  [
+    'Attack tickets',
+    'Melee enemies now take turns, as in Doom. Each party member has three attack tickets, and an enemy needs one to come in and swing; brutes, trolls, bears and other big ones use two. The rest circle just outside and step in as tickets come free. Zombies have their own count, six at a time in the first wave and up to twelve by wave 20, while the others hang back a step so you can see who is coming. Enemies in front of you go before those behind. Blocking, stunning, flinching or killing an attacker frees its ticket, and the next one hurries in. One enemy alone fights as before, bosses and demons never wait, and archers, mages, bombers and blows at buildings need no ticket.',
+    ['Combat', 'Enemies in a crowd take turns attacking instead of all swinging at once.'],
+  ],
+  [
+    'Phone health and hotbar back',
+    'On phones, and anywhere the render scale was lowered, health, stamina, mana and the hotbar were missing: the cutscene preview’s “Scene finished · Esc to close” card showed during normal play and wiped the rest of the screen text. The card now shows only in the editor’s preview, and dialogue in cutscenes is no longer wiped either.',
+    ['Interface', 'The bottom bars show again on phones.'],
+  ],
+  [
+    'Leave the Spell tree again',
+    'On the levels screen, the Class paths and Spell tree buttons above the dot tree were drawn lower than the spot that answered a tap or click, so a Galvanian Knight who opened the empty Spell tree could not get back to their paths.',
+    ['Interface', 'The buttons that switch between skill trees answer where they are drawn.'],
+  ],
+  [
+    'Companions jump barricades',
+    'Zombie Waves: party members no longer get stuck on the low one-tile barricades. They jump over them, and their paths now cross them instead of going the long way round. Walls and gates work as before, and zombies still have to break through.',
+    ['Over the barricade', 'Your party can now hop the low barricades.'],
+  ],
+  [
+    'Procedural wave biomes',
+    'Seeded fields mix two compatible biomes, rarely three. Mountains turn in any direction, with a walkable river crossing and woodland only where the climate supports it.',
+    ['Zombie Waves', 'Procedural battlefields have more varied landscapes.'],
+  ],
+  [
+    'Main menu window mask',
+    'The live fight in the main menu window is masked to the glass opening on `.menu-live-scene` and the loading plate; the still `*-window.webp` picture never shows while the fight is live, and an iron-only live overlay (`*-frame-overlay.webp`, derived from each theme’s `*-frame.webp` with baked still scenery stripped) draws on top with plain wood outside the arch; glass masks are cut from the same frame so the scene meets the iron. `#c` stays hidden in window mode. Regenerate with `node tools/theme-art.js`.',
+    ['Interface', 'The menu window fight stays inside the arch.'],
+  ],
+  [
+    'Gathering on The Islands',
+    'Counted wave clears wash driftwood ashore. Chop the piles for wood, or hold interact at the active wreck for iron and a little wood.',
+    ['Zombie Waves', 'Gather supplies along the shore.'],
+  ],
+  [
+    'Last zombies highlighted',
+    'In Zombie Waves, once every zombie in a wave has arrived and only the last tenth remain (three left in a wave of twenty-five), each survivor gets a bright outline you can see through trees and walls, plus a small arrow on the screen edge when they are off-screen. Skipped waves still track their own leftovers. Co-op shows the same markers from the host counts.',
+    ['Zombie Waves', 'The last few zombies in a wave are easier to spot.'],
+  ],
+  [
+    'Projectile collision',
+    'Projectiles now use a small world collision radius separate from enemy hit radius, pass over low props (fences, boulders, stumps, bushes, crates, water), collide with tree trunks and tall prop bases instead of full sprites, spawn safely outside walls, slip past near-miss corners, and sweep continuously so fast shots never skip obstacles or hit enemies behind walls. Added F4 debug view and co-op projectile stop syncing.',
+    ['Ranged combat', 'Arrows, bullets, and spells glide past low cover and edges instead of snagging unexpectedly.'],
+  ],
+  [
+    'Main menu music always resumes',
+    'Ensured music_menu always starts and resumes whenever returning to the main menu, on tab refocus, or after a blocked play attempt by tracking wanted music, adding _ensureMusicPlaying() recovery in js/sound.js, guarding musicSlot() on visible menu state, and starting music_menu synchronously in showMenu() and the Load gate.',
+    ['Sound', 'Main menu music reliably resumes when returning to the menu.'],
+  ],
+  [
+    'Clean edge on the menu window',
+    'The window on the main menu no longer shows slivers while the live fight plays: no leftover picture outside the Mahogany iron or thread beside its left post, and no gaps through the Brass and Runestone frames or the gems.',
+    ['Menus', 'A window on the main menu has cleaner edges.'],
+  ],
+  [
+    'Skip wave safeguards',
+    'In Zombie Waves, N only works when the HUD allows it: during the break, or mid-fight once every zombie for this wave has arrived and at most three are still up (including carry). Hold N to confirm; the bar shows your hold and, in co-op, how many players agree. One skip at a time until the next wave has fully spawned. Skipping never counts as clearing: no wave XP, unlocks, best-wave bump, Last Stand recharge, or Island shipwreck payout credit for that wave. Wood, iron, heal, driftwood and salvage still pay once every zombie from that wave is dead. Boss waves (stretch ends) cannot be skipped, nor can you skip into a boss while zombies remain. Disabled while someone is down or dead, at the supply post, or in dialogue or a cutscene.',
+    ['Zombie Waves', 'Skip wave is gated, hold-to-confirm, and never counts as a clear.'],
+  ],
+  [
+    'Ranger shortbow paths',
+    'The Ranger skill tree mirrors the Knight: three columns on the Levels screen — Deadeye, Warden and Volley — for the starter shortbow only (not muskets or upgraded bows). Deadeye adds Steady Draw, Weak Point, Pierce and Heartseeker [Q]. Warden adds Quickstep, Pinning Shot, Kick Off [Y] and Untouchable. Volley adds Split Shot, Ricochet, Fire Arrows and Arrow Rain [E], replacing Mark Target when learned. Tunings live in rangerSkills; level-5 Quick Nock for all bows is unchanged.',
+    ['Classes', 'Rangers can learn shortbow combat paths from the skill tree.'],
+  ],
+  [
+    'Class perk trait rework',
+    'Every class now has three or four unique class traits that change how you play — not plain stat boards. Knight unchanged; Rangers get kiting traits separate from the shortbow path tree. Barbarian Rage and charge, Mage burn chains, Cleric triage heals, Dark Priest void tricks, Engineer fort play, Bard performance tricks. Old plain-stat class lines moved to General perks; spent points on removed traits refund once on load (perkSplitMig 3 for Ranger).',
+    ['Progression', 'Class perks are distinct playstyles; boring stat bumps live under General perks.'],
+  ],
+  [
+    'Last zombie markers fixed at night',
+    'The last tenth of a Zombie Waves horde now shows as a flat red silhouette (with matching edge arrows when off-screen) drawn after the night tint, without glow or canvas shadows, so dusk and soft lighting no longer stutter, gray out the screen or scramble draw order.',
+    ['Zombie Waves', 'Last zombies stay visible at night without warping the picture.'],
+  ],
+  [
+    'New Levels screen',
+    'The Levels screen is redrawn. Class perks and general perks are one Perks page, class perks first, as clean rows with an icon and rank dots, explained in one panel; mana perks no longer show for classes that cast nothing. Paths shows three coloured columns with every skill on its own row, its unlock level and its links: Vanguard, Warden and Duelist for the Knight (Dual Wield branches off Riposte), Deadeye, Warden and Volley for the Ranger. Mages and Clerics have their spells on the same page. Path points come at levels 3, 5, 8, 10, 13, 15, 18 and 20 and a perk point at every other level, 19 in all. Outside the campaign spells cost their own spell points, enough for about two thirds of them by level 20. The oath is free. Saved campaigns get every spent point back once, and companions spend all their points by themselves.',
+    [
+      'Progression',
+      'The Levels screen is clearer, and there are separate points for paths, perks and spells. Spent points are returned once.',
+    ],
+  ],
+  [
+    'Class paths',
+    'The Mage, Cleric, Barbarian, Engineer and Bard now have three paths each on the Levels screen, like the Knight and Ranger: a skill at level 3, one at 10 and an ability at 18. Mage: Elementalist (combine elements), Battlemage (fight up close), Sage (slow and hold). Cleric: Mender, Exorcist, Guardian. Barbarian: Berserker, Warbreaker, Juggernaut. Engineer, also for the Carpenter and Glyph Engineer: Gunner, Fortifier, Tinkerer. Bard: Warsong, Lullaby, Troubadour. The ability is on Y (Settings can move it), on the Skill button on phones and on Y of a controller; Turn Undead stays on Q. Companions use theirs by themselves. Bosses can’t be stunned, shoved, put to sleep or finished off by them. In co-op the host works everything out, and friends now see the effects, their own levels and cooldowns, and can spend their points. New: play with a controller, in fights and on the Levels screen.',
+    [
+      'Classes',
+      'Three new paths each for the Mage, Cleric, Barbarian, Engineer and Bard, with a new ability at level 18. You can also play with a controller.',
+    ],
+  ],
+  [
+    'Zombie Waves share XP',
+    'In Zombie Waves, last hits no longer decide who levels. Every member who qualifies in a wave gets the same XP, paid as the party removes zombies. You qualify by dealing a tenth of a fair share of the wave’s health, healing a tenth of a member’s missing health, blocking a tenth of your own max health, keeping a buff on fighting allies for ten seconds, or reviving an ally — and by being present for half the wave (half the time since you returned if you were revived or joined mid-wave). Turret, trap and fire damage counts for whoever placed or lit it, up to half the damage bar. The clear bonus and the warmup catch-up floor stay. Kill points and on-kill perks are unchanged. Other modes still use last-hit XP.',
+    ['Zombie Waves', 'Experience is shared by who takes part, not by who lands the last hit.'],
+  ],
+  [
+    'Class rebalance',
+    'Rebalanced classes globally via data/defaults.json (including new abilities, rage, works, and glyphEngineerStats blocks): Knight stays ~30-31 DPS with light cleave (2 on thrust, 3 on slashes); Barbarian is now ~28 DPS (~56 dmg every ~2s) with heavy sweeping Sapper greataxe swings that deal full damage to up to 6 targets, move speed 3.0, and no building role; Carpenter ~19-20 DPS; Engineer and Glyph Engineer ~22 DPS averaged with buffed Swivel Gun / Glyph Turret; Cleric Smite 12 and Nun Smite 16 per zombie with Holy Brand now applying to zombies (same per-ally cooldown and pool); plain musket pierce capped at 3 targets. Companions and co-op share the exact same values.',
+    ['Combat balance', 'Classes, cleaves, turrets, and holy magic have been tuned for clearer roles.'],
+  ],
+  [
+    'Attack Codex',
+    'The main menu now has a Codex of every attack at base values: melee, ranged and magic, with damage, speed, reach, dummy DPS on switchable layouts (line, cluster, ring, wedge) and a live preview on dummies. The same card sits on the Levels screen. Public players cannot open the Dev lab; the preview uses it internally.',
+    ['Menus', 'A Codex on the main menu lists every attack and can preview it.'],
+  ],
+  [
+    'Codex numbers',
+    'The Codex now fills follow-through, Quick Nock, reload timers, the Shoulder Charge lane, glyphs and the rest from the live game instead of leaving them unknown, and the catalogue file is packed so the menu loads less.',
+    ['Menus', 'The Codex lists more of each attack’s real numbers, and the menu loads less data.'],
+  ],
+  [
+    'Faster Barbarian swings',
+    'Barbarian greataxe swings (every tier, every combo step including the finisher) wind up and land sooner. The pause after a swing is the same as before, so the string is snappier without becoming a blur. Damage per second is a little higher, still within a small band of the old numbers. Other classes are unchanged.',
+    ['Combat', 'Barbarian axe swings land sooner, with the same pause between them.'],
+  ],
+  [
+    'Codex melee kits',
+    'The Codex Melee list is now one box per weapon family (swords, greataxes, maces and the rest) with a Tier selector for that ladder’s real weapon names and a Character level selector at the weapon levels (Lvl 1, 8, 15, 20). Combo steps sit inside the box. Each kit shows generalized single-target and AoE DPS for the whole combo (full stamina, no Rage). Dummy tables round to one decimal and mark when a layout is capped at fewer targets; on-screen Campaign/Waves and Dungeons hit damage is labelled plainly. Ranged bows, crossbows and muskets use the same kit box. Rage, Shoulder Charge and path skills stay as their own rows.',
+    ['Menus', 'The Codex groups melee weapons into kits, with a simple single-target and crowd DPS.'],
+  ],
+  [
+    'Main menu window emblem',
+    'The shield emblem on the main menu gothic window is centered on the arch apex again: the window layer uses whole-pixel 608×843 sizing so the frame, glass mask, and still window picture stay aligned instead of drifting with subpixel layout.',
+    ['Menus', 'The emblem atop the main menu window is centered on the arch.'],
+  ],
+  [
+    'Bomber powder trails',
+    'Breaching bombers in Zombie Waves now spill gunpowder their whole walk. Death or any fire on the trail sends flame racing back to the keg; burning trail hurts zombies and the party, water washes it away, and companions step off it. Burning trails and keg blasts use the same chunky flamethrower flames and dark smoke as spell fire, with a plain ground scorch and barrel debris; BREACH alerts and sound only when a wall piece is destroyed. Tuned in waves.bomber; co-op syncs the trail.',
+    ['Zombie Waves', 'Bombers leave flammable powder trails that can chain-detonate the keg.'],
+  ],
+  [
+    'Crossbowman',
+    "The Knight's ranged subclass is now called Crossbowman in party setup, HUD labels, satchel tooltips, trader loot, God Mode and the Codex. Saves still use the bowman id under the hood.",
+    ['Classes', 'The Knight ranged specialist has a clearer name in the UI.'],
+  ],
+  [
+    'Rotating airships on The Islands',
+    'The three flying airships over The Islands now rotate slowly in place (alternating clockwise and counter-clockwise, deterministic from match time so co-op guests stay in sync), with their baked 4-frame propellers, wheels and gears animated. The moored pirate steamer stays docked beside the pier with idling wheels. Zombies stay on the turning planks while climbing and walking, then detach cleanly at the launch heading.',
+    ['Zombie Waves', 'The airships over The Islands now turn slowly with spinning propellers and gears.'],
+  ],
+  [
+    'Cleric and Nun reworked',
+    'The Cleric and the Nun have a new kit in place of Simple Heal, Big Heal, Healing Prayer, Fatigue Sapping, Smite and Turn Undead. Both share Heal: hold left click on an ally within 5 tiles for 2.5 health a second, more with level. The Cleric turns Melee Divinity on with Q (15% more melee damage for 3 mana a second, while regeneration gives back at most half of that) and draws a Divine Barrier of up to six hexagonal pieces, 25 mana each, that stops enemy shots, that the party walks and shoots through and that enemies have to break. The Nun queues up to three prayers on the wheel (health, stamina, three blessings and a Divine Shield that stops whole hits), then prays in a circle that companions walk into. New paths: Zeal, Bulwark and Mercy for the Cleric; Mercy, Supplication and Grace for the Nun. Points spent on the old paths and spells come back. Companions, controller, touch and co-op all use the new kit.',
+    ['Classes', 'Two classes fight and help their party in new ways.'],
+  ],
+  [
+    'Nun attacks',
+    'The Nun can fight. Divine Smite (level 1): hold left click for a second and a half and a white beam drops on the cursor, for 90 damage in a small circle and 15 mana. Angel Summon (level 5): a golden cleric of light walks six tiles, sweeps a glaive that does 30 damage and shoves enemies on, and is gone; 25 mana, 15 second wait. Void Circle (level 15): wind it up for two seconds, then let go to dash eight tiles. Ordinary zombies in the way die, bosses take 400, nothing can hurt her on the way, and walls stop her; 50 mana, 60 second wait. A hit while she winds it up stops it and costs nothing. Companions use all three, and so do controller, touch and co-op.',
+    ['Classes', 'One class gets three ways to attack.'],
+  ],
+  [
+    'Cutscene engine overhaul',
+    'Cutscenes now zoom the world properly while keeping letterbox and dialogue crisp, ease cameras cleanly from start to finish with optional follow targets, run concurrent walks/camera pans/fades with a sync barrier, animate actor walk stride and elevation, support lookAt, anchor, emotes wired to portraits, poses, fx, shake, music cues, temporary spawned actors, and multi-line or auto-held dialogue. Ambient weather and time keep moving while combat stays paused. Skipping lands actors at their intended final positions. Co-op guests now sync camera, fades, dialogue, skip counts and clean exit, and touch/gamepad have dedicated skip and advance controls.',
+    [
+      'Campaign',
+      'Cutscenes have smooth zooming, parallel movement, expressive portraits, and better skip and co-op support.',
+    ],
+  ],
+  [
+    'Shallow water and slippery ice',
+    'Water from Stream, Water Whip and Freeze now lies on the ground as a thin, see-through film, drawn smaller than before, with the damp soil round it kept. Water Whip’s water dries from view after five seconds and leaves the damp patch. Ice from Freeze now stays on the ground for eight seconds, and the character you control slides on it: slower to get going, to turn and to stop.',
+    ['Magic', 'Water looks shallower, and ice is slippery.'],
+  ],
+  [
+    'Magic rework: fallbacks and specials',
+    'Mage magic is now split into free fallbacks, everyday spells and specials. Codex math counts mana regen on non-cooldown spells and models burst/cooldown specials. Fallback: Firebolt (0 mana, 24 dmg, 1.5 s cd). Specials: Flamethrower (45 dmg/s, 7 mana/s, 4 s max burst, 20 s cd after burst, 6 targets max), Firewall (24 dmg/s, 4 mana/tile, 8 tiles max, 1 wall, 18 s cd from release), Lightning (130 dmg, 14 mana, 10 s cd) and Fireball (120 dmg, 20 mana, 12 s cd). Specials are limited to 1 on the wheel from level 5 and 2 from level 9, swap only with no enemies near, keep cooldowns across swaps, and trim extras to the spell list on old saves. Spell recharge speed bonuses cap at +40% with no shared lockout. Cooldowns save in campaigns and sync to multiplayer guests. AI mages cast specials only on 5+ foes or a boss, include Lightning (never Firewall), and hold Flamethrower for the full 4 s. Stream is 10 dmg/s and 7 knockback. The wheel, spell list, HUD, touch, keyboard and gamepad all show specials and cooldowns. The Cleric and Nun use the reworked divine kit.',
+    [
+      'Magic',
+      'Mage spells are now organized into free fallbacks, everyday casts, and powerful cooldown specials with updated menus and HUD.',
+    ],
+  ],
+  [
+    'A new angel',
+    "The Nun's Angel Summon is redrawn. A winged cleric in plate with a halo, drawn like your party and turned to golden light, carries a real glaive, draws it back at the end of the walk and brings it round with a streak of light. What the spell does has not changed.",
+    ['Classes', 'A summoned helper looks much better.'],
+  ],
+  [
+    'Two mana prayers',
+    'The Nun has two more prayers. Restore Mana gives everyone else in the circle 35% of their mana back for 20 mana and never fills her own. Max Mana raises the most mana everyone can hold by 20% for 25 seconds, for 30 mana. They follow the same rules as the other prayers. Companions use them, and you can put them on the wheel from the spell list.',
+    ['Classes', 'A class has new ways to help its party.'],
+  ],
+  [
+    'A picture for every spell',
+    'Every spell and prayer has its own small icon on the spell wheel, in the spell list, on the strip above the belt, in the prayer queue and on the levels screen. The wheel and list tiles are a little wider to fit them.',
+    ['Magic', 'Spells are easier to tell apart at a glance.'],
+  ],
+  [
+    'Firebolt goes through',
+    'As your power tier rises in the campaign and Zombie Waves, Firebolt passes through enemies: it hits 2 from level 8 and 4 from level 15, each taking 25% less damage than the one before, with the full burn. Mastering it now offers a quicker cast (every 1.2 s instead of 1.5) where it used to offer a cheaper one, which did nothing for a free spell; anyone who had picked that has the quicker cast now.',
+    ['Magic', 'A first spell grows with you.'],
+  ],
+  [
+    'A heavier Fireball',
+    'Fireball is now a rare, big spell: the ball flies half as fast and looks half again as large, its blast reaches 3.5 tiles instead of 2.6, and it does 250 damage at the centre and 125 at the edge, up from 120 and 60. It reaches as far as before, costs the same and sets no more of the ground alight.',
+    ['Magic', 'A high spell hits harder.'],
+  ],
+  [
+    'The angel is a knight',
+    "The Nun's Angel Summon has a look of its own. It is now a tall knight of golden light in full plate, with a closed helm, wide pauldrons, a cloak, wings and a halo, in place of one that looked like a party member. What the spell does has not changed.",
+    ['Classes', 'A summoned helper has a look of its own.'],
+  ],
+  [
+    'A quieter Firebolt',
+    'When a level 15 or higher Firebolt passes through several enemies, only the first now gets the big blast and the others a small spark. Damage and burn are the same.',
+    ['Visuals', 'A spell is easier on the eyes.'],
+  ],
+  [
+    'Nothing stops a Fireball but the living',
+    'A Fireball now flies on through any enemy its hit kills, without bursting. It bursts on the first one that survives, on a wall, or at the end of its flight.',
+    ['Magic', 'A high spell carries further through a crowd.'],
+  ],
+  [
+    'Petrify and Stone Moon',
+    'Two higher earth spells. Petrify (tier 2, level 5) is a short cone that walls stop: each hit slows an enemy more and greys it, and the third freezes it in stone for 3 seconds. Stone Moon (a special, tier 3, level 10) is held to tear up four great pieces of ground, grass, soil and stones, which circle you for 6 seconds, knocking enemies back, then fly off on their own.',
+    ['Magic', 'Two new spells.'],
+  ],
+  [
+    'Tornado and Tidal Wave',
+    'Two new special spells at level 10, 24 mana and 18 seconds cooldown each. Tornado (Air) is a funnel that travels to where you aim for 5 seconds, spins up to 8 ordinary enemies and drops them where it ends; bosses and heavies are only pulled and slowed, and fire or a powder trail turns it into a fire tornado. Tidal Wave (Water) is a wall 5 tiles wide that rolls 8 tiles, hurting, pushing and soaking enemies once, putting out fire and washing powder away.',
+    ['Magic', 'Two new spells.'],
+  ],
+  [
+    'Void Circle in her hand',
+    'The Nun now holds the Void Circle in her casting hand. While she winds it up, a purple and gold sphere grows there from a marble to about the size of her head, clerical mana pools at her feet and streams into it, and spikes and arcs jump off it. On release she still dashes, with it thrust out ahead: the ground bursts into spikes and thrown rock on both sides, each enemy she goes through sets off its own blast, and it ends in an explosion that leaves a torn, glowing trench for a few seconds. The look is all that changed: damage, reach, cost and wait are as before.',
+    ['Spells', 'The Nun holds her Void Circle in her hand, and its dash is far flashier'],
+  ],
+  [
+    'A new Divine Smite',
+    'Divine Smite looks far bigger. While the Nun calls it she raises her hand, gold mana arcs up into a spiked star over the target, and a turning seal fills on the ground whose rim is exactly what will be hit. She throws her hand forward and a thick pillar of light wrapped in lightning slams down, with bursts, spikes and thrown rock, leaving a glowing cracked crater for a few seconds. Only the look changed: damage, area, cost and charge time are as before.',
+    ['Spells', "The Nun's Divine Smite has a new, much bigger look"],
+  ],
+  [
+    'Prayer book',
+    'The Nun chooses her prayers in an open book: her ultimate key (Q) opens it, restoring prayers on the left, blessings on the right, three ribbons for the order. The key again begins praying; Esc or right click closes it. Prayers left the spell wheel and spell list, and a prayer under way shows a progress bar and who is inside the circle.',
+    ['Magic', 'A new way to choose some spells.'],
+  ],
+  [
+    'Companions hold their own in a horde',
+    'Companions now guard against zombies only when a blow is about to land, mage companions cast with enemies on top of them and back away while doing it, and with no Cleric or Nun a break clears more infection.',
+    ['Allies', 'Companions fight better when surrounded.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
@@ -1482,7 +1852,7 @@ function showCredits() {
       row.append(
         title,
         line((c.by ? 'By ' + c.by + '. ' : '') + (c.text || '')),
-        link('Source', c.source),
+        ...(c.source ? [link('Source', c.source)] : []),
         ...(c.license ? [link('License: ' + c.license, c.licenseUrl)] : []),
         ...(c.links || []).map(([text, href]) => link(text, href))
       );
@@ -1559,6 +1929,10 @@ function menuEscapeKey() {
     versionHistory.close();
     return true;
   }
+  if (typeof codexIsOpen === 'function' && codexIsOpen()) {
+    closeCodex();
+    return true;
+  }
   const active = document.activeElement;
   if (
     active instanceof HTMLInputElement ||
@@ -1598,9 +1972,14 @@ let storyPick = false; // the Campaign mode is selected (it runs as mode 'dungeo
 // Home -> mode selection -> party setup. Keep the mode buttons in place while configuring the party.
 function menuScreen(screen) {
   menu.dataset.screen = screen;
+  if (typeof attractSyncWindow === 'function') attractSyncWindow();
   menu.querySelector('.screen-label').textContent = screen === 'home' ? 'Main menu' : 'Game mode';
   menu.scrollTop = 0;
-  playButton.hidden = versionButton.hidden = creditsButton.hidden = screen !== 'home';
+  playButton.hidden =
+    versionButton.hidden =
+    creditsButton.hidden =
+    document.getElementById('codexButton').hidden =
+      screen !== 'home';
   diffButton.hidden = screen !== 'home' || !diffKnown;
   const sceneCount = document.getElementById('ventureSceneCount');
   sceneCount.hidden = screen !== 'home';
@@ -1691,19 +2070,32 @@ function controlsTable() {
     ],
     [K('block'), 'Hold with a melee weapon to block. Press just before a hit to parry and stun'],
     [
+      'Right click on a teammate',
+      'Companion orders (same as clicking their card at top left). Over an enemy or while aiming, right click still blocks or cancels instead',
+    ],
+    ['Bow', 'Hold right click to draw, left click to fire'],
+    ['Crossbow', 'Hold right click to aim, left click to fire, ' + K('reloadA') + ' to reload'],
+    [
       K('healing'),
       'Hotbar: ready healing (left click uses it). Hold ' +
         K('healing') +
         ' for the heal radial: point at bandage or health potion and let go',
     ],
-    [K('skills'), 'Levels and skill tree. Kills give the party XP; each level gives a skill point.'],
+    [
+      K('skills'),
+      'Levels: perks, paths and spells. Kills give the party XP; each level gives a path point or a perk point.',
+    ],
     [
       K('ability'),
-      'Class ability (for example Sword Flurry or Dual Wield). Magic users: the spell wheel instead, with the eight spells you chose (point and click, or hold and let go, to pick). Its centre, or a right click on a place, opens the list of all spells to choose from. Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
+      'Class ability on E (Shoulder Charge, Mark Target, and similar). Rangers with Arrow Rain mark the ground on E instead of Mark Target. Magic users: the spell wheel instead, with the eight spells you chose (point and click, or hold and let go, to pick). Its centre, or a right click on a place, opens the list of all spells to choose from. Picking a spell readies it: hold left click to aim, let go to cast, right click cancels. Firewall: hold left click and drag (mana per tile, lasts 6 s, passable)',
+    ],
+    [
+      K('pathAbility'),
+      'The ability you learned on a path: Kick Off, Sword Flurry, Dual Wield, Wheel Strike and the like. With more than one, choose which on the Paths page. Muskets keep Fix Bayonet on V.',
     ],
     [
       K('ultimate'),
-      'Ultimate. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
+      'Ultimate. A Nun opens her prayer book: choose up to three prayers, then press it again to begin (again, or right click, to stop). Rangers with Heartseeker charge it on Q. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
     ],
     [
       K('slide') + ' or Ctrl / ' + K('jump'),
@@ -2358,6 +2750,10 @@ function showMenu() {
   buildMenu();
   menuScreen('home');
   menu.style.display = 'flex';
+  if (typeof WT_SND !== 'undefined') {
+    WT_SND.setMusic('music_menu');
+    WT_SND.unlock();
+  }
   playButton.focus();
 }
 function goLabel() {
@@ -2410,6 +2806,34 @@ goButton.addEventListener('click', () => {
 buildMenu();
 menuScreen('home');
 state = 'menu';
+// The Load screen: browsers allow no sound before a click, so this one comes first and the menu opens with its music.
+(function loadScreen() {
+  const gate = document.getElementById('loadGate');
+  if (!gate) return;
+  const button = gate.querySelector('button'),
+    shell = /** @type {HTMLElement} */ (menu.querySelector('.menu-shell'));
+  shell.inert = true;
+  button.disabled = false;
+  button.focus();
+  const open = () => {
+    gate.remove();
+    shell.inert = false;
+    playButton.focus();
+  };
+  button.onclick = async () => {
+    button.disabled = true;
+    button.textContent = 'Loading…';
+    const playing = () => {
+      const cur = WT_SND.music.cur;
+      return !!cur && cur.id === 'music_menu' && !cur.el.paused && cur.el.currentTime > 0;
+    };
+    await WT_SND.unlock();
+    WT_SND.setMusic('music_menu');
+    // never keep anyone out: a browser without sound, or a failed download, opens the menu after a few seconds
+    for (let i = 0; i < 100 && WT_SND.ctx && !playing(); i++) await new Promise(done => setTimeout(done, 50));
+    open();
+  };
+})();
 // index.html?stage=… skips the menu: devtest or any authored waves map (preview / smoke tests).
 (function bootStageFromUrl() {
   const stage = new URLSearchParams(location.search).get('stage');
@@ -2422,6 +2846,7 @@ state = 'menu';
   menu.style.display = 'none';
   startRun();
 })();
+if (typeof cutscenePreviewBootFromUrl === 'function') cutscenePreviewBootFromUrl();
 
 let last = performance.now(),
   noted = -1e9,
@@ -2435,15 +2860,22 @@ function frame(now) {
   try {
     tickRenderScale(raw);
     if (touch) touchFrame();
+    if (typeof updateGamepad === 'function') updateGamepad(dt);
     recFrame(dt);
     const t0 = performance.now();
     if (devGod) devTick();
-    if (devSpeed === 1) update(dt);
-    else for (let i = 0, n = Math.ceil(devSpeed); i < n; i++) update((dt * devSpeed) / n);
+    const scale =
+      typeof codexPreviewTimeScale === 'function' && codexPreviewTimeScale() != null
+        ? codexPreviewTimeScale()
+        : devSpeed;
+    if (scale === 1) update(dt);
+    else for (let i = 0, n = Math.ceil(scale); i < n; i++) update((dt * scale) / n);
+    if (typeof codexPreviewTick === 'function') codexPreviewTick(dt * (scale == null ? 1 : scale));
     if (typeof attractFrame === 'function') attractFrame(dt);
     const t1 = performance.now();
     // Settings and the keyboard map cover the game, so there is nothing to draw behind them
     if (!settingsOpen() && state !== 'menu') recDraw();
+    if (typeof drawCodexPreview === 'function') drawCodexPreview();
     if (perf.sync) perfFlush();
     perfFrame(raw, t1 - t0, performance.now() - t1);
   } catch (err) {
@@ -2475,6 +2907,22 @@ window.__game = {
   set paused(v) {
     loopPaused = !!v;
   },
+  get projDebug() {
+    return PROJ_DEBUG.on;
+  },
+  set projDebug(v) {
+    PROJ_DEBUG.on = !!v;
+  },
+  PROJ_DEBUG,
+  PROJ,
+  get projs() {
+    return projs;
+  },
+  sweepProjectileWorld,
+  placeProjectileSpawn,
+  projectileBlockerShapesInTile,
+  projectileWorldRadius,
+  projectileEnemyRadius,
   get party() {
     return party;
   },
@@ -2581,12 +3029,6 @@ window.__game = {
   get orderMenu() {
     return orderMenu;
   },
-  get healHoverTarget() {
-    return healHoverTarget;
-  },
-  get fatigueHoverTarget() {
-    return fatigueHoverTarget;
-  },
   get fireTiles() {
     return fireTiles;
   },
@@ -2641,9 +3083,6 @@ window.__game = {
   get puddles() {
     return puddles;
   },
-  get auxCursor() {
-    return auxCursor;
-  },
   get weather() {
     return weather;
   },
@@ -2667,9 +3106,6 @@ window.__game = {
   flowEnemyDist,
   get book() {
     return book;
-  },
-  get fatigueZone() {
-    return fatigueZone;
   },
   buildWaves,
   setWeather(t) {
@@ -2708,7 +3144,6 @@ window.__game = {
   get dungeonRooms() {
     return dungeonRooms;
   },
-  setAuxCursor,
   emitFireFx,
   emitWaterSplash,
   emitAirGust,
@@ -2729,35 +3164,36 @@ window.__game = {
   },
 };
 // Dev-test gym API (only meaningful on the dev-test stage): jump between bays, set time, weather and torch.
-window.WT_DEV = {
-  get bays() {
-    return devBays().map(b => ({ id: b.id, label: b.label, x: b.x, y: b.y, rect: b.rect.slice() }));
-  },
-  get currentBay() {
-    return devBayCur;
-  },
-  tpBay,
-  setTime(t) {
-    dayTime = ((Number(t) % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
-    computeVis();
-    return dayTime;
-  },
-  setWeather(t) {
-    if (!WEATHER_TYPES.includes(t)) return false;
-    weather.type = t;
-    weather.timer = 1e9; // hold the chosen weather for inspection
-    if (t === 'thunder') weather.flashT = 0.15;
-    snapWeatherFx();
-    updateWeatherAudio();
-    return true;
-  },
-  setTorch,
-  /** Put the controlled member at level n (see setMemberLevel); going down refunds all skill ranks. */
-  setLevel(n) {
-    return ctrl ? setMemberLevel(ctrl, n) : 0;
-  },
-  setPartyLevel,
-  get isNight() {
-    return isNight();
-  },
-};
+if (WT_EDITION !== 'public')
+  window.WT_DEV = {
+    get bays() {
+      return devBays().map(b => ({ id: b.id, label: b.label, x: b.x, y: b.y, rect: b.rect.slice() }));
+    },
+    get currentBay() {
+      return devBayCur;
+    },
+    tpBay,
+    setTime(t) {
+      dayTime = ((Number(t) % CYCLE_SECONDS) + CYCLE_SECONDS) % CYCLE_SECONDS;
+      computeVis();
+      return dayTime;
+    },
+    setWeather(t) {
+      if (!WEATHER_TYPES.includes(t)) return false;
+      weather.type = t;
+      weather.timer = 1e9; // hold the chosen weather for inspection
+      if (t === 'thunder') weather.flashT = 0.15;
+      snapWeatherFx();
+      updateWeatherAudio();
+      return true;
+    },
+    setTorch,
+    /** Put the controlled member at level n (see setMemberLevel); going down refunds all skill ranks. */
+    setLevel(n) {
+      return ctrl ? setMemberLevel(ctrl, n) : 0;
+    },
+    setPartyLevel,
+    get isNight() {
+      return isNight();
+    },
+  };

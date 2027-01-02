@@ -28,12 +28,14 @@ let waveDead = [];
 function resetWaveKit() {
   waveFeature = waveShop = gamble = waveEnd = null;
   waveFuses = [];
+  if (typeof resetPowderTrail === 'function') resetPowderTrail();
   wavePointsEarned = 0;
   waveBestBefore = bestWave;
   waveReviveCount = 0;
   waveDead = [];
   runnerDue = 0.5;
   resetIntensity();
+  if (typeof resetWaveSkip === 'function') resetWaveSkip();
 }
 const waveRevivePrice = () => 300 * (1 << waveReviveCount);
 /** The post by the start and the first gamble chest. Optional kit.supply is [tx, ty] on dry ground. */
@@ -254,16 +256,24 @@ function waveBlast(x, y, z, e, by) {
     fall = d => 1 - (0.5 * Math.max(0, d)) / R,
     fallFort = d => 1 - (0.5 * Math.max(0, d)) / FR;
   sfx('fireball_boom', { x, y });
-  fx.push({ kind: 'ring', x, y, z, r: R, t: 0.5, c: '#ff8a3d' });
-  fx.push({ kind: 'ring', x, y, z, r: FR, t: 0.35, c: '#ffb04a' });
-  emitFireFx(x, y, 10);
-  fxImpact('fire', x, y, R);
+  if (typeof gunpowderBlastFx === 'function') gunpowderBlastFx(x, y, z, R);
+  else {
+    fx.push({ kind: 'ring', x, y, z, r: R, t: 0.5, c: '#ff8a3d' });
+    emitFireFx(x, y, 10);
+    fxImpact('fire', x, y, R);
+  }
   if (ctrl && Math.hypot(ctrl.x - x, ctrl.y - y) < 9) joltCamera(1);
-  if (mode === 'waves') noteWaveBreach(x, y, z);
+  let wallDestroyed = false;
   for (const f of forts.slice()) {
     const deep = fortPen(f, x, y, FR);
-    if (deep > 0) fortHit(f, B.pieceDamage * (e.might || 1) * fallFort(FR - deep));
+    if (deep <= 0) continue;
+    const hp = f.hp;
+    fortHit(f, B.pieceDamage * (e.might || 1) * fallFort(FR - deep), e);
+    if (f.kind === 'barrier') continue; // light, not a wall: nothing to breach or repair
+    if (hp > 0 && (f.hp <= 0 || !forts.includes(f))) wallDestroyed = true;
+    else if (hp > f.hp) markFortBreachRepair(f.x, f.y, z);
   }
+  if (mode === 'waves' && wallDestroyed) noteWaveBreach(x, y, z);
   for (const m of party.slice()) {
     const d = Math.hypot(m.x - x, m.y - y) - m.r;
     if (d < R) damage(m, e.b.damage * fall(d), e, { kb: 6 });
@@ -275,6 +285,7 @@ function waveBlast(x, y, z, e, by) {
     if (by) o.lastBy = by;
     damage(o, hit * fall(d), { x, y }, { kb: 5, col: '#ff8a3d', die: 'blast' });
   }
+  if (typeof powderTrailTouchesFire === 'function') powderTrailTouchesFire(x, y);
 }
 
 // ---------- infection ----------
@@ -347,8 +358,10 @@ function drawInfection(m, x, y) {
 /** Points for a kill somebody in the party made: a share of the wave's pay, more for a special. */
 function waveKill(t) {
   if (mode !== 'waves' || !t.zombie) return;
-  if (t.type === 'zombie_bomber' && !t.kegBlown)
+  if (t.type === 'zombie_bomber' && !t.kegBlown) {
     waveFuses.push({ x: t.x, y: t.y, z: t.z || 0, t: WV.bomber.deathFuse, by: t.lastBy, e: t });
+    if (typeof powderTrailRaceBack === 'function') powderTrailRaceBack(t, t.lastBy);
+  }
   if (!isMember(t.lastBy)) return;
   const w = t.waveCarry ? t.waveCarryWave : wave,
     tot = t.waveCarry ? t.waveCarryTotal : waveTotal;
@@ -436,6 +449,8 @@ function reviveDead() {
   m.ai = true;
   addTally(ctrl, 'revives');
   waveActed(ctrl);
+  if (typeof waveShareRejoin === 'function') waveShareRejoin(m);
+  if (typeof waveShareOnRevive === 'function') waveShareOnRevive(ctrl);
   say(m, 'Back up', '#7ee07e', 1.2);
   sfx('level_up');
 }

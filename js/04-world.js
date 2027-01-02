@@ -103,6 +103,7 @@ function addPrefabInstance(id, x, y, rot = 0) {
   });
   const fw = r % 2 === 1 ? d : w,
     fd = r % 2 === 1 ? w : d;
+  const maxH = def.boxes.reduce((m, b) => (b.solid ? Math.max(m, (b.z || 0) + (b.h || 0)) : m), 0);
   const inst = {
     id,
     x,
@@ -115,6 +116,12 @@ function addPrefabInstance(id, x, y, rot = 0) {
     category: def.category || 'prop',
     boxes,
   };
+  for (const bx of boxes) {
+    bx.prefabId = id;
+    bx.inst = inst;
+    bx.baseZ = baseZ;
+    bx.maxH = maxH;
+  }
   worldPrefabs.push(inst);
   for (const bx of boxes) {
     if (!bx.solid) continue;
@@ -1167,7 +1174,7 @@ function fbm2D(x, y, seed, octaves = 4) {
 }
 
 /** The land of the procedural field: the same for the same seed. Touches nothing of a run, so the menu can draw it. */
-function waveLand(seed) {
+function waveLand(seed, version = WAVE_LAND_VERSION) {
   const S = ZOMBIE_MAP_SIZE; // 144x144 (4x area of 72x72 waves map)
   const rng = mulberry32(seed ^ 0x5f3759df);
   const map = new Uint8Array(S * S),
@@ -1178,10 +1185,21 @@ function waveLand(seed) {
   const cx = S >> 1,
     cy = S >> 1;
 
+  const modern = version >= 2;
+  // A guest may have local editor overrides. Versioned terrain uses the shared data shipped with the game.
+  const settings = modern ? WT_DEFAULTS.waves : WV;
+  const cfg = WT_DEFAULTS.waves.procedural;
+  const climateDice = mulberry32(seed ^ 0x39eb721);
+  const menus = climateDice() < cfg.tripleChance ? cfg.triples : cfg.pairs;
+  const regions = menus[Math.floor(climateDice() * menus.length)].map(name => BIOME_IDS.indexOf(name));
+  const bearing = climateDice() * Math.PI * 2;
+  const dx = Math.cos(bearing),
+    dy = Math.sin(bearing);
+
   // 1 or 2 mountains (usually 1, ~35% chance of 2) placed away from center spawn clearing
-  const numMountains = rng() < 0.35 ? 2 : 1;
+  const numMountains = rng() < (modern ? cfg.secondMountainChance : 0.35) ? 2 : 1;
   const mountains = [];
-  const mAngle0 = -Math.PI * 0.65 + (rng() - 0.5) * 0.7; // generally northern quadrant
+  const mAngle0 = modern ? rng() * 2 * Math.PI : -Math.PI * 0.65 + (rng() - 0.5) * 0.7; // version 1 favoured the north
   for (let mi = 0; mi < numMountains; mi++) {
     const ang = mi === 0 ? mAngle0 : mAngle0 + Math.PI * (0.65 + rng() * 0.5);
     const distR = 38 + rng() * 18;
@@ -1189,7 +1207,7 @@ function waveLand(seed) {
       x: clamp(Math.round(cx + Math.cos(ang) * distR), 18, S - 19),
       y: clamp(Math.round(cy + Math.sin(ang) * distR), 18, S - 19),
       r: 16 + rng() * 6,
-      peak: 3.0 + (rng() < 0.5 ? 0.5 : 0),
+      peak: 3.0 + (rng() < (modern ? cfg.tallPeakChance : 0.5) ? 0.5 : 0),
     });
   }
 
@@ -1208,6 +1226,18 @@ function waveLand(seed) {
     for (let x = 0; x < S; x++) {
       const i = y * S + x;
       const dc = Math.hypot(x - cx, y - cy);
+      if (modern) {
+        const temperature = valueNoise2D(x / cfg.temperatureScale, y / cfg.temperatureScale, seed + 503) - 0.5;
+        const moisture = valueNoise2D(x / cfg.moistureScale, y / cfg.moistureScale, seed + 787) - 0.5;
+        const climate =
+          ((x - cx) * dx + (y - cy) * dy) / cx + temperature * cfg.temperatureWeight + moisture * cfg.moistureWeight;
+        biome[i] =
+          regions[
+            regions.length === 2
+              ? Number(climate > cfg.pairBoundary)
+              : Number(climate > -cfg.tripleBand) + Number(climate > cfg.tripleBand)
+          ];
+      }
       // Border wall ring
       if (x === 0 || y === 0 || x === S - 1 || y === S - 1) {
         map[i] = 1;
@@ -1240,6 +1270,7 @@ function waveLand(seed) {
       else if (dc < 17) h = Math.min(h, 0.5);
       elev[i] = h;
 
+      if (modern) continue;
       // Snow biome: northern/cold sector + high altitude mountain snow
       const proj = ((x - cx) * snowDx + (y - cy) * snowDy) / (S * 0.5);
       const nSnow = fbm2D(x * 0.04, y * 0.04, seed + 503, 3);
@@ -1254,8 +1285,8 @@ function waveLand(seed) {
   let rx = clamp(m0.x + (m0.x < cx ? 6 : -6), 8, S - 9);
   let ry = clamp(m0.y + (m0.y < cy ? 6 : -6), 8, S - 9);
   // River target on opposite edge passing near-ish to center (offset by ~16 tiles so it doesn't flood spawn)
-  const targetX = cx + (m0.x < cx ? 55 : -55);
-  const targetY = cy + (m0.y < cy ? 55 : -55);
+  const targetX = modern ? cx - (rx - cx) : cx + (m0.x < cx ? 55 : -55);
+  const targetY = modern ? cy - (ry - cy) : cy + (m0.y < cy ? 55 : -55);
   const riverPts = [];
   const riverSet = new Set();
   const steps = S * 2;
@@ -1265,7 +1296,8 @@ function waveLand(seed) {
     const t = st / steps;
     const baseX = rx + (targetX - rx) * t;
     const baseY = ry + (targetY - ry) * t;
-    const wiggle = (fbm2D(t * 5.5, 1.3, seed + 709, 3) - 0.5) * 26;
+    const wiggle =
+      (modern ? Math.sin(t * Math.PI) * cfg.riverBend : 0) + (fbm2D(t * 5.5, 1.3, seed + 709, 3) - 0.5) * 26;
     const perpX = -(targetY - ry) / Math.max(1, Math.hypot(targetX - rx, targetY - ry));
     const perpY = (targetX - rx) / Math.max(1, Math.hypot(targetX - rx, targetY - ry));
     curX = clamp(baseX + perpX * wiggle, 3, S - 4);
@@ -1346,7 +1378,7 @@ function waveLand(seed) {
       bridgePt = pt;
     }
   }
-  if (bridgePt) {
+  if (!modern && bridgePt) {
     const bz = elev[bridgePt.y * S + bridgePt.x];
     for (let oy = -1; oy <= 1; oy++) {
       for (let ox = -1; ox <= 1; ox++) {
@@ -1365,32 +1397,69 @@ function waveLand(seed) {
     for (let x = 2; x < S - 2; x++) {
       const i = y * S + x;
       if (map[i] !== 0) continue;
-      if (Math.hypot(x - cx, y - cy) <= WV.clearRadius + 2) continue;
+      if (Math.hypot(x - cx, y - cy) <= settings.clearRadius + 2) continue;
       if (elev[i] >= 2.5) continue; // rocky/snowy mountain peak
       const nTree = fbm2D(x * 0.08, y * 0.08, seed + 997, 2);
-      const dens = biome[i] === 1 ? WV.treeDensity * 0.72 : WV.treeDensity * (0.65 + nTree * 0.7);
+      const dens = modern
+        ? settings.treeDensity * cfg.trees[BIOME_IDS[biome[i]]] * (0.65 + nTree * 0.7)
+        : biome[i] === 1
+          ? WV.treeDensity * 0.72
+          : WV.treeDensity * (0.65 + nTree * 0.7);
       if (rng() < dens) map[i] = 2;
     }
   }
 
+  if (modern) {
+    // Choose a straight approach from spawn that crosses the river, then clear the way to the far bank.
+    const center = cy * S + cx;
+    let best = null;
+    for (const step of [1, -1, S, -S]) {
+      let n = 1;
+      while (n < cx - 2 && map[center + n * step] !== 11) n++;
+      if (n >= cx - 2) continue;
+      let end = n;
+      while (end < cx - 2 && map[center + end * step] === 11) end++;
+      if (!best || end < best.end) best = { step, end };
+    }
+    if (best)
+      for (let n = 1; n <= best.end + 1; n++) {
+        const i = center + n * best.step;
+        if (map[i] === 11)
+          decks.set(i, { x: i % S, y: Math.floor(i / S), z: 0.5, thick: 0.2, color: '#8a6a3a', mat: 'wood' });
+        else {
+          map[i] = 0;
+          elev[i] = 0;
+        }
+      }
+  }
   // Pass 4: Center road clearing
   for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) map[y * S + x] = 9;
   return { map, biome, elev, decks, waterfalls };
 }
-function buildWaves(customSeed = waveSeed) {
-  const S = ZOMBIE_MAP_SIZE,
+// Four-way paths that both a player and a walking zombie can traverse in either direction.
+function waveReachable(tiles, heights, bridges, size) {
+  const visited = new Uint8Array(tiles.length),
+    queue = new Int32Array(tiles.length);
+  queue[0] = (size >> 1) * (size + 1);
+  visited[queue[0]] = 1;
+  const top = i => bridges.get(i)?.z ?? heights[i];
+  let tail = 1;
+  for (let head = 0; head < tail; head++) {
+    const i = queue[head];
+    for (const d of [-1, 1, -size, size]) {
+      const j = i + d;
+      if (visited[j] || solidT(tiles[j]) || (tiles[j] === 11 && !bridges.has(j)) || Math.abs(top(i) - top(j)) > 0.5)
+        continue;
+      visited[j] = 1;
+      queue[tail++] = j;
+    }
+  }
+  return visited;
+}
+function waveSpawnRing(map, elev, S, reachable) {
+  const spots = [],
     cx = S >> 1,
     cy = S >> 1;
-  zombieSeed = customSeed == null ? (rnd() * 0x7fffffff) | 0 : customSeed | 0;
-  newMap(S, S, 0);
-  ({ map, biome, elev, decks, waterfalls } = waveLand(zombieSeed));
-
-  // Starter props, party spawn, and verified zombie spawn ring
-  zSpawns = [];
-  addProp('chest', cx - 3, cy - 3);
-  addProp('crate', cx + 3, cy - 3);
-  placeParty(cx, cy);
-
   // Build 48 walkable zombie spawn points around 24..56 tiles from center
   for (let k = 0; k < 64; k++) {
     const a = (k / 64) * Math.PI * 2;
@@ -1398,9 +1467,33 @@ function buildWaves(customSeed = waveSeed) {
     const sx = clamp(Math.round(cx + Math.cos(a) * r), 4, S - 5);
     const sy = clamp(Math.round(cy + Math.sin(a) * r), 4, S - 5);
     const idx = sy * S + sx;
-    if (!solidT(map[idx]) && map[idx] !== 11 && elev[idx] <= 1.5) zSpawns.push([sx, sy]);
+    if (!solidT(map[idx]) && map[idx] !== 11 && elev[idx] <= 1.5 && (!reachable || reachable[idx]))
+      spots.push([sx, sy]);
   }
-  if (!zSpawns.length) zSpawns.push([cx + 22, cy], [cx - 22, cy], [cx, cy + 22], [cx, cy - 22]);
+  if (!spots.length && reachable) {
+    const far = reachable.findIndex(
+      (v, i) => v && map[i] === 0 && Math.hypot((i % S) - cx, Math.floor(i / S) - cy) >= WT_DEFAULTS.waves.clearRadius
+    );
+    if (far >= 0) spots.push([far % S, Math.floor(far / S)]);
+  }
+  if (!spots.length && !reachable) spots.push([cx + 22, cy], [cx - 22, cy], [cx, cy + 22], [cx, cy - 22]);
+  return spots;
+}
+function buildWaves(customSeed = waveSeed) {
+  const S = ZOMBIE_MAP_SIZE,
+    cx = S >> 1,
+    cy = S >> 1;
+  zombieSeed = customSeed == null ? (rnd() * 0x7fffffff) | 0 : customSeed | 0;
+  newMap(S, S, 0);
+  ({ map, biome, elev, decks, waterfalls } = waveLand(zombieSeed, waveLandVersion));
+
+  // Starter props, party spawn, and verified zombie spawn ring
+  zSpawns = [];
+  addProp('chest', cx - 3, cy - 3);
+  addProp('crate', cx + 3, cy - 3);
+  placeParty(cx, cy);
+
+  zSpawns = waveSpawnRing(map, elev, S, waveLandVersion >= 2 ? waveReachable(map, elev, decks, S) : null);
 
   computeVis();
   wave = 0;
@@ -1478,6 +1571,7 @@ function placeParty(tx, ty) {
 }
 
 function startRun() {
+  waveLandVersion = WAVE_LAND_VERSION;
   rnd = seededDice(
     mode === 'devtest' && MAPS.devtest ? MAPS.devtest.seed || 1 : ((Math.random() * 2 ** 32) ^ 0x9e3779b9) & 0xffffffff
   );
@@ -1531,8 +1625,6 @@ function enterFloor() {
   drawing = false;
   glyphPath = [];
   flowT = 0;
-  auxCursor.active = false;
-  auxCursor.dragging = false;
   buildLine = null;
   dayTime = 60;
   weather.type = mode === 'devtest' ? 'sunny' : WEATHER_TYPES[Math.floor(rnd() * WEATHER_TYPES.length)];

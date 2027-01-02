@@ -13,6 +13,10 @@ const uiDismissKey = k => k === 'escape' || k === KB.settings;
 /** Shut one overlay during play. Returns true when something closed. */
 function uiCloseLayer() {
   if (state !== 'play') return false;
+  if (typeof codexPreviewOn === 'function' && codexPreviewOn()) {
+    codexPreviewClose();
+    return true;
+  }
   if (dialogue?.log !== undefined) {
     toggleHistory(false);
     return true;
@@ -36,6 +40,10 @@ function uiCloseLayer() {
   }
   if (skillsOpen) {
     skillsOpen = false;
+    return true;
+  }
+  if (prayerBookOpen()) {
+    closePrayerBook(false);
     return true;
   }
   if (memOpen) {
@@ -73,14 +81,10 @@ function uiCloseLayer() {
     if (ctrl) say(ctrl, 'Build mode off', '#f0ede4');
     return true;
   }
-  if (aiming || fireLay || auxCursor.active) {
+  if (aiming || fireLay) {
     aiming = false;
-    fireLay = null;
-    auxCursor.active = auxCursor.dragging = false;
-    if (ctrl) {
-      ctrl.prayerT = 0;
-      cancelHeld(ctrl);
-    }
+    endFirewall();
+    if (ctrl) cancelHeld(ctrl);
     mouse.l = false;
     return true;
   }
@@ -98,13 +102,14 @@ function uiCloseLayer() {
 const guardHeld = m => !m.ai && !!keys[KB.block] && canBlock(m) && m.sta > 0;
 function canBlock(m) {
   return (
-    (m.hand === 'weapon' || m.hand === 'secondary') &&
+    (m.hand === 'weapon' || m.hand === 'secondary' || (m.hand === 'spell' && pathHas(m, 'spellGuard'))) &&
     !weapon(m).range &&
     !buildOn &&
     !invOpen &&
     !skillsOpen &&
     !memOpen &&
     !radial &&
+    !prayerBook &&
     !orderMenu &&
     !healRad &&
     !book &&
@@ -168,6 +173,7 @@ function switchControl(next) {
   radial = null;
   orderMenu = null;
   /* the skill screen follows the new member */ memOpen = false;
+  prayerBook = null;
   closeInv();
   closeBook(false);
   aiming = false;
@@ -233,6 +239,7 @@ addEventListener('keydown', e => {
       e.altKey)
   )
     e.preventDefault();
+  if (skillsOpen && state === 'play' && !settingsOpen() && skillsNavKey(k, e)) return;
   if (keys[k]) return;
   keys[k] = true;
   if (e.code) downAs[e.code] = k;
@@ -256,6 +263,12 @@ addEventListener('keydown', e => {
     else perf.on = perf.sync = false;
     return;
   }
+  if (k === 'f4' && typeof PROJ_DEBUG !== 'undefined') {
+    PROJ_DEBUG.on = !PROJ_DEBUG.on;
+    if (state === 'play' && ctrl)
+      say(ctrl, PROJ_DEBUG.on ? 'Projectile debug on' : 'Projectile debug off', '#7ef9ff', 0.9);
+    return;
+  }
   if (state !== 'play') return;
   if (k === KB.keyMap && !dialogue) {
     openKeyMap(false);
@@ -265,6 +278,7 @@ addEventListener('keydown', e => {
     openEdit();
     return;
   }
+  if (typeof cutscenePreviewOnKey === 'function' && cutscenePreviewOnKey(k)) return;
   if (cutscene && typeof cutsceneKey === 'function' && cutsceneKey(k)) return;
   if (dialogue && dialogueKey(k)) return;
   if (command && commandKey(k)) return;
@@ -272,7 +286,7 @@ addEventListener('keydown', e => {
     toggleCommand();
     return;
   }
-  // the dot tree freezes the run: only closing it, escaping, and switching member do anything
+  // the paths freeze the run: only closing it, escaping, and switching member do anything
   if (treeOpen() && k !== KB.skills && k !== 'escape' && k !== KB.settings && k !== KB.switchChar) return;
   if (uiDismissKey(k)) {
     if (uiCloseLayer()) return;
@@ -284,6 +298,13 @@ addEventListener('keydown', e => {
     return;
   }
   if (spectating()) return; // down with nobody to take over (js/43-downed.js)
+  if (prayerBookOpen()) {
+    if (k !== KB.ultimate && prayerBookInput(k)) return e.preventDefault();
+    // reaching for something else shuts the book
+    if ([KB.ability, KB.inventory, KB.skills].includes(k)) closePrayerBook(false);
+  }
+  if (memOpen && k !== KB.ability && spellListKey(k)) return e.preventDefault();
+  if (radial && k !== KB.ability && radialKey(k)) return e.preventDefault();
   if (waveShopKey(k)) return;
   // reaching for another tool puts the glyph page away, unpaid
   if (book && [KB.ability, KB.inventory, KB.skills].includes(k)) closeBook(false);
@@ -309,8 +330,11 @@ addEventListener('keydown', e => {
   }
   if (k === KB.skills) {
     skillsOpen = !skillsOpen;
-    // unspent tree points open straight on the tree
-    if (skillsOpen && usesTree() && ctrl && ctrl.treePts > 0) openTree();
+    if (skillsOpen) {
+      // perks first, unless there is only a path skill or a spell to choose
+      skillTab = !ctrl.points && canChoose(ctrl) ? 'paths' : 'perks';
+      resetSkillsNav();
+    }
     radial = null;
     orderMenu = null;
     memOpen = false;
@@ -363,7 +387,6 @@ addEventListener('keydown', e => {
     if (k === KB.rotate) return turnSteps();
   }
   if (k === KB.plant) plant(ctrl);
-  if (k === KB.nextWave && wavesMode()) skipWave();
   if (k === KB.worldMap && story && !invOpen) {
     toggleWorldMap();
     return;
@@ -377,20 +400,38 @@ addEventListener('keydown', e => {
   if (k === KB.ability && isBard(ctrl)) nextInstrument(ctrl);
   else if (k === KB.ability && !canOpenMagicRadial(ctrl)) {
     if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(32);
-    triggerAbility(ctrl);
+    pressAbilityKey(ctrl);
+  }
+  if (k === KB.pathAbility && !buildOn && !invOpen && !radial && !orderMenu && !skillsOpen && !book && ctrl) {
+    if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(256);
+    triggerPathAbility(ctrl);
+  }
+  if (k === KB.execution && !buildOn && !invOpen && !radial && !orderMenu && !skillsOpen && !book && ctrl) {
+    if (typeof MP !== 'undefined' && MP.running && MP.role === 'guest') {
+      if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(128);
+    } else if (typeof triggerKnightExecution === 'function') triggerKnightExecution(ctrl);
+    return;
   }
   // Q: glyph users hold to draw and let go to cast (js/51-glyphcast.js); others use their ultimate
   if (k === KB.ultimate && !buildOn && !invOpen) {
+    if (prayerBookKey()) return; // a Nun's book (js/63-prayerbook.js)
     if (ctrl.c.glyphs) openBook();
+    else if (typeof MP !== 'undefined' && MP.running && MP.role === 'guest') mpLatchInputEdge(512);
     else if (canOpenMagicRadial(ctrl))
       triggerAbility(ctrl); // E is their radial, so their class abilities live on Q
     else triggerUltimate(ctrl);
     return;
   }
   if (k === KB.switchChar) {
-    if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
-      say(ctrl, 'Co-op: change party slot in the lobby before you start', '#8c8578', 1.4);
-      return;
+    if (typeof MP !== 'undefined' && MP.running) {
+      if (MP.role === 'guest') {
+        say(ctrl, 'Co-op: change party slot in the lobby before you start', '#8c8578', 1.4);
+        return;
+      }
+      if (MP.role === 'host') {
+        say(ctrl, 'Co-op: you stay on your character; friends take the others in the lobby', '#8c8578', 1.4);
+        return;
+      }
     }
     // the next member you may steer, in party order
     const at = party.indexOf(ctrl),
@@ -405,6 +446,7 @@ addEventListener('keydown', e => {
   if (k === KB.interact) {
     if (typeof mpLatchInputEdge === 'function') mpLatchInputEdge(8);
     if (!invOpen && nearDowned(ctrl)) return; // held, not pressed: reviving (js/43-downed.js)
+    if (!invOpen && nearIslandWreck(ctrl)) return;
     if (!invOpen && pianoInteract(ctrl)) return;
     if (!invOpen && story && storyInteract()) return;
     const lying = !invOpen && nearFloorItem(ctrl);
@@ -469,12 +511,16 @@ addEventListener('keyup', e => {
 });
 /** Spell hand: release the left button to cast what you aimed. */
 function releaseSpell() {
-  if (ctrl) ctrl.prayerT = 0;
   if (!aiming) return;
   releaseHeld(ctrl);
   aiming = false;
-  fireLay = null;
+  endFirewall();
   const id = curSpell();
+  // a guest's earth spells are cast by the host, which counts the times the button was let go
+  if (STONE_SPELLS[id] && MP.running && MP.role === 'guest') {
+    MP.stoneFired = (MP.stoneFired || 0) + 1;
+    return;
+  }
   if (!SP[id].manaPerTile && !isHeldSpell(id)) {
     // Cast toward the height-aware cursor point (floor under the cursor), not the flat z = 0 projection.
     const c = cursorWorld();
@@ -495,6 +541,7 @@ addEventListener('blur', () => {
     mouse.l = aiming = false;
     endChannel(ctrl);
   }
+  endFirewall();
   if (wheelMode && SET.altMode === 'hold') wheelMode = false;
 });
 cv.addEventListener('mousemove', e => {
@@ -502,10 +549,6 @@ cv.addEventListener('mousemove', e => {
     dy = pageY(e) - mouse.sy;
   mouse.sx = pageX(e);
   mouse.sy = pageY(e);
-  if (auxCursor.dragging && auxCursor.active && state === 'play') {
-    const w = pickWorld(mouse.sx, mouse.sy);
-    setAuxCursor(w.x, w.y);
-  }
   bookDrag(mouse.sx, mouse.sy);
   mouse.mdx = mouse.mdx * 0.8 + dx;
   mouse.mdy = mouse.mdy * 0.8 + dy;
@@ -544,6 +587,10 @@ cv.addEventListener('mousedown', e => {
     spellListPress(e.button);
     return;
   }
+  if (prayerBookOpen()) {
+    prayerBookPress(e.button);
+    return;
+  }
   if (orderMenu) {
     orderClick(e.button, e.shiftKey);
     return;
@@ -557,6 +604,8 @@ cv.addEventListener('mousedown', e => {
     return;
   }
   if (invOpen && invClick(e.button)) return;
+  // right click stops a prayer, whatever is in her hand
+  if (e.button === 2 && ctrl.pray) return quitPrayer();
   if (book) {
     e.preventDefault();
     if (e.button === 2) turnBookPage();
@@ -588,31 +637,33 @@ cv.addEventListener('mousedown', e => {
     startPlaying(ctrl);
     return;
   }
-  // Spell hand (picked from the E radial): hold left click to aim (or lay a firewall, or pray), let go to cast; right click cancels
+  // Spell hand (picked from the E radial): hold left click to aim (or lay a firewall), let go to cast; right click cancels
   if (ctrl.hand === 'spell' && !burst) {
-    if (e.button === 2) {
+    if (e.button === 2 && !(KB.block === 'mouse2' && canBlock(ctrl))) {
       aiming = false;
-      fireLay = null;
-      ctrl.prayerT = 0;
+      endFirewall();
       cancelHeld(ctrl);
+      return;
+    }
+    if (e.button === 2) {
+      // Spell Guard (js/44-paths.js)
+      keys.mouse2 = true;
+      ctrl.parryT = SW.parryWindow + (ctrl.add ? ctrl.add.parryWindow || 0 : 0);
       return;
     }
     if (e.button !== 0) return;
     mouse.l = true;
-    if (isClericFatigueSapping(ctrl)) {
-      const w = pickWorld(mouse.sx, mouse.sy);
-      setAuxCursor(w.x, w.y);
-      auxCursor.dragging = true;
-    } else if (isClericPrayer(ctrl)) {
-      const sp = SP.healing_prayer || { mana: 55 };
-      if (ctrl.prayerCd > 0) say(ctrl, 'Prayer cooldown ' + Math.ceil(ctrl.prayerCd) + 's', '#8c8578', 0.8);
-      else if (ctrl.mana < (sp.mana || 55)) {
-        say(ctrl, 'Not enough mana', '#8c8578', 0.8);
-        sfx('no_mana');
+    if (canAimSpell(ctrl)) {
+      const id = curSpell(),
+        s = SP[id];
+      if (s && s.manaPerTile && spellCdLeft(ctrl, id) > 0) {
+        say(ctrl, s.name + ' ' + Math.ceil(spellCdLeft(ctrl, id)) + 's', '#8c8578', 0.6);
+        sfx('ui_denied');
+      } else if (isHeldSpell(id)) {
+        if (startChannel(ctrl, id)) aiming = true;
+      } else {
+        aiming = true;
       }
-    } else if (canAimSpell(ctrl)) {
-      aiming = true;
-      if (isHeldSpell(curSpell())) startChannel(ctrl, curSpell());
     }
     return;
   }
@@ -676,12 +727,12 @@ addEventListener('mouseup', e => {
     if (state === 'play' && ctrl) orderReleaseAt(pageX(e), pageY(e));
   }
   if (e.button === 0) {
+    if (typeof skillCardEndHold === 'function' && skillCardEndHold()) return;
     if (memOpen && ctrl) spellListRelease();
     if (grabbed && !grabbed.key) endGrab();
     if (held && invOpen && state === 'play' && !overInvPanels()) dropHeld(); // dragged out of the satchel
     mouse.l = false;
-    auxCursor.dragging = false;
-    if (fireLay) fireLay.last = null;
+    endFirewall();
     if (ctrl && ctrl.hand === 'spell' && state === 'play') releaseSpell();
   }
   if (e.button === 0) endStroke();
@@ -709,8 +760,8 @@ addEventListener(
       return;
     }
     if (command) return;
-    if (treeOpen()) {
-      treeWheel(e.deltaY);
+    if (skillsOpen) {
+      skillsScrollBy(Math.sign(e.deltaY) * 60);
       return;
     }
     if (!wheelMode) {
@@ -730,7 +781,11 @@ const turnCap = () => (D.vision.turnDegreesPerSecond * Math.PI) / 180;
 /** Turn m toward the cursor (or the wheel angle) with some weight. aim: a ready-made target angle (bow, musket). */
 function steerFacing(m, dt, aim = null) {
   // no turning mid-swing
-  if (aim === null && ((m.atk && !meleeHeld(m.atk)) || radial || orderMenu || memOpen || skillsOpen || healRad)) return;
+  if (
+    aim === null &&
+    ((m.atk && !meleeHeld(m.atk)) || radial || orderMenu || memOpen || prayerBook || skillsOpen || healRad)
+  )
+    return;
   let target;
   if (aim !== null) target = aim;
   else if (wheelMode) {

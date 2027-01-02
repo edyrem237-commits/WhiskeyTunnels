@@ -17,11 +17,11 @@
       "meleeDamage": 0.7,
       "meleeSpeed": 0.9,
       "blockCost": 0.6,
-      "skills": "hp +10 x5, stamina +10 x5, armor +2% x5, damage +4% x5",
+      "skills": "",
       "alternate": "bowman",
       "alternateItems": "crossbow, torch, bandage x3, bowman_brigandine",
       "alternateStats": {
-        "name": "Bowman",
+        "name": "Crossbowman",
         "aiDist": "mid"
       },
       "hpPerLevel": 10,
@@ -46,7 +46,7 @@
       "meleeDamage": 0.7,
       "meleeSpeed": 0.9,
       "blockCost": 0.6,
-      "skills": "mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaIdle +25% x2, manaOnKill +3 x3, ink +8 x5, hp +6 x5, overchannel +1 x1 @5",
+      "skills": "",
       "hpPerLevel": 5,
       "staminaPerLevel": 3.9,
       "manaPerLevel": 8,
@@ -68,7 +68,7 @@
         "mana": 150,
         "meleeDamage": 0.35,
         "clericalPower": 1.5,
-        "bonusSpells": "healing_prayer",
+        "rite": "nun",
         "aiDist": "far"
       },
       "items": "morning_star, cleric_robes",
@@ -76,14 +76,15 @@
       "spells": false,
       "glyphs": false,
       "clerical": true,
+      "rite": "cleric",
       "meleeDamage": 0.7,
       "meleeSpeed": 0.9,
       "blockCost": 0.6,
-      "skills": "mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaOnKill +3 x2, hp +8 x5, stamina +6 x5",
+      "skills": "",
       "hpPerLevel": 7,
       "staminaPerLevel": 5.2,
       "manaPerLevel": 6,
-      "spike": "Tier 2 clerical spells, your heals clear burning and slows, and Turn Undead becomes a free ability on V."
+      "spike": "Your heals clear burning and slows."
     },
     "darkpriest": {
       "name": "Dark Priest",
@@ -102,7 +103,7 @@
       "meleeDamage": 1.3,
       "meleeSpeed": 1.2,
       "blockCost": 1.4,
-      "skills": "mana +10 x5, ink +8 x5, manaCost +5% x3, manaOnKill +3 x3, hp +8 x5, damage +4% x5, overchannel +1 x1 @5",
+      "skills": "",
       "hpPerLevel": 7,
       "staminaPerLevel": 4,
       "manaPerLevel": 6,
@@ -116,20 +117,21 @@
       "stamina": 130,
       "mana": 0,
       "ink": 0,
-      "speed": 3.4,
+      "speed": 3,
       "items": "two_handed_axe, barb_hide_tunic",
       "sword": true,
       "spells": false,
       "glyphs": false,
       "clerical": false,
-      "meleeDamage": 1.3,
-      "meleeSpeed": 1.2,
+      "meleeDamage": 1.25,
+      "meleeSpeed": 0.62,
       "blockCost": 1.4,
-      "skills": "hp +12 x5, stamina +12 x5, damage +5% x5, speed +0.1 x3",
+      "skills": "",
       "hpPerLevel": 12,
       "staminaPerLevel": 6,
       "manaPerLevel": 0,
-      "spike": "Follow-through, plus Cleave: two-handed swings cover a 40% wider arc with 20% more reach."
+      "spike": "Follow-through, plus Cleave: two-handed swings cover a 40% wider arc with 20% more reach.",
+      "canBuild": false
     },
     "engineer": {
       "name": "Engineer",
@@ -145,10 +147,10 @@
       "spells": false,
       "glyphs": false,
       "clerical": false,
-      "meleeDamage": 0.7,
-      "meleeSpeed": 0.9,
+      "meleeDamage": 0.52,
+      "meleeSpeed": 0.88,
       "blockCost": 1,
-      "skills": "hp +8 x5, stamina +10 x5, speed +0.1 x3, damage +4% x5",
+      "skills": "",
       "hpPerLevel": 8,
       "staminaPerLevel": 5,
       "manaPerLevel": 0,
@@ -159,13 +161,19 @@
         "blurb": "Timber fortifications: quick spiked barricades the party walks through, faster repairs, and tougher finished wood.",
         "color": "#8a6a3a",
         "hp": 90,
-        "meleeDamage": 1.3,
-        "meleeSpeed": 1.2,
+        "meleeDamage": 0.52,
+        "meleeSpeed": 0.88,
         "blockCost": 1.4,
         "aiDist": "close",
         "spike": "Follow-through, plus builds cost 30% less wood and go up 50% faster."
       },
-      "spike": "Hold interact beside a turret or ballista to make it shoot 50% faster."
+      "spike": "Hold interact beside a turret or ballista to make it shoot 50% faster.",
+      "glyphEngineerStats": {
+        "hp": 75,
+        "meleeDamage": 0.48,
+        "meleeSpeed": 0.84,
+        "blockCost": 1.05
+      }
     },
     "ranger": {
       "name": "Ranger",
@@ -184,7 +192,7 @@
       "meleeDamage": 1.3,
       "meleeSpeed": 1.2,
       "blockCost": 1.4,
-      "skills": "hp +10 x5, stamina +10 x5, armor +2% x5, damage +4% x5",
+      "skills": "",
       "alternate": "musketeer",
       "alternateItems": "musket, bandage x3, musketeer_coat",
       "hpPerLevel": 8,
@@ -209,7 +217,7 @@
       "meleeDamage": 0.7,
       "meleeSpeed": 1,
       "blockCost": 1,
-      "skills": "hp +8 x5, stamina +8 x5, speed +0.1 x3, damage +4% x5",
+      "skills": "",
       "hpPerLevel": 8,
       "staminaPerLevel": 5.5,
       "manaPerLevel": 0,
@@ -2217,7 +2225,7 @@
       "range": 16,
       "projectileSpeed": 40,
       "reload": 7,
-      "maxTargets": 5,
+      "maxTargets": 3,
       "value": 40
     },
     "ranger_flintlock": {
@@ -2240,7 +2248,7 @@
       "range": 17,
       "projectileSpeed": 40,
       "reload": 6,
-      "maxTargets": 5,
+      "maxTargets": 3,
       "value": 90
     },
     "ranger_rifled_musket": {
@@ -2263,7 +2271,7 @@
       "range": 18,
       "projectileSpeed": 40,
       "reload": 5.1,
-      "maxTargets": 6,
+      "maxTargets": 3,
       "spreadMul": 0.25,
       "aimView": 7,
       "value": 200
@@ -2288,7 +2296,7 @@
       "range": 19,
       "projectileSpeed": 40,
       "reload": 4.3,
-      "maxTargets": 6,
+      "maxTargets": 3,
       "value": 455
     },
     "ranger_mythril_musket": {
@@ -2311,7 +2319,7 @@
       "range": 20,
       "projectileSpeed": 40,
       "reload": 3.6,
-      "maxTargets": 7,
+      "maxTargets": 3,
       "spreadMul": 0.25,
       "aimView": 7,
       "value": 1025
@@ -3684,6 +3692,28 @@
       "immuneTypes": ["troll", "brute", "zombie_armored"],
       "immuneFlags": ["sturdy", "boss", "elite"]
     },
+    "tickets": {
+      "foes": 3,
+      "zombies": 6,
+      "zombiesMax": 12,
+      "zombiesMaxWave": 20,
+      "heavyCost": 2,
+      "heavyTypes": ["zombie_armored"],
+      "gap": 0.15,
+      "approach": 2.5,
+      "zombieLurch": 1.6,
+      "rushPace": 2,
+      "rushSeconds": 0.6,
+      "behindTiles": 1,
+      "rest": 1.5,
+      "zombieRestTiles": 0.4,
+      "patience": 0.5,
+      "zombiePatience": 0.05,
+      "ring": 1.9,
+      "zombieRing": 1.7,
+      "pace": 0.5,
+      "zombiePace": 0.45
+    },
     "recoil": {
       "share": 0.2,
       "push": 7,
@@ -3783,7 +3813,8 @@
               [0.74, 0, -3, 1.58],
               [1, 6, 0, 1.48]
             ],
-            "crouch": 0.34
+            "crouch": 0.34,
+            "maxTargets": 2
           },
           {
             "dir": "left",
@@ -3876,7 +3907,9 @@
             ],
             "crouch": 0.48
           }
-        ]
+        ],
+        "maxTargets": 3,
+        "fullCleave": 1
       },
       "greatsword": {
         "shapes": ["sword"],
@@ -4080,14 +4113,16 @@
             ],
             "crouch": 0.62
           }
-        ]
+        ],
+        "maxTargets": 3,
+        "fullCleave": 1
       },
       "greataxe": {
         "shapes": ["axe"],
         "twoHanded": true,
-        "reset": 0.6,
-        "link": 0.15,
-        "smear": 0.9,
+        "reset": 0.9,
+        "link": 0.65,
+        "smear": 0.85,
         "assist": {
           "range": 3,
           "extra": 1.1,
@@ -4098,92 +4133,74 @@
         },
         "steps": [
           {
-            "dir": "over",
-            "forward": 0.92,
-            "side": 0,
-            "wind": 1.1,
-            "strike": 3.2,
-            "recover": 1.4,
-            "damage": 1.04,
-            "reach": 1.12,
-            "arc": 0.82,
-            "knockback": 5,
-            "land": 0.42,
-            "hitStop": 0.06,
-            "pose": [
-              [0, 60, 64, 0.72],
-              [0.38, 140, 76, 0.58],
-              [0.68, 8, 22, 1.32],
-              [0.88, 0, -24, 1.38],
-              [1, 0, -22, 1.34]
-            ],
-            "crouch": 0.75
-          },
-          {
             "dir": "left",
-            "forward": 0.55,
-            "side": -0.1,
-            "wind": 1.1,
-            "strike": 3.4,
-            "recover": 1.4,
-            "damage": 1.09,
-            "reach": 1,
-            "arc": 1.3,
-            "knockback": 4,
-            "land": 0.35,
-            "hitStop": 0.06,
+            "forward": 0.62,
+            "side": -0.06,
+            "wind": 1.94,
+            "strike": 2.97,
+            "recover": 1.45,
+            "damage": 1.68,
+            "reach": 1.18,
+            "arc": 1.65,
+            "knockback": 9,
+            "land": 0.42,
+            "hitStop": 0.08,
             "pose": [
-              [0, 0, -22, 1.34],
-              [0.16, -110, 40, 0.9],
-              [0.3, -110, 58, 0.8],
-              [0.65, 0, 14, 1.3],
-              [1, 115, -16, 1]
+              [0, -110, 26, 0.82],
+              [0.28, -135, 20, 0.78],
+              [0.58, -10, 14, 1.32],
+              [0.82, 95, 16, 1.24],
+              [1, 118, 22, 1.02]
             ],
-            "crouch": 0.45
+            "crouch": 0.46
           },
           {
             "dir": "right",
-            "forward": 0.5,
-            "side": 0.2,
-            "wind": 1,
-            "strike": 4.6,
-            "recover": 1.4,
-            "damage": 1.25,
-            "reach": 1.05,
-            "arc": 1.7,
-            "knockback": 5,
-            "land": 0.5,
-            "hitStop": 0.06,
+            "forward": 0.48,
+            "side": 0.06,
+            "wind": 1.69,
+            "strike": 3.14,
+            "recover": 1.45,
+            "damage": 1.72,
+            "reach": 1.15,
+            "arc": 1.75,
+            "knockback": 9,
+            "land": 0.44,
+            "hitStop": 0.08,
             "pose": [
-              [0, 150, 10, 0.9],
-              [0.35, 30, 24, 0.85],
-              [0.7, -190, 10, 1.2],
-              [1, -320, 16, 1.1]
+              [0, 118, 22, 1.02],
+              [0.26, 138, 18, 0.82],
+              [0.56, 8, 12, 1.34],
+              [0.82, -100, 16, 1.26],
+              [1, -122, 24, 1]
             ],
-            "crouch": 0.35
+            "crouch": 0.48
           },
           {
-            "dir": "right",
-            "forward": 0.52,
-            "side": 0.1,
-            "wind": 1.7,
-            "strike": 3,
-            "recover": 2,
-            "damage": 1.87,
-            "reach": 1.05,
-            "arc": 1.3,
-            "knockback": 8,
-            "land": 0.5,
-            "hitStop": 0.1,
+            "dir": "over",
+            "forward": 0.62,
+            "side": 0,
+            "wind": 1.86,
+            "strike": 3.14,
+            "recover": 1.7,
+            "damage": 1.8,
+            "reach": 1.15,
+            "arc": 1.55,
+            "knockback": 12,
+            "land": 0.48,
+            "hitStop": 0.11,
             "pose": [
-              [0, -320, 16, 1.1],
-              [0.35, -80, 14, 1.05],
-              [0.68, 25, 16, 1.25],
-              [1, -110, -20, 1]
+              [0, -122, 24, 1],
+              [0.3, -45, 68, 0.72],
+              [0.62, 0, 10, 1.36],
+              [0.86, 42, -18, 1.32],
+              [1, 60, -10, 1.12]
             ],
-            "crouch": 0.42
+            "crouch": 0.64
           }
-        ]
+        ],
+        "maxTargets": 6,
+        "fullCleave": 6
       },
       "mace": {
         "shapes": ["mace"],
@@ -4264,7 +4281,9 @@
             ],
             "crouch": 0.35
           }
-        ]
+        ],
+        "maxTargets": 3,
+        "fullCleave": 1
       },
       "hammer": {
         "shapes": ["mace"],
@@ -4791,7 +4810,8 @@
     "dumpTime": 0.8,
     "burstDelay": 1.5,
     "stepStamina": 1,
-    "openingShot": 0.75
+    "openingShot": 0.75,
+    "maxTargets": 3
   },
   "sprint": {
     "speedMultiplier": 1.6,
@@ -4821,6 +4841,9 @@
   "spells": {
     "manaRegen": 4,
     "slots": 8,
+    "specialLimits": [5, 9],
+    "specialSwapRange": 9,
+    "maxRechargeBonus": 0.4,
     "water": {
       "name": "Water Whip",
       "element": "water",
@@ -4852,13 +4875,15 @@
       "name": "Firebolt",
       "element": "fire",
       "form": "bolt",
-      "mana": 8,
-      "damage": 32,
+      "mana": 0,
+      "damage": 24,
       "burnTime": 2,
       "knockback": 1.5,
       "speed": 13,
       "size": 0.2,
       "cooldown": 1.5,
+      "piercePerTier": 1.3,
+      "pierceFalloff": 0.75,
       "plain": true,
       "tier": 1,
       "starter": true
@@ -4866,20 +4891,31 @@
     "fireball": {
       "name": "Fireball",
       "element": "fire",
-      "mana": 30,
-      "damage": 70,
-      "radius": 2.6,
+      "special": true,
+      "mana": 20,
+      "damage": 250,
+      "radius": 3.5,
+      "fireRadius": 2.2,
       "burnTime": 3,
-      "speed": 8,
+      "speed": 4,
+      "life": 2.8,
+      "ballSize": 1.5,
+      "killPierce": 99,
+      "killPierceFalloff": 1,
+      "cooldown": 12,
       "tier": 4
     },
     "firebolt": {
       "name": "Flamethrower",
       "element": "fire",
       "form": "stream",
+      "special": true,
       "mana": 0,
-      "manaPerSecond": 10,
-      "damagePerSecond": 23,
+      "manaPerSecond": 7,
+      "damagePerSecond": 45,
+      "maxBurst": 4,
+      "cooldown": 20,
+      "maxTargets": 6,
       "range": 6.5,
       "arc": 14,
       "penetrate": 3,
@@ -4890,10 +4926,14 @@
     "firewall": {
       "name": "Firewall",
       "element": "fire",
+      "special": true,
       "mana": 0,
-      "manaPerTile": 6,
+      "manaPerTile": 4,
+      "maxTiles": 8,
+      "maxWalls": 1,
+      "cooldown": 18,
       "duration": 6,
-      "damagePerSecond": 12,
+      "damagePerSecond": 24,
       "burnTime": 1,
       "maxRange": 8,
       "speed": 0,
@@ -4913,18 +4953,57 @@
       "size": 0.18,
       "tier": 1
     },
+    "petrify": {
+      "name": "Petrify",
+      "desc": "A cone of grey dust. Each hit turns an enemy more to stone: slowed, slowed more, then frozen solid.",
+      "element": "earth",
+      "form": "petrify",
+      "mana": 18,
+      "range": 4,
+      "arc": 60,
+      "slow": [0.3, 0.6],
+      "heavySlow": [0.15, 0.3],
+      "freeze": 3,
+      "heavyFreeze": 1.2,
+      "fade": 4,
+      "rest": 4,
+      "cooldown": 1.2,
+      "tier": 2
+    },
+    "stone_moon": {
+      "name": "Stone Moon",
+      "desc": "Hold to tear four pieces of the ground loose, then let go. They circle you, and at the end fly off on their own.",
+      "element": "earth",
+      "form": "moon",
+      "special": true,
+      "mana": 6,
+      "gather": 0.35,
+      "max": 4,
+      "duration": 6,
+      "orbit": 1.6,
+      "spin": 3.4,
+      "size": 0.4,
+      "damage": 35,
+      "knockback": 6,
+      "hitGap": 0.8,
+      "flingDamage": 60,
+      "flingSpeed": 11,
+      "flingLife": 1.4,
+      "cooldown": 18,
+      "tier": 3
+    },
     "stream": {
       "name": "Stream",
       "element": "water",
       "form": "hose",
       "mana": 0,
       "manaPerSecond": 8,
-      "damagePerSecond": 8,
+      "damagePerSecond": 10,
       "range": 12,
       "speed": 18,
       "shots": 20,
       "pierce": 3,
-      "knockback": 14,
+      "knockback": 7,
       "wetDuration": 14,
       "tier": 1
     },
@@ -4942,6 +5021,8 @@
       "slowTime": 3,
       "knockback": 0.5,
       "freeze": 3.5,
+      "iceTime": 8,
+      "iceGrip": 0.15,
       "waterRange": 16,
       "cooldown": 1.2,
       "tier": 1
@@ -4950,28 +5031,265 @@
       "name": "Lightning",
       "element": "air",
       "form": "strike",
-      "mana": 18,
-      "damage": 45,
+      "special": true,
+      "mana": 14,
+      "damage": 130,
       "range": 9,
       "waterRange": 16,
       "stun": 0.9,
       "knockback": 0.5,
-      "cooldown": 0.8,
+      "cooldown": 10,
       "tier": 3,
       "level": 9
     },
+    "tornado": {
+      "name": "Tornado",
+      "element": "air",
+      "form": "tornado",
+      "special": true,
+      "mana": 24,
+      "cooldown": 18,
+      "duration": 5,
+      "speed": 1.6,
+      "range": 9,
+      "catch": 8,
+      "catchRadius": 1.4,
+      "pullRadius": 3,
+      "pull": 2.2,
+      "damagePerSecond": 8,
+      "fireMult": 2,
+      "burnTime": 3,
+      "tier": 3
+    },
+    "tidal_wave": {
+      "name": "Tidal Wave",
+      "element": "water",
+      "form": "wave",
+      "special": true,
+      "mana": 24,
+      "cooldown": 18,
+      "damage": 40,
+      "width": 5,
+      "length": 8,
+      "speed": 7,
+      "push": 9,
+      "bossSlow": 3,
+      "waterTime": 5,
+      "tier": 3
+    },
+    "heal": {
+      "name": "Heal",
+      "desc": "Hold on an ally to mend them for as long as the mana lasts. It grows with every level.",
+      "element": "clerical",
+      "mana": 0,
+      "manaPerSecond": 2.5,
+      "healPerSecond": 2.5,
+      "healGrowth": 0.15,
+      "maxRange": 5,
+      "tier": 1,
+      "starter": true
+    },
+    "melee_divinity": {
+      "name": "Melee Divinity",
+      "desc": "Turn it on and your blows land 15% harder while your mana burns away faster than it returns. It goes out when the mana does.",
+      "element": "clerical",
+      "rite": "cleric",
+      "toggle": true,
+      "mana": 0,
+      "manaPerSecond": 3,
+      "regenShare": 0.5,
+      "damage": 0.15,
+      "tier": 1,
+      "starter": true
+    },
+    "divine_barrier": {
+      "name": "Divine Barrier",
+      "desc": "Draw a wall of light, paid by the piece. Your party passes. It stops enemy shots until they break it.",
+      "element": "clerical",
+      "rite": "cleric",
+      "mana": 25,
+      "health": 150,
+      "segments": 6,
+      "segment": 0.5,
+      "thickness": 0.2,
+      "range": 6,
+      "duration": 15,
+      "cooldown": 20,
+      "bossDamage": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "divine_smite": {
+      "name": "Divine Smite",
+      "desc": "Hold on a spot for a moment and a white beam falls on it. Let go early and nothing is spent.",
+      "element": "clerical",
+      "rite": "nun",
+      "mana": 15,
+      "charge": 1.5,
+      "damage": 90,
+      "radius": 1.5,
+      "range": 10,
+      "tier": 1,
+      "starter": true
+    },
+    "angel_summon": {
+      "name": "Angel Summon",
+      "desc": "A golden cleric of light walks out toward the cursor, sweeps a glaive once and is gone.",
+      "element": "clerical",
+      "rite": "nun",
+      "mana": 25,
+      "cooldown": 15,
+      "distance": 6,
+      "speed": 9,
+      "damage": 30,
+      "reach": 2,
+      "push": 7,
+      "fade": 0.45,
+      "tier": 2,
+      "level": 5,
+      "auto": true
+    },
+    "void_circle": {
+      "name": "Void Circle",
+      "desc": "Wind it up, then let go to dash through them. Ordinary zombies die. Nothing can hurt you on the way, but a hit while winding stops it.",
+      "element": "clerical",
+      "rite": "nun",
+      "mana": 50,
+      "cooldown": 60,
+      "charge": 2,
+      "distance": 8,
+      "speed": 22,
+      "width": 0.7,
+      "bossDamage": 400,
+      "tier": 4,
+      "level": 15,
+      "auto": true
+    },
+    "restore_health": {
+      "name": "Restore Health",
+      "desc": "Prayer. Everyone in the circle gets 35% of their health back.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "restores": "health",
+      "share": 0.35,
+      "mana": 20,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "restore_stamina": {
+      "name": "Restore Stamina",
+      "desc": "Prayer. Everyone in the circle gets 60% of their stamina back.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "restores": "stamina",
+      "share": 0.6,
+      "mana": 20,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "bless_stamina": {
+      "name": "Max Stamina",
+      "desc": "Prayer. Everyone in the circle has 20% more stamina for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "maxStamina",
+      "bonus": 0.2,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "bless_breath": {
+      "name": "Stamina Gain",
+      "desc": "Prayer. Everyone in the circle gets stamina back 30% faster for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "staminaGain",
+      "bonus": 0.3,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "bless_health": {
+      "name": "Max Health",
+      "desc": "Prayer. Everyone in the circle has 15% more health for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "maxHealth",
+      "bonus": 0.15,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "divine_shield": {
+      "name": "Divine Shield",
+      "desc": "Prayer. The next hit on everyone in the circle does nothing. Two hits from level 8, three from level 15.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "divineShield",
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "starter": true
+    },
+    "restore_mana": {
+      "name": "Restore Mana",
+      "desc": "Prayer. Everyone else in the circle gets 35% of their mana back. It never fills your own.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "restores": "mana",
+      "share": 0.35,
+      "mana": 20,
+      "radius": 3,
+      "tier": 1,
+      "level": 1,
+      "auto": true
+    },
+    "bless_mana": {
+      "name": "Max Mana",
+      "desc": "Prayer. Everyone in the circle has 20% more mana for 25 seconds.",
+      "element": "clerical",
+      "rite": "nun",
+      "prayer": true,
+      "buff": "maxMana",
+      "bonus": 0.2,
+      "duration": 25,
+      "mana": 30,
+      "radius": 3,
+      "tier": 1,
+      "level": 1,
+      "auto": true
+    },
     "simple_heal": {
+      "archived": true,
       "name": "Simple Heal",
       "element": "clerical",
       "mana": 0,
       "manaPerSecond": 2.5,
       "healPerSecond": 2.5,
+      "healPerLevel": 0.15,
       "maxRange": 2,
       "speed": 0,
       "tier": 1,
       "starter": true
     },
     "big_heal": {
+      "archived": true,
       "name": "Big Heal",
       "element": "clerical",
       "form": "heal",
@@ -4987,6 +5305,7 @@
       "tier": 2
     },
     "healing_prayer": {
+      "archived": true,
       "name": "Healing Prayer",
       "element": "clerical",
       "mana": 50,
@@ -4998,6 +5317,7 @@
       "tier": 3
     },
     "fatigue_sapping": {
+      "archived": true,
       "name": "Fatigue Sapping",
       "element": "clerical",
       "mana": 0,
@@ -5009,18 +5329,22 @@
       "tier": 1
     },
     "smite": {
+      "archived": true,
       "name": "Smite",
       "element": "clerical",
       "form": "bolt",
-      "mana": 11,
-      "damage": 7,
-      "undeadDamage": 26,
+      "mana": 0,
+      "damage": 4,
+      "undeadDamage": 8,
       "brandTime": 5,
       "brandHeal": 1.5,
       "brandGap": 0.6,
-      "brandPool": 18,
+      "brandPool": 9,
       "speed": 14,
-      "tier": 1
+      "cooldown": 1.2,
+      "tier": 1,
+      "starter": true,
+      "brandZombies": true
     }
   },
   "glyphs": {
@@ -5266,6 +5590,19 @@
       "share": 0.15,
       "time": 6
     }
+  },
+  "prayer": {
+    "max": 3,
+    "cap": 30,
+    "restoreBase": 3,
+    "buffBase": 8,
+    "slack": 0.5,
+    "join": 16,
+    "shieldHits": [
+      [1, 1],
+      [8, 2],
+      [15, 3]
+    ]
   },
   "clerical": {
     "mana": 22,
@@ -5851,6 +6188,12 @@
     "xpFirst": 160,
     "xpGrowth": 1.25,
     "pointsPerLevel": 1,
+    "pathPointLevels": [3, 5, 8, 10, 13, 15, 18, 20],
+    "spellPointLevels": {
+      "mage": [2, 5, 8, 11, 14, 17, 19, 20],
+      "cleric": [],
+      "darkpriest": []
+    },
     "xpPerEnemyHp": 0.2,
     "zombieXp": 0.25,
     "teamXpShare": 0.1,
@@ -5861,23 +6204,28 @@
     "healOnLevelUp": true,
     "spikeLevel": 5,
     "spellTierLevels": [1, 5, 10, 15],
-    "generalSkills": "hp +10 x5, stamina +10 x5, armor +2% x5, speed +0.1 x3, mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaIdle +25% x2, manaOnKill +3 x3, ink +8 x5, overchannel +1 x1 @5",
+    "generalSkills": "hp +10 x5, stamina +10 x5, armor +2% x5, speed +0.1 x3, damage +4% x5, mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaIdle +25% x2, manaOnKill +3 x3, ink +8 x5, overchannel +1 x1 @5, execute +3% x4, sprintSave +0.05 x3, crouchSpeed +0.08 x3, crouchArmor +0.06 x3, staminaRegen +0.35 x4",
+    "traitFortTiles": 2.5,
+    "traitBurnSpreadTiles": 2.2,
+    "traitBurnSpreadSeconds": 2.5,
+    "traitTriageHp": 0.4,
+    "traitHealStaHp": 2.5,
+    "traitFarShotTiles": 6,
+    "traitLowHpThreshold": 0.35,
+    "traitVoidHealHp": 0.5,
+    "traitLowManaHp": 0.3,
     "perkSections": {
-      "class": {
-        "title": "Class perks",
-        "desc": "Traits only your class can take — not plain health, stamina, armour or damage."
-      },
-      "general": {
-        "title": "General perks",
-        "desc": "Plain stat upgrades any class can buy."
+      "perks": {
+        "title": "Perks"
       },
       "paths": {
-        "title": "Paths",
-        "desc": "Your class's authored ability paths (skill points)."
+        "title": "Paths"
       },
-      "tree": {
-        "title": "Skill tree",
-        "desc": "Class paths and spell unlocks — spend the points shown on this tab."
+      "spells": {
+        "title": "Paths and spells"
+      },
+      "spellsOnly": {
+        "title": "Spells"
       }
     },
     "classPerks": {
@@ -5889,7 +6237,8 @@
           "mul": "blockCost",
           "amt": 0.05,
           "max": 4,
-          "level": 1
+          "level": 1,
+          "icon": "shield"
         },
         {
           "id": "reflex_guard",
@@ -5898,7 +6247,8 @@
           "add": "parryWindow",
           "amt": 0.02,
           "max": 4,
-          "level": 1
+          "level": 1,
+          "icon": "hourglass"
         },
         {
           "id": "blade_rhythm",
@@ -5907,7 +6257,8 @@
           "add": "followWindow",
           "amt": 0.05,
           "max": 3,
-          "level": 1
+          "level": 1,
+          "icon": "swords"
         },
         {
           "id": "steadfast_guard",
@@ -5916,273 +6267,303 @@
           "add": "wrongGuard",
           "amt": 5,
           "max": 3,
-          "level": 3
+          "level": 3,
+          "icon": "wall"
         }
       ],
       "barbarian": [
         {
-          "id": "bloodrush",
-          "name": "Bloodrush",
-          "desc": "Melee kills restore a little health.",
-          "add": "hpOnKill",
-          "amt": 3,
+          "id": "war_heat",
+          "name": "War Heat",
+          "desc": "Each rank keeps Rage burning longer after a kill.",
+          "add": "rageTime",
+          "amt": 0.7,
           "max": 4,
-          "level": 1
+          "level": 1,
+          "icon": "flame"
         },
         {
-          "id": "second_wind",
-          "name": "Second Wind",
-          "desc": "Melee kills restore stamina.",
-          "add": "staOnKill",
-          "amt": 8,
-          "max": 4,
-          "level": 1
-        },
-        {
-          "id": "long_wind",
-          "name": "Long Wind",
-          "desc": "Sprinting costs less stamina.",
-          "add": "sprintSave",
-          "amt": 0.06,
+          "id": "line_breaker",
+          "name": "Line Breaker",
+          "desc": "Shoulder Charge travels farther per rank.",
+          "add": "chargeDist",
+          "amt": 0.35,
           "max": 3,
-          "level": 3
+          "level": 1,
+          "icon": "arrow"
         },
         {
-          "id": "executioners_eye",
-          "name": "Executioner's Eye",
-          "desc": "Extra damage to foes already below 30% health.",
-          "add": "execute",
-          "amt": 0.04,
+          "id": "carnage",
+          "name": "Carnage",
+          "desc": "While Rage is up, kills restore health.",
+          "add": "rageHpOnKill",
+          "amt": 4,
           "max": 4,
-          "level": 5
+          "level": 3,
+          "icon": "heart"
+        },
+        {
+          "id": "iron_jaw",
+          "name": "Iron Jaw",
+          "desc": "Below 35% health, weapon damage rises.",
+          "add": "lowHpDamage",
+          "amt": 0.05,
+          "max": 4,
+          "level": 5,
+          "icon": "skull"
         }
       ],
       "mage": [
         {
-          "id": "arcane_tap",
-          "name": "Arcane Tap",
-          "desc": "Kills return mana.",
-          "add": "manaOnKill",
-          "amt": 2,
-          "max": 4,
-          "level": 1
-        },
-        {
-          "id": "focused_mind",
-          "name": "Focused Mind",
-          "desc": "Idle regen after not casting grows stronger.",
-          "mul": "manaIdle",
-          "amt": 0.08,
-          "max": 3,
-          "level": 1
-        },
-        {
-          "id": "quick_sigils",
-          "name": "Quick Sigils",
-          "desc": "Spells wind up a little faster.",
-          "mul": "windup",
-          "amt": 0.05,
-          "max": 4,
-          "level": 3
-        },
-        {
-          "id": "deep_channel",
-          "name": "Deep Channel",
-          "desc": "Overchannel: pay health for missing mana on casts.",
-          "add": "overchannel",
+          "id": "kindling",
+          "name": "Kindling",
+          "desc": "Killing a burning foe spreads flame to nearby enemies.",
+          "add": "burnSpread",
           "amt": 1,
           "max": 1,
-          "level": 5
+          "level": 1,
+          "icon": "flame"
+        },
+        {
+          "id": "element_chain",
+          "name": "Element Chain",
+          "desc": "Switching spell elements quickens the next cast.",
+          "add": "chainWindup",
+          "amt": 0.06,
+          "max": 4,
+          "level": 1,
+          "icon": "link"
+        },
+        {
+          "id": "ember_tap",
+          "name": "Ember Tap",
+          "desc": "Kills on burning targets return mana.",
+          "add": "burnKillMana",
+          "amt": 3,
+          "max": 4,
+          "level": 3,
+          "icon": "drop"
+        },
+        {
+          "id": "still_mind",
+          "name": "Still Mind",
+          "desc": "After a few seconds without casting, the next spell hits harder.",
+          "add": "idleCastDmg",
+          "amt": 0.08,
+          "max": 3,
+          "level": 5,
+          "icon": "moon"
         }
       ],
       "cleric": [
         {
-          "id": "merciful_cast",
-          "name": "Merciful Cast",
-          "desc": "Heals and clerical spells cost less mana.",
-          "mul": "manaCost",
-          "amt": 0.04,
-          "max": 4,
-          "level": 1
-        },
-        {
-          "id": "sacred_breath",
-          "name": "Sacred Breath",
-          "desc": "Stamina returns faster while supporting allies.",
-          "add": "staminaRegen",
-          "amt": 0.4,
-          "max": 4,
-          "level": 1
-        },
-        {
-          "id": "blessed_ground",
-          "name": "Blessed Ground",
-          "desc": "Crouching grants more protection.",
-          "add": "crouchArmor",
+          "id": "triage",
+          "name": "Triage",
+          "desc": "Healing allies below 40% health costs less mana.",
+          "add": "lowHealMana",
           "amt": 0.06,
-          "max": 3,
-          "level": 3
+          "max": 4,
+          "level": 1,
+          "icon": "cross"
         },
         {
-          "id": "font_of_grace",
-          "name": "Font of Grace",
-          "desc": "Kills return a trickle of mana.",
-          "add": "manaOnKill",
-          "amt": 2,
+          "id": "steady_pulse",
+          "name": "Steady Pulse",
+          "desc": "Heals also restore a little stamina to the target.",
+          "add": "healSta",
+          "amt": 3,
+          "max": 4,
+          "level": 1,
+          "icon": "bolt"
+        },
+        {
+          "id": "vigil",
+          "name": "Vigil",
+          "desc": "Reviving the downed goes faster while you hold them.",
+          "add": "reviveHaste",
+          "amt": 0.1,
           "max": 3,
-          "level": 5
+          "level": 3,
+          "icon": "heart"
+        },
+        {
+          "id": "avenging_light",
+          "archived": true,
+          "name": "Avenging Light",
+          "desc": "Smite hits harder shortly after you heal an ally.",
+          "add": "smiteHealBonus",
+          "amt": 0.12,
+          "max": 3,
+          "level": 5,
+          "icon": "star"
         }
       ],
       "darkpriest": [
         {
-          "id": "void_tap",
-          "name": "Void Tap",
-          "desc": "Kills return mana.",
-          "add": "manaOnKill",
+          "id": "soul_ink",
+          "name": "Soul Ink",
+          "desc": "Kills return ink for glyphs.",
+          "add": "inkOnKill",
           "amt": 2,
           "max": 4,
-          "level": 1
+          "level": 1,
+          "icon": "quill"
         },
         {
-          "id": "shadow_focus",
-          "name": "Shadow Focus",
-          "desc": "Idle regen after not casting grows stronger.",
-          "mul": "manaIdle",
-          "amt": 0.08,
-          "max": 3,
-          "level": 1
-        },
-        {
-          "id": "glyph_mastery",
-          "name": "Glyph Mastery",
-          "desc": "Glyphs and spells cost less mana.",
-          "mul": "manaCost",
-          "amt": 0.04,
+          "id": "wither_touch",
+          "name": "Wither Touch",
+          "desc": "Extra damage to infected foes.",
+          "add": "infectBonus",
+          "amt": 0.05,
           "max": 4,
-          "level": 3
+          "level": 1,
+          "icon": "plague"
         },
         {
-          "id": "deep_channel",
-          "name": "Deep Channel",
-          "desc": "Overchannel: pay health for missing mana on casts.",
-          "add": "overchannel",
-          "amt": 1,
-          "max": 1,
-          "level": 5
+          "id": "blood_pact",
+          "name": "Blood Pact",
+          "desc": "Mana regen rises while health is low.",
+          "add": "lowHpManaRegen",
+          "amt": 0.12,
+          "max": 3,
+          "level": 3,
+          "icon": "drop"
+        },
+        {
+          "id": "void_leech",
+          "name": "Void Leech",
+          "desc": "Dark glyphs heal more when you are below half health.",
+          "add": "voidGlyphHeal",
+          "amt": 0.15,
+          "max": 3,
+          "level": 5,
+          "icon": "spiral"
         }
       ],
       "engineer": [
         {
-          "id": "steady_hands",
-          "name": "Steady Hands",
-          "desc": "Deploying and swinging field gear is snappier.",
-          "mul": "windup",
-          "amt": 0.05,
+          "id": "field_kit",
+          "name": "Field Kit",
+          "desc": "Class abilities on E recharge faster.",
+          "add": "deployCd",
+          "amt": 0.08,
           "max": 4,
-          "level": 1
+          "level": 1,
+          "icon": "gear"
         },
         {
-          "id": "reinforced_frame",
-          "name": "Reinforced Frame",
-          "desc": "Crouching grants more protection near your builds.",
-          "add": "crouchArmor",
+          "id": "garrison",
+          "name": "Garrison",
+          "desc": "Armour rises while you stand beside your finished builds.",
+          "add": "fortArmor",
           "amt": 0.08,
           "max": 3,
-          "level": 1
+          "level": 1,
+          "icon": "shield"
         },
         {
-          "id": "field_stamina",
-          "name": "Field Stamina",
-          "desc": "Sprinting between build sites costs less.",
-          "add": "sprintSave",
-          "amt": 0.05,
+          "id": "salvage",
+          "name": "Salvage",
+          "desc": "Repairing forts restores stamina.",
+          "add": "repairSta",
+          "amt": 4,
           "max": 3,
-          "level": 3
+          "level": 3,
+          "icon": "hammer"
         },
         {
-          "id": "demolition",
-          "name": "Demolition",
-          "desc": "Extra damage to weakened foes.",
-          "add": "execute",
-          "amt": 0.05,
-          "max": 3,
-          "level": 5
+          "id": "breach_sight",
+          "name": "Breach Sight",
+          "desc": "Field gun shots expose plated zombies' weak backs.",
+          "add": "fortExpose",
+          "amt": 1,
+          "max": 1,
+          "level": 5,
+          "icon": "eye"
         }
       ],
       "ranger": [
         {
-          "id": "hunters_pace",
-          "name": "Hunter's Pace",
-          "desc": "Sprinting while kiting costs less stamina.",
-          "add": "sprintSave",
-          "amt": 0.06,
+          "id": "keen_eye",
+          "name": "Keen Eye",
+          "desc": "Bow and musket shots beyond 6 tiles hit harder per rank.",
+          "add": "farShotBonus",
+          "amt": 0.05,
           "max": 4,
-          "level": 1
+          "level": 1,
+          "icon": "eye"
         },
         {
-          "id": "soft_step",
-          "name": "Soft Step",
-          "desc": "Move faster while crouched.",
-          "add": "crouchSpeed",
+          "id": "breathing_space",
+          "name": "Breathing Space",
+          "desc": "Stamina returns faster while no foe is close.",
+          "add": "safeStaRegen",
+          "amt": 0.12,
+          "max": 3,
+          "level": 1,
+          "icon": "wind"
+        },
+        {
+          "id": "prolonged_mark",
+          "name": "Prolonged Mark",
+          "desc": "Mark Target lasts longer per rank.",
+          "add": "markTime",
+          "amt": 1,
+          "max": 3,
+          "level": 3,
+          "icon": "target"
+        },
+        {
+          "id": "running_shot",
+          "name": "Running Shot",
+          "desc": "The first bow or musket shot while sprinting hits harder.",
+          "add": "sprintShotBonus",
           "amt": 0.08,
           "max": 3,
-          "level": 1
-        },
-        {
-          "id": "quarry_sense",
-          "name": "Quarry Sense",
-          "desc": "Extra damage to injured prey.",
-          "add": "execute",
-          "amt": 0.04,
-          "max": 4,
-          "level": 3
-        },
-        {
-          "id": "steady_aim",
-          "name": "Steady Aim",
-          "desc": "Drawing a bow or musket steadies sooner.",
-          "mul": "windup",
-          "amt": 0.04,
-          "max": 3,
-          "level": 5
+          "level": 5,
+          "icon": "boot"
         }
       ],
       "bard": [
         {
-          "id": "encore_stamina",
-          "name": "Encore",
-          "desc": "Sprinting between verses costs less stamina.",
-          "add": "sprintSave",
-          "amt": 0.05,
-          "max": 4,
-          "level": 1
+          "id": "resonant_accent",
+          "name": "Resonant Accent",
+          "desc": "An on-beat accent briefly wards allies in range.",
+          "add": "wardOnBeat",
+          "amt": 0.35,
+          "max": 3,
+          "level": 1,
+          "icon": "shield"
         },
         {
-          "id": "stage_presence",
-          "name": "Stage Presence",
-          "desc": "Move faster while crouched between sets.",
-          "add": "crouchSpeed",
+          "id": "extended_encore",
+          "name": "Extended Encore",
+          "desc": "Finished songs linger longer on the party.",
+          "add": "songExtend",
+          "amt": 1.2,
+          "max": 4,
+          "level": 1,
+          "icon": "note"
+        },
+        {
+          "id": "wandering_melody",
+          "name": "Wandering Melody",
+          "desc": "Move faster while an instrument is in hand.",
+          "add": "playWalk",
           "amt": 0.06,
           "max": 3,
-          "level": 1
+          "level": 3,
+          "icon": "boot"
         },
         {
-          "id": "sharp_ear",
-          "name": "Sharp Ear",
-          "desc": "Stamina returns faster while performing.",
-          "add": "staminaRegen",
-          "amt": 0.5,
+          "id": "finale_push",
+          "name": "Finale Push",
+          "desc": "Accents shove wounded foes much harder.",
+          "add": "accentExecute",
+          "amt": 0.25,
           "max": 3,
-          "level": 3
-        },
-        {
-          "id": "crowd_pleaser",
-          "name": "Crowd Pleaser",
-          "desc": "Finishers hit harder on wounded foes.",
-          "add": "execute",
-          "amt": 0.03,
-          "max": 4,
-          "level": 5
+          "level": 5,
+          "icon": "burst"
         }
       ]
     },
@@ -6198,53 +6579,187 @@
       "musketPierce": 1,
       "mageMana": 1.4,
       "darkDrain": 2,
-      "turnUndeadCooldown": 20,
-      "turnUndeadRadius": 1.5,
       "crossbowReload": 0.7,
       "bardRange": 4
     },
     "tree": {
-      "pointsPerLevel": 3,
-      "quietRange": 9,
-      "props": {
-        "hp": [4, 6],
-        "stamina": [4, 6],
-        "mana": [5, 8],
-        "manaRegen": [0.02, 0.03],
-        "manaCost": [0.01, 0.02],
-        "damage": [0.01, 0.02],
-        "armor": [0.005, 0.01],
-        "speed": [0.03, 0.05],
-        "blockCost": [0.02, 0.03]
-      },
-      "caps": {
-        "hp": 60,
-        "stamina": 50,
-        "mana": 80,
-        "manaRegen": 0.3,
-        "manaCost": 0.15,
-        "damage": 0.15,
-        "armor": 0.08,
-        "speed": 0.3,
-        "blockCost": 0.2
-      },
-      "perks": {
-        "braced": 0.15,
-        "watchful": 0.03,
-        "anvil": 0.3,
-        "quick": 0.08,
-        "flowing": 0.08,
-        "execute": 0.15,
-        "breath": 1.5,
-        "blood": 4,
-        "rally": 12,
-        "light": 0.15,
-        "sneak": 0.3,
-        "wind": 0.2
-      }
+      "quietRange": 9
     },
     "overchannelHpPerMana": 2,
-    "focusedRegenDelay": 3
+    "focusedRegenDelay": 3,
+    "paths": {
+      "knight": [
+        { "id": "vanguard", "name": "Vanguard", "color": "#e08a4a", "icon": "burst", "purpose": "Break up crowds." },
+        {
+          "id": "warden",
+          "name": "Warden",
+          "color": "#8fb0d8",
+          "icon": "shield",
+          "purpose": "Hold the line and guard others."
+        },
+        {
+          "id": "duelist",
+          "name": "Duelist",
+          "color": "#d9665c",
+          "icon": "sword",
+          "purpose": "Win against a single foe."
+        }
+      ],
+      "ranger": [
+        {
+          "id": "deadeye",
+          "name": "Deadeye",
+          "color": "#d9665c",
+          "icon": "target",
+          "purpose": "One foe, one heavy arrow."
+        },
+        {
+          "id": "warden",
+          "name": "Warden",
+          "color": "#7fb58a",
+          "icon": "boot",
+          "purpose": "Stay safe and keep moving."
+        },
+        {
+          "id": "volley",
+          "name": "Volley",
+          "color": "#e08a4a",
+          "icon": "fan",
+          "purpose": "Arrows for a whole crowd."
+        }
+      ],
+      "mage": [
+        {
+          "id": "elementalist",
+          "name": "Elementalist",
+          "color": "#e08a4a",
+          "icon": "burst",
+          "purpose": "Combine the elements."
+        },
+        {
+          "id": "battlemage",
+          "name": "Battlemage",
+          "color": "#d9665c",
+          "icon": "sword",
+          "purpose": "Cast at arm’s length."
+        },
+        { "id": "sage", "name": "Sage", "color": "#8fb0d8", "icon": "eye", "purpose": "Hold the field from afar." }
+      ],
+      "cleric": [
+        {
+          "id": "mender",
+          "archived": true,
+          "name": "Mender",
+          "color": "#7fc98f",
+          "icon": "heart",
+          "purpose": "Keep everyone standing."
+        },
+        {
+          "id": "exorcist",
+          "archived": true,
+          "name": "Exorcist",
+          "color": "#e3c26a",
+          "icon": "flame",
+          "purpose": "Drive out the undead."
+        },
+        {
+          "id": "guardian",
+          "archived": true,
+          "name": "Guardian",
+          "color": "#8fb0d8",
+          "icon": "wall",
+          "purpose": "Stand between them and harm."
+        },
+        {
+          "id": "zeal",
+          "name": "Zeal",
+          "color": "#d9665c",
+          "icon": "sword",
+          "purpose": "Fight harder with Melee Divinity."
+        },
+        {
+          "id": "bulwark",
+          "name": "Bulwark",
+          "color": "#8fb0d8",
+          "icon": "wall",
+          "purpose": "A Divine Barrier that holds."
+        },
+        { "id": "mercy", "name": "Mercy", "color": "#7fc98f", "icon": "heart", "purpose": "A stronger Heal." }
+      ],
+      "nun": [
+        { "id": "mercy", "name": "Mercy", "color": "#7fc98f", "icon": "heart", "purpose": "A stronger Heal." },
+        {
+          "id": "supplication",
+          "name": "Supplication",
+          "color": "#e3c26a",
+          "icon": "cross",
+          "purpose": "Restore the party sooner."
+        },
+        {
+          "id": "grace",
+          "name": "Grace",
+          "color": "#8fb0d8",
+          "icon": "shield",
+          "purpose": "Longer blessings, a stronger shield."
+        }
+      ],
+      "darkpriest": [
+        {
+          "id": "plague",
+          "name": "Plague",
+          "color": "#9ab85a",
+          "icon": "plague",
+          "purpose": "Let the sickness spread."
+        },
+        { "id": "siphon", "name": "Siphon", "color": "#d9665c", "icon": "drop", "purpose": "Live off your foes." },
+        { "id": "scribe", "name": "Scribe", "color": "#b98cff", "icon": "quill", "purpose": "Fight with traps." }
+      ],
+      "barbarian": [
+        { "id": "berserker", "name": "Berserker", "color": "#d9665c", "icon": "axe", "purpose": "Cut one foe down." },
+        {
+          "id": "warbreaker",
+          "name": "Warbreaker",
+          "color": "#e08a4a",
+          "icon": "burst",
+          "purpose": "Scatter the crowd."
+        },
+        {
+          "id": "juggernaut",
+          "name": "Juggernaut",
+          "color": "#8fb0d8",
+          "icon": "shield",
+          "purpose": "Refuse to fall."
+        }
+      ],
+      "engineer": [
+        { "id": "gunner", "name": "Gunner", "color": "#e08a4a", "icon": "target", "purpose": "Make the guns count." },
+        { "id": "fortifier", "name": "Fortifier", "color": "#8fb0d8", "icon": "wall", "purpose": "Build to last." },
+        {
+          "id": "tinkerer",
+          "name": "Tinkerer",
+          "color": "#7fc98f",
+          "icon": "hammer",
+          "purpose": "Keep it all running."
+        }
+      ],
+      "bard": [
+        { "id": "warsong", "name": "Warsong", "color": "#d9665c", "icon": "note", "purpose": "Drive them on." },
+        {
+          "id": "lullaby",
+          "name": "Lullaby",
+          "color": "#8fb0d8",
+          "icon": "moon",
+          "purpose": "Take the fight out of them."
+        },
+        {
+          "id": "troubadour",
+          "name": "Troubadour",
+          "color": "#7fc98f",
+          "icon": "boot",
+          "purpose": "Play on the move."
+        }
+      ]
+    }
   },
   "floors": {
     "enemyScalingPerFloor": 0,
@@ -6368,6 +6883,193 @@
       "stepEvery": 7
     }
   },
+  "pathSkills": {
+    "holdImmunity": 3,
+    "mixedElements": { "bonus": 0.25, "window": 5, "gap": 0.6 },
+    "returningFlow": { "mana": 4 },
+    "prismaticCast": { "cooldown": 24, "ready": 10, "window": 2.5 },
+    "spellGuard": { "manaPerStamina": 0.8 },
+    "closeCasting": { "range": 3.5, "speed": 0.35 },
+    "forcePulse": { "cooldown": 16, "radius": 3.2, "damage": 24, "push": 13, "stun": 0.4 },
+    "stillFocus": { "after": 0.6, "range": 0.25 },
+    "lastingHold": { "last": 0.5 },
+    "slowField": { "cooldown": 26, "range": 9, "radius": 3.6, "duration": 6 },
+    "overflowingGrace": { "archived": true, "share": 0.2 },
+    "leapingLight": { "archived": true, "share": 0.35, "range": 5 },
+    "distantRevival": { "archived": true, "cooldown": 60, "range": 10, "health": 0.35 },
+    "judgement": { "archived": true, "seconds": 6, "bonus": 0.2 },
+    "consecration": { "archived": true, "radius": 3.5, "duration": 6, "damage": 14, "slow": 0.8 },
+    "judgementBeam": { "archived": true, "cooldown": 24, "damage": 40, "undeadDamage": 70, "range": 12, "width": 1.1 },
+    "sharperDivinity": { "bonus": 0.05 },
+    "steadyDivinity": { "drain": 1 },
+    "zealousKills": { "mana": 4 },
+    "thickerBarrier": { "health": 0.25 },
+    "lastingBarrier": { "seconds": 4 },
+    "readyBarrier": { "cooldown": 4 },
+    "strongerHeal": { "heal": 0.75 },
+    "longerReach": { "range": 2 },
+    "lighterHeal": { "mana": 0.75 },
+    "quickRestoration": { "base": 0.6 },
+    "fullerRestoration": { "share": 0.1 },
+    "swiftRestoration": { "base": 0.6 },
+    "lastingGrace": { "seconds": 10 },
+    "strongerShield": { "hits": 1 },
+    "quickGrace": { "base": 1 },
+    "shelter": { "archived": true, "seconds": 5, "cut": 0.12 },
+    "rebuke": { "archived": true, "range": 2.4, "push": 8, "gap": 2 },
+    "sanctuary": { "archived": true, "cooldown": 40, "radius": 3.5, "duration": 8, "cut": 0.35, "heal": 2 },
+    "contagion": { "seconds": 8, "damage": 4, "spread": 3, "targets": 4 },
+    "wasting": { "seconds": 3 },
+    "outbreak": { "cooldown": 22, "range": 10, "damage": 32, "radius": 2.2 },
+    "inkblood": { "ink": 0.5 },
+    "lingeringDrain": { "seconds": 5, "damage": 3, "heal": 0.4, "targets": 4 },
+    "harvest": { "cooldown": 22, "radius": 4.5, "damage": 20, "heal": 5, "ink": 5, "targets": 6 },
+    "quickScript": { "power": 0.8, "gap": 0.8, "companion": 0.7 },
+    "sparePage": { "traps": 1 },
+    "closingWord": { "cooldown": 18, "power": 1.25 },
+    "relentless": { "perHit": 0.04, "most": 6, "keep": 3 },
+    "recklessRage": { "deal": 0.15, "take": 0.1 },
+    "deathBlow": { "cooldown": 18, "range": 2.4, "damage": 3.2, "finish": 0.3 },
+    "bowlOver": { "stun": 0.7 },
+    "shockingKill": { "radius": 2.2, "stun": 0.6 },
+    "groundStomp": { "cooldown": 18, "radius": 3.4, "damage": 0.9, "stun": 1, "push": 7 },
+    "unstoppable": {},
+    "dreadPresence": { "range": 3, "cut": 0.12 },
+    "rallyingRoar": { "cooldown": 35, "range": 7, "ward": 0.15, "seconds": 8, "stamina": 0.35 },
+    "oiledGears": { "range": 5, "speed": 0.25 },
+    "spotter": { "keep": 6, "bonus": 0.1 },
+    "barrage": { "cooldown": 30, "range": 12, "seconds": 4, "speed": 1.5, "shots": 7, "damage": 0.6 },
+    "reinforced": { "cut": 0.25 },
+    "spikedWalls": { "damage": 10 },
+    "holdFast": { "cooldown": 35, "range": 8, "seconds": 4 },
+    "quickHands": { "repair": 0.6, "mend": 0.04, "range": 3 },
+    "workshop": { "range": 3, "stamina": 3 },
+    "shockTrap": {
+      "cooldown": 20,
+      "arm": 0.6,
+      "trigger": 1,
+      "radius": 2.4,
+      "damage": 30,
+      "stun": 1.2,
+      "lasts": 30,
+      "ahead": 1.2
+    },
+    "battleHymn": { "power": 0.06 },
+    "drivingBeat": { "power": 0.1, "seconds": 5 },
+    "crescendo": { "cooldown": 22, "radius": 4.5, "damage": 45, "push": 11 },
+    "draggingBeat": { "slow": 2.5 },
+    "dirge": { "range": 5, "cut": 0.12 },
+    "sleepSong": { "cooldown": 32, "radius": 4.5, "seconds": 4, "tough": 0.5 },
+    "lightFeet": {},
+    "fadingNote": { "seconds": 8 },
+    "grandEncore": { "cooldown": 45, "seconds": 20, "stamina": 0.25 }
+  },
+  "rangerSkills": {
+    "steadyDraw": {
+      "walkSpeedMul": 0.42,
+      "fullDrawBonus": 0.18,
+      "overholdBonusPerFrac": 0.22
+    },
+    "weakPoint": {
+      "critDamage": 0.55
+    },
+    "pierce": {
+      "extraTargets": 1
+    },
+    "heartseeker": {
+      "chargeSeconds": 0.55,
+      "cooldown": 9,
+      "damageMul": 2.35,
+      "executeThreshold": 0.35,
+      "immuneAi": ["heavy", "prince"],
+      "immuneTypes": ["troll", "brute", "bear"]
+    },
+    "quickstep": {
+      "readySeconds": 2.2
+    },
+    "pinningShot": {
+      "duration": 3,
+      "slowSeconds": 2.4,
+      "bonusDamage": 0.22,
+      "immunity": 3.6
+    },
+    "kickOff": {
+      "range": 1.45,
+      "hopDistance": 2.15,
+      "shoveDistance": 1.05,
+      "knockback": 4.8,
+      "shoveImmune": 2.6,
+      "cooldown": 6.5
+    },
+    "untouchable": {
+      "perfectWindow": 0.28,
+      "instantShots": 2
+    },
+    "splitShot": {
+      "count": 3,
+      "spreadDeg": 7.5
+    },
+    "ricochet": {
+      "range": 4.6,
+      "damageMul": 0.72,
+      "speedMul": 0.84
+    },
+    "fireArrows": {
+      "burnSeconds": 4.2,
+      "spreadRadius": 1.12,
+      "spreadMax": 2,
+      "spreadBurnSeconds": 3,
+      "maxBurning": 8
+    },
+    "arrowRain": {
+      "markRange": 9,
+      "duration": 2.8,
+      "tick": 0.14,
+      "radius": 1.75,
+      "damageMul": 0.48,
+      "cooldown": 14,
+      "activeArrowCap": 24
+    }
+  },
+  "knightSkills": {
+    "cover": {
+      "range": 2.5,
+      "arc": 1.35,
+      "allyDamageMul": 0.45
+    },
+    "arrowParry": {
+      "parryWindow": 0.14,
+      "reflectSpeed": 36,
+      "reflectDamageMul": 0.85
+    },
+    "lastStand": {
+      "rechargeSeconds": 180,
+      "healShare": 0.01
+    },
+    "sweepingEnder": {
+      "reachMul": 1.12,
+      "damageMul": 0.88
+    },
+    "parryShock": {
+      "radius": 2.8,
+      "stun": 0.45
+    },
+    "wheelStrike": {
+      "staPerSecond": 24,
+      "tick": 0.2,
+      "damageMul": 0.55,
+      "arc": 3.6,
+      "reach": 2.25
+    },
+    "swordFlurry": {
+      "hits": 15,
+      "duration": 2,
+      "damageMul": 0.35,
+      "cooldown": 17,
+      "parryExtendSeconds": 0.65,
+      "parryBonusHits": 4
+    }
+  },
   "combatIntensity": {
     "killGain": 0.12,
     "finisherGain": 0.22,
@@ -6412,46 +7114,6 @@
     "breachMarkerSeconds": 8,
     "breachRepairDanger": 4.2
   },
-  "knightSkills": {
-    "cover": {
-      "range": 2.5,
-      "arc": 1.35,
-      "allyDamageMul": 0.45
-    },
-    "arrowParry": {
-      "parryWindow": 0.14,
-      "reflectSpeed": 36,
-      "reflectDamageMul": 0.85
-    },
-    "lastStand": {
-      "rechargeSeconds": 180,
-      "healShare": 0.01
-    },
-    "sweepingEnder": {
-      "reachMul": 1.12,
-      "damageMul": 0.88
-    },
-    "parryShock": {
-      "radius": 2.8,
-      "stun": 0.45
-    },
-    "wheelStrike": {
-      "staPerSecond": 24,
-      "tick": 0.2,
-      "damageMul": 0.55,
-      "arc": 3.6,
-      "reach": 2.25
-    },
-    "swordFlurry": {
-      "hits": 15,
-      "duration": 2,
-      "damageMul": 0.35,
-      "cooldown": 17,
-      "parryExtendSeconds": 0.65,
-      "parryBonusHits": 4
-    }
-  },
-
   "scaling": {
     "base": 0.25,
     "perLevel": 1.44,
@@ -6490,6 +7152,36 @@
     "coinMergeTiles": 1.5
   },
   "waves": {
+    "procedural": {
+      "pairs": [
+        ["forest", "snow"],
+        ["forest", "field"],
+        ["field", "desert"],
+        ["desert", "ash"],
+        ["ash", "snow"]
+      ],
+      "triples": [
+        ["snow", "forest", "field"],
+        ["forest", "field", "desert"]
+      ],
+      "tripleChance": 0.025,
+      "temperatureScale": 54,
+      "moistureScale": 40,
+      "temperatureWeight": 0.44,
+      "moistureWeight": 0.26,
+      "pairBoundary": 0,
+      "tripleBand": 0.3,
+      "secondMountainChance": 0.35,
+      "tallPeakChance": 0.5,
+      "riverBend": 28,
+      "trees": {
+        "forest": 1,
+        "snow": 0.7,
+        "desert": 0,
+        "ash": 0,
+        "field": 0.16
+      }
+    },
     "prelim": {
       "waves": 3,
       "counts": [100, 150, 200],
@@ -6503,6 +7195,14 @@
       "pointsScale": 0.3
     },
     "xpFloor": { "levels": [3, 4, 5], "present": 0.5 },
+    "shareXp": {
+      "damageShare": 0.1,
+      "healShare": 0.1,
+      "blockShare": 0.1,
+      "buffSeconds": 10,
+      "placedCap": 0.5,
+      "perSize": [1, 1, 1, 1]
+    },
     "mapSize": 80,
     "treeDensity": 0.16,
     "clearRadius": 9,
@@ -6547,6 +7247,16 @@
         "xp": 1.35,
         "xpGrowth": 1.05
       }
+    },
+    "skip": {
+      "holdSeconds": 0.55,
+      "fightAliveMax": 3,
+      "bossRule": "stretchEnd",
+      "bossWaves": []
+    },
+    "lastFew": {
+      "percent": 10,
+      "outline": "#ff3838"
     },
     "stuckSeconds": 12,
     "lonelySeconds": 90,
@@ -6594,7 +7304,16 @@
       "flankAngleMin": 35,
       "flankAngleMax": 145,
       "plantFuseHz": 4,
-      "kegSparkHz": 10
+      "kegSparkHz": 10,
+      "trailDropSpacing": 0.32,
+      "trailPowderFade": 8,
+      "trailBurnSeconds": 3,
+      "trailFireSpeed": 8,
+      "trailPartyDps": 8,
+      "trailZombieShare": 0.5,
+      "trailMaxPieces": 420,
+      "trailTouchRadius": 0.38,
+      "trailIgniteRadius": 0.42
     },
     "armored": {
       "from": 5,
@@ -6616,6 +7335,7 @@
       "healPush": 0.7,
       "itemPush": 0.1,
       "breakPush": 0.35,
+      "breakPushNoHealer": 0.6,
       "afterRevive": 0.75
     },
     "points": {
@@ -6837,15 +7557,6 @@
     "refund": 0.5,
     "pathCostPerHp": 0.115,
     "pathCostMin": 6,
-    "perch": {
-      "zMin": 0.9,
-      "riseMin": 1,
-      "heightGap": 0.7,
-      "formZ": 0.55,
-      "over": 1.3,
-      "from": 1.4,
-      "fromDist": 2.5
-    },
     "wall": {
       "name": "Wall",
       "height": 42,
@@ -6966,5 +7677,413 @@
       "blocksParty": true,
       "blocksShots": false
     }
+  },
+  "projectiles": {
+    "worldRadius": 0.04,
+    "worldHalfHeight": 0.06,
+    "cornerSlip": 0.16,
+    "spawnForward": 0.26,
+    "spawnClearance": 0.06,
+    "launchZ": 0.55,
+    "targetZOffset": 0.5,
+    "clearZ": 0.3,
+    "lowPropMaxHeight": 1.05,
+    "baseSliceMaxZ": 0.4,
+    "defaultTreeTrunkRadius": 0.18,
+    "enemyHitRadius": {
+      "default": 0.22,
+      "arrow": 0.24,
+      "bullet": 0.22,
+      "ballista": 0.28,
+      "fire": 0.26,
+      "water": 0.26,
+      "air": 0.26,
+      "earth": 0.28,
+      "ice": 0.24,
+      "void": 0.22,
+      "enemy": 0.2
+    },
+    "blockingTiles": [1, 2, 7, 8],
+    "nonBlockingPrefabs": [
+      "crate_stack",
+      "ice_boulder",
+      "village_fence",
+      "pedestal",
+      "church_pew",
+      "church_pew_broken",
+      "church_pew_patched",
+      "church_altar",
+      "church_altar_cracked",
+      "church_candles",
+      "church_rubble",
+      "church_beam",
+      "church_cookfire",
+      "church_lectern",
+      "church_font",
+      "church_bench",
+      "church_offering",
+      "church_barrels",
+      "church_brace",
+      "manor_hedge",
+      "manor_bed",
+      "manor_table",
+      "manor_desk",
+      "manor_stairwell",
+      "manor_armchair",
+      "manor_piano",
+      "camp_tent",
+      "well",
+      "fountain",
+      "manor_fountain",
+      "market_stall",
+      "mooring_post",
+      "dock_stores",
+      "fuel_drums",
+      "net_rack",
+      "shore_rocks",
+      "sick_cots",
+      "registry_desk",
+      "wash_trough",
+      "winch",
+      "barricade",
+      "waiting_bench",
+      "queue_rail",
+      "baggage_cart",
+      "sick_cart"
+    ],
+    "tallPropBase": {
+      "snow_pine": {
+        "kind": "circle",
+        "cx": 0.5,
+        "cy": 0.5,
+        "r": 0.14,
+        "h": 1.6
+      },
+      "cactus": {
+        "kind": "circle",
+        "cx": 0.5,
+        "cy": 0.5,
+        "r": 0.15,
+        "h": 1.25
+      },
+      "manor_topiary": {
+        "kind": "circle",
+        "cx": 0.5,
+        "cy": 0.5,
+        "r": 0.18,
+        "h": 2.1
+      },
+      "manor_lamp": {
+        "kind": "circle",
+        "cx": 0.5,
+        "cy": 0.5,
+        "r": 0.11,
+        "h": 2.9
+      },
+      "manor_candelabrum": {
+        "kind": "circle",
+        "cx": 0.5,
+        "cy": 0.5,
+        "r": 0.12,
+        "h": 1.76
+      },
+      "stone_pillar": {
+        "kind": "box",
+        "x0": 0.22,
+        "y0": 0.22,
+        "x1": 0.78,
+        "y1": 0.78,
+        "h": 1.65
+      },
+      "church_pillar": {
+        "kind": "box",
+        "x0": 0.25,
+        "y0": 0.25,
+        "x1": 0.75,
+        "y1": 0.75,
+        "h": 3.25
+      },
+      "church_pillar_banded": {
+        "kind": "box",
+        "x0": 0.25,
+        "y0": 0.25,
+        "x1": 0.75,
+        "y1": 0.75,
+        "h": 3.25
+      },
+      "church_pillar_broken": {
+        "kind": "box",
+        "x0": 0.25,
+        "y0": 0.25,
+        "x1": 0.75,
+        "y1": 0.75,
+        "h": 1.35
+      },
+      "manor_column": {
+        "kind": "box",
+        "x0": 0.25,
+        "y0": 0.25,
+        "x1": 0.75,
+        "y1": 0.75,
+        "h": 2.95
+      },
+      "manor_statue": {
+        "kind": "box",
+        "x0": 0.24,
+        "y0": 0.24,
+        "x1": 0.76,
+        "y1": 0.76,
+        "h": 2.28
+      },
+      "notice_board": {
+        "kind": "boxes",
+        "boxes": [
+          {
+            "x0": 0.1,
+            "y0": 0.4,
+            "x1": 0.24,
+            "y1": 0.54,
+            "h": 1.7
+          },
+          {
+            "x0": 1.76,
+            "y0": 0.4,
+            "x1": 1.9,
+            "y1": 0.54,
+            "h": 1.7
+          }
+        ]
+      }
+    }
+  },
+  "abilities": {
+    "turnUndead": {
+      "archived": true,
+      "cooldown": 20,
+      "undeadDamage": 30,
+      "radius": 6,
+      "knockback": 6
+    },
+    "shoulderCharge": {
+      "cooldown": 10,
+      "dist": 4.5,
+      "time": 0.32,
+      "stun": 0.8,
+      "knock": 1.5,
+      "damage": 0.6
+    },
+    "throwingAxe": {
+      "cooldown": 8,
+      "range": 8,
+      "speed": 14,
+      "damage": 0.8
+    },
+    "markTarget": {
+      "cooldown": 12,
+      "time": 8,
+      "bonus": 0.15
+    },
+    "swivelGun": {
+      "cooldown": 32,
+      "hp": 85,
+      "shots": 12,
+      "range": 10,
+      "reload": 0.9,
+      "damage": 2.25,
+      "boltSpeed": 18,
+      "pierce": 2,
+      "back": 5
+    },
+    "glyphTurret": {
+      "cooldown": 28,
+      "hp": 65,
+      "bolts": 10,
+      "range": 7.5,
+      "reload": 1.15,
+      "damage": 1.38,
+      "boltSpeed": 15,
+      "pierce": 1,
+      "idle": 45,
+      "back": 4
+    },
+    "quickBarricade": {
+      "cooldown": 16,
+      "hp": 60,
+      "time": 12,
+      "ahead": 1.6,
+      "tiles": 3
+    },
+    "rage": {
+      "max": 5,
+      "time": 6,
+      "damage": 0.05,
+      "attackSpeed": 0.03,
+      "speed": 0.02
+    },
+    "works": {
+      "woodHp": 1.5,
+      "ironCost": 0.5,
+      "overdrive": 1.5,
+      "reach": 2.2,
+      "tap": 0.35,
+      "carpenterRepair": 2,
+      "carpenterBuild": 1.5,
+      "fieldCap": 3,
+      "barricadeSpike": 10,
+      "barricadeSlow": 0.45
+    }
+  },
+  "codex": {
+    "dummyCounts": [1, 5, 20],
+    "dummyPresets": [
+      {
+        "id": "line",
+        "name": "Line",
+        "blurb": "A file of dummies straight ahead, for pierce and shots.",
+        "dummies": {
+          "1": [[1.5, 0]],
+          "5": [
+            [1.5, 0],
+            [2.0, 0],
+            [2.5, 0],
+            [3.0, 0],
+            [3.5, 0]
+          ],
+          "20": [
+            [1.5, 0],
+            [2.0, 0],
+            [2.5, 0],
+            [3.0, 0],
+            [3.5, 0],
+            [4.0, 0],
+            [4.5, 0],
+            [5.0, 0],
+            [5.5, 0],
+            [6.0, 0],
+            [6.5, 0],
+            [7.0, 0],
+            [7.5, 0],
+            [8.0, 0],
+            [8.5, 0],
+            [9.0, 0],
+            [9.5, 0],
+            [10.0, 0],
+            [10.5, 0],
+            [11.0, 0]
+          ]
+        }
+      },
+      {
+        "id": "cluster",
+        "name": "Cluster",
+        "blurb": "A tight knot in front, for cleave and cones.",
+        "dummies": {
+          "1": [[1.55, 0]],
+          "5": [
+            [1.35, -0.55],
+            [1.35, 0.0],
+            [1.35, 0.55],
+            [1.9, -0.28],
+            [1.9, 0.28]
+          ],
+          "20": [
+            [1.35, -1.1],
+            [1.35, -0.55],
+            [1.35, 0.0],
+            [1.35, 0.55],
+            [1.35, 1.1],
+            [1.9, -1.1],
+            [1.9, -0.55],
+            [1.9, 0.0],
+            [1.9, 0.55],
+            [1.9, 1.1],
+            [2.45, -1.1],
+            [2.45, -0.55],
+            [2.45, 0.0],
+            [2.45, 0.55],
+            [2.45, 1.1],
+            [3.0, -1.1],
+            [3.0, -0.55],
+            [3.0, 0.0],
+            [3.0, 0.55],
+            [3.0, 1.1]
+          ]
+        }
+      },
+      {
+        "id": "ring",
+        "name": "Ring",
+        "blurb": "Dummies around you, for spins and nova.",
+        "dummies": {
+          "1": [[1.7, 0]],
+          "5": [
+            [1.75, 0.0],
+            [0.54, 1.66],
+            [-1.42, 1.03],
+            [-1.42, -1.03],
+            [0.54, -1.66]
+          ],
+          "20": [
+            [2.25, 0.0],
+            [2.14, 0.7],
+            [1.82, 1.32],
+            [1.32, 1.82],
+            [0.7, 2.14],
+            [0.0, 2.25],
+            [-0.7, 2.14],
+            [-1.32, 1.82],
+            [-1.82, 1.32],
+            [-2.14, 0.7],
+            [-2.25, 0.0],
+            [-2.14, -0.7],
+            [-1.82, -1.32],
+            [-1.32, -1.82],
+            [-0.7, -2.14],
+            [0.0, -2.25],
+            [0.7, -2.14],
+            [1.32, -1.82],
+            [1.82, -1.32],
+            [2.14, -0.7]
+          ]
+        }
+      },
+      {
+        "id": "wedge",
+        "name": "Wedge",
+        "blurb": "A widening fan ahead, for arcs and gusts.",
+        "dummies": {
+          "1": [[1.55, 0]],
+          "5": [
+            [1.35, 0.0],
+            [1.93, -0.28],
+            [1.93, 0.28],
+            [2.51, -0.28],
+            [2.51, 0.28]
+          ],
+          "20": [
+            [1.35, 0.0],
+            [1.93, -0.28],
+            [1.93, 0.28],
+            [2.51, -0.55],
+            [2.51, 0.0],
+            [2.51, 0.55],
+            [3.09, -0.82],
+            [3.09, -0.28],
+            [3.09, 0.28],
+            [3.09, 0.82],
+            [3.67, -1.1],
+            [3.67, -0.55],
+            [3.67, 0.0],
+            [3.67, 0.55],
+            [3.67, 1.1],
+            [4.25, -1.1],
+            [4.25, -0.55],
+            [4.25, 0.0],
+            [4.25, 0.55],
+            [4.25, 1.1]
+          ]
+        }
+      }
+    ]
   }
 }

@@ -51,33 +51,28 @@ function applyStoryStartKit(m) {
   if (IT[m.eq.weapon] && IT[m.eq.weapon].shape === 'dagger') m.eq.weapon = m.eq.secondary || m.eq.weapon;
   m.eq.secondary = IT[sec] ? sec : null;
   const n = Math.max(0, kit.spells === undefined ? 1 : kit.spells);
-  const known = m.slots.filter(Boolean).concat(m.mem).slice(0, n);
-  m.slots = m.slots.map((_, i) => known[i] || null);
+  // a Nun's prayers are known but never on the wheel
+  const known = [...new Set(m.slots.filter(Boolean).concat(m.mem, Object.keys(m.known)))].slice(0, n),
+    wheel = known.filter(id => !(SP[id] && SP[id].prayer));
+  m.slots = m.slots.map((_, i) => wheel[i] || null);
   m.mem = [];
-  m.spell = known[0] || null;
+  m.spell = wheel[0] || null;
   m.known = {};
   for (const id of known) m.known[id] = true;
   m.discovered = {}; // only learned spells are known for now (spell knowledge, js/23-progress.js)
 }
-/** Spend a member's skill points on whatever the class board offers (used for companions above level 1). */
+/** Spend everything a companion has: path points on skills (the furthest along a path first), perk points on perks, spell points on spells. */
 function autoSpendPoints(m) {
-  const tree = classSkillTree(m.cid);
-  for (let guard = 0; m.points > 0 && guard < 200; guard++) {
-    let bought = false;
-    if (tree)
-      for (const n of tree.nodes)
-        if (!treeNodeIsPlaceholder(n) && buyTreeNode(m, tree, n)) {
-          bought = true;
-          break;
-        }
-    if (!bought)
-      for (const sk of parseSkills(m.c.skills))
-        if (buySkill(m, sk)) {
-          bought = true;
-          break;
-        }
-    if (!bought) break;
+  const tree = !m.classless && classSkillTree(treeClass(m));
+  if (tree) {
+    const order = [...tree.nodes].sort((a, b) => (b.level || 1) - (a.level || 1));
+    while (m.pathPts > 0 && order.some(n => buyTreeNode(m, tree, n)));
   }
+  while (
+    m.points > 0 &&
+    (classPerks(m).some(pk => buyClassPerk(m, pk)) || generalSkills(m).some(sk => buySkill(m, sk)))
+  );
+  autoSpendTree(m);
 }
 /** Companions look the way data/story.json says, also in older saves. */
 function companionLook(id) {
@@ -126,7 +121,7 @@ function makeCompanion(id) {
   m.storyId = id;
   const lv = clamp(def.level || 1, 1, LV.maxLevel);
   m.level = lv;
-  m.points = (lv - 1) * LV.pointsPerLevel;
+  grantLevelPoints(m, 1, lv);
   applyLevelGrowth(m, lv - 1);
   gainLevelPerks(m, 1, lv);
   autoSpendPoints(m);
@@ -435,6 +430,7 @@ function speakerPortrait(m) {
   if (art && art.complete && art.naturalWidth) return art;
   const tier = outfit ? characterOutfitTier(m) : 0;
   const accKey = Array.isArray(m.faceAcc) ? m.faceAcc.join(',') : '';
+  const expr = m.cutsceneExpr || '';
   const key = [
     m.storyId,
     m.c.color,
@@ -452,7 +448,16 @@ function speakerPortrait(m) {
     accKey,
     outfit || '',
     tier,
+    expr,
   ].join('|');
+  const exprMap = {
+    angry: { brows: 'furrowed', mouth: 'frown' },
+    grim: { brows: 'furrowed', mouth: 'frown' },
+    surprised: { brows: 'raised', mouth: 'open' },
+    sad: { brows: 'worried', mouth: 'frown' },
+    happy: { brows: 'relaxed', mouth: 'smile' },
+  };
+  const exprOv = exprMap[expr] || null;
   let cv2 = portraitCache.get(key);
   if (!cv2) {
     cv2 = document.createElement('canvas');
@@ -474,8 +479,8 @@ function speakerPortrait(m) {
       {
         eyes: m.eyes || null,
         eyeColor: m.eyeColor || 'default',
-        brows: m.brows || 'default',
-        mouth: m.mouth || null,
+        brows: (exprOv && exprOv.brows) || m.brows || 'default',
+        mouth: (exprOv && exprOv.mouth) || m.mouth || null,
         blemish: m.blemish || 'none',
         faceAcc: Array.isArray(m.faceAcc) ? m.faceAcc.slice(0, 3) : [],
         outfit,
@@ -1052,7 +1057,7 @@ function takePedestal(p) {
     false
   );
   for (const k of ['x', 'y', 'z', 'face', 'dir', 'level', 'xp', 'name', 'storyId']) m[k] = old[k];
-  m.points = (old.level - 1) * LV.pointsPerLevel;
+  grantLevelPoints(m, 1, old.level);
   applyLevelGrowth(m, old.level - 1);
   applyStoryStartKit(m);
   m.spikeDone = false;

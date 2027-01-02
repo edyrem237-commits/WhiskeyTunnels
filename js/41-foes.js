@@ -48,7 +48,7 @@ function foeSpecial(e) {
 /** A heavy's rush: fast, straight, and it stops at the first body it hits. */
 function foeCharge(e, dt) {
   e.chargeT -= dt;
-  const sp = e.b.speed * 4 * dt;
+  const sp = e.b.speed * 4 * stoneMul(e) * dt;
   moveBody(e, Math.cos(e.face) * sp, Math.sin(e.face) * sp);
   if (!e.chargeHit) {
     const hit = partyWithin(e.x, e.y, e.r + 0.3)[0];
@@ -80,8 +80,8 @@ function foeAim(e, tgt) {
     lead = 0.8; // not perfect: a sharp turn still dodges
   return { x: tgt.x + s.vx * t * lead, y: tgt.y + s.vy * t * lead };
 }
-/** The archetype's own move for this frame. True when it took over from the plain chase. */
-function foeThink(e, tgt, td, a, sp, dt, sees) {
+/** The archetype's own move for this frame. True when it took over from the plain chase. `go`: may attack in melee. */
+function foeThink(e, tgt, td, a, sp, dt, sees, go = true) {
   const b = e.b,
     ai = b.ai;
   if (!ai) return false;
@@ -89,7 +89,7 @@ function foeThink(e, tgt, td, a, sp, dt, sees) {
   e.cdA = (e.cdA || 0) - dt;
   e.cdB = (e.cdB || 0) - dt;
   if (DEMON_MINDS[ai]) return demonThink(e, tgt, td, a, sp, dt, sees);
-  const walk = (ang, k = 1) => moveBody(e, Math.cos(ang) * sp * k, Math.sin(ang) * sp * k);
+  const walk = (ang, k = 1) => moveBody(e, Math.cos(ang) * sp * k * stoneMul(e), Math.sin(ang) * sp * k * stoneMul(e));
 
   if (ai === 'skirmisher') {
     // hurt badly: run once, then come back with whoever is near
@@ -125,7 +125,7 @@ function foeThink(e, tgt, td, a, sp, dt, sees) {
   }
 
   if (ai === 'heavy') {
-    if (!sees) return false;
+    if (!sees || !go) return false;
     if (e.cdA <= 0 && td < b.reach + 0.5) {
       e.cdA = 7;
       e.face = a;

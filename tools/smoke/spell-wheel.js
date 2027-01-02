@@ -9,12 +9,15 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   const is = (f, arg) => page.evaluate(f, arg),
     until = (f, arg) => page.waitForFunction(f, arg, { timeout: 6000 }).then(() => true, () => false), // prettier-ignore
     shot = name => page.screenshot({ path: path.join(shots, 'spell-wheel-' + name + '.png') });
-  await is(() => void window.WT_DEV.load('arena', { cls: 'mage' }));
+  await is(() => void window.WT_DEV.load('arena', { cls: 'mage', level: 9 }));
   await until(() => state === 'play' && !!ctrl);
   check(await is(() => ctrl.slots.length === 8 && ctrl.slots.filter(Boolean).length === ctrl.slots.indexOf(null)), 'a new mage starts with their first spells on an eight-place wheel'); // prettier-ignore
   await is(() => window.WT_DEV.allSpells());
   const start = await is(() => [ctrl.slots.slice(), ctrl.mem.slice()]);
-  check(start[0].every(Boolean) && start[1].length === 2, 'the wheel fills up and the rest waits in the list');
+  check(
+    start[0].every(Boolean) && start[1].length === (await is(() => ownSpells(ctrl.c).length)) - 8,
+    'the wheel fills up and the rest waits in the list'
+  );
 
   const place = i => is(i => { const o = radialLayout()[i]; return [o.x, o.y]; }, i), // prettier-ignore
     cell = (slot, id) => is(([slot, id]) => { const c = spellListLayout().cells.find(c => c.slot === slot && (slot >= 0 || c.id === id)); return [c.x + c.w / 2, c.y + c.h / 2]; }, [slot, id]), // prettier-ignore
@@ -53,18 +56,18 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(now[1] === start[1][0] && (await is(id => ctrl.mem.includes(id) && ctrl.spell !== id, start[0][1])), 'click a spell, then a place: it goes there and the old one waits in the list'); // prettier-ignore
   await page.mouse.move(...(await cell(-1, start[0][1])));
   await page.mouse.down();
-  await page.mouse.move(...(await cell(5)), { steps: 5 });
+  await page.mouse.move(...(await cell(2)), { steps: 5 });
   await shot('drag');
   await page.mouse.up();
-  check((await slots())[5] === start[0][1], 'a spell can be dragged onto a place');
+  check((await slots())[2] === start[0][1], 'a spell can be dragged onto a place');
   now = await slots();
   await page.mouse.click(...(await cell(-1, now[0])));
   await page.mouse.click(...(await cell(7)));
   const traded = await slots();
   check(traded[7] === now[0] && traded[0] === now[7], 'a spell already on the wheel trades places');
-  await page.mouse.click(...(await cell(-1, 'smite')));
+  await page.mouse.click(...(await cell(-1, 'heal')));
   await page.mouse.click(...(await cell(2)));
-  check((await slots()).indexOf('smite') < 0, 'a mage cannot take a clerical spell');
+  check((await slots()).indexOf('heal') < 0, 'a mage cannot take a clerical spell');
   await is(() => closeSpellList());
   await is(() => openSpellList());
   await page.mouse.click(...(await cell(4)), { button: 'right' });

@@ -3,6 +3,11 @@
   "notes": "Who made what, shown by AI detection (js/39-origins.js). origin: 'yours' (the designer made it), 'design' (the designer's idea, AI built it), 'ai', or 'outside' (from somewhere else, or nobody knows). Anything not listed here counts as 'ai'. 'source' is a web link to where it was found, 'note' says why. Marks are keyed by kind:<id>, file:<path>, sound:<id>, person:<id>, weapon:<item id>, scene:<event id>, name:<id> or line:<hash of the words>. 'credits' is what the main menu's Credits page shows, one entry per outside source; every 'source' web link in the marks needs an entry whose 'source' is the same link.",
   "credits": [
     {
+      "title": "Main Menu!!",
+      "by": "CrosSHaru",
+      "text": "The main menu music, composed in BandLab."
+    },
+    {
       "title": "Sound effects",
       "by": "Kenney, and authors on OpenGameArt and Freesound",
       "text": "Recordings from the game-sound-effects pack by Chris Wu, cut and mixed for the game.",
@@ -14,6 +19,14 @@
         ["OpenGameArt", "https://opengameart.org"],
         ["Freesound", "https://freesound.org"]
       ]
+    },
+    {
+      "title": "Soft rain",
+      "by": "barkenov",
+      "text": "The outdoor rain ambience recording, filtered, trimmed and crossfaded into a seamless loop.",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://freesound.org/people/barkenov/sounds/640655/"
     },
     {
       "title": "Cormorant",
@@ -89,6 +102,10 @@
     }
   ],
   "marks": {
+    "sound:music_menu": {
+      "origin": "yours",
+      "note": "Composed by CrosSHaru in BandLab."
+    },
     "kind:village": {
       "origin": "design",
       "note": "The layout follows the designer's sketch."
@@ -742,9 +759,9 @@
       "note": "Cut and mixed by AI from free CC0 recordings by Kenney (kenney.nl), OpenGameArt and Freesound authors."
     },
     "sound:weather_rain": {
-      "origin": "code",
-      "source": "tools/gen-weather-rain.js",
-      "note": "Procedural loop: layered brown and pink noise with bandpassed patter and slow swells (regenerated in-repo)."
+      "origin": "outside",
+      "source": "https://freesound.org/people/barkenov/sounds/640655/",
+      "note": "Filtered, trimmed, equal-power crossfaded and levelled (-22 dBFS RMS) from the CC0 Freesound recording 'Soft rain' by barkenov."
     },
     "sound:weather_wind": {
       "origin": "outside",

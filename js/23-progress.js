@@ -25,42 +25,12 @@ function applySpike(m) {
     m.c.mana = Math.round(m.c.mana * (S.mageMana || 1.4));
     m.mana += m.c.mana - before;
   }
-  if (m.cid === 'cleric') {
-    m.abilities.turnUndead = true;
-    if (!m.activeAbility) m.activeAbility = 'turnUndead';
-  }
 }
 
 /** Follow-through window: set when a swing that hit something finishes. */
 function noteSwingEnd(m, a) {
   if (!hasFollowThrough(m) || !a || !a.hit || !a.hit.size) return;
   m.followT = (SPK().followWindow || 0.4) + ((m.add && m.add.followWindow) || 0);
-}
-/** Turn Undead on V (cleric spike): the Turn Undead spell's burst, free, on its own cooldown. */
-function castTurnUndeadAbility(m) {
-  return withMastery(m, 'turn_undead', () => castTurnUndeadPlain(m));
-}
-const TURN_UNDEAD = {
-  undeadDamage: 30,
-  radius: 4,
-  knockback: 6,
-  undeadOnly: true,
-};
-function castTurnUndeadPlain(m) {
-  const cd = (m.abilityCd && m.abilityCd.turnUndead) || 0;
-  if (cd > 0) {
-    if (m === ctrl) {
-      say(m, 'Turn Undead: ' + Math.ceil(cd) + 's', '#8c8578');
-      sfx('ui_denied');
-    }
-    return false;
-  }
-  const S = SPK();
-  m.abilityCd.turnUndead = S.turnUndeadCooldown || 20;
-  sfx('clerical', m);
-  spellArea(m.x, m.y, TURN_UNDEAD.radius * (S.turnUndeadRadius || 1.5), TURN_UNDEAD, 'clerical', m, { from: m });
-  if (m === ctrl) say(m, 'Turn Undead!', ELCOL.clerical || '#7ee07e', 0.9);
-  return true;
 }
 /** Cleric spike: heals also put out burning and end slows on the healed ally. */
 function spikeCleanse(caster, t) {
@@ -74,9 +44,9 @@ function spikeCleanse(caster, t) {
 function gainLevelPerks(m, from, to) {
   if (!(to > from)) return;
   applySpike(m);
-  if (usesTree()) learnBonusSpells(m);
-  // the dot tree (js/50-skilltree.js); the campaign learns from scrolls instead
-  treeLevelUp(m, to - from);
+  // spell points (js/50-skilltree.js); the campaign learns from scrolls instead
+  treeLevelUp(m, from, to);
+  if (m.ai) autoSpendPoints(m);
   if (m !== ctrl) return;
   // the best tier that opened, and what is in it
   const opened = story ? [] : ownSpells(m.c).filter(id => spellLevel(id) > from && spellLevel(id) <= to),
@@ -95,26 +65,27 @@ function gainLevelPerks(m, from, to) {
 
 // Everything a level-down has to rebuild from a fresh member. Equipment, position and looks are left alone.
 const LEVEL_KEYS =
-  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp sta mana ink known slots mem spell spikeDone tree treeStats treePts treeNew'.split(
+  'c ranks mul add abilities activeAbility dualWieldOn dualHand abilityCd flurry hp maxhp prayHp sta mana ink known slots mem spell spikeDone tree treePts treeNew points pathPts knightSk rangerSk pathSk pathPick'.split(
     ' '
   );
+/** Back to a fresh level 1 member of the same class. */
+function clearLevels(m) {
+  const base = makeMember({ cid: m.cid, subclass: m.subclass, gender: m.gender }, m.ai);
+  for (const key of LEVEL_KEYS) m[key] = base[key];
+  m.level = 1;
+}
 /**
- * Put a member straight at level n, as if it had leveled there: growth, skill points, tree points and the level 5
- * spike. Going down rebuilds the member, which refunds every skill rank, tree dot and learned spell. Returns the level.
+ * Put a member straight at level n, as if it had leveled there: growth, points and the level 5 spike. Going down
+ * rebuilds the member, which refunds every perk, path skill and learned spell. Returns the level.
  */
 function setMemberLevel(m, n) {
   const to = clamp(Math.round(n) || 1, 1, levelCap());
   if (to === m.level) return to;
-  if (to < m.level) {
-    const base = makeMember({ cid: m.cid, subclass: m.subclass, gender: m.gender }, m.ai);
-    for (const key of LEVEL_KEYS) m[key] = base[key];
-    m.level = 1;
-    m.points = 0;
-  }
+  if (to < m.level) clearLevels(m);
   const from = m.level;
   m.level = to;
   m.xp = 0;
-  m.points += (to - from) * LV.pointsPerLevel;
+  grantLevelPoints(m, from, to);
   applyLevelGrowth(m, to - from);
   gainLevelPerks(m, from, to);
   return to;
@@ -136,18 +107,16 @@ const spellLevel = id => (SP[id] && SP[id].level) || tierLevel(spellTier(id));
 /** Every spell of a class's categories, learned or not. */
 const ownSpells = c =>
   MAGIC_CATEGORIES.filter(cat => cat.integrated && (cat.clericOnly ? c.clerical : c.spells)).flatMap(cat =>
-    cat.spells.filter(id => SP[id])
+    cat.spells.filter(id => SP[id] && riteOpen(c, id))
   );
-/** A subclass's extra spells (`bonusSpells`) cost nothing, but wait for their level too. */
-const bonusSpell = (m, id) => spellList(m.c.bonusSpells).includes(id) && m.level >= spellLevel(id);
-function learnBonusSpells(m) {
-  for (const id of spellList(m.c.bonusSpells))
-    if (bonusSpell(m, id) && !m.known[id]) {
-      m.known[id] = true;
-      slotSpell(m, id);
-    }
-}
-const spellKnown = (m, id) => !m || !m.known || !!m.known[id];
+/** A spell with a `rite` belongs to one clerical class: 'cleric' or 'nun' (`rite` of the class). */
+const riteOpen = (c, id) => !SP[id].rite || SP[id].rite === c.rite;
+const spellKnown = (m, id) => {
+  const s = SP[id];
+  // an `auto` spell of the class's own rite needs no learning, only the level
+  if (s && s.auto && m && m.c && s.rite === m.c.rite) return m.level >= s.level;
+  return !m || !m.known || !!m.known[id];
+};
 // ---------- spell knowledge (campaign) ----------
 // m.discovered: spells the character has found out about in the story. Known is not castable: a discovered spell
 // shows greyed out in the spell list until it is learned. A member without m.discovered (Dungeons, waves, dev test)
@@ -172,13 +141,52 @@ function discoverCategory(m, catId, maxTier = Infinity) {
 }
 /** Starting spells for a new member: the `starter` tier 1 spells of their categories. */
 function startingSpells(c) {
-  return ownSpells(c).filter(id => SP[id].starter && spellTier(id) <= 1);
+  return ownSpells(c).filter(id => (SP[id].starter && spellTier(id) <= 1) || SP[id].auto);
 }
 // ---------- the eight on the wheel ----------
 // m.slots: the spells on the wheel, in order from the top (null: a free place). m.mem: known spells left off it.
+const isSpecialSpell = id => !!(id && SP[id] && SP[id].special);
+const maxWheelSpecials = m => (SP.specialLimits || [5, 9]).filter(lv => ((m && m.level) || 1) >= lv).length;
+const wheelSpecialCount = m => (m && Array.isArray(m.slots) ? m.slots.filter(isSpecialSpell).length : 0);
+const enemyNearForSwap = m =>
+  typeof ents !== 'undefined' &&
+  !!m &&
+  ents.some(e => e.hp > 0 && e.team === 'enemy' && !e.dummy && dist(e, m) < (SP.specialSwapRange || 9));
+/** Move any special spells beyond this member's level limit off the wheel into m.mem (keeps cooldowns). */
+function trimWheelSpecials(m) {
+  if (!m || !Array.isArray(m.slots)) return 0;
+  const lim = maxWheelSpecials(m),
+    off = [];
+  let kept = 0;
+  for (let i = 0; i < m.slots.length; i++) {
+    const id = m.slots[i];
+    if (!isSpecialSpell(id)) continue;
+    if (kept < lim) kept++;
+    else {
+      off.push(id);
+      m.slots[i] = null;
+    }
+  }
+  if (!off.length) return 0;
+  wheelChanged(m, off);
+  if (!m.slots.some(Boolean)) {
+    const fb = m.mem.find(id => !isSpecialSpell(id));
+    if (fb) {
+      m.slots[0] = fb;
+      wheelChanged(m);
+    }
+  }
+  return off.length;
+}
 /** Put a newly learned spell on the first free place of the wheel, else leave it in the spell list. */
 function slotSpell(m, id) {
-  if (m.slots.includes(id) || m.mem.includes(id)) return;
+  // prayers are in the prayer book, never on the wheel
+  if ((SP[id] && SP[id].prayer) || m.slots.includes(id) || m.mem.includes(id)) return;
+  if (isSpecialSpell(id) && wheelSpecialCount(m) >= maxWheelSpecials(m)) {
+    m.mem.push(id);
+    if (!m.spell) m.spell = m.slots.find(Boolean) || id;
+    return;
+  }
   const free = m.slots.indexOf(null);
   if (free >= 0) m.slots[free] = id;
   else m.mem.push(id);
@@ -191,9 +199,31 @@ function wheelChanged(m, off) {
 }
 /** Put a known spell on place i of the wheel. One already on the wheel trades places with what was there. */
 function placeSpell(m, id, i) {
-  if (!magicSpellUnlocked(m, id) || !(i in m.slots)) return false;
+  if (!magicSpellUnlocked(m, id) || SP[id].prayer || !(i in m.slots)) return false;
   const from = m.slots.indexOf(id),
     old = m.slots[i];
+  if (from < 0 && (isSpecialSpell(id) || isSpecialSpell(old))) {
+    if (enemyNearForSwap(m)) {
+      if (m === ctrl) {
+        say(m, 'Cannot swap specials while enemies are near', '#8c8578', 0.9);
+        sfx('ui_denied');
+      }
+      return false;
+    }
+    const lim = maxWheelSpecials(m);
+    if (isSpecialSpell(id) && wheelSpecialCount(m) + 1 - (isSpecialSpell(old) ? 1 : 0) > lim) {
+      if (m === ctrl) {
+        say(
+          m,
+          lim === 0 ? 'Specials unlock at level 5' : 'Max ' + lim + ' special' + (lim > 1 ? 's' : '') + ' on the wheel',
+          '#8c8578',
+          1
+        );
+        sfx('ui_denied');
+      }
+      return false;
+    }
+  }
   if (from >= 0) m.slots[from] = old;
   m.slots[i] = id;
   wheelChanged(m, old);
@@ -203,6 +233,13 @@ function placeSpell(m, id, i) {
 function takeOffSpell(m, i) {
   const old = m.slots[i];
   if (!old || m.slots.filter(Boolean).length < 2) return false;
+  if (isSpecialSpell(old) && enemyNearForSwap(m)) {
+    if (m === ctrl) {
+      say(m, 'Cannot swap specials while enemies are near', '#8c8578', 0.9);
+      sfx('ui_denied');
+    }
+    return false;
+  }
   m.slots[i] = null;
   wheelChanged(m, old);
   return true;
@@ -220,6 +257,13 @@ const hasOverchannel = m => !!(m && m.add && m.add.overchannel > 0);
  */
 function payMana(m, cost) {
   const c = manaCostOf(m, cost);
+  if (cost > 0) pathOnCast(m);
+  if (
+    typeof traitAdd === 'function' &&
+    traitAdd(m, 'idleCastDmg') &&
+    time - (m.lastCast ?? -99) > (LV.focusedRegenDelay || 3)
+  )
+    m.traitIdleCast = true;
   m.lastCast = time;
   if (m.mana >= c) {
     m.mana -= c;
@@ -248,15 +292,24 @@ function manaRegenMul(m) {
     bodyBonus(m).manaRegen +
     (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).manaRegen || 0 : 0);
   if (m.mul && m.mul.manaIdle && time - (m.lastCast ?? -99) > (LV.focusedRegenDelay || 3)) k += m.mul.manaIdle;
+  if (
+    typeof traitAdd === 'function' &&
+    traitAdd(m, 'lowHpManaRegen') &&
+    m.maxhp > 0 &&
+    m.hp / m.maxhp <= (LV.traitLowManaHp || 0.3)
+  )
+    k += traitAdd(m, 'lowHpManaRegen');
   return k;
 }
 /** Every kill the party makes comes through here once: the leaderboard, the mana per kill skill, and the tree's health and stamina per kill perks. */
-function onPartyKill(killer) {
+function onPartyKill(killer, victim) {
   addTally(killer, 'kills');
   if (!killer || killer.team !== 'party' || !killer.add || killer.hp <= 0) return;
   feedRage(killer);
   const n = killer.add.manaOnKill || 0;
-  if (n > 0 && killer.c.mana > 0) killer.mana = Math.min(killer.c.mana, killer.mana + n);
+  if (n > 0 && killer.c.mana > 0) killer.mana = Math.min(maxMana(killer), killer.mana + n);
   if (killer.add.hpOnKill) killer.hp = Math.min(killer.maxhp, killer.hp + killer.add.hpOnKill);
   if (killer.add.staOnKill) killer.sta = Math.min(maxSta(killer), killer.sta + killer.add.staOnKill);
+  if (typeof traitOnEnemyKill === 'function') traitOnEnemyKill(killer, victim);
+  pathOnKill(killer, victim);
 }

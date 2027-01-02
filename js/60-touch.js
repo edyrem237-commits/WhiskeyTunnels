@@ -65,7 +65,7 @@ function touchMode() {
   if (dialogue || cutscene) return 'dialogue';
   if (command) return 'command';
   if (spectating()) return 'watch';
-  if (skillsOpen || memOpen || orderMenu || radial || waveShop) return 'panel';
+  if (skillsOpen || memOpen || prayerBook || orderMenu || radial || waveShop) return 'panel';
   if (invOpen) return 'pack';
   if (book) return 'book';
   if (burst) return 'burst';
@@ -132,7 +132,7 @@ function touchAim(now) {
     const kind = A ? A.kind : touchWeapon(),
       wants = A || touchCast || ctrl.blocking || keys[KB.block] || now < touchFaceUntil,
       melee = kind === 'melee' || kind === 'heal',
-      healing = kind === 'spell' && isClericSimpleHeal(ctrl),
+      healing = kind === 'spell' && ctrl.spell === 'heal',
       at = !wants ? null : healing ? touchHurt() : touchFoe(melee ? 5 : 15);
     if (at) {
       const p = toScreenZ(at.x, at.y, at.z || 0);
@@ -292,8 +292,16 @@ const touchCastKey = action => ({
   },
   drop: () => (touchCast = null),
 });
+/** What the ability button says: the class ability in use, and how long until it is ready. */
+function touchAbilityWord(own) {
+  const id = own.includes(ctrl.activeAbility) ? ctrl.activeAbility : own[0],
+    cd = (ctrl.abilityCd && ctrl.abilityCd[id]) || 0;
+  return ABILITY_NAME[id].split(' ').pop() + (cd > 0 ? ' ' + Math.ceil(cd) : '');
+}
 touchButton('ability', touchPads, touchCastKey('ability'));
+touchButton('path', touchPads, touchCastKey('pathAbility'));
 touchButton('ultimate', touchPads, touchCastKey('ultimate'));
+touchButton('execution', touchPads, touchCastKey('execution'));
 touchButton('guard', touchPads, touchHoldKey('block'));
 touchButton('jump', touchPads, touchHoldKey('jump'));
 /** A Mage Musketeer shoots crouched, and one thumb can't hold Crouch and shoot: for them it stays until tapped again. */
@@ -388,6 +396,10 @@ touchButton('remove', touchBar, { up: () => touchBuild(2) });
 touchButton('material', touchBar, touchTapKey('buildMaterial'));
 touchButton('all', touchBar, { up: () => touchPress('e') });
 touchButton('release', touchBar, { up: () => touchPress('r') });
+touchButton('cutskip', touchBar, {
+  down: () => (keys.escape = true),
+  up: () => (keys.escape = false),
+});
 /** Place or remove the line a finger has drawn, or the tile it last touched. */
 const touchBuild = button => {
   if (button === 2) {
@@ -399,13 +411,22 @@ const touchBuild = button => {
 // ---------- the menu: everything that needs no thumb in a fight ----------
 /** @type {[string, () => string | false, () => void][]} */
 const TOUCH_MENU = [
-  ['skills', () => 'Levels' + (ctrl.points || ctrl.treePts ? '  +' + (ctrl.points || ctrl.treePts) : ''), () => touchPress(KB.skills)],
+  ['skills', () => 'Levels' + (unspentPoints(ctrl) ? '  +' + unspentPoints(ctrl) : ''), () => touchPress(KB.skills)],
   ['light', () => (ctrl.lamp ? 'Light off' : 'Light on'), () => touchPress(KB.light)],
   ['quests', () => !!story && 'Quests', () => touchPress(KB.quests)],
   ['worldMap', () => !!story && 'World map', () => touchPress(KB.worldMap)],
   ['manage', () => localMapHere() && (depth === 0 ? 'Village' : 'Local map'), () => touchPress(KB.manage)],
   ['command', () => !!story && commandHere() && 'Command', () => touchPress(KB.command)],
-  ['nextWave', () => wavesMode() && (wphase === 'build' ? 'Next wave' : 'Skip wave'), () => touchPress(KB.nextWave)],
+  [
+    'nextWave',
+    () => {
+      if (!wavesMode()) return false;
+      const g = typeof waveSkipGate === 'function' ? waveSkipGate() : { ok: true, reason: '' };
+      const base = wphase === 'build' ? 'Next wave' : 'Skip wave';
+      return g.ok ? base + ' (hold)' : base + ' — ' + g.reason;
+    },
+    null,
+  ],
   ['orders', () => party.some(orderable) && 'Party orders', () => touchOrders()],
   ['scores', () => (scoresOpen ? 'Hide leaderboard' : 'Leaderboard'), () => touchPress(KB.scores)],
   ['switchChar', () => party.some(m => m !== ctrl && canControl(m)) && 'Switch character', () => touchPress(KB.switchChar)],
@@ -423,13 +444,34 @@ function touchMenuOpen(open) {
   for (const [id, name, act] of TOUCH_MENU) {
     const text = name();
     if (!text) continue;
-    touchButton('menu-' + id, touchMenu, {
-      up: () => {
-        touchMenuOpen(false);
-        act();
-      },
-    });
+    const skipHold = id === 'nextWave';
+    touchButton(
+      'menu-' + id,
+      touchMenu,
+      skipHold
+        ? {
+            down: () => {
+              const g = waveSkipGate();
+              if (g.ok) touchKey(KB.nextWave, true);
+            },
+            up: () => {
+              touchMenuOpen(false);
+              touchKey(KB.nextWave, false);
+            },
+            drop: () => touchKey(KB.nextWave, false),
+          }
+        : {
+            up: () => {
+              touchMenuOpen(false);
+              act();
+            },
+          }
+    );
     touchButtons['menu-' + id].label.textContent = text;
+    if (skipHold) {
+      const g = typeof waveSkipGate === 'function' ? waveSkipGate() : { ok: true };
+      touchButtons['menu-' + id].node.classList.toggle('locked', !g.ok);
+    }
   }
 }
 
@@ -532,13 +574,9 @@ function touchMove(e) {
     }
     return;
   }
-  if (treeOpen()) {
-    if (!f.drag) {
-      f.drag = true;
-      mouse.l = true;
-      treeView.drag = { sx: f.x0, sy: f.y0 };
-    }
-    touchPoint(f.x, f.y);
+  if (skillsOpen) {
+    f.drag = true;
+    skillsScrollBy(py - f.y);
   } else if (dialogue && dialogue.kind === 'manage') {
     if (dialogue.closing) return;
     const k = manageView().k;
@@ -623,7 +661,8 @@ function touchPanelTap(f) {
     return;
   }
   if (f.drag) {
-    if (treeOpen() || command) touchMouse('mouseup');
+    if (skillsOpen) return;
+    if (command) touchMouse('mouseup');
     else if (held) touchClick(f.x, f.y); // put the item down here
     return;
   }
@@ -653,19 +692,8 @@ function touchPanelTap(f) {
     });
     return touchClick(f.x, f.y, near || !command.sel.size ? 0 : 2);
   }
-  if (skillsOpen) {
-    // the first tap shows what a skill does, the second takes it
-    const n = treeOpen()
-        ? treeNodeUnder(f.x, f.y)
-        : skillNodes().findLast(n => f.x >= n.x && f.x < n.x + n.w && f.y >= n.y && f.y < n.y + n.h),
-      id = n && (treeOpen() ? n : n.node || n.sk.id),
-      again = id === touchSkill;
-    touchSkill = id;
-    if (id && !again) return;
-  }
   touchClick(f.x, f.y);
 }
-let touchSkill = /** @type {any} */ (null);
 function touchStickMove(f) {
   const R = 62 * SET.touchSize,
     dx = f.x - f.x0,
@@ -768,15 +796,34 @@ function touchDraw(now) {
     kind = play ? touchWeapon() : '',
     magic = canOpenMagicRadial(ctrl),
     cool = id => (ctrl.abilityCd && ctrl.abilityCd[id]) || 0,
-    ability = activeAbility(ctrl),
-    wait = ability && cool(ability) > 0 ? ' ' + Math.ceil(cool(ability)) : '';
+    late = pathCapstone(ctrl), // js/44-paths.js
+    ability = late || activeAbility(ctrl),
+    pathWait =
+      ability === 'kickOff' && typeof rangerSkillData === 'function'
+        ? rangerSkillData(ctrl).kickCd || 0
+        : ability && cool(ability) > 0
+          ? cool(ability)
+          : 0,
+    wait = pathWait > 0 ? ' ' + Math.ceil(pathWait) : '',
+    classE = classAbilities(ctrl).length > 0,
+    // the path key falls back to the class ability, which has its own button already
+    pathAb = !!late || ABILITY_IDS.some(id => ctrl.abilities && ctrl.abilities[id]),
+    heartOn = typeof hasRangerSkill === 'function' && rangerShortbow(ctrl) && hasRangerSkill(ctrl, 'heartseeker'),
+    heartCd = heartOn && typeof rangerSkillData === 'function' ? rangerSkillData(ctrl).heartCd || 0 : 0;
+  const spellNow = play && kind === 'spell' ? curSpell() : '',
+    spellCd = spellNow ? spellCooldownLeft(ctrl, spellNow) : 0,
+    specCds = magic && ctrl.slots ? ctrl.slots.filter(id => isSpecialSpell(id) && spellCooldownLeft(ctrl, id) > 0) : [],
+    minSpecCd = specCds.length ? Math.min(...specCds.map(id => spellCooldownLeft(ctrl, id))) : 0;
   show(
     'attack',
     play,
     { bow: 'Shoot', crossbow: 'Shoot', musket: 'Shoot', spell: 'Cast', play: 'Play', heal: 'Heal', melee: 'Attack' }[
       kind
-    ] + (kind === 'musket' && isMageMusketeer(ctrl) && volleyLeft(ctrl) ? ' ×' + volleyLeft(ctrl) : '')
+    ] +
+      (kind === 'spell' && spellCd > 0 ? ' ' + Math.ceil(spellCd) : '') +
+      (kind === 'musket' && isMageMusketeer(ctrl) && volleyLeft(ctrl) ? ' ×' + volleyLeft(ctrl) : '')
   );
+  touchButtons.attack.node.classList.toggle('wait', kind === 'spell' && spellCd > 0);
   const drumming = kind === 'play' && instrumentOf(ctrl).kind === 'rhythm';
   show('guard', play && (canBlock(ctrl) || drumming), drumming ? 'Accent' + accentWait(ctrl) : 'Guard');
   show('jump', play, 'Jump');
@@ -787,11 +834,39 @@ function touchDraw(now) {
   touchButtons.sprint.node.classList.toggle('lit', touchRun);
   show(
     'ability',
-    play && (magic || !!ability || isBard(ctrl)),
-    magic ? 'Spells' : isBard(ctrl) ? 'Music' : 'Ability' + wait
+    play && (magic || classE || isBard(ctrl)),
+    magic
+      ? 'Spells' + (minSpecCd > 0 ? ' ' + Math.ceil(minSpecCd) : '')
+      : isBard(ctrl)
+        ? 'Music'
+        : classE
+          ? touchAbilityWord(classAbilities(ctrl))
+          : 'Ability' + wait
   );
-  show('ultimate', play && (magic || !!ctrl.c.glyphs), ctrl.c.glyphs ? 'Glyph' : 'Ability' + wait);
-  touchButtons.ability.node.classList.toggle('wait', !!wait && !magic);
+  show('path', play && pathAb, ability ? (ABILITY_NAME[ability] || 'Skill').split(' ')[0] + wait : 'Skill' + wait);
+  show(
+    'ultimate',
+    play && (magic || !!ctrl.c.glyphs || heartOn),
+    ctrl.c.glyphs
+      ? 'Glyph'
+      : heartOn
+        ? 'Heart' + (heartCd > 0 ? ' ' + Math.ceil(heartCd) : '')
+        : ctrl.c.rite === 'nun'
+          ? ctrl.pray
+            ? 'Stop'
+            : 'Pray'
+          : ctrl.c.rite
+            ? 'Divinity'
+            : 'Ultimate' + wait
+  );
+  touchButtons.ultimate.node.classList.toggle('lit', !!ctrl.divinity || !!ctrl.pray);
+  show(
+    'execution',
+    play && typeof isGalvanianKnight === 'function' && isGalvanianKnight(ctrl),
+    typeof knightExecPick === 'function' && knightExecPick(ctrl) ? 'Execute' : 'Execute'
+  );
+  touchButtons.ability.node.classList.toggle('wait', magic && minSpecCd > 0);
+  if (touchButtons.path) touchButtons.path.node.classList.toggle('wait', pathWait > 0);
   const xb = play && holdingCrossbow(ctrl) && !crossbowReady(ctrl),
     xld = xb && crossbowLoad(ctrl);
   const ld = play && holdingMusket(ctrl) && musketLoad(ctrl),
@@ -834,7 +909,7 @@ function touchDraw(now) {
   const d = dialogue,
     closable = d && (['manage', 'quests', 'replies'].includes(d.kind) || (d.kind === 'board' && !d.locked) || d.log !== undefined); // prettier-ignore
   show('pack', play, 'Pack');
-  show('menu', play, 'Menu' + (ctrl.points || ctrl.treePts ? ' +' : ''));
+  show('menu', play, 'Menu' + (unspentPoints(ctrl) ? ' +' : ''));
   show('close', mode === 'panel' || mode === 'pack' || mode === 'build' || mode === 'command' || mode === 'book' || closable, mode === 'build' || mode === 'command' ? 'Done' : mode === 'book' ? 'Cancel' : 'Close'); // prettier-ignore
   show(
     'rotate',
@@ -850,6 +925,12 @@ function touchDraw(now) {
   show('material', mode === 'build', buildMat === 'wood' ? 'Wood' : 'With iron');
   show('all', mode === 'command', 'Select all');
   show('release', mode === 'command' && command && command.sel.size > 0, 'Release');
+  const cutShow =
+    typeof cutscene !== 'undefined' &&
+    !!cutscene &&
+    !(typeof cutscenePreviewMode !== 'undefined' && cutscenePreviewMode);
+  const cutPct = typeof cutEscT !== 'undefined' ? Math.min(100, Math.round((cutEscT / 0.55) * 100)) : 0;
+  show('cutskip', cutShow, cutPct > 10 ? 'Skip ' + cutPct + '%' : 'Hold: Skip');
   // a buzz when you are hit
   if (play && ctrl.hp < touchHp && navigator.vibrate) navigator.vibrate(25);
   touchHp = play ? ctrl.hp : 0;

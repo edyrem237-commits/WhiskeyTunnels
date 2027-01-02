@@ -111,6 +111,7 @@ let mode = 'dungeon',
   dungeonPal = null, // per-tile bleak palette id for dungeon floors
   nextE,
   nextP,
+  nextProjId = 0,
   hashHead,
   hashNext,
   pushX = new Float32Array(0), // separation pushes summed per body (11-update.js)
@@ -131,7 +132,6 @@ let buildOn = false,
   buildTurn = null,
   /** The line of pieces being drawn (js/06-build.js). @type {{x0: number, y0: number, x1: number, y1: number, remove: boolean, held: boolean} | null} */
   buildLine = null;
-const auxCursor = { active: false, x: 0, y: 0, z: 0, dragging: false };
 // rain, wind, gust*, wet and ripT drive the visuals in js/22-weather.js; boltId counts lightning strikes
 const weather = {
   type: 'sunny',
@@ -153,6 +153,8 @@ const weather = {
 };
 const weatherAudioState = { active: false, type: 'sunny', muffled: false, lowpassHz: 18000, gain: 0 };
 let dayTime = 60;
+const WAVE_LAND_VERSION = 2;
+let waveLandVersion = WAVE_LAND_VERSION;
 let zombieSeed = 0;
 /** The seed of the next procedural Zombie Waves field, as the party setup shows it. Null rolls one at the start. @type {number | null} */
 let waveSeed = null;

@@ -35,10 +35,21 @@ function attractPlace() {
   if (state !== 'menu' || menu.style.display === 'none' || menu.dataset.screen !== 'home') return 'off';
   return q === 'behind' ? 'behind' : 'window';
 }
+/** The still window picture (ui/window.webp and theme variants) is only for attract-off and other non-live cases. */
+function attractStillWindow() {
+  const place = attractPlace();
+  if (menu.dataset.screen !== 'home') return true;
+  return place !== 'window' && place !== 'behind';
+}
+function attractSyncWindow() {
+  menu.classList.toggle('menu-still-window', attractStillWindow());
+  if (!menu.classList.contains('fight-window')) menu.classList.remove('fight-ready');
+}
 /** Called by the game loop every frame. */
 function attractFrame(dt) {
   if (state !== 'menu') attractOn = false; // a run has taken over the world
   const place = attractPlace();
+  attractSyncWindow();
   if (place === 'off' || !attractOn) menu.classList.remove('fight-window', 'fight-behind');
   if (
     place === 'off' ||
@@ -68,6 +79,7 @@ function attractStep(dt, place) {
   mode = 'waves';
   wavesMapId = ATTRACT_MAP;
   attractBusy = true;
+  WT_SND.noMuffle = true;
   try {
     if (!attractOn || attractAge > ATTRACT_FRESH) attractBoot();
     rnd = attractRnd;
@@ -87,9 +99,13 @@ function attractStep(dt, place) {
     attractTend();
     attractLook(dt);
     attractDraw();
-    if (box) attractPane.getContext('2d').drawImage(cv, 0, 0, attractPane.width, attractPane.height, 0, 0, attractPane.width, attractPane.height); // prettier-ignore
+    if (box) {
+      attractPane.getContext('2d').drawImage(cv, 0, 0, attractPane.width, attractPane.height, 0, 0, attractPane.width, attractPane.height); // prettier-ignore
+      menu.classList.add('fight-ready');
+    }
   } finally {
     attractBusy = false;
+    WT_SND.noMuffle = false;
     ({ state, mode, wavesMapId, rnd, VW, VH, renderScale, worldOnly } = keep);
   }
 }
@@ -225,3 +241,4 @@ function attractDraw() {
     texts = said;
   }
 }
+attractSyncWindow();

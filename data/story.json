@@ -205,7 +205,7 @@
     {
       "id": "venor_spotted_first_venture",
       "on": "spotted",
-      "note": "Caught on the first venture, where the weapon can't be taken. Venor curses and calls the retreat.",
+      "note": "Spotted during the mage-tower venture while Venor can still call from the hill. The alarm can happen before the sword is taken.",
       "opening": true,
       "lines": [
         {
@@ -436,27 +436,35 @@
       "lines": [
         {
           "speaker": "venor",
-          "text": "Not a roof left standing. Every timber down to the bone."
+          "text": "Damn. (Coughs) Whole place’s a mess."
         },
         {
           "speaker": "player",
-          "text": "It was fine this morning. Who could have done this so fast?"
+          "text": "This all occurred in our absence, Venor… Who… What could have done this?"
         },
         {
           "speaker": "venor",
-          "text": "...I took you out that gate this morning and left it wide behind us."
+          "text": "Shhh. Too quiet, now. Let me hear."
+        },
+        {
+          "speaker": "venor",
+          "text": "...I could’ve stayed on watch today. Should’ve."
         },
         {
           "speaker": "player",
-          "text": "You didn't light the match. And I'm the one who got us seen."
+          "text": "Aye, Venor, but none of this is your responsibility. I’m the one who got us seen out there."
         },
         {
           "speaker": "venor",
-          "text": "Don't. You tripped a camp. This is something else, and it was done on purpose."
+          "text": "(Sighs) Spare me that, child. You tripped a camp of sellswords. What happened here is something else, and not with those incompetent fools on the wall."
+        },
+        {
+          "speaker": "player",
+          "text": "Right, right - let’s see to this wreckage, first, shall we?"
         },
         {
           "speaker": "venor",
-          "text": "Church stone doesn't burn like thatch. If anyone's breathing, we start there. Walk behind me."
+          "text": "In a minute; church stone doesn’t burn like thatch, clericwork and all, y’know... Likely, if anyone’s still here, that’d be their refuge."
         }
       ]
     },
@@ -843,7 +851,7 @@
       "lines": [
         {
           "speaker": "caravan_leader",
-          "text": "Hands where you can see them, friends. Your gate stood wide, and we're not looking for a fight."
+          "text": "Easy, friends. We came in through the open gate. Is there someone we should speak to?"
         },
         {
           "speaker": "venor",
@@ -1022,7 +1030,7 @@
         },
         {
           "speaker": "player",
-          "text": "Pace our swings and save breath?"
+          "text": "So if I tire myself out here, I’m in trouble?"
         },
         {
           "speaker": "venor",
@@ -1674,10 +1682,25 @@
     "chestScroll": 0.3,
     "spells": {
       "fire": ["fire_bolt", "firebolt", "firewall", "fireball"],
-      "water": ["water", "stream", "freeze"],
-      "air": ["air", "lightning"],
-      "earth": ["earth"],
-      "clerical": ["simple_heal", "big_heal", "smite", "fatigue_sapping", "healing_prayer"]
+      "water": ["water", "stream", "freeze", "tidal_wave"],
+      "air": ["air", "lightning", "tornado"],
+      "earth": ["earth", "petrify", "stone_moon"],
+      "clerical": [
+        "heal",
+        "melee_divinity",
+        "divine_barrier",
+        "divine_smite",
+        "angel_summon",
+        "void_circle",
+        "restore_health",
+        "restore_stamina",
+        "bless_stamina",
+        "bless_breath",
+        "bless_health",
+        "divine_shield",
+        "restore_mana",
+        "bless_mana"
+      ]
     }
   },
   "residents": {
@@ -1770,7 +1793,7 @@
           "talk": [
             "Got the wife out, got the kid out, still got both boots. By my math, we came out ahead.",
             "She's been up since before dawn, giving orders. Point me at some timber before she hands me a broom.",
-            "Heavy lifting's my specialty. Thinking's hers. Keeps the marriage peaceful."
+            "She can tell when the dough’s ready just by touching it. Me? I carry the flour."
           ],
           "works": "bakery",
           "hand": true
@@ -1963,7 +1986,7 @@
           "hairColor": "black",
           "face": 0.3,
           "talk": [
-            "Our rear axle creaked the whole last ten miles. I swear it waited till we passed your gate just to spite me.",
+            "Squeak, squeak, squeak. Ten miles of that axle. We get inside your gate and suddenly it’s quiet.",
             "I'll take whichever house is farthest from the woods, farthest from the river, and has the thickest door.",
             "We can't leave. It's magic. I said it was bad luck and nobody listened."
           ],
@@ -2297,61 +2320,61 @@
             [
               {
                 "speaker": "player",
-                "text": "Anything in that chest will be more use at home."
+                "text": "Might as well take the empty pack. No telling what’s in that chest."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We follow the trail until we see what’s guarding it."
+                "text": "I want to know where the trail comes out before I go in."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want enough daylight left to carry the haul back."
+                "text": "I can leave what I don’t need."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We could open it and leave without fighting everybody."
+                "text": "I’ll take a look before I get close enough to lift the lid."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ve left one pocket empty for anything small and useful."
+                "text": "I’ll keep my hands free until I see what’s in there."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll watch for the return trail on the way in."
+                "text": "The chest can wait while I find a way around."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should agree how far we’re willing to go for this."
+                "text": "I can look for supplies without making a fight of it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to see the ground around the chest first."
+                "text": "I want something I can put to work when I get home."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’d rather carry back one good thing than fill the pack with scraps."
+                "text": "Once I’ve looked inside, I’ll head for the way out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll let you know when I can see the chest."
+                "text": "I should stop here long enough to make sure the pack’s shut."
               }
             ]
           ],
@@ -2359,101 +2382,101 @@
             [
               {
                 "speaker": "player",
-                "text": "Anything in that chest will be more use at home."
+                "text": "How much room would you leave in the pack?"
               },
               {
                 "speaker": "venor",
-                "text": "Provided we come back to open our own door."
+                "text": "Enough to carry it without walking like a loaded mule."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We follow the trail until we see what’s guarding it."
+                "text": "You know this trail?"
               },
               {
                 "speaker": "venor",
-                "text": "Stop when you can see them. Keep going only if they can’t see you."
+                "text": "I know where it starts. You can teach me the rest on the walk back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want enough daylight left to carry the haul back."
+                "text": "Do we have to empty it?"
               },
               {
                 "speaker": "venor",
-                "text": "Then set out while you’re still talking about daylight."
+                "text": "Only if the chest has an opinion."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We could open it and leave without fighting everybody."
+                "text": "What if there’s someone camped right on top of it?"
               },
               {
                 "speaker": "venor",
-                "text": "You’re beginning to sound like someone who has to pay for bandages."
+                "text": "Then we’ve found the chest. Looking was the first job."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ve left one pocket empty for anything small and useful."
+                "text": "Say I find something heavy. How far am I carrying it?"
               },
               {
                 "speaker": "venor",
-                "text": "The first sensible thing anyone’s done with a pocket."
+                "text": "Back. Try it both ways in your head before you pick it up."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll watch for the return trail on the way in."
+                "text": "Is it worth going the long way?"
               },
               {
                 "speaker": "venor",
-                "text": "Good. It’s easier to learn before somebody’s chasing you."
+                "text": "If the short way starts a fight, yes."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should agree how far we’re willing to go for this."
+                "text": "I’d prefer a quiet trip this time."
               },
               {
                 "speaker": "venor",
-                "text": "As far as our feet can bring us back."
+                "text": "So would I. Hear that clink? Tighten the buckle on your pack."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to see the ground around the chest first."
+                "text": "What would you bring home if you could pick?"
               },
               {
                 "speaker": "venor",
-                "text": "A chest generally stays where you left it. Its guards don’t."
+                "text": "Something somebody has already asked for."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’d rather carry back one good thing than fill the pack with scraps."
+                "text": "When do we call this done?"
               },
               {
                 "speaker": "venor",
-                "text": "A heavy pack has never won a race."
+                "text": "As soon as you have what you came to carry."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll let you know when I can see the chest."
+                "text": "I always think I’m ready until I get to the lid."
               },
               {
                 "speaker": "venor",
-                "text": "Quietly is an excellent way to let me know."
+                "text": "That’s because you keep putting the lamp underneath everything."
               }
             ]
           ],
@@ -2711,61 +2734,61 @@
             [
               {
                 "speaker": "player",
-                "text": "We’re here for the marked one."
+                "text": "I’m after the marked one. The rest can keep their distance."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to see it move before I close in."
+                "text": "I’ll look for a place where I can turn around."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can choose where to stand when it comes at us."
+                "text": "I want a good look at the target before I close the distance."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll follow the signs until I have a clear look."
+                "text": "I’ll save my breath for the moment I find it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Let’s settle what to do if we lose sight of it."
+                "text": "I can slow down without losing the trail."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m saving my strength for the target."
+                "text": "I came for one target. I’ll remember that when the rest come running."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want enough space to draw it away."
+                "text": "I’ll find out what it does when it spots me."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We only need one opening to get started."
+                "text": "I’ll keep my grip loose until I need it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll call it when I know which one it is."
+                "text": "If the ground closes in, I can stop and look again."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If I see it first, I’ll wait for you."
+                "text": "One mark. Get a good look before I rush in."
               }
             ]
           ],
@@ -2773,101 +2796,101 @@
             [
               {
                 "speaker": "player",
-                "text": "We’re here for the marked one."
+                "text": "How do I keep from losing the mark in a fight?"
               },
               {
                 "speaker": "venor",
-                "text": "Then spare your breath for the marked one."
+                "text": "Find it first. Decide where to stand second."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to see it move before I close in."
+                "text": "Would you take a clear patch or get close under cover?"
               },
               {
                 "speaker": "venor",
-                "text": "See which direction it comes back in."
+                "text": "Take the patch if the cover leaves you nowhere to go."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can choose where to stand when it comes at us."
+                "text": "How close is close enough?"
               },
               {
                 "speaker": "venor",
-                "text": "Pick somewhere you can still leave."
+                "text": "Close enough to know which one you’re looking at."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll follow the signs until I have a clear look."
+                "text": "How fast do we need to go?"
               },
               {
                 "speaker": "venor",
-                "text": "A sign can be old. Look up between them."
+                "text": "Fast enough to get there with a swing left in you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Let’s settle what to do if we lose sight of it."
+                "text": "If the trail goes quiet, do I keep following?"
               },
               {
                 "speaker": "venor",
-                "text": "Give it a little time to show itself again."
+                "text": "Stop. Quiet gives you a chance to look up."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m saving my strength for the target."
+                "text": "Should I clear everything around it first?"
               },
               {
                 "speaker": "venor",
-                "text": "Tell your legs that on the way there."
+                "text": "If it’s between you and the mark. Otherwise leave it be."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want enough space to draw it away."
+                "text": "What am I looking for besides the mark?"
               },
               {
                 "speaker": "venor",
-                "text": "Where you draw it matters more than how fast."
+                "text": "Watch where it puts its weight."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We only need one opening to get started."
+                "text": "My hand’s tight on the hilt already."
               },
               {
                 "speaker": "venor",
-                "text": "You may need several to finish."
+                "text": "Try opening it. You’ve got a walk ahead of you yet."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll call it when I know which one it is."
+                "text": "What if I only see it from a bad spot?"
               },
               {
                 "speaker": "venor",
-                "text": "Call it once. We’ll hear you."
+                "text": "Then you know where it is. Find a better spot."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If I see it first, I’ll wait for you."
+                "text": "I think I know what I’m doing this time."
               },
               {
                 "speaker": "venor",
-                "text": "A rare and welcome promise."
+                "text": "Let’s see what you do when you stop thinking about it."
               }
             ]
           ],
@@ -3133,61 +3156,61 @@
             [
               {
                 "speaker": "player",
-                "text": "Someone’s waiting at that camp for a way out."
+                "text": "Someone’s being held at the end of the trail. I’ll go find them."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want a clear path before we reach the captive."
+                "text": "I need a clear way out before I call to the captive."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll check the camp before I call out."
+                "text": "I’ll clear the ground around them first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should leave a way back through the approach."
+                "text": "I want them to see someone coming to help before they have to move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to get them away from the guards quickly."
+                "text": "I can make noise somewhere else if I need to get a guard to turn."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If I reach them first, I’ll tell them we’ve come to help."
+                "text": "I’ll keep the way back in mind in case they need me beside them."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll pay attention to where they’re holding them."
+                "text": "I’m there for the captive. I can leave everything else."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I keep thinking about how long they’ve been waiting."
+                "text": "I’d like to reach them before they give up on hearing footsteps."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Do we have room to bring someone back with us?"
+                "text": "I can stop for a breath before I tell them we’re leaving."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Once the way is clear, I’ll go straight to them."
+                "text": "I’ll check the spot from the trail before walking straight in."
               }
             ]
           ],
@@ -3195,101 +3218,101 @@
             [
               {
                 "speaker": "player",
-                "text": "Someone’s waiting at that camp for a way out."
+                "text": "Do you know who they’re holding?"
               },
               {
                 "speaker": "venor",
-                "text": "Get the guards away before you give them one."
+                "text": "Someone who wants out. That’s enough for now."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want a clear path before we reach the captive."
+                "text": "I can reach them if I go in fast."
               },
               {
                 "speaker": "venor",
-                "text": "A person who’s been tied down may need time on their feet."
+                "text": "Can you get them back just as fast? There’s your route."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll check the camp before I call out."
+                "text": "What if I can reach them with the guards still close?"
               },
               {
                 "speaker": "venor",
-                "text": "See who answers to a quiet camp first."
+                "text": "Then wait until getting them up won’t put them straight back down."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should leave a way back through the approach."
+                "text": "Should I tell them to run?"
               },
               {
                 "speaker": "venor",
-                "text": "Leave it wide enough for someone who’s unsteady."
+                "text": "Tell them which way. Running’s no good if they guess wrong."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to get them away from the guards quickly."
+                "text": "Could we draw the guards away?"
               },
               {
                 "speaker": "venor",
-                "text": "Clear the ground around them. Then see how quickly they can move."
+                "text": "Could. Keep them away from the person we’re trying to lift."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If I reach them first, I’ll tell them we’ve come to help."
+                "text": "How light should we travel?"
               },
               {
                 "speaker": "venor",
-                "text": "You’ll sound more convincing once the camp’s clear."
+                "text": "Light enough to put everything down and give someone an arm."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll pay attention to where they’re holding them."
+                "text": "There might be supplies near the camp."
               },
               {
                 "speaker": "venor",
-                "text": "And where they’re keeping watch."
+                "text": "The person is the job. The supplies can wait."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I keep thinking about how long they’ve been waiting."
+                "text": "What if they don’t answer when I call?"
               },
               {
                 "speaker": "venor",
-                "text": "Think about what you’ll do when you reach them."
+                "text": "Get close enough to see them. A quiet answer still counts."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Do we have room to bring someone back with us?"
+                "text": "What if they ask how much farther?"
               },
               {
                 "speaker": "venor",
-                "text": "A person fits better than anything else we could carry."
+                "text": "Tell them the next place you’ll stop. One turn at a time."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Once the way is clear, I’ll go straight to them."
+                "text": "Can we see whether anyone’s watching the captive?"
               },
               {
                 "speaker": "venor",
-                "text": "Have a look over your shoulder before you kneel."
+                "text": "Look before you step out. Eyes are quieter than feet."
               }
             ]
           ],
@@ -3543,61 +3566,61 @@
             [
               {
                 "speaker": "player",
-                "text": "We need to hold the clearing."
+                "text": "I have to reach the clearing and hold my ground."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll watch the approaches as we go in."
+                "text": "I want my back clear before the first wave comes through."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can catch our breath between waves."
+                "text": "I can wait in the clearing without chasing the first thing I see."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll try to keep us close to the ground we came to hold."
+                "text": "I’ll save enough strength for whoever comes last."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to stay where I can see the party."
+                "text": "I’ll look at the nearest cover before I touch the clearing."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should move to the clearing together."
+                "text": "If the line bends, I can step in instead of chasing out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to keep something in reserve."
+                "text": "I’m going to let the clearing come into view before I hurry."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Once we take the position, I’ll watch our flank."
+                "text": "I’ll leave myself a way to move without yielding the whole spot."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Let’s agree where to meet if we’re pushed apart."
+                "text": "I can take the first rush without deciding how the last one will go."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If we make a stand there, they’ll come to us."
+                "text": "I know where we’re meant to stand. I’ll wait until I see it."
               }
             ]
           ],
@@ -3605,101 +3628,101 @@
             [
               {
                 "speaker": "player",
-                "text": "We need to hold the clearing."
+                "text": "Where would you stand if they could come from anywhere?"
               },
               {
                 "speaker": "venor",
-                "text": "Find your ground before they find you on it."
+                "text": "Where you can see someone coming and move when you do."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll watch the approaches as we go in."
+                "text": "Should I take the middle straight away?"
               },
               {
                 "speaker": "venor",
-                "text": "The best time to know them."
+                "text": "Look where the ground gives you room first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can catch our breath between waves."
+                "text": "What if one of them turns and runs?"
               },
               {
                 "speaker": "venor",
-                "text": "Make a habit of it before you need to."
+                "text": "Let it run. Remember what we came to hold."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll try to keep us close to the ground we came to hold."
+                "text": "How many do we expect?"
               },
               {
                 "speaker": "venor",
-                "text": "Close is good. In each other’s way is less good."
+                "text": "Enough that you’d better pace yourself."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to stay where I can see the party."
+                "text": "Can I choose a side to watch before we step in?"
               },
               {
                 "speaker": "venor",
-                "text": "Then tell the party where that is."
+                "text": "Good idea. Pick it while the view’s still clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should move to the clearing together."
+                "text": "What if one gets past me?"
               },
               {
                 "speaker": "venor",
-                "text": "Arrive together and we may get to stand together."
+                "text": "Call it. Don’t leave a second gap trying to close the first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to keep something in reserve."
+                "text": "Should we cross it together?"
               },
               {
                 "speaker": "venor",
-                "text": "Put enough into the first wave to see the second."
+                "text": "We should know where we mean to stop when we do."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Once we take the position, I’ll watch our flank."
+                "text": "Can I fight from the edge?"
               },
               {
                 "speaker": "venor",
-                "text": "Good. I’m tired of having to turn around."
+                "text": "If you can still get back to the center."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Let’s agree where to meet if we’re pushed apart."
+                "text": "How do you tell when a wave is finished?"
               },
               {
                 "speaker": "venor",
-                "text": "Pick a place you can actually get back to."
+                "text": "The ones in front stop coming. Listen before you relax."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If we make a stand there, they’ll come to us."
+                "text": "I’m ready to try holding a line."
               },
               {
                 "speaker": "venor",
-                "text": "That’s the general idea. Be ready for the whole of it."
+                "text": "Keep your feet. The rest comes after that."
               }
             ]
           ],
@@ -3961,61 +3984,61 @@
             [
               {
                 "speaker": "player",
-                "text": "We walk with the cart until it’s through."
+                "text": "The cart needs to get through. I’ll keep close enough for it to move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll stay near the cart when it comes to a bend."
+                "text": "I’ll look at where the trail narrows before the cart reaches it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should clear the path before asking the driver to move."
+                "text": "If the cart stops, I’d better find out what’s keeping it there."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Someone should watch the back of the cart."
+                "text": "I’ll give the cart room to pass without leaving it exposed."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If it stops, I’ll check what’s in front of it."
+                "text": "The driver needs a clear answer if I see trouble."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I think walking at the cart’s pace will take some getting used to."
+                "text": "I’m going to match the cart instead of racing it to the end."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to keep the trail clear all the way through."
+                "text": "I want to see what’s ahead without losing the sound of the wheels."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll hold close if anything comes at us."
+                "text": "I’ll keep a little room for the cart to stop."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "It’s going to be a long way to keep looking over my shoulder."
+                "text": "If trouble rushes the cart, I need to think about the driver too."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should move once the driver sees we’re there."
+                "text": "I’ll see the cart all the way through if the trail lets me."
               }
             ]
           ],
@@ -4023,101 +4046,101 @@
             [
               {
                 "speaker": "player",
-                "text": "We walk with the cart until it’s through."
+                "text": "How far ahead should I go?"
               },
               {
                 "speaker": "venor",
-                "text": "A wheel has no idea you’re protecting it from a distance."
+                "text": "Far enough to see trouble. Close enough to see the cart."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll stay near the cart when it comes to a bend."
+                "text": "Can we clear bends before it rolls into them?"
               },
               {
                 "speaker": "venor",
-                "text": "Especially when the bend is the last thing you can see."
+                "text": "Take a look. Tell the driver when you can see past the turn."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should clear the path before asking the driver to move."
+                "text": "Are we there to push or to fight?"
               },
               {
                 "speaker": "venor",
-                "text": "A driver might appreciate being able to see the bit we cleared."
+                "text": "Start by keeping anything off the wheels."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Someone should watch the back of the cart."
+                "text": "Should I walk behind it?"
               },
               {
                 "speaker": "venor",
-                "text": "Somebody should. It’s an excellent job for somebody."
+                "text": "Walk where you can see the side they’d come from."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If it stops, I’ll check what’s in front of it."
+                "text": "I can call before I move ahead."
               },
               {
                 "speaker": "venor",
-                "text": "And try standing where the driver can tell you’re still there."
+                "text": "Make sure the driver knows what your call means."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I think walking at the cart’s pace will take some getting used to."
+                "text": "What if something tries to lead us away from it?"
               },
               {
                 "speaker": "venor",
-                "text": "Think of it as a practice in arriving with what you came for."
+                "text": "Let it go. It knows where its job is. So do we."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to keep the trail clear all the way through."
+                "text": "Can we put the driver between us?"
               },
               {
                 "speaker": "venor",
-                "text": "Start with the ground its wheels are about to cross."
+                "text": "If there’s room. Keep the path itself clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll hold close if anything comes at us."
+                "text": "What if the path’s worse than they thought?"
               },
               {
                 "speaker": "venor",
-                "text": "Close to the cart. Remember what’s paying for all this walking."
+                "text": "Make time for the turn before someone has to force it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "It’s going to be a long way to keep looking over my shoulder."
+                "text": "Should I hold near the tail or the front?"
               },
               {
                 "speaker": "venor",
-                "text": "Then take turns with someone who can look forward."
+                "text": "Whichever side they’re reaching for first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should move once the driver sees we’re there."
+                "text": "What counts as done?"
               },
               {
                 "speaker": "venor",
-                "text": "And stay where they can see us after that."
+                "text": "When the driver reaches the end. Before that, keep walking."
               }
             ]
           ],
@@ -4375,61 +4398,61 @@
             [
               {
                 "speaker": "player",
-                "text": "We’re going to look for the people waiting out there."
+                "text": "There are people waiting at the far end. I need to bring them back this way."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I hope they’re still at the camp."
+                "text": "I’ll clear the ground around the group before asking anyone to follow."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should take the easiest path in."
+                "text": "I want to remember somewhere we can stop if the group stretches out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want everyone back on the road together."
+                "text": "I can let them carry what they can manage."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I wonder what they’ve been living on out there."
+                "text": "I’ll check where the trail is quiet enough for a group to cross."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can ask what happened once they’re away from the camp."
+                "text": "The job is getting them to the trail head. I can leave the rest for later."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re going to have more feet on this trail coming back."
+                "text": "I’ll call out when there’s room for the group to move up."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll wait for them to gather their things."
+                "text": "I have to bring people back at their pace."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I don’t want anybody to run out of fear when we arrive."
+                "text": "I’ll look for a path with room to pass someone if I have to."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If they want to come with us, we’ll see them home."
+                "text": "I’d like them to know where we’re taking them before they have to trust me."
               }
             ]
           ],
@@ -4437,101 +4460,101 @@
             [
               {
                 "speaker": "player",
-                "text": "We’re going to look for the people waiting out there."
+                "text": "How fast can we bring a group back?"
               },
               {
                 "speaker": "venor",
-                "text": "Find a way they can walk back with us."
+                "text": "As fast as the person who has the hardest time walking."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I hope they’re still at the camp."
+                "text": "What if they run when they see us?"
               },
               {
                 "speaker": "venor",
-                "text": "Look for signs before you call. There may be others nearby."
+                "text": "Give them a clear way to run toward you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should take the easiest path in."
+                "text": "Would you keep the group tight all the way?"
               },
               {
                 "speaker": "venor",
-                "text": "It’ll likely be the easiest path out."
+                "text": "Tight enough to count. Loose enough to walk."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want everyone back on the road together."
+                "text": "Think they’ll have to leave things behind?"
               },
               {
                 "speaker": "venor",
-                "text": "You’ll have to walk at the pace of everyone."
+                "text": "Ask before you start telling people what they can carry."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I wonder what they’ve been living on out there."
+                "text": "Do we go back the way we came?"
               },
               {
                 "speaker": "venor",
-                "text": "Whatever it is, it won’t have left them much strength."
+                "text": "That’s the way we’ve seen. Look at it like you have people behind you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can ask what happened once they’re away from the camp."
+                "text": "If things follow us, should we stop and fight?"
               },
               {
                 "speaker": "venor",
-                "text": "Give them time to quiet their breathing first."
+                "text": "Only as long as it takes to get the group moving again."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re going to have more feet on this trail coming back."
+                "text": "What do I tell them if the trail is rough?"
               },
               {
                 "speaker": "venor",
-                "text": "Pick a trail that can bear them."
+                "text": "Where to put their feet. Save the speech."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll wait for them to gather their things."
+                "text": "I think I can go faster than the group needs."
               },
               {
                 "speaker": "venor",
-                "text": "Tell them what they’ll have to carry the whole way."
+                "text": "So can most people. Learn when to wait."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I don’t want anybody to run out of fear when we arrive."
+                "text": "Should we spread out?"
               },
               {
                 "speaker": "venor",
-                "text": "Then make sure the camp is clear before you walk in."
+                "text": "Enough that you can reach someone without stepping through the whole group."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If they want to come with us, we’ll see them home."
+                "text": "What if they don’t want to leave straight away?"
               },
               {
                 "speaker": "venor",
-                "text": "Keep that promise short enough to walk."
+                "text": "Let them see the road’s open. Then ask again."
               }
             ]
           ],
@@ -4785,61 +4808,61 @@
             [
               {
                 "speaker": "player",
-                "text": "We need to keep the people at the camp safe."
+                "text": "We need to reach the camp before the attacks come through."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to see which approaches leave the camp exposed."
+                "text": "I’ll decide where to stand once I can see the camp."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ll hold close to where the people are."
+                "text": "I’ll keep a little strength for each wave."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll ask where the next raid is likely to come from."
+                "text": "I need to keep enemies away from the people, even if a few slip past me."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want the camp to know we’ve come to stay through the attack."
+                "text": "I’ll watch for attacks trying to get between me and the wagons."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll try to spare enough strength for the later waves."
+                "text": "I can fight a little nearer the camp if there’s no room out front."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Let’s leave an open path behind the defenders."
+                "text": "I’ll check the camp’s edges before I decide what to watch."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should decide where to regroup before we fight."
+                "text": "I want everyone to know where we’re holding before the noise starts."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to keep the fight from spilling into the camp."
+                "text": "There’ll be time to talk once the camp is clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The aim is to get the camp through this."
+                "text": "I’ll see what the camp can hold before I go looking for a fight."
               }
             ]
           ],
@@ -4847,101 +4870,101 @@
             [
               {
                 "speaker": "player",
-                "text": "We need to keep the people at the camp safe."
+                "text": "What matters more, the wagons or the people?"
               },
               {
                 "speaker": "venor",
-                "text": "Stand where the raiders have to come through you."
+                "text": "The people. Stand where you can keep them behind you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to see which approaches leave the camp exposed."
+                "text": "Should I take the biggest gap?"
               },
               {
                 "speaker": "venor",
-                "text": "Start with the one you’d use if you were coming to take it."
+                "text": "Take the one that leaves the camp open if nobody’s there."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ll hold close to where the people are."
+                "text": "How long will we have to hold?"
               },
               {
                 "speaker": "venor",
-                "text": "Close enough to move between them and trouble."
+                "text": "Long enough that the first rush can’t be your whole plan."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll ask where the next raid is likely to come from."
+                "text": "What if they split up around the camp?"
               },
               {
                 "speaker": "venor",
-                "text": "Keep looking elsewhere after they tell you."
+                "text": "Watch the ones heading for the people first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want the camp to know we’ve come to stay through the attack."
+                "text": "Is it worth chasing the ones we drive off?"
               },
               {
                 "speaker": "venor",
-                "text": "They’ll believe you more once they see where you stand."
+                "text": "Only if it keeps one from reaching the camp again."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll try to spare enough strength for the later waves."
+                "text": "We shouldn’t get hemmed in against the wagons."
               },
               {
                 "speaker": "venor",
-                "text": "Use enough of it to stop the first one reaching the camp."
+                "text": "Then leave the gap clear on our side too."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Let’s leave an open path behind the defenders."
+                "text": "I want to see the whole camp first."
               },
               {
                 "speaker": "venor",
-                "text": "Good. I’ve seen a crowd do more damage than it meant to."
+                "text": "Take a look without pulling the whole line forward."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should decide where to regroup before we fight."
+                "text": "Should we call to each other if they change sides?"
               },
               {
                 "speaker": "venor",
-                "text": "Somewhere that’s still between the camp and the raiders."
+                "text": "Yes. Name the side, not the thing you’re afraid of."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to keep the fight from spilling into the camp."
+                "text": "We have to get the camp through this first."
               },
               {
                 "speaker": "venor",
-                "text": "Then meet it at the edge."
+                "text": "That’s it. One wave, then the next."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The aim is to get the camp through this."
+                "text": "What do I do when they finally stop coming?"
               },
               {
                 "speaker": "venor",
-                "text": "Count the people when it ends."
+                "text": "Check on the people. That’s why we walked here."
               }
             ]
           ],
@@ -5203,61 +5226,61 @@
             [
               {
                 "speaker": "player",
-                "text": "The keeper needs the posts working again."
+                "text": "The waystation has three posts to fix. I’ll start with the one I can reach safely."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll find out where the repairs are before we split up."
+                "text": "I’ll look for a place to work without blocking the path."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should take a look at the ground around each post."
+                "text": "I’ll stay put long enough to finish each repair."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The keeper’s at the end of the trail. I’ll go there first."
+                "text": "If the work draws trouble, I’ll deal with that before going back to the post."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can do the work if someone watches the approach."
+                "text": "I want a clear route between the posts."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to leave the place usable for the next people through."
+                "text": "I’ll make sure the keeper knows when the work is done."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can check the nearest post as soon as we find the keeper."
+                "text": "I need both hands when I’m working on a post."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I don’t know what state the posts are in."
+                "text": "I’d like the work to hold for the next people through."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll call out whenever I start a repair."
+                "text": "I can stop if the trail gets busy and come back when it’s clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The road needs somewhere people can stop."
+                "text": "I’ll finish the whole station before I head for the trail out."
               }
             ]
           ],
@@ -5265,101 +5288,101 @@
             [
               {
                 "speaker": "player",
-                "text": "The keeper needs the posts working again."
+                "text": "Do I make a little progress at each one first?"
               },
               {
                 "speaker": "venor",
-                "text": "Put your hands to work where someone can watch them."
+                "text": "Finish the one you’re working on. You won’t save time walking back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll find out where the repairs are before we split up."
+                "text": "Can I work with my back to the trail?"
               },
               {
                 "speaker": "venor",
-                "text": "Better than guessing and finding each other in the dark."
+                "text": "If you can hear me when I tell you to stop."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We should take a look at the ground around each post."
+                "text": "How long do I have to keep at one post?"
               },
               {
                 "speaker": "venor",
-                "text": "All the ways into it, if you have the time."
+                "text": "Until it holds. Look before you walk off."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The keeper’s at the end of the trail. I’ll go there first."
+                "text": "Think anything will come looking when we start?"
               },
               {
                 "speaker": "venor",
-                "text": "A fine place to start when you want the keeper."
+                "text": "Assume it can hear you. You’ll be ready either way."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can do the work if someone watches the approach."
+                "text": "Would you work from the near one out?"
               },
               {
                 "speaker": "venor",
-                "text": "I can watch. Tell me how long you’ll have your hands full."
+                "text": "I’d start where we can get a good look around."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to leave the place usable for the next people through."
+                "text": "Can the keeper tell us where to start?"
               },
               {
                 "speaker": "venor",
-                "text": "Then finish all the posts. Half a repair is a surprise for somebody else."
+                "text": "Ask. People notice how things fail when they use them every day."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can check the nearest post as soon as we find the keeper."
+                "text": "Can you watch while I work?"
               },
               {
                 "speaker": "venor",
-                "text": "Leave enough room for us to stand around it."
+                "text": "I’ll watch the stretch you can’t see from the post."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I don’t know what state the posts are in."
+                "text": "Is it enough just to get the post standing?"
               },
               {
                 "speaker": "venor",
-                "text": "We’ll know when we get there."
+                "text": "Give it a check. The next person won’t know how it was when we came."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll call out whenever I start a repair."
+                "text": "What if I have to step away before it’s fixed?"
               },
               {
                 "speaker": "venor",
-                "text": "Call again if you have to leave it."
+                "text": "Step away. Better to start a post again than get cornered by it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The road needs somewhere people can stop."
+                "text": "We can leave once all three are repaired?"
               },
               {
                 "speaker": "venor",
-                "text": "Then let’s make sure it’s somewhere they can start again from, too."
+                "text": "That’s the job. Check your count when you’re done."
               }
             ]
           ],
@@ -5619,61 +5642,61 @@
             [
               {
                 "speaker": "player",
-                "text": "There it is. I’m looking for a way across."
+                "text": "There it is. I’ll look up before I bend over it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can see the lid from here."
+                "text": "The chest is close enough to see from here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The last stretch is more open than the trail."
+                "text": "I can see the chest. Keep listening."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ve got enough room to carry something."
+                "text": "I’ll leave myself a step back from the lid."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The trail doubles back just here."
+                "text": "I’ll check what’s nearby before I open this."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to stop here for a breath."
+                "text": "There’s room to set the pack down here if I need it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want a clear route back from the chest."
+                "text": "I’m near enough now to see how I’ll get out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re close enough to move one at a time."
+                "text": "I can take a breath while the lid’s still shut."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can make the last few steps from cover."
+                "text": "I’ll check the lid when I have a clear moment."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll get what I can and signal when I’m ready."
+                "text": "That’s close enough until I’m ready to reach in."
               }
             ]
           ],
@@ -5681,101 +5704,101 @@
             [
               {
                 "speaker": "player",
-                "text": "There it is. I’m looking for a way across."
+                "text": "I can see the lid."
               },
               {
                 "speaker": "venor",
-                "text": "Good. I was afraid you’d stop at seeing it."
+                "text": "Good. What else can you see?"
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can see the lid from here."
+                "text": "Should I make a move for it?"
               },
               {
                 "speaker": "venor",
-                "text": "See if you can count who’s nearby, too."
+                "text": "Only if you’ve thought about how you’ll turn around."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The last stretch is more open than the trail."
+                "text": "It’s right where the trail ends."
               },
               {
                 "speaker": "venor",
-                "text": "Keep the distance short when you cross it."
+                "text": "So is our view of the ground beyond it. Look there next."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ve got enough room to carry something."
+                "text": "Do you see a good way to stand near it?"
               },
               {
                 "speaker": "venor",
-                "text": "Then choose quickly when you get there."
+                "text": "Stand where you can turn without stepping over it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The trail doubles back just here."
+                "text": "Does anything around it look wrong?"
               },
               {
                 "speaker": "venor",
-                "text": "Remember it when we’re facing the other way."
+                "text": "I’d worry more about what we haven’t looked at yet."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to stop here for a breath."
+                "text": "I can reach it without setting everything down."
               },
               {
                 "speaker": "venor",
-                "text": "One breath is cheap. Falling over costs much more."
+                "text": "Then take only what you can reach from where you stand."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want a clear route back from the chest."
+                "text": "I think I can take the same route back."
               },
               {
                 "speaker": "venor",
-                "text": "Pick the ground you’d use with both hands full."
+                "text": "Look at it once from this side before you turn."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re close enough to move one at a time."
+                "text": "I’ll open it as soon as I’ve got a hand free."
               },
               {
                 "speaker": "venor",
-                "text": "I was hoping you’d notice that."
+                "text": "Keep that hand where you can see what it’s doing."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can make the last few steps from cover."
+                "text": "Can you see anything moving from there?"
               },
               {
                 "speaker": "venor",
-                "text": "And you can make the same few steps back."
+                "text": "Enough ground to watch. Go when you’re ready."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll get what I can and signal when I’m ready."
+                "text": "There’s still a little space between me and it."
               },
               {
                 "speaker": "venor",
-                "text": "Make it the same signal you gave me coming in."
+                "text": "Use it. You can see more from there than from over the lid."
               }
             ]
           ],
@@ -6037,61 +6060,61 @@
             [
               {
                 "speaker": "player",
-                "text": "I can see the marked one."
+                "text": "That’s the marked one. I need room to move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m close enough to get its attention."
+                "text": "I can see the target without stepping closer."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can draw it toward this stretch of ground."
+                "text": "There it is. I’ll keep the path behind me clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to wait for a clean opening."
+                "text": "I have a good look at the mark now."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That’s the one. I’ll keep the others in view."
+                "text": "I’ll follow the marked one with my eyes first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to pick a spot where we can regroup."
+                "text": "I know which one we came for."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m turning to give myself more room."
+                "text": "I’m going to turn from here if it comes at me."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going in when it commits to a direction."
+                "text": "I have the mark in view. No need to look at the ground the whole time."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m still steady. I can take another pass."
+                "text": "If it leaves my sight, I know where I last saw it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I see a way past it if it rushes."
+                "text": "That’s close enough to know what I’m dealing with."
               }
             ]
           ],
@@ -6099,101 +6122,101 @@
             [
               {
                 "speaker": "player",
-                "text": "I can see the marked one."
+                "text": "Is that our mark?"
               },
               {
                 "speaker": "venor",
-                "text": "Keep it in sight while we close."
+                "text": "That’s it. Look where it’s going before you close."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m close enough to get its attention."
+                "text": "It hasn’t gone far."
               },
               {
                 "speaker": "venor",
-                "text": "Close enough to move when it answers?"
+                "text": "And you don’t need to close the whole distance at once."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can draw it toward this stretch of ground."
+                "text": "I can see it from this side."
               },
               {
                 "speaker": "venor",
-                "text": "Draw it the whole way. I want room to work."
+                "text": "Remember that if it makes you move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to wait for a clean opening."
+                "text": "Do I go in while I have sight of it?"
               },
               {
                 "speaker": "venor",
-                "text": "There. You’ve already saved one swing."
+                "text": "Only when you know what you’ll do at the end of that walk."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That’s the one. I’ll keep the others in view."
+                "text": "I think it’s about to move."
               },
               {
                 "speaker": "venor",
-                "text": "You can watch more than one thing without chasing both."
+                "text": "Then follow where it’s looking. It’ll tell you something."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to pick a spot where we can regroup."
+                "text": "There are others close enough to matter."
               },
               {
                 "speaker": "venor",
-                "text": "Pick it before we scatter."
+                "text": "Keep the mark in view. Let the others come to you if they must."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m turning to give myself more room."
+                "text": "Can I reach that open patch from here?"
               },
               {
                 "speaker": "venor",
-                "text": "Mind how far you turn your back."
+                "text": "If you move before it closes the way."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going in when it commits to a direction."
+                "text": "Where are you watching?"
               },
               {
                 "speaker": "venor",
-                "text": "Be ready to change yours."
+                "text": "Above its feet. The rest follows those."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m still steady. I can take another pass."
+                "text": "What if it disappears past that ground?"
               },
               {
                 "speaker": "venor",
-                "text": "Good. Keep your feet doing the thinking."
+                "text": "Look where it was before guessing where it went."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I see a way past it if it rushes."
+                "text": "The mark’s clear from here."
               },
               {
                 "speaker": "venor",
-                "text": "Remember that way when it actually rushes."
+                "text": "So is the way back a step. Keep both in mind."
               }
             ]
           ],
@@ -6451,61 +6474,61 @@
             [
               {
                 "speaker": "player",
-                "text": "I’ve found the camp. Now I need to reach the captive."
+                "text": "Psst. Over here. Can you stand?"
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They’re close enough to hear me."
+                "text": "We’re here for you. The way back is open from here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll get the ground around them clear."
+                "text": "I’ll wait here while you get your feet under you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to get between them and any guards."
+                "text": "Look at me a moment. We can walk out together."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can see the space we’ll take them through."
+                "text": "The ground beside me is clear if you want to stand."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll tell them when it’s safe to move."
+                "text": "We found you. I can get you as far as the way out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re near enough to finish this."
+                "text": "I’ll stay close while you look at the way out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll free them as soon as we’re clear."
+                "text": "That’s the way we came in. Can you see it from there?"
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I know where they are now."
+                "text": "You’re free to leave. I’ll take the first steps with you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We made it to them. I want to take this carefully."
+                "text": "We can go a little way and stop again if you need to."
               }
             ]
           ],
@@ -6513,101 +6536,101 @@
             [
               {
                 "speaker": "player",
-                "text": "I’ve found the camp. Now I need to reach the captive."
+                "text": "They’re right here. It’s clear to get them up."
               },
               {
                 "speaker": "venor",
-                "text": "Check who’s still inside the perimeter."
+                "text": "Then stay close until they’re ready for the first step."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They’re close enough to hear me."
+                "text": "Should I help them up?"
               },
               {
                 "speaker": "venor",
-                "text": "Wait until hearing you does them some good."
+                "text": "Ask before you pull. A hand’s easier to take than an order."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll get the ground around them clear."
+                "text": "I’ll tell them where the trail starts."
               },
               {
                 "speaker": "venor",
-                "text": "That’ll give you both time to stand up."
+                "text": "Good. Start with the ground they can see."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to get between them and any guards."
+                "text": "The captive can see us. I’ll say why we’re here."
               },
               {
                 "speaker": "venor",
-                "text": "Mind which way the guards can come around."
+                "text": "Tell them where you came in. There’s no need for a long account."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can see the space we’ll take them through."
+                "text": "Can you keep watch while I get them moving?"
               },
               {
                 "speaker": "venor",
-                "text": "Look at it from their height when they stand."
+                "text": "I’ll take the side they can’t see."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll tell them when it’s safe to move."
+                "text": "Do they need to see where we’re going?"
               },
               {
                 "speaker": "venor",
-                "text": "Check first. You only want to say that once."
+                "text": "Show them. It’s easier to trust a path you can see."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re near enough to finish this."
+                "text": "Can you check behind me while I talk to them?"
               },
               {
                 "speaker": "venor",
-                "text": "Finish clearing the camp first."
+                "text": "Already looking. Keep talking."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll free them as soon as we’re clear."
+                "text": "I’ll leave room for them to pass me."
               },
               {
                 "speaker": "venor",
-                "text": "Keep your eyes on the camp even while your hands are busy."
+                "text": "Give them the clear side. We can take the rough bit."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I know where they are now."
+                "text": "I want to make sure they’ve heard us."
               },
               {
                 "speaker": "venor",
-                "text": "Then we can decide where it’s safest to stand."
+                "text": "Wait for an answer. There’s time for one."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We made it to them. I want to take this carefully."
+                "text": "They might be able to walk, but I don’t know how far."
               },
               {
                 "speaker": "venor",
-                "text": "Careful will get them back on their feet."
+                "text": "Then don’t ask for the whole trail at once."
               }
             ]
           ],
@@ -6877,61 +6900,61 @@
             [
               {
                 "speaker": "player",
-                "text": "We’re in position. Watch the edges."
+                "text": "Here’s the clearing. I’ll take ground I can see from."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m keeping the way behind us open."
+                "text": "I’ll leave space behind me before I step into the middle."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They can come around either side of us."
+                "text": "It’s quiet here. I’ll use the quiet to get set."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m holding here for the next push."
+                "text": "I can see who’s watching which side now."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ve got space to stand shoulder to shoulder."
+                "text": "I know where to return if we have to move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can see where I’d fall back from here."
+                "text": "I’ll look for the first rush from where I can move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m saving enough strength to move."
+                "text": "I’ll hold the clearing one rush at a time."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll call out if they come in behind us."
+                "text": "There’s room here if I don’t give it all away at once."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m staying close to the position."
+                "text": "I need to stay close to the ground I came to hold."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can keep this ground if we stay together."
+                "text": "I’m at the clearing. Now I wait for them to come to it."
               }
             ]
           ],
@@ -6939,101 +6962,101 @@
             [
               {
                 "speaker": "player",
-                "text": "We’re in position. Watch the edges."
+                "text": "Is this where we wait?"
               },
               {
                 "speaker": "venor",
-                "text": "Leave your feet facing somewhere useful."
+                "text": "This is where we stand. Waiting comes with it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m keeping the way behind us open."
+                "text": "Where would you put the line?"
               },
               {
                 "speaker": "venor",
-                "text": "A door is only useful if you can get to it."
+                "text": "Somewhere a step back doesn’t turn into a fall."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They can come around either side of us."
+                "text": "Nothing’s come out yet."
               },
               {
                 "speaker": "venor",
-                "text": "Then look where none of us is looking."
+                "text": "Good. Use the time to look past where you’re standing."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m holding here for the next push."
+                "text": "Should I take the side you can’t see?"
               },
               {
                 "speaker": "venor",
-                "text": "Keep your weapon where it can earn its weight."
+                "text": "Take it. Call before you turn your back to it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ve got space to stand shoulder to shoulder."
+                "text": "If we get pushed back, can we stand here again?"
               },
               {
                 "speaker": "venor",
-                "text": "Take some of it for your elbows."
+                "text": "Remember it. Try to make the other side give up ground first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can see where I’d fall back from here."
+                "text": "I think they’ll come from the far side."
               },
               {
                 "speaker": "venor",
-                "text": "Good. Remember it before somebody fills it."
+                "text": "Watch it. Keep listening to the side you can’t see."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m saving enough strength to move."
+                "text": "I’m ready for the first wave."
               },
               {
                 "speaker": "venor",
-                "text": "Sensible. Standing here takes moving."
+                "text": "Leave something for the second."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll call out if they come in behind us."
+                "text": "I can stand a little farther in."
               },
               {
                 "speaker": "venor",
-                "text": "Call early. I’m slower turning than listening."
+                "text": "Far enough to stay in reach. Don’t step in blind."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m staying close to the position."
+                "text": "What if they draw us out of the middle?"
               },
               {
                 "speaker": "venor",
-                "text": "Make them come the rest of the way."
+                "text": "Let them go. You know what they’re trying to empty."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can keep this ground if we stay together."
+                "text": "The ground’s clear enough to stand on."
               },
               {
                 "speaker": "venor",
-                "text": "Together still leaves room to swing."
+                "text": "So stand. Let them spend the breath coming to you."
               }
             ]
           ],
@@ -7291,61 +7314,61 @@
             [
               {
                 "speaker": "player",
-                "text": "I can see the cart. Let’s get alongside it."
+                "text": "There’s that squeak again. Driver, you ready to roll?"
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll keep pace while the trail is clear."
+                "text": "I’ll let the driver see me before the wheels start."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The cart needs space to get through here."
+                "text": "I can walk on the open side of the wheels."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going a few steps ahead to check the bend."
+                "text": "This is close enough to hear the driver."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to make sure the driver’s ready."
+                "text": "The cart won’t go far if I leave it here alone."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll stay on the wheel side where I can see the trail."
+                "text": "I’ll give the cart room and hold close on the trail."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "There’s room for one of us ahead and one beside it."
+                "text": "I’ll listen for the wheels before I pick up my pace."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If the cart stops, I’ll look for what’s blocking it."
+                "text": "We’re here. I’ll wait until the driver can get going."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re getting it through, one stretch at a time."
+                "text": "I’m going to stay where the wheels can pass me."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll watch for movement past the driver’s shoulder."
+                "text": "The cart’s in front of me now. I’ll stick with it."
               }
             ]
           ],
@@ -7353,101 +7376,101 @@
             [
               {
                 "speaker": "player",
-                "text": "I can see the cart. Let’s get alongside it."
+                "text": "It’s waiting for us."
               },
               {
                 "speaker": "venor",
-                "text": "Clear anything near the wheels first."
+                "text": "Then take a place where the driver knows we’re here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll keep pace while the trail is clear."
+                "text": "Should I move up first?"
               },
               {
                 "speaker": "venor",
-                "text": "Keep close enough to matter when it isn’t."
+                "text": "Stay close until you’ve seen which way the cart means to go."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The cart needs space to get through here."
+                "text": "There’s room beside it there."
               },
               {
                 "speaker": "venor",
-                "text": "Open it up before the driver tries."
+                "text": "Take it. Leave the wheels a bit of space."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going a few steps ahead to check the bend."
+                "text": "Should I ask when they’re ready?"
               },
               {
                 "speaker": "venor",
-                "text": "A few steps. You can count them on the way."
+                "text": "Ask. Then watch where they need you to stand."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to make sure the driver’s ready."
+                "text": "I’ll take a few steps ahead and look."
               },
               {
                 "speaker": "venor",
-                "text": "Ask without wandering away from the cart."
+                "text": "A few. Keep the cart where you can see it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll stay on the wheel side where I can see the trail."
+                "text": "If it starts to roll, I’ll stay to the side."
               },
               {
                 "speaker": "venor",
-                "text": "Give the wheel enough space to do its job."
+                "text": "Good. That’s where trouble’s likely to reach it first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "There’s room for one of us ahead and one beside it."
+                "text": "I can see a clear stretch ahead."
               },
               {
                 "speaker": "venor",
-                "text": "Then pick who’s doing which before we walk."
+                "text": "So can the driver. Let them set the pace on it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "If the cart stops, I’ll look for what’s blocking it."
+                "text": "What do we do if the wheels stop?"
               },
               {
                 "speaker": "venor",
-                "text": "Good. Shouting at a wheel has never helped."
+                "text": "Look for what’s close enough to stop them."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re getting it through, one stretch at a time."
+                "text": "I’ll keep my eyes ahead of the cart."
               },
               {
                 "speaker": "venor",
-                "text": "That’s how most roads work. It’s nice to see one cooperate."
+                "text": "Keep an ear behind it. You can’t see both ways."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll watch for movement past the driver’s shoulder."
+                "text": "We’ve got a long way to go with it."
               },
               {
                 "speaker": "venor",
-                "text": "Look where it could come from before it comes."
+                "text": "Start with the ground right under the wheels."
               }
             ]
           ],
@@ -7725,61 +7748,61 @@
             [
               {
                 "speaker": "player",
-                "text": "I see where they’re sheltering."
+                "text": "Come this way. I’ll walk you back to the trail head."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Once the camp is clear, I’ll ask them to come."
+                "text": "We can start walking as soon as everyone’s ready."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m looking for a place to gather everyone."
+                "text": "I know the way back from here. Stay where you can see me."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to turn them back toward the way we came in."
+                "text": "Give me a moment to see that everyone is here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll wait where they can see me when they’re ready."
+                "text": "I’m taking the trail out. Tell me if you can’t keep up."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The way back narrows around the first turn."
+                "text": "If you lose sight of me, call. I’ll stop at the next clear spot."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to look behind us before we set off."
+                "text": "We’re going to walk back the way I came in."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to check whether everyone can walk."
+                "text": "Ready to leave? We go together from here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We need one person watching each end of the group."
+                "text": "I’ll walk first. Keep a little room between you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ll lead them out the way we came."
+                "text": "The trail head is the way out. I’ll stop where you can all see it."
               }
             ]
           ],
@@ -7787,101 +7810,101 @@
             [
               {
                 "speaker": "player",
-                "text": "I see where they’re sheltering."
+                "text": "They’re ready to hear us now."
               },
               {
                 "speaker": "venor",
-                "text": "Check the ground around them before you bring them through it."
+                "text": "Tell them where we’re going. Let them see you take the first step."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Once the camp is clear, I’ll ask them to come."
+                "text": "Should I take the front?"
               },
               {
                 "speaker": "venor",
-                "text": "Point out the trail so they know where they’re headed."
+                "text": "Take it. I’ll see that nobody’s left looking for the way."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m looking for a place to gather everyone."
+                "text": "I’ll show them the first turn."
               },
               {
                 "speaker": "venor",
-                "text": "Choose somewhere they can stand and still see the trail."
+                "text": "Good. Look back when you get there."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to turn them back toward the way we came in."
+                "text": "Do we have the whole group in sight?"
               },
               {
                 "speaker": "venor",
-                "text": "Good. We already know where the bad footing is."
+                "text": "Check now. It’s harder to tell once they’re walking."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll wait where they can see me when they’re ready."
+                "text": "What if they start to fall behind?"
               },
               {
                 "speaker": "venor",
-                "text": "Near enough to hear if someone needs help."
+                "text": "Wait before you lose sight of them. It saves a longer stop."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The way back narrows around the first turn."
+                "text": "I’ll wait where the path turns."
               },
               {
                 "speaker": "venor",
-                "text": "Have the people in front come down to a walk there."
+                "text": "Good. Call when you get there, so we can hear it from here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to look behind us before we set off."
+                "text": "I’ll make sure they can see which way I’m turning."
               },
               {
                 "speaker": "venor",
-                "text": "Look once more when we’ve actually moved."
+                "text": "Hold there until the last one sees it too."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to check whether everyone can walk."
+                "text": "They can take a breath before we set out."
               },
               {
                 "speaker": "venor",
-                "text": "Find out before we’re halfway to the trail head."
+                "text": "They can. Keep watching the trail while they do."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We need one person watching each end of the group."
+                "text": "The way ahead’s clear for now."
               },
               {
                 "speaker": "venor",
-                "text": "Pick your place and make it known."
+                "text": "Then take them as far as it’s clear and look again."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ll lead them out the way we came."
+                "text": "I’ll keep my voice low unless someone falls behind."
               },
               {
                 "speaker": "venor",
-                "text": "Keep the front slow enough for the rear."
+                "text": "Use it if you need it. We’re here to bring people out."
               }
             ]
           ],
@@ -8147,61 +8170,61 @@
             [
               {
                 "speaker": "player",
-                "text": "We’ve reached the camp. I’m taking the near side."
+                "text": "The camp’s here. I’ll stand between it and the approach."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can see where the raiders could get inside."
+                "text": "I’ll stay close enough to reach the wagons if one gets past."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to stay between the camp and the approach."
+                "text": "The camp has room to move if I keep this gap clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want everyone close enough to hear a warning."
+                "text": "I can see enough of the camp to know what needs covering."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m saving room to step back without backing into people."
+                "text": "If trouble reaches the camp, I’m coming back to this spot."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can keep the fighting at the edge."
+                "text": "I’ll look to the camp between attacks."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to check on the camp when there’s a pause."
+                "text": "I’m keeping a step open behind me for anyone who needs it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll stand where I can reach the people in back."
+                "text": "Here’s the camp. I’ll let the attackers come to me."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The next push could come from another direction."
+                "text": "The camp needs this ground more than I need a clear swing."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can hold here, but I need the rest of us nearby."
+                "text": "I’m in reach of the camp now. I’ll make that count."
               }
             ]
           ],
@@ -8209,101 +8232,101 @@
             [
               {
                 "speaker": "player",
-                "text": "We’ve reached the camp. I’m taking the near side."
+                "text": "I can see the camp now."
               },
               {
                 "speaker": "venor",
-                "text": "Keep one eye on the far side even then."
+                "text": "Then pick a spot where you can still see the people."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can see where the raiders could get inside."
+                "text": "Can I cover it from this patch?"
               },
               {
                 "speaker": "venor",
-                "text": "Put yourself where getting inside costs them time."
+                "text": "If you can reach the camp from it before trouble does."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to stay between the camp and the approach."
+                "text": "I’ll leave the side passage open."
               },
               {
                 "speaker": "venor",
-                "text": "Move with the approach if it changes."
+                "text": "Good. We can take a step into it if we have to."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want everyone close enough to hear a warning."
+                "text": "What side are you taking?"
               },
               {
                 "speaker": "venor",
-                "text": "Warn them before you need them to move."
+                "text": "The one we’d lose sight of if we both faced the road."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m saving room to step back without backing into people."
+                "text": "Should I move out to meet them?"
               },
               {
                 "speaker": "venor",
-                "text": "Check that they leave you that room."
+                "text": "Only while you can see who you’re leaving behind."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can keep the fighting at the edge."
+                "text": "I can see where the first rush might come from."
               },
               {
                 "speaker": "venor",
-                "text": "Keep a watch on anything that slips around."
+                "text": "Keep looking for where the second might come from too."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to check on the camp when there’s a pause."
+                "text": "I’ll stand where I can turn either way."
               },
               {
                 "speaker": "venor",
-                "text": "Take the pause when it comes."
+                "text": "Keep room to do it when the camp’s crowded."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll stand where I can reach the people in back."
+                "text": "It’s a little tight around those wagons."
               },
               {
                 "speaker": "venor",
-                "text": "Make sure you can also reach anything coming through the front."
+                "text": "Then fight where there’s room, close enough that they have to go through you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The next push could come from another direction."
+                "text": "I can step in if they break toward the people."
               },
               {
                 "speaker": "venor",
-                "text": "Keep your view wide until you see it."
+                "text": "Call before you do. I’ll see what ground you’re leaving."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can hold here, but I need the rest of us nearby."
+                "text": "Do we get the people behind us now?"
               },
               {
                 "speaker": "venor",
-                "text": "Close enough to help. Give yourself room to swing."
+                "text": "Show them where we’re standing. They can see the space then."
               }
             ]
           ],
@@ -8577,61 +8600,61 @@
             [
               {
                 "speaker": "player",
-                "text": "I’ll start with the nearest unfinished post."
+                "text": "Here are the posts. I’ll finish the first one before I move on."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We need someone watching while the repairs are underway."
+                "text": "I’ll stay at this post until the repair takes."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can see the route from this post to the next one."
+                "text": "I can see another post from here, but this one needs work first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll stay here until the repair takes."
+                "text": "I can leave the ground behind me clear while I work."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ll have to spend a little time at each post."
+                "text": "I’ll see which posts still need me once this one is done."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to leave this side open while I work."
+                "text": "I’ll keep the station in sight while I move to the next post."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I know what to do with the next post."
+                "text": "I want the next person to find these posts sound."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m ready to work. Let me know when you’re in place."
+                "text": "I’ll finish what I can while this stretch is quiet."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m keeping track of which posts we’ve finished."
+                "text": "I’ll check the footing before making a start."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can finish this if we get a little quiet."
+                "text": "I can go straight to the next post once I’ve finished here."
               }
             ]
           ],
@@ -8639,101 +8662,101 @@
             [
               {
                 "speaker": "player",
-                "text": "I’ll start with the nearest unfinished post."
+                "text": "Where do you want me to start?"
               },
               {
                 "speaker": "venor",
-                "text": "Say when your hands are busy."
+                "text": "Where I can see you from the trail."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We need someone watching while the repairs are underway."
+                "text": "I need to spend a little time right here."
               },
               {
                 "speaker": "venor",
-                "text": "I’ll take the side you can’t see."
+                "text": "I can watch the side behind you for a while."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can see the route from this post to the next one."
+                "text": "I’ll go to the next one when this is fixed."
               },
               {
                 "speaker": "venor",
-                "text": "Finish what’s in front of you before you start walking it."
+                "text": "Do it in that order. We’re not counting visits to posts."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll stay here until the repair takes."
+                "text": "Can you see where I’d step if I had to leave the post?"
               },
               {
                 "speaker": "venor",
-                "text": "Good. I’ll stand where you can hear me."
+                "text": "Yes. Keep it free until you’re finished."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ll have to spend a little time at each post."
+                "text": "Help me keep count while I work?"
               },
               {
                 "speaker": "venor",
-                "text": "Give yourself a way to step off if you need one."
+                "text": "I’ll tell you which one I’m looking at next."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to leave this side open while I work."
+                "text": "Can you take a look along the approach?"
               },
               {
                 "speaker": "venor",
-                "text": "I’ll make use of it if something comes through."
+                "text": "Already looking. Keep your hands on what you’re fixing."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I know what to do with the next post."
+                "text": "It looks like something somebody still uses."
               },
               {
                 "speaker": "venor",
-                "text": "Do what it needs. It can tell you whether you’re right."
+                "text": "Then make sure it’ll still be there when they come through."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m ready to work. Let me know when you’re in place."
+                "text": "There’s time to start now, isn’t there?"
               },
               {
                 "speaker": "venor",
-                "text": "You’ll know when I tell you to begin."
+                "text": "Start. I’ll tell you if that changes."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m keeping track of which posts we’ve finished."
+                "text": "Is this side too tight to work from?"
               },
               {
                 "speaker": "venor",
-                "text": "Keep track of the one we still have to stand beside, too."
+                "text": "If you can’t step away, try the other side."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can finish this if we get a little quiet."
+                "text": "I’ll call it when this one holds."
               },
               {
                 "speaker": "venor",
-                "text": "Work with what quiet you’ve got."
+                "text": "Then I’ll look at the way over to the next one."
               }
             ]
           ],
@@ -9001,61 +9024,61 @@
             [
               {
                 "speaker": "player",
-                "text": "I took what I could carry."
+                "text": "I’ve taken what I can use. Time to head back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "One last look at the trail, then we go."
+                "text": "The pack’s shut. I can leave now."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’d like to count what we got."
+                "text": "I’ll keep the haul close until I reach the trail out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can make use of this."
+                "text": "I’m ready to carry this back to the village."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The pack closes. That’s a good place to stop."
+                "text": "I’m leaving the rest here. This is enough to bring home."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ve got the haul. Let’s get clear."
+                "text": "I’ll look at the haul again when I’ve got somewhere safe to put it down."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That’s less weight than I expected."
+                "text": "This is what I came to carry out. I’ll take the way home."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m taking the route we came in on."
+                "text": "I can still move easily with what I’m carrying."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Everybody ready to move?"
+                "text": "I can see where I’m heading now that I’ve finished with the chest."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll have a better look back at camp."
+                "text": "I’ll get this home before I settle in to count it."
               }
             ]
           ],
@@ -9063,101 +9086,101 @@
             [
               {
                 "speaker": "player",
-                "text": "I took what I could carry."
+                "text": "I got something worth bringing home."
               },
               {
                 "speaker": "venor",
-                "text": "Then you’ve taken enough."
+                "text": "Good. Keep it in the pack until we’re there."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "One last look at the trail, then we go."
+                "text": "I’ve taken all I can fit."
               },
               {
                 "speaker": "venor",
-                "text": "Look at the trail. You’ve already looked in the chest."
+                "text": "Then you get to practice walking with it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’d like to count what we got."
+                "text": "Do we have the way out from here?"
               },
               {
                 "speaker": "venor",
-                "text": "Count the feet walking home first."
+                "text": "We do. Remember where you put your feet coming in."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can make use of this."
+                "text": "Think somebody at home can use it?"
               },
               {
                 "speaker": "venor",
-                "text": "We can make use of you carrying it out, too."
+                "text": "They’ll tell us. Bring it back and find out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The pack closes. That’s a good place to stop."
+                "text": "I could keep looking through it."
               },
               {
                 "speaker": "venor",
-                "text": "A man could get used to hearing you say that."
+                "text": "You could. What have you found that makes another minute worth it?"
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ve got the haul. Let’s get clear."
+                "text": "I want a proper look at what I picked up."
               },
               {
                 "speaker": "venor",
-                "text": "Keep your free hand free."
+                "text": "Wait until you can set it down without giving yourself another job."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That’s less weight than I expected."
+                "text": "No reason to wait by the chest now."
               },
               {
                 "speaker": "venor",
-                "text": "Then we might make it back before you think of something else to lift."
+                "text": "That’s right. Which way do you go first?"
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m taking the route we came in on."
+                "text": "The haul’s lighter than I thought it would be."
               },
               {
                 "speaker": "venor",
-                "text": "You’ve learned it once already. Use it."
+                "text": "Most things are, before the walk. Tighten the strap."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Everybody ready to move?"
+                "text": "I know where to turn back."
               },
               {
                 "speaker": "venor",
-                "text": "I’ve been ready since the lid opened."
+                "text": "Show me. I’ll look while you’re doing it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll have a better look back at camp."
+                "text": "It was worth opening."
               },
               {
                 "speaker": "venor",
-                "text": "Excellent time to look at something."
+                "text": "It’ll be worth carrying when it gets home."
               }
             ]
           ],
@@ -9419,61 +9442,61 @@
             [
               {
                 "speaker": "player",
-                "text": "The marked one’s down."
+                "text": "The mark is down. I’m heading for the trail out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That was what we came for."
+                "text": "I’ll take a breath on ground I can see from."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I think we’re done here."
+                "text": "That was the target. I don’t need to follow anything else."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I kept looking for a place to stand."
+                "text": "I can let my grip go before I head home."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I need a moment to get my breath."
+                "text": "I’ll check my footing. The hunt ended here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ve finished the hunt. I’m heading out."
+                "text": "The thing we came for is finished. I’ll take the exit."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "It took longer than I hoped."
+                "text": "I can leave the mark here and go home with everyone I brought."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I thought I’d have to follow it farther."
+                "text": "It went down here. I can remember that without staring at it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m glad that one’s down."
+                "text": "The marked one’s finished. Now I can look beyond it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll make sure everyone’s with us before we leave."
+                "text": "I can take what I learned here into the next hunt."
               }
             ]
           ],
@@ -9481,101 +9504,101 @@
             [
               {
                 "speaker": "player",
-                "text": "The marked one’s down."
+                "text": "The hunt’s over."
               },
               {
                 "speaker": "venor",
-                "text": "Give it some room all the same."
+                "text": "The fight is. Keep your eyes on the walk back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That was what we came for."
+                "text": "It’s down. Should I check the ground around it?"
               },
               {
                 "speaker": "venor",
-                "text": "I’m pleased you remember."
+                "text": "From where you can move. Stay on your feet."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I think we’re done here."
+                "text": "Do we go after the others?"
               },
               {
                 "speaker": "venor",
-                "text": "Your breathing sounds like it agrees."
+                "text": "That was the one we came for. I’d like to keep it that way."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I kept looking for a place to stand."
+                "text": "I’m still gripping the hilt like it’s coming at me."
               },
               {
                 "speaker": "venor",
-                "text": "And you’re still standing in it."
+                "text": "Open your hand a little. Keep the other one free."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I need a moment to get my breath."
+                "text": "I remember what gave me a place to stand."
               },
               {
                 "speaker": "venor",
-                "text": "Stand somewhere you can see while you do."
+                "text": "Good. Remember how you found it before you needed it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ve finished the hunt. I’m heading out."
+                "text": "Can we call it here?"
               },
               {
                 "speaker": "venor",
-                "text": "Keep watching where you’re headed."
+                "text": "Yes. Take the way out while you can see it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "It took longer than I hoped."
+                "text": "I don’t want to linger where it fell."
               },
               {
                 "speaker": "venor",
-                "text": "It’s done. Time can argue with you at home."
+                "text": "Then walk. Leave the looking back to me."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I thought I’d have to follow it farther."
+                "text": "I thought it would keep going."
               },
               {
                 "speaker": "venor",
-                "text": "Save the extra walking for the trip home."
+                "text": "Sometimes it doesn’t. Take the short walk when you get one."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m glad that one’s down."
+                "text": "Anything coming after that?"
               },
               {
                 "speaker": "venor",
-                "text": "A little relief is allowed."
+                "text": "I’m looking. Keep enough room to turn."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll make sure everyone’s with us before we leave."
+                "text": "I think I know why that last try worked."
               },
               {
                 "speaker": "venor",
-                "text": "That’s the rest of the hunt."
+                "text": "Say it on the way back while you still remember."
               }
             ]
           ],
@@ -9829,61 +9852,61 @@
             [
               {
                 "speaker": "player",
-                "text": "They’re free. We can leave."
+                "text": "The captive is free. I can take the way out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll show them the way back."
+                "text": "We came for them and got them out of there."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We got there in time."
+                "text": "The rescue is done. The trail out is open."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They can move. I’ll stay near."
+                "text": "I’ll stay beside them until I’m clear of the camp."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That’s the part I was worried about."
+                "text": "No need to stay by the place they were held."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to see them clear of the camp."
+                "text": "They have room to get moving now."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They’re coming back with us."
+                "text": "I can tell them where the way out is without shouting now."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Do we have everything we need to go?"
+                "text": "We did what we came to do. I’ll leave with them in sight."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll keep everyone together until we’re out."
+                "text": "I can head for the exit when we’re ready. Nobody has to run."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m glad we went in."
+                "text": "The captive has a way out. That’s what mattered here."
               }
             ]
           ],
@@ -9891,101 +9914,101 @@
             [
               {
                 "speaker": "player",
-                "text": "They’re free. We can leave."
+                "text": "They’re free to go now."
               },
               {
                 "speaker": "venor",
-                "text": "Keep the way clear for them going out."
+                "text": "Then show them the start of the trail and keep it open."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll show them the way back."
+                "text": "I’m glad we came."
               },
               {
                 "speaker": "venor",
-                "text": "Pick the even ground."
+                "text": "So am I. Make sure they know which way’s clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We got there in time."
+                "text": "I can see the exit now."
               },
               {
                 "speaker": "venor",
-                "text": "Then don’t spoil it by lingering."
+                "text": "Keep the ground between here and there clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They can move. I’ll stay near."
+                "text": "No one should have to look back to find us."
               },
               {
                 "speaker": "venor",
-                "text": "Near enough to help when they need you."
+                "text": "Then keep close enough to hear what’s behind you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That’s the part I was worried about."
+                "text": "Should we leave now?"
               },
               {
                 "speaker": "venor",
-                "text": "You can worry about the exit now. It’s an improvement."
+                "text": "We’ve got the person. The rest can wait."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to see them clear of the camp."
+                "text": "I’ll make a little space around them."
               },
               {
                 "speaker": "venor",
-                "text": "Start walking and you soon will."
+                "text": "Good. It can take a moment to trust a clear path."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They’re coming back with us."
+                "text": "I’m going to point them to the trail."
               },
               {
                 "speaker": "venor",
-                "text": "Take them the way that’s easiest to walk."
+                "text": "Stand where they can see you do it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Do we have everything we need to go?"
+                "text": "We’re all standing on the clear side."
               },
               {
                 "speaker": "venor",
-                "text": "We have the person we came for."
+                "text": "Good. Keep it that way until you’re off this ground."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll keep everyone together until we’re out."
+                "text": "Think we can walk instead of run now?"
               },
               {
                 "speaker": "venor",
-                "text": "Walk slow enough for the back to keep up."
+                "text": "Walk. Keep an ear open while you do."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m glad we went in."
+                "text": "I thought this was going to take longer."
               },
               {
                 "speaker": "venor",
-                "text": "Say that again when we’re on the road home."
+                "text": "I’m glad you were wrong. Head back."
               }
             ]
           ],
@@ -10243,61 +10266,61 @@
             [
               {
                 "speaker": "player",
-                "text": "That was the last wave."
+                "text": "The last wave is down. I’m taking the way back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We held the clearing."
+                "text": "I stayed on the ground I came to hold."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can hear my own breathing again."
+                "text": "I’ll look across the clearing once more before leaving."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Everyone still with me?"
+                "text": "I can stop bracing for the next rush."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’d like to sit down."
+                "text": "There’s room to move across the clearing again."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The way out is open."
+                "text": "I want to see everyone on their feet before I head back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m leaving the position."
+                "text": "I can leave the clearing without chasing anything past it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We kept our ground. I didn’t know if we could."
+                "text": "I’m going to shake out my hands before I leave here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to walk slower on the way back."
+                "text": "I’ll take enough time to leave together."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "No more movement at the edge."
+                "text": "I held the clearing. Now I can let it go."
               }
             ]
           ],
@@ -10305,101 +10328,101 @@
             [
               {
                 "speaker": "player",
-                "text": "That was the last wave."
+                "text": "Is that the last of them?"
               },
               {
                 "speaker": "venor",
-                "text": "Wait half a breath and see what the quiet does."
+                "text": "That’s the last rush. Listen a moment before you turn."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We held the clearing."
+                "text": "They didn’t get us out of the clearing."
               },
               {
                 "speaker": "venor",
-                "text": "And can now put it behind us."
+                "text": "You didn’t give them much room to try."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can hear my own breathing again."
+                "text": "Can you see anyone still coming?"
               },
               {
                 "speaker": "venor",
-                "text": "Make sure that’s all you hear."
+                "text": "I’m looking. Keep your feet where they can turn."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Everyone still with me?"
+                "text": "I’m still waiting for another wave."
               },
               {
                 "speaker": "venor",
-                "text": "Look before you ask a second time."
+                "text": "I know. Let your shoulders go a little at a time."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’d like to sit down."
+                "text": "We can leave from this side now."
               },
               {
                 "speaker": "venor",
-                "text": "Find a better place first."
+                "text": "Look at it once when you’re standing up straight. Then lead."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The way out is open."
+                "text": "I’ll check who still needs a hand."
               },
               {
                 "speaker": "venor",
-                "text": "Go while we know it is."
+                "text": "Check the one who stopped talking first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m leaving the position."
+                "text": "We held it. Should we follow the stragglers?"
               },
               {
                 "speaker": "venor",
-                "text": "So am I. I’ve had a generous look at it."
+                "text": "They can keep the ground beyond it. Walk home."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We kept our ground. I didn’t know if we could."
+                "text": "I’ve got a better idea where to stand next time."
               },
               {
                 "speaker": "venor",
-                "text": "You know a little more now."
+                "text": "Good. Better to learn that standing than lying down."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m going to walk slower on the way back."
+                "text": "We could be out before anything else comes along."
               },
               {
                 "speaker": "venor",
-                "text": "A speed I’ve spent years perfecting."
+                "text": "We could. Get the front moving when you see the back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "No more movement at the edge."
+                "text": "I thought we might be standing here until dark."
               },
               {
                 "speaker": "venor",
-                "text": "Good time to make some of our own."
+                "text": "Then take the light we have left and go."
               }
             ]
           ],
@@ -10657,61 +10680,61 @@
             [
               {
                 "speaker": "player",
-                "text": "The cart made it all the way."
+                "text": "There you go. All the way here, squeaky wheel and all."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can let the driver take it from here."
+                "text": "I’ll stop here until the cart’s settled."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I spent half the trail watching that axle."
+                "text": "The cart’s at the end. My side of the trail is clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "It’s through. I think I’ll miss having something to walk beside."
+                "text": "I’ll wave to the driver before taking the way home."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The way’s clear for them now."
+                "text": "The last bit of trail is behind the cart now."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We kept it moving."
+                "text": "There’s no need to walk any farther with it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I think the driver can breathe again."
+                "text": "I can leave the wheels behind and take the trail out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The cart’s reached the end of the trail."
+                "text": "I can stop looking over my shoulder for the cart."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That feels like a small thing until you’ve done it."
+                "text": "That’s the far end we were looking for."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re done here. I’m taking the exit."
+                "text": "The route is finished. I’ll take my own pace home."
               }
             ]
           ],
@@ -10719,101 +10742,101 @@
             [
               {
                 "speaker": "player",
-                "text": "The cart made it all the way."
+                "text": "The driver’s reached the end."
               },
               {
                 "speaker": "venor",
-                "text": "I’ll try to stop walking at the speed of a wheel."
+                "text": "Good. Let the cart stop before we get in its way."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can let the driver take it from here."
+                "text": "I didn’t want to turn away until the wheels stopped."
               },
               {
                 "speaker": "venor",
-                "text": "A welcome change in duties."
+                "text": "That’s how you know an escort’s finished."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I spent half the trail watching that axle."
+                "text": "It felt slow right to the end."
               },
               {
                 "speaker": "venor",
-                "text": "And it carried us to the end of the job."
+                "text": "That’s because you let the cart set the pace. It worked."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "It’s through. I think I’ll miss having something to walk beside."
+                "text": "I’ll let the driver know we’re heading back."
               },
               {
                 "speaker": "venor",
-                "text": "I can find another cart if you need one."
+                "text": "Good. Nobody should have to guess why their escort turned around."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The way’s clear for them now."
+                "text": "We made it with the cart still rolling."
               },
               {
                 "speaker": "venor",
-                "text": "Use the one that’s clear for us."
+                "text": "That was the idea. Go on, take a little pride in it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We kept it moving."
+                "text": "We’re done here when the driver says so."
               },
               {
                 "speaker": "venor",
-                "text": "Slowly and in the right direction. A respectable day."
+                "text": "Look where they’ve brought us. That’s the end of the route."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I think the driver can breathe again."
+                "text": "Do we head back on foot from here?"
               },
               {
                 "speaker": "venor",
-                "text": "So can the rest of us."
+                "text": "That’s how you got this far. You’ve got legs left."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The cart’s reached the end of the trail."
+                "text": "Now that it’s through, the road feels quiet."
               },
               {
                 "speaker": "venor",
-                "text": "And my shoulders can come down at last."
+                "text": "Keep listening until you’re off it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That feels like a small thing until you’ve done it."
+                "text": "The driver’s past the last stretch now."
               },
               {
                 "speaker": "venor",
-                "text": "Small things generally take all afternoon."
+                "text": "Then we can stop fighting our way farther down the road."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re done here. I’m taking the exit."
+                "text": "We can leave it here without coming back for it."
               },
               {
                 "speaker": "venor",
-                "text": "I’ll be glad to walk without listening for a wheel."
+                "text": "That’s right. It’s where we meant to get it."
               }
             ]
           ],
@@ -11079,61 +11102,61 @@
             [
               {
                 "speaker": "player",
-                "text": "They’ve reached the trail head."
+                "text": "Everyone reached the trail head. I can stop and count them."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We brought the group through."
+                "text": "I’ll make sure people can hear where they’re going next."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can finally see them relax."
+                "text": "The group is clear of the trail. I can relax my pace."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That was farther than it looked."
+                "text": "We brought them as far as we promised."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We got them out of the camp."
+                "text": "I want to ask how everybody is before I leave the trail head."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m glad we took the same route back."
+                "text": "The long part of the walk is over for them."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Everyone at the entrance?"
+                "text": "We’re together at the trail head. I’ll remember that next time I have to lead."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can move at an easier pace from here."
+                "text": "I’ll stay here until the last person knows we’ve arrived."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "This is the first time I’ve had a chance to look at their faces."
+                "text": "Now that they’re clear, I can get back and tell people."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They’re clear. Let’s head home."
+                "text": "I’d like to stay a moment and see the whole group off the path."
               }
             ]
           ],
@@ -11141,101 +11164,101 @@
             [
               {
                 "speaker": "player",
-                "text": "They’ve reached the trail head."
+                "text": "They’re at the way out."
               },
               {
                 "speaker": "venor",
-                "text": "Give them a minute there. They’ve done the walking."
+                "text": "Wait long enough to see the last one come in."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We brought the group through."
+                "text": "I’ll tell them what happens from here."
               },
               {
                 "speaker": "venor",
-                "text": "Take another count while everyone’s still."
+                "text": "Keep it simple. They’ve had enough turns for one walk."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can finally see them relax."
+                "text": "They all came through behind me."
               },
               {
                 "speaker": "venor",
-                "text": "I’ll try the same thing when we’re home."
+                "text": "Good. Look at them before you start looking for another job."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That was farther than it looked."
+                "text": "I was worried about the group staying together."
               },
               {
                 "speaker": "venor",
-                "text": "It always is when you walk with someone who’s tired."
+                "text": "You stopped and looked. That kept them with you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We got them out of the camp."
+                "text": "Can you see if anyone’s missing?"
               },
               {
                 "speaker": "venor",
-                "text": "Next part’s getting them somewhere they can sleep."
+                "text": "I can see the group. Call for an answer from the back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m glad we took the same route back."
+                "text": "I can put this bundle down now."
               },
               {
                 "speaker": "venor",
-                "text": "You only had to learn the turns once."
+                "text": "Tell the person who handed it to you first."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Everyone at the entrance?"
+                "text": "I want to remember the turn that nearly split the group."
               },
               {
                 "speaker": "venor",
-                "text": "Give the rear time to answer."
+                "text": "Remember where you stopped to look back instead."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can move at an easier pace from here."
+                "text": "Can they see where we meant to bring them now?"
               },
               {
                 "speaker": "venor",
-                "text": "An idea I’d have welcomed a mile ago."
+                "text": "Show the people at the back. They had the worst view."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "This is the first time I’ve had a chance to look at their faces."
+                "text": "Should I tell the village we brought the group through?"
               },
               {
                 "speaker": "venor",
-                "text": "Let them have a chance to look at yours."
+                "text": "Yes. Start with who made it, then tell them about the road."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They’re clear. Let’s head home."
+                "text": "That took longer than I expected."
               },
               {
                 "speaker": "venor",
-                "text": "Lead on. I’ll watch the last bend."
+                "text": "A group walks farther than its leader thinks it does."
               }
             ]
           ],
@@ -11509,61 +11532,61 @@
             [
               {
                 "speaker": "player",
-                "text": "The last raiders are down. How’s the camp?"
+                "text": "The camp held. I’ll look for anyone who needs me now."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We held them away long enough."
+                "text": "The last rush is over. I’ll take a step back toward the camp."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to know who needs help before we go."
+                "text": "I can see the camp from where I’m standing. It’s safe to go back to them."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The camp made it through."
+                "text": "I’ll see that they have room between the wagons again."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m taking one more look around the edge."
+                "text": "I can leave after I tell the camp the way is clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can lower our voices now."
+                "text": "The camp had room to stay put. I’m glad we held it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll let them know the last wave is over."
+                "text": "I’ll keep one eye on the trail while I check the camp."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I think they can move freely again."
+                "text": "The attackers are down. I’ll see if the camp can manage from here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can finally see the whole camp without looking for movement."
+                "text": "I know where we held best. I can tell them where we stood."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Let’s leave them with a clear path out."
+                "text": "I’ll let the camp have some quiet and take the way back."
               }
             ]
           ],
@@ -11571,101 +11594,101 @@
             [
               {
                 "speaker": "player",
-                "text": "The last raiders are down. How’s the camp?"
+                "text": "Is that it for the attacks?"
               },
               {
                 "speaker": "venor",
-                "text": "Check the people before you count anything else."
+                "text": "That’s the last of this lot. Look at the camp now."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We held them away long enough."
+                "text": "I don’t see anyone else coming."
               },
               {
                 "speaker": "venor",
-                "text": "Then make sure nobody follows you out on their own."
+                "text": "Take that moment to see who’s still by the wagons."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I want to know who needs help before we go."
+                "text": "They can have the ground back now."
               },
               {
                 "speaker": "venor",
-                "text": "Keep a watch while you find out."
+                "text": "Keep it open long enough to see them take it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The camp made it through."
+                "text": "It’s clear around the camp."
               },
               {
                 "speaker": "venor",
-                "text": "That’s what we came to do."
+                "text": "Check the side we couldn’t see while we were fighting."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m taking one more look around the edge."
+                "text": "They’re safe enough to talk now."
               },
               {
                 "speaker": "venor",
-                "text": "It’s the right time for a last look."
+                "text": "Let them tell you before you tell them."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can lower our voices now."
+                "text": "We kept the rush off the wagons."
               },
               {
                 "speaker": "venor",
-                "text": "And lower the rest of ourselves somewhere safe."
+                "text": "And off the people between them. That was the work."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’ll let them know the last wave is over."
+                "text": "I thought the last ones would get closer."
               },
               {
                 "speaker": "venor",
-                "text": "Let them finish looking before you ask them to believe you."
+                "text": "That’s why you held where you did."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I think they can move freely again."
+                "text": "Can we take the way home once we’ve checked on them?"
               },
               {
                 "speaker": "venor",
-                "text": "I’ll check the way they’ll use first."
+                "text": "Yes. Check the camp before you check the trail."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can finally see the whole camp without looking for movement."
+                "text": "We should tell them which side the first rush came through."
               },
               {
                 "speaker": "venor",
-                "text": "See if there’s anyone you missed while you were looking."
+                "text": "Tell them, and see whether they saw something we missed."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "Let’s leave them with a clear path out."
+                "text": "The camp’s through it now."
               },
               {
                 "speaker": "venor",
-                "text": "Make one for ourselves while we’re at it."
+                "text": "Then come away before we put another worry on their road."
               }
             ]
           ],
@@ -11927,61 +11950,61 @@
             [
               {
                 "speaker": "player",
-                "text": "All the posts are repaired."
+                "text": "All three posts hold. The waystation is ready."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "It’ll be easier to stop here now."
+                "text": "I’ve checked the last post. It’ll hold."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can leave the posts in the keeper’s hands."
+                "text": "The station has all its posts again."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The last repair held."
+                "text": "It’s ready for whoever comes through next."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m glad we got to do something with our hands."
+                "text": "I’ll pick up what I set down before I leave the station."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "There’s nothing else we need to repair here."
+                "text": "The keeper can use the whole station again."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I wonder who’ll be the first to stop here."
+                "text": "Nothing left here needs my hands. I’ll head out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The work’s done. I’ll tell the keeper."
+                "text": "I’ll remember where the repaired waystation is."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That’s one place on the road people can rely on."
+                "text": "I’ll take a look across the finished work, then leave."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can head back now."
+                "text": "The last post is done. Now I can leave by the trail."
               }
             ]
           ],
@@ -11989,101 +12012,101 @@
             [
               {
                 "speaker": "player",
-                "text": "All the posts are repaired."
+                "text": "That’s three repairs."
               },
               {
                 "speaker": "venor",
-                "text": "Good. My part of watching them is over."
+                "text": "Counted them myself. You can head back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "It’ll be easier to stop here now."
+                "text": "It’s standing now."
               },
               {
                 "speaker": "venor",
-                "text": "That’s the idea of a place called a waystation."
+                "text": "Give it one check from the other side before you say it’s done."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can leave the posts in the keeper’s hands."
+                "text": "I’m looking for the one I might have missed."
               },
               {
                 "speaker": "venor",
-                "text": "I’ll be glad to leave them in somebody’s hands."
+                "text": "You finished three. Take a look at three standing posts and come on."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The last repair held."
+                "text": "Think our work will last?"
               },
               {
                 "speaker": "venor",
-                "text": "That’s a sound reason to let it stand on its own."
+                "text": "The keeper gets to check it after us. Tell them what you fixed."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m glad we got to do something with our hands."
+                "text": "I need a moment to collect my things."
               },
               {
                 "speaker": "venor",
-                "text": "You do. I prefer a post that stays where you put it."
+                "text": "Make sure none of them’s still holding a post up."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "There’s nothing else we need to repair here."
+                "text": "I’ll tell them we did all three."
               },
               {
                 "speaker": "venor",
-                "text": "An excellent thing to say before we find more."
+                "text": "Tell them which one gave you the hardest time."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I wonder who’ll be the first to stop here."
+                "text": "I can leave the station standing behind us."
               },
               {
                 "speaker": "venor",
-                "text": "Probably somebody who’s spent all day walking."
+                "text": "Makes a change from leaving a fight behind you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The work’s done. I’ll tell the keeper."
+                "text": "We can tell people where to find the station now."
               },
               {
                 "speaker": "venor",
-                "text": "Keep it short and we’ll be home before you describe every post."
+                "text": "Tell them what to look for at the turn."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "That’s one place on the road people can rely on."
+                "text": "I thought the last one would take longer."
               },
               {
                 "speaker": "venor",
-                "text": "Somebody has to keep looking after it."
+                "text": "It held. Save your breath for the way back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can head back now."
+                "text": "I’m going to get back while the way is clear."
               },
               {
                 "speaker": "venor",
-                "text": "A road going home is my favorite kind."
+                "text": "Good. The posts don’t need an escort."
               }
             ]
           ],
@@ -12339,61 +12362,61 @@
             [
               {
                 "speaker": "player",
-                "text": "We’ve lost the cart. We need to leave."
+                "text": "The cart’s wrecked. I’ll call people away from it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I wanted to keep it going."
+                "text": "There’s no way to finish the escort with that cart."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "There’s no escort left to finish here."
+                "text": "I’ll keep my eyes on the way out. The cart can’t follow."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I keep looking back at it."
+                "text": "We came to guard the cart. Now I need to get people out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I should have stayed closer."
+                "text": "I’ll take the wider ground away from the wreck."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The cart won’t finish the trail."
+                "text": "The driver needs to hear where we’re going if they can still move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can’t put this right here."
+                "text": "I can’t set this right from the middle of the trail."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re done with the escort. Head to the exit."
+                "text": "I’ll head back with anyone who can follow."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I thought we’d get it through."
+                "text": "The escort’s over. I need to see who’s still with me."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m pulling back. I don’t want anybody left behind."
+                "text": "The cart is out of the job. I’ll take the exit on foot."
               }
             ]
           ],
@@ -12401,101 +12424,101 @@
             [
               {
                 "speaker": "player",
-                "text": "We’ve lost the cart. We need to leave."
+                "text": "Can we still get it moving?"
               },
               {
                 "speaker": "venor",
-                "text": "Keep your eyes on the way out."
+                "text": "Look at the wheels. Get the people clear."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I wanted to keep it going."
+                "text": "Should I try getting the cart off the trail?"
               },
               {
                 "speaker": "venor",
-                "text": "We can still keep ourselves moving."
+                "text": "Leave it where it is. Find a path wide enough to walk out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "There’s no escort left to finish here."
+                "text": "I know it’s wrecked. I keep turning round anyway."
               },
               {
                 "speaker": "venor",
-                "text": "Then our next job is simple. Get clear."
+                "text": "Look once for people. Then look where you’re going."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I keep looking back at it."
+                "text": "I let the cart get too far ahead of me."
               },
               {
                 "speaker": "venor",
-                "text": "Give the ground ahead the same attention."
+                "text": "Think about it when we’re off this ground. Keep walking."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I should have stayed closer."
+                "text": "Can we use the trail past the cart?"
               },
               {
                 "speaker": "venor",
-                "text": "Remember where you were when it went wrong. Tell me later."
+                "text": "Only if it’s clear. Don’t wedge yourself beside a wheel."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "The cart won’t finish the trail."
+                "text": "We can’t finish what we came to do."
               },
               {
                 "speaker": "venor",
-                "text": "We still have a way out of it."
+                "text": "Right. The next thing is getting out with whoever we can."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can’t put this right here."
+                "text": "It went wrong fast."
               },
               {
                 "speaker": "venor",
-                "text": "Neither can I. Get your feet moving."
+                "text": "Then get clear before it gets worse. We can talk after."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re done with the escort. Head to the exit."
+                "text": "Should we wait in case it clears?"
               },
               {
                 "speaker": "venor",
-                "text": "One at a time if the ground’s tight."
+                "text": "Wait long enough to call the people. The cart can stay here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I thought we’d get it through."
+                "text": "I want to tell someone what happened here."
               },
               {
                 "speaker": "venor",
-                "text": "So did I. Keep moving."
+                "text": "Tell them on the other side of the exit."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m pulling back. I don’t want anybody left behind."
+                "text": "I thought we’d bring it through."
               },
               {
                 "speaker": "venor",
-                "text": "Say it loud enough for the back to hear."
+                "text": "So did I. There’s still ground ahead of us."
               }
             ]
           ],
@@ -12753,61 +12776,61 @@
             [
               {
                 "speaker": "player",
-                "text": "I can’t bring the group through. We have to get clear."
+                "text": "I lost the group. I’ll check for anyone who can still answer."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I thought we had enough room on the trail."
+                "text": "The escort failed. I need to find a clear way back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I don’t know who’s still with us."
+                "text": "I’ll call to anyone nearby. I can’t bring back a group I can’t find."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I wanted to get every one of them back."
+                "text": "I don’t have the group behind me. I’ll head for the way out."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ve lost the way to bring them out together."
+                "text": "I can stop long enough to hear an answer, then move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can’t hear them over the fighting."
+                "text": "I’ll take the trail out if nobody else is close enough to reach."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I don’t want to leave this like it is."
+                "text": "I’ll keep the last place I saw the group in mind."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can’t finish the rescue from here."
+                "text": "I can’t stand here waiting for the whole line to come back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I thought we’d have time to stop and help."
+                "text": "I’ll look at the ground ahead. I can’t change what happened behind me here."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m heading for the exit. Follow my voice."
+                "text": "I’m leaving the trail with whoever I can still reach."
               }
             ]
           ],
@@ -12815,101 +12838,101 @@
             [
               {
                 "speaker": "player",
-                "text": "I can’t bring the group through. We have to get clear."
+                "text": "Can we still get them back?"
               },
               {
                 "speaker": "venor",
-                "text": "Call a direction. We can still get people moving."
+                "text": "Call once from here. Get clear if there’s no one to follow."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I thought we had enough room on the trail."
+                "text": "I should have stopped before the group spread out."
               },
               {
                 "speaker": "venor",
-                "text": "Tell me where it closed in once we’re out."
+                "text": "Tell me where when we’re clear. Right now, find solid ground."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I don’t know who’s still with us."
+                "text": "Should I go back to the turn?"
               },
               {
                 "speaker": "venor",
-                "text": "Stop somewhere you can see both ways and count."
+                "text": "If you can see a person there. Don’t go back blind."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I wanted to get every one of them back."
+                "text": "They’re not following anymore."
               },
               {
                 "speaker": "venor",
-                "text": "I heard you. Keep walking."
+                "text": "Then check who’s beside you before you turn again."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’ve lost the way to bring them out together."
+                "text": "I don’t want anyone thinking I left without calling."
               },
               {
                 "speaker": "venor",
-                "text": "Use the way out we still have."
+                "text": "Call now. Put the direction in it so a person can use it."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can’t hear them over the fighting."
+                "text": "I was supposed to get them through here."
               },
               {
                 "speaker": "venor",
-                "text": "Call once. Then move toward the exit."
+                "text": "I know. Get clear long enough to tell me where we lost them."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I don’t want to leave this like it is."
+                "text": "Does anybody know where the group went down?"
               },
               {
                 "speaker": "venor",
-                "text": "I know. We need to get beyond it first."
+                "text": "Remember what you saw. We can put it together later."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can’t finish the rescue from here."
+                "text": "We have to leave the trail now."
               },
               {
                 "speaker": "venor",
-                "text": "Then keep somebody from having to come rescue us."
+                "text": "Yes. Call to anybody near enough to move with you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I thought we’d have time to stop and help."
+                "text": "I don’t know what I’m going to tell the village."
               },
               {
                 "speaker": "venor",
-                "text": "We had less than we thought. Move."
+                "text": "Start with what you saw. The rest can wait until you’re there."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I’m heading for the exit. Follow my voice."
+                "text": "Can we stop once we’re clear?"
               },
               {
                 "speaker": "venor",
-                "text": "I’m close. Keep calling."
+                "text": "Yes. Call when you reach the first place we can all stand."
               }
             ]
           ],
@@ -13167,61 +13190,61 @@
             [
               {
                 "speaker": "player",
-                "text": "The camp’s overrun. We have to pull back."
+                "text": "The camp fell. I’ll get clear with whoever can still move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They reached the people we were guarding."
+                "text": "I don’t have a line here anymore. I need to move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We lost the position."
+                "text": "I’ll take the way back while it’s still open."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I keep counting the places they got through."
+                "text": "The people we came to protect can’t hold here. I’ll see who can follow."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can’t see a way to hold the camp anymore."
+                "text": "I’ll remember the side where the camp broke."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I should have been closer to the camp."
+                "text": "I can’t get the camp back by staying in the same place."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re done here. Head for the exit."
+                "text": "I’ll watch the space between here and the exit."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I thought we were holding them."
+                "text": "I’ll call for the back before I turn away."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I don’t want to leave people in that camp."
+                "text": "The camp’s lost. I need to reach the trail and tell the village."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can’t finish the defense. We can still get out."
+                "text": "I’ll leave while I can still lead anyone out."
               }
             ]
           ],
@@ -13229,101 +13252,101 @@
             [
               {
                 "speaker": "player",
-                "text": "The camp’s overrun. We have to pull back."
+                "text": "We couldn’t hold the camp."
               },
               {
                 "speaker": "venor",
-                "text": "Name the way you’re taking and go."
+                "text": "Then make a line where people can still get past you."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "They reached the people we were guarding."
+                "text": "Should I try to take back the ground by the wagons?"
               },
               {
                 "speaker": "venor",
-                "text": "We won’t help them by getting boxed in here."
+                "text": "Only if there’s someone you can reach. Leave the ground itself."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We lost the position."
+                "text": "They got past us here."
               },
               {
                 "speaker": "venor",
-                "text": "We can keep everyone with us while we leave it."
+                "text": "Then take a side they haven’t reached yet."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I keep counting the places they got through."
+                "text": "Can we make one more stand?"
               },
               {
                 "speaker": "venor",
-                "text": "Count the routes we can get out by."
+                "text": "Make room to get away first. A stand won’t help if we can’t move."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I can’t see a way to hold the camp anymore."
+                "text": "I should have watched the other side."
               },
               {
                 "speaker": "venor",
-                "text": "Then look for a way to take us clear of it."
+                "text": "Remember it. Keep watching where you’re going now."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I should have been closer to the camp."
+                "text": "I keep thinking I should turn around."
               },
               {
                 "speaker": "venor",
-                "text": "Stay close to us now."
+                "text": "Turn if you hear somebody. Otherwise walk."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We’re done here. Head for the exit."
+                "text": "Where are you pulling back to?"
               },
               {
                 "speaker": "venor",
-                "text": "Stay on your feet the whole way there."
+                "text": "The first place I can stand without a wagon at my back."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I thought we were holding them."
+                "text": "I can’t hear the people by the camp now."
               },
               {
                 "speaker": "venor",
-                "text": "So did I, until we weren’t. Give me a direction."
+                "text": "Try once more. Then come toward my voice."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "I don’t want to leave people in that camp."
+                "text": "Do we tell them there was nothing we could do?"
               },
               {
                 "speaker": "venor",
-                "text": "Get the ones you can reach to follow you."
+                "text": "Tell them what you did and what you saw. That’ll be enough."
               }
             ],
             [
               {
                 "speaker": "player",
-                "text": "We can’t finish the defense. We can still get out."
+                "text": "We can’t finish what we came to do here."
               },
               {
                 "speaker": "venor",
-                "text": "Keep your hands free where the trail narrows."
+                "text": "No. We can keep a way out open a little longer."
               }
             ]
           ],
@@ -14957,7 +14980,6 @@
     "nun": {
       "class": "cleric",
       "subclass": "nun",
-      "spells": "simple_heal, big_heal, smite, fatigue_sapping, healing_prayer",
       "after": "beatrice_joins"
     },
     "settler_1": {
@@ -14990,7 +15012,7 @@
         ],
         "musket_misfire": [
           "*scoffs* Were you saving that powder for later?",
-          "A click. Terrifying. They're trembling.",
+          "Click. Well, you gave me a fright, anyway.",
           "Check your flint before you blame the steel.",
           "Dry pan, clean tap. Do it right and it stops humiliating you."
         ],
@@ -15061,7 +15083,7 @@
         "musket_fumble": [
           "I'll pretend I didn't see that. Mostly.",
           "Shall I pray for your fingers?",
-          "Deep breath, dear. Loud iron hates being rushed.",
+          "Easy, dear. Take a breath. There you go.",
           "Oh, don't blush — Venor's seen much worse. Probably did half of it."
         ],
         "musket_misfire": [

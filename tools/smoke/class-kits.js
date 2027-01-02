@@ -1,4 +1,4 @@
-/** Class kits: the Bowman's crossbow, the Barbarian's rage and charge, the Musketeer's opening shot. */
+/** Class kits: the Crossbowman's crossbow, the Barbarian's rage and charge, the Musketeer's opening shot. */
 module.exports = async ({ browser, base, check, watch }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page, 'class kits');
@@ -31,6 +31,16 @@ module.exports = async ({ browser, base, check, watch }) => {
       }
     };
   });
+
+  const knightSubs = await page.evaluate(() =>
+    subclassOptions('knight')
+      .map(o => o.id + ':' + o.name)
+      .join(',')
+  );
+  check(
+    knightSubs === 'knight:Galvanian Knight,bowman:Crossbowman',
+    'party setup shows Crossbowman as the Knight alternate (' + knightSubs + ')'
+  );
 
   const bow = await page.evaluate(() => {
     const m = window.kitMember('knight', 'bowman'),
@@ -73,10 +83,10 @@ module.exports = async ({ browser, base, check, watch }) => {
     return out;
   });
   check(
-    bow.kit === 'crossbow' && bow.name === 'Bowman' && bow.dist === 'mid' && !bow.guard,
-    'the Bowman starts with a crossbow and stands back (right-click aims, not blocks) ' + JSON.stringify(bow)
+    bow.kit === 'crossbow' && bow.name === 'Crossbowman' && bow.dist === 'mid' && !bow.guard,
+    'the Crossbowman starts with a crossbow and stands back (right-click aims, not blocks) ' + JSON.stringify(bow)
   );
-  check(bow.hit === 46 && bow.left > 1.5, 'a companion Bowman shoots a full bolt, then spans the crossbow again');
+  check(bow.hit === 46 && bow.left > 1.5, 'a companion Crossbowman shoots a full bolt, then spans the crossbow again');
   check(
     bow.stand === 0.2 && bow.crouched === 0.25 && bow.stowed === 0,
     'AI crossbow span goes on while held, faster crouched, and not while it is put away'
@@ -84,7 +94,7 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(bow.arrow === 15 && bow.bolt === 50, 'bolts punch through zombie plate');
   check(
     bow.ladder === 'crossbow,crossbow,crossbow,crossbow,crossbow' && bow.smith === 'knight_steel_crossbow',
-    'loot and the smith keep a Bowman on the crossbow ladder'
+    'loot and the smith keep a Crossbowman on the crossbow ladder'
   );
 
   const barb = await page.evaluate(() => {
@@ -309,8 +319,8 @@ module.exports = async ({ browser, base, check, watch }) => {
     'Holy brand: hitting a smitten living enemy heals, each member at most every 0.6 s ' + JSON.stringify(holy)
   );
   check(
-    holy.burning === 0 && holy.total === 18 && holy.gone,
-    'a brand gives 18 health in all, none for burning, and ends'
+    holy.burning === 0 && holy.total === 9 && holy.gone,
+    'a brand gives brandPool (9) health in all, none for burning, and ends'
   );
   // a side niche used to be dug behind a cut-off room corner now and then (depth 4)
   const niches = await page.evaluate(() => {

@@ -14,6 +14,7 @@ const canControl = m => !(m.storyId && ((STORY.companions || {})[m.storyId] || {
 const spectating = () => !!ctrl && ctrl.hp <= 0 && downed.some(d => d.m === ctrl);
 function takeControl(m) {
   if (!m || !canControl(m)) return false;
+  if (typeof mpMemberTakenByPeer === 'function' && mpMemberTakenByPeer(m)) return false;
   if (typeof MP !== 'undefined' && MP.role === 'guest' && MP.running) {
     const mine = typeof mpGuestControlledMember === 'function' ? mpGuestControlledMember() : party[MP.guestSlot];
     if (!mine || m !== mine) return false;
@@ -39,9 +40,10 @@ function memberDown(m) {
   if (!party.some(p => p !== m && p.hp > 0)) return memberDied(m);
   m.hp = 0;
   addTally(m, 'knocks');
-  m.atk = m.flurry = null;
+  m.atk = m.flurry = m.knightExec = null;
   m.blocking = m.sliding = m.sprint = m.crouch = false;
   m.stunT = m.burn = m.slowT = 0;
+  endBlessings(m);
   clearOrders(m);
   keepLooks();
   party = party.filter(p => p !== m);
@@ -91,11 +93,13 @@ function updateDowned(dt) {
     if (by) {
       by.lifting = true; // kneels beside them
       // in a crowd every blow used to undo the work, so nobody could be lifted where people actually fall
-      d.p += by.stunT > 0 ? 0 : by.hurtT > 0 ? dt * DOWN.hitSlow : dt;
+      const haste = 1 + (typeof traitAdd === 'function' ? traitAdd(by, 'reviveHaste') : 0);
+      d.p += by.stunT > 0 ? 0 : by.hurtT > 0 ? dt * DOWN.hitSlow * haste : dt * haste;
     } else d.p = Math.max(0, d.p - dt * 0.5);
     if (d.p >= DOWN.hold) {
       addTally(by, 'revives');
       waveActed(by);
+      if (typeof waveShareOnRevive === 'function') waveShareOnRevive(by);
       getUp(d, DOWN.hp);
       sfx('level_up');
       continue;

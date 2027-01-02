@@ -164,19 +164,18 @@ function tierGear(level) {
   return { health: PT.health[k], might: PT.damage[k] };
 }
 /**
- * XP for a kill. Waves: clearing round n is worth about `waves.tiers.levelsPerRound` levels n for each member, whatever the count.
+ * XP for a kill. Waves: last-hit XP is unused; equal-share XP is paid in js/54-wavetiers.js. The per-zombie figure
+ * here is what a qualifier gets from one full kill of this wave (`waveXpFor` / count, times the party-size tune).
  * Elsewhere the enemy type's `xp`, raised by its level and lowered once you have left it behind.
  */
 function enemyXp(t) {
   const b = t.b || {};
   if (delving() && t.xpPart !== undefined) return delve.floor.pool * t.xpPart; // a share of the floor's (js/62-delve.js)
   if (mode === 'waves' && t.zombie) {
-    const w = t.waveCarry ? t.waveCarryWave : wave,
-      tot = t.waveCarry ? t.waveCarryTotal : waveTotal;
-    if (tot > 0) {
-      const n = Math.max(1, party.length);
-      return ((waveXpFor(w) / tot) * n) / (1 + LV.teamXpShare * (n - 1));
-    }
+    const tot = Math.max(1, waveTotal);
+    return (
+      (waveXpFor(wave) * (typeof waveShareTune === 'function' ? waveShareTune(waveXpLockN || party.length) : 1)) / tot
+    );
   }
   const base =
     typeof b.xp === 'number'

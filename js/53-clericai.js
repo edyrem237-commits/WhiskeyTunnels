@@ -1,5 +1,5 @@
 // Companion AI for clerical members (cleric, nun, Dark Priest). Triage: dodge blasts and pile-ons, critical heals,
-// infection before it snowballs, revives (aiRevive, js/43-downed.js), group prayer when stable, then stamina/Smite.
+// infection before it snowballs, revives (aiRevive, js/43-downed.js).
 // Player-controlled members are never touched.
 
 const CLERIC_AI = {
@@ -14,11 +14,14 @@ const CLERIC_AI = {
   tired: 0.38,
   infectWatch: 0.4,
   infectUrgent: 0.52,
-  healEvery: 0.4,
-  attackEvery: 1.35,
-  prayerHurt: 0.68,
-  prayerMin: 2,
   manaReserve: 18,
+  crowd: 4, // enemies on their way that are worth a barrier, and from how far
+  crowdFar: 8,
+  prayHealth: 0.75, // a prayer is worth it below this share of health
+  flock: 6, // tiles within which the others count as with her
+  leave: 9, // you walked off: she gives the prayer up
+  quiet: 11, // no enemy this near before she kneels
+  soon: 20, // seconds to the next wave
 };
 const clericCrowded = (p, r) => ents.some(e => e.hp > 0 && e.team === 'enemy' && Math.hypot(e.x - p.x, e.y - p.y) < r);
 
@@ -78,85 +81,6 @@ function partyStable(m) {
 const aiCanCast = (m, id, reserve = 0) =>
   !!SP[id] && spellKnown(m, id) && !spellCdLeft(m, id) && m.mana >= manaCostOf(m, SP[id].mana || 0) + reserve;
 
-/** One second of Simple Heal on p. */
-function aiSimpleHeal(m, p) {
-  return withMastery(m, 'simple_heal', () => {
-    const s = SP.simple_heal;
-    if (!s || !spellKnown(m, 'simple_heal') || dist(p, m) > s.maxRange) return false;
-    const cost = manaCostOf(m, s.manaPerSecond);
-    if (m.mana < cost + CLERIC_AI.manaReserve * 0.25) return false;
-    m.mana -= cost;
-    m.lastCast = time;
-    const h = Math.min(s.healPerSecond, p.maxhp - p.hp);
-    const low = p.hp / p.maxhp < 0.7;
-    spareHeal(m, p, s.healPerSecond - h);
-    if (h > 0) {
-      p.hp += h;
-      healXp(m, h, p);
-    } else if (p.hp >= p.maxhp && infectShare(p) > 0) healXp(m, 1, p);
-    spikeCleanse(m, p);
-    practice(m, 'simple_heal');
-    if (h > 0) texts.push({ x: p.x, y: p.y, z: 1.35, s: '+' + Math.round(h), c: '#7ee07e', t: 0.7 });
-    m.castT = 1;
-    if (p !== m && low) partyQuip('heal_ally', p, m.storyId);
-    return true;
-  });
-}
-
-/** One burst of Big Heal on p, once they are hurt enough to use all of it. */
-function aiBigHeal(m, p) {
-  if (!aiCanCast(m, 'big_heal') || dist(p, m) > (SP.big_heal.range || 5)) return false;
-  if (p.maxhp - p.hp < withMastery(m, 'big_heal', () => healOf(m, SP.big_heal))) return false;
-  return castSpell(m, 'big_heal', p.x, p.y, p.z || 0);
-}
-
-/** Channel and finish Healing Prayer when it would reach two or more hurt allies, or because you asked. */
-function aiHealingPrayer(m, dt, asked = false) {
-  return withMastery(m, 'healing_prayer', () => {
-    const sp = SP.healing_prayer;
-    const near = sp ? party.filter(p => p.hp > 0 && dist(p, m) <= sp.radius) : [];
-    if (
-      !sp ||
-      !spellKnown(m, 'healing_prayer') ||
-      m.prayerCd > 0 ||
-      !canPayMana(m, sp.mana) ||
-      (!asked && near.filter(p => hpShare(p) < CLERIC_AI.prayerHurt).length < CLERIC_AI.prayerMin)
-    ) {
-      m.prayerT = 0;
-      return false;
-    }
-    m.prayerT = (m.prayerT || 0) + dt;
-    if (m.prayerT >= sp.holdTime) {
-      finishPrayer(m, sp);
-      m.castT = CLERIC_AI.attackEvery;
-    }
-    return true;
-  });
-}
-
-/** One second of Fatigue Sapping around the most drained ally, or `asked`. */
-function aiStamina(m, reserve, asked = null) {
-  return withMastery(m, 'fatigue_sapping', () => {
-    const s = SP.fatigue_sapping;
-    if (!s || !spellKnown(m, 'fatigue_sapping')) return false;
-    const share = p => p.sta / maxSta(p);
-    const who =
-      asked ||
-      party
-        .filter(p => p.hp > 0 && share(p) < CLERIC_AI.tired && dist(p, m) <= s.maxRange)
-        .sort((a, b) => share(a) - share(b))[0];
-    const cost = manaCostOf(m, s.manaPerSecond);
-    if (!who || m.mana < cost + reserve) return false;
-    m.mana -= cost;
-    m.lastCast = time;
-    for (const p of alliesNear(who.x, who.y, s.radius)) p.sta = Math.min(maxSta(p), p.sta + s.staminaPerSecond);
-    practice(m, 'fatigue_sapping');
-    fx.push({ kind: 'ring', x: who.x, y: who.y, r: s.radius, t: 0.5, c: '#f3c76a' });
-    m.castT = 1;
-    return true;
-  });
-}
-
 /** Walk to p: straight when in sight, else along the path to the leader. */
 function aiWalkTo(m, p, sp, dt) {
   if (los(m.x, m.y, p.x, p.y)) {
@@ -178,6 +102,101 @@ function aiClericKite(m, foe, sp, dt, free) {
   return Math.hypot(m.x - x, m.y - y) > sp * dt * 0.2;
 }
 
+/** A clerical companion mends the worst hurt in reach, a little every frame, until they are well again. */
+function aiHeal(m, sp, dt, foe, free) {
+  if (!allows(m, 'heal') || !spellKnown(m, 'heal')) return false;
+  const p = healTarget(m);
+  if (!p || p.hp >= p.maxhp) return (m.aiHealing = false);
+  m.aiHealing = hpShare(p) < (m.aiHealing ? CLERIC_AI.keep : CLERIC_AI.patch) || needsHealNow(p);
+  if (!m.aiHealing) return false;
+  if (healTick(m, p, dt)) {
+    if (p !== m && !m.atk) m.face = Math.atan2(p.y - m.y, p.x - m.x);
+    return false;
+  }
+  // too far: go to them when it can't wait and nobody is on top of m
+  if (p === m || !free || !needsHealNow(p) || m.mana < healCost(m) || (foe && dist(foe, m) < CLERIC_AI.danger))
+    return false;
+  aiWalkTo(m, p, sp, dt);
+  return true;
+}
+/** A Cleric companion lights Melee Divinity for a fight hand to hand, and keeps mana back while someone is hurt. */
+function aiDivinity(m, foe, allow) {
+  const near = foe && dist(foe, m) < weapon(m).reach + 1.5,
+    want = near && allow.melee && allows(m, 'divinity') && !weapon(m).range && !partyCrisis(m);
+  if (m.divinity ? !want || m.mana < CLERIC_AI.manaReserve * 0.3 : want && m.mana > m.c.mana * 0.45)
+    setDivinity(m, !m.divinity);
+}
+/** And raises a barrier between a crowd on its way and the party. */
+function aiBarrier(m, dt) {
+  m.barrierT = (m.barrierT || 0) - dt;
+  if (m.barrierT > 0 || !allows(m, 'barrier') || !spellKnown(m, 'divine_barrier')) return;
+  m.barrierT = 0.5;
+  if (barrierBlocked(m) || m.mana < CLERIC_AI.manaReserve + manaCostOf(m, SP.divine_barrier.mana)) return;
+  const crowd = ents.filter(e => e.hp > 0 && e.team === 'enemy' && dist(e, m) < CLERIC_AI.crowdFar);
+  if (crowd.length < CLERIC_AI.crowd) return;
+  const c = { x: 0, y: 0 };
+  for (const e of crowd) {
+    c.x += e.x / crowd.length;
+    c.y += e.y / crowd.length;
+  }
+  const d = dist(c, m);
+  if (d < 3) return;
+  const at = Math.min(d * 0.5, SP.divine_barrier.range);
+  // as long as it can be without spending what the healing needs
+  const pieces = Math.floor((m.mana - CLERIC_AI.manaReserve) / manaCostOf(m, SP.divine_barrier.mana));
+  raiseAcross(
+    m,
+    m.x + ((c.x - m.x) / d) * at,
+    m.y + ((c.y - m.y) / d) * at,
+    Math.min(pieces, SP.divine_barrier.segments)
+  );
+}
+/** What a Nun companion would pray for now, as much as her mana allows. */
+function aiPrayerList(m) {
+  const near = party.filter(p => p.hp > 0 && dist(p, m) < CLERIC_AI.flock),
+    out = [];
+  if (near.some(p => hpShare(p) < CLERIC_AI.prayHealth)) out.push('restore_health');
+  if (near.some(p => p.sta < maxSta(p) * CLERIC_AI.tired)) out.push('restore_stamina');
+  if (near.some(p => p !== m && p.c.mana > 0 && p.mana < maxMana(p) * CLERIC_AI.tired)) out.push('restore_mana');
+  // blessings don't last, so they wait until a fight is on its way
+  const soon = (mode === 'waves' && wphase === 'build' && wT < CLERIC_AI.soon) || !!nearestFoe(m, 20);
+  if (!out.length && soon && m.mana > m.c.mana * 0.8)
+    for (const [id, k] of [
+      ['divine_shield', 'divineShield'],
+      ['bless_health', 'maxHealth'],
+      ['bless_mana', 'maxMana'],
+    ])
+      if (near.some(p => (k !== 'maxMana' || p.c.mana > 0) && !buffVal(p, k))) out.push(id);
+  const known = out.filter(id => spellKnown(m, id)).slice(0, PRAY.max);
+  while (known.length && prayerMana(m, known) > m.mana) known.pop();
+  return known;
+}
+/** A Nun companion prays once it is quiet and you stand near. True when she began. */
+function aiPray(m, dt) {
+  if (m.c.rite !== 'nun' || !allows(m, 'prayers') || !ctrl) return false;
+  m.prayT = (m.prayT || 0) - dt;
+  if (m.prayT > 0) return false;
+  m.prayT = 1;
+  if (
+    nearestFoe(m, CLERIC_AI.quiet) ||
+    dist(ctrl, m) > CLERIC_AI.flock ||
+    ents.some(e => e.hp > 0 && dist(e, ctrl) < 9)
+  )
+    return false;
+  const list = aiPrayerList(m);
+  if (!list.length) return false;
+  m.prayers = list;
+  return startPrayer(m) === '';
+}
+/** A companion at prayer stays there, unless you walk off or somebody goes down. True while she prays. */
+function aiPraying(m) {
+  if (!m.pray) return false;
+  if (!downed.length && ctrl && dist(ctrl, m) < CLERIC_AI.leave) return true;
+  stopPrayer(m);
+  m.prayT = 3;
+  return false;
+}
+
 /**
  * A clerical companion's turn: casts when it can and moves them when danger or a patient calls for it.
  * True when it moved them (or swung), so the usual combat movement is skipped. `held` keeps them where
@@ -186,6 +205,13 @@ function aiClericKite(m, foe, sp, dt, free) {
 function aiCleric(m, sp, dt, foe, allow, held) {
   const free = !held && !m.blocking;
   let moved = false;
+  if (m.c.rite === 'cleric') {
+    aiDivinity(m, foe, allow);
+    aiBarrier(m, dt);
+  }
+  const walked = aiHeal(m, sp, dt, foe, free);
+  if (walked) return true;
+  if (m.c.rite === 'nun' && free && aiOffense(m, dt)) return true;
   if (free && aiDodgeBlasts(m, sp, dt)) moved = true;
   else if (aiClericKite(m, foe, sp, dt, free)) moved = true;
   else if (
@@ -199,66 +225,6 @@ function aiCleric(m, sp, dt, foe, allow, held) {
     foesAround(m, CLERIC_AI.pileOn) >= 2
   ) {
     startSwing(m, DIRS[ri(0, 3)]);
-  }
-  if (!allow.clerical) return moved;
-  // what they may do on their own (js/54-orders.js)
-  const heals = allows(m, 'heal'),
-    crisis = heals && partyCrisis(m);
-
-  const reserve = CLERIC_AI.manaReserve;
-  const p = heals ? healTarget(m) : null;
-  const healFocus = p && needsHealNow(p);
-
-  // a prayer once begun is finished; otherwise the one worst off gets a Big Heal first
-  if (!m.prayerT && healFocus && m.castT <= 0 && los(m.x, m.y, p.x, p.y) && aiBigHeal(m, p)) {
-    m.castT = CLERIC_AI.healEvery;
-    if (p !== m) partyQuip('heal_ally', p, m.storyId);
-    return moved;
-  }
-  if (heals && aiHealingPrayer(m, dt)) return moved;
-
-  if (healFocus) {
-    const range = (SP.simple_heal || {}).maxRange || 2,
-      sees = p === m || los(m.x, m.y, p.x, p.y);
-    if (clericCrowded(p, 2.6) && p !== m && clericCrowded(m, CLERIC_AI.danger)) return moved;
-    if (sees && dist(p, m) <= range) {
-      if (m.castT <= 0 && aiSimpleHeal(m, p)) {
-        m.castT = CLERIC_AI.healEvery;
-        if (p !== m) partyQuip('heal_ally', p, m.storyId);
-      }
-    } else if (free && !moved && spellKnown(m, 'simple_heal')) {
-      aiWalkTo(m, p, sp, dt);
-      moved = true;
-    }
-    return moved;
-  }
-
-  if (m.castT > 0 && !crisis) return moved;
-
-  if (!crisis && allows(m, 'stamina') && aiStamina(m, reserve)) return moved;
-
-  if (
-    !crisis &&
-    allows(m, 'smite') &&
-    foe &&
-    smiteWorthy(foe) &&
-    aiCanCast(m, 'smite', reserve) &&
-    !(m.c.glyphs && allow.magic && m.ink >= GL.dark.ink) &&
-    los(m.x, m.y, foe.x, foe.y) &&
-    dist(foe, m) <= 9 &&
-    castSpell(m, 'smite', foe.x, foe.y, foe.z || 0)
-  ) {
-    m.castT = CLERIC_AI.attackEvery;
-    return moved;
-  }
-
-  if (p && partyStable(m) && hpShare(p) < CLERIC_AI.patch) {
-    const range = (SP.simple_heal || {}).maxRange || 2;
-    if (dist(p, m) <= range && m.castT <= 0) aiSimpleHeal(m, p);
-    else if (free && !foe && dist(p, m) > 1.5 && dist(m, ctrl) < 7) {
-      aiWalkTo(m, p, sp, dt);
-      moved = true;
-    }
   }
   return moved;
 }

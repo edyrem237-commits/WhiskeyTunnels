@@ -382,7 +382,7 @@ function* devWalk(name, near, how) {
         yield* devTalk();
         if (dialogue) return;
       }
-      // a level-up opens the skill tree by itself, which stops the game: close it as a player would
+      // a level-up opens the paths by themselves, which stops the game: close it as a player would
       if (treeOpen()) {
         devHoldOnly([], [...moves, ...extra]);
         yield* devPress('skills', 0.05);
@@ -637,6 +637,7 @@ function devPlayScript(name) {
 }
 /** Play a script (a name from DEV_PLAYS or the text itself) at once. Returns true when every step worked. */
 function devPlay(script, to = '') {
+  if (WT_EDITION === 'public') return false;
   const known = DEV_PLAYS[script];
   devPlayInfo.name = known ? script : 'script';
   const run = devScript(known ? known.script : script, to),
@@ -663,6 +664,7 @@ let devRunning = /** @type {{ run: Generator, watch: boolean, then: (ok: boolean
   null
 );
 function devStartPlay(script, to = '', watch = false, then = (/** @type {boolean} */ _ok) => {}) {
+  if (WT_EDITION === 'public') return;
   devStopPlay();
   const known = DEV_PLAYS[script];
   devPlayInfo.name = known ? script : 'script';
@@ -706,6 +708,7 @@ function devPlayFrame() {
 }
 /** Go to a moment, or watch the way there. */
 function devGoTo(moment, watch = false, then = undefined) {
+  if (WT_EDITION === 'public') return void (then && then(false));
   const m = devMoments().find(q => q.moment === moment);
   if (!m) throw new Error('no moment called ' + moment);
   devStartPlay(m.play, moment, watch, ok => {

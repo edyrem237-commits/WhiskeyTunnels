@@ -116,11 +116,15 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(Math.abs(drum.twice - drum.quick) < 1e-6, 'two bards with the same rhythm count once');
 
   const xp = await page.evaluate(() => {
+    const was = mode;
+    mode = 'devtest'; // last-hit bard share is not used in Zombie Waves
     const [b, k, other] = party;
     for (const m of party) Object.assign(m, { xp: 0, level: 1 });
     k.tunes = { song: { id: 'lute', t: 5, by: b } };
     gainXp(10, k);
-    return [b.xp, k.xp, other.xp];
+    const out = [b.xp, k.xp, other.xp];
+    mode = was;
+    return out;
   });
   check(xp[0] === 3 && xp[1] === 10 && xp[2] === 1, 'a bard gets 30% of the XP for kills they helped with ' + xp);
 

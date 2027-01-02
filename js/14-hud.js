@@ -90,7 +90,7 @@ function drawTouchRoster() {
     ctx.textAlign = 'right';
     ctx.fillStyle = UI.paper;
     ctx.font = uiText(13, true);
-    ctx.fillText('Lv ' + m.level + (m.points ? ' +' + m.points : ''), x + w - 8, y + 18);
+    ctx.fillText('Lv ' + m.level + (unspentPoints(m) ? ' +' + unspentPoints(m) : ''), x + w - 8, y + 18);
     const bar = (at, part, color) => {
       ctx.fillStyle = UI.line;
       ctx.fillRect(x + 1, at, w - 2, 4);
@@ -128,7 +128,7 @@ function drawRoster() {
     ctx.textAlign = 'right';
     ctx.fillStyle = UI.paper;
     ctx.font = uiText(12, true);
-    const note = 'Lv ' + m.level + (m.points ? '  +' + m.points : '');
+    const note = 'Lv ' + m.level + (unspentPoints(m) ? '  +' + unspentPoints(m) : '');
     ctx.fillText(note, x + w - 9, y + 20);
     const room = x + w - 17 - ctx.measureText(note).width - left;
     ctx.textAlign = 'left';
@@ -146,7 +146,7 @@ function drawRoster() {
       drawShieldPart(m, x + 8, y + 28, w - 16, 6);
     }
     const low = own ? [] : [[m.sta / maxSta(m), UI.sta]];
-    if (!own && m.c.mana) low.push([m.mana / m.c.mana, UI.mana]);
+    if (!own && m.c.mana) low.push([m.mana / maxMana(m), UI.mana]);
     if (m.c.ink) low.push([m.ink / m.c.ink, '#dbd8d2']);
     const lw = (w - 16 - 3 * (low.length - 1)) / low.length;
     low.forEach(([part, color], i) => bar(x + 8 + i * (lw + 3), y + (own ? 29 : 36), lw, 3, part, color));
@@ -187,7 +187,7 @@ function drawRosterNumbers({ m, x, y, w }) {
       ['Health', pair(shown(m.hp, m), shown(m.maxhp, m))],
       ['Stamina', pair(m.sta, maxSta(m))],
     ];
-  if (m.c.mana) rows.push(['Mana', pair(m.mana, m.c.mana)]);
+  if (m.c.mana) rows.push(['Mana', pair(m.mana, maxMana(m))]);
   if (m.c.ink) rows.push(['Ink', pair(m.ink, m.c.ink)]);
   rows.push(['XP', m.level >= levelCap() ? 'Highest level' : pair(m.xp, xpNeed(m.level))]);
   const at = x + w + 6,
@@ -215,7 +215,7 @@ function drawShieldPart(m, x, y, w, h) {
 const beltHands = ['weapon', 'secondary', 'offhand', 'heal'];
 const beltKeys = ['mainWeapon', 'secondaryWeapon', 'torch', 'healing'];
 /** Top of the hotbar, and on a phone its middle: between the two thumbs. */
-const beltTop = () => VH - (touchOn ? 8 : 32) - beltPanelHeight();
+const beltTop = () => VH - (touchOn ? 8 : 12) - beltPanelHeight();
 const TOUCH_THUMBS = { stick: 220, attack: 370 }; // width each thumb needs at button size 1
 function beltLeft() {
   if (!touchOn) return (VW - beltWidth()) / 2;
@@ -257,7 +257,7 @@ function drawHotbar() {
     ctx.textAlign = 'left';
     return;
   }
-  if (!ctrl || state !== 'play' || invOpen || book || skillsOpen || radial || memOpen) return;
+  if (!ctrl || state !== 'play' || invOpen || book || skillsOpen || radial || memOpen || prayerBook) return;
   const w = beltWidth(),
     left = beltLeft(),
     y = beltTop(),
@@ -274,13 +274,13 @@ function drawHotbar() {
     ctx.strokeRect(x + 0.5, t + 0.5, width - 1, h - 1);
   }
   if (mana) {
-    const height = 40 * clamp(ctrl.mana / ctrl.c.mana, 0, 1);
+    const height = 40 * clamp(ctrl.mana / maxMana(ctrl), 0, 1);
     ctx.fillStyle = UI.mana;
     ctx.fillRect(left + 1, y + 41 - height, mana - 2, height);
     frame(left, y, mana, 42);
     ctx.textAlign = 'center';
     ctx.fillStyle = UI.paper;
-    ctx.fillText(Math.ceil(ctrl.mana) + ' / ' + ctrl.c.mana, left + 34, y + 21, 60);
+    ctx.fillText(Math.ceil(ctrl.mana) + ' / ' + Math.round(maxMana(ctrl)), left + 34, y + 21, 60);
   }
   const { barY, barH } = hotbarBarHeights();
   const xpH = xpTrackHeight(barH);
@@ -390,6 +390,67 @@ function drawHotbar() {
   ctx.restore();
 }
 
+/** Compact strip above the hotbar showing equipped specials and any spell currently on cooldown. */
+function drawSpellHud() {
+  if (!ctrl || state !== 'play' || ctrl.hp <= 0 || !canOpenMagicRadial(ctrl)) return;
+  if (buildOn || invOpen || book || skillsOpen || radial || memOpen || prayerBook || orderMenu || healRad || dialogue)
+    return;
+  const slots = Array.isArray(ctrl.slots) ? ctrl.slots : [];
+  const items = [];
+  for (let i = 0; i < slots.length; i++) {
+    const id = slots[i];
+    if (!id || !SP[id]) continue;
+    const sp = isSpecialSpell(id),
+      cd = spellCooldownLeft(ctrl, id),
+      ch = !!(ctrl.channel && ctrl.channel.id === id && SP[id].maxBurst);
+    if (sp || cd > 0 || ch) items.push({ id, slot: i + 1, sp, cd, cdMax: spellCooldownMax(id), ch });
+  }
+  if (!items.length) return;
+  const gap = 6,
+    bw = beltWidth(),
+    tw = Math.min(136, Math.floor((bw - gap * (items.length - 1)) / items.length)),
+    th = 24,
+    totalW = items.length * tw + gap * (items.length - 1),
+    x0 = Math.round(beltLeft() + (bw - totalW) / 2),
+    y = beltTop() - th - 8;
+  ctx.save();
+  items.forEach((it, idx) => {
+    const s = SP[it.id],
+      col = ELCOL[spellEl(it.id)] || UI.accent,
+      x = x0 + idx * (tw + gap),
+      cur = ctrl.hand === 'spell' && curSpell() === it.id;
+    drawUiTile(x, y, tw, th, { cur: cur || it.ch, accent: col, locked: it.cd > 0 && !cur });
+    if (it.ch && s.maxBurst) {
+      const left = clamp(1 - ctrl.channel.t / s.maxBurst, 0, 1);
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.28;
+      ctx.fillRect(x + 4, y + 1, Math.round((tw - 6) * left), th - 2);
+      ctx.globalAlpha = 1;
+    } else if (it.cd > 0 && it.cdMax > 0) {
+      const frac = clamp(it.cd / it.cdMax, 0, 1);
+      ctx.fillStyle = UI.lift;
+      ctx.fillRect(x + 4, y + th - 4, Math.round((tw - 6) * frac), 3);
+    }
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.font = uiText(10, true);
+    ctx.fillStyle = it.cd > 0 ? UI.muted : UI.paper;
+    drawSpellIcon(it.id, x + 16, y + th / 2, 18, it.cd > 0 && !cur);
+    const tag = touchOn ? s.name : it.slot + ' ' + s.name;
+    ctx.fillText(tag, x + 29, y + th / 2, tw - 69);
+    ctx.textAlign = 'right';
+    ctx.font = uiText(10, true);
+    const status = it.ch
+      ? Math.max(0, s.maxBurst - ctrl.channel.t).toFixed(1) + 's'
+      : it.cd > 0
+        ? Math.ceil(it.cd) + 's'
+        : 'RDY';
+    ctx.fillStyle = it.ch ? col : it.cd > 0 ? UI.bright : UI.muted;
+    ctx.fillText(status, x + tw - 6, y + th / 2, 38);
+  });
+  ctx.restore();
+}
+
 /** The row of build pieces: how wide each is, and where the row starts. */
 function buildPanel() {
   const n = buildPieces().length,
@@ -436,9 +497,11 @@ function bannerBox() {
 }
 function hud() {
   if (!party) return;
+  if (typeof codexPreviewOn === 'function' && codexPreviewOn()) return;
   if (typeof drawMpConnHud === 'function') drawMpConnHud();
   if (typeof drawMpChatHud === 'function') drawMpChatHud();
   drawAggressionMeter();
+  if (typeof drawRiposteWindowCue === 'function') drawRiposteWindowCue();
   if (!invOpen) drawRoster(); // the satchel panel takes the left side
   const right = VW - touchSafe.r; // everything top right hangs off this edge
   drawSlate(right - 292, 10, 280, 72);
@@ -452,16 +515,19 @@ function hud() {
       30,
       264
     );
-    ctx.font = 'bold 13px system-ui';
-    ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
-    ctx.fillText(
-      wphase === 'fight'
-        ? (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': SKIP WAVE'
-        : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': NOW)',
-      right - 16,
-      44,
-      268
-    );
+    if (typeof drawWaveSkipHud === 'function') drawWaveSkipHud(44);
+    else {
+      ctx.font = 'bold 13px system-ui';
+      ctx.fillStyle = wphase === 'fight' ? '#e14b4b' : '#e9e4d4';
+      ctx.fillText(
+        wphase === 'fight'
+          ? (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': SKIP WAVE'
+          : 'NEXT WAVE IN ' + Math.ceil(wT) + 'S  (' + (touchOn ? 'MENU' : keyName(KB.nextWave)) + ': NOW)',
+        right - 16,
+        44,
+        268
+      );
+    }
   } else if (story)
     ctx.fillText(
       (depth === 0 ? 'VILLAGE / VENTURES ' : hexName(story.hex).toUpperCase() + ' / VENTURE ') + story.visits,
@@ -583,23 +649,25 @@ function hud() {
         ? K('ability') +
           ' spells   ' +
           (ctrl.hand === 'spell'
-            ? isClericPrayer(ctrl)
-              ? 'hold LMB HEALING PRAYER' + (ctrl.prayerCd > 0 ? ' (CD ' + Math.ceil(ctrl.prayerCd) + 'S)' : ' (READY)')
-              : isClericFatigueSapping(ctrl)
-                ? 'LMB/drag 2nd cursor FATIGUE SAPPING'
-                : isClericSimpleHeal(ctrl)
-                  ? 'hover+LMB SIMPLE HEAL'
-                  : 'hold LMB ' + (SP[curSpell()].name || '').toUpperCase()
-            : 'pick a spell to cast')
+            ? (() => {
+                const sid = curSpell();
+                const scd = spellCooldownLeft(ctrl, sid);
+                return (
+                  'hold LMB ' +
+                  (SP[sid].name || '').toUpperCase() +
+                  (isSpecialSpell(sid) ? ' [SPECIAL]' : '') +
+                  (scd > 0 ? ' (CD ' + Math.ceil(scd) + 'S)' : isSpecialSpell(sid) ? ' (READY)' : '')
+                );
+              })()
+            : 'pick a spell to cast') +
+          (ctrl.c.rite ? '   ' + K('ultimate') + (ctrl.c.rite === 'nun' ? ' prayer book' : ' Divinity') : '')
         : null,
       isBard(ctrl) ? bardHint(ctrl) : null,
       ctrl.c.glyphs ? 'hold ' + K('ultimate') + ' draw a glyph' : null,
-      party.length > 1 ? 'right click a teammate: orders' : null,
     ]
       .filter(Boolean)
       .join('   ');
-    ctx.fillStyle = invOpen ? 'transparent' : '#e9e4d4'; // the satchel panel covers the bottom-left lines
-    ctx.fillText(
+    const weaponLine =
       (ctrl.hand === 'heal'
         ? 'Healing'
         : ctrl.hand === 'spell'
@@ -611,13 +679,9 @@ function hud() {
               : weaponId(ctrl)
                 ? weaponLabel(ctrl, weaponId(ctrl))
                 : 'Unarmed'
-      ).toUpperCase() +
-        '   ' +
-        kit,
-      16,
-      VH - 40,
-      Math.max(60, (VW - beltWidth()) / 2 - 24)
-    );
+      ).toUpperCase() + (kit ? '   ' + kit : '');
+    ctx.fillStyle = invOpen ? 'transparent' : '#e9e4d4'; // the satchel panel covers the weapon line
+    ctx.fillText(weaponLine, 16, VH - 18, Math.max(60, (VW - beltWidth()) / 2 - 24));
     const spdNow = Math.hypot(ctrl.vx || 0, ctrl.vy || 0);
     const spdRatio = ctrl.c.speed > 0 ? spdNow / ctrl.c.speed : 0;
     if (ctrl.crouch || ctrl.sliding || airZ(ctrl) > 0.05 || spdRatio > 1.25) {
@@ -647,6 +711,8 @@ function hud() {
       );
     }
     const vAbility = activeAbility(ctrl);
+    const pathKey = ABIL[vAbility || ''] || !classAbilities(ctrl).length ? 'ability' : 'pathAbility';
+    drawCapstoneTile(ctrl, !!vAbility);
     if (vAbility === 'dualWield') {
       const on = !!ctrl.dualWieldOn;
       const bw = 210,
@@ -673,7 +739,27 @@ function hud() {
       ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
       ctx.fillText(
-        '[' + K('ability') + '] ' + ABILITY_NAME[vAbility].toUpperCase() + (cd > 0 ? '  ' + Math.ceil(cd) + 's' : ''),
+        '[' + K(pathKey) + '] ' + ABILITY_NAME[vAbility].toUpperCase() + (cd > 0 ? '  ' + Math.ceil(cd) + 's' : ''),
+        bx + 9,
+        by + 17
+      );
+    } else if (vAbility === 'kickOff' && typeof rangerSkillData === 'function') {
+      const cd = rangerSkillData(ctrl).kickCd || 0;
+      const max = /** @type {any} */ ((D.rangerSkills && D.rangerSkills.kickOff) || {}).cooldown || 6;
+      const bw = 210,
+        bh = 26,
+        bx = VW - bw - 16,
+        by = VH - (VW < 990 ? 168 : 72);
+      drawUiTile(bx, by, bw, bh, { cur: cd <= 0 });
+      if (cd > 0) {
+        ctx.fillStyle = UI.lift;
+        ctx.fillRect(bx + 1, by + 1, Math.round((bw - 2) * (1 - cd / max)), bh - 2);
+      }
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 11px system-ui';
+      ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
+      ctx.fillText(
+        '[' + keyName(KB.pathAbility) + '] KICK OFF' + (cd > 0 ? '  ' + Math.ceil(cd) + 's' : ''),
         bx + 9,
         by + 17
       );
@@ -691,7 +777,7 @@ function hud() {
       ctx.textAlign = 'left';
       ctx.font = 'bold 11px system-ui';
       ctx.fillStyle = cd > 0 ? '#b8b0a0' : '#f0ede4';
-      ctx.fillText('[' + K('ability') + '] SWORD FLURRY ' + (cd > 0 ? cd.toFixed(1) + 's' : 'READY'), bx + 9, by + 17);
+      ctx.fillText('[' + K(pathKey) + '] SWORD FLURRY ' + (cd > 0 ? cd.toFixed(1) + 's' : 'READY'), bx + 9, by + 17);
     }
     ctx.fillStyle = '#f0ede4';
     ctx.textAlign = 'right';
@@ -701,40 +787,6 @@ function hud() {
       VH - 18
     );
     ctx.textAlign = 'left';
-    ctx.fillStyle = invOpen ? 'transparent' : '#bbb8b1';
-    ctx.fillText(
-      (wheelMode ? 'WHEEL TURNING' : 'FACING CURSOR') +
-        ' (' +
-        K('facingMode') +
-        ')   ' +
-        K('interact') +
-        ' interact   ' +
-        (weapon(ctrl).shape === 'bow'
-          ? 'RMB draw  LMB fire   '
-          : weapon(ctrl).shape === 'crossbow'
-            ? 'RMB aim  LMB fire  ' + K('reloadA') + ' reload   '
-            : K('block') + ' block   ') +
-        K('inventory') +
-        ' pack   ' +
-        K('bandage') +
-        ' bandage x' +
-        ctrl.inv.filter(e => e.id === 'bandage').length +
-        '   ' +
-        (canOpenMagicRadial(ctrl)
-          ? ctrl.c.glyphs
-            ? ''
-            : K('ultimate') + ' ability   '
-          : K('ability') + ' ability   ' + K('ultimate') + ' ultimate   ') +
-        (canBuild() ? K('build') + ' build   ' : '') +
-        K('plant') +
-        ' plant   ' +
-        (party.some(m => m !== ctrl && canControl(m)) ? K('switchChar') + ' switch   ' : '') +
-        K('settings') +
-        ' settings',
-      16,
-      VH - 18,
-      Math.max(120, VW - 160)
-    );
 
     if (
       !book &&
@@ -961,4 +1013,24 @@ function devBarClick(sx, sy) {
     return true;
   }
   return false;
+}
+
+/** A path ability's tile, above the class ability's when there is one: its key, its name and how long it still rests. */
+function drawCapstoneTile(m, above) {
+  const id = pathCapstone(m);
+  if (!id) return;
+  const cd = m.abilityCd[id] || 0,
+    w = 210,
+    h = 26,
+    x = VW - w - 16,
+    y = VH - (VW < 990 ? 168 : 72) - (above ? 60 : 0);
+  drawUiTile(x, y, w, h, { cur: cd <= 0, accent: PATH_ABILITIES[id].color });
+  if (cd > 0) {
+    ctx.fillStyle = UI.lift;
+    ctx.fillRect(x + 1, y + 1, Math.round((w - 2) * (1 - cd / PSK()[id].cooldown)), h - 2);
+  }
+  ctx.textAlign = 'left';
+  ctx.font = uiText(11, true);
+  ctx.fillStyle = cd > 0 ? UI.bright : UI.paper;
+  ctx.fillText('[' + keyName(KB.pathAbility) + '] ' + ABILITY_NAME[id].toUpperCase() + (cd > 0 ? '  ' + Math.ceil(cd) + 's' : ''), x + 9, y + 17); // prettier-ignore
 }

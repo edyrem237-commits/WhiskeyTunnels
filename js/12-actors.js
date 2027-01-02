@@ -116,7 +116,7 @@ function drawZombie(o) {
   const r = o.r * 0.8,
     sunk = o.sink > 0 ? Math.round(sinkPx(o, 22 * ZS) / 2) * 2 : 0, // in small steps, so few looks get baked
     h = 22 * ZS - sunk, // a box in water is just a shorter box
-    c = o.flash > 0 ? '#ffffff' : o.b.color;
+    c = o.flash > 0 ? '#ffffff' : stoneColor(o.b.color, o.stone);
   if (AN['enemy.zombie.walk'] && AN['enemy.zombie.walk'].sheet && entSprite(o)) return finishZombieDraw(o, zLift);
   if (FoeArt.has(o.type)) {
     drawFoeZombie(o, zLift);
@@ -416,7 +416,7 @@ function drawEnt(o) {
     ctx.fillStyle = UI.paper;
     ctx.fillRect(ss.x - 14, ss.y - 2, 28, 4);
   }
-  const c = flash ? '#ffffff' : col;
+  const c = flash ? '#ffffff' : stoneColor(col, o.stone);
   // walk bob + vertical Z elevation/jump height (1.0 world Z = Z_PX = 44 px, 0.5 step = 22 px)
   const bob = bobOf(o) + (o.z || 0) * Z_PX - sunk + (o.lift || 0) * ZS; // lift: thrown by wind
   if (bob) ctx.translate(0, -bob);
@@ -428,6 +428,8 @@ function drawEnt(o) {
     swing = swingBody(o);
   o.face += swing.twist;
   if (swing.crouch) o.crouchPose = Math.max(crouch || 0, swing.crouch);
+  const wound = o.team === 'party' ? voidWound(o) : null; // sinking into it as it winds up
+  if (wound !== null) o.crouchPose = Math.max(o.crouchPose || 0, 0.45 * wound);
   const sheet = entSprite(o), // your sprite sheet, if this action has one
     art = !sheet && (FoeArt.draw(o) || drawMimic(o)), // else the sprite drawn in code, if this enemy has one
     spr = sheet || art;

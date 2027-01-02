@@ -87,6 +87,7 @@ function musketKey(k) {
     skillsOpen ||
     memOpen ||
     radial ||
+    prayerBook ||
     orderMenu ||
     healRad ||
     book ||

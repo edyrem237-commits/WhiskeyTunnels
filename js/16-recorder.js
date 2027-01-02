@@ -245,6 +245,7 @@ function recPutBack({ roots, things, dice }) {
     const v = value(roots[k]);
     if (lets.has(k) && v !== GONE) next[k] = v;
   }
+  if (!('waveLandVersion' in roots)) waveLandVersion = 1;
   set(next);
   for (const f of again) f();
   recDice.state(dice);

@@ -34,7 +34,9 @@ function subclassProfile(cid, subclass) {
   if (!c || !subclass || subclass === cid) return null;
   if (subclass === c.alternate) return Object.assign({ items: c.alternateItems }, c.alternateStats);
   const extra = CLASS_EXTRA_SUBCLASSES[cid] && CLASS_EXTRA_SUBCLASSES[cid][subclass];
-  return extra ? Object.assign({}, extra) : null;
+  if (!extra) return null;
+  const stats = cid === 'engineer' && subclass === 'glyph_engineer' ? c.glyphEngineerStats : null;
+  return Object.assign({}, extra, stats || null);
 }
 /** Subclass ids offered in party setup (base class first). */
 if (typeof WT_G !== 'undefined') WT_G.CLASS_EXTRA_SUBCLASSES = CLASS_EXTRA_SUBCLASSES;
@@ -183,21 +185,21 @@ function makeMember(
   m.known = {};
   for (const id of known) m.known[id] = true;
   const n = Math.max(1, SP.slots || 8);
-  m.slots = Array.from({ length: n }, (_, i) => known[i] || null);
-  m.mem = known.slice(n);
-  m.spell = known[0] || null;
-  m.prayerT = 0;
-  m.prayerCd = 0;
+  const wheel = known.filter(id => !(SP[id] && SP[id].prayer)); // prayers are in the prayer book
+  m.slots = Array.from({ length: n }, (_, i) => wheel[i] || null);
+  m.mem = wheel.slice(n);
+  m.spell = wheel[0] || null;
   const rtsDef = AI_CLASS_DEFAULTS[subclass] || AI_CLASS_DEFAULTS[cid] || AI_CLASS_DEFAULTS.knight;
   m.rts = { rank: rtsDef.rank, dist: c.aiDist || rtsDef.dist, allowed: Object.assign({}, rtsDef.allowed) };
   m.hand = 'weapon';
   m.healPick = HEALS[0] || null;
   m.level = 1;
   m.xp = 0;
-  m.points = 0;
+  m.points = 0; // perk points; path and spell points are pathPts and treePts (js/50-skilltree.js)
+  m.pathPts = 0;
+  m.pointsMig = pointsMigFor(m);
   m.ranks = {};
   m.tree = {};
-  m.treeStats = {};
   m.treePts = 0;
   m.treeNew = false;
   m.mul = {
@@ -229,15 +231,46 @@ function makeMember(
     staOnKill: 0,
     flurryHits: 0,
     flurryCd: 0,
+    rageTime: 0,
+    chargeDist: 0,
+    rageHpOnKill: 0,
+    lowHpDamage: 0,
+    burnSpread: 0,
+    chainWindup: 0,
+    burnKillMana: 0,
+    idleCastDmg: 0,
+    lowHealMana: 0,
+    healSta: 0,
+    reviveHaste: 0,
+    inkOnKill: 0,
+    infectBonus: 0,
+    lowHpManaRegen: 0,
+    voidGlyphHeal: 0,
+    deployCd: 0,
+    fortArmor: 0,
+    repairSta: 0,
+    fortExpose: 0,
+    wardOnBeat: 0,
+    songExtend: 0,
+    playWalk: 0,
+    accentExecute: 0,
+    farShotBonus: 0,
+    safeStaRegen: 0,
+    markTime: 0,
+    sprintShotBonus: 0,
   };
-  m.abilities = { swordFlurry: false, dualWield: false, turnUndead: false };
+  m.sprintShot = false;
+  m.traitLastEl = null;
+  m.traitQuickCast = false;
+  m.traitIdleCast = false;
+  m.abilities = { swordFlurry: false, dualWield: false, wheelStrike: false };
   m.spikeDone = false;
   m.followT = 0;
   m.quickNockT = 0;
   m.activeAbility = null; // which unlocked V ability is equipped
   m.dualWieldOn = false;
   m.dualHand = 'weapon'; // which hand swings next while dual wielding
-  m.abilityCd = { swordFlurry: 0, turnUndead: 0 };
+  m.abilityCd = { swordFlurry: 0 };
   m.flurry = null;
   return m;
 }
@@ -325,6 +358,7 @@ const armor = m =>
       (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).armor : 0) +
       (m.mul ? m.mul.armor : 0) +
       (m.crouch && m.add ? m.add.crouchArmor || 0 : 0) +
+      (typeof engineerFortArmor === 'function' ? engineerFortArmor(m) : 0) +
       buffVal(m, 'ward')
   );
 // Dual Wield is on: primary and secondary weapons are held, one in each hand.
@@ -444,10 +478,13 @@ function quickUse(m, id) {
   }
   return useItem(m, e);
 }
+/** Mana to fill, with a Max Mana blessing on. */
+const maxMana = m => m.c.mana * (buffVal(m, 'maxMana') || 1);
 const maxSta = m =>
-  m.c.stamina * (1 + (m.mul ? m.mul.stamina || 0 : 0)) +
-  bodyBonus(m).stamina +
-  (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).stamina : 0);
+  (m.c.stamina * (1 + (m.mul ? m.mul.stamina || 0 : 0)) +
+    bodyBonus(m).stamina +
+    (typeof characterOutfitBonus === 'function' ? characterOutfitBonus(m).stamina : 0)) *
+  (buffVal(m, 'maxStamina') || 1);
 
 function spawnEnemy(type, x, y, mult) {
   const b = EN[type],

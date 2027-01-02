@@ -65,8 +65,7 @@ Still record player-visible work in version history on the **web** side, without
 - **Pitch big ideas first.** Suggest big design changes before building them in, and wait for the designer's OK.
 - **No code walkthroughs.** Keep change summaries concise and outcome-focused; do not walk through code line by line.
 - **Visual proof.** Attach screenshots (or a short GIF for motion) for visible changes; skip for tooling/data-only changes.
-- **Branch & approval gate.** Web game work starts on a branch off `main`; never push straight to `main`, and ask before opening a PR or merging live. A push to `main` deploys to GitHub Pages.
-- **Roblox branch.** All Roblox work starts from the latest `roblox` branch and goes back into that single branch. If a temporary working branch is needed, merge it into `roblox` without force-pushing and remove the temporary branch afterward. Keep web and Roblox changes separate: web changes can always be merged and never wait for Roblox. Deliver Roblox builds as a zipped `.rbxl`; don't open or merge Roblox pull requests, and publish only after the designer tests and approves.
+- **Branch & approval gate.** Always work on a branch off `main`, never push straight to `main`, and ask before opening a PR or merging live. A push to `main` deploys to GitHub Pages.
 - **Verify before pushing.** Look at what you changed with `npm run dev` (below), in the normal view and with the fog off (`--both`). Then run `npm run check` and `npm test`, once, after the last edit. Wait for green GitHub Actions CI before merging.
 - **Everything new gets a test.** A new mechanic: `tools/smoke/*.js`, `tools/test-matrix.js` or a playthrough in `js/59-devplays.js`. A new kind of place or mode: a scene in `js/52-devlab.js`. Never hardcode machine-specific paths like `/workspace/...` in repo scripts (use `os.tmpdir()`).
 - **Editor exports.** Import via `npm run import -- path/to/export.json`; don't hand-edit what an export covers.

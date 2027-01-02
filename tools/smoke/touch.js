@@ -53,6 +53,8 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
 
   // walking, sprinting, and doing two things at once
   await load('arena', { cls: 'knight' });
+  const hotbar = () => uiCtx.getImageData((beltLeft() + beltWidth() / 2) * uiRes, (beltTop() + 10) * uiRes, 1, 1).data[3] > 0; // prettier-ignore
+  check(await until(hotbar), 'health and the hotbar are drawn at the bottom');
   const from = await is(() => [ctrl.x, ctrl.y]);
   await finger(1, [130, 420]);
   await finger(1, [180, 420]);
@@ -136,7 +138,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(await is(() => !ctrl.bowDrawing && !projs.length), 'Cancel puts the arrow back');
 
   // magic
-  await load('arena', { cls: 'mage' });
+  await load('arena', { cls: 'mage', level: 9 });
   await is(() => window.WT_DEV.allSpells());
   await tap('ability');
   check(await until(() => !!radial && VW / 2 === radial.cx), 'Spells opens the spell wheel in the middle');
@@ -151,9 +153,10 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   const spellCell = (slot, id) => is(([slot, id]) => { const c = spellListLayout().cells.find(c => c.slot === slot && (slot >= 0 || c.id === id)); return [c.x + c.w / 2, c.y + c.h / 2]; }, [slot, id]); // prettier-ignore
   check(await is(() => { const L = spellListLayout(); return L.x >= 0 && L.y >= 0 && L.x + L.w <= VW && L.y + L.h <= VH; }), 'the list fits on the phone'); // prettier-ignore
   const spare = await is(() => ctrl.mem[0]);
+  const targetSlot = await is(id => (isSpecialSpell(id) ? ctrl.slots.findIndex(isSpecialSpell) : 2), spare);
   await tapAt(...(await spellCell(-1, spare)));
-  await tapAt(...(await spellCell(2)));
-  check(await is(id => ctrl.slots[2] === id, spare), 'two taps put a spell on the wheel');
+  await tapAt(...(await spellCell(targetSlot)));
+  check(await is(([i, id]) => ctrl.slots[i] === id, [targetSlot, spare]), 'two taps put a spell on the wheel');
   await is(() => closeSpellList());
   await is(() => {
     ctrl.spell = 'fireball';
@@ -247,17 +250,31 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(await is(n => forts.length === n + 5 && !buildLine, placed), 'Place builds the whole line');
   await tap('close');
 
-  // the skill tree: drag to look around, tap a dot
-  await is(() => openTree());
+  // the levels screen: drag to look around, tap a row, then its button
+  await is(() => {
+    skillsOpen = true;
+    skillTab = 'perks';
+    resetSkillsNav();
+    ctrl.points = 2;
+  });
   await wait(100);
-  const was = await is(() => treeView.x);
-  await finger(1, [500, 150]);
-  await finger(1, [530, 150]);
+  await finger(1, [300, 250]);
+  await finger(1, [300, 230]);
   await wait(60);
-  await finger(1, [600, 150]);
+  await finger(1, [300, 150]);
   await wait(100);
   await finger(1, null);
-  check(await is(x => treeView.x > x + 20 && skillsOpen, was), 'a finger drags the skill tree');
+  check(await is(() => skillsOpen && (skillsScroll > 20 || skillLayout().tall <= skillLayout().body.h)), 'a finger scrolls the levels screen'); // prettier-ignore
+  const place = pick =>
+    is(pick => {
+      const L = skillLayout(),
+        r = pick ? skillsActionRect(L) : L.rows[0];
+      return [r.x + 30, r.y + 15];
+    }, pick);
+  await is(() => skillsScrollBy(-999));
+  await tapAt(...(await place(false)));
+  await tapAt(...(await place(true)));
+  check(await is(() => ctrl.points === 1), 'a tap picks a perk and a tap on the button takes it');
   await shot('tree');
   await tap('close');
 

@@ -332,6 +332,8 @@ const Dolls = (() => {
     if (o.fallPose) return o.fallPose; // js/59-falls.js
     if (o.previewMotion) return o.previewMotion;
     if (o.hp <= 0) return { step: 0, lean: 0, head: 0, follow: 0 };
+    // thrown forward behind a Void Circle (js/63-void.js)
+    if (o.voidDash) return { step: 0.9, lean: (Math.cos(o.face + step) < 0 ? -1 : 1) * 0.42, head: 0, follow: -0.2 };
     // portraits only breathe: nothing about weapons or walking to look up (creator.html loads neither)
     if (o.still) return { step: 0, lean: 0, head: 0, follow: Math.sin(time * 3) * 0.019 };
     // Alternate the loose leg on each footstep. The existing world bob supplies vertical travel.

@@ -66,7 +66,11 @@ module.exports = async ({ browser, base, check, watch }) => {
       payWaveClear();
       return party.map(p => p.level);
     };
-    const all = () => party.forEach(p => waveActed(p));
+    const all = () =>
+      party.forEach(p => {
+        p.waveDmg = waveShareDmgNeed();
+        waveShareTryPay(p);
+      });
     const floor = {
       levels: [1, 2, 3].map(w => clear(w, all)[0]),
       after: clear(4, () => {

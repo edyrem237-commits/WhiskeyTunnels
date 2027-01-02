@@ -212,6 +212,7 @@ var WT_SND = {
   assetCtx: null, // silent OfflineAudioContext for preparing buffers before any user gesture
   buses: null,
   master: null,
+  noMuffle: false, // set while the main menu's fight runs, so its muskets leave the menu music alone
   globalLowpass: null, // master lowpass, open unless a musket shot muffles everything for a moment
   muffles: 0, // how many musket muffles were triggered (tests)
   buffers: {}, // id -> AudioBuffer[]
@@ -245,6 +246,9 @@ var WT_SND = {
     addEventListener('pointerdown', unlock, true);
     addEventListener('touchend', unlock, true); // phones only count a finished tap
     addEventListener('keydown', unlock, true);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) this._ensureMusicPlaying(false);
+    });
   },
   /** Make just the live audio graph on the first gesture; asset preparation is independent. */
   start() {
@@ -279,9 +283,15 @@ var WT_SND = {
   unlock() {
     this.start();
     if (!this.ctx) return Promise.resolve(false);
-    if (this.ctx.state === 'running') return Promise.resolve(true);
+    if (this.ctx.state === 'running') {
+      this._ensureMusicPlaying(true);
+      return Promise.resolve(true);
+    }
     return this.ctx.resume().then(
-      () => true,
+      () => {
+        this._ensureMusicPlaying(true);
+        return true;
+      },
       () => false
     );
   },
@@ -364,6 +374,7 @@ var WT_SND = {
     const f = this.globalLowpass,
       ctx = this.ctx;
     if (!f || !ctx || !f.frequency) return false;
+    if (this.noMuffle) return false; // the silent fight on the main menu is taking a step
     const p = Object.assign({}, WT_MUFFLE, o || {}),
       q = f.frequency;
     try {
@@ -418,7 +429,10 @@ var WT_SND = {
             ? mine.map(f => URL.createObjectURL(new Blob([f.data], { type: f.type || 'audio/mpeg' })))
             : (d.files || []).slice();
           this.source[id] = mine ? 'file' : d.files && d.files.length ? 'repo' : 'empty';
-          if (this.ctx && this.music.id === id) this._restartMusic();
+          if (this.ctx && (this.music.id === id || this.music.want === id)) {
+            this.music.id = id;
+            this._restartMusic();
+          }
           continue;
         }
         if (id !== 'ui_click') jobs.push(this._loadSound(id, d, up, ctx));
@@ -538,16 +552,54 @@ var WT_SND = {
     this.source[id] = 'synth';
   },
   musicUrls: {}, // music slot id -> track urls (blob: for the designer's uploads, repo paths otherwise)
-  music: { id: null, cur: null },
+  music: { id: null, want: null, cur: null, played: new Set() },
   /** True when a music slot has a track. */
   hasMusic(id) {
     return !!(this.musicUrls[id] && this.musicUrls[id].length);
   },
   /** Crossfade to music slot id (null or an empty slot fades the music out). */
   setMusic(id) {
-    if (!this.ctx || id === this.music.id) return;
+    this.music.want = id;
+    if (!this.ctx) return;
+    if (id === this.music.id) {
+      this._ensureMusicPlaying(false);
+      return;
+    }
     this.music.id = id;
     this._restartMusic();
+  },
+  _playMusicEl(cur) {
+    cur.starting = true;
+    cur.blocked = false;
+    cur.el.play().then(
+      () => {
+        cur.starting = false;
+        cur.blocked = false;
+        if (this.music.cur === cur && !cur.el.paused && !cur.faded) cur.fadeUp();
+      },
+      err => {
+        cur.starting = false;
+        cur.blocked = true;
+        console.warn('music ' + cur.id + ': ' + err.message);
+      }
+    );
+  },
+  _ensureMusicPlaying(fromGesture = false) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (this.music.want !== null && this.music.want !== this.music.id) {
+      this.setMusic(this.music.want);
+      return;
+    }
+    const id = this.music.id;
+    if (!id || !this.hasMusic(id)) return;
+    const cur = this.music.cur;
+    if (!cur || cur.id !== id || cur.el.ended || cur.el.error) {
+      this._restartMusic();
+      return;
+    }
+    if (cur.el.paused && !cur.starting && (fromGesture || !cur.blocked)) {
+      this._playMusicEl(cur);
+    }
   },
   _restartMusic() {
     const ctx = this.ctx,
@@ -584,9 +636,29 @@ var WT_SND = {
     this._fx(d, src, 0).connect(g);
     g.connect(this.buses.music);
     this._send(d, g);
-    g.gain.setValueAtTime(0, now);
-    g.gain.linearRampToValueAtTime(d.volume ?? 1, now + fade);
-    M.cur = { el, src, gain: g, id };
+    const cur = {
+      el,
+      src,
+      gain: g,
+      id,
+      faded: false,
+      starting: false,
+      blocked: false,
+      fadeUp: () => {
+        if (M.cur !== cur || cur.faded) return;
+        cur.faded = true;
+        const t = ctx.currentTime;
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(0, t);
+        // a slot's own `fadeIn` eases in its first play only; loops never fade, later switches use the usual fade
+        const first = !M.played.has(id);
+        M.played.add(id);
+        g.gain.linearRampToValueAtTime(d.volume ?? 1, t + (first && d.fadeIn ? d.fadeIn : fade));
+      },
+    };
+    // the fade starts when the track does, not while it is still downloading
+    el.addEventListener('playing', cur.fadeUp, { once: true });
+    M.cur = cur;
     // a playlist: with several tracks and loop off, the next one starts when this one ends
     el.onended = () => {
       if (M.cur && M.cur.el === el) {
@@ -594,7 +666,7 @@ var WT_SND = {
         this._restartMusic();
       }
     };
-    el.play().catch(err => console.warn('music ' + id + ': ' + err.message));
+    this._playMusicEl(cur);
   },
   setListener(x, y) {
     this.lx = x;
