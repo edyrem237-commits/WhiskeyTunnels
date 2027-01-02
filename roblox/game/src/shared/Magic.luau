@@ -6,6 +6,7 @@
 local Common = require("./Common")
 local Field = require("./Field")
 local Fire = require("./Fire")
+local Powder = require("./Powder")
 local Fort = require("./Fort")
 local Numbers = require("./data/Numbers")
 
@@ -588,6 +589,9 @@ function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 		local far = math.min(s.range or 12, Common.apart(m, stream.at))
 		local x, y = m.x + math.cos(m.face) * far, m.y + math.sin(m.face) * far
 		Magic.wet(run, x, y, s.wetDuration or 14)
+		if (run :: any).powder then
+			Powder.douse(run, x, y, if water then 1.4 else 1.1)
+		end
 		local dmg = if water then (s.damage or 14) * (s.interval or 0.75) else (s.damagePerSecond or 8) * 0.2
 		for _, z in near(run, x, y, if water then 1.4 else 1.1) do
 			rules.hit(run, m, z, dmg, (s.knockback or 8) * 0.2, m, "tick")
@@ -596,6 +600,11 @@ function Magic.stream(run: Run, rules: Rules, m: Member, dt: number)
 		return
 	end
 	table.insert(run.news, { "flame", m.id, m.face, m.x, m.y })
+	if (run :: any).powder then
+		for far = 1, math.floor(s.range) do
+			Powder.ignite(run, m.x + math.cos(m.face) * far, m.y + math.sin(m.face) * far, m, 0.7)
+		end
+	end
 	-- now and then the ground under the stream catches
 	if math.random() < 0.5 then
 		local far = s.range * (0.4 + math.random() * 0.6)

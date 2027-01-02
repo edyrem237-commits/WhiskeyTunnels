@@ -2,6 +2,14 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2027-01-02 (cx) — Zombie Waves rules match the web
+
+XP is shared by whoever takes part in a round. Skipping a wave has the web's safeguards (hold N, everyone holding in co-op, no skip with someone down, and so on), and a skipped wave pays once all of it is dead. Bombers leak powder that fire lights and water washes away, and their kegs break forts and go for walls that shield the party. The last tenth of a wave is marked. No infection in the warm-up, a break does more against it with no healer, bigger parties meet tougher zombies and earn more, wave 1 is 60 for any party, the first revive costs 100, and a wipe ends the run. Companions guard later and casters back away.
+
+Different from the web, because Roblox can't draw it the same way: a marked zombie is tinted red with a marker above scenery, not a flat red outline; powder is drawn as plain dark grains and the existing ground-fire picture.
+
+- **Tests:** `luau --codegen test.luau` (all), `node tools/check-roblox-data.js`, `node tools/roblox-parity.js`. Not checked in Studio.
+
 ## 2027-01-02 (cw) — Combat numbers match the web
 
 Barbarian, Engineer and Carpenter melee, the 3-cut greataxe, sword/axe/mace target caps, musket pierce, the late Zombie Waves help, companion level stats, and Smite's numbers now follow the web game. A player's bow and crossbow no longer pass through one extra zombie.

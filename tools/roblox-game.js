@@ -5,6 +5,7 @@
 //   node tools/roblox-game.js field      also draws up a new field
 //   node tools/roblox-game.js pics DIR   also saves the sheets as PNG to look at
 //   node tools/roblox-game.js patch-numbers   tree, spell tiers, build, vision, dungeon, enemies, item sizes from defaults.json (no Playwright)
+//   node tools/roblox-game.js patch-waves   Zombie Waves numbers and check.luau from the web game (Playwright)
 //   node tools/roblox-game.js patch-kits    companions' level numbers, charge and combo from the web game (Playwright)
 //   node tools/roblox-game.js patch-melee     meleeStyles, meleeClass, firstStrikeWind, dagger from defaults.json (no Playwright)
 //   node tools/roblox-game.js squeeze    drop unused sheets and recompress (lossless, no Playwright)
@@ -4448,6 +4449,20 @@ function patchKits(text, kits) {
   const game = await lab.page.evaluate(readGame, { WAVES, PARTY });
   Object.assign(game.numbers, { companions, loot: game.loot });
   delete game.loot;
+  if (process.argv[2] === 'patch-waves') {
+    // only the Zombie Waves numbers and the first 60 waves: no art, map, skills or sounds
+    const file = path.join(OUT, 'Numbers.luau');
+    const block = /\n\twaves = \{\n[\s\S]*?\n\t\},/;
+    const text = fs.readFileSync(file, 'utf8');
+    if (!block.test(text)) throw new Error('no waves block in Numbers.luau');
+    fs.writeFileSync(
+      file,
+      text.replace(block, () => `\n\twaves = ${luau(game.numbers.waves, '\t')},`)
+    );
+    fs.writeFileSync(path.join(OUT, '../../../check.luau'), NOTE + 'return ' + luau(game.check) + '\n');
+    await lab.close();
+    return;
+  }
   await lab.page.evaluate(() => {
     party.length = 0;
     party.push(...window.everyone);

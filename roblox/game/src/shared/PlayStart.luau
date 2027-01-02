@@ -155,7 +155,6 @@ export type Run = {
 	startDelve: (any, number?) -> boolean,
 	setMap: (any, string, number?) -> boolean,
 	memberFor: (any, number) -> any,
-	reviveParty: (any, any) -> boolean,
 	applyMenuParty: ((any, string) -> boolean)?,
 }
 
@@ -200,20 +199,13 @@ function PlayStart.pickMap(g: Run, userId: number, id: string): boolean
 	return g:setMap(id)
 end
 
--- The widget the HUD fires: menu / mapBar / revive. Tests press the same names the buttons use.
+-- The widget the HUD fires: menu / mapBar. Tests press the same names the buttons use.
 function PlayStart.click(g: Run, userId: number, where: string, id: string?): boolean
 	if where == "menu" then
 		return PlayStart.begin(g, userId, id or "waves")
 	end
 	if where == "mapBar" then
 		return PlayStart.pickMap(g, userId, id or "field")
-	end
-	if where == "revive" then
-		local m = g:memberFor(userId)
-		if not m then
-			return false
-		end
-		return g:reviveParty(m)
 	end
 	return false
 end
