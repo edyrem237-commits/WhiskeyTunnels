@@ -1186,7 +1186,9 @@ function patchNumbersFromWebDefaults() {
   }
   // which levels give a path point and a spell point (web js/50-skilltree.js)
   const points = `\t\tpathPointLevels = ${luau(D.levels.pathPointLevels, '\t\t')},\n\t\tspellPointLevels = ${luau(D.levels.spellPointLevels, '\t\t')},\n`;
-  text = text.replace(/\t\tpathPointLevels = \{[^}]*\},\n/, '').replace(/\t\tspellPointLevels = \{(?:[^{}]|\{[^}]*\})*\},\n/, '');
+  text = text
+    .replace(/\t\tpathPointLevels = \{[^}]*\},\n/, '')
+    .replace(/\t\tspellPointLevels = \{(?:[^{}]|\{[^}]*\})*\},\n/, '');
   text = text.replace(/(\n\t\tpointsPerLevel = \d+,\n)/, (m, a) => a + points);
   const BU = D.build || {};
   const kinds = ['wall', 'gate', 'barricade', 'spikes', 'platform', 'steps', 'ballista', 'brazier', 'piano'];
