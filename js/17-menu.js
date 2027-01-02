@@ -1774,6 +1774,11 @@ const versionNotes = [
     'Divine Smite looks far bigger. While the Nun calls it she raises her hand, gold mana arcs up into a spiked star over the target, and a turning seal fills on the ground whose rim is exactly what will be hit. She throws her hand forward and a thick pillar of light wrapped in lightning slams down, with bursts, spikes and thrown rock, leaving a glowing cracked crater for a few seconds. Only the look changed: damage, area, cost and charge time are as before.',
     ['Spells', "The Nun's Divine Smite has a new, much bigger look"],
   ],
+  [
+    'Companions hold their own in a horde',
+    'Companions now guard against zombies only when a blow is about to land, mage companions cast with enemies on top of them and back away while doing it, and with no Cleric or Nun a break clears more infection.',
+    ['Allies', 'Companions fight better when surrounded.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

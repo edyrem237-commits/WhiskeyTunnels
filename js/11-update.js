@@ -443,8 +443,15 @@ function updateMemberMove(m, dt) {
   m.gaze = foe ? Math.atan2(foe.y - m.y, foe.x - m.x) : null;
   // block telegraphed attacks aimed at me
   m.blocking = false;
+  const zombiesWinding = ents.filter(e => e.zombie && e.st === 'wind' && e.target === m).length;
   for (const e of ents)
-    if (e.st === 'wind' && e.target === m && dist(e, m) < e.b.reach + 1 && m.sta > 15) {
+    if (
+      e.st === 'wind' &&
+      e.target === m &&
+      dist(e, m) < e.b.reach + 1 &&
+      m.sta > 15 &&
+      aiGuardWorth(e, zombiesWinding)
+    ) {
       if (m.guessFor !== e) {
         m.guessFor = e;
         m.blockDir = rnd() < 0.55 ? e.dir : DIRS[ri(0, 3)];
@@ -497,7 +504,6 @@ function updateMemberMove(m, dt) {
       foe &&
       m.c.spells &&
       pick.length &&
-      dist(foe, m) > 1.8 &&
       los(m.x, m.y, foe.x, foe.y) &&
       castSpell(m, pick[ri(0, pick.length - 1)], foe.x, foe.y, foe.z || 0)
     ) {
@@ -532,6 +538,7 @@ function updateMemberMove(m, dt) {
       if (m.sta >= actionCost(m, w.staminaCost)) startSwing(m, 'thrust');
       return;
     }
+    if (!high && aiCasterFlee(m, sp * dt, allow, rts)) return;
     // Respect ordered enemy standoff distance (CLOSE / MID / FAR)
     if ((rts.dist === 'close' || focusOf(m)) && allow.melee && !w.range) {
       if (d > w.reach * 0.9) moveBody(m, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt);

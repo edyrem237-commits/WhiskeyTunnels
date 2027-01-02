@@ -28601,6 +28601,10 @@
               "type": "number",
               "minimum": 0
             },
+            "breakPushNoHealer": {
+              "type": "number",
+              "minimum": 0
+            },
             "afterRevive": {
               "type": "number",
               "minimum": 0
@@ -28618,6 +28622,7 @@
             "healPush",
             "itemPush",
             "breakPush",
+            "breakPushNoHealer",
             "afterRevive"
           ],
           "additionalProperties": false
