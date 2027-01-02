@@ -3,6 +3,7 @@
 --!optimize 2
 -- Fire on the ground, which spells leave and which spreads over grass (igniteTile and updateFireTiles in js/08-magic.js in
 -- the web game). Trees do not catch here.
+local ClassPaths = require("./ClassPaths")
 local Common = require("./Common")
 local Field = require("./Field")
 local Numbers = require("./data/Numbers")
@@ -87,12 +88,13 @@ local function walls(run: Run): { any }
 end
 
 local function point(run: Run, wall: any, x: number, y: number, s: any)
-	table.insert(wall.pts, { x = x, y = y, t = s.duration })
+	local seconds = s.duration * ClassPaths.lasting(wall.by)
+	table.insert(wall.pts, { x = x, y = y, t = seconds })
 	local tile = place(x, y)
 	if not wall.shown[tile] then
 		wall.shown[tile] = true
 		-- the flames show on any ground, grass or not
-		table.insert(run.news, { "fire", x // 1, y // 1, s.duration, false })
+		table.insert(run.news, { "fire", x // 1, y // 1, seconds, false })
 	end
 	Fire.area(run, x, y, 0.9, wall.by, 0.65)
 end

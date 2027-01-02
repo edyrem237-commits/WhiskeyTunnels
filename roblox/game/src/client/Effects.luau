@@ -165,6 +165,21 @@ local function speck(name: string, at: Vector3, size: Vector3, color: Color3, li
 	p.Parent = workspace
 	table.insert(dust, { part = p, age = 0, life = life, kind = kind, vx = vx, vy = vy, vz = vz })
 end
+-- A ring on the ground where a path skill lands or waits.
+function Effects.ring(at: Vector3, radius: number, color: Color3, seconds: number)
+	local hoop = Instance.new("Part")
+	hoop.Name = "PathRing"
+	hoop.Shape = Enum.PartType.Cylinder
+	hoop.Anchored, hoop.CanCollide, hoop.CanQuery, hoop.CanTouch, hoop.CastShadow = true, false, false, false, false
+	hoop.Material = Enum.Material.Neon
+	hoop.Color = color
+	hoop.Transparency = 0.82
+	hoop.Size = Vector3.new(0.06, radius * 2, radius * 2)
+	hoop.CFrame = CFrame.new(at + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	hoop.Parent = workspace
+	game:GetService("Debris"):AddItem(hoop, seconds)
+end
+
 function Effects.burst(at: Vector3)
 	-- flame ring
 	local hoop = table.remove(spareRings)
