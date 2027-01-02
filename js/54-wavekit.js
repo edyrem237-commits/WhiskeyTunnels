@@ -383,9 +383,9 @@ function waveKill(t) {
     tot = t.waveCarry ? t.waveCarryTotal : waveTotal;
   const kind = WAVE_KINDS.find(([type]) => type === t.type),
     extra = kind ? WV[kind[1]].points : 0,
-    n =
-      (waveRamp(Math.max(1, w), WV.points.perWave) / Math.max(100, tot) + extra) *
-      (isPrelimWave(w) ? WV.prelim.pointsScale : 1);
+    // a bigger party shares a bigger pot
+    pot = waveRamp(Math.max(1, w), WV.points.perWave) * (1 + WV.partyPoints * Math.max(0, waveXpLockN - 1)),
+    n = (pot / Math.max(100, tot) + extra) * (isPrelimWave(w) ? WV.prelim.pointsScale : 1);
   coins += n;
   wavePointsEarned += n;
   waveRoundPoints += n;

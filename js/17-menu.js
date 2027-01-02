@@ -1789,6 +1789,11 @@ const versionNotes = [
     'Zombie Waves opens with 60 zombies and no infection, then shorter waves. Four tips you can skip teach attacking, guarding, reviving, building and buying. The levels screen no longer opens by itself, you are told who you become when you fall, the first revive costs 100, a cleared wave shows kills, points and level, and the end screen counts the waves to your next weapon. Fixed: the Execute button on phones, and the build bar covering the supply post.',
     ['Waves', 'The opening of a run is easier to learn.'],
   ],
+  [
+    'Late waves rebalanced',
+    'In Zombie Waves a Knight, Cleric or Carpenter hits more zombies and harder from wave 18, musket balls and crossbow bolts go through more from waves 11 and 18, and bigger parties meet tougher zombies and earn more points.',
+    ['Waves', 'Later rounds are balanced differently.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
