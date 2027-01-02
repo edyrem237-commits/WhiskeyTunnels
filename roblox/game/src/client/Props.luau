@@ -23,6 +23,11 @@ local dropPanels: { [string]: Panels.Panel } = {}
 local gambleX, gambleY = -1, -1
 local gambleOpen = false
 local lastDim, lastTint = 0, 0
+-- declared up here: Props.cover reads them every dark frame
+local decorFolder: Folder? = nil
+local hatchPart: Part? = nil
+local decorPanels: { Panels.Panel } = {}
+local decorSpots: { { name: string, x: number, y: number } } = {}
 
 local function feet(x: number, y: number): Vector3
 	return Vector3.new((x + 0.5) * TILE, Field.height(x, y) * STEP + 0.4, (y + 0.5) * TILE)
@@ -119,11 +124,7 @@ local function hexColor(c: string): Color3
 	return Color3.fromRGB(r, g, b)
 end
 
-local decorFolder: Folder? = nil
-local hatchPart: Part? = nil
 local PX = STEP * 2 / 32 -- web Z_PX pixels to studs
-local decorPanels: { Panels.Panel } = {}
-local decorSpots: { { name: string, x: number, y: number } } = {}
 
 function Props.clearDecor()
 	if decorFolder then

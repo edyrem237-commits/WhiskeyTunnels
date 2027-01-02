@@ -294,5 +294,25 @@ if (!distM) {
   }
 }
 
+// A name used above its `local` line is an empty global at run time: Props.luau threw on every dark frame that way.
+const ROBLOX_GLOBALS = new Set(
+  'game workspace script task Instance Vector2 Vector3 CFrame Color3 UDim UDim2 Enum Content ColorSequence ColorSequenceKeypoint NumberSequence NumberSequenceKeypoint NumberRange TweenInfo Random Ray RaycastParams OverlapParams Rect Font shared tick time warn settings BrickColor DateTime delay spawn wait'.split(' ') // prettier-ignore
+);
+const scripts = ['src/client', 'src/server'].flatMap(
+  dir =>
+  fs.readdirSync(path.join(GAME, dir)).filter(f => f.endsWith('.luau')).map(f => path.join(GAME, dir, f)) // prettier-ignore
+);
+const analysed = spawnSync('luau-analyze', scripts, { encoding: 'utf8', maxBuffer: 1 << 26 });
+if (analysed.error) {
+  console.error('ERROR luau-analyze could not run: ' + analysed.error.message);
+  errors += 1;
+} else {
+  for (const m of (analysed.stdout + analysed.stderr).matchAll(/^(.*?)\((\d+),\d+\): \w+: Unknown global '(\w+)'/gm)) {
+    if (ROBLOX_GLOBALS.has(m[3])) continue;
+    console.error(`ERROR ${m[1]}:${m[2]} uses '${m[3]}' before (or without) declaring it`);
+    errors += 1;
+  }
+}
+
 if (errors) process.exit(1);
 console.log('roblox data: ok');
