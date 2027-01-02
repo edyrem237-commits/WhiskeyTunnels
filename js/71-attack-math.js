@@ -1094,6 +1094,8 @@ function attackMathFrom(D, opts) {
       freeze: ['mage'],
       air: ['mage'],
       lightning: ['mage'],
+      tornado: ['mage'],
+      tidal_wave: ['mage'],
       earth: ['mage'],
       petrify: ['mage'],
       stone_moon: ['mage'],
@@ -1122,6 +1124,8 @@ function attackMathFrom(D, opts) {
       freeze: { kind: 'line', spec: { range: 12, maxTargets: 3 } },
       air: { kind: 'cone', spec: { range: 5, arc: 60, penetrate: 20 } },
       lightning: { kind: 'line', spec: { range: 9, maxTargets: 1 } },
+      tornado: { kind: 'aoe', spec: { radius: 1.4 } },
+      tidal_wave: { kind: 'lane', spec: { range: 8, half: 2.5 } },
       earth: { kind: 'line', spec: { range: 12, maxTargets: 1 } },
       petrify: { kind: 'cone', spec: { range: 4, arc: 60, penetrate: 20 } },
       stone_moon: { kind: 'aoe', spec: { radius: 2 } },
@@ -1294,6 +1298,10 @@ function attackMathFrom(D, opts) {
           (s.cooldown ? ', ' + s.cooldown + ' s cooldown from release' : '')
         );
       }
+      if (id === 'tornado')
+        return 'damagePerSecond on up to ' + s.catch + ' caught enemies for duration s (× ' + s.fireMult + ' on fire); bosses and heavies only slowed and pulled'; // prettier-ignore
+      if (id === 'tidal_wave')
+        return 'damage once to every enemy in a width × length tile lane; bosses slowed instead of pushed';
       if (id === 'lightning')
         return 'dry dummy DPS is the first target; connected water can chain to soaked foes (situational, not in dummy layouts)';
       if (id === 'freeze')

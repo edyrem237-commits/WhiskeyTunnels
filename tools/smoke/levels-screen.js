@@ -43,7 +43,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     'path points at 3, 5, 8, 10, 13, 15, 18 and 20, a perk point at every other level, 19 in all'
   );
   check(
-    Object.values(points).every(p => (p.free ? Math.round(p.free * (2 / 3)) === p.spells : !p.spells)),
+    Object.values(points).every(p => (p.free ? Math.floor(p.free * (2 / 3)) === p.spells : !p.spells)),
     'casters can learn about two thirds of their spells ' + JSON.stringify(points)
   );
 
@@ -143,7 +143,7 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
     return out;
   });
   check(
-    spells.mage[0] === 12 && spells.cleric[0] === 3 && spells.ranger[0] === 0 && spells.mage[1],
+    spells.mage[0] === 14 && spells.cleric[0] === 3 && spells.ranger[0] === 0 && spells.mage[1],
     'casters see their spells there, nobody else does ' + JSON.stringify(spells)
   );
 

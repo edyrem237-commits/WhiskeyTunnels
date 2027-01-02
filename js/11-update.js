@@ -466,13 +466,24 @@ function updateMemberMove(m, dt) {
       (ents.some(e => e.hp > 0 && e.boss && dist(e, m) <= 12) ||
         enemiesNear(m.x, m.y, 10).length >= 5 ||
         enemiesNear(foe.x, foe.y, 6).length >= 5);
-    const mageCast = ['fire_bolt', 'firebolt', 'lightning', 'fireball', 'petrify', 'stone_moon'].filter(id => {
+    const mageCast = [
+      'fire_bolt',
+      'firebolt',
+      'lightning',
+      'fireball',
+      'tornado',
+      'tidal_wave',
+      'petrify',
+      'stone_moon',
+    ].filter(id => {
       const s = SP[id];
       if (!s || !spellKnown(m, id) || spellCdLeft(m, id)) return false;
       if (isSpecialSpell(id) && !specialOk) return false;
       const need = s.form === 'stream' ? s.manaPerSecond * (s.maxBurst || 4) : s.mana || s.manaPerSecond || 0;
       if (need > 0 && m.mana < manaCostOf(m, need)) return false;
       if (s.form === 'stream' && !(foe && dist(foe, m) < s.range * 0.85)) return false;
+      if (s.form === 'tornado' && !(foe && dist(foe, m) <= s.range)) return false;
+      if (s.form === 'wave' && !(foe && dist(foe, m) <= s.length - 0.5)) return false;
       // Petrify only on someone in the cone's reach who can still take it; the moon only with company
       if (id === 'petrify' && !(foe && dist(foe, m) <= s.range - 0.3 && !(foe.stoneT > 0 || foe.stoneRest > time))) return false; // prettier-ignore
       if (id === 'stone_moon' && (m.moon || !(foe && dist(foe, m) <= 5))) return false;
@@ -1175,6 +1186,7 @@ function updateEnemy(e, dt) {
     }
     return;
   }
+  if (e.spun) return spunFoe(e, dt);
   if (e.zombie) return updateZombie(e, dt);
   tickWater(e, dt);
   tickStatus(e, dt);

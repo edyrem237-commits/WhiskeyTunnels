@@ -1682,8 +1682,8 @@
     "chestScroll": 0.3,
     "spells": {
       "fire": ["fire_bolt", "firebolt", "firewall", "fireball"],
-      "water": ["water", "stream", "freeze"],
-      "air": ["air", "lightning"],
+      "water": ["water", "stream", "freeze", "tidal_wave"],
+      "air": ["air", "lightning", "tornado"],
       "earth": ["earth", "petrify", "stone_moon"],
       "clerical": [
         "heal",
