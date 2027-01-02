@@ -248,6 +248,7 @@ declare function powderTrailClearWave(): void;
 declare function tickPowderTrail(dt: number): void;
 declare function dropPowderPiece(e: any): void;
 declare function ignitePowderAt(x: number, y: number, by: any): boolean;
+declare function powderNear(x: number, y: number, r: number): any;
 declare function powderTrailRaceBack(e: any, by: any): void;
 declare function powderTrailTouchesFire(x: number, y: number): void;
 declare function dousePowderTrail(wx: number, wy: number, radius: number): number;

@@ -11,6 +11,8 @@
 //   chain jumps between enemies: jumps, jumpRange, falloff
 //   dash  moves the caster up to range, hitting enemies on the way
 //   strike  a lightning bolt that runs on through water (js/63-stream.js): range, waterRange
+//   tornado  a funnel that carries enemies off (js/63-tornado.js): duration, speed, catch, pullRadius
+//   wave  a wall of water that rolls toward the cursor (js/63-wave.js): width, length, speed, push
 //   stream / hose / whip / gust / orbit  held spells, in js/58-held.js
 //   buff / heal  support: target 'self' | 'allies' (around the caster) | 'point'; heal, regen, haste, ward,
 //         stamina, manaRestore, cleanse, duration
@@ -374,7 +376,9 @@ function castFormSpell(m, id, tx, ty, floorZ) {
   else if (f === 'strike') {
     castStrike(m, s, tx, ty);
     queueEcho(m, 'strike', s, { x: tx, y: ty });
-  } else if (f === 'dash') castDash(m, s, el, a);
+  } else if (f === 'tornado') castTornado(m, s, tx, ty);
+  else if (f === 'wave') castTidalWave(m, s, tx, ty);
+  else if (f === 'dash') castDash(m, s, el, a);
   else if (f === 'buff' || f === 'heal') {
     const tg = s.target || (f === 'heal' ? 'point' : 'self');
     let list, cx, cy;
@@ -835,6 +839,16 @@ function drawFormPreview(m, id) {
     const p = clampToRange(m, c.x, c.y, s.range || 8);
     line(m.x, m.y, p.x, p.y);
     spellRing(p.x, p.y, (s.radius || 0) + (s.impactRadius || 0) || 1, col, 0.9, false);
+  } else if (f === 'tornado') {
+    const p = clampToRange(m, c.x, c.y, s.range);
+    line(m.x, m.y, p.x, p.y);
+    spellRing(p.x, p.y, s.catchRadius, col, 0.9, false);
+  } else if (f === 'wave') {
+    const h = s.width / 2,
+      at = (d, off) => [m.x + Math.cos(a) * d - Math.sin(a) * off, m.y + Math.sin(a) * d + Math.cos(a) * off];
+    line(...at(0.5, -h), ...at(s.length, -h));
+    line(...at(s.length, -h), ...at(s.length, h));
+    line(...at(s.length, h), ...at(0.5, h));
   } else if (f === 'cone') {
     const r = s.range || 4,
       half = ((s.arc || 60) * DEG) / 2;

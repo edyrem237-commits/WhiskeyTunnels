@@ -14,7 +14,10 @@ module.exports = async ({ browser, base, check, watch, shots }) => {
   check(await is(() => ctrl.slots.length === 8 && ctrl.slots.filter(Boolean).length === ctrl.slots.indexOf(null)), 'a new mage starts with their first spells on an eight-place wheel'); // prettier-ignore
   await is(() => window.WT_DEV.allSpells());
   const start = await is(() => [ctrl.slots.slice(), ctrl.mem.slice()]);
-  check(start[0].every(Boolean) && start[1].length === 4, 'the wheel fills up and the rest waits in the list');
+  check(
+    start[0].every(Boolean) && start[1].length === (await is(() => ownSpells(ctrl.c).length)) - 8,
+    'the wheel fills up and the rest waits in the list'
+  );
 
   const place = i => is(i => { const o = radialLayout()[i]; return [o.x, o.y]; }, i), // prettier-ignore
     cell = (slot, id) => is(([slot, id]) => { const c = spellListLayout().cells.find(c => c.slot === slot && (slot >= 0 || c.id === id)); return [c.x + c.w / 2, c.y + c.h / 2]; }, [slot, id]), // prettier-ignore

@@ -1759,6 +1759,11 @@ const versionNotes = [
     'Two higher earth spells. Petrify (tier 2, level 5) is a short cone that walls stop: each hit slows an enemy more and greys it, and the third freezes it in stone for 3 seconds. Stone Moon (a special, tier 3, level 10) is held to tear up four great pieces of ground, grass, soil and stones, which circle you for 6 seconds, knocking enemies back, then fly off on their own.',
     ['Magic', 'Two new spells.'],
   ],
+  [
+    'Tornado and Tidal Wave',
+    'Two new special spells at level 10, 24 mana and 18 seconds cooldown each. Tornado (Air) is a funnel that travels to where you aim for 5 seconds, spins up to 8 ordinary enemies and drops them where it ends; bosses and heavies are only pulled and slowed, and fire or a powder trail turns it into a fire tornado. Tidal Wave (Water) is a wall 5 tiles wide that rolls 8 tiles, hurting, pushing and soaking enemies once, putting out fire and washing powder away.',
+    ['Magic', 'Two new spells.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
