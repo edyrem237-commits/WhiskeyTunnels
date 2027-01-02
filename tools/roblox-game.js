@@ -612,7 +612,7 @@ function readEffects() {
     if (a < 0 || b < 0) throw new Error('the web game changed: ' + from);
     return t.slice(a, b);
   };
-  const step = new Function('dt', cut(update, 'for (const f of fx) {', 'for (const t of texts)'));
+  const step = new Function('dt', cut(tickFx, 'for (const f of fx) {', 'for (const t of texts)'));
   const under = new Function(cut(render, "for (const f of fx)\n    if (f.kind === 'ring')", 'drawDelveGround();'));
   const above = new Function(cut(render, 'for (const f of fx) {', '// texts'));
   const X = 8,
@@ -1080,10 +1080,12 @@ function patchCompanionAbilitiesFromWebJs(text) {
   const runesSrc = fs.readFileSync(path.join(__dirname, '../js/27-runes.js'), 'utf8');
   const aiSrc = fs.readFileSync(path.join(__dirname, '../js/53-companionai.js'), 'utf8');
   const axeM = abilities.match(
-    /throwingAxe:\s*\{\s*cooldown:\s*([\d.]+),\s*range:\s*([\d.]+),\s*speed:\s*([\d.]+),\s*damage:\s*([\d.]+)\s*\}/
+    /throwingAxe:\s*Object\.assign\(\{\s*cooldown:\s*([\d.]+),\s*range:\s*([\d.]+),\s*speed:\s*([\d.]+),\s*damage:\s*([\d.]+)\s*\}/
   );
   if (!axeM) throw new Error('js/44-abilities.js ABIL.throwingAxe not found');
-  const axe = { cooldown: +axeM[1], range: +axeM[2], speed: +axeM[3], damage: +axeM[4] };
+  // data/defaults.json `abilities` overrides the fallbacks in the code
+  const setAxe = (require('../data/defaults.json').abilities || {}).throwingAxe || {};
+  const axe = { cooldown: +axeM[1], range: +axeM[2], speed: +axeM[3], damage: +axeM[4], ...setAxe };
   const num = (src, key) => {
     const m = src.match(new RegExp(key + ':\\s*([\\d.]+)'));
     if (!m) throw new Error(key + ' not found in web js');
