@@ -191,3 +191,38 @@ function armoredFlankOpen(e, m) {
   if (e.type !== 'zombie_armored') return true;
   return !plateStops(e, m);
 }
+
+// A zombie's blow is quick to read and there are many: guarding at every wind-up left no time to swing. Guard only
+// when it is about to land, and never with three or more winding up (then cutting them down is the better guard).
+const AI_GUARD = { lead: 0.2, crowd: 3 };
+const aiGuardWorth = (e, winding) => !e.zombie || (e.t < AI_GUARD.lead && winding < AI_GUARD.crowd);
+// A companion who fights only with spells gets away from enemies that come close, and casts on the way. With nowhere
+// better to go they stand and cast. `tether` keeps them from running off from you.
+const AI_FLEE = { near: 3.5, step: 1.2, dirs: 12, tether: 7, gain: 0.25 };
+/** Steps m (a caster) away from close enemies. True when it moved them. */
+function aiCasterFlee(m, step, allow, rts) {
+  if (!m.c.spells || allow.melee || !allow.magic || rts.dist === 'close' || focusOf(m) || holding(m)) return false;
+  const near = ents.filter(e => e.hp > 0 && dist(e, m) < AI_FLEE.near + AI_FLEE.step);
+  if (!near.some(e => dist(e, m) < AI_FLEE.near)) return false;
+  const room = (x, y) => {
+    let d = AI_FLEE.near;
+    for (const e of near) d = Math.min(d, Math.hypot(e.x - x, e.y - y));
+    return d - Math.max(0, Math.hypot(ctrl.x - x, ctrl.y - y) - AI_FLEE.tether);
+  };
+  let best = null,
+    score = room(m.x, m.y) + AI_FLEE.gain;
+  for (let i = 0; i < AI_FLEE.dirs; i++) {
+    const a = (i / AI_FLEE.dirs) * Math.PI * 2,
+      x = m.x + Math.cos(a) * AI_FLEE.step,
+      y = m.y + Math.sin(a) * AI_FLEE.step;
+    if (solid(Math.floor(x), Math.floor(y))) continue;
+    const s = room(x, y);
+    if (s > score) {
+      score = s;
+      best = a;
+    }
+  }
+  if (best === null) return false;
+  moveBody(m, Math.cos(best) * step, Math.sin(best) * step);
+  return true;
+}

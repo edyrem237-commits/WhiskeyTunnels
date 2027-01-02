@@ -65,7 +65,7 @@ function touchMode() {
   if (dialogue || cutscene) return 'dialogue';
   if (command) return 'command';
   if (spectating()) return 'watch';
-  if (skillsOpen || memOpen || orderMenu || radial || waveShop) return 'panel';
+  if (skillsOpen || memOpen || prayerBook || orderMenu || radial || waveShop) return 'panel';
   if (invOpen) return 'pack';
   if (book) return 'book';
   if (burst) return 'burst';

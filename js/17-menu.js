@@ -1775,6 +1775,16 @@ const versionNotes = [
     ['Spells', "The Nun's Divine Smite has a new, much bigger look"],
   ],
   [
+    'Prayer book',
+    'The Nun chooses her prayers in an open book: her ultimate key (Q) opens it, restoring prayers on the left, blessings on the right, three ribbons for the order. The key again begins praying; Esc or right click closes it. Prayers left the spell wheel and spell list, and a prayer under way shows a progress bar and who is inside the circle.',
+    ['Magic', 'A new way to choose some spells.'],
+  ],
+  [
+    'Companions hold their own in a horde',
+    'Companions now guard against zombies only when a blow is about to land, mage companions cast with enemies on top of them and back away while doing it, and with no Cleric or Nun a break clears more infection.',
+    ['Allies', 'Companions fight better when surrounded.'],
+  ],
+  [
     'Windows version launcher',
     'A small portable Windows program (tools/launcher, WebView2) lists every published milestone — each fiftieth Beta plus the live public build — downloads that commit’s game files from GitHub, and plays them on a local server so each version keeps its own saves. The Dev lab (F4, WT_DEV, test links) stays locked, including in old builds. New milestones show up from versions.json on the site; the exe does not need a rebuild.',
     ['Launcher', 'A Windows program can open older published builds of the game.'],
@@ -2090,7 +2100,7 @@ function controlsTable() {
     ],
     [
       K('ultimate'),
-      'Ultimate. Rangers with Heartseeker charge it on Q. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
+      'Ultimate. A Nun opens her prayer book: choose up to three prayers, then press it again to begin (again, or right click, to stop). Rangers with Heartseeker charge it on Q. Glyph users: hold to lock the tile under the cursor and open a see-through page there, draw with the left button, let go to cast (you walk slower meanwhile). Wheel: cast at once or leave a floor trap (3 at most). Right click: hold a Light Ward to chain a Dark Burst onto it (once learned), or on an empty page start the burst glyph',
     ],
     [
       K('slide') + ' or Ctrl / ' + K('jump'),

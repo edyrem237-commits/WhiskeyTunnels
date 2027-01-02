@@ -198,7 +198,8 @@ function openTree() {
 function updateTreePopup() {
   const m = ctrl;
   if (!usesTree() || !m || !m.treeNew || skillsOpen || godmode) return;
-  if (invOpen || book || radial || memOpen || orderMenu || healRad || buildOn || dialogue || aiming) return;
+  if (invOpen || book || radial || memOpen || prayerBook || orderMenu || healRad || buildOn || dialogue || aiming)
+    return;
   if (mouse.l || mouse.r || m.atk || m.hp <= 0) return;
   if (ents.some(e => e.hp > 0 && dist(e, m) < (TREE().quietRange || 9))) return;
   if (!canChoose(m)) return void (m.treeNew = false);

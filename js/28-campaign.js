@@ -1059,6 +1059,14 @@ function restoreMember(d) {
   while (m.slots.length < (SP.slots || 8)) m.slots.push(null);
   m.mem = (Array.isArray(m.mem) ? m.mem : []).filter(live);
   if (!live(m.spell)) m.spell = null;
+  // older saves had prayers on the wheel: they are in the prayer book now, and their places come free
+  m.slots = m.slots.map(id => (id && SP[id].prayer ? null : id));
+  m.mem = m.mem.filter(id => !SP[id].prayer);
+  if (m.spell && SP[m.spell].prayer) {
+    if (!m.slots.some(Boolean) && m.mem.length) m.slots[0] = m.mem.shift();
+    m.spell = m.slots.find(Boolean) || null;
+    if (!m.spell && m.hand === 'spell') m.hand = 'weapon';
+  }
   m.spellCd = {};
   if (isSaveObj(d.spellCd)) {
     for (const [id, v] of Object.entries(d.spellCd))

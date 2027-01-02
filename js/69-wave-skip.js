@@ -221,7 +221,8 @@ function waveLedgerPay(w) {
   growSaplings(s => s.wave <= w);
   if (!skipped && typeof washIslandPiles === 'function') washIslandPiles(w);
   const heal = WV.healBetweenWaves,
-    push = WV.infection.breakPush;
+    // with no Cleric or Nun up, the break does more against infection
+    push = party.some(m => m.cid === 'cleric') ? WV.infection.breakPush : WV.infection.breakPushNoHealer;
   for (const m of party) {
     m.hp = Math.min(m.maxhp, m.hp + m.maxhp * heal);
     m.infection = Math.max(0, (m.infection || 0) - push);

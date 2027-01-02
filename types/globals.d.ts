@@ -360,6 +360,8 @@ declare function pickedFoe(m: any, maxD: number, pick: any, fits: (e: any) => bo
 declare function aiFaceBegin(m: any): number;
 declare function aiFaceEnd(m: any, from: number, dt: number): void;
 declare function aiStride(m: any, x0: number, y0: number, dt: number): void;
+declare function aiCasterFlee(m: any, step: number, allow: any, rts: any): boolean;
+declare function aiGuardWorth(e: any, winding: number): boolean;
 declare function armoredFlankOpen(e: any, m: any): boolean;
 declare function smiteWorthy(e: any): boolean;
 declare function aiCleric(m: any, sp: number, dt: number, foe: any, allow: any, held: boolean): boolean;

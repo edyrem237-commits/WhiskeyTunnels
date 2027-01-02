@@ -501,7 +501,8 @@ function drawOrders() {
   if (!ctrl || state !== 'play' || dialogue) return;
   if (!orderMenu) {
     // say that they take orders, while nothing is going on
-    if (touchOn || command || buildOn || invOpen || skillsOpen || memOpen || radial || healRad || book) return;
+    if (touchOn || command || buildOn || invOpen || skillsOpen || memOpen || radial || prayerBook || healRad || book)
+      return;
     const m = !ents.some(e => e.hp > 0 && e.aggro) && orderTargetAt(mouse.sx, mouse.sy);
     if (m) drawUiTag(mouse.sx, mouse.sy - 26, 'RIGHT CLICK: ORDERS', { font: uiText(11, true), h: 18 });
     return;
