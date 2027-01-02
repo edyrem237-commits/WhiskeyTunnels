@@ -56,10 +56,12 @@ function Damage.show(amount: number, at: Vector3, kind: string, small: boolean)
 			label.Parent = f.box
 			f.digits[i] = label
 		end
-		Panels.picture(label, name)
-		label.Size = UDim2.fromOffset(p[4], p[5])
-		label.Position = UDim2.fromOffset(pen - p[6], -p[7])
-		label.Visible = true
+		if p then
+			Panels.picture(label, name)
+			label.Size = UDim2.fromOffset(p[4], p[5])
+			label.Position = UDim2.fromOffset(pen - p[6], -p[7])
+		end
+		label.Visible = p ~= nil
 		pen += L.advance[ch]
 	end
 	for i = #text + 1, #f.digits do

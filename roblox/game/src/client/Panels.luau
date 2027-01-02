@@ -135,6 +135,8 @@ function Panels.modeNeed(mode: string): { number }
 				return false
 			end
 			return string.find(name, "^idle") ~= nil
+				or string.find(name, "^emblem_") ~= nil
+				or string.find(name, "^number_") ~= nil
 				or string.find(name, "_idle_") ~= nil
 				or string.find(name, "^slot_") ~= nil
 				or string.find(name, "^fidle") ~= nil
@@ -294,6 +296,7 @@ function Panels.picture(label: ImageLabel | ImageButton, name: string)
 	local content = Panels.ensure(p[1])
 	if content then
 		label.ImageContent = content
+		early[label] = nil -- or dress() would put an older picture's sheet back
 	else
 		early[label] = p[1]
 	end
@@ -525,6 +528,9 @@ end
 
 function Panels.size(name: string): (number, number)
 	local p = pictures[name]
+	if not p then
+		return 0, 0
+	end
 	return p.wide, p.tall
 end
 

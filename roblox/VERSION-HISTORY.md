@@ -2,6 +2,12 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2027-01-02 (cx) — Screen errors
+
+Fixed the error that repeated on every dark frame (and stopped the rest of that frame drawing), the crash on damage of 10 or more (the 2–5 digit hit and hurt pictures are filmed again, `node tools/roblox-game.js screen-missing`), and a missing picture can no longer crash a number or a tree. Ranger, Engineer and Bard have their own emblems, emblems no longer cover class names, subclasses go by their own names, F4 lists Firebolt and Flamethrower by name, "+0" no longer pops up, and the main menu no longer reads two names before they exist.
+
+- **Tests:** `node tools/check-roblox-data.js` now fails on a name used before it is declared; `test.luau -a quick` checks every number and emblem picture. Not checked in Studio.
+
 ## 2027-01-02 (cw) — Combat numbers match the web
 
 Barbarian, Engineer and Carpenter melee, the 3-cut greataxe, sword/axe/mace target caps, musket pierce, the late Zombie Waves help, companion level stats, and Smite's numbers now follow the web game. A player's bow and crossbow no longer pass through one extra zombie.

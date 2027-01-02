@@ -10118,4 +10118,24 @@ if not ({ ... })[1] then
 		print(players .. " bot(s)" .. (if try == 3 then " and three companions: " else ": ") .. table.concat(line, ", "))
 	end
 end
+---------- every damage number and class emblem has its picture ----------
+do
+	local Atlas = require("./src/shared/data/Atlas")
+	local MenuParty = require("./src/shared/MenuParty")
+	for look, L in (Atlas :: any).numbers do
+		for _, kind in { "hit", "fire", "hurt", "plate" } do
+			for ch in L.advance do
+				local name = `number_{kind}{look}_{string.byte(ch)}`
+				local p = Atlas.pics[name]
+				assert(p and p[1] <= Atlas.sheets, "missing " .. name)
+			end
+		end
+	end
+	for _, cls in { "knight", "mage", "cleric", "barbarian", "ranger", "engineer", "bard" } do
+		assert(Atlas.pics["emblem_" .. cls], "missing emblem_" .. cls)
+	end
+	assert(MenuParty.title("mage_musketeer", "Ranger") == "Mage Musketeer")
+	assert(MenuParty.title("ranger", "Ranger") == "Ranger")
+end
+
 print("ok")
