@@ -673,7 +673,7 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 						seen[z.slot] = true
 					end
 					-- js/11-update.js: src is (p.x-p.vx, p.y-p.vy) with o.heavy from p.heavy.
-					local from = { x = shot.x - shot.goX, y = shot.y - shot.goY, heavy = shot.heavy == true }
+					local from = { x = shot.x - shot.goX, y = shot.y - shot.goY, heavy = shot.heavy == true, fort = shot.spell == "turret" }
 					local kb = if shot.heavy then 6 else 1.5
 					rules.hit(run, shot.by, z, shot.hurt or 32, kb, from, "blow")
 					Ranger.struck(run, rules, shot, z)

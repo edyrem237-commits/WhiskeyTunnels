@@ -10988,3 +10988,30 @@ do
 	end
 	print("ok menu abilities and companion perks")
 end
+
+do
+	local Game = require("./src/shared/Game")
+	local MenuParty = require("./src/shared/MenuParty")
+	local Field = require("./src/shared/Field")
+	local function turned(spell: string, perk: number): boolean
+		local g: any = Game.new(true)
+		local m = g:join(1)
+		assert(g:applyMenuParty(MenuParty.encode(MenuParty.fromMenu("waves", "field", { { class = "engineer", subclass = "engineer" } }, 7))))
+		m.add = { fortExpose = perk }
+		g.begun = true
+		-- a plated zombie facing the shot, which comes in from its front
+		local z: any = {
+			slot = 1, name = "armored", kind = Numbers.zombie, look = 0, x = m.x + 3, y = m.y, z = m.z, face = math.pi, hp = 1e6, maxHp = 1e6, level = 1,
+			bite = 0, state = "idle", side = 0, t = 0, stun = 0, dazed = 0, slow = 0, hurt = 0, burn = 0, burnTick = 0, pushX = 0, pushY = 0,
+		}
+		table.insert(g.zombies, z)
+		table.insert(g.shots, {
+			id = 1, spell = spell, x = z.x - 0.4, y = z.y, goX = 8, goY = 0, left = 1, size = 0.35, by = m, pierce = 0, hurt = 20, seen = {}, heavy = false,
+		})
+		g:step(1 / 30)
+		return math.cos(z.face) > 0.9
+	end
+	assert(turned("turret", 1), "Breach Sight opens the back")
+	assert(not turned("turret", 0) and not turned("ballista", 1), "only the perk and the field gun")
+	print("ok breach sight")
+end
