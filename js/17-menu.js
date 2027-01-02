@@ -1759,6 +1759,11 @@ const versionNotes = [
     'Two higher earth spells. Petrify (tier 2, level 5) is a short cone that walls stop: each hit slows an enemy more and greys it, and the third freezes it in stone for 3 seconds. Stone Moon (a special, tier 3, level 10) is held to tear up four great pieces of ground, grass, soil and stones, which circle you for 6 seconds, knocking enemies back, then fly off on their own.',
     ['Magic', 'Two new spells.'],
   ],
+  [
+    'Void Circle in her hand',
+    'The Nun now holds the Void Circle in her casting hand. While she winds it up, a purple and gold sphere grows there from a marble to about the size of her head, clerical mana pools at her feet and streams into it, and spikes and arcs jump off it. On release she still dashes, with it thrust out ahead: the ground bursts into spikes and thrown rock on both sides, each enemy she goes through sets off its own blast, and it ends in an explosion that leaves a torn, glowing trench for a few seconds. The look is all that changed: damage, reach, cost and wait are as before.',
+    ['Spells', 'The Nun holds her Void Circle in her hand, and its dash is far flashier'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
