@@ -273,10 +273,39 @@ local function learned(m: Member, id: string)
 	table.insert(a.newSpells, id)
 end
 
+-- Web js/21-story.js autoSpendPoints: a companion buys class perks first, then the general board.
+-- Only the ranks are bought here; the level's stats and maximums pick them up in setLevel.
+local function autoPerks(m: Member, level: number)
+	local cid = Gear.classOf(m)
+	local who: any = { level = level, ranks = (m :: any).ranks or {}, points = 0, stats = {}, maxMana = m.maxMana }
+	who.cid = cid
+	who.points = Perks.unspent(who, level)
+	local function buyOne(): boolean
+		for _, pk in Perks.classOf(cid) do
+			if Perks.buyClass(who, pk) then
+				return true
+			end
+		end
+		for _, sk in Perks.general(who) do
+			if Perks.buyGeneral(who, sk) then
+				return true
+			end
+		end
+		return false
+	end
+	while who.points > 0 and buyOne() do
+	end
+	local a = m :: any
+	a.ranks, a.points = who.ranks, who.points
+end
+
 local function setLevel(m: Member, level: number)
 	local had: { [string]: boolean }? = m.stats and m.stats.spells
 	local old = m.level or 0
 	local kit = m.kit
+	if kit and m.mind then
+		autoPerks(m, level)
+	end
 	if kit then
 		-- the web game worked these out with the skills a companion picks; past the last one only the levels add up
 		m.stats = kit.levels[math.min(level, #kit.levels)]
@@ -343,6 +372,11 @@ local function setLevel(m: Member, level: number)
 	end
 	local rite = if m.kit then Divine.rite(m) else nil
 	local cls = if m.kit then ClassPaths.classOf(m) else nil
+	if m.kit and m.mind then
+		-- the level row is shared by everyone of the class, so perks go on a copy
+		m.stats = table.clone(m.stats)
+		Perks.reapply(m, Gear.classOf(m))
+	end
 	m.pathSk = if rite then Paths.learned(rite, level) elseif cls then ClassPaths.learned(cls, level) else nil
 	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
 	-- Companions already have their web-recorded kit stats (including tree spends). The radial tree is for the Knight.
@@ -363,6 +397,10 @@ local function fresh(m: Member)
 	-- Zeroing it here made the next client seq look "too far ahead" and froze walking.
 	local keepSeq = m.inputSeq or 0
 	m.xp = 0
+	-- a companion starts the run with nothing bought
+	if m.kit and m.mind then
+		(m :: any).ranks = {}
+	end
 	setLevel(m, 1)
 	m.stun, m.hurt, m.slow, m.rest, m.down, m.help, m.dead = 0, 0, 0, 0, 0, 0, false
 	m.riposte, m.riposteOn, m.follow, m.fury, m.burst = 0, nil, 0, 0, 0
@@ -390,7 +428,7 @@ local function fresh(m: Member)
 	local a = m :: any
 	a.mul, a.add, a.idleCast, a.idleT = nil, nil, nil, nil
 	if a.castMind then
-		a.castMind.stream = nil
+		a.castMind.stream, a.castMind.dash = nil, nil
 		table.clear(a.castMind.cooldowns)
 	end
 	a.buffs, a.divCd, a.prayers, a.barrierPen, a.castLatch = nil, nil, {}, nil, false
@@ -1732,7 +1770,7 @@ function Game.attack(self: Game, m: Member, face: number, aimed: number, seq: nu
 		shootBow(self, m, face)
 		return
 	end
-	if m.playing == true or (m.mind and m.mind.class == "bard" and (m.instrument or 0) > 0) then
+	if m.playing == true or (Gear.classOf(m) == "bard" and (m.instrument or 0) > 0) then
 		-- Bard: E has an instrument out; LMB held plays (js/63-bard.js).
 		if (m.instrument or 0) > 0 then
 			m.playing = true
@@ -1874,8 +1912,9 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 		return Divine.key(self, m)
 	end
 	local sub = if m.subclass and m.subclass ~= "" then m.subclass else nil
-	local cls = if m.mind then m.mind.class else "knight"
-	local cd = if m.mind then m.mind.cooldowns else nil
+	-- a class picked on the menu has no mind, so the subclass says what they are
+	local cls = Gear.classOf(m)
+	local cd = if cls == "knight" then nil else Dev.ensureCaster(m).cooldowns
 	if sub == "carpenter" then
 		local aimX = m.x + math.cos(m.face) * 6
 		local aimY = m.y + math.sin(m.face) * 6
@@ -1952,13 +1991,7 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 		if cd and (cd.charge or 0) > 0 then
 			return false
 		end
-		if cd then
-			cd.charge = (C.charge and C.charge.cooldown) or 10
-		end
-		if m.mind then
-			m.mind.dash = { x = math.cos(m.face), y = math.sin(m.face), left = C.charge.time * (1 + Perks.trait(m, "chargeDist") / C.charge.dist), hit = {} }
-		end
-		table.insert(self.news, { "charge", m.id, m.face })
+		Companion.beginCharge(self :: any, m, Dev.ensureCaster(m), m.face)
 		return true
 	elseif cls == "knight" then
 		local ok, note = KnightSkills.triggerAbility(m)
@@ -2638,7 +2671,7 @@ local function cut(self: Game, m: Member)
 		return
 	end
 	-- from level 5 a Barbarian's axe goes wider and farther
-	local cleaves = m.mind ~= nil and m.mind.class == "barbarian" and m.level >= Numbers.levels.spike
+	local cleaves = Gear.classOf(m) == "barbarian" and m.level >= Numbers.levels.spike
 	local reach = 0
 	local arc = 1.15
 	if spec then
@@ -2879,6 +2912,8 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 	m.knightExec = nil
 	if m.mind then
 		m.mind.stream, m.mind.dash = nil, nil
+	elseif (m :: any).castMind then
+		(m :: any).castMind.stream, (m :: any).castMind.dash = nil, nil
 	end
 	Divine.fell(m)
 	if countStanding(self) == 0 then
@@ -3356,6 +3391,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 			m.mana = math.min(m.maxMana, m.mana + Numbers.companions.magic.regen * Perks.regen(m) * dt)
 		end
 		if Magic.caster(m) then
+			Companion.charge(self :: any, RULES, m, Magic.caster(m), dt)
 			Magic.recharge(m, Magic.caster(m).cooldowns, dt)
 			Magic.stream(self :: any, RULES, m, dt)
 		end
@@ -5248,7 +5284,7 @@ end
 function Game.interact(self: Game, m: Member): boolean
 	local gun = Engineer.near(self.guns, m, m.id)
 	if gun and not gun.auto then
-		Engineer.pickup(self.guns, gun, if m.mind then m.mind.cooldowns else {})
+		Engineer.pickup(self.guns, gun, Dev.ensureCaster(m).cooldowns)
 		table.insert(self.news, { "fold", m.id, gun.x, gun.y })
 		return true
 	end

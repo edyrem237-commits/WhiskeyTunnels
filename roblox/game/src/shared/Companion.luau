@@ -265,27 +265,53 @@ local function heavy(z: Zombie): boolean
 	local k = z.kind :: any
 	return k.sturdy == true or k.boss == true or k.ai == "heavy" or z.name == "brute" or z.name == "troll" or z.name == "bear"
 end
-local function charge(run: Run, rules: Rules, m: Member, mind: Mind, dt: number)
+-- js/44-abilities.js useClassAbility shoulderCharge: Line Breaker goes farther in the same time.
+function Companion.beginCharge(run: Run, m: Member, mind: Mind, a: number)
+	mind.dash = {
+		x = math.cos(a), y = math.sin(a), left = Charge.time, hit = {},
+		far = Charge.dist + Perks.trait(m, "chargeDist"),
+	}
+	mind.cooldowns.charge = Charge.cooldown
+	m.swing:stop()
+	m.blocking = false
+	table.insert(run.news, { "charge", m.id, a })
+end
+
+-- js/44-abilities.js updateDash.
+function Companion.charge(run: Run, rules: Rules, m: Member, mind: Mind, dt: number)
 	local dash = mind.dash
 	if dash then
 		dash.left -= dt
-		local far = Charge.dist / Charge.time * dt
+		local far = (dash.far or Charge.dist) / Charge.time * dt
 		Companion.shift(m, dash.x * far, dash.y * far)
 		for _, z in table.clone(run.zombies) do
 			if not dash.hit[z] and apart(z, m) <= m.size + 0.35 + z.kind.size then
 				dash.hit[z] = true
 				-- to whichever side of the charge it stands
+				local big = heavy(z)
 				local side = if dash.x * (z.y - m.y) - dash.y * (z.x - m.x) >= 0 then 1 else -1
-				local kx, ky = dash.x * 0.5 - dash.y * side, dash.y * 0.5 + dash.x * side
+				local kx = if big then dash.x else dash.x * 0.5 - dash.y * side
+				local ky = if big then dash.y else dash.y * 0.5 + dash.x * side
 				-- Bowl Over keeps lesser foes down longer
-				local stun = Charge.stun + (if heavy(z) then 0 else Paths.add(m, "bowlOver", "stun"))
+				local stun = Charge.stun + (if big then 0 else Paths.add(m, "bowlOver", "stun"))
 				z.stun = math.max(z.stun, stun)
 				z.state, z.t = "stun", stun
 				local zr = z :: any
 				zr.r = z.kind.size
 				Field.moveBody(z, kx * Charge.knock * 0.6, ky * Charge.knock * 0.6)
-				local damage = (m.kit :: Kit).charge * (1 + m.stats.damage + Companion.rage(m) * Rage.damage)
+				-- a player's charge hits with the weapon they carry
+				local base = (m.kit :: Kit).charge
+				if not m.mind then
+					local it = Gear.item(Gear.weaponOf(m))
+					base = (if it then it.damage else 23) * Melee.statsOf(m).meleeDamage * Charge.damage
+				end
+				local damage = base * (1 + m.stats.damage + Companion.rage(m) * Rage.damage)
 				rules.hit(run, m, z, damage, 3, { x = z.x - kx, y = z.y - ky }, "blow")
+				-- only a heavy stops it
+				if big then
+					mind.dash = nil
+					return
+				end
 			end
 		end
 		if dash.left <= 0 then
@@ -375,11 +401,7 @@ local function startCharge(run: Run, m: Member, mind: Mind): boolean
 		return false
 	end
 	m.face = a
-	mind.dash = { x = math.cos(a), y = math.sin(a), left = Charge.time, hit = {} }
-	mind.cooldowns.charge = Charge.cooldown
-	m.swing:stop()
-	m.blocking = false
-	table.insert(run.news, { "charge", m.id, a })
+	Companion.beginCharge(run, m, mind, a)
 	return true
 end
 
@@ -1082,13 +1104,13 @@ function Companion.tick(run: Run, rules: Rules, m: Member, dt: number, controlle
 	m.mana = math.min(m.maxMana, m.mana + C.magic.regen * Perks.regen(m) * dt)
 	Magic.stream(run, rules, m, dt)
 	tickAxe(run, rules, m, dt)
+	Companion.charge(run, rules, m, mind, dt)
 	if controlled then
 		return
 	end
 	Companion.shift(m, mind.pushX * dt, mind.pushY * dt)
 	mind.pushX *= 0.02 ^ dt
 	mind.pushY *= 0.02 ^ dt
-	charge(run, rules, m, mind, dt)
 	glide(run, m, mind)
 end
 

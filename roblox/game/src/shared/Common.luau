@@ -62,7 +62,7 @@ export type Mind = {
 	prayer: number, -- how far into a Healing Prayer
 	cooldowns: { [string]: number },
 	stream: { at: { x: number, y: number, hp: number? }, left: number, tick: number }?,
-	dash: { x: number, y: number, left: number, hit: { [Zombie]: boolean } }?,
+	dash: { x: number, y: number, left: number, hit: { [Zombie]: boolean }, far: number? }?,
 	rage: number,
 	rageLeft: number,
 	forward: number, -- tiles this step of the combo goes
