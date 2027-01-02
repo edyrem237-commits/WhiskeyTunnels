@@ -1795,6 +1795,11 @@ const versionNotes = [
     ['Waves', 'Later rounds are balanced differently.'],
   ],
   [
+    'Windows version launcher',
+    'A small portable Windows program (tools/launcher, WebView2) lists every published milestone — each fiftieth Beta plus the live public build — downloads that commit’s game files from GitHub, and plays them on a local server so each version keeps its own saves. The Dev lab (F4, WT_DEV, test links) stays locked, including in old builds. New milestones show up from versions.json on the site; the exe does not need a rebuild.',
+    ['Launcher', 'A Windows program can open older published builds of the game.'],
+  ],
+  [
     'Divine Smite grows with the Nun',
     'Divine Smite now looks modest when the Nun first has it and grows with her. Levels 1 to 7: a plain ring, a small star and a thin beam that leaves a small crater, with no screen shake. Levels 8 to 14: a few spikes and marks, a thicker beam with one strand of lightning and a light shake. From level 15: the full pillar of light. The marked area, damage, cost and charge time are the same at every level.',
     ['Spells', "Divine Smite's look now grows with the Nun's level"],

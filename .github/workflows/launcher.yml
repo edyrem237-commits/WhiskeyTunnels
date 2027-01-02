@@ -1,0 +1,81 @@
+name: Version launcher
+# Boots every public milestone in headless Chromium, and builds the portable
+# Windows exe on a Windows runner (not cross-compiled).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/launcher/**'
+      - 'tools/versions-map.js'
+      - 'tools/milestone-files.js'
+      - 'tools/test-milestones.js'
+      - 'tools/smoke/launcher.js'
+      - 'versions.json'
+      - '.github/workflows/launcher.yml'
+  pull_request:
+    paths:
+      - 'tools/launcher/**'
+      - 'tools/versions-map.js'
+      - 'tools/milestone-files.js'
+      - 'tools/test-milestones.js'
+      - 'tools/smoke/launcher.js'
+      - 'versions.json'
+      - '.github/workflows/launcher.yml'
+permissions:
+  contents: read
+concurrency:
+  group: launcher-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  milestones:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Playwright and Chromium
+        run: npm i --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - name: Rebuild the version map
+        run: node tools/versions-map.js
+      - name: Boot every public milestone
+        run: node tools/test-milestones.js
+      - name: Keep milestone screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: milestone-shots
+          path: milestone-shots/
+          if-no-files-found: ignore
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: tools/launcher/src-tauri
+      - name: Rebuild the version map
+        run: node tools/versions-map.js
+      - name: Install launcher tooling
+        working-directory: tools/launcher
+        run: npm ci
+      - name: Build the portable exe
+        working-directory: tools/launcher
+        run: npx tauri build --no-bundle
+      - name: Upload the exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: whiskey-tunnels-launcher-windows
+          path: tools/launcher/src-tauri/target/release/whiskey-tunnels-launcher.exe
+          if-no-files-found: error

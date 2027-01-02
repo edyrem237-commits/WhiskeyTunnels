@@ -85,6 +85,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -101,6 +103,8 @@ jobs:
         run: |
           node tools/build-site.js public .release site
           node tools/build-site.js home . site/lalulelilo .release
+          node tools/versions-map.js --out site/versions.json
+          cp site/versions.json site/lalulelilo/versions.json
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
