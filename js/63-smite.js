@@ -139,7 +139,6 @@ function tickDash(m, dt) {
       voidTouch(m, e, s);
     }
   }
-  fxAdd({ kind: 'mote', x: m.x, y: m.y, gz: m.z || 0, z: 18, vx: 0, vy: 0, vz: 20, sz: 9, c: '#7b3fb5', t: 0.35, dur: 0.35 }); // prettier-ignore
   if (D.left <= 1e-6) m.voidDash = null;
 }
 /** Bosses take the number; anything else that walks into it is gone. A keg goes with it, unlit. */
@@ -248,39 +247,14 @@ function drawSmiteGround() {
     groundRing(c.x, c.y, z, s.radius * part, '#ffffff', 0.12, 2);
   }
 }
-/** The Void Circle: purple inside, gold round it, spinning faster as it winds up. */
-function drawVoidCircle(m, wound) {
-  const s = toScreenZ(m.x, m.y, m.z || 0),
-    y = s.y - 20 * ZS,
-    r = (14 + 20 * wound) * ZS,
-    spin = time * (4 + 10 * wound);
-  ctx.save();
-  const fill = ctx.createRadialGradient(s.x, y, 0, s.x, y, r);
-  fill.addColorStop(0, 'rgba(38,8,62,0.85)');
-  fill.addColorStop(1, 'rgba(150,80,210,0.5)');
-  ctx.fillStyle = fill;
-  ctx.beginPath();
-  ctx.arc(s.x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = DIVINE.gold;
-  ctx.lineWidth = (wound >= 1 ? 3.5 : 2) * ZS;
-  ctx.stroke();
-  ctx.lineWidth = 1.5 * ZS;
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.ellipse(s.x, y, r, r * 0.32, spin * 0.3 + (i * Math.PI) / 3, spin + i, spin + i + 3.6);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
 function drawOffense() {
   for (const A of angels) if (vis[Math.floor(A.y) * MW + Math.floor(A.x)]) drawAngel(A);
   for (const m of party) {
     if (m.hp <= 0) continue;
-    if (m.voidDash) drawVoidCircle(m, 1);
+    if (m.voidDash) drawVoidCircle(m);
     else if (m.cast) {
       drawHolyAura(m);
-      if (m.cast.id === 'void_circle') drawVoidCircle(m, clamp(m.cast.t / spellAs(m, 'void_circle').charge, 0, 1));
+      if (m.cast.id === 'void_circle') drawVoidCircle(m);
     }
   }
 }
