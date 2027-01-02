@@ -38,50 +38,84 @@ module.exports = async ({ browser, base, check, watch, sim, shots }) => {
       mouse.wx = x;
       mouse.wy = y;
     };
+    window.plantOrc = (m, dx, dy = 0) => {
+      spawnEnemy('orc', m.x + dx, m.y + dy);
+      const e = ents[ents.length - 1];
+      e.st = 'stun';
+      e.t = 1e9;
+      e.face = Math.atan2(m.y - e.y, m.x - e.x);
+      return e;
+    };
     window.drawClericalShot = (spellId, subclass, level) => {
       const { m, mate } = window.holy(subclass, level);
       fx = [];
+      texts.length = 0;
+      angels = [];
+      for (const t of forts.slice()) removeFort(t);
+      barriers = [];
+      Object.assign(mate, { x: m.x - 9, y: m.y - 4, atk: null, ai: null, st: 'stun', t: 1e9 });
+      m.atk = null;
+      m.divinity = false;
       computeVis();
+      const foe = window.plantOrc(m, 3.2);
       if (spellId === 'heal') {
         m.spell = 'heal';
         m.healing = { to: mate, at: time };
-        drawHealStream(m, mate);
-        drawHolyAura(mate, 1, spellLook(m, 'heal'));
       } else if (spellId === 'melee_divinity') {
         const wid = Object.keys(IT).find(k => IT[k].shape === 'mace' && IT[k].tier === 1);
         m.eq.weapon = wid;
         m.hand = 'weapon';
         setDivinity(m, true);
-        const wl = weaponLook(m);
-        const rig = weaponRigidPose(m, wl, restPose(m), m.face, 40);
-        drawDivinityOutline(m, wl, rig, 1);
-        renderWeaponRig(m, wl, rig, 1);
+        m.face = Math.atan2(foe.y - m.y, foe.x - m.x);
+        startSwing(m, m.face);
+        for (let i = 0; i < 14; i++) window.__game.update(1 / 60);
       } else if (spellId === 'divine_barrier') {
-        m.spell = 'divine_barrier';
-        const f = barrierPiece(m, { x: m.x - 0.25, y: m.y }, { x: m.x + 0.25, y: m.y }, 150);
-        drawBarrierPiece(f);
+        m.face = Math.atan2(foe.y - m.y, foe.x - m.x);
+        const perp = m.face + Math.PI / 2,
+          L = SP.divine_barrier.segment,
+          mid = { x: m.x + Math.cos(m.face) * 2.2, y: m.y + Math.sin(m.face) * 2.2 };
+        for (let k = -2; k <= 2; k++) {
+          const cx = mid.x + Math.cos(perp) * k * L * 0.5,
+            cy = mid.y + Math.sin(perp) * k * L * 0.5,
+            a = { x: cx - (Math.cos(perp) * L) / 2, y: cy - (Math.sin(perp) * L) / 2 },
+            b = { x: cx + (Math.cos(perp) * L) / 2, y: cy + (Math.sin(perp) * L) / 2 },
+            f = barrierPiece(m, a, b, 150);
+          f.born = time - 1;
+          f.hp = f.maxhp;
+        }
+        m.hand = 'weapon';
+        m.spell = 'heal';
       } else if (spellId === 'divine_smite') {
         m.spell = 'divine_smite';
-        m.cast = { id: 'divine_smite', t: 1.4, x: m.x + 3, y: m.y };
+        m.cast = { id: 'divine_smite', t: 1.45, x: foe.x, y: foe.y };
         drawSmiteGround();
-        const c = { x: m.x + 3, y: m.y },
-          z = targetFloorZAt(c.x, c.y);
-        powerSmiteStrike(m, c, z, SP.divine_smite.radius, spellLook(m, 'divine_smite'));
+        const z = targetFloorZAt(foe.x, foe.y);
+        powerSmiteStrike(m, { x: foe.x, y: foe.y }, z, SP.divine_smite.radius, spellLook(m, 'divine_smite'));
+        m.cast = null;
+        m.spell = 'heal';
       } else if (spellId === 'angel_summon') {
-        angels = [{ x: m.x, y: m.y, z: 0, dx: 1, dy: 0, left: 0, sweep: 0.4, by: m }];
-        drawAngel(angels[0]);
+        angels = [
+          {
+            x: m.x + 3.8,
+            y: m.y + 0.6,
+            z: 0,
+            dx: 1,
+            dy: 0,
+            left: level >= 15 ? 0 : 3.2,
+            sweep: level >= 15 ? 0.2 : -1,
+            by: m,
+          },
+        ];
       } else if (spellId === 'prayer') {
-        m.pray = { list: ['restore_health', 'divine_shield'], t: 1.2, dur: 2, x: m.x, y: m.y, z: 0, r: 3 };
-        const look = prayerLook(m, m.pray.list);
-        drawPrayerCircle(m.pray, look);
-        drawPrayerLight(m.pray, look);
+        m.pray = { list: ['restore_health', 'divine_shield'], t: 1.35, dur: 2, x: m.x, y: m.y, z: 0, r: 3.2 };
+        mate.x = m.x - 1.2;
+        foe.x = m.x + 2;
+        foe.y = m.y + 0.8;
         mate.buffs = { divineShield: { v: 2, t: 12, by: m } };
-        drawDivineShield(mate, spellLook(m, 'divine_shield'));
       } else if (spellId === 'void_circle') {
         m.cast = { id: 'void_circle', t: 1, x: m.x + 4, y: m.y };
-        drawVoidCircle(m);
-        drawVoidHands(m, 'front');
       }
+      computeVis();
       window.__game.render();
     };
   });

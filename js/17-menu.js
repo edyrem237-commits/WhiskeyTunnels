@@ -1774,6 +1774,11 @@ const versionNotes = [
     'In the campaign and Zombie Waves, the Cleric’s and Nun’s magic now looks stronger at levels 8 and 15, like other tiered spells: a thicker Heal stream and halos at the top tier, brighter Melee Divinity weapon glow (mace swing tiers stay the same), taller Divine Barrier walls, wider Divine Smite beams, grander Angel Summon wings and glaive sweeps, richer prayer circles and beams plus a clearer Divine Shield, while Void Circle at 15 keeps its top look. Dungeons still use the plain look. Damage, healing, reach, timing, cost and cooldown are unchanged.',
     ['Magic', 'Two classes’ holy magic looks grander as you level.'],
   ],
+  [
+    'Clerical look polish',
+    'Divine Smite keeps party and enemies visible inside the beam. Melee Divinity shows a brighter body aura with weapon glow that steps up at 8 and 15. Angel Summon stays solid through its walk and glaive sweep.',
+    ['Magic', 'A few holy effects are easier to read.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

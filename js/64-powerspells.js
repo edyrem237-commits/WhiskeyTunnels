@@ -259,7 +259,7 @@ function powerMotes(x, y, gz, n, r) {
 }
 
 // ---------- Clerical (js/63-divine.js, js/63-smite.js, js/63-angel.js) ----------
-const BEAM_DIVINE = ['#fffdf0', '#ffd95a', '#fff2b088'];
+const BEAM_DIVINE = ['#fffdf0', '#ffd95a', '#fff2b0'];
 /** A prayer's look follows whichever of its pieces asks for more. */
 const prayerLook = (m, list) => (list || []).reduce((best, id) => Math.max(best, spellLook(m, id)), 1);
 /** Rising halos over someone being healed at tier 3. */
@@ -293,12 +293,12 @@ function powerPrayerBurst(x, y, gz, r, look) {
 function powerSmiteStrike(m, c, z, radius, look) {
   const top = look >= 3,
     mid = look >= 2,
-    beamR = radius * (top ? 34 : mid ? 30 : 26),
-    beamH = top ? 760 : mid ? 690 : 620;
-  powerCast(m, top ? '#fffdf0' : '#ffffff');
-  powerGlow(c.x, c.y, z, top ? 30 : 24, top ? 380 : mid ? 330 : 330, 1, top ? 0.55 : 0.45, BEAM_DIVINE);
-  fireFlash(c.x, c.y, top ? 16 : 13, top ? 0.32 : 0.25);
-  fxGlint(c.x, c.y, top ? 34 : 28, top ? 110 : 90, '#ffffff', z, top ? 0.28 : 0.2);
+    beamR = radius * (top ? 32 : mid ? 27 : 22),
+    beamH = top ? 520 : mid ? 470 : 420;
+  powerCast(m, '#fff2c8');
+  powerGlow(c.x, c.y, z, 14, top ? 78 : mid ? 64 : 52, 0.35, 0.11, GLOW_GOLD);
+  fireFlash(c.x, c.y, top ? 5 : 4, top ? 0.06 : 0.05);
+  fxGlint(c.x, c.y, top ? 16 : 12, top ? 48 : 38, '#fffdf0', z, 0.1);
   fxAdd({
     kind: 'pw_beam',
     x: c.x,
@@ -306,11 +306,20 @@ function powerSmiteStrike(m, c, z, radius, look) {
     gz: z,
     r: beamR,
     h: beamH,
-    c: '#ffffff',
-    t: top ? 0.62 : 0.5,
-    dur: top ? 0.62 : 0.5,
+    cols: BEAM_DIVINE,
+    t: top ? 0.42 : 0.36,
+    dur: top ? 0.42 : 0.36,
   });
-  fxRing(c.x, c.y, 0.2, radius * (top ? 1.05 : 1), top ? 6 : 5, '#ffffff', top ? 0.52 : 0.45, z);
-  fxRing(c.x, c.y, 0.1, radius * (top ? 0.78 : 0.7), top ? 3.8 : 3, DIVINE.gold, top ? 0.68 : 0.6, z);
-  if (top) fxAdd({ kind: 'seal', x: c.x, y: c.y, gz: z, r: radius * 0.95, t: 1.2, dur: 1.2 });
+  fxRing(
+    c.x,
+    c.y,
+    0.2,
+    radius * (top ? 1.08 : mid ? 1.03 : 1),
+    top ? 4.5 : 3.6,
+    '#fffdf0',
+    top ? 0.34 : mid ? 0.28 : 0.22,
+    z
+  );
+  fxRing(c.x, c.y, 0.1, radius * (top ? 0.82 : mid ? 0.74 : 0.68), top ? 2.8 : 2.3, DIVINE.gold, top ? 0.42 : 0.34, z);
+  if (top) fxAdd({ kind: 'seal', x: c.x, y: c.y, gz: z, r: radius * 0.75, t: 0.9, dur: 0.9 });
 }

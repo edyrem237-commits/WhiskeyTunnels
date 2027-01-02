@@ -122,7 +122,7 @@ function drawDivinityOutline(o, look, rig, alpha) {
     top = tier >= 3,
     mid = tier >= 2,
     beat = 0.8 + 0.2 * Math.sin(time * 5),
-    bloom = top ? 24 : mid ? 19 : 16;
+    bloom = top ? 40 : mid ? 28 : 14;
   ctx.save();
   const pass = /** @type {[number, number, number, string][]} */ ([
     [0, 0, bloom * beat, DIVINE.gold],
@@ -131,8 +131,10 @@ function drawDivinityOutline(o, look, rig, alpha) {
     [0, 2, 0, DIVINE.gold],
     [0, -2, 0, DIVINE.pale],
   ]);
-  if (top) pass.push([0, 0, 0, DIVINE.pale], [3, 0, 0, DIVINE.pale], [-3, 0, 0, DIVINE.pale]);
-  else if (mid) pass.push([0, 0, 0, DIVINE.pale]);
+  if (top) {
+    pass.push([0, 0, 0, DIVINE.pale], [3, 0, 0, DIVINE.pale], [-3, 0, 0, DIVINE.pale], [0, 0, 12 * beat, '#fffdf0']);
+    pass.push([0, -3, 0, DIVINE.gold], [0, 3, 0, DIVINE.pale]);
+  } else if (mid) pass.push([0, 0, 0, DIVINE.pale], [0, 0, 8 * beat, DIVINE.gold]);
   for (const [x, y, blur, colour] of pass) {
     ctx.shadowColor = colour;
     ctx.shadowBlur = blur * ZS;
@@ -525,6 +527,24 @@ function tickDivine(m, dt) {
 }
 
 // ---------- drawing ----------
+/** Gold fire round a Cleric with Melee Divinity on. */
+function drawDivinityAura(m) {
+  const look = spellLook(m, 'melee_divinity'),
+    top = look >= 3,
+    mid = look >= 2;
+  drawHolyAura(m, top ? 1 : mid ? 0.88 : 0.7, look);
+  if (!vis[Math.floor(m.y) * MW + Math.floor(m.x)]) return;
+  groundRing(
+    m.x,
+    m.y,
+    m.z || 0,
+    m.r + (top ? 0.3 : mid ? 0.24 : 0.18),
+    DIVINE.gold,
+    top ? 0.28 : mid ? 0.2 : 0.14,
+    top ? 3.8 : mid ? 3 : 2.2
+  );
+  if (top) groundRing(m.x, m.y, m.z || 0, m.r + 0.12, DIVINE.pale, 0.18, 1.6);
+}
 /** The yellow light round someone the magic is on. k: how strong, 0 to 1. */
 function drawHolyAura(p, k = 1, look = 1) {
   if (!vis[Math.floor(p.y) * MW + Math.floor(p.x)]) return;
@@ -810,6 +830,7 @@ function drawPrayerLight(P, look) {
 }
 /** Over the world, under the HUD. */
 function drawDivine() {
+  for (const m of party) if (m.hp > 0 && divinityOn(m)) drawDivinityAura(m);
   for (const m of party) {
     if (m.pray && m.hp > 0) drawPrayerLight(m.pray, prayerLook(m, m.pray.list));
     if (m.hp > 0 && buffVal(m, 'divineShield')) {

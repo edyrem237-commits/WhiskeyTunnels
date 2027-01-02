@@ -99,8 +99,9 @@ function plate(pts, fill, line = 1.4) {
 /** Wide wings of long feathers from high on the back, lifting as it strikes. */
 function drawAngelWings(lift, look) {
   const top = look >= 3,
+    mid = look >= 2,
     beat = Math.sin(time * 7) * 0.06,
-    rows = top ? 3 : 2;
+    rows = top ? 3 : mid ? 2 : 2;
   for (const side of [-1, 1]) {
     ctx.save();
     ctx.translate(side * (top ? 6 : 5), -43);
@@ -108,7 +109,9 @@ function drawAngelWings(lift, look) {
     ctx.globalAlpha = top ? 0.58 : 0.5;
     for (let row = 0; row < rows; row++)
       for (let i = 0; i < (top ? 8 : 7) - row; i++) {
-        const L = (row ? (top ? 28 : 24) : top ? 58 : 50) - i * (row ? (top ? 2.2 : 2) : top ? 4.2 : 4.6);
+        const L =
+          (row ? (top ? 30 : mid ? 26 : 24) : top ? 64 : mid ? 56 : 48) -
+          i * (row ? (top ? 2.2 : mid ? 2 : 2) : top ? 4.2 : mid ? 3.8 : 4.6);
         ctx.save();
         ctx.translate(i * 0.9, i * 2);
         ctx.rotate(-0.92 - lift * 0.3 + beat + i * (0.27 - beat * 0.4));
@@ -507,7 +510,8 @@ function drawAngel(A) {
       const q = toScreenZ(A.x - A.dx * back, A.y - A.dy * back, A.z);
       stamp(q.x - s.x, q.y - s.y, 0.2);
     }
-  stamp(0, 0, 0.78);
+  const bodyA = (top ? 0.98 : tier >= 2 ? 0.92 : 0.86) * Math.max(fade, A.sweep >= 0 ? 0.82 : 0.65);
+  stamp(0, 0, bodyA);
   ctx.translate(s.x, s.y - hover);
   ctx.scale(ANGEL.size, ANGEL.size);
   ctx.translate(-feet.x, -feet.y);
