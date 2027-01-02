@@ -27,6 +27,7 @@ local Pickups = require("./Pickups")
 local WaveKit = require("./WaveKit")
 local Waves = require("./Waves")
 local Ranger = require("./Ranger")
+local Paths = require("./Paths")
 local Skills = require("./Skills")
 local Fort = require("./Fort")
 local Move = require("./Move")
@@ -299,6 +300,8 @@ local function setLevel(m: Member, level: number)
 	else
 		(m :: any).rangerSk = nil
 	end
+	local rite = if m.kit then Divine.rite(m) else nil
+	m.pathSk = if rite then Paths.learned(rite, level) else nil
 	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
 	-- Companions already have their web-recorded kit stats (including tree spends). The radial tree is for the Knight.
 	if not m.kit then
@@ -2423,6 +2426,9 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 	m.acted = true
 	z.hp -= damage
 	z.lastBy = m
+	if z.hp <= 0 and (m :: any).divinity then
+		m.mana = math.min(m.maxMana, m.mana + Paths.add(m, "zealousKills", "mana"))
+	end
 	ShareXp.damage(self, m, taken, z, how == "burn" or (from :: any).placed == true)
 	if z.name == "armored" then
 		push *= 0.4

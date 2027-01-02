@@ -1190,6 +1190,9 @@ function patchNumbersFromWebDefaults() {
     .replace(/\t\tpathPointLevels = \{[^}]*\},\n/, '')
     .replace(/\t\tspellPointLevels = \{(?:[^{}]|\{[^}]*\})*\},\n/, '');
   text = text.replace(/(\n\t\tpointsPerLevel = \d+,\n)/, (m, a) => a + points);
+  // the other classes' path skills (web js/44-paths.js), for src/shared/Paths.luau
+  text = text.replace(/\n\tpathSkills = \{\n[\s\S]*?\n\t\},/, '');
+  text = text.replace(/\n\tlevels = \{\n/, () => `\n\tpathSkills = ${luau(D.pathSkills, '\t')},\n\tlevels = {\n`);
   // the Ranger's path skills (web js/44-ranger.js), for src/shared/Ranger.luau
   text = text.replace(/\n\trangerSkills = \{\n[\s\S]*?\n\t\},/, '');
   text = text.replace(/\n\tlevels = \{\n/, () => `\n\trangerSkills = ${luau(D.rangerSkills, '\t')},\n\tlevels = {\n`);

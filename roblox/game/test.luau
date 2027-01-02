@@ -5817,6 +5817,22 @@ do
 end
 
 do
+	-- Cleric and Nun paths: learned by level, and they change the numbers
+	local Paths = require("./src/shared/Paths")
+	local Divine = require("./src/shared/Divine")
+	local cleric = Paths.learned("cleric", 20)
+	local nun = Paths.learned("nun", 20)
+	assert(next(Paths.learned("cleric", 2)) == nil)
+	for id in cleric do
+		assert(id ~= "overflowingGrace" and id ~= "judgement" and id ~= "shelter", "archived paths are not learned")
+	end
+	assert(next(cleric) and next(nun))
+	local m = { level = 20, pathSk = { longerReach = true, strongerShield = true, quickGrace = true } }
+	assert(Divine.healReach(m) == Divine.healReach(nil) + 2)
+	assert(Divine.shieldHits(m) == Divine.shieldHits({ level = 20 }) + 1)
+end
+
+do
 	-- Ranger paths: companions learn them by level, shortbow only
 	local Ranger = require("./src/shared/Ranger")
 	local function count(t: any): number

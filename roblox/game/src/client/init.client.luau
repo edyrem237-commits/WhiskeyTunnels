@@ -943,7 +943,8 @@ local function castSpell(on: boolean): boolean
 	local tx, ty = cursorTile(feetNow)
 	local ally: number? = nil
 	if spell == "heal" then
-		ally = aimAlly(feetNow, (Numbers :: any).divine.spells.heal.maxRange)
+		-- the server checks the true reach (Longer Reach adds to it)
+		ally = aimAlly(feetNow, (Numbers :: any).divine.spells.heal.maxRange + (Numbers :: any).pathSkills.longerReach.range)
 	end
 	act:FireServer("cast", spell, on, slot, ally, tx, ty)
 	return true
