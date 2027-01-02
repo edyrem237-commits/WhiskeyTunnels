@@ -625,7 +625,7 @@ me:GetAttributeChangedSignal("Pilot"):Connect(function()
 	snapToPilot(pilotId())
 end)
 me:GetAttributeChangedSignal("PilotClass"):Connect(function()
-	local cls = me:GetAttribute("PilotClass")
+	local cls = HudView.casterClass(me:GetAttribute("PilotClass"), me:GetAttribute("PilotSubclass"))
 	-- All spells keeps the chosen id after ~ so the F4 list / wheel still casts.
 	if cls ~= "mage" and cls ~= "cleric" and not Hud.devCasting() then
 		spellHand = false
@@ -1079,7 +1079,7 @@ local function hold(what: string, on: boolean)
 				SpellRadial.pressAbility()
 				return
 			end
-			local cls = me:GetAttribute("PilotClass")
+			local cls = HudView.casterClass(me:GetAttribute("PilotClass"), me:GetAttribute("PilotSubclass"))
 			local facts = bodyFacts()
 			local slots = wheelSlots(facts)
 			-- Wheel is Mage/Cleric, or F4 All spells. A book on another class must not steal E

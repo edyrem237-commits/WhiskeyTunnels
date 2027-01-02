@@ -21,6 +21,15 @@ function HudView.dealtNumberOther(byId: number, pilotId: number): boolean
 end
 
 -- Parry / level-up / downed copy, riposte window, hurt sound-as-you: the body you hold, not UserId.
+-- The class the spell wheel and casting go by. A Cleric or Nun picked on the menu plays the body the server calls the
+-- Knight, so the subclass says what they are.
+function HudView.casterClass(cls: any, sub: any): any
+	if sub == "cleric" or sub == "nun" then
+		return "cleric"
+	end
+	return cls
+end
+
 function HudView.mineFeel(id: number, pilotId: number): boolean
 	return id == pilotId
 end

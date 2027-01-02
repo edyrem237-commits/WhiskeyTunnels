@@ -834,13 +834,17 @@ function Divine.tickMember(run, rules, m, dt: number)
 	if not up(m) then
 		return
 	end
+	-- A companion's mana comes back in Companion.tick; a player who picked this class on the menu has no mind.
+	local regen = Numbers.companions.magic.regen * m.stats.manaRegen
+	if not m.mind then
+		m.mana = math.min(m.maxMana, m.mana + regen * dt)
+	end
 	if m.healOn and not Divine.healTick(run, rules, m, m.healOn, dt) and (not up(m.healOn) or m.mana <= 0) then
 		m.healOn = nil
 	end
 	if m.divinity then
 		local drain = cost(m, SP.melee_divinity.manaPerSecond)
 		-- mana still comes back while it burns, but never faster than it goes
-		local regen = if m.mind then Numbers.companions.magic.regen * m.stats.manaRegen else 0
 		local over = math.max(0, regen - drain * SP.melee_divinity.regenShare)
 		m.mana = math.max(0, m.mana - (drain + over) * dt)
 		if m.mana <= 0 then

@@ -10434,3 +10434,78 @@ do
 	assert(#g.angels == 0, "the angel walks, sweeps and is gone")
 	print("ok divine")
 end
+
+do
+	-- A Cleric or Nun picked on the menu: a player's body with no mind. Wheel, keys and mana all work.
+	local HudView = require("./src/shared/HudView")
+	local MenuParty = require("./src/shared/MenuParty")
+	local Divine = require("./src/shared/Divine")
+	assert(HudView.casterClass("knight", "cleric") == "cleric" and HudView.casterClass("knight", "nun") == "cleric")
+	assert(HudView.casterClass("knight", "knight") == "knight" and HudView.casterClass("mage", "mage") == "mage")
+	for _, pick in { "cleric", "nun" } do
+		local g: any = Game.new(true)
+		local m = g:join(1)
+		local spec = MenuParty.fromMenu("waves", "field", { { class = pick, subclass = pick } }, 7)
+		assert(g:applyMenuParty(MenuParty.encode(spec)), "the menu pick is taken")
+		assert(m.mind == nil and Divine.rite(m) == pick)
+		g.begun = true
+		g:step(DT)
+		local second = Divine.wheel(m)[2]
+		g:pickSpell(m, second, 2)
+		assert(m.spell == second and string.find(Game.spellWheelCsv(m), second, 1, true), "the wheel holds and readies it")
+		m.hp, m.mana = m.maxHp - 20, m.maxMana - 30
+		local mana = m.mana
+		for _ = 1, 30 do
+			g:step(DT)
+		end
+		assert(m.mana > mana, "mana comes back")
+		local hp = m.hp
+		g:cast(m, "heal", 0, m.id, m.x, m.y, true)
+		for _ = 1, 45 do
+			g:step(DT)
+		end
+		assert(m.hp > hp, "the wheel's Heal casts")
+		g:cast(m, "heal", 0, m.id, m.x, m.y, false)
+		if pick == "cleric" then
+			assert(g:ability(m) and m.divinity == true, "Q turns Melee Divinity on")
+		else
+			assert(Divine.queue(g, m, "restore_health") and Divine.startPrayer(g, m) == "", "the book prays")
+			assert(g:ability(m) and m.pray == nil, "Q stops the prayer")
+		end
+	end
+	print("ok menu pick")
+end
+
+do
+	-- No zombie slips through a Divine Barrier, at any angle, from the smallest body up.
+	Game.new(false)
+	local through = 0
+	for _, degrees in { 0, 20, 45, 60, 90, 135 } do
+		for _, r in { 0.16, 0.24, 0.3, 0.62 } do
+			table.clear(Fort.pieces)
+			local a = math.rad(degrees)
+			local cx, cy = Field.size / 2 + 0.37, Field.size / 2 + 0.61
+			local ux, uy = math.cos(a), math.sin(a)
+			for k = -3, 2 do
+				local x, y = cx + ux * (k + 0.5) * 0.5, cy + uy * (k + 0.5) * 0.5
+				table.insert(Fort.pieces, { kind = "barrier", mat = "wood", x = x, y = y, hp = 150, maxHp = 150, built = true, effort = 1, effortMax = 1, cd = 0, open = false } :: any)
+			end
+			for along = -1.2, 1.2, 0.04 do
+				for _, lean in { -0.7, -0.35, 0, 0.35, 0.7 } do
+					local dx, dy = math.cos(a + math.pi / 2 + lean), math.sin(a + math.pi / 2 + lean)
+					local z: any = { x = cx + ux * along - dx * 1.4, y = cy + uy * along - dy * 1.4, z = 0, r = r, vz = 0, kind = {} }
+					for _ = 1, 70 do
+						Field.moveBody(z, dx * 0.04, dy * 0.04)
+					end
+					local side = -(z.x - cx) * uy + (z.y - cy) * ux
+					if side > 0.5 and math.abs((z.x - cx) * ux + (z.y - cy) * uy) < 1.2 then
+						through += 1
+					end
+				end
+			end
+		end
+	end
+	table.clear(Fort.pieces)
+	assert(through == 0, `{through} bodies got through a barrier`)
+	print("ok barrier")
+end
