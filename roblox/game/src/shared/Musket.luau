@@ -65,8 +65,12 @@ function Musket.speed(): number
 	return 28
 end
 
-function Musket.pierce(): number
-	return 4
+-- js/07-combat.js: extra targets beyond the first, capped by musketLoad.maxTargets (the ranger spike included).
+function Musket.pierce(m: { weapon: string?, mind: any?, level: number? }): number
+	local it = Gear.item(Gear.weaponOf(m)) :: any
+	local spike = if Gear.classOf(m :: any) == "ranger" and (m.level or 1) >= Numbers.levels.spike then 1 else 0
+	local cap = (Numbers :: any).musketLoad.maxTargets
+	return math.min(((it and it.maxTargets) or 1) - 1 + spike, cap - 1)
 end
 
 function Musket.damage(m: { weapon: string?, mind: any?, stats: { damage: number } }): number

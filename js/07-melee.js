@@ -145,6 +145,7 @@ function choreograph(m, a) {
     S = style.steps[n];
   m.combo = { n, until: 0, reset: style.reset, link: style.link };
   applyStep(a, style, n);
+  if (typeof waveLateSwing === 'function') waveLateSwing(m, a);
   // go on from where the last step's blade, weight and knees are
   Object.assign(a, m.swingFrom);
   m.swingFrom = null;

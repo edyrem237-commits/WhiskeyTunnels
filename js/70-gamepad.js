@@ -117,6 +117,7 @@ function padCutscene(hit, down) {
   }
 }
 function padPlay(left, right, down, hit) {
+  if (waveTipsShown() && hit(1)) skipWaveTips();
   if (left.x || left.y || padWalking) {
     Object.assign(moveStick, left);
     padWalking = !!(left.x || left.y);

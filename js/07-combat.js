@@ -445,8 +445,12 @@ function startSwing(m, dir) {
           ? Math.min(
               w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0) + rangerPierce,
               (ML.maxTargets ?? 3) - 1
-            )
-          : w.maxTargets - 1 + (musketSpike ? SPK().musketPierce || 1 : 0) + rangerPierce,
+            ) + wavePierce()
+          : w.maxTargets -
+            1 +
+            (musketSpike ? SPK().musketPierce || 1 : 0) +
+            rangerPierce +
+            (crossbow ? wavePierce() : 0),
       hits: new Set(),
       look,
       rangerTag: splitTag || undefined,

@@ -105,8 +105,8 @@ function Runes.volleyCount(spent: { volley: number }): number
 	return VOLLEY.balls + VOLLEY.more * (spent.volley - 1)
 end
 
-function Runes.pierceExtra(spent: { pierce: number }): number
-	return spent.pierce * PIERCE.through
+function Runes.pierceExtra(spent: { pierce: number, volley: number? }): number
+	return spent.pierce * PIERCE.through + (if (spent.volley or 0) > 0 then VOLLEY.through else 0)
 end
 
 function Runes.explodeRadius(spent: { explode: number }): number

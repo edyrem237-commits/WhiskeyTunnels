@@ -231,4 +231,18 @@ function Waves.kind(wave: number, feature: string?, surge: boolean): string
 	return "zombie"
 end
 
+-- js/54-wavetiers.js wavePierce: extra zombies a musket ball or crossbow bolt goes through by this wave.
+function Waves.latePierce(mode: string?, wave: number?): number
+	if mode ~= "waves" or not wave then
+		return 0
+	end
+	local n = 0
+	for _, row in (Numbers :: any).waves.late.pierce do
+		if wave >= row[1] then
+			n = row[2]
+		end
+	end
+	return n
+end
+
 return Waves
