@@ -2,6 +2,7 @@
 -- The Cleric's and the Nun's magic (js/63-divine.js and js/63-smite.js in the web game): Heal, Melee Divinity, Divine
 -- Barrier, the Nun's prayers, Divine Smite, Angel Summon and Void Circle. Numbers are `divine` in data/Numbers, written
 -- by `patch-numbers`. Only for the server; `rules` is Game's hit and heal.
+local Perks = require("./Perks")
 local Field = require("./Field")
 local Fort = require("./Fort")
 local Gear = require("./Gear")
@@ -86,11 +87,7 @@ local function cost(m, mana: number): number
 end
 local function pay(m, mana: number): boolean
 	mana = cost(m, mana)
-	if m.mana < mana then
-		return false
-	end
-	m.mana -= mana
-	return true
+	return Perks.pay(m, mana)
 end
 
 local function cds(m)
@@ -121,7 +118,8 @@ function Divine.healTick(run, rules, m, p, dt: number): boolean
 	if m.mana <= 0 or (p.hp >= p.maxHp and (p.infection or 0) <= 0) then
 		return false
 	end
-	local want = cost(m, (SP.heal.manaPerSecond - Paths.add(m, "lighterHeal", "mana")) * dt)
+	local want = cost(m, (SP.heal.manaPerSecond - Paths.add(m, "lighterHeal", "mana")) * dt) * Perks.triage(m, p)
+	Perks.cast(m)
 	local part = math.min(1, m.mana / math.max(1e-6, want))
 	m.mana = math.max(0, m.mana - want * part)
 	m.healing = { to = p, at = run.clock }
@@ -844,7 +842,7 @@ function Divine.tickMember(run, rules, m, dt: number)
 		return
 	end
 	-- A companion's mana comes back in Companion.tick; a player who picked this class on the menu has no mind.
-	local regen = Numbers.companions.magic.regen * m.stats.manaRegen
+	local regen = Numbers.companions.magic.regen * Perks.regen(m)
 	if not m.mind then
 		m.mana = math.min(m.maxMana, m.mana + regen * dt)
 	end

@@ -2,6 +2,7 @@
 -- The Mage, Barbarian, Engineer and Bard path skills (web js/44-paths.js and js/44-path-abilities.js). Numbers are
 -- data/defaults.json `pathSkills`. Game, Magic, Fort and Companion call these hooks; `rules.hit` deals the damage.
 -- Nothing here stuns or shoves a boss.
+local Perks = require("./Perks")
 local Bard = require("./Bard")
 local Common = require("./Common")
 local Field = require("./Field")
@@ -164,6 +165,18 @@ end
 -- What is left of a hit from `foe` on party member t.
 function ClassPaths.guardMul(run: any, t: any, foe: any): number
 	local k = 1
+	if (t.beatWardT or 0) > 0 then
+		k *= 1 - t.beatWard
+	end
+	local armor = Perks.trait(t, "fortArmor")
+	if armor > 0 then
+		for _, f in Fort.pieces do
+			if f.by == t and f.built and apart(f, t) <= ((Numbers :: any).levels.traitFortTiles or 2.5) then
+				k *= 1 - armor
+				break
+			end
+		end
+	end
 	if has(t, "recklessRage") and ClassPaths.rage(t) > 0 then
 		k *= 1 + S.recklessRage.take
 	end
@@ -198,6 +211,20 @@ end
 
 -- m made a kill.
 function ClassPaths.onKill(run: any, m: any, z: any)
+	if ClassPaths.rage(m) > 0 then
+		m.hp = math.min(m.maxHp, m.hp + Perks.trait(m, "rageHpOnKill"))
+	end
+	if (z.burn or 0) > 0 then
+		m.mana = math.min(m.maxMana, m.mana + Perks.trait(m, "burnKillMana"))
+		if Perks.trait(m, "burnSpread") > 0 then
+			local L = (Numbers :: any).levels
+			for _, o in around(run, z, L.traitBurnSpreadTiles or 2.2) do
+				if o ~= z then
+					o.burn = math.max(o.burn or 0, L.traitBurnSpreadSeconds or 2.5)
+				end
+			end
+		end
+	end
 	if not has(m, "shockingKill") then
 		return
 	end
@@ -221,7 +248,7 @@ function ClassPaths.rage(m: any): number
 end
 local function setRage(m: any, stacks: number)
 	local r = m.mind or m
-	r.rage, r.rageLeft = stacks, Rage.time
+	r.rage, r.rageLeft = stacks, Rage.time + Perks.trait(m, "rageTime")
 end
 
 ---------- casting ----------
@@ -300,6 +327,9 @@ function ClassPaths.give(by: any, tunes: any, inst: any)
 			t.left += S.fadingNote.seconds
 		end
 	end
+	if t and inst.kind == "song" then
+		t.left += Perks.trait(by, "songExtend")
+	end
 	if inst.kind == "song" then
 		by.lastSong = inst
 	end
@@ -320,7 +350,8 @@ function ClassPaths.accent(run: any, m: any): boolean
 	local k = if good then A.onBeat else 1
 	m.accentCd = A.cooldown
 	for _, z in around(run, m, A.range, true) do
-		ClassPaths.shove(z, m, A.push * k)
+		local finish = if z.hp < z.maxHp * 0.3 then 1 + Perks.trait(m, "accentExecute") else 1
+		ClassPaths.shove(z, m, A.push * k * finish)
 		if not boss(z) and heft(z) == 1 then
 			z.stun = math.max(z.stun, A.stun * k)
 		end
@@ -335,6 +366,14 @@ function ClassPaths.accent(run: any, m: any): boolean
 			end
 		end
 	end
+	local ward = Perks.trait(m, "wardOnBeat")
+	if good and ward > 0 then
+		for _, p in run.members do
+			if p ~= m and p.hp > 0 and apart(p, m) <= Bard.range then
+				p.beatWard, p.beatWardT = ward, ward
+			end
+		end
+	end
 	ring(run, m, A.range * (if good then 1.2 else 1), "#f0ede4", 0.35)
 	table.insert(run.news, { "xbSay", m.id, if good then "On the beat!" else "Accent" })
 	return true
@@ -342,7 +381,8 @@ end
 
 ---------- every frame ----------
 function ClassPaths.tick(run: any, m: any, dt: number)
-	for _, k in { "pathCd", "prismReady", "prismT", "wardT", "beatT", "barrageT", "accentCd" } do
+	m.idleT = (m.idleT or 99) + dt
+	for _, k in { "pathCd", "prismReady", "prismT", "wardT", "beatT", "barrageT", "accentCd", "beatWardT" } do
 		local left = (m :: any)[k]
 		if left and left > 0 then
 			m[k] = math.max(0, left - dt)

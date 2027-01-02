@@ -291,6 +291,64 @@ function Perks.reapply(m: any, cid: string)
 	end
 end
 
+-- A bought class perk's number (web traitAdd), 0 without it.
+function Perks.trait(m: any, key: string): number
+	return (m.add and m.add[key]) or 0
+end
+
+-- A general board skill's total, as it sits on the member's stats.
+function Perks.stat(m: any, key: string): number
+	return (m.stats and m.stats[key]) or 0
+end
+
+local function idle(m: any): boolean
+	return (m.idleT or 99) > ((Numbers.levels :: any).focusedRegenDelay or 3)
+end
+
+-- Mana regen multiplier: clothing and skills, plus Focused regen after a while without casting.
+function Perks.regen(m: any): number
+	return m.stats.manaRegen + (if idle(m) then Perks.stat(m, "manaIdle") else 0)
+end
+
+-- Web canPayMana: Overchannel pays what mana is missing in health, if that leaves the caster standing.
+function Perks.canPay(m: any, cost: number): boolean
+	if m.mana >= cost then
+		return true
+	end
+	return Perks.stat(m, "overchannel") > 0 and m.hp > math.ceil((cost - m.mana) * Perks.overchannelHp()) + 1
+end
+
+-- A cast was made: Still Mind primes the next hit if the caster had waited.
+function Perks.cast(m: any)
+	if Perks.trait(m, "idleCastDmg") > 0 and idle(m) then
+		m.idleCast = true
+	end
+	m.idleT = 0
+end
+
+function Perks.pay(m: any, cost: number): boolean
+	if not Perks.canPay(m, cost) then
+		return false
+	end
+	Perks.cast(m)
+	if m.mana >= cost then
+		m.mana -= cost
+	else
+		m.hp -= math.ceil((cost - m.mana) * Perks.overchannelHp())
+		m.mana = 0
+	end
+	return true
+end
+
+-- Triage: healing someone badly hurt costs less. Returns what the price is multiplied by.
+function Perks.triage(m: any, patient: any): number
+	local cut = Perks.trait(m, "lowHealMana")
+	if cut <= 0 or patient.maxHp <= 0 or patient.hp / patient.maxHp > ((Numbers.levels :: any).traitTriageHp or 0.4) then
+		return 1
+	end
+	return 1 - math.min(0.5, cut)
+end
+
 function Perks.buy(m: any, id: any): boolean
 	if type(id) ~= "string" then
 		return false
