@@ -5047,7 +5047,7 @@ do
 	assert(SpellWheel.hover(400, 300, 400, 300, 8) == -1, "hub is not a slot")
 	local scaled = SpellWheel.layout(0, 0, 8, 0.65)
 	assert(math.abs(scaled[1].y - (-158 * 0.65)) < 0.01, "UIScale shrinks the ring")
-	local known = { fire_bolt = true, water = true, simple_heal = true }
+	local known = { fire_bolt = true, water = true, heal = true }
 	local mageRows = SpellWheel.listRows("mage", known)
 	assert(mageRows[1].name == "Fire" and mageRows[1].open, "mage usable categories first")
 	assert(mageRows[#mageRows].name == "Clerical" and not mageRows[#mageRows].open, "clerical last and locked for a mage")
@@ -5102,7 +5102,7 @@ do
 	assert(not g:placeSpell(mage, "lightning", if spot == 8 then 7 else 8), "no second special yet")
 	mage.level = 9
 	assert(g:placeSpell(mage, "lightning", if spot == 8 then 7 else 8), "two specials at level 9")
-	assert(not g:placeSpell(mage, "smite", 2), "mage cannot take a clerical spell")
+	assert(not g:placeSpell(mage, "divine_smite", 2), "mage cannot take a clerical spell")
 	assert(g:takeOffSpell(mage, spot))
 end
 
@@ -5197,22 +5197,22 @@ do
 	knight.x, knight.y, knight.lastX, knight.lastY = mid, mid, mid, mid
 	cleric.x, cleric.y, cleric.lastX, cleric.lastY = mid + 0.8, mid, mid + 0.8, mid
 	knight.stun = 9
-	g:pickSpell(cleric, "simple_heal", 1)
-	assert(cleric.spell == "simple_heal")
+	g:pickSpell(cleric, "heal", 1)
+	assert(cleric.spell == "heal")
 	knight.hp = math.max(10, knight.maxHp - 30)
 	cleric.mana = cleric.maxMana * 0.5
 	local hurt = knight.hp
 	local mana0 = cleric.mana
-	g:cast(cleric, "simple_heal", 0, knight.id, knight.x, knight.y, true)
-	assert(cleric.healOn == knight, "holding simple heal locks the ally")
+	g:cast(cleric, "heal", 0, knight.id, knight.x, knight.y, true)
+	assert(cleric.healOn == knight, "holding Heal locks the ally")
 	local healSecs = 1.2
 	for _ = 1, math.ceil(healSecs / DT) do
 		g:step(DT)
 	end
-	assert(knight.hp > hurt, "simple heal restores health while held")
+	assert(knight.hp > hurt, "Heal restores health while held")
 	local regen = Numbers.companions.magic.regen * healSecs
-	assert(cleric.mana < mana0 + regen - 1, "simple heal spends mana")
-	g:cast(cleric, "simple_heal", 0, knight.id, knight.x, knight.y, false)
+	assert(cleric.mana < mana0 + regen - 1, "Heal spends mana")
+	g:cast(cleric, "heal", 0, knight.id, knight.x, knight.y, false)
 	assert(cleric.healOn == nil, "letting go stops the heal")
 	local midHp = knight.hp
 	for _ = 1, math.ceil(0.4 / DT) do
@@ -5220,17 +5220,17 @@ do
 	end
 	assert(knight.hp == midHp, "heal does not keep going after release")
 	-- repeated channel
-	g:cast(cleric, "simple_heal", 0, knight.id, knight.x, knight.y, true)
+	g:cast(cleric, "heal", 0, knight.id, knight.x, knight.y, true)
 	for _ = 1, math.ceil(0.6 / DT) do
 		g:step(DT)
 	end
-	assert(knight.hp > midHp, "a second simple heal still works")
-	g:cast(cleric, "simple_heal", 0, knight.id, knight.x, knight.y, false)
+	assert(knight.hp > midHp, "a second Heal still works")
+	g:cast(cleric, "heal", 0, knight.id, knight.x, knight.y, false)
 
 	local qId, qAt = SpellWheel.cycle(SpellWheel.parse(Game.spellWheelCsv(cleric)), 1)
-	assert(qId == "simple_heal" and qAt == 1)
-	g:pickSpell(cleric, qId :: string, qAt)
-	assert(cleric.spell == "simple_heal")
+	assert(qId == "melee_divinity" and qAt == 2, "the wheel cycles on to Melee Divinity")
+	g:pickSpell(cleric, "heal", 1)
+	assert(cleric.spell == "heal")
 end
 
 do
@@ -5418,7 +5418,7 @@ do
 	-- F4: All spells on the Knight, every web id known, fire_bolt casts. God on/off.
 	local ids = Magic.ids()
 	assert(#ids >= 8, "web spell list")
-	assert(table.find(ids, "fire_bolt") and table.find(ids, "stream") and table.find(ids, "smite"))
+	assert(table.find(ids, "fire_bolt") and table.find(ids, "stream") and table.find(ids, "divine_smite") and not table.find(ids, "smite") and not table.find(ids, "restore_health"))
 	local nUnlock = g:unlockSpells(knight)
 	assert(nUnlock == #ids)
 	assert((knight :: any).devSpells == true)
@@ -6293,7 +6293,7 @@ do
 	-- the Cleric heals, and pushes an infection back
 	m.hp, m.infection = 40, 0.3
 	assert(until_(g, 10, function()
-		return m.hp >= 80
+		return m.hp >= 60
 	end), "nobody heals: " .. m.hp)
 	assert(m.infection < 0.3 and cleric.mana < cleric.maxMana)
 	-- someone other than the Cleric lifts the fallen
@@ -6400,7 +6400,7 @@ do
 	end), "companions fight on alone")
 end
 do
-	-- at level 20 they know everything: fire that streams and bursts, prayers, charges and rage
+	-- at level 20 they know everything: fire that streams and bursts, healing, charges and rage
 	math.randomseed(3)
 	local g = Game.new(true)
 	local m = g:join(1)
@@ -6431,7 +6431,7 @@ do
 		return false
 	end)
 	local missing = {}
-	for _, what in { "flame", "charge", "rage", "bless", "heal", "shotEnd" } do
+	for _, what in { "flame", "charge", "rage", "heal", "shotEnd" } do
 		if heard(g, what) == 0 then
 			table.insert(missing, what)
 		end
@@ -10303,3 +10303,85 @@ do
 end
 
 print("ok")
+
+do
+	-- The Cleric and the Nun (web js/63-divine.js and js/63-smite.js).
+	local Divine = require("./src/shared/Divine")
+	local mid = Field.size / 2 + 0.5
+	local function body(g: any, class: string): any
+		for _, one in g.members do
+			if one.mind and one.mind.class == class then
+				return one
+			end
+		end
+		error("missing " .. class)
+	end
+	local function foe(g: any, x: number, y: number): any
+		local z: any = {
+			slot = #g.zombies + 1, kind = Numbers.zombie, name = "zombie", x = x, y = y, z = 0, hp = 60, maxHp = 60,
+			level = 1, face = 0, stun = 0, slow = 0, burn = 0, burnTick = 0, pushX = 0, pushY = 0,
+		}
+		table.insert(g.zombies, z)
+		return z
+	end
+	local g: any = Game.new(true)
+	local knight = g:join(1)
+	g.begun = true
+	local c = body(g, "cleric")
+	g:step(DT)
+	table.clear(g.zombies)
+	assert(Divine.rite(c) == "cleric")
+	assert(table.concat(Divine.wheel(c), " ") == "heal melee_divinity divine_barrier", "the Cleric's spells")
+	c.x, c.y, knight.x, knight.y = mid, mid, mid + 0.8, mid
+	c.mana = c.maxMana
+	assert(Divine.mul(c) == 1 and Divine.setDivinity(g, c, true) and Divine.mul(c) > 1.1, "Melee Divinity")
+	Divine.setDivinity(g, c, false)
+	local why = Divine.raiseAcross(g, c, mid, mid + 3, 2)
+	assert(why == "" and #g.barriers == 1, `a barrier: {why}`)
+	local pieces = #g.barriers[1].segs
+	assert(Fort.pieces[#Fort.pieces].kind == "barrier" and c.mana == c.maxMana - 25 * pieces, "paid by the piece")
+
+	c.subclass = "nun"
+	c.level = 15
+	c.maxMana, c.mana = 300, 300
+	assert(table.concat(Divine.wheel(c), " ") == "heal divine_smite angel_summon void_circle", "the Nun's spells")
+	c.x, c.y = mid, mid
+	local z = foe(g, mid + 4, mid)
+	local was = z.hp
+	Divine.smiteStrike(g, { hit = function(_, _, who, damage) who.hp -= damage end } :: any, c, z.x, z.y)
+	assert(z.hp < was, "Divine Smite hurts what it lands on")
+	assert(Divine.queue(g, c, "bless_health") and Divine.queue(g, c, "divine_shield"))
+	assert(Divine.prayerTime(c.prayers) == 16, "two prayers with a blessing take 16 s")
+	knight.x, knight.y = mid + 1, mid
+	local max = knight.maxHp
+	assert(Divine.startPrayer(g, c) == "")
+	local rules: any = { heal = function() return 0 end, hit = function() end }
+	for _ = 1, math.ceil(16.2 / DT) do
+		c.swing:stop()
+		Divine.tickMember(g, rules, c, DT)
+	end
+	assert(c.pray == nil and knight.maxHp > max, "Max Health is answered")
+	assert(knight.buffs.divineShield.v == 3 and Divine.blocks(g, knight) and knight.buffs.divineShield.v == 2, "Divine Shield takes a hit")
+	Divine.fell(knight)
+	assert(knight.maxHp == max, "no blessing outlasts going down")
+
+	table.clear(g.zombies)
+	c.x, c.y, c.mana = mid, mid, 300
+	local near = foe(g, mid + 2, mid)
+	Divine.cast(g, rules, c, "void_circle", true, mid + 5, mid)
+	for _ = 1, math.ceil(2.1 / DT) do
+		Divine.tickMember(g, { hit = function(_, _, who, damage) who.hp -= damage end } :: any, c, DT)
+	end
+	Divine.cast(g, rules, c, "void_circle", false, mid + 5, mid)
+	assert(c.voidDash and Divine.blocks(g, c), "nothing hurts the dash")
+	for _ = 1, 30 do
+		Divine.tickMember(g, { hit = function(_, _, who, damage) who.hp -= damage end } :: any, c, DT)
+	end
+	assert(c.voidDash == nil and c.x > mid + 5 and near.hp <= 0, "the Void Circle dashes through and kills")
+	assert(Divine.summonAngel(g, c, c.x + 4, c.y) and #g.angels == 1)
+	for _ = 1, math.ceil(1.5 / DT) do
+		Divine.tickRun(g, rules, DT)
+	end
+	assert(#g.angels == 0, "the angel walks, sweeps and is gone")
+	print("ok divine")
+end

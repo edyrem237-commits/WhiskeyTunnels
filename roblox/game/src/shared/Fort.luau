@@ -30,7 +30,7 @@ function Fort.blocks(tx: number, ty: number, party: boolean?): boolean
 		if f.built and B[f.kind] and (B[f.kind] :: any).stands ~= false then
 			if math.floor(f.x) == tx and math.floor(f.y) == ty then
 				-- Gates: only the party passes (js/06-build.js blocksParty).
-				if party and f.kind == "gate" then
+				if party and (f.kind == "gate" or f.kind == "barrier") then
 					continue
 				end
 				return true
@@ -113,7 +113,7 @@ end
 function Fort.missingHp(): number
 	local lost = 0
 	for _, f in Fort.pieces do
-		if f.built then
+		if f.built and f.kind ~= "barrier" then
 			lost += f.maxHp - f.hp
 		end
 	end
@@ -123,7 +123,7 @@ end
 function Fort.repair(amount: number): number
 	local left = amount
 	for _, f in Fort.pieces do
-		if left <= 0 or not f.built then
+		if left <= 0 or not f.built or f.kind == "barrier" then
 			continue
 		end
 		local need = f.maxHp - f.hp

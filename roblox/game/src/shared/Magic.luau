@@ -14,13 +14,15 @@ local Spells, M = Numbers.companions.spells, Numbers.companions.magic
 -- The other book spells and the special-spell rules, from data/defaults.json (`patch-numbers` writes both).
 local BOOK: { [string]: any } = (Numbers :: any).book
 local RULES: any = (Numbers :: any).spellRules
+-- The Cleric's and the Nun's own (src/shared/Divine.luau casts them).
+local DIVINE: { [string]: any } = (Numbers :: any).divine.spells
+local OLD_CLERICAL: { [string]: boolean } = { simple_heal = true, big_heal = true, healing_prayer = true, fatigue_sapping = true, smite = true }
 local function spec(id: string): any
-	return (Spells :: any)[id] or BOOK[id]
+	return DIVINE[id] or (Spells :: any)[id] or BOOK[id]
 end
 local SHOTS: { [string]: { speed: number, size: number } } = {
 	fire_bolt = { speed = Spells.fire_bolt.speed, size = Spells.fire_bolt.size },
 	fireball = { speed = Spells.fireball.speed, size = 0.26 },
-	smite = { speed = Spells.smite.speed, size = 0.16 },
 	freeze = { speed = BOOK.freeze.speed, size = BOOK.freeze.size },
 	earth = { speed = BOOK.earth.speed, size = BOOK.earth.size },
 }
@@ -41,7 +43,13 @@ function Magic.ids(): { string }
 	local out: { string } = {}
 	local had: { [string]: boolean } = {}
 	for id, s in Spells :: { [string]: any } do
-		if type(s) == "table" and not had[id] then
+		if type(s) == "table" and not had[id] and not OLD_CLERICAL[id] then
+			had[id] = true
+			table.insert(out, id)
+		end
+	end
+	for id, s in DIVINE do
+		if not s.prayer and not had[id] then
 			had[id] = true
 			table.insert(out, id)
 		end
@@ -92,6 +100,16 @@ function Magic.knows(m: Member, id: string): boolean
 	if (m :: any).devSpells == true and spec(id) ~= nil then
 		return true
 	end
+	if OLD_CLERICAL[id] then
+		return false
+	end
+	local s = DIVINE[id]
+	if s then
+		-- web riteOpen: by class, rite and level
+		local cls = if m.mind then m.mind.class elseif m.subclass == "nun" or m.subclass == "cleric" then "cleric" else "knight"
+		local rite = if m.subclass == "nun" then "nun" else "cleric"
+		return cls == "cleric" and (s.rite == nil or s.rite == rite) and m.level >= (s.level or 1)
+	end
 	if m.stats.spells[id] == true then
 		return true
 	end
@@ -100,10 +118,10 @@ function Magic.knows(m: Member, id: string): boolean
 end
 -- Held while the button is down (web js/58-held.js and clerical channels). Instant bolts fire on release.
 function Magic.channeled(id: string): boolean
-	return id == "firebolt" or id == "firewall" or id == "stream" or id == "water" or id == "simple_heal" or id == "fatigue_sapping" or id == "healing_prayer"
+	return id == "firebolt" or id == "firewall" or id == "stream" or id == "water" or DIVINE[id] ~= nil
 end
 function Magic.bolt(id: string): boolean
-	return id == "fire_bolt" or id == "fireball" or id == "smite" or id == "freeze" or id == "earth"
+	return id == "fire_bolt" or id == "fireball" or id == "freeze" or id == "earth"
 end
 -- Whether m knows a spell, has it ready, and can pay for it with this much left over.
 function Magic.ready(m: Member, id: string, reserve: number): boolean
@@ -557,8 +575,6 @@ local function lands(run: Run, rules: Rules, shot: Common.Shot, z: Zombie?, on: 
 			z.burn = math.max(z.burn, s.burnTime)
 			rules.hit(run, shot.by, z, shot.hurt or s.damage, s.knockback, from, "blow")
 			Fire.light(run, z.x, z.y, shot.by, 0, false)
-		elseif shot.spell == "smite" then
-			rules.hit(run, shot.by, z, Spells.smite.damage + Spells.smite.undeadDamage, 1.5, from, "blow")
 		end
 	end
 	local boom = (shot :: any).explode

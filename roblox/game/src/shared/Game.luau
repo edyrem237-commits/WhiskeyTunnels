@@ -20,6 +20,7 @@ local KnightExec = require("./KnightExec")
 local ClassTree = require("./ClassTree")
 local Perks = require("./Perks")
 local Magic = require("./Magic")
+local Divine = require("./Divine")
 local Numbers = require("./data/Numbers")
 local Swing = require("./Swing")
 local Pickups = require("./Pickups")
@@ -70,6 +71,8 @@ local function walkOf(m: Common.Member): number
 	end
 	return base * (1 + pace) * song * (1 + Clothes.bodyBonus(m).speed)
 end
+
+local RULES: any -- filled below, once the blows are defined
 
 export type Member = Common.Member
 export type Zombie = Common.Zombie
@@ -162,6 +165,8 @@ function Game.new(friends: boolean?)
 		surges = {} :: { number }, -- shares of the wave after which a rush comes
 		rush = nil :: { left: number, t: number }?,
 		fuses = {} :: { Fuse }, -- dead bombers about to go up
+		barriers = {} :: { any },
+		angels = {} :: { any },
 		shots = {} :: { Common.Shot },
 		shotId = 0,
 		trails = {} :: { [Member]: { flow: Field.Flow, at: number } },
@@ -266,6 +271,10 @@ local function setLevel(m: Member, level: number)
 		m.maxStamina = Knight.stamina + Knight.staminaPerLevel * (level - 1)
 	end
 	m.maxStamina += Clothes.bodyBonus(m).stamina
+	if Divine.rite(m) == "nun" then
+		m.maxMana += (Numbers :: any).divine.nunMana
+	end
+	Divine.regrow(m)
 	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
 	-- Companions already have their web-recorded kit stats (including tree spends). The radial tree is for the Knight.
 	if not m.kit then
@@ -309,7 +318,9 @@ local function fresh(m: Member)
 	m.aimTime = nil
 	m.anchorX, m.anchorY = nil, nil
 	m.healOn = nil
-	m.fatigueAt, m.prayerHold = nil, nil
+	Divine.fell(m)
+	local a = m :: any
+	a.buffs, a.divCd, a.prayers, a.barrierPen, a.castLatch = nil, nil, {}, nil, false
 	m.rts, m.task, m.holdAt, m.way, m.orderTrail = nil, nil, nil, nil, nil
 	m.held = false
 	m.spellPick = 0
@@ -396,8 +407,6 @@ local function add(self: Game, id: number, class: string?): Member
 		healOn = nil,
 		slots = nil,
 		spell = nil,
-		fatigueAt = nil,
-		prayerHold = nil,
 		points = if kit then nil else 0,
 		ranks = if kit then nil else {},
 		treePts = 0,
@@ -853,7 +862,7 @@ local function ensureSlots(m: Member)
 	if m.stats ~= nil then
 		book = m.stats.spells
 	end
-	if not m.mind and not (book and next(book)) then
+	if not m.mind and not (book and next(book)) and not Divine.rite(m) then
 		return
 	end
 	-- F4 All spells: every web id is on the wheel, not only the first eight alphabetically.
@@ -868,7 +877,7 @@ local function ensureSlots(m: Member)
 	local limit = Magic.maxSpecials(m.level)
 	local a = m :: any
 	local fresh = not m.slots or a.slotsBuilt ~= m.slots
-	if not fresh and limit <= (a.slotLimit or 0) then
+	if not fresh and limit <= (a.slotLimit or 0) and not (Divine.rite(m) and a.slotLevel ~= m.level) then
 		return
 	end
 	local known: { string } = {}
@@ -878,6 +887,12 @@ local function ensureSlots(m: Member)
 		end
 	end
 	table.sort(known)
+	if Divine.rite(m) then
+		-- a rite's spells open by level; the kit's old clerical list is not used
+		known = Divine.wheel(m)
+		fresh = fresh or a.slotLevel ~= m.level
+		a.slotLevel = m.level
+	end
 	if m.mind and m.mind.class == "mage" then
 		for _, extra in { "stream", "freeze", "lightning", "firewall", "water", "air", "earth" } do
 			if not table.find(known, extra) then
@@ -885,7 +900,7 @@ local function ensureSlots(m: Member)
 			end
 		end
 	end
-	local slots: { any } = if fresh then table.create(n) else m.slots :: any
+	local slots: { any } = if fresh and not (Divine.rite(m) and m.slots) then table.create(n) else m.slots :: any
 	local specials = 0
 	for i = 1, n do
 		if slots[i] and Magic.isSpecial(slots[i]) then
@@ -1047,11 +1062,10 @@ local function aimPoint(self: Game, m: Member, slot: number, tx: number?, ty: nu
 end
 
 function Game.cancelSpell(self: Game, m: Member)
-	m.healOn, m.fatigueAt, m.prayerHold = nil, nil, nil
+	Divine.cancel(self, m)
 	local mind = Magic.caster(m)
 	if mind then
 		Magic.endStream(m)
-		mind.prayer = 0
 	end
 	Fire.finish(self :: any, m)
 end
@@ -1085,6 +1099,10 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 	local ax, ay, foe = aimPoint(self, m, slot, tx, ty)
 	m.face = math.atan2(ay - m.y, ax - m.x)
 	local down = held == true
+	local a = m :: any
+	if down and not Divine.spells[id] and (a.cast or a.barrierPen or m.healOn) then
+		Divine.cancel(self, m)
+	end
 	-- a special spell is cast from the wheel, where the level limits it
 	if Magic.isSpecial(id) and (m :: any).devSpells ~= true and not (m.slots and table.find(m.slots, id)) then
 		return
@@ -1106,49 +1124,9 @@ function Game.cast(self: Game, m: Member, spellId: string, slot: number, allyId:
 		return
 	end
 
-	if id == "simple_heal" then
-		if not down then
-			m.healOn = nil
-			return
-		end
-		local who = memberById(self, allyId)
-		if not who or not standing(who) or apart(who, m) > (s.maxRange or 2) then
-			m.healOn = nil
-			return
-		end
-		if not Magic.ready(m, id, s.manaPerSecond or 3) then
-			return
-		end
-		m.healOn = who
-		return
-	end
-	if id == "fatigue_sapping" then
-		if not down then
-			m.fatigueAt = nil
-			return
-		end
-		if Common.apart(m, { x = ax, y = ay }) > (s.maxRange or 5) then
-			m.fatigueAt = nil
-			return
-		end
-		if not Magic.knows(m, id) then
-			return
-		end
-		m.fatigueAt = { x = ax, y = ay }
-		return
-	end
-	if id == "healing_prayer" then
-		if not down then
-			m.prayerHold = nil
-			local mind = Magic.caster(m)
-			if mind then
-				mind.prayer = 0
-			end
-			return
-		end
-		if Magic.ready(m, id, 0) then
-			m.prayerHold = true
-		end
+	if Divine.spells[id] then
+		local px, py = if tx then tx else ax, if ty then ty else ay
+		Divine.cast(self, RULES, m, id, down, px, py, memberById(self, allyId))
 		return
 	end
 	if id == "firebolt" or id == "stream" or id == "water" then
@@ -1736,6 +1714,9 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 	if face then
 		m.face = face
 	end
+	if Divine.rite(m) then
+		return Divine.key(self, m)
+	end
 	local sub = if m.subclass and m.subclass ~= "" then m.subclass else nil
 	local cls = if m.mind then m.mind.class else "knight"
 	local cd = if m.mind then m.mind.cooldowns else nil
@@ -1820,24 +1801,6 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 			beginFlurryThrust(self, m)
 		end
 		return ok
-	elseif cls == "cleric" and m.level >= (Numbers.levels.spike or 5) then
-		if cd and (cd.turnUndead or 0) > 0 then
-			return false
-		end
-		if cd then
-			cd.turnUndead = 12
-		end
-		for _, z in self.zombies do
-			if z.hp > 0 and Common.apart(z, m) < 6 then
-				z.stun = math.max(z.stun, 2.4)
-				z.dazed = math.max(z.dazed, 2.4)
-				local taken = z.hp - math.max(1, z.hp - 12)
-				z.hp = math.max(1, z.hp - 12)
-				ShareXp.damage(self, m, taken, z, false)
-			end
-		end
-		table.insert(self.news, { "turn", m.id })
-		return true
 	end
 	return false
 end
@@ -2164,7 +2127,7 @@ function Game.stepCrouch(self: Game, m: Member, dt: number)
 	local crouch = Stance.crouchData()
 	if m.crouch and not m.sliding and crouch and m.rest <= 0 and not m.blocking then
 		local regen = (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt
-		m.stamina = math.min(m.maxStamina, m.stamina + regen * (crouch.regen - 1))
+		m.stamina = math.min(m.maxStamina, m.stamina + regen * (crouch.regen - 1) * Divine.staminaGain(m))
 	end
 	if Fort.work(m, dt) then
 		self.flow = nil
@@ -2240,7 +2203,8 @@ local function ward(self: Game, m: Member): number
 	local best = 0
 	for _, c in self.members do
 		if c.mind and c.mind.class == "cleric" and standing(c) and apart(c, m) <= Infection.clericTiles then
-			best = math.max(best, c.level / Infection.fullWardLevel)
+			local power = if c.subclass == "nun" then (Numbers :: any).divine.clericalPower else 1
+			best = math.max(best, c.level * power / Infection.fullWardLevel)
 		end
 	end
 	return math.min(1, best)
@@ -2271,70 +2235,6 @@ local function heal(self: Game, by: Member, to: Member, amount: number): number
 	return given
 end
 applyHeal = heal
-
--- Player-held clerical channels (web js/08-magic.js): Simple Heal, Fatigue Sapping, Healing Prayer.
-local function stepHeldMagic(self: Game, m: Member, dt: number)
-	if m.healOn then
-		local sp = (Numbers.companions.spells :: any).simple_heal
-		if not standing(m.healOn) or apart(m.healOn, m) > (sp.maxRange or 2) or not Magic.pay(m, (sp.manaPerSecond or 2.5) * dt) then
-			m.healOn = nil
-		else
-			applyHeal(self, m, m.healOn, (sp.healPerSecond or 2.5) * dt)
-		end
-	end
-	if m.fatigueAt then
-		local sp = (Numbers.companions.spells :: any).fatigue_sapping
-		local at = m.fatigueAt
-		if Common.apart(m, at) > (sp.maxRange or 5) then
-			m.fatigueAt = nil
-		else
-			local needy = false
-			for _, p in self.members do
-				if standing(p) and p.stamina < p.maxStamina and Common.apart(p, at) <= (sp.radius or 2.8) then
-					needy = true
-					break
-				end
-			end
-			if needy then
-				if not Magic.pay(m, (sp.manaPerSecond or 6.5) * dt) then
-					m.fatigueAt = nil
-				else
-					for _, p in self.members do
-						if standing(p) and Common.apart(p, at) <= (sp.radius or 2.8) then
-							p.stamina = math.min(p.maxStamina, p.stamina + (sp.staminaPerSecond or 6) * dt)
-						end
-					end
-					table.insert(self.news, { "refresh", at.x, at.y })
-				end
-			end
-		end
-	end
-	if m.prayerHold then
-		local mind = m.mind
-		local sp = (Numbers.companions.spells :: any).healing_prayer
-		if not mind or not Magic.ready(m, "healing_prayer", 0) then
-			m.prayerHold = nil
-			if mind then
-				mind.prayer = 0
-			end
-		else
-			mind.prayer += dt
-			if mind.prayer >= (sp.holdTime or 3.2) then
-				mind.prayer = 0
-				m.prayerHold = nil
-				if Magic.pay(m, sp.mana) then
-					mind.cooldowns.healing_prayer = sp.cooldown
-					for _, p in self.members do
-						if standing(p) and apart(p, m) <= (sp.radius or 2.5) then
-							applyHeal(self, m, p, sp.heal)
-						end
-					end
-					table.insert(self.news, { "bless", m.x, m.y, sp.radius, m.id })
-				end
-			end
-		end
-	end
-end
 
 ---------- blows on zombies ----------
 local function remove(self: Game, z: Zombie)
@@ -2433,6 +2333,9 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 		damage *= 1.15
 	end
 	damage *= 1 + Bard.amount(m.tunes, "power")
+	if how == "swing" then
+		damage *= Divine.mul(m)
+	end
 	damage *= Waves.power(fightLevel(self, m)) / Waves.power(z.level)
 	local away = math.atan2(z.y - from.y, z.x - from.x)
 	local last = how == "swing" and m.swing:finisher()
@@ -2681,7 +2584,7 @@ local function raiseOne(self: Game, m: Member, by: Member?)
 	local mind = m.mind
 	if mind then
 		mind.lifting, mind.patient = nil, nil
-		mind.stream, mind.dash, mind.prayer = nil, nil, 0
+		mind.stream, mind.dash = nil, nil
 	end
 	table.insert(self.news, { "up", m.id })
 end
@@ -2711,6 +2614,12 @@ end
 -- `kind` is bite / infect / fire / blast / trap / companion for F3; `src` is a zombie slot or member id.
 local function hurtMember(self: Game, m: Member, damage: number, from: { x: number, y: number }?, push: number, kind: string?, src: number?)
 	if (self :: any).devGod == true then
+		return
+	end
+	if (m :: any).voidDash then
+		return
+	end
+	if from and damage > 0 and standing(m) and kind ~= "fire" and kind ~= "infect" and Divine.blocks(self, m) then
 		return
 	end
 	Inv.ensure(m)
@@ -2764,8 +2673,9 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 	m.swing:stop()
 	m.knightExec = nil
 	if m.mind then
-		m.mind.stream, m.mind.dash, m.mind.prayer = nil, nil, 0
+		m.mind.stream, m.mind.dash = nil, nil
 	end
+	Divine.fell(m)
 	if countStanding(self) == 0 then
 		die(self, m)
 	else
@@ -3008,7 +2918,7 @@ end
 local function scorch(self: Game, m: Member, damage: number, by: Member?)
 	hurtMember(self, m, damage, nil, 0, "fire", if by then by.id else 0)
 end
-local RULES: Common.Rules = { hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any }
+RULES = { hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any }
 
 local function playerDriven(self: Game, m: Member): boolean
 	if m.mind then
@@ -3018,7 +2928,7 @@ local function playerDriven(self: Game, m: Member): boolean
 end
 
 local function walkSteer(self: Game, m: Member, dt: number, _grounded: boolean)
-	if not standing(m) or m.stun > 0 then
+	if not standing(m) or m.stun > 0 or (m :: any).voidDash then
 		SimMove.fall(m, dt)
 		return
 	end
@@ -3208,7 +3118,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 		m.reload = 0
 		m.xb = nil
 	end
-	stepHeldMagic(self, m, dt)
+	Divine.tickMember(self, RULES, m, dt)
 	-- Move the held body before the stream/shot so firebolt leaves the current pose, not last tick's.
 	if playerDriven(self, m) then
 		walkSteer(self, m, dt, grounded)
@@ -3257,7 +3167,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 	end
 	m.rest -= dt
 	if m.rest <= 0 and not m.blocking then
-		m.stamina = math.min(m.maxStamina, m.stamina + (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt)
+		m.stamina = math.min(m.maxStamina, m.stamina + (Knight.regen + m.stats.staminaRegen) * m.maxStamina / Scale.reference * dt * Divine.staminaGain(m))
 	end
 	if m.knightExec then
 		if m.swing.n == 0 then
@@ -4470,6 +4380,8 @@ function Game.restart(self: Game)
 	end
 	table.clear(self.zombies)
 	table.clear(self.fuses)
+	table.clear((self :: any).barriers)
+	table.clear((self :: any).angels)
 	table.clear(self.shots)
 	Fire.clear(self :: any)
 	-- One input stream per player: keep the highest seq and sit them back on the Knight.
@@ -4983,6 +4895,7 @@ function Game.step(self: Game, dt: number)
 	-- Web update(): members → enemies → overlap → projectiles. Overlap is inside stepZombies.
 	-- Flying before zombies move made arrows hit every time; web misses ~20% on moving bodies.
 	Magic.step(self :: any, RULES, dt)
+	Divine.tickRun(self, RULES, dt)
 	if self.mode == "waves" then
 		Powder.step(self, {
 			fireAt = function(x: number, y: number): (boolean, any)

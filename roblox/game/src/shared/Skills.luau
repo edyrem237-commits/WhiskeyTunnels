@@ -16,7 +16,7 @@ local Skills = {}
 -- Same headings and colours as js/01-config.js MAGIC_CATEGORIES. Only spells present in Numbers.companions.spells appear.
 local MAGIC_CATEGORIES = {
 	{ id = "fire", name = "Fire", color = "#ff8a3d", integrated = true, clericOnly = false, spells = { "fire_bolt", "firebolt", "fireball", "firewall" } },
-	{ id = "clerical", name = "Clerical", color = "#7ee07e", integrated = true, clericOnly = true, spells = { "simple_heal", "fatigue_sapping", "healing_prayer", "big_heal", "smite" } },
+	{ id = "clerical", name = "Clerical", color = "#7ee07e", integrated = true, clericOnly = true, spells = { "heal", "melee_divinity", "divine_barrier", "divine_smite", "angel_summon", "void_circle" } },
 	{ id = "water", name = "Water", color = "#4ba8e1", integrated = true, clericOnly = false, spells = { "water" } },
 	{ id = "air", name = "Air", color = "#cfd6de", integrated = true, clericOnly = false, spells = { "air" } },
 	{ id = "earth", name = "Earth", color = "#a0723c", integrated = true, clericOnly = false, spells = { "earth" } },
@@ -89,7 +89,7 @@ local function isStarter(id: string): boolean
 		return true
 	end
 	-- Numbers.companions.spells omits `starter`; web defaults mark these two.
-	return id == "fire_bolt" or id == "simple_heal"
+	return id == "fire_bolt" or id == "heal"
 end
 
 local function classKind(className: string): string
