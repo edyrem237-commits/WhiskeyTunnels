@@ -1154,6 +1154,23 @@ function patchMagic(text, D) {
   return text.replace(/(\n\twaves = \{)/, (m, w) => `\n\tspellRules = ${luau(rules, '\t')},${w}`);
 }
 
+// The Cleric's and the Nun's spells (web js/63-divine.js and js/63-smite.js), for src/shared/Divine.luau.
+function patchDivine(text, D) {
+  const spells = {};
+  for (const [id, s] of Object.entries(D.spells || {}))
+    if (s && !s.archived && (id === 'heal' || s.rite))
+      spells[id] = Object.fromEntries(Object.entries(s).filter(([k]) => k !== 'desc'));
+  const divine = {
+    clericalPower: D.classes.cleric.alternateStats.clericalPower,
+    nunMana: D.classes.cleric.alternateStats.mana - D.classes.cleric.mana,
+    maxRechargeBonus: D.spells.maxRechargeBonus,
+    prayer: D.prayer,
+    spells,
+  };
+  text = text.replace(/\n\tdivine = \{[\s\S]*?\n\t\},/, '');
+  return text.replace(/(\n\twaves = \{)/, (m, w) => `\n\tdivine = ${luau(divine, '\t')},${w}`);
+}
+
 function patchNumbersFromWebDefaults() {
   const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/defaults.json'), 'utf8'));
   const file = path.join(OUT, 'Numbers.luau');
@@ -1393,6 +1410,7 @@ function patchNumbersFromWebDefaults() {
     );
   }
   text = patchMagic(text, D);
+  text = patchDivine(text, D);
   text = patchCompanionAbilitiesFromWebJs(text);
   text = patchKnightComboReach(text, D);
   text = patchLootItemFields(text, D);

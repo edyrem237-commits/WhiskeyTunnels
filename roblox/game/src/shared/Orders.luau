@@ -3,6 +3,7 @@
 local Common = require("./Common")
 local Field = require("./Field")
 local Magic = require("./Magic")
+local Divine = require("./Divine")
 local Numbers = require("./data/Numbers")
 local Bard = require("./Bard")
 local Engineer = require("./Engineer")
@@ -37,7 +38,7 @@ export type Task =
 	{ type: "heal", who: Common.Member, dry: boolean? }
 	| { type: "focus", foe: Common.Zombie }
 	| { type: "stamina" }
-	| { type: "prayer" }
+	| { type: "prayer", id: string, begun: boolean }
 	| { type: "song", id: number, begun: boolean? }
 	| { type: "fold" }
 	| { type: "revive", who: Common.Member }
@@ -323,53 +324,23 @@ function Orders.runTask(run: Run, rules: Rules, m: Member, ctrl: Member, sp: num
 	end
 	if T.type == "heal" then
 		local p = T.who
-		local s = Spells.simple_heal
-		if p.hp <= 0 or not Common.standing(p) then
+		if p.hp <= 0 or not Common.standing(p) or (p.hp >= p.maxHp - 0.01 and p.infection <= 0.01) then
 			endTask(m)
 			return false
 		end
-		if p.hp >= p.maxHp - 0.01 and p.infection <= 0.01 then
-			endTask(m)
-			return false
-		end
-		local reserve = Healer.manaReserve * 0.25
-		local cost = s.manaPerSecond * m.stats.manaCost + reserve
-		if m.mana < cost then
+		if m.mana <= 0.5 then
 			T.dry = true
 			return false
 		end
 		T.dry = false
-		if p ~= m and not walkTo(run, m, p, sp, dt, s.maxRange * 0.8) then
+		local reach = Divine.healReach()
+		if p ~= m and not walkTo(run, m, p, sp, dt, reach * 0.8) then
 			return hold()
 		end
 		if p ~= m then
 			m.face = math.atan2(p.y - m.y, p.x - m.x)
 		end
-		local mind = m.mind
-		if mind and mind.cast <= 0 then
-			local healed = rules.heal(run, m, p, s.healPerSecond * dt)
-			if healed > 0 then
-				m.mana -= s.manaPerSecond * m.stats.manaCost * dt
-				mind.cast = Healer.healEvery
-			end
-		end
-		return hold()
-	end
-	if T.type == "stamina" then
-		local s = Spells.fatigue_sapping
-		if ctrl.stamina >= ctrl.maxStamina - 0.5 then
-			endTask(m)
-			return false
-		end
-		if m.mana < s.manaPerSecond * m.stats.manaCost then
-			return false
-		end
-		if not walkTo(run, m, ctrl, sp, dt, s.maxRange * 0.8) then
-			return hold()
-		end
-		m.face = math.atan2(ctrl.y - m.y, ctrl.x - m.x)
-		ctrl.stamina = math.min(ctrl.maxStamina, ctrl.stamina + s.staminaPerSecond * dt)
-		m.mana -= s.manaPerSecond * m.stats.manaCost * dt
+		Divine.healTick(run, rules, m, p, dt)
 		return hold()
 	end
 	if T.type == "focus" then
@@ -397,29 +368,22 @@ function Orders.runTask(run: Run, rules: Rules, m: Member, ctrl: Member, sp: num
 		return hold()
 	end
 	if T.type == "prayer" then
-		local s = Spells.healing_prayer
-		if not Magic.ready(m, "healing_prayer", 0) then
-			endTask(m)
-			return false
-		end
-		if not walkTo(run, m, ctrl, sp, dt, s.radius * 0.5) then
+		local a = m :: any
+		if a.pray then
 			return hold()
 		end
-		local mind = m.mind
-		if mind then
-			mind.prayer += dt
-			if mind.prayer >= s.holdTime then
-				mind.prayer = 0
-				Magic.pay(m, s.mana)
-				mind.cooldowns.healing_prayer = s.cooldown
-				for _, p in run.members do
-					if Common.standing(p) and apart(p, m) <= s.radius then
-						rules.heal(run, m, p, s.heal)
-					end
-				end
-				table.insert(run.news, { "bless", m.x, m.y, s.radius, m.id })
-				endTask(m, "Amen")
-			end
+		if T.begun then
+			endTask(m, "Amen")
+			return false
+		end
+		if not walkTo(run, m, ctrl, sp, dt, 1.5) then
+			return hold()
+		end
+		a.prayers = { T.id }
+		T.begun = true
+		if Divine.startPrayer(run, m) ~= "" then
+			endTask(m)
+			return false
 		end
 		return hold()
 	end
@@ -487,7 +451,7 @@ function Orders.apply(run: Run, m: Member, ctrl: Member, id: string, extra: any)
 		return true
 	end
 	if id == "healMe" then
-		if not Magic.knows(m, "simple_heal") then
+		if not Magic.knows(m, "heal") then
 			return false
 		end
 		m.task = { type = "heal", who = ctrl, dry = false }
@@ -495,7 +459,7 @@ function Orders.apply(run: Run, m: Member, ctrl: Member, id: string, extra: any)
 		return true
 	end
 	if id == "healWorst" then
-		if not Magic.knows(m, "simple_heal") then
+		if not Magic.knows(m, "heal") then
 			return false
 		end
 		local who = extra
@@ -518,19 +482,13 @@ function Orders.apply(run: Run, m: Member, ctrl: Member, id: string, extra: any)
 		table.insert(run.news, { "say", m.id, "task", "heal" })
 		return true
 	end
-	if id == "prayer" then
-		if not Magic.knows(m, "healing_prayer") then
+	if id == "prayer" or id == "stamina" then
+		local want = if id == "prayer" then "restore_health" else "restore_stamina"
+		if not Magic.knows(m, want) then
 			return false
 		end
-		m.task = { type = "prayer" }
+		m.task = { type = "prayer", id = want, begun = false }
 		table.insert(run.news, { "say", m.id, "task", "prayer" })
-		return true
-	end
-	if id == "stamina" then
-		if not allows(m, "stamina") or not Magic.knows(m, "fatigue_sapping") then
-			return false
-		end
-		m.task = { type = "stamina" }
 		return true
 	end
 	if id == "fold" then
@@ -699,7 +657,7 @@ function Orders.rows(m: Member, ctrl: Member, run: Run?): { Row }
 		add("now", "stop", "Stop current order")
 	end
 	if clerical(m) then
-		local no = if Magic.knows(m, "simple_heal") then "" else "not learned"
+		local no = if Magic.knows(m, "heal") then "" else "not learned"
 		local whole = ctrl.hp >= ctrl.maxHp and ctrl.infection <= 0.01
 		add("now", "healMe", "Heal me", { off = if no ~= "" then no elseif whole then "unhurt" else nil })
 		local worst: Member? = nil
@@ -718,12 +676,12 @@ function Orders.rows(m: Member, ctrl: Member, run: Run?): { Row }
 			local label = if worst == m then "Heal yourself" else "Heal " .. ((worst.kit and worst.kit.name) or "ally")
 			add("now", "healWorst", label, { off = if no ~= "" then no else nil })
 		end
-		if Magic.knows(m, "healing_prayer") then
-			add("now", "prayer", "Healing Prayer beside me")
+		if Magic.knows(m, "restore_health") then
+			add("now", "prayer", "Pray for health beside me")
 		end
-		if Magic.knows(m, "fatigue_sapping") then
+		if Magic.knows(m, "restore_stamina") then
 			local full = ctrl.stamina >= ctrl.maxStamina - 0.5
-			add("now", "stamina", "Restore my stamina", { off = if full then "full" else nil })
+			add("now", "stamina", "Pray for my stamina", { off = if full then "full" else nil })
 		end
 	end
 	local seenFoe = false
@@ -790,11 +748,11 @@ function Orders.rows(m: Member, ctrl: Member, run: Run?): { Row }
 	end
 	if clerical(m) then
 		own("heal", "Heal allies")
-		if Magic.knows(m, "fatigue_sapping") then
-			own("stamina_own", "Restore stamina")
+		if Magic.knows(m, "restore_health") then
+			own("stamina_own", "Pray when it is quiet")
 		end
-		if Magic.knows(m, "smite") then
-			own("smite", "Smite enemies")
+		if Magic.knows(m, "divine_smite") then
+			own("smite", "Offense spells")
 		end
 	end
 	if bardOf(m) then

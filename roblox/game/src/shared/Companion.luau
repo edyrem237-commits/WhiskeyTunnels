@@ -6,6 +6,7 @@
 local Common = require("./Common")
 local Field = require("./Field")
 local Magic = require("./Magic")
+local Divine = require("./Divine")
 local Orders = require("./Orders")
 local Numbers = require("./data/Numbers")
 local Classes = require("./data/Classes")
@@ -644,93 +645,196 @@ local function patientOf(run: Run, m: Member, mind: Mind): Member?
 	mind.patient = worst
 	return worst
 end
--- One second of Simple Heal.
-local function mend(run: Run, rules: Rules, m: Member, mind: Mind, p: Member): boolean
-	local s = Spells.simple_heal
-	local cost = s.manaPerSecond * m.stats.manaCost
-	if not Magic.knows(m, "simple_heal") or apart(p, m) > s.maxRange or m.mana < cost + Healer.manaReserve * 0.25 then
-		return false
-	end
-	m.mana -= cost
-	rules.heal(run, m, p, s.healPerSecond)
-	mind.cast = 1
-	return true
-end
-local function bigHeal(run: Run, rules: Rules, m: Member, mind: Mind, p: Member): boolean
-	local s = Spells.big_heal
-	local amount = s.heal + s.healPerLevel * (m.level - 1)
-	-- once they are hurt enough to use all of it
-	if not Magic.ready(m, "big_heal", 0) or apart(p, m) > s.range or p.maxHp - p.hp < amount then
-		return false
-	end
-	Magic.pay(m, s.mana)
-	mind.cooldowns.big_heal = s.cooldown
-	m.face = math.atan2(p.y - m.y, p.x - m.x)
-	rules.heal(run, m, p, amount)
-	table.insert(run.news, { "bless", p.x, p.y, 0.8, m.id })
-	return true
-end
-local function pray(run: Run, rules: Rules, m: Member, mind: Mind, dt: number): boolean
-	local s = Spells.healing_prayer
-	local hurt = 0
+-- What a Nun companion would pray for now, as much as their mana allows (web aiPrayerList).
+local function prayerList(run: Run, m: Member): { string }
+	local near: { Member } = {}
 	for _, p in run.members do
-		if standing(p) and apart(p, m) <= s.radius and p.hp < p.maxHp * Healer.prayerHurt then
-			hurt += 1
+		if standing(p) and apart(p, m) < 6 then
+			table.insert(near, p)
 		end
 	end
-	if not Magic.ready(m, "healing_prayer", 0) or hurt < Healer.prayerMin then
-		mind.prayer = 0
-		return false
+	local out: { string } = {}
+	local hurt, tired, dry = false, false, false
+	for _, p in near do
+		hurt = hurt or p.hp < p.maxHp * 0.75
+		tired = tired or p.stamina < p.maxStamina * Healer.tired
+		dry = dry or (p ~= m and p.maxMana > 0 and p.mana < p.maxMana * Healer.tired)
 	end
-	mind.prayer += dt
-	if mind.prayer >= s.holdTime then
-		mind.prayer = 0
-		Magic.pay(m, s.mana)
-		mind.cooldowns.healing_prayer = s.cooldown
-		for _, p in run.members do
-			if standing(p) and apart(p, m) <= s.radius then
-				rules.heal(run, m, p, s.heal)
+	if hurt then
+		table.insert(out, "restore_health")
+	end
+	if tired then
+		table.insert(out, "restore_stamina")
+	end
+	if dry then
+		table.insert(out, "restore_mana")
+	end
+	-- blessings don't last, so they wait until a fight is on its way
+	local soon = (run :: any).phase == "rest" and (run :: any).timer < 20
+	for _, z in run.zombies do
+		soon = soon or (z.hp > 0 and apart(z, m) < 20)
+	end
+	if #out == 0 and soon and m.mana > m.maxMana * 0.8 then
+		for _, row in { { "divine_shield", "divineShield" }, { "bless_health", "maxHealth" }, { "bless_mana", "maxMana" } } do
+			for _, p in near do
+				if (row[2] ~= "maxMana" or p.maxMana > 0) and not ((p :: any).buffs and (p :: any).buffs[row[2]]) then
+					table.insert(out, row[1])
+					break
+				end
 			end
 		end
-		table.insert(run.news, { "bless", m.x, m.y, s.radius, m.id })
-		mind.cast = Healer.attackEvery
 	end
-	return true
-end
--- One second of stamina for those around the most tired.
-local function refresh(run: Run, m: Member, mind: Mind): boolean
-	local s = Spells.fatigue_sapping
-	local cost = s.manaPerSecond * m.stats.manaCost
-	local who: Member?, least = nil, Healer.tired
-	for _, p in run.members do
-		if standing(p) and p.stamina / p.maxStamina < least and apart(p, m) <= s.maxRange then
-			who, least = p, p.stamina / p.maxStamina
+	local known: { string } = {}
+	for _, id in out do
+		if Divine.knows(m, id) and #known < Divine.max then
+			table.insert(known, id)
 		end
 	end
-	if not who or not Magic.knows(m, "fatigue_sapping") or m.mana < cost + Healer.manaReserve then
-		return false
+	while #known > 0 and Divine.prayerMana(m, known) > m.mana do
+		table.remove(known)
 	end
-	m.mana -= cost
-	for _, p in run.members do
-		if standing(p) and apart(p, who) <= s.radius + p.size then
-			p.stamina = math.min(p.maxStamina, p.stamina + s.staminaPerSecond)
-		end
-	end
-	table.insert(run.news, { "refresh", who.x, who.y, s.radius })
-	mind.cast = 1
-	return true
+	return known
 end
--- Not for one about to fall anyway.
-local function worthSmiting(run: Run, z: Zombie): boolean
-	if z.hp < 14 then
-		return false
-	elseif z.hp > 40 or z.name ~= "zombie" then
-		return true
-	end
-	for _, p in run.members do
-		if standing(p) and apart(z, p) < 3.5 then
+
+-- A Nun companion prays once it is quiet and you stand near, and stays unless you walk off. True while they pray.
+local function praying(run: Run, m: Member, leader: Member, dt: number): boolean
+	local a = m :: any
+	if a.pray then
+		local down = false
+		for _, p in run.members do
+			down = down or p.down > 0
+		end
+		if not down and apart(leader, m) < 9 then
 			return true
 		end
+		Divine.stopPrayer(run :: any, m)
+		a.prayT = 3
+		return false
+	end
+	if Divine.rite(m) ~= "nun" or not Orders.allows(m, "stamina") then
+		return false
+	end
+	a.prayT = (a.prayT or 0) - dt
+	if a.prayT > 0 then
+		return false
+	end
+	a.prayT = 1
+	if apart(leader, m) > 6 then
+		return false
+	end
+	for _, z in run.zombies do
+		if z.hp > 0 and (apart(z, m) < 11 or apart(z, leader) < 9) then
+			return false
+		end
+	end
+	local list = prayerList(run, m)
+	if #list == 0 then
+		return false
+	end
+	a.prayers = list
+	return Divine.startPrayer(run :: any, m) == ""
+end
+
+-- A Cleric lights Melee Divinity for a fight hand to hand, and raises a barrier in the way of a crowd.
+local function clericArts(run: Run, m: Member, foe: Zombie?, dt: number)
+	local a = m :: any
+	local crisis = false
+	for _, p in run.members do
+		if p ~= m and standing(p) then
+			crisis = crisis or p.hp < p.maxHp * Healer.critical or p.infection >= Healer.infectUrgent
+		end
+	end
+	local want = foe ~= nil and apart(foe, m) < 2.5 and Orders.allows(m, "melee") and not crisis
+	if m.divinity then
+		if not want or m.mana < Healer.manaReserve * 0.3 then
+			Divine.setDivinity(run :: any, m, false)
+		end
+	elseif want and m.mana > m.maxMana * 0.45 then
+		Divine.setDivinity(run :: any, m, true)
+	end
+	a.barrierT = (a.barrierT or 0) - dt
+	if a.barrierT > 0 or not Divine.knows(m, "divine_barrier") then
+		return
+	end
+	a.barrierT = 0.5
+	local price = Divine.spells.divine_barrier.mana * m.stats.manaCost
+	if Divine.barrierBlocked(run :: any, m) ~= "" or m.mana < Healer.manaReserve + price then
+		return
+	end
+	local n, cx, cy = 0, 0, 0
+	for _, z in run.zombies do
+		if z.hp > 0 and apart(z, m) < 8 then
+			n += 1
+			cx += z.x
+			cy += z.y
+		end
+	end
+	if n < 4 then
+		return
+	end
+	cx, cy = cx / n, cy / n
+	local d = apart(m, { x = cx, y = cy })
+	if d < 3 then
+		return
+	end
+	local at = math.min(d * 0.5, Divine.spells.divine_barrier.range)
+	local pieces = math.min((m.mana - Healer.manaReserve) // price, Divine.spells.divine_barrier.segments)
+	Divine.raiseAcross(run :: any, m, m.x + (cx - m.x) / d * at, m.y + (cy - m.y) / d * at, pieces)
+end
+
+-- A Nun companion's attack, if one is worth it (web aiOffense). True while they stand to it.
+local function offense(run: Run, m: Member, dt: number): boolean
+	local a = m :: any
+	if a.voidDash or a.cast then
+		return true
+	end
+	a.castT = (a.castT or 0) - dt
+	if a.castT > 0 or a.pray or not Orders.allows(m, "smite") then
+		return false
+	end
+	a.castT = 0.5
+	local function ready(id: string): boolean
+		return Divine.knows(m, id) and Divine.blocked(m, id) == ""
+	end
+	local foes: { Zombie } = {}
+	local close = false
+	for _, z in run.zombies do
+		if z.hp > 0 and apart(z, m) < 10 and Field.clear(m.x, m.y, z.x, z.y) then
+			table.insert(foes, z)
+			close = close or apart(z, m) < 1.5
+		end
+	end
+	if #foes == 0 then
+		return false
+	end
+	if ready("void_circle") and not close then
+		for _, z in foes do
+			if Divine.voidWorth(run :: any, m, math.atan2(z.y - m.y, z.x - m.x)) then
+				Divine.charge(m, "void_circle", z)
+				return true
+			end
+		end
+	end
+	local near = foes[1]
+	for _, z in foes do
+		near = if apart(z, m) < apart(near, m) then z else near
+	end
+	if ready("angel_summon") and apart(near, m) < Divine.spells.angel_summon.distance + 1 then
+		Divine.summonAngel(run :: any, m, near.x, near.y)
+	end
+	if ready("divine_smite") and m.mana >= Healer.manaReserve + Divine.spells.divine_smite.mana * m.stats.manaCost then
+		local best, most = foes[1], -1
+		for _, z in foes do
+			local crowd = 0
+			for _, o in foes do
+				crowd += if apart(o, z) <= Divine.spells.divine_smite.radius then 1 else 0
+			end
+			if crowd > most then
+				best, most = z, crowd
+			end
+		end
+		Divine.charge(m, "divine_smite", best)
+		return true
 	end
 	return false
 end
@@ -760,59 +864,27 @@ local function tend(t: Turn, foe: Zombie?, held: boolean): boolean
 			end
 		end
 	end
-	local crisis = false
-	local stable = true
-	for _, p in run.members do
-		if standing(p) and p ~= m then
-			crisis = crisis or p.hp < p.maxHp * Healer.critical or p.infection >= Healer.infectUrgent
-			stable = stable and not urgent(p)
-		end
-	end
+	-- the worst hurt in reach is mended a little every frame, until they are well again
 	local p = patientOf(run, m, mind)
-	local focus = p ~= nil and urgent(p)
-	local sees = p ~= nil and (p == m or Field.clear(m.x, m.y, p.x, p.y))
-	local mayHeal = Orders.allowsHeal(m)
-	-- a prayer once begun is finished; otherwise the one worst off gets a Big Heal first
-	if mayHeal and p and focus and sees and mind.prayer == 0 and mind.cast <= 0 and bigHeal(run, rules, m, mind, p) then
-		mind.cast = Healer.healEvery
-		return moved
-	end
-	if mayHeal and pray(run, rules, m, mind, t.dt) then
-		return moved
-	end
-	if mayHeal and p and focus then
-		if p ~= m and crowded(run, p, 2.6) > 0 and crowded(run, m, Healer.danger) > 0 then
-			return moved
-		end
-		if sees and apart(p, m) <= Spells.simple_heal.maxRange then
-			if mind.cast <= 0 and mend(run, rules, m, mind, p) then
-				mind.cast = Healer.healEvery
+	if p and p.hp < p.maxHp and Orders.allowsHeal(m) and Divine.knows(m, "heal") then
+		local a = m :: any
+		a.aiHealing = p.hp < p.maxHp * (if a.aiHealing then Healer.keep else Healer.patch) or urgent(p)
+		if a.aiHealing then
+			if Divine.healTick(run :: any, rules, m, p, t.dt) then
+				if p ~= m and m.swing.n == 0 then
+					m.face = math.atan2(p.y - m.y, p.x - m.x)
+				end
+			elseif p ~= m and free and urgent(p) and m.mana > 1 and not (foe and apart(foe, m) < Healer.danger) then
+				approach(run, m, p, far)
+				return true
 			end
-		elseif free and not moved and Magic.knows(m, "simple_heal") then
-			approach(run, m, p, far)
-			moved = true
-		end
-		return moved
-	end
-	if mind.cast > 0 and not crisis then
-		return moved
-	end
-	if not crisis and refresh(run, m, mind) then
-		return moved
-	end
-	if not crisis and Orders.allows(m, "smite") and foe and worthSmiting(run, foe) and Magic.ready(m, "smite", Healer.manaReserve) then
-		if apart(foe, m) <= 9 and Field.clear(m.x, m.y, foe.x, foe.y) then
-			Magic.cast(run, m, "smite", foe)
-			mind.cast = Healer.attackEvery
-			return moved
 		end
 	end
-	if p and stable and p.hp < p.maxHp * Healer.patch then
-		if apart(p, m) <= Spells.simple_heal.maxRange and mind.cast <= 0 then
-			mend(run, rules, m, mind, p)
-		elseif free and not foe and apart(p, m) > 1.5 and apart(m, t.leader) < 7 then
-			approach(run, m, p, far)
-			moved = true
+	if Divine.rite(m) == "cleric" then
+		clericArts(run, m, foe, t.dt)
+	elseif Divine.rite(m) == "nun" and free then
+		if praying(run, m, t.leader, t.dt) or offense(run, m, t.dt) then
+			return true
 		end
 	end
 	return moved

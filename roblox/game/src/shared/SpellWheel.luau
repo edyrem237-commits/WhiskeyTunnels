@@ -25,11 +25,12 @@ local TITLE: { [string]: string } = {
 	air = "Wind Current",
 	lightning = "Lightning",
 	earth = "Rubble Revolver",
-	simple_heal = "Simple Heal",
-	big_heal = "Big Heal",
-	healing_prayer = "Healing Prayer",
-	fatigue_sapping = "Fatigue Sapping",
-	smite = "Smite",
+	heal = "Heal",
+	melee_divinity = "Melee Divinity",
+	divine_barrier = "Divine Barrier",
+	divine_smite = "Divine Smite",
+	angel_summon = "Angel Summon",
+	void_circle = "Void Circle",
 }
 
 local ELCOL: { [string]: string } = {
@@ -56,7 +57,7 @@ local CATEGORIES: {
 	{ id = "water", name = "Water", color = "#4ba8e1", clericOnly = false, spells = { "water", "stream", "freeze" } },
 	{ id = "air", name = "Air", color = "#cfd6de", clericOnly = false, spells = { "air", "lightning" } },
 	{ id = "earth", name = "Earth", color = "#a0723c", clericOnly = false, spells = { "earth" } },
-	{ id = "clerical", name = "Clerical", color = "#7ee07e", clericOnly = true, spells = { "simple_heal", "fatigue_sapping", "healing_prayer", "big_heal", "smite" } },
+	{ id = "clerical", name = "Clerical", color = "#7ee07e", clericOnly = true, spells = { "heal", "melee_divinity", "divine_barrier", "divine_smite", "angel_summon", "void_circle" } },
 }
 
 local ELEMENT: { [string]: string } = {}
@@ -76,8 +77,9 @@ local HELD: { [string]: boolean } = {
 
 local SpellWheel = {}
 
+local Divine = (Numbers :: any).divine.spells
 local function spec(id: string): any
-	return Spells[id] or Book[id]
+	return Divine[id] or Spells[id] or Book[id]
 end
 
 function SpellWheel.slotCount(): number
@@ -212,11 +214,11 @@ function SpellWheel.sub(id: string): string
 	if not sp then
 		return ""
 	end
-	if id == "simple_heal" or id == "fatigue_sapping" then
-		return `{sp.manaPerSecond or 3} MP/S`
+	if id == "heal" or id == "melee_divinity" then
+		return `{sp.manaPerSecond} MP/S`
 	end
-	if id == "healing_prayer" then
-		return `{sp.mana or 55} MP · {sp.holdTime or 3.5}S`
+	if id == "divine_barrier" then
+		return `{sp.mana} MP/PIECE`
 	end
 	if HELD[id] then
 		if sp.manaPerSecond then

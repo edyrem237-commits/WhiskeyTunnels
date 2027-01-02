@@ -9,6 +9,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Field = require(Shared.Field)
 local Fort = require(Shared.Fort)
+local Divine = require(Shared.Divine)
+local Numbers = require(Shared.data.Numbers)
 local Game = require(Shared.Game)
 local Orders = require(Shared.Orders)
 local Packet = require(Shared.Packet)
@@ -308,6 +310,15 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		end
 	elseif what == "glyphCycle" then
 		run:cycleGlyph(m)
+	elseif what == "prayerPick" then
+		if type(a) == "string" then
+			Divine.queue(run, m, a)
+		end
+	elseif what == "prayerPray" then
+		local why = Divine.startPrayer(run, m)
+		if why ~= "" then
+			table.insert(run.news, { "holy", m.id, why })
+		end
 	elseif what == "turn" then
 		run:ability(m, face)
 	elseif what == "ability" then
@@ -376,6 +387,9 @@ party.Name = "Party"
 party.Parent = workspace
 local function spellCsv(m: Game.Member): string
 	local t: { string } = {}
+	if Divine.rite(m) and (m :: any).devSpells ~= true then
+		return table.concat(Divine.wheel(m), ",")
+	end
 	for id, on in m.stats.spells do
 		if on then
 			table.insert(t, id)
@@ -383,6 +397,24 @@ local function spellCsv(m: Game.Member): string
 	end
 	table.sort(t)
 	return table.concat(t, ",")
+end
+
+-- What the client draws of the Cleric's and the Nun's magic (client/DivineView).
+local function holy(facts: Instance, m: any)
+	facts:SetAttribute("HolyOn", m.divinity == true or m.pray ~= nil or m.cast ~= nil or m.voidDash ~= nil)
+	local healing = m.healing
+	facts:SetAttribute("HolyHeal", if healing and run.clock - healing.at < 0.2 then healing.to.id else nil)
+	local P = m.pray
+	facts:SetAttribute("HolyPray", if P then string.format("%.2f,%.2f,%.1f,%.2f", P.x, P.y, P.r, math.min(1, P.t / P.dur)) else "")
+	local C = m.cast
+	local cast = ""
+	if C then
+		local charge = (Numbers :: any).divine.spells[C.id].charge
+		cast = string.format("%d,%.2f,%.2f,%.2f", if C.id == "divine_smite" then 1 else 2, C.x, C.y, math.min(1, C.t / charge))
+	end
+	facts:SetAttribute("HolyCast", cast)
+	facts:SetAttribute("Prayers", table.concat(m.prayers or {}, ","))
+	facts:SetAttribute("HolyLevel", m.level)
 end
 
 local function eachCompanion(tell: (m: Game.Member, facts: Instance) -> ())
@@ -424,6 +456,7 @@ local function moveCompanions()
 		facts:SetAttribute("Sliding", m.sliding == true)
 		facts:SetAttribute("Weapon", m.weapon or "")
 		facts:SetAttribute("Reload", m.reload or 0)
+		holy(facts, m)
 		facts:SetAttribute("Spell", m.spell or "")
 		facts:SetAttribute("Spells", spellCsv(m))
 		facts:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
@@ -537,6 +570,7 @@ local function publish()
 		player:SetAttribute("Pilot", run:pilotId(player.UserId))
 		player:SetAttribute("KnightX", knight.x)
 		player:SetAttribute("KnightY", knight.y)
+		holy(player, m)
 		player:SetAttribute("Spell", m.spell or "")
 		player:SetAttribute("Spells", spellCsv(m))
 		player:SetAttribute("SpellWheel", Game.spellWheelCsv(m))
@@ -681,6 +715,8 @@ local function publish()
 			return Vector3.new(TILE * 0.4, STEP * 1.5, TILE * 0.4)
 		elseif kind == "piano" then
 			return Vector3.new(TILE * 0.9, STEP * 1.3, TILE * 0.7)
+		elseif kind == "barrier" then
+			return Vector3.new(TILE * 0.5, STEP * 1.2, TILE * 0.15)
 		end
 		return Vector3.new(TILE * 0.92, STEP * 2.4, TILE * 0.36)
 	end
@@ -710,6 +746,7 @@ local function publish()
 		;(part :: Part).Transparency = 1 -- client draws the filmed web fort picture
 		;(part :: Part):SetAttribute("Kind", f.kind)
 		;(part :: Part):SetAttribute("Mat", f.mat)
+		;(part :: Part):SetAttribute("Aim", (f :: any).aim)
 		;(part :: Part):SetAttribute("Open", f.open == true)
 		;(part :: Part):SetAttribute("Hp", f.hp)
 		;(part :: Part):SetAttribute("MaxHp", f.maxHp)

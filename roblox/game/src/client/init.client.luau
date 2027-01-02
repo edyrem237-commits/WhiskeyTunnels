@@ -14,6 +14,7 @@ local Numbers = require(Shared.data.Numbers)
 local Packet = require(Shared.Packet)
 local Swing = require(Shared.Swing)
 local WaveKit = require(Shared.WaveKit)
+local DivineView = require(script.Parent.DivineView)
 local Effects = require(script.Effects)
 local Marks = require(script.Marks)
 local Props = require(script.Props)
@@ -934,24 +935,24 @@ local function castSpell(on: boolean): boolean
 	if spell == "" then
 		return false
 	end
-	if class ~= "mage" and class ~= "cleric" and not Hud.devCasting() then
+	local sub = facts:GetAttribute("Subclass") or me:GetAttribute("PilotSubclass")
+	if class ~= "mage" and class ~= "cleric" and sub ~= "cleric" and sub ~= "nun" and not Hud.devCasting() then
 		return false
 	end
 	local _, slot = aim(feetNow)
 	local tx, ty = cursorTile(feetNow)
 	local ally: number? = nil
-	if spell == "simple_heal" then
-		local reach = ((Numbers.companions.spells :: any).simple_heal.maxRange or 2)
-		ally = aimAlly(feetNow, reach)
-	elseif spell == "fatigue_sapping" then
-		local reach = ((Numbers.companions.spells :: any).fatigue_sapping.maxRange or 5)
-		ally = aimAlly(feetNow, reach)
+	if spell == "heal" then
+		ally = aimAlly(feetNow, (Numbers :: any).divine.spells.heal.maxRange)
 	end
 	act:FireServer("cast", spell, on, slot, ally, tx, ty)
 	return true
 end
 
 local function pressAttack()
+	if DivineView.bookOpen() then
+		return
+	end
 	held.attack = true
 	if glyphHand then
 		local t = tileHere()
@@ -1261,12 +1262,24 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	elseif named == "ultimate" then
 		local facts = bodyFacts()
 		local cls = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
-		if cls == "mage" then
+		local sub = facts:GetAttribute("Subclass") or me:GetAttribute("PilotSubclass")
+		if sub == "nun" then
+			if DivineView.bookOpen() then
+				DivineView.closeBook(true)
+			elseif (facts:GetAttribute("HolyPray") or "") ~= "" then
+				act:FireServer("turn")
+			else
+				held.attack = false
+				DivineView.openBook(bodyFacts, function(...)
+					act:FireServer(...)
+				end)
+			end
+		elseif cls == "mage" then
 			glyphId = Glyphs.next(glyphId)
 			act:FireServer("glyphCycle")
 			glyphHand = true
 			Hud.say(glyphId:gsub("_", " "), "Click a tile · Shift+click a floor trap", 1.6)
-		elseif cls == "cleric" then
+		elseif cls == "cleric" or sub == "cleric" then
 			act:FireServer("turn")
 		elseif cls == "mage" or cls == "cleric" then
 			local id, index = SpellWheel.cycle(wheelSlots(facts), spellPick)
@@ -1796,6 +1809,42 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any, g: 
 	end,
 	fire = function(x, y, seconds, light)
 		Effects.fire(x, y, seconds, light)
+	end,
+	smite = function(x, y, radius, level)
+		DivineView.smite(x, y, radius, level)
+		play("clerical", floorAt(x, y))
+	end,
+	angel = function(x, y, dx, dy)
+		DivineView.angel(x, y, dx, dy)
+		play("clerical", floorAt(x, y))
+	end,
+	sweep = function(x, y, dx, dy)
+		DivineView.sweep(x, y, dx, dy)
+		play("block", floorAt(x, y))
+	end,
+	voidDash = function(_id, x, y, dx, dy)
+		DivineView.voidDash(x, y, dx, dy)
+		play("clerical", floorAt(x, y))
+	end,
+	barrier = function(_id, x, y)
+		DivineView.barrier(x, y)
+		play("build_place", floorAt(x, y))
+	end,
+	prayed = function(x, y, r)
+		DivineView.prayed(x, y, r)
+		play("clerical", floorAt(x, y))
+	end,
+	shielded = function(id)
+		local at = chest(id)
+		if at then
+			DivineView.shielded(at)
+			play("block", at)
+		end
+	end,
+	holy = function(id, words)
+		if HudView.mineFeel(id, pilotId()) then
+			Hud.say("", words, 1.2)
+		end
 	end,
 	bless = function(x, y, reach, by)
 		Effects.bless(x, y, reach, levelOf(by))
@@ -3066,6 +3115,15 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	drawZombies(dt, peopleBuf)
 	drawShips()
 	Forts.frame(fogDim, fogTint)
+	do
+		local list = {}
+		for _, one in everyone() do
+			table.insert(list, { id = one.id, facts = one.facts, feet = one.figure.feet })
+		end
+		DivineView.frame(list)
+		DivineView.walls()
+		DivineView.bookFrame()
+	end
 	perfStamp("zom", t0)
 	t0 = os.clock()
 	Weather.frame(spot, DISTANCE)
