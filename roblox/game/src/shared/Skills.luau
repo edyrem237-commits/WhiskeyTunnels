@@ -36,6 +36,8 @@ local function spellLevel(id: string): number
 	return TIER_LEVELS[spellTier(id)] or 1
 end
 
+Skills.spellLevel = spellLevel
+
 local function addChild(parent: any, node: any): any
 	node.parent = parent
 	node.kids = {}
@@ -170,7 +172,7 @@ function Skills.treeFor(className: string): any
 end
 
 function Skills.classOf(m: Member): string
-	return if m.mind then m.mind.class else "knight"
+	return Magic.classOf(m)
 end
 
 function Skills.owned(m: Member, n: any): boolean
@@ -250,6 +252,24 @@ function Skills.companionSpells(cid: string, level: number): { [string]: boolean
 		Skills.autoSpend(m)
 	end
 	return spells
+end
+
+-- A Mage picked on the menu buys their own: the starter, what they bought, and the points left over.
+function Skills.menuMage(m: Member)
+	m.tree = m.tree or {}
+	m.stats = table.clone(m.stats)
+	local spells: { [string]: boolean } = { fire_bolt = true }
+	local spent = 0
+	local tree = Skills.treeFor("mage")
+	for id, on in m.tree do
+		local n = tree.byId[tostring(id)]
+		if n and on == 1 then
+			spells[n.spell] = true
+			spent += 1
+		end
+	end
+	m.stats.spells = spells
+	m.treePts = math.max(0, pointsFor("mage", 0, m.level) - spent)
 end
 
 function Skills.onLevel(m: Member, old: number, new: number)

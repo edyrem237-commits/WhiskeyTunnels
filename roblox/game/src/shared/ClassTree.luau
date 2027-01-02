@@ -2,15 +2,12 @@
 -- Authored class skill trees (web js/07-combat.js classSkillTree / buyTreeNode). data/Skills.luau from skills.json.
 local Gear = require("./Gear")
 local KnightSkills = require("./KnightSkills")
+local MenuParty = require("./MenuParty")
 local Data = require("./data/Skills")
 
 local ClassTree = {}
 
 function ClassTree.forClass(cid: string): any?
-	-- only the Knight's path skills work here so far
-	if cid ~= "knight" then
-		return nil
-	end
 	local cls = (Data :: any)[cid]
 	if cls and cls.tree and cls.tree.nodes and #cls.tree.nodes > 0 then
 		return cls.tree
@@ -132,13 +129,51 @@ function ClassTree.applyEffect(m: any, n: any)
 	end
 end
 
-function ClassTree.buy(m: any, nodeId: any): boolean
-	if Gear.classOf(m) ~= "knight" then
-		return false
+-- The paths a member buys from: the knight's, or a menu-picked class's (the Nun has her own).
+function ClassTree.classOf(m: any): string
+	if not m.kit then
+		return Gear.classOf(m)
 	end
-	local tree = ClassTree.forClass("knight")
-	if not tree then
-		return false
+	local sub = m.subclass or ""
+	if sub == "nun" or sub == "cleric" then
+		return sub
+	end
+	local cls = MenuParty.parentOf(sub)
+	return if cls == "glyph_engineer" or cls == "carpenter" then "engineer" else cls
+end
+
+-- The path skills bought, by their id (the second half of a node's key).
+function ClassTree.learned(m: any): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	local tree = ClassTree.forClass(ClassTree.classOf(m))
+	if tree and m.ranks then
+		for _, n in tree.nodes do
+			local id = n.key and string.match(n.key, "%.(%w+)$")
+			if id and (m.ranks[ClassTree.rankKey(n.id)] or 0) > 0 then
+				out[id] = true
+			end
+		end
+	end
+	return out
+end
+
+-- A menu-picked class's skills work from what it bought.
+function ClassTree.apply(m: any)
+	local learned: any = ClassTree.learned(m)
+	if ClassTree.classOf(m) == "ranger" then
+		for _, k in { "kickCd", "heartCd", "rainCd", "instantShots", "quickstepT" } do
+			learned[k] = m.rangerSk and m.rangerSk[k]
+		end
+		m.rangerSk = learned
+	else
+		m.pathSk = learned
+	end
+end
+
+function ClassTree.buy(m: any, nodeId: any): boolean
+	local tree = ClassTree.forClass(ClassTree.classOf(m))
+	if not tree or (m.kit and m.mind) then
+		return false -- companions spend their own points
 	end
 	local id = nodeId
 	if type(nodeId) == "string" and string.sub(nodeId, 1, 5) == "node:" then
@@ -157,7 +192,11 @@ function ClassTree.buy(m: any, nodeId: any): boolean
 	end
 	m.pathPts -= 1
 	m.ranks[key] = 1
-	ClassTree.applyEffect(m, n)
+	if m.kit then
+		ClassTree.apply(m)
+	else
+		ClassTree.applyEffect(m, n)
+	end
 	return true
 end
 
