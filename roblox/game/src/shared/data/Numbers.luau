@@ -2235,6 +2235,383 @@ return {
 		wood = 15,
 		iron = 0,
 	},
+	pathSkills = {
+		holdImmunity = 3,
+		mixedElements = {
+			bonus = 0.25,
+			window = 5,
+			gap = 0.6,
+		},
+		returningFlow = {
+			mana = 4,
+		},
+		prismaticCast = {
+			cooldown = 24,
+			ready = 10,
+			window = 2.5,
+		},
+		spellGuard = {
+			manaPerStamina = 0.8,
+		},
+		closeCasting = {
+			range = 3.5,
+			speed = 0.35,
+		},
+		forcePulse = {
+			cooldown = 16,
+			radius = 3.2,
+			damage = 24,
+			push = 13,
+			stun = 0.4,
+		},
+		stillFocus = {
+			after = 0.6,
+			range = 0.25,
+		},
+		lastingHold = {
+			last = 0.5,
+		},
+		slowField = {
+			cooldown = 26,
+			range = 9,
+			radius = 3.6,
+			duration = 6,
+		},
+		overflowingGrace = {
+			archived = true,
+			share = 0.2,
+		},
+		leapingLight = {
+			archived = true,
+			share = 0.35,
+			range = 5,
+		},
+		distantRevival = {
+			archived = true,
+			cooldown = 60,
+			range = 10,
+			health = 0.35,
+		},
+		judgement = {
+			archived = true,
+			seconds = 6,
+			bonus = 0.2,
+		},
+		consecration = {
+			archived = true,
+			radius = 3.5,
+			duration = 6,
+			damage = 14,
+			slow = 0.8,
+		},
+		judgementBeam = {
+			archived = true,
+			cooldown = 24,
+			damage = 40,
+			undeadDamage = 70,
+			range = 12,
+			width = 1.1,
+		},
+		sharperDivinity = {
+			bonus = 0.05,
+		},
+		steadyDivinity = {
+			drain = 1,
+		},
+		zealousKills = {
+			mana = 4,
+		},
+		thickerBarrier = {
+			health = 0.25,
+		},
+		lastingBarrier = {
+			seconds = 4,
+		},
+		readyBarrier = {
+			cooldown = 4,
+		},
+		strongerHeal = {
+			heal = 0.75,
+		},
+		longerReach = {
+			range = 2,
+		},
+		lighterHeal = {
+			mana = 0.75,
+		},
+		quickRestoration = {
+			base = 0.6,
+		},
+		fullerRestoration = {
+			share = 0.1,
+		},
+		swiftRestoration = {
+			base = 0.6,
+		},
+		lastingGrace = {
+			seconds = 10,
+		},
+		strongerShield = {
+			hits = 1,
+		},
+		quickGrace = {
+			base = 1,
+		},
+		shelter = {
+			archived = true,
+			seconds = 5,
+			cut = 0.12,
+		},
+		rebuke = {
+			archived = true,
+			range = 2.4,
+			push = 8,
+			gap = 2,
+		},
+		sanctuary = {
+			archived = true,
+			cooldown = 40,
+			radius = 3.5,
+			duration = 8,
+			cut = 0.35,
+			heal = 2,
+		},
+		contagion = {
+			seconds = 8,
+			damage = 4,
+			spread = 3,
+			targets = 4,
+		},
+		wasting = {
+			seconds = 3,
+		},
+		outbreak = {
+			cooldown = 22,
+			range = 10,
+			damage = 32,
+			radius = 2.2,
+		},
+		inkblood = {
+			ink = 0.5,
+		},
+		lingeringDrain = {
+			seconds = 5,
+			damage = 3,
+			heal = 0.4,
+			targets = 4,
+		},
+		harvest = {
+			cooldown = 22,
+			radius = 4.5,
+			damage = 20,
+			heal = 5,
+			ink = 5,
+			targets = 6,
+		},
+		quickScript = {
+			power = 0.8,
+			gap = 0.8,
+			companion = 0.7,
+		},
+		sparePage = {
+			traps = 1,
+		},
+		closingWord = {
+			cooldown = 18,
+			power = 1.25,
+		},
+		relentless = {
+			perHit = 0.04,
+			most = 6,
+			keep = 3,
+		},
+		recklessRage = {
+			deal = 0.15,
+			take = 0.1,
+		},
+		deathBlow = {
+			cooldown = 18,
+			range = 2.4,
+			damage = 3.2,
+			finish = 0.3,
+		},
+		bowlOver = {
+			stun = 0.7,
+		},
+		shockingKill = {
+			radius = 2.2,
+			stun = 0.6,
+		},
+		groundStomp = {
+			cooldown = 18,
+			radius = 3.4,
+			damage = 0.9,
+			stun = 1,
+			push = 7,
+		},
+		unstoppable = {
+		},
+		dreadPresence = {
+			range = 3,
+			cut = 0.12,
+		},
+		rallyingRoar = {
+			cooldown = 35,
+			range = 7,
+			ward = 0.15,
+			seconds = 8,
+			stamina = 0.35,
+		},
+		oiledGears = {
+			range = 5,
+			speed = 0.25,
+		},
+		spotter = {
+			keep = 6,
+			bonus = 0.1,
+		},
+		barrage = {
+			cooldown = 30,
+			range = 12,
+			seconds = 4,
+			speed = 1.5,
+			shots = 7,
+			damage = 0.6,
+		},
+		reinforced = {
+			cut = 0.25,
+		},
+		spikedWalls = {
+			damage = 10,
+		},
+		holdFast = {
+			cooldown = 35,
+			range = 8,
+			seconds = 4,
+		},
+		quickHands = {
+			repair = 0.6,
+			mend = 0.04,
+			range = 3,
+		},
+		workshop = {
+			range = 3,
+			stamina = 3,
+		},
+		shockTrap = {
+			cooldown = 20,
+			arm = 0.6,
+			trigger = 1,
+			radius = 2.4,
+			damage = 30,
+			stun = 1.2,
+			lasts = 30,
+			ahead = 1.2,
+		},
+		battleHymn = {
+			power = 0.06,
+		},
+		drivingBeat = {
+			power = 0.1,
+			seconds = 5,
+		},
+		crescendo = {
+			cooldown = 22,
+			radius = 4.5,
+			damage = 45,
+			push = 11,
+		},
+		draggingBeat = {
+			slow = 2.5,
+		},
+		dirge = {
+			range = 5,
+			cut = 0.12,
+		},
+		sleepSong = {
+			cooldown = 32,
+			radius = 4.5,
+			seconds = 4,
+			tough = 0.5,
+		},
+		lightFeet = {
+		},
+		fadingNote = {
+			seconds = 8,
+		},
+		grandEncore = {
+			cooldown = 45,
+			seconds = 20,
+			stamina = 0.25,
+		},
+	},
+	rangerSkills = {
+		steadyDraw = {
+			walkSpeedMul = 0.42,
+			fullDrawBonus = 0.18,
+			overholdBonusPerFrac = 0.22,
+		},
+		weakPoint = {
+			critDamage = 0.55,
+		},
+		pierce = {
+			extraTargets = 1,
+		},
+		heartseeker = {
+			chargeSeconds = 0.55,
+			cooldown = 9,
+			damageMul = 2.35,
+			executeThreshold = 0.35,
+			immuneAi = { "heavy", "prince" },
+			immuneTypes = { "troll", "brute", "bear" },
+		},
+		quickstep = {
+			readySeconds = 2.2,
+		},
+		pinningShot = {
+			duration = 3,
+			slowSeconds = 2.4,
+			bonusDamage = 0.22,
+			immunity = 3.6,
+		},
+		kickOff = {
+			range = 1.45,
+			hopDistance = 2.15,
+			shoveDistance = 1.05,
+			knockback = 4.8,
+			shoveImmune = 2.6,
+			cooldown = 6.5,
+		},
+		untouchable = {
+			perfectWindow = 0.28,
+			instantShots = 2,
+		},
+		splitShot = {
+			count = 3,
+			spreadDeg = 7.5,
+		},
+		ricochet = {
+			range = 4.6,
+			damageMul = 0.72,
+			speedMul = 0.84,
+		},
+		fireArrows = {
+			burnSeconds = 4.2,
+			spreadRadius = 1.12,
+			spreadMax = 2,
+			spreadBurnSeconds = 3,
+			maxBurning = 8,
+		},
+		arrowRain = {
+			markRange = 9,
+			duration = 2.8,
+			tick = 0.14,
+			radius = 1.75,
+			damageMul = 0.48,
+			cooldown = 14,
+			activeArrowCap = 24,
+		},
+	},
 	levels = {
 		max = 20,
 		first = 160,
@@ -2244,6 +2621,12 @@ return {
 		followWindow = 0.4,
 		followWindup = 0.1,
 		pointsPerLevel = 1,
+		pathPointLevels = { 3, 5, 8, 10, 13, 15, 18, 20 },
+		spellPointLevels = {
+			mage = { 2, 5, 8, 11, 14, 17, 19, 20 },
+			cleric = {  },
+			darkpriest = {  },
+		},
 		generalSkills = "hp +10 x5, stamina +10 x5, armor +2% x5, speed +0.1 x3, mana +10 x5, manaRegen +10% x5, manaCost +5% x3, manaIdle +25% x2, manaOnKill +3 x3, ink +8 x5, overchannel +1 x1 @5",
 		perkSections = {
 			class = {

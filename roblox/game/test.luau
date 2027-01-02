@@ -4,6 +4,15 @@ local Config = require("./src/shared/Config")
 local Field = require("./src/shared/Field")
 local Check = require("./check")
 local Game = require("./src/shared/Game")
+-- every book spell, for tests of the spells themselves
+local function TEACH(m: any)
+	m.stats = table.clone(m.stats)
+	m.stats.spells = table.clone(m.stats.spells)
+	for _, id in { "firebolt", "fireball", "firewall", "water", "stream", "freeze", "air", "lightning", "earth" } do
+		m.stats.spells[id] = true
+	end
+	m.slotsBuilt = nil
+end
 local Magic = require("./src/shared/Magic")
 local Fort = require("./src/shared/Fort")
 local Orders = require("./src/shared/Orders")
@@ -2512,7 +2521,8 @@ do
 		local Perks = require("./src/shared/Perks")
 		local SkillsView = require("./src/shared/SkillsView")
 		assert(SkillsView.tabIds("knight")[1] == "class" and SkillsView.tabIds("knight")[2] == "general" and SkillsView.tabIds("knight")[3] == "tree")
-		assert(SkillsView.paneOptions("knight")[1] == "paths" and SkillsView.paneOptions("knight")[2] == "dots")
+		assert(SkillsView.paneOptions("knight")[1] == "paths" and #SkillsView.paneOptions("knight") == 1)
+		assert(SkillsView.paneOptions("mage")[1] == "dots")
 		local L = SkillsView.layout(1280, 800, "tree", "paths", "knight", 4)
 		assert(L.w == 940 and L.h == 640 and L.x == 170 and L.y == 80, "web skillLayout paths at 1280×800")
 		assert(L.board and L.board.x == 182 and L.board.y == 236 and L.board.w == 916 and L.board.h == 336)
@@ -2566,7 +2576,7 @@ do
 		local TL = SkillsView.treeLayout(1280, 800, SkillsView.chromeH())
 		assert(TL.x == 16 and TL.y == 148 and TL.w == 1248 and TL.h == 636)
 		assert(TL.cx == 640 and TL.cy == 486)
-		local kTree = Skills.treeFor("knight")
+		local kTree = Skills.treeFor("mage")
 		assert(kTree.nodes[1].x == 0 and kTree.nodes[1].y == 0 and kTree.radius > 0)
 		assert(SkillsView.treeFit(TL, kTree.radius) >= 0.75)
 		local gPerk = Game.new()
@@ -2615,10 +2625,8 @@ do
 		assert(#placed > 0)
 		local oath = placed[1].node
 		local nodeDet = SkillsView.nodeDetail(rich, oath, ClassTree.unlocked(rich, ClassTree.forClass("knight"), oath), false)
-		assert(nodeDet.canBuy and nodeDet.buyLabel == "LEARN" and nodeDet.buyId == "1")
-		assert(SkillsView.nodeTitle(oath) == "Knightly Oath")
-		assert(SkillsView.nodeBlurb(oath) == "Choose a path below.")
-		assert(nodeDet.body == "Choose a path below.")
+		assert(oath.free and SkillsView.nodeTitle(oath) == "Knightly Oath")
+		assert(nodeDet.body == SkillsView.nodeBlurb(oath))
 		local Dclass = SkillsView.detail(SkillsView.layout(1280, 800, "class", nil, "knight", 4))
 		local buy = SkillsView.buyBtn(Dclass)
 		assert(buy.w == 100 and buy.h == 28)
@@ -2631,20 +2639,21 @@ do
 		assert(phonePaths.mobile and phonePaths.w <= 378 and phonePaths.detailH == 120)
 		local gPath = Game.new()
 		local pth = gPath:join(1)
-		pth.level, pth.points = 5, 2
-		assert(gPath:buySkill(pth, 1), "server learns Knightly Oath")
-		assert(pth.points == 1 and pth.ranks["node:1"] == 1)
+		pth.level, pth.points, pth.pathPts = 5, 1, 1
+		assert(not gPath:buySkill(pth, 1), "the oath is free")
+		assert(gPath:buySkill(pth, 10), "Cover costs a path point")
+		assert(pth.pathPts == 0 and pth.points == 1 and pth.ranks["node:10"] == 1)
 		assert(gPath:buySkill(pth, "trait:shield_drill"))
 		assert(pth.points == 0 and pth.ranks["trait:shield_drill"] == 1)
-		assert(not gPath:buySkill(pth, 10), "no points left for Cover")
+		assert(not gPath:buySkill(pth, 20), "no path points left")
 
 		local old = { cid = "knight", mind = { class = "knight" }, level = 12, points = 1, ranks = { ["node:14"] = 1, ["node:27"] = 1 }, mul = { swordDamage = 0.25 } }
 		local refund = KnightSkills.migrate(old)
-		assert(refund == 2 and old.points == 3 and old.knightTreeMig == 2 and old.ranks["node:14"] == nil)
+		assert(refund == 2 and old.pathPts == 2 and old.points == 1 and old.knightTreeMig == 2 and old.ranks["node:14"] == nil)
 
 		local g = Game.new()
 		local m = g:join(1)
-		m.level, m.points, m.stamina, m.maxStamina = 20, 14, 143, 143
+		m.level, m.pathPts, m.stamina, m.maxStamina = 20, 14, 143, 143
 		m.x, m.y, m.face = 72, 72, 0
 		assert(ClassTree.buyPath(m, { 1, 10, 11, 12 }))
 		assert(KnightSkills.has(m, "cover") and KnightSkills.has(m, "arrowParry") and KnightSkills.has(m, "lastStand"))
@@ -2663,7 +2672,7 @@ do
 
 		local g2 = Game.new()
 		local v = g2:join(1)
-		v.level, v.points, v.stamina, v.maxStamina = 20, 12, 143, 143
+		v.level, v.pathPts, v.stamina, v.maxStamina = 20, 12, 143, 143
 		v.x, v.y, v.face, v.hp = 72, 72, 0, v.maxHp
 		assert(ClassTree.buyPath(v, { 1, 20, 21, 22 }))
 		assert(KnightSkills.has(v, "sweepingEnder") and KnightSkills.has(v, "parryShock") and KnightSkills.has(v, "wheelStrike"))
@@ -2682,7 +2691,7 @@ do
 
 		local g3 = Game.new()
 		local d = g3:join(1)
-		d.level, d.points, d.stamina, d.maxStamina = 20, 14, 143, 143
+		d.level, d.pathPts, d.stamina, d.maxStamina = 20, 14, 143, 143
 		d.hp = d.maxHp
 		assert(ClassTree.buyPath(d, { 1, 30, 31, 33, 32 }))
 		assert(KnightSkills.hasRiposte(d) and KnightSkills.hasExecution(d))
@@ -2785,7 +2794,7 @@ do
 
 		local g = Game.new()
 		local m = g:join(1)
-		m.level, m.points, m.stamina, m.maxStamina = 20, 14, 143, 143
+		m.level, m.pathPts, m.stamina, m.maxStamina = 20, 14, 143, 143
 		m.x, m.y, m.face, m.hp = 72, 72, 0, m.maxHp
 		assert(ClassTree.buyPath(m, { 1, 30, 31 }))
 		assert(KnightSkills.hasExecution(m))
@@ -4870,6 +4879,7 @@ do
 		end
 	end
 	assert(mage and mage.kit and mage.stats and mage.stats.spells and mage.stats.spells.fire_bolt, "mage for spell wheel")
+	TEACH(mage)
 	local csv = Game.spellWheelCsv(mage :: Game.Member)
 	local slots = SpellWheel.parse(csv)
 	assert(SpellWheel.slotCount() == 8, "eight wheel slots")
@@ -5086,6 +5096,7 @@ do
 		end
 	end
 	assert(mage)
+	TEACH(mage)
 	assert(not g:placeSpell(mage, "firewall", 8), "no special on the wheel before level 5")
 	mage.level = 5
 	Game.spellWheelCsv(mage) -- the level's special takes a free place
@@ -5806,12 +5817,82 @@ do
 end
 
 do
+	-- Cleric and Nun paths: learned by level, and they change the numbers
+	local Paths = require("./src/shared/Paths")
+	local Divine = require("./src/shared/Divine")
+	local cleric = Paths.learned("cleric", 20)
+	local nun = Paths.learned("nun", 20)
+	assert(next(Paths.learned("cleric", 2)) == nil)
+	for id in cleric do
+		assert(id ~= "overflowingGrace" and id ~= "judgement" and id ~= "shelter", "archived paths are not learned")
+	end
+	assert(next(cleric) and next(nun))
+	local m = { level = 20, pathSk = { longerReach = true, strongerShield = true, quickGrace = true } }
+	assert(Divine.healReach(m) == Divine.healReach(nil) + 2)
+	assert(Divine.shieldHits(m) == Divine.shieldHits({ level = 20 }) + 1)
+end
+
+do
+	-- Ranger paths: companions learn them by level, shortbow only
+	local Ranger = require("./src/shared/Ranger")
+	local function count(t: any): number
+		local n = 0
+		for _ in t do
+			n += 1
+		end
+		return n
+	end
+	assert(count(Ranger.learned(2)) == 0 and count(Ranger.learned(3)) == 1 and count(Ranger.learned(20)) == 8)
 	local g = Game.new(true)
-	local m = g:join(1)
-	m.level = 3
-	Skills.onLevel(m, 1, 3)
-	assert((m.treePts or 0) >= 6, "three tree points per level")
-	assert(g:buySkill(m, "perk_braced:0") or Skills.buy(m, "perk_braced:0"), "knight can buy a tank prop")
+	g:join(1)
+	local m = g.members[2] :: any
+	m.weapon, m.rangerSk = "shortbow", {}
+	m.mind = { class = "ranger" }
+	Ranger.setup(m, 20)
+	for _, id in { "weakPoint", "pinningShot", "splitShot", "ricochet", "fireArrows", "arrowRain", "heartseeker", "kickOff" } do
+		m.rangerSk[id] = true
+	end
+	assert(Ranger.shortbow(m), "starter bow")
+	m.x, m.y, m.hp, m.stun = 72, 72, 50, 0
+	assert(Ranger.hitMul(m, { pinT = 1, stun = 0, slow = 0 }) > 1.8, "pin and weak point")
+	g.shots = {}
+	local base = { id = 1, spell = "bow", x = 72, y = 72, goX = 20, goY = 0, left = 0.5, size = 0.15, by = m, pierce = 2, hurt = 10, seen = {} }
+	table.insert(g.shots, base)
+	Ranger.loosed(g, m, base)
+	assert(#g.shots == 3 and base.pierce == 0, "split shot fans three")
+	assert(Ranger.arrowRain(g, m, 75, 72) and not Ranger.arrowRain(g, m, 75, 72))
+	g.shots = {}
+	for _ = 1, 10 do
+		Ranger.tick(g, m, 0.15)
+	end
+	assert(#g.shots > 3, "arrows fall")
+	assert(Ranger.heartseeker(m))
+	for _ = 1, 5 do
+		Ranger.tick(g, m, 0.15)
+	end
+	assert((m.rangerSk.heartCd or 0) > 7)
+end
+
+do
+	-- path points at the path levels, perk points at the others, spell points for the Mage
+	local Perks = require("./src/shared/Perks")
+	local m = { points = 0 } :: any
+	Perks.grant(m, 1, 20)
+	assert(m.pathPts == 8 and m.points == 11, "19 points by level 20")
+	local caster = { level = 20, treePts = 0, stats = { spells = { fire_bolt = true } }, mind = { class = "mage" } } :: any
+	assert(not Skills.buy(caster, "firewall"), "no spell points")
+	caster.treePts, caster.level = 2, 5
+	assert(not Skills.buy(caster, "firewall"), "firewall opens at level 6")
+	caster.level = 6
+	assert(Skills.buy(caster, "water") and Skills.buy(caster, "firebolt"))
+	local first = Skills.companionSpells("mage", 1)
+	assert(first.fire_bolt and not first.water and not first.lightning)
+	local count = 0
+	for _ in Skills.companionSpells("mage", 20) do
+		count += 1
+	end
+	assert(count == 9, "eight spell points and the starter: " .. count)
+	assert(next(Skills.treeFor("knight").byId) == "root" and #Skills.treeFor("knight").nodes == 1)
 end
 
 do
@@ -7506,6 +7587,8 @@ do
 	g:join(1)
 	local mage = g.members[2]
 	assert(mage and mage.mind and mage.mind.class == "mage")
+	assert(not Magic.knows(mage, "freeze"), "a level 1 companion knows only its starter")
+	TEACH(mage)
 	assert(Magic.knows(mage, "freeze") and Magic.knows(mage, "lightning") and Magic.knows(mage, "stream"))
 	mage.mana = mage.maxMana
 	g:cast(mage, "freeze", 0, nil, mage.x + 3, mage.y, false)
@@ -10528,6 +10611,11 @@ do
 	assert(m.mind == nil and Magic.classOf(m) == "mage" and Glyphs.has(m))
 	g.begun = true
 	g:step(DT)
+	assert(string.find(Game.spellWheelCsv(m), "fire_bolt", 1, true), "the starter spell is on the wheel")
+	-- what spell points would buy
+	m.stats.spells = table.clone(m.stats.spells)
+	m.stats.spells.stream, m.stats.spells.freeze, m.stats.spells.divine_barrier = true, true, true
+	m.slots = nil
 	assert(string.find(Game.spellWheelCsv(m), "stream", 1, true), "the Mage's spells are on the wheel")
 	for _, id in string.split(Game.spellWheelCsv(m), ",") do
 		assert(id == "" or SpellWheel.catOpen(id, "mage"), `a Mage's wheel holds {id}`)

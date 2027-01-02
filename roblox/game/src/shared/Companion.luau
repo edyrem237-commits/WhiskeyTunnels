@@ -5,6 +5,7 @@
 -- js/53-clericai.js, aiRevive in js/43-downed.js and the Shoulder Charge of js/44-abilities.js in the web game).
 local Common = require("./Common")
 local Field = require("./Field")
+local Ranger = require("./Ranger")
 local Magic = require("./Magic")
 local Divine = require("./Divine")
 local Orders = require("./Orders")
@@ -1245,6 +1246,7 @@ local function shootMissile(run: Run, rules: Rules, m: Member, foe: Zombie): boo
 	-- Web AI startSwing: aimProjectile3D along facing to w.range, not the cursor.
 	Magic.aimShot(shot, m, m.x + c * range, m.y + s * range, speed, m.face)
 	table.insert(run.shots, shot)
+	Ranger.loosed(run, m, shot)
 	m.reload = reload / haste
 	m.firedAt = run.clock
 	table.insert(run.news, { "bolt", m.id, m.face })
@@ -1549,6 +1551,12 @@ local function classAbility(run: Run, _rules: Rules, m: Member, mind: Mind, _ctr
 		if id == "shoulderCharge" then
 			if startCharge(run, m, mind) then
 				return true
+			end
+		elseif id == "markTarget" and Ranger.usesRain(m) then
+			for _, z in run.zombies do
+				if z.hp > 0 and Vision.lit(z.x, z.y) and apart(z, m) < 9 and Ranger.arrowRain(run, m, z.x, z.y) then
+					break
+				end
 			end
 		elseif id == "markTarget" then
 			if (mind.cooldowns.markTarget or 0) > 0 then
@@ -1900,6 +1908,7 @@ function Companion.act(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 	end
 	local x0, y0 = m.x, m.y
 	actMove(run, rules, m, dt, ctrl)
+	Ranger.ai(run, rules, m, Field.clear)
 	stride(run, m, x0, y0, dt)
 	any.faceWant = m.face
 	if m.swing.n == 0 then

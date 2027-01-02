@@ -9,6 +9,7 @@ local Fire = require("./Fire")
 local Powder = require("./Powder")
 local Fort = require("./Fort")
 local Numbers = require("./data/Numbers")
+local Ranger = require("./Ranger")
 
 local Spells, M = Numbers.companions.spells, Numbers.companions.magic
 -- The other book spells and the special-spell rules, from data/defaults.json (`patch-numbers` writes both).
@@ -32,8 +33,6 @@ type Run = Common.Run
 type Rules = Common.Rules
 
 local Magic = {}
-
-local EXTRA: { [string]: boolean } = { stream = true, freeze = true, lightning = true, firewall = true, water = true, air = true, earth = true }
 
 function Magic.spec(id: string): any
 	return spec(id)
@@ -118,10 +117,7 @@ function Magic.knows(m: Member, id: string): boolean
 		local rite = if m.subclass == "nun" then "nun" else "cleric"
 		return cls == "cleric" and (s.rite == nil or s.rite == rite) and m.level >= (s.level or 1)
 	end
-	if m.stats.spells[id] == true then
-		return true
-	end
-	return Magic.classOf(m) == "mage" and EXTRA[id] == true
+	return m.stats.spells[id] == true
 end
 -- Held while the button is down (web js/58-held.js and clerical channels). Instant bolts fire on release.
 function Magic.channeled(id: string): boolean
@@ -662,6 +658,7 @@ local function fly(run: Run, rules: Rules, shot: Common.Shot, dt: number): boole
 					local from = { x = shot.x - shot.goX, y = shot.y - shot.goY, heavy = shot.heavy == true }
 					local kb = if shot.heavy then 6 else 1.5
 					rules.hit(run, shot.by, z, shot.hurt or 32, kb, from, "blow")
+					Ranger.struck(run, rules, shot, z)
 					if shot.spell == "bow" or shot.spell == "crossbow" or shot.spell == "musket" then
 						table.insert(run.news, { "arrowHit", if shot.by then shot.by.id else 0, shot.spell })
 					end

@@ -319,6 +319,10 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 		if why ~= "" then
 			table.insert(run.news, { "holy", m.id, why })
 		end
+	elseif what == "pathAbility" then
+		run:rangerPath(m, false)
+	elseif what == "pathUltimate" then
+		run:rangerPath(m, true)
 	elseif what == "turn" then
 		run:ability(m, face)
 	elseif what == "ability" then
@@ -541,6 +545,7 @@ local function publish()
 		facts:SetAttribute("Potions", m.potions)
 		facts:SetAttribute("Pack", #m.pack)
 		facts:SetAttribute("SkillPoints", m.points or 0)
+			facts:SetAttribute("PathPoints", m.pathPts or 0)
 		facts:SetAttribute("TreePoints", m.treePts or 0)
 		facts:SetAttribute("SkillRanks", Perks.encodeRanks(m.ranks))
 		facts:SetAttribute("TreeOwned", Skills.encodeOwned(m.tree))
@@ -577,6 +582,7 @@ local function publish()
 		player:SetAttribute("PilotClass", if m.mind then m.mind.class else "knight")
 		player:SetAttribute("PilotSubclass", m.subclass or (if m.mind then m.mind.class else "knight"))
 		player:SetAttribute("SkillPoints", m.points or knight.points or 0)
+		player:SetAttribute("PathPoints", m.pathPts or knight.pathPts or 0)
 		player:SetAttribute("TreePoints", m.treePts or knight.treePts or 0)
 		player:SetAttribute("SkillRanks", Perks.encodeRanks(m.ranks or knight.ranks))
 		player:SetAttribute("TreeOwned", Skills.encodeOwned(m.tree or knight.tree))

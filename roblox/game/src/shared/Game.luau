@@ -26,6 +26,8 @@ local Swing = require("./Swing")
 local Pickups = require("./Pickups")
 local WaveKit = require("./WaveKit")
 local Waves = require("./Waves")
+local Ranger = require("./Ranger")
+local Paths = require("./Paths")
 local Skills = require("./Skills")
 local Fort = require("./Fort")
 local Move = require("./Move")
@@ -256,7 +258,15 @@ local function costOf(m: Member, points: number): number
 end
 
 ---------- the party ----------
+-- A newly learned spell, waiting for a free place on the wheel (web slotSpell).
+local function learned(m: Member, id: string)
+	local a = m :: any
+	a.newSpells = a.newSpells or {}
+	table.insert(a.newSpells, id)
+end
+
 local function setLevel(m: Member, level: number)
+	local had: { [string]: boolean }? = m.stats and m.stats.spells
 	local old = m.level or 0
 	local kit = m.kit
 	if kit then
@@ -275,6 +285,23 @@ local function setLevel(m: Member, level: number)
 		m.maxMana += (Numbers :: any).divine.nunMana
 	end
 	Divine.regrow(m)
+	-- a companion's spells are the ones its points have bought by this level, never the whole book
+	if m.kit and m.mind and m.mind.class == "mage" then
+		m.stats = table.clone(m.stats)
+		m.stats.spells = Skills.companionSpells("mage", level)
+		for id in m.stats.spells do
+			if not (had and had[id]) then
+				learned(m, id)
+			end
+		end
+	end
+	if m.kit and m.mind and m.mind.class == "ranger" then
+		Ranger.setup(m, level)
+	else
+		(m :: any).rangerSk = nil
+	end
+	local rite = if m.kit then Divine.rite(m) else nil
+	m.pathSk = if rite then Paths.learned(rite, level) else nil
 	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
 	-- Companions already have their web-recorded kit stats (including tree spends). The radial tree is for the Knight.
 	if not m.kit then
@@ -283,9 +310,8 @@ local function setLevel(m: Member, level: number)
 		m.treeStats = m.treeStats or {}
 		m.points = m.points or 0
 		m.ranks = m.ranks or {}
-		if level > old then
-			m.points += (level - old) * (Numbers.levels.pointsPerLevel or 1)
-		end
+		m.pathPts = m.pathPts or 0
+		Perks.grant(m, old, level)
 		Skills.onLevel(m, old, level)
 		KnightSkills.migrate(m)
 	end
@@ -329,8 +355,9 @@ local function fresh(m: Member)
 	m.held = false
 	m.spellPick = 0
 	m.slots, m.spell = nil, nil
+	;(m :: any).newSpells = nil
 	if not m.kit then
-		m.points, m.ranks = 0, {}
+		m.points, m.pathPts, m.ranks = 0, 0, {}
 		m.treePts, m.tree, m.treeStats = 0, {}, {}
 		m.stats = table.clone(PLAIN)
 		m.stats.spells = {}
@@ -881,6 +908,21 @@ local function ensureSlots(m: Member)
 	local limit = Magic.maxSpecials(m.level)
 	local a = m :: any
 	local fresh = not m.slots or a.slotsBuilt ~= m.slots
+	-- what was just learned takes a free place; what the player took off stays off
+	if not fresh and a.newSpells then
+		for _, id in a.newSpells do
+			if not table.find(m.slots :: any, id) and not Magic.isSpecial(id) then
+				for i = 1, n do
+					if not (m.slots :: any)[i] then
+						(m.slots :: any)[i] = id
+						break
+					end
+				end
+			end
+		end
+		a.slotLimit = -1
+	end
+	a.newSpells = nil
 	if not fresh and limit <= (a.slotLimit or 0) and not (Divine.rite(m) and a.slotLevel ~= m.level) then
 		return
 	end
@@ -892,19 +934,18 @@ local function ensureSlots(m: Member)
 			table.insert(known, id)
 		end
 	end
-	table.sort(known)
+	-- the starter holds the first place (web startingSpells)
+	table.sort(known, function(a, b)
+		if (a == "fire_bolt") ~= (b == "fire_bolt") then
+			return a == "fire_bolt"
+		end
+		return a < b
+	end)
 	if Divine.rite(m) then
 		-- a rite's spells open by level; the kit's old clerical list is not used
 		known = Divine.wheel(m)
 		fresh = fresh or a.slotLevel ~= m.level
 		a.slotLevel = m.level
-	end
-	if Magic.classOf(m) == "mage" then
-		for _, extra in { "stream", "freeze", "lightning", "firewall", "water", "air", "earth" } do
-			if not table.find(known, extra) then
-				table.insert(known, extra)
-			end
-		end
 	end
 	local slots: { any } = if fresh and not (Divine.rite(m) and m.slots) then table.create(n) else m.slots :: any
 	local specials = 0
@@ -1227,6 +1268,8 @@ function Game.buySkill(self: Game, m: Member, nodeId: any)
 	if not Skills.buy(m, nodeId) then
 		return false
 	end
+	local bought = Skills.treeFor(Skills.classOf(m)).byId[tostring(nodeId)]
+	learned(m, bought.spell)
 	ensureSlots(m)
 	table.insert(self.news, { "skill", m.id, nodeId })
 	return true
@@ -1498,16 +1541,21 @@ local function shootCrossbow(self: Game, m: Member, face: number)
 end
 
 local function shootBow(self: Game, m: Member, face: number)
-	if (m.reload or 0) > 0 then
+	local free = m.rangerSk ~= nil and ((m.rangerSk.instantShots or 0) > 0 or (m.rangerSk.quickstepT or 0) > 0)
+	if (m.reload or 0) > 0 and not free then
 		return
 	end
 	local quick = (m.quickNockT or 0) > 0 and m.level >= (Numbers.levels.spike or 5)
-	if not m.bowDrawing and not quick then
+	local ready = m.rangerSk ~= nil and ((m.rangerSk.instantShots or 0) > 0 or (m.rangerSk.quickstepT or 0) > 0)
+	if not m.bowDrawing and not quick and not ready then
 		return
 	end
 	if not pay(m, costOf(m, Gear.swingCostPoints(m)), 0.7) then
 		table.insert(self.news, { "winded", m.id })
 		return
+	end
+	if Ranger.instant(m) then
+		quick = true
 	end
 	local bm = Bow.metrics(if quick then 0.55 else m.bowDraw, 1)
 	local sway = bm.sway + (math.random() * 2 - 1) * bm.spread
@@ -1518,7 +1566,8 @@ local function shootBow(self: Game, m: Member, face: number)
 	m.bowDrawing = false
 	m.bowDraw = nil
 	m.quickNockT = 0
-	fireBolt(self, m, m.x, m.y, aim, Bow.damage(m) * bm.power, Bow.shotRange(m), Bow.maxTargets(m) - 1, speed, "bow")
+	fireBolt(self, m, m.x, m.y, aim, Bow.damage(m) * bm.power * Ranger.drawDamage(m, bm, 0.55), Bow.shotRange(m), Bow.maxTargets(m) - 1 + Ranger.drawPierce(m, bm, 0.55), speed, "bow")
+	Ranger.loosed(self :: any, m, self.shots[#self.shots])
 	m.firedAt = self.clock
 	table.insert(self.news, { "bolt", m.id, aim })
 end
@@ -1713,6 +1762,18 @@ end
 
 -- Belt slot 3 / key 3: js/04-world.js setTorch. Toggles eq.offhand torch.
 -- E: Mage/Cleric wheel is client-side. Ranger marks, Engineer deploys, Bard cycles, Barbarian charges.
+-- A piloted Ranger's Kick Off (Y) and Heartseeker (Q).
+function Game.rangerPath(self: Game, m: Member, heart: boolean)
+	if not standing(m) then
+		return
+	end
+	if heart then
+		Ranger.heartseeker(m)
+	else
+		Ranger.kickOff(self :: any, RULES, m)
+	end
+end
+
 function Game.ability(self: Game, m: Member, face: number?): boolean
 	if not standing(m) then
 		return false
@@ -1740,6 +1801,17 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 		end
 		return true
 	elseif cls == "ranger" then
+		if Ranger.usesRain(m) then
+			-- on the toughest foe ahead, else a few steps along the facing
+			local x, y = m.x + math.cos(m.face) * 6, m.y + math.sin(m.face) * 6
+			local bh = 0
+			for _, z in self.zombies do
+				if z.hp > 0 and z.maxHp > bh and apart(z, m) < 9 and math.abs(turn(m.face, math.atan2(z.y - m.y, z.x - m.x))) < 0.55 then
+					x, y, bh = z.x, z.y, z.maxHp
+				end
+			end
+			return Ranger.arrowRain(self :: any, m, x, y)
+		end
 		if cd and (cd.markTarget or 0) > 0 then
 			return false
 		end
@@ -2338,9 +2410,10 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 		damage *= 1 + m.stats.execute
 	end
 	-- js/07-combat.js damage: markT on the enemy, ABIL.markTarget.bonus 0.15.
-	if (z.markT or 0) > 0 then
+	if (z.markT or 0) > 0 and not Ranger.usesRain(m) then
 		damage *= 1.15
 	end
+	damage *= Ranger.hitMul(m, z)
 	damage *= 1 + Bard.amount(m.tunes, "power")
 	if how == "swing" then
 		damage *= Divine.mul(m)
@@ -2362,6 +2435,9 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 	m.acted = true
 	z.hp -= damage
 	z.lastBy = m
+	if z.hp <= 0 and (m :: any).divinity then
+		m.mana = math.min(m.maxMana, m.mana + Paths.add(m, "zealousKills", "mana"))
+	end
 	ShareXp.damage(self, m, taken, z, how == "burn" or (from :: any).placed == true)
 	if z.name == "armored" then
 		push *= 0.4
@@ -2641,6 +2717,7 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 	if damage <= 0 or not standing(m) then
 		return
 	end
+	damage = Ranger.dodge(m, damage)
 	damage = KnightSkills.tryLastStand(m, damage)
 	if damage <= 0 then
 		return
@@ -2927,7 +3004,7 @@ end
 local function scorch(self: Game, m: Member, damage: number, by: Member?)
 	hurtMember(self, m, damage, nil, 0, "fire", if by then by.id else 0)
 end
-RULES = { hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any }
+RULES = { hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any, shift = Companion.shift :: any }
 
 local function playerDriven(self: Game, m: Member): boolean
 	if m.mind then
@@ -3059,6 +3136,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 		end
 	end
 	KnightSkills.tick(m, dt)
+	Ranger.tick(self :: any, m, dt)
 	if KnightSkills.tickWheel(m, dt) then
 		beginWheelCut(self, m)
 	end
@@ -3467,6 +3545,7 @@ local function stepZombies(self: Game, dt: number)
 		z.slow = math.max(0, z.slow - ldt)
 		z.hurt = math.max(0, z.hurt - ldt)
 		z.markT = math.max(0, (z.markT or 0) - ldt)
+		Ranger.tickFoe(z, ldt)
 		if Ships.step(z, ldt) then
 			continue
 		end

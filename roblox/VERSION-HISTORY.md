@@ -8,6 +8,29 @@ A Mage picked on the menu now opens the spell wheel, casts, draws glyphs and get
 
 - **Tests:** `luau --codegen test.luau`, `node tools/check-roblox-data.js`, `node tools/roblox-parity.js`. Not checked in Studio.
 
+## 2027-01-02 Cleric and Nun paths
+
+- Companion Clerics learn Zeal, Bulwark and Mercy, and Nuns Mercy, Supplication and Grace, as they level, with the web's numbers.
+
+**Suggested web `versionNotes` line (do not commit on this branch):** `['Roblox: Cleric and Nun paths', 'Clerics and Nuns learn their path skills in Roblox Zombie Waves.', ['Classes', 'Class skills added.']]`
+
+## 2027-01-02 Ranger skills
+
+- Companion Rangers learn the web's Deadeye, Warden and Volley skills as they level, for the starter shortbow. Arrow Rain replaces Mark Target once learned.
+- A Ranger you control: Q is Heartseeker, Y is Kick Off, E rains arrows on the toughest foe ahead.
+- Differs from the web: Steady Draw does not slow walking, and Arrow Rain is not placed with the cursor.
+
+**Suggested web `versionNotes` line (do not commit on this branch):** `['Roblox: Ranger skills', 'Rangers learn the web\'s shortbow skills in Roblox Zombie Waves.', ['Classes', 'Class skills added.']]`
+
+## 2027-01-02 Points as on the web
+
+- Levels give a path point at 3, 5, 8, 10, 13, 15, 18 and 20 and a perk point otherwise. The Mage also gets spell points.
+- The old three-points-a-level radial tree is gone. The spell page sells only spells, and the Mage starts with Firebolt alone.
+- Companion Mages know only the spells their level has bought.
+- Knight path skills cost path points, and the Knightly Oath is free.
+
+**Suggested web `versionNotes` line (do not commit on this branch):** `['Roblox: points as on the web', 'Path, perk and spell points replace the old skill tree; companion Mages learn spells by level.', ['Progression', 'Progression changes.']]`
+
 ## 2027-01-02 — Second playtest faults
 
 Fixed the `Fog is locked` errors after Start the Waves (fog reused parts that had been destroyed), heads missing when a figure faces away, and an error on every spawn (the avatar hider read a member a Humanoid does not have).

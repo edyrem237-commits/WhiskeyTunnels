@@ -944,7 +944,8 @@ local function castSpell(on: boolean): boolean
 	local tx, ty = cursorTile(feetNow)
 	local ally: number? = nil
 	if spell == "heal" then
-		ally = aimAlly(feetNow, (Numbers :: any).divine.spells.heal.maxRange)
+		-- the server checks the true reach (Longer Reach adds to it)
+		ally = aimAlly(feetNow, (Numbers :: any).divine.spells.heal.maxRange + (Numbers :: any).pathSkills.longerReach.range)
 	end
 	act:FireServer("cast", spell, on, slot, ally, tx, ty)
 	return true
@@ -1260,10 +1261,16 @@ UserInputService.InputBegan:Connect(function(input, taken)
 				act:FireServer("skip", true)
 			end
 		end)
+	elseif named == "path" then
+		act:FireServer("pathAbility")
 	elseif named == "ultimate" then
 		local facts = bodyFacts()
 		local sub = facts:GetAttribute("Subclass") or me:GetAttribute("PilotSubclass")
 		local cls = HudView.casterClass(facts:GetAttribute("Class") or me:GetAttribute("PilotClass"), sub)
+		if cls == "ranger" then
+			act:FireServer("pathUltimate")
+			return
+		end
 		if sub == "nun" then
 			if DivineView.bookOpen() then
 				DivineView.closeBook(true)
@@ -1312,6 +1319,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 				cid = nowClass,
 				level = fact(now, "Level", fact(me, "Level", 1)),
 				points = fact(now, "SkillPoints", fact(me, "SkillPoints", 0)),
+				pathPts = fact(now, "PathPoints", fact(me, "PathPoints", 0)),
 				treePts = fact(now, "TreePoints", fact(me, "TreePoints", 0)),
 				maxMana = fact(now, "MaxMana", fact(me, "MaxMana", 0)),
 				ranks = require(Shared.Perks).decodeRanks((now:GetAttribute("SkillRanks") or me:GetAttribute("SkillRanks")) :: string?),

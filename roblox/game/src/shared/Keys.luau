@@ -10,6 +10,7 @@ local DEFAULT: { Bind } = {
 	{ action = "jump", label = "Jump", key = "Space", locked = true },
 	{ action = "help", label = "Interact", key = "F" },
 	{ action = "ability", label = "Ability / spell wheel", key = "E" },
+	{ action = "path", label = "Ranger: Kick Off", key = "Y" },
 	{ action = "execution", label = "Knight: Execution", key = "Semicolon" },
 	{ action = "ultimate", label = "Ultimate / glyphs", key = "Q" },
 	{ action = "satchel", label = "Satchel", key = "Tab" },
