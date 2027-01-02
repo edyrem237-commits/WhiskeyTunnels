@@ -97,16 +97,18 @@ function plate(pts, fill, line = 1.4) {
   ctx.stroke();
 }
 /** Wide wings of long feathers from high on the back, lifting as it strikes. */
-function drawAngelWings(lift) {
-  const beat = Math.sin(time * 7) * 0.06;
+function drawAngelWings(lift, look) {
+  const top = look >= 3,
+    beat = Math.sin(time * 7) * 0.06,
+    rows = top ? 3 : 2;
   for (const side of [-1, 1]) {
     ctx.save();
-    ctx.translate(side * 5, -43);
+    ctx.translate(side * (top ? 6 : 5), -43);
     ctx.scale(side, 1);
-    ctx.globalAlpha = 0.5;
-    for (let row = 0; row < 2; row++)
-      for (let i = 0; i < 7 - row; i++) {
-        const L = (row ? 24 : 50) - i * (row ? 2 : 4.6);
+    ctx.globalAlpha = top ? 0.58 : 0.5;
+    for (let row = 0; row < rows; row++)
+      for (let i = 0; i < (top ? 8 : 7) - row; i++) {
+        const L = (row ? (top ? 28 : 24) : top ? 58 : 50) - i * (row ? (top ? 2.2 : 2) : top ? 4.2 : 4.6);
         ctx.save();
         ctx.translate(i * 0.9, i * 2);
         ctx.rotate(-0.92 - lift * 0.3 + beat + i * (0.27 - beat * 0.4));
@@ -381,7 +383,7 @@ function drawAngelArm(sx, sy, x, y) {
   );
 }
 /** The whole figure in its own colours, feet at the angel's spot. */
-function drawAngelFigure(A, P) {
+function drawAngelFigure(A, P, tier) {
   const s = toScreen(A.x, A.y),
     away = Math.cos(P.face) + Math.sin(P.face) < 0,
     look = Math.cos(P.face) - Math.sin(P.face) < 0 ? -1 : 1,
@@ -414,7 +416,7 @@ function drawAngelFigure(A, P) {
         drawAngelArm(14, -43, hands[1][0], hands[1][1]);
       });
     },
-    back = () => torso(() => (drawAngelCloak(A.sweep < 0 ? -look * 3 : look * 2), drawAngelWings(lift)));
+    back = () => torso(() => (drawAngelCloak(A.sweep < 0 ? -look * 3 : look * 2), drawAngelWings(lift, tier)));
   if (!away) back();
   if (behindIt) arms();
   torso(() => drawAngelArmor(look, away, stride));
@@ -422,11 +424,12 @@ function drawAngelFigure(A, P) {
   if (!behindIt) arms();
 }
 /** The streak the blade leaves: a crescent of light from where it was a moment ago. */
-function drawGlaiveStreak(A, P, alpha) {
+function drawGlaiveStreak(A, P, alpha, look) {
   if (A.sweep < 0 || alpha <= 0) return;
-  const start = P.face + ANGEL.from,
-    from = Math.max(start, P.a - 2.4),
-    n = 14,
+  const top = look >= 3,
+    start = P.face + ANGEL.from,
+    from = Math.max(start, P.a - (top ? 2.8 : 2.4)),
+    n = top ? 18 : 14,
     at = (i, along) => glaivePoint(A, from + ((P.a - from) * i) / n, P.up, along);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -444,7 +447,9 @@ function drawGlaiveStreak(A, P, alpha) {
   ctx.restore();
 }
 function drawAngel(A) {
-  const s = toScreenZ(A.x, A.y, A.z),
+  const tier = spellLook(A.by, 'angel_summon'),
+    top = tier >= 3,
+    s = toScreenZ(A.x, A.y, A.z),
     P = angelPose(A),
     walked = SP.angel_summon.distance - A.left,
     fade = A.sweep < 0 ? clamp(walked / 0.7, 0, 1) : 1 - clamp((A.sweep - 0.27) / (SP.angel_summon.fade - 0.27), 0, 1),
@@ -469,7 +474,7 @@ function drawAngel(A) {
   g.setTransform(k, 0, 0, k, (side - feet.x) * k, (up - feet.y) * k);
   ctx = g;
   try {
-    drawAngelFigure(A, P);
+    drawAngelFigure(A, P, tier);
   } finally {
     ctx = main;
   }
@@ -489,8 +494,8 @@ function drawAngel(A) {
   g.fillRect((side - 20 * ZS) * k, (up - 16 * ZS) * k, 40 * ZS * k, 26 * ZS * k);
   g.globalCompositeOperation = 'source-over';
 
-  drawGlow(s.x, s.y - 40 * ZS, 88 * ZS, GLOW_GOLD, 0.45 * fade);
-  groundRing(A.x, A.y, A.z, 0.42, DIVINE.gold, 0.22 * fade, 1.5);
+  drawGlow(s.x, s.y - 40 * ZS, (top ? 108 : tier >= 2 ? 96 : 88) * ZS, GLOW_GOLD, (top ? 0.55 : 0.45) * fade);
+  groundRing(A.x, A.y, A.z, top ? 0.5 : 0.42, DIVINE.gold, (top ? 0.28 : 0.22) * fade, top ? 1.8 : 1.5);
   const stamp = (dx, dy, alpha) => {
     ctx.globalAlpha = alpha * fade;
     ctx.drawImage(angelSheet, 0, 0, w, h, s.x + dx - side * ANGEL.size, s.y + dy - hover - up * ANGEL.size, side * 2 * ANGEL.size, (up + down) * ANGEL.size); // prettier-ignore
@@ -506,15 +511,23 @@ function drawAngel(A) {
   ctx.translate(s.x, s.y - hover);
   ctx.scale(ANGEL.size, ANGEL.size);
   ctx.translate(-feet.x, -feet.y);
-  drawGlaiveStreak(A, P, fade);
+  drawGlaiveStreak(A, P, fade, tier);
   // halo
   ctx.globalAlpha = 0.95 * fade;
   ctx.beginPath();
-  ctx.ellipse(feet.x, feet.y - 79 * ZS, 9 * ZS, 3 * ZS, 0, 0, Math.PI * 2);
+  ctx.ellipse(feet.x, feet.y - 79 * ZS, (top ? 12 : tier >= 2 ? 10 : 9) * ZS, (top ? 4 : 3) * ZS, 0, 0, Math.PI * 2);
   ctx.shadowColor = DIVINE.gold;
-  ctx.shadowBlur = 8 * ZS;
+  ctx.shadowBlur = (top ? 12 : 8) * ZS;
   ctx.strokeStyle = DIVINE.pale;
-  ctx.lineWidth = 2 * ZS;
+  ctx.lineWidth = (top ? 2.8 : 2) * ZS;
   ctx.stroke();
+  if (top) {
+    ctx.globalAlpha = 0.55 * fade;
+    ctx.beginPath();
+    ctx.ellipse(feet.x, feet.y - 79 * ZS, 7 * ZS, 2.2 * ZS, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = DIVINE.gold;
+    ctx.lineWidth = 1.4 * ZS;
+    ctx.stroke();
+  }
   ctx.restore();
 }

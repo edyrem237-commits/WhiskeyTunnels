@@ -1769,6 +1769,11 @@ const versionNotes = [
     'The Nun now holds the Void Circle in her casting hand. While she winds it up, a purple and gold sphere grows there from a marble to about the size of her head, clerical mana pools at her feet and streams into it, and spikes and arcs jump off it. On release she still dashes, with it thrust out ahead: the ground bursts into spikes and thrown rock on both sides, each enemy she goes through sets off its own blast, and it ends in an explosion that leaves a torn, glowing trench for a few seconds. The look is all that changed: damage, reach, cost and wait are as before.',
     ['Spells', 'The Nun holds her Void Circle in her hand, and its dash is far flashier'],
   ],
+  [
+    'Stronger clerical looks',
+    'In the campaign and Zombie Waves, the Cleric’s and Nun’s magic now looks stronger at levels 8 and 15, like other tiered spells: a thicker Heal stream and halos at the top tier, brighter Melee Divinity weapon glow (mace swing tiers stay the same), taller Divine Barrier walls, wider Divine Smite beams, grander Angel Summon wings and glaive sweeps, richer prayer circles and beams plus a clearer Divine Shield, while Void Circle at 15 keeps its top look. Dungeons still use the plain look. Damage, healing, reach, timing, cost and cooldown are unchanged.',
+    ['Magic', 'Two classes’ holy magic looks grander as you level.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));
