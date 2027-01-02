@@ -2,6 +2,14 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2027-01-02 Ranger skills
+
+- Companion Rangers learn the web's Deadeye, Warden and Volley skills as they level, for the starter shortbow. Arrow Rain replaces Mark Target once learned.
+- A Ranger you control: Q is Heartseeker, Y is Kick Off, E rains arrows on the toughest foe ahead.
+- Differs from the web: Steady Draw does not slow walking, and Arrow Rain is not placed with the cursor.
+
+**Suggested web `versionNotes` line (do not commit on this branch):** `['Roblox: Ranger skills', 'Rangers learn the web\'s shortbow skills in Roblox Zombie Waves.', ['Classes', 'Class skills added.']]`
+
 ## 2027-01-02 Points as on the web
 
 - Levels give a path point at 3, 5, 8, 10, 13, 15, 18 and 20 and a perk point otherwise. The Mage also gets spell points.

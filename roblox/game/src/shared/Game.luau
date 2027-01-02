@@ -26,6 +26,7 @@ local Swing = require("./Swing")
 local Pickups = require("./Pickups")
 local WaveKit = require("./WaveKit")
 local Waves = require("./Waves")
+local Ranger = require("./Ranger")
 local Skills = require("./Skills")
 local Fort = require("./Fort")
 local Move = require("./Move")
@@ -292,6 +293,11 @@ local function setLevel(m: Member, level: number)
 				learned(m, id)
 			end
 		end
+	end
+	if m.kit and m.mind and m.mind.class == "ranger" then
+		Ranger.setup(m, level)
+	else
+		(m :: any).rangerSk = nil
 	end
 	m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana
 	-- Companions already have their web-recorded kit stats (including tree spends). The radial tree is for the Knight.
@@ -1526,16 +1532,21 @@ local function shootCrossbow(self: Game, m: Member, face: number)
 end
 
 local function shootBow(self: Game, m: Member, face: number)
-	if (m.reload or 0) > 0 then
+	local free = m.rangerSk ~= nil and ((m.rangerSk.instantShots or 0) > 0 or (m.rangerSk.quickstepT or 0) > 0)
+	if (m.reload or 0) > 0 and not free then
 		return
 	end
 	local quick = (m.quickNockT or 0) > 0 and m.level >= (Numbers.levels.spike or 5)
-	if not m.bowDrawing and not quick then
+	local ready = m.rangerSk ~= nil and ((m.rangerSk.instantShots or 0) > 0 or (m.rangerSk.quickstepT or 0) > 0)
+	if not m.bowDrawing and not quick and not ready then
 		return
 	end
 	if not pay(m, costOf(m, Gear.swingCostPoints(m)), 0.7) then
 		table.insert(self.news, { "winded", m.id })
 		return
+	end
+	if Ranger.instant(m) then
+		quick = true
 	end
 	local bm = Bow.metrics(if quick then 0.55 else m.bowDraw, 1)
 	local sway = bm.sway + (math.random() * 2 - 1) * bm.spread
@@ -1546,7 +1557,8 @@ local function shootBow(self: Game, m: Member, face: number)
 	m.bowDrawing = false
 	m.bowDraw = nil
 	m.quickNockT = 0
-	fireBolt(self, m, m.x, m.y, aim, Bow.damage(m) * bm.power, Bow.shotRange(m), Bow.maxTargets(m) - 1, speed, "bow")
+	fireBolt(self, m, m.x, m.y, aim, Bow.damage(m) * bm.power * Ranger.drawDamage(m, bm, 0.55), Bow.shotRange(m), Bow.maxTargets(m) - 1 + Ranger.drawPierce(m, bm, 0.55), speed, "bow")
+	Ranger.loosed(self :: any, m, self.shots[#self.shots])
 	m.firedAt = self.clock
 	table.insert(self.news, { "bolt", m.id, aim })
 end
@@ -1741,6 +1753,18 @@ end
 
 -- Belt slot 3 / key 3: js/04-world.js setTorch. Toggles eq.offhand torch.
 -- E: Mage/Cleric wheel is client-side. Ranger marks, Engineer deploys, Bard cycles, Barbarian charges.
+-- A piloted Ranger's Kick Off (Y) and Heartseeker (Q).
+function Game.rangerPath(self: Game, m: Member, heart: boolean)
+	if not standing(m) then
+		return
+	end
+	if heart then
+		Ranger.heartseeker(m)
+	else
+		Ranger.kickOff(self :: any, RULES, m)
+	end
+end
+
 function Game.ability(self: Game, m: Member, face: number?): boolean
 	if not standing(m) then
 		return false
@@ -1768,6 +1792,17 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 		end
 		return true
 	elseif cls == "ranger" then
+		if Ranger.usesRain(m) then
+			-- on the toughest foe ahead, else a few steps along the facing
+			local x, y = m.x + math.cos(m.face) * 6, m.y + math.sin(m.face) * 6
+			local bh = 0
+			for _, z in self.zombies do
+				if z.hp > 0 and z.maxHp > bh and apart(z, m) < 9 and math.abs(turn(m.face, math.atan2(z.y - m.y, z.x - m.x))) < 0.55 then
+					x, y, bh = z.x, z.y, z.maxHp
+				end
+			end
+			return Ranger.arrowRain(self :: any, m, x, y)
+		end
 		if cd and (cd.markTarget or 0) > 0 then
 			return false
 		end
@@ -2363,9 +2398,10 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 		damage *= 1 + m.stats.execute
 	end
 	-- js/07-combat.js damage: markT on the enemy, ABIL.markTarget.bonus 0.15.
-	if (z.markT or 0) > 0 then
+	if (z.markT or 0) > 0 and not Ranger.usesRain(m) then
 		damage *= 1.15
 	end
+	damage *= Ranger.hitMul(m, z)
 	damage *= 1 + Bard.amount(m.tunes, "power")
 	if how == "swing" then
 		damage *= Divine.mul(m)
@@ -2666,6 +2702,7 @@ local function hurtMember(self: Game, m: Member, damage: number, from: { x: numb
 	if damage <= 0 or not standing(m) then
 		return
 	end
+	damage = Ranger.dodge(m, damage)
 	damage = KnightSkills.tryLastStand(m, damage)
 	if damage <= 0 then
 		return
@@ -2952,7 +2989,7 @@ end
 local function scorch(self: Game, m: Member, damage: number, by: Member?)
 	hurtMember(self, m, damage, nil, 0, "fire", if by then by.id else 0)
 end
-RULES = { hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any }
+RULES = { hit = hitZombie :: any, heal = heal :: any, swing = beginSwing :: any, cost = costOf, scorch = scorch :: any, shift = Companion.shift :: any }
 
 local function playerDriven(self: Game, m: Member): boolean
 	if m.mind then
@@ -3084,6 +3121,7 @@ local function stepMember(self: Game, m: Member, dt: number)
 		end
 	end
 	KnightSkills.tick(m, dt)
+	Ranger.tick(self :: any, m, dt)
 	if KnightSkills.tickWheel(m, dt) then
 		beginWheelCut(self, m)
 	end
@@ -3488,6 +3526,7 @@ local function stepZombies(self: Game, dt: number)
 		z.slow = math.max(0, z.slow - ldt)
 		z.hurt = math.max(0, z.hurt - ldt)
 		z.markT = math.max(0, (z.markT or 0) - ldt)
+		Ranger.tickFoe(z, ldt)
 		if Ships.step(z, ldt) then
 			continue
 		end
