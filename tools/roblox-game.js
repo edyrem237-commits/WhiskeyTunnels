@@ -556,7 +556,7 @@ function readArt(FIGURE) {
     for (const back of [false, true])
       for (const flip of [false, true]) {
         // Even walk cells stay at k 0..3 so combat k 4..9 do not shift. Odds are additive `_w{n}`.
-        ;[
+        [
           ['walk', 0],
           ['walk', 2],
           ['walk', 4],
@@ -1276,7 +1276,10 @@ function patchNumbersFromWebDefaults() {
     text = text.replace(/(\n\twaves = \{)/, `\n\tdungeon = ${luau(d, '\t')},$1`);
   }
   if (D.waves && D.waves.tiers && D.waves.tiers.levelsPerRound != null && !/levelsPerRound/.test(text)) {
-    text = text.replace(/(\ttiers = \{\n\t\trounds = )/, `\ttiers = {\n\t\tlevelsPerRound = ${D.waves.tiers.levelsPerRound},\n\t\trounds = `);
+    text = text.replace(
+      /(\ttiers = \{\n\t\trounds = )/,
+      `\ttiers = {\n\t\tlevelsPerRound = ${D.waves.tiers.levelsPerRound},\n\t\trounds = `
+    );
   }
   if (D.waves && D.waves.tiers && D.waves.tiers.clearLevels != null) {
     text = text.replace(/\n\t*clearLevels = [^,\n]+,/, '');
@@ -1301,7 +1304,9 @@ function patchNumbersFromWebDefaults() {
     for (const id of extraIds) {
       const s = D.spells[id];
       if (!s) continue;
-      book[id] = Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean'));
+      book[id] = Object.fromEntries(
+        Object.entries(s).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean')
+      );
     }
     text = text.replace(/(\n\twaves = \{)/, `\n\tbook = ${luau(book, '\t')},$1`);
   }
@@ -1312,15 +1317,36 @@ function patchNumbersFromWebDefaults() {
       powerMin: G.powerMin,
       powerMax: G.powerMax,
       castSlow: G.castSlow,
-      light: { mana: G.light.mana, damage: G.light.damage, radius: G.light.radius, stun: G.light.stun, undeadMultiplier: G.light.undeadMultiplier },
-      dark: { mana: G.dark.mana, damage: G.dark.damage, drain: G.dark.drain, drainHits: G.dark.drainHits, radius: G.dark.radius },
-      cross_eight: { mana: G.cross_eight.mana, damage: G.cross_eight.damage, radius: G.cross_eight.radius, stun: G.cross_eight.stun, undeadMultiplier: G.cross_eight.undeadMultiplier },
+      light: {
+        mana: G.light.mana,
+        damage: G.light.damage,
+        radius: G.light.radius,
+        stun: G.light.stun,
+        undeadMultiplier: G.light.undeadMultiplier,
+      },
+      dark: {
+        mana: G.dark.mana,
+        damage: G.dark.damage,
+        drain: G.dark.drain,
+        drainHits: G.dark.drainHits,
+        radius: G.dark.radius,
+      },
+      cross_eight: {
+        mana: G.cross_eight.mana,
+        damage: G.cross_eight.damage,
+        radius: G.cross_eight.radius,
+        stun: G.cross_eight.stun,
+        undeadMultiplier: G.cross_eight.undeadMultiplier,
+      },
       trap: G.trap,
     };
     text = text.replace(/(\n\twaves = \{)/, `\n\tglyphs = ${luau(glyphs, '\t')},$1`);
   }
   if (D.inventory && !/\n\tinventory = \{/.test(text)) {
-    text = text.replace(/(\n\tvision = \{)/, `\n\tinventory = ${luau({ width: D.inventory.width, height: D.inventory.height }, '\t')},$1`);
+    text = text.replace(
+      /(\n\tvision = \{)/,
+      `\n\tinventory = ${luau({ width: D.inventory.width, height: D.inventory.height }, '\t')},$1`
+    );
   }
   text = patchCompanionAbilitiesFromWebJs(text);
   text = patchKnightComboReach(text, D);
@@ -1339,7 +1365,9 @@ function patchNumbersFromWebDefaults() {
   writeDungeonFurniture();
   writeSounds();
   require('./roblox-clothes-mask.js').generateOutfitTiers();
-  console.log('patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory, knight combo reach, melee safety, knightSkills, tickets)');
+  console.log(
+    'patched Numbers.luau from data/defaults.json (tree, build, vision, dungeon, enemies, book, glyphs, items, inventory, knight combo reach, melee safety, knightSkills, tickets)'
+  );
 }
 
 /** Web #343 js/41-tickets.js: sword.tickets. Never hand-edit Numbers.luau. */
@@ -1385,10 +1413,17 @@ function patchMeleeSafety(text, D) {
 
 function patchAssistSpacingText(text, D) {
   const spacing =
-    (D.sword && D.sword.styles && D.sword.styles.blade && D.sword.styles.blade.assist && D.sword.styles.blade.assist.spacing) ||
+    (D.sword &&
+      D.sword.styles &&
+      D.sword.styles.blade &&
+      D.sword.styles.blade.assist &&
+      D.sword.styles.blade.assist.spacing) ||
     0.85;
   if (/assistSpacing = /.test(text)) return text;
-  return text.replace(/(\t+)assistGap = ([0-9.]+),/g, (_, tabs, n) => `${tabs}assistGap = ${n},\n${tabs}assistSpacing = ${luau(spacing)},`);
+  return text.replace(
+    /(\t+)assistGap = ([0-9.]+),/g,
+    (_, tabs, n) => `${tabs}assistGap = ${n},\n${tabs}assistSpacing = ${luau(spacing)},`
+  );
 }
 
 /** Web js/07-melee.js styles + class meleeDamage/meleeSpeed, including subclass alternateStats. Never hand-edit Numbers.luau. */
@@ -1457,15 +1492,17 @@ function patchMeleeCombat(text, D) {
     );
     text = text.replace(/(\n\t\t\ttome = \{)/, `\n\t\t\tdagger = ${body},\n\t\t\ttome = {`);
   }
-  const chunk =
-    `\tmeleeStyles = ${luau(styles, '\t')},\n` + `\tmeleeClass = ${luau(meleeClass, '\t')},\n`;
+  const chunk = `\tmeleeStyles = ${luau(styles, '\t')},\n` + `\tmeleeClass = ${luau(meleeClass, '\t')},\n`;
   if (/\n\tmeleeStyles = \{/.test(text)) {
     text = text.replace(/\n\tmeleeStyles = \{[\s\S]*?\n\tmeleeClass = \{[\s\S]*?\n\t\},\n/, `\n${chunk}`);
   } else {
     text = text.replace(/(\n\tmeleeSwing = \{[\s\S]*?\n\t\},\n)/, `$1${chunk}`);
   }
   if (SW.firstStrikeWind != null && !/\n\t\tfirstStrikeWind = /.test(text)) {
-    text = text.replace(/(\n\tmeleeSwing = \{[\s\S]*?\n\t\tstrike = [^,\n]+,\n)/, `$1\t\tfirstStrikeWind = ${luau(SW.firstStrikeWind)},\n`);
+    text = text.replace(
+      /(\n\tmeleeSwing = \{[\s\S]*?\n\t\tstrike = [^,\n]+,\n)/,
+      `$1\t\tfirstStrikeWind = ${luau(SW.firstStrikeWind)},\n`
+    );
   }
   return text;
 }
@@ -1617,12 +1654,18 @@ function patchLootItemFields(text, D) {
 /** Rewrite every sheet with the current encoder (deflate). Keeps packing and pixels. */
 function recompressSheets() {
   const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
-  const sheets = +(atlas.match(/sheets = (\d+)/) || [, 0])[1];
+  const sheets = +(atlas.match(/sheets = (\d+)/) || [null, 0])[1];
   for (let n = 1; n <= sheets; n++) {
     const s = loadSheetPixels(n);
-    const oldParts = +(fs.readFileSync(path.join(OUT, `Sheet${n}.luau`), 'utf8').match(/parts = (\d+)/) || [, 1])[1];
+    const oldParts = +(fs.readFileSync(path.join(OUT, `Sheet${n}.luau`), 'utf8').match(/parts = (\d+)/) || [
+      null,
+      1,
+    ])[1];
     writeOneSheet(n, s);
-    const nextParts = +(fs.readFileSync(path.join(OUT, `Sheet${n}.luau`), 'utf8').match(/parts = (\d+)/) || [, 1])[1];
+    const nextParts = +(fs.readFileSync(path.join(OUT, `Sheet${n}.luau`), 'utf8').match(/parts = (\d+)/) || [
+      null,
+      1,
+    ])[1];
     for (let k = nextParts + 1; k <= oldParts; k++) {
       const extra = path.join(OUT, `Sheet${n}Part${k}.luau`);
       if (fs.existsSync(extra)) fs.unlinkSync(extra);
@@ -1640,7 +1683,12 @@ function writeSounds() {
     if (!files.length) continue;
     out[id] = { volume: row.volume, vary: row.pitchVar, gap: row.cooldown, files, bus: row.bus || 'sfx' };
   }
-  save('Sounds', 'return ' + luau(out) + ' :: { [string]: { volume: number, vary: number, gap: number, files: { string }, bus: string } }');
+  save(
+    'Sounds',
+    'return ' +
+      luau(out) +
+      ' :: { [string]: { volume: number, vary: number, gap: number, files: { string }, bus: string } }'
+  );
 }
 
 /** Furniture boxes and room themes from js/48-dungeon.js (original colours, untextured Parts in Roblox). */
@@ -2110,8 +2158,8 @@ function cutCell(sheet, x, y, w, h) {
 function squeezeAtlas() {
   const atlasPath = path.join(OUT, 'Atlas.luau');
   let atlas = fs.readFileSync(atlasPath, 'utf8');
-  const core = +(atlas.match(/coreSheets = (\d+)/) || [, 0])[1];
-  const oldSheets = +(atlas.match(/sheets = (\d+)/) || [, 0])[1];
+  const core = +(atlas.match(/coreSheets = (\d+)/) || [null, 0])[1];
+  const oldSheets = +(atlas.match(/sheets = (\d+)/) || [null, 0])[1];
   const pics = {};
   for (const m of atlas.matchAll(/\["([^"]+)"\] = \{ ([^}]+) \}/g)) {
     pics[m[1]] = m[2].split(',').map(s => +s.trim());
@@ -2699,7 +2747,14 @@ function readClothesArt(opts) {
     party.length = 0;
     party.push(me0);
     ctrl = { ...me0 };
-    const who = spec.cid === 'knight' && !spec.subclass ? '' : (cid === 'carpenter' ? 'carpenter_' : spec.cid === 'knight' ? '' : spec.cid + '_');
+    const who =
+      spec.cid === 'knight' && !spec.subclass
+        ? ''
+        : cid === 'carpenter'
+          ? 'carpenter_'
+          : spec.cid === 'knight'
+            ? ''
+            : spec.cid + '_';
     const ladder = byClass[cid] || byClass[spec.subclass || spec.cid] || {};
     const wantTiers = tiers || [2, 3, 4, 5];
     for (const v of wantTiers) {
@@ -3012,10 +3067,10 @@ if (process.argv[2] === 'looks') {
     const nPics = await lab.page.evaluate(readLooksArt, FIGURE);
     const pics = [];
     for (let i = 0; i < nPics; i += 20) {
-      const chunk = await lab.page.evaluate(
-        ({ a, b }) => window.__LOOKS.slice(a, b),
-        { a: i, b: Math.min(nPics, i + 20) }
-      );
+      const chunk = await lab.page.evaluate(({ a, b }) => window.__LOOKS.slice(a, b), {
+        a: i,
+        b: Math.min(nPics, i + 20),
+      });
       for (const p of chunk) {
         p.px = Buffer.from(p.px, 'base64');
         pics.push(p);
@@ -3091,8 +3146,24 @@ if (process.argv[2] === 'looks') {
     }
     const dump = process.argv[3] || '/tmp/roblox-looks';
     fs.mkdirSync(dump, { recursive: true });
-    const want = new Set(['fidle_0', 'fidle_2', 'fmage_idle_0', 'fcleric_idle_0', 'doll_look_hair_f_twintails_0', 'doll_look_hair_m_spiky_0', 'armor_0', 'armor_2', 'ship_small_4', 'foe0_00_f1']);
-    await dumpPreviewPngs(lab, pics, dump, n => want.has(n) || n.startsWith('fidle_') || n.startsWith('doll_look_hair_f_twintails') || n.startsWith('ship_'));
+    const want = new Set([
+      'fidle_0',
+      'fidle_2',
+      'fmage_idle_0',
+      'fcleric_idle_0',
+      'doll_look_hair_f_twintails_0',
+      'doll_look_hair_m_spiky_0',
+      'armor_0',
+      'armor_2',
+      'ship_small_4',
+      'foe0_00_f1',
+    ]);
+    await dumpPreviewPngs(
+      lab,
+      pics,
+      dump,
+      n => want.has(n) || n.startsWith('fidle_') || n.startsWith('doll_look_hair_f_twintails') || n.startsWith('ship_')
+    );
     dropAtlasPrefixes([
       'hair_',
       'beard_',
@@ -3109,9 +3180,11 @@ if (process.argv[2] === 'looks') {
       'fbard_',
     ]);
     const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
-    const fromSheet = +(atlas.match(/sheets = (\d+)/) || [, 0])[1] + 1;
+    const fromSheet = +(atlas.match(/sheets = (\d+)/) || [null, 0])[1] + 1;
     const info = appendNamedPics(pics, fromSheet);
-    console.log(`looks: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`);
+    console.log(
+      `looks: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`
+    );
     if (lab.errors.length) console.log(lab.errors.slice(0, 8));
     await lab.close();
   })().catch(err => {
@@ -3135,10 +3208,10 @@ if (process.argv[2] === 'faces') {
     const nPics = await lab.page.evaluate(readFaceArt, FIGURE);
     const pics = [];
     for (let i = 0; i < nPics; i += 20) {
-      const chunk = await lab.page.evaluate(
-        ({ a, b }) => window.__FACES.slice(a, b),
-        { a: i, b: Math.min(nPics, i + 20) }
-      );
+      const chunk = await lab.page.evaluate(({ a, b }) => window.__FACES.slice(a, b), {
+        a: i,
+        b: Math.min(nPics, i + 20),
+      });
       for (const p of chunk) {
         p.px = Buffer.from(p.px, 'base64');
         pics.push(p);
@@ -3146,12 +3219,16 @@ if (process.argv[2] === 'faces') {
     }
     const dump = process.argv[3] || '/tmp/roblox-faces';
     fs.mkdirSync(dump, { recursive: true });
-    await dumpPreviewPngs(lab, pics, dump, n => /^(eyes|mouth)_(m_default|f_default|m_sharp|f_doe|m_grin|f_smile)_0$/.test(n));
+    await dumpPreviewPngs(lab, pics, dump, n =>
+      /^(eyes|mouth)_(m_default|f_default|m_sharp|f_doe|m_grin|f_smile)_0$/.test(n)
+    );
     dropAtlasPrefixes(['eyes_', 'mouth_']);
     const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
-    const fromSheet = +(atlas.match(/sheets = (\d+)/) || [, 0])[1] + 1;
+    const fromSheet = +(atlas.match(/sheets = (\d+)/) || [null, 0])[1] + 1;
     const info = appendNamedPics(pics, fromSheet);
-    console.log(`faces: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`);
+    console.log(
+      `faces: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`
+    );
     if (lab.errors.length) console.log(lab.errors.slice(0, 8));
     await lab.close();
   })().catch(err => {
@@ -3197,9 +3274,11 @@ if (process.argv[2] === 'carpenter') {
       fs.writeFileSync(path.join(dump, p.name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
     }
     const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
-    const fromSheet = +(atlas.match(/sheets = (\d+)/) || [, 0])[1] + 1;
+    const fromSheet = +(atlas.match(/sheets = (\d+)/) || [null, 0])[1] + 1;
     const info = appendNamedPics(pics, fromSheet);
-    console.log(`carpenter: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`);
+    console.log(
+      `carpenter: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`
+    );
     if (lab.errors.length) console.log(lab.errors.slice(0, 8));
     await lab.close();
   })().catch(err => {
@@ -3241,7 +3320,11 @@ function readFaceArt(FIGURE) {
     c.height = full.height;
     const outPx = c.getContext('2d').createImageData(c.width, c.height);
     for (let i = 0; i < a.data.length; i += 4) {
-      const da = Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) + Math.abs(a.data[i + 3] - b.data[i + 3]);
+      const da =
+        Math.abs(a.data[i] - b.data[i]) +
+        Math.abs(a.data[i + 1] - b.data[i + 1]) +
+        Math.abs(a.data[i + 2] - b.data[i + 2]) +
+        Math.abs(a.data[i + 3] - b.data[i + 3]);
       if (da > 12 && a.data[i + 3] > 20) {
         outPx.data[i] = a.data[i];
         outPx.data[i + 1] = a.data[i + 1];
@@ -3446,7 +3529,11 @@ function readLooksArt(FIGURE) {
     c.height = full.height;
     const out = c.getContext('2d').createImageData(c.width, c.height);
     for (let i = 0; i < a.data.length; i += 4) {
-      const da = Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) + Math.abs(a.data[i + 3] - b.data[i + 3]);
+      const da =
+        Math.abs(a.data[i] - b.data[i]) +
+        Math.abs(a.data[i + 1] - b.data[i + 1]) +
+        Math.abs(a.data[i + 2] - b.data[i + 2]) +
+        Math.abs(a.data[i + 3] - b.data[i + 3]);
       if (da > 24 && a.data[i + 3] > 40) {
         out.data[i] = a.data[i];
         out.data[i + 1] = a.data[i + 1];
@@ -3859,7 +3946,15 @@ function readExtraClassKits(seed) {
       if (!kits[m.cid]) {
         const w = weapon(m),
           cl = CL[m.cid];
-        let combo = { reset: 0.5, link: 0.1, assist: 3, assistExtra: 1.1, assistGap: 0.25, assistSpacing: 0.85, steps: [] };
+        let combo = {
+          reset: 0.5,
+          link: 0.1,
+          assist: 3,
+          assistExtra: 1.1,
+          assistGap: 0.25,
+          assistSpacing: 0.85,
+          steps: [],
+        };
         try {
           if (w.shape !== 'bow' && w.shape !== 'musket' && w.shape !== 'crossbow') combo = comboOf(m);
         } catch (e) {}
@@ -3960,7 +4055,12 @@ function readExtraClassKits(seed) {
     start,
     clothes,
     bow: BOW_DRAW,
-    engineer: { swivelGun: ABIL.swivelGun, glyphTurret: ABIL.glyphTurret, quickBarricade: ABIL.quickBarricade, works: WORKS },
+    engineer: {
+      swivelGun: ABIL.swivelGun,
+      glyphTurret: ABIL.glyphTurret,
+      quickBarricade: ABIL.quickBarricade,
+      works: WORKS,
+    },
     bard: D.bard,
     names: { ranger: CL.ranger.name, engineer: CL.engineer.name, bard: CL.bard.name },
   };
@@ -4009,10 +4109,13 @@ if (process.argv[2] === 'classes') {
     let atlas = fs.readFileSync(atlasPath, 'utf8');
     atlas = atlas.replace(/sheets = \d+/, `sheets = ${54 + info.nNew}`);
     fs.writeFileSync(atlasPath, atlas);
+    console.log(`classes: ${all.length} pictures on ${info.nNew} sheet(s) from 55, Atlas.sheets=${54 + info.nNew}`);
     console.log(
-      `classes: ${all.length} pictures on ${info.nNew} sheet(s) from 55, Atlas.sheets=${54 + info.nNew}`
+      all
+        .map(p => p.name)
+        .slice(0, 16)
+        .join(', ') + (all.length > 16 ? '…' : '')
     );
-    console.log(all.map(p => p.name).slice(0, 16).join(', ') + (all.length > 16 ? '…' : ''));
     if (lab.errors.length) console.log(lab.errors.slice(0, 8));
     await lab.close();
   })().catch(err => {
@@ -4036,9 +4139,7 @@ if (process.argv[2] === 'frames') {
     for (const p of pics) p.px = Buffer.from(p.px, 'base64');
     const dump = process.argv[3] || '/tmp/roblox-frames';
     fs.mkdirSync(dump, { recursive: true });
-    const preview = pics.filter(p =>
-      /^(cleric_cut0[14]_2|barbarian_cut0[14]_2|foe0_00_w[1357])$/.test(p.name)
-    );
+    const preview = pics.filter(p => /^(cleric_cut0[14]_2|barbarian_cut0[14]_2|foe0_00_w[1357])$/.test(p.name));
     for (const p of preview) {
       const url = await lab.page.evaluate(
         ({ w, h, b }) => {
@@ -4057,8 +4158,15 @@ if (process.argv[2] === 'frames') {
     const m = atlas.match(/sheets = (\d+)/);
     const fromSheet = (+m[1] || 47) + 1;
     const info = appendNamedPics(pics, fromSheet);
-    console.log(`frames: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`);
-    console.log(pics.map(p => p.name).slice(0, 12).join(', ') + (pics.length > 12 ? '…' : ''));
+    console.log(
+      `frames: ${pics.length} pictures on ${info.nNew} sheet(s) from ${fromSheet}, Atlas.sheets=${info.total}`
+    );
+    console.log(
+      pics
+        .map(p => p.name)
+        .slice(0, 12)
+        .join(', ') + (pics.length > 12 ? '…' : '')
+    );
     if (lab.errors.length) console.log(lab.errors.slice(0, 5));
     await lab.close();
   })().catch(err => {
@@ -4137,7 +4245,7 @@ if (process.argv[2] === 'forts') {
       }
     }
     const atlas0 = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
-    const fromSheet = +(atlas0.match(/sheets = (\d+)/) || [, 0])[1] + 1;
+    const fromSheet = +(atlas0.match(/sheets = (\d+)/) || [null, 0])[1] + 1;
     const info = appendNamedPics(pics, fromSheet, 'fort_');
     console.log(`forts: ${pics.length} pictures on sheets ${info.first}–${info.total}, Atlas.sheets=${info.total}`);
     if (lab.errors.length) console.log(lab.errors.slice(0, 5));
@@ -4177,7 +4285,9 @@ if (process.argv[2] === 'foe-pose') {
       pics.push(...batch);
       console.log(`foe-pose: ${type} look ${look} ${batch.length} pics`);
     }
-    const preview = pics.filter(p => /foe0_00_idle0$|foe0_00_wind0$|foe2_00_strike1$|foe10_00_wind3left$|foe19_00_wind3$/.test(p.name));
+    const preview = pics.filter(p =>
+      /foe0_00_idle0$|foe0_00_wind0$|foe2_00_strike1$|foe10_00_wind3left$|foe19_00_wind3$/.test(p.name)
+    );
     for (const p of preview) {
       const url = await lab.page.evaluate(
         ({ w, h, b }) => {
@@ -4198,7 +4308,9 @@ if (process.argv[2] === 'foe-pose') {
     const fresh = pics.filter(p => !have.has(p.name));
     const fromSheet = (+m[1] || 111) + 1;
     const info = fresh.length ? appendNamedPics(fresh, fromSheet) : { nNew: 0, total: +m[1] || 0, first: fromSheet };
-    console.log(`foe-pose: ${pics.length} captured, ${fresh.length} new on sheets ${fromSheet}–${info.total}, Atlas.sheets=${info.total}`);
+    console.log(
+      `foe-pose: ${pics.length} captured, ${fresh.length} new on sheets ${fromSheet}–${info.total}, Atlas.sheets=${info.total}`
+    );
     if (lab.errors.length) console.log(lab.errors.slice(0, 8));
     await lab.close();
   })().catch(err => {
@@ -4225,7 +4337,7 @@ if (process.argv[2] === 'foes') {
     const atlas0 = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
     // Party/HUD/ground stay on 1..62. Unclipped foes always replace from 63, even if a
     // previous foes run inflated coreSheets.
-    const core = Math.min(62, +(atlas0.match(/coreSheets = (\d+)/) || [, 62])[1]);
+    const core = Math.min(62, +(atlas0.match(/coreSheets = (\d+)/) || [null, 62])[1]);
     let fromSheet = core + 1;
     let totalPics = 0;
     const filmRows = async (rows, label) => {
@@ -4259,7 +4371,7 @@ if (process.argv[2] === 'foes') {
     totalPics += furn.length;
     console.log(`foes: furniture ${furn.length} pics, sheets ${furnInfo.first}–${furnInfo.total}`);
     const atlas = fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8');
-    const total = +(atlas.match(/sheets = (\d+)/) || [, zombieCore])[1];
+    const total = +(atlas.match(/sheets = (\d+)/) || [null, zombieCore])[1];
     console.log(`foes: ${totalPics} pictures, Atlas.sheets=${total} coreSheets=${zombieCore}`);
     if (lab.errors.length) console.log(lab.errors.slice(0, 8));
     await lab.close();

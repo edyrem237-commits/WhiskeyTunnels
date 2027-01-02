@@ -131,7 +131,18 @@ function stampPlan(plan, pics, destW, destH) {
         band(out, 0.24, 255, 255, 255, 1);
       }
       const tip = at(rows[n], -out);
-      fillGlow(dest, destW, destH, tip.x, tip.y, (top ? 58 : 30 + 14 * (look - 2)) * FIGURE, 169, 220, 255, (top ? 0.55 : 0.4) * fade);
+      fillGlow(
+        dest,
+        destW,
+        destH,
+        tip.x,
+        tip.y,
+        (top ? 58 : 30 + 14 * (look - 2)) * FIGURE,
+        169,
+        220,
+        255,
+        (top ? 0.55 : 0.4) * fade
+      );
       return;
     }
     const a = Math.round(0.42 * fade * 255);
@@ -151,7 +162,10 @@ function stampPlan(plan, pics, destW, destH) {
   };
   let smeared = false;
   for (const layer of plan.layers) {
-    if (!smeared && (layer.kind === 'smear' || layer.kind === 'weapon' || layer.kind === 'hand' || layer.kind === 'hand-2')) {
+    if (
+      !smeared &&
+      (layer.kind === 'smear' || layer.kind === 'weapon' || layer.kind === 'hand' || layer.kind === 'hand-2')
+    ) {
       smearRibbon();
       smeared = true;
     }
@@ -420,8 +434,14 @@ function stripPartyFilms(packFn, writeNamedSheet) {
     if (!c) return null;
     return { name, w: c.w, h: c.h, x: c.ox, y: c.oy, k: c.k, px: c.px };
   };
-  const wave = keep.filter(n => pics[n][0] <= coreN).map(cell).filter(Boolean);
-  const rest = keep.filter(n => pics[n][0] > coreN).map(cell).filter(Boolean);
+  const wave = keep
+    .filter(n => pics[n][0] <= coreN)
+    .map(cell)
+    .filter(Boolean);
+  const rest = keep
+    .filter(n => pics[n][0] > coreN)
+    .map(cell)
+    .filter(Boolean);
   fs.readdirSync(OUT)
     .filter(f => /^Sheet\d/.test(f))
     .forEach(f => fs.unlinkSync(path.join(OUT, f)));

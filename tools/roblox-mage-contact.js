@@ -13,19 +13,27 @@ fs.mkdirSync(outDir, { recursive: true });
 
 function luauBin() {
   try {
-    const found = execFileSync('bash', ['-lc', 'ls ~/.rokit/tool-storage/luau-lang/luau/*/luau 2>/dev/null | tail -1'], {
-      encoding: 'utf8',
-    }).trim();
+    const found = execFileSync(
+      'bash',
+      ['-lc', 'ls ~/.rokit/tool-storage/luau-lang/luau/*/luau 2>/dev/null | tail -1'],
+      {
+        encoding: 'utf8',
+      }
+    ).trim();
     if (found) return found.split('\n').pop();
   } catch (_) {}
   return path.join(process.env.HOME || '', '.rokit/bin/luau');
 }
 
 const dumpFile = path.join(os.tmpdir(), 'wt-mage-contact.txt');
-execFileSync('bash', ['-lc', `${JSON.stringify(luauBin())} --codegen dump-mage-contact.luau > ${JSON.stringify(dumpFile)}`], {
-  cwd: path.join(root, 'roblox/game'),
-  stdio: 'inherit',
-});
+execFileSync(
+  'bash',
+  ['-lc', `${JSON.stringify(luauBin())} --codegen dump-mage-contact.luau > ${JSON.stringify(dumpFile)}`],
+  {
+    cwd: path.join(root, 'roblox/game'),
+    stdio: 'inherit',
+  }
+);
 const lines = fs.readFileSync(dumpFile, 'utf8').split('\n');
 let w = 0,
   h = 0,

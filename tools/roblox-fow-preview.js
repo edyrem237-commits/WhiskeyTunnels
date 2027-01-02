@@ -10,11 +10,7 @@ const root = path.join(__dirname, '..');
 const outDir = process.argv[2] || '/opt/cursor/artifacts';
 
 function luauBin() {
-  const candidates = [
-    'luau',
-    path.join(process.env.HOME || '', '.rokit/bin/luau'),
-    '/home/ubuntu/.rokit/bin/luau',
-  ];
+  const candidates = ['luau', path.join(process.env.HOME || '', '.rokit/bin/luau'), '/home/ubuntu/.rokit/bin/luau'];
   for (const c of candidates) {
     try {
       execFileSync(c, ['--version'], { stdio: 'ignore' });

@@ -33,11 +33,7 @@ const BEHAVIORS = STAND ? ['stand'] : QUICK ? ['stand', 'front'] : ['stand', 'fr
 const CTRLS = QUICK || STAND ? ['knight'] : ['knight', 'mage', 'cleric', 'barbarian'];
 
 function luauBin() {
-  const candidates = [
-    path.join(process.env.HOME || '', '.local/bin/luau'),
-    '/home/ubuntu/.local/bin/luau',
-    'luau',
-  ];
+  const candidates = [path.join(process.env.HOME || '', '.local/bin/luau'), '/home/ubuntu/.local/bin/luau', 'luau'];
   for (const c of candidates) {
     if (c !== 'luau' && !fs.existsSync(c)) continue;
     try {
@@ -99,9 +95,15 @@ const FUNCTION_MAP = [
   ['js/44-engineer.js foeBreaksFort', 'Game zombie vs Fort (not companion)'],
   ['js/44-abilities.js supporting', 'N/A (campaign)'],
   ['js/54-orders.js orderRows / apply', 'Orders.rows / Orders.apply'],
-  ['js/11-update.js knight as AI after ~', 'KnightAuto.act → Companion.act (block, retreat, items, keepFoe, close melee)'],
+  [
+    'js/11-update.js knight as AI after ~',
+    'KnightAuto.act → Companion.act (block, retreat, items, keepFoe, close melee)',
+  ],
   ['js/11-update.js perched platforms', 'Fort.perched / Companion climb-hold / Field.floorZ'],
-  ['js/51-glyphcast.js companion glyph (m.c.glyphs && allow.magic)', 'Game.glyph; default glyph_engineer has magic=false so unused'],
+  [
+    'js/51-glyphcast.js companion glyph (m.c.glyphs && allow.magic)',
+    'Game.glyph; default glyph_engineer has magic=false so unused',
+  ],
 ];
 
 function mean(xs) {
@@ -118,13 +120,33 @@ function col(rows, key) {
 }
 
 function parseLuau(out) {
-  const bags = { share: [], class: [], order: [], scene: [], waves: [], trace: [], menu: null, menuPhone: null, hud: null, defs: null, switch: null };
+  const bags = {
+    share: [],
+    class: [],
+    order: [],
+    scene: [],
+    waves: [],
+    trace: [],
+    menu: null,
+    menuPhone: null,
+    hud: null,
+    defs: null,
+    switch: null,
+  };
   for (const line of out.split('\n')) {
     if (!line.startsWith('JSON ')) continue;
     const sp = line.indexOf(' ', 5);
     const kind = line.slice(5, sp);
     const payload = JSON.parse(line.slice(sp + 1));
-    if (kind === 'share' || kind === 'class' || kind === 'order' || kind === 'scene' || kind === 'waves' || kind === 'trace') bags[kind].push(payload);
+    if (
+      kind === 'share' ||
+      kind === 'class' ||
+      kind === 'order' ||
+      kind === 'scene' ||
+      kind === 'waves' ||
+      kind === 'trace'
+    )
+      bags[kind].push(payload);
     else bags[kind] = payload;
   }
   return bags;
@@ -574,56 +596,62 @@ async function runWebFight(page, seed, behavior, ctrlKind, seconds, classWant) {
     const takenAll = accs.reduce((s, a) => s + a.taken, 0);
     const hitsAll = accs.reduce((s, a) => s + a.hits, 0);
     const members = accs.map(a => {
-      const m = party.find(p => (p.subclass || p.cid) === a.class && (p.storyId || (p.c && p.c.name) || 'x') === a.id) || party.find(p => (p.subclass || p.cid) === a.class);
+      const m =
+        party.find(p => (p.subclass || p.cid) === a.class && (p.storyId || (p.c && p.c.name) || 'x') === a.id) ||
+        party.find(p => (p.subclass || p.cid) === a.class);
       const w = m && typeof weapon === 'function' ? weapon(m) : {};
       return {
-      id: a.id,
-      class: a.class,
-      ctrl: a.ctrl,
-      hits: a.hits,
-      taken: a.taken,
-      hitShare: hitsAll > 0 ? a.hits / hitsAll : 0,
-      takenShare: takenAll > 0 ? a.taken / takenAll : 0,
-      dealt: a.dealt,
-      kills: a.kills,
-      xp: a.xp,
-      healed: a.healed,
-      swingsPm: (a.swings / seconds) * 60,
-      shotsPm: (a.shots / seconds) * 60,
-      castsPm: (a.casts / seconds) * 60,
-      shotHits: a.shotHits || 0,
-      shotMiss: a.shotMiss || 0,
-      missWhy: a.missWhy || {},
-      hitRate: a.shots > 0 ? (a.shotHits || 0) / a.shots : 0,
-      spikeDealt: a.spikeDealt || 0,
-      swingDealt: Math.max(0, (a.dealt || 0) - (a.spikeDealt || 0)),
-      wShape: w.shape || '',
-      wDmg: w.damage || 0,
-      wReload: w.reload || 0,
-      wRange: w.range || 0,
-      heals: a.heals,
-      revives: a.revives,
-      reviveWait: a.reviveWait,
-      items: a.items,
-      potions: a.potions || 0,
-      retreats: a.retreats || 0,
-      builds: a.builds,
-      axes: a.axes || 0,
-      retreat: a.retreat,
-      switches: a.switches,
-      dLead: a.dLeadN ? a.dLead / a.dLeadN : 0,
-      dFoe: a.dFoeN ? a.dFoe / a.dFoeN : 0,
-      dNear: a.dNearN ? a.dNear / a.dNearN : 0,
-      crowd: a.crowdN ? a.crowd / a.crowdN : 0,
-      targetShare: accs.reduce((s, x) => s + x.targeted, 0) > 0 ? a.targeted / accs.reduce((s, x) => s + x.targeted, 0) : 0,
-      ties: a.ties,
-      tieWins: a.tieWins,
-    };
+        id: a.id,
+        class: a.class,
+        ctrl: a.ctrl,
+        hits: a.hits,
+        taken: a.taken,
+        hitShare: hitsAll > 0 ? a.hits / hitsAll : 0,
+        takenShare: takenAll > 0 ? a.taken / takenAll : 0,
+        dealt: a.dealt,
+        kills: a.kills,
+        xp: a.xp,
+        healed: a.healed,
+        swingsPm: (a.swings / seconds) * 60,
+        shotsPm: (a.shots / seconds) * 60,
+        castsPm: (a.casts / seconds) * 60,
+        shotHits: a.shotHits || 0,
+        shotMiss: a.shotMiss || 0,
+        missWhy: a.missWhy || {},
+        hitRate: a.shots > 0 ? (a.shotHits || 0) / a.shots : 0,
+        spikeDealt: a.spikeDealt || 0,
+        swingDealt: Math.max(0, (a.dealt || 0) - (a.spikeDealt || 0)),
+        wShape: w.shape || '',
+        wDmg: w.damage || 0,
+        wReload: w.reload || 0,
+        wRange: w.range || 0,
+        heals: a.heals,
+        revives: a.revives,
+        reviveWait: a.reviveWait,
+        items: a.items,
+        potions: a.potions || 0,
+        retreats: a.retreats || 0,
+        builds: a.builds,
+        axes: a.axes || 0,
+        retreat: a.retreat,
+        switches: a.switches,
+        dLead: a.dLeadN ? a.dLead / a.dLeadN : 0,
+        dFoe: a.dFoeN ? a.dFoe / a.dFoeN : 0,
+        dNear: a.dNearN ? a.dNear / a.dNearN : 0,
+        crowd: a.crowdN ? a.crowd / a.crowdN : 0,
+        targetShare:
+          accs.reduce((s, x) => s + x.targeted, 0) > 0 ? a.targeted / accs.reduce((s, x) => s + x.targeted, 0) : 0,
+        ties: a.ties,
+        tieWins: a.tieWins,
+      };
     });
     return {
       members,
       ctrlClass: window.__memberClass(ctrl),
-      coins: (typeof kit !== 'undefined' && kit && kit.coins) || (window.__game && window.__game.kit && window.__game.kit.coins) || 0,
+      coins:
+        (typeof kit !== 'undefined' && kit && kit.coins) ||
+        (window.__game && window.__game.kit && window.__game.kit.coins) ||
+        0,
       start: party.map(m => ({
         class: window.__memberClass(m),
         ctrl: m === ctrl,
@@ -757,39 +785,43 @@ function printShareTable(web, rbx) {
       const wOk = w.filter(run => run.ctrlOk !== false && run.ctrlClass === ctrl).length;
       const rOk = r.filter(run => run.ctrlOk !== false && run.ctrlClass === ctrl).length;
       const classes = ['knight', 'mage', 'cleric', 'barbarian'];
-      console.log(`### ${behavior}, ${ctrl} held  (web n=${w.length} ctrlOk=${wOk}, roblox n=${r.length} ctrlOk=${rOk})`);
+      console.log(
+        `### ${behavior}, ${ctrl} held  (web n=${w.length} ctrlOk=${wOk}, roblox n=${r.length} ctrlOk=${rOk})`
+      );
       if (w.length && w[0].ctrlClass) console.log(`web ctrlClass sample: ${w.map(x => x.ctrlClass).join(',')}`);
       if (r.length && r[0].ctrlClass) console.log(`rbx ctrlClass sample: ${r.map(x => x.ctrlClass).join(',')}`);
       console.log('class | web taken% | rbx taken% | web hits% | rbx hits% | verdict');
       console.log('---|---|---|---|---|---');
       for (const cls of classes) {
-        const wt = col(
-          w.map(run => memberByClass(run, cls)).filter(Boolean),
-          'takenShare'
-        ).map(x => x * 100);
-        const rt = col(
-          r.map(run => memberByClass(run, cls)).filter(Boolean),
-          'takenShare'
-        ).map(x => x * 100);
-        const wh = col(
-          w.map(run => memberByClass(run, cls)).filter(Boolean),
-          'hitShare'
-        ).map(x => x * 100);
-        const rh = col(
-          r.map(run => memberByClass(run, cls)).filter(Boolean),
-          'hitShare'
-        ).map(x => x * 100);
+        const wt = col(w.map(run => memberByClass(run, cls)).filter(Boolean), 'takenShare').map(x => x * 100);
+        const rt = col(r.map(run => memberByClass(run, cls)).filter(Boolean), 'takenShare').map(x => x * 100);
+        const wh = col(w.map(run => memberByClass(run, cls)).filter(Boolean), 'hitShare').map(x => x * 100);
+        const rh = col(r.map(run => memberByClass(run, cls)).filter(Boolean), 'hitShare').map(x => x * 100);
         const v = within(mean(wt), stdev(wt), mean(rt), wt);
         const row = `${cls} | ${meanSe(wt, 1)} | ${meanSe(rt, 1)} | ${meanSe(wh, 1)} | ${meanSe(rh, 1)} | ${v.ok == null ? v.why : v.ok ? 'match' : v.why}`;
         console.log(row);
-        lines.push({ behavior, ctrl, cls, webTaken: mean(wt), rbxTaken: mean(rt), webSe: se(wt), rbxSe: se(rt), ok: v.ok, why: v.why });
+        lines.push({
+          behavior,
+          ctrl,
+          cls,
+          webTaken: mean(wt),
+          rbxTaken: mean(rt),
+          webSe: se(wt),
+          rbxSe: se(rt),
+          ok: v.ok,
+          why: v.why,
+        });
       }
-      const wcs = w.map(ctrlShare).filter(v => typeof v === 'number').map(x => x * 100);
-      const rcs = r.map(ctrlShare).filter(v => typeof v === 'number').map(x => x * 100);
+      const wcs = w
+        .map(ctrlShare)
+        .filter(v => typeof v === 'number')
+        .map(x => x * 100);
+      const rcs = r
+        .map(ctrlShare)
+        .filter(v => typeof v === 'number')
+        .map(x => x * 100);
       const cv = within(mean(wcs), stdev(wcs), mean(rcs), wcs);
-      console.log(
-        `held body (${ctrl}) | web ${meanSe(wcs, 1)}%  rbx ${meanSe(rcs, 1)}%  ${cv.ok ? 'match' : cv.why}`
-      );
+      console.log(`held body (${ctrl}) | web ${meanSe(wcs, 1)}%  rbx ${meanSe(rcs, 1)}%  ${cv.ok ? 'match' : cv.why}`);
       console.log('');
     }
   }
@@ -804,7 +836,9 @@ function printPathTable(web, rbx) {
       const r = groupShare(rbx, behavior, ctrl);
       if (!w.length && !r.length) continue;
       console.log(`### ${behavior}, ${ctrl} held`);
-      console.log('class | web dNear | rbx dNear | web crowd | rbx crowd | web target% | rbx target% | web dLead | rbx dLead | web ties-won | rbx ties-won');
+      console.log(
+        'class | web dNear | rbx dNear | web crowd | rbx crowd | web target% | rbx target% | web dLead | rbx dLead | web ties-won | rbx ties-won'
+      );
       console.log('---|---|---|---|---|---|---|---|---|---|---');
       for (const cls of ['knight', 'mage', 'cleric', 'barbarian']) {
         const wm = w.map(run => memberByClass(run, cls)).filter(Boolean);
@@ -822,7 +856,9 @@ function printPathTable(web, rbx) {
 
 function printPotionTable(web, rbx) {
   console.log('\n## Potion drinks and retreats (stand, knight held, mean ± SE)\n');
-  console.log('class | web potions | rbx potions | web items | rbx items | web retreat(s) | rbx retreat(s) | web starts | rbx starts');
+  console.log(
+    'class | web potions | rbx potions | web items | rbx items | web retreat(s) | rbx retreat(s) | web starts | rbx starts'
+  );
   console.log('---|---|---|---|---|---|---|---|---');
   const w = groupShare(web, 'stand', 'knight');
   const r = groupShare(rbx, 'stand', 'knight');
@@ -837,7 +873,9 @@ function printPotionTable(web, rbx) {
 }
 
 function printCreditTable(web, rbx) {
-  console.log('\n## Credit (complaint A, other side) — damage dealt, kills, XP, healing received, when each class is held\n');
+  console.log(
+    '\n## Credit (complaint A, other side) — damage dealt, kills, XP, healing received, when each class is held\n'
+  );
   const keys = [
     ['dealt', 'damage dealt'],
     ['kills', 'kills'],
@@ -861,7 +899,9 @@ function printCreditTable(web, rbx) {
           const wv = col(wm, k);
           const rv = col(rm, k);
           const v = within(mean(wv), stdev(wv), mean(rv), wv);
-          console.log(`${cls} | ${label} | ${meanSe(wv, 2)} | ${meanSe(rv, 2)} | ${v.ok == null ? v.why : v.ok ? 'match' : v.why}`);
+          console.log(
+            `${cls} | ${label} | ${meanSe(wv, 2)} | ${meanSe(rv, 2)} | ${v.ok == null ? v.why : v.ok ? 'match' : v.why}`
+          );
         }
       }
       console.log('');
@@ -938,14 +978,39 @@ function printFixedOrNot(webClass, rbxClass, webShare, rbxShare) {
   };
   const wC = webClass.length ? webClass : webShare;
   const rC = rbxClass.length ? rbxClass : rbxShare;
-  row('carpenter builds', pick(wC, 'carpenter', 'builds'), pick(rC, 'carpenter', 'builds'), 'forts / barricades (not axe throws)');
-  row('carpenter spike damage', pick(wC, 'carpenter', 'spikeDealt'), pick(rC, 'carpenter', 'spikeDealt'), 'barricade / floor spikes');
-  row('carpenter swing damage', pick(wC, 'carpenter', 'swingDealt'), pick(rC, 'carpenter', 'swingDealt'), 'own attacks (dealt − spikes)');
-  row('carpenter axe throws', pick(wC, 'carpenter', 'axes'), pick(rC, 'carpenter', 'axes'), 'js/44-abilities.js ranged-only');
+  row(
+    'carpenter builds',
+    pick(wC, 'carpenter', 'builds'),
+    pick(rC, 'carpenter', 'builds'),
+    'forts / barricades (not axe throws)'
+  );
+  row(
+    'carpenter spike damage',
+    pick(wC, 'carpenter', 'spikeDealt'),
+    pick(rC, 'carpenter', 'spikeDealt'),
+    'barricade / floor spikes'
+  );
+  row(
+    'carpenter swing damage',
+    pick(wC, 'carpenter', 'swingDealt'),
+    pick(rC, 'carpenter', 'swingDealt'),
+    'own attacks (dealt − spikes)'
+  );
+  row(
+    'carpenter axe throws',
+    pick(wC, 'carpenter', 'axes'),
+    pick(rC, 'carpenter', 'axes'),
+    'js/44-abilities.js ranged-only'
+  );
   row('engineer dist to leader', pick(wC, 'engineer', 'dLead'), pick(rC, 'engineer', 'dLead'), 'tiles');
   row('engineer dist to foe', pick(wC, 'engineer', 'dFoe'), pick(rC, 'engineer', 'dFoe'), 'tiles');
   row('musketeer shots/min', pick(wC, 'musketeer', 'shotsPm'), pick(rC, 'musketeer', 'shotsPm'), 'fire rate');
-  row('mage-musketeer shots/min', pick(wC, 'mage_musketeer', 'shotsPm'), pick(rC, 'mage_musketeer', 'shotsPm'), 'fire rate');
+  row(
+    'mage-musketeer shots/min',
+    pick(wC, 'mage_musketeer', 'shotsPm'),
+    pick(rC, 'mage_musketeer', 'shotsPm'),
+    'fire rate'
+  );
   row('ranger damage dealt', pick(wC, 'ranger', 'dealt'), pick(rC, 'ranger', 'dealt'), '');
   row('ranger shots/min', pick(wC, 'ranger', 'shotsPm'), pick(rC, 'ranger', 'shotsPm'), '');
   row('ranger arrow hits', pick(wC, 'ranger', 'shotHits'), pick(rC, 'ranger', 'shotHits'), '');
@@ -965,20 +1030,55 @@ function printFixedOrNot(webClass, rbxClass, webShare, rbxShare) {
   console.log('ranger miss why rbx', JSON.stringify(tallyWhy(rC)));
   row('bowman damage dealt', pick(wC, 'bowman', 'dealt'), pick(rC, 'bowman', 'dealt'), '');
   row('bowman shots/min', pick(wC, 'bowman', 'shotsPm'), pick(rC, 'bowman', 'shotsPm'), '');
-  row('mage follow distance', stand(webShare, 'mage', 'dLead'), stand(rbxShare, 'mage', 'dLead'), 'default party, stand, knight held');
-  row('cleric follow distance', stand(webShare, 'cleric', 'dLead'), stand(rbxShare, 'cleric', 'dLead'), 'default party, stand, knight held');
-  row('barbarian follow distance', stand(webShare, 'barbarian', 'dLead'), stand(rbxShare, 'barbarian', 'dLead'), 'default party, stand, knight held');
+  row(
+    'mage follow distance',
+    stand(webShare, 'mage', 'dLead'),
+    stand(rbxShare, 'mage', 'dLead'),
+    'default party, stand, knight held'
+  );
+  row(
+    'cleric follow distance',
+    stand(webShare, 'cleric', 'dLead'),
+    stand(rbxShare, 'cleric', 'dLead'),
+    'default party, stand, knight held'
+  );
+  row(
+    'barbarian follow distance',
+    stand(webShare, 'barbarian', 'dLead'),
+    stand(rbxShare, 'barbarian', 'dLead'),
+    'default party, stand, knight held'
+  );
   row('bard target switches', pick(wC, 'bard', 'switches'), pick(rC, 'bard', 'switches'), '');
   row('engineer builds', pick(wC, 'engineer', 'builds'), pick(rC, 'engineer', 'builds'), '');
   row('glyph engineer builds', pick(wC, 'glyph_engineer', 'builds'), pick(rC, 'glyph_engineer', 'builds'), '');
-  row('mage potion drinks', stand(webShare, 'mage', 'potions'), stand(rbxShare, 'mage', 'potions'), 'health_potion from inv');
+  row(
+    'mage potion drinks',
+    stand(webShare, 'mage', 'potions'),
+    stand(rbxShare, 'mage', 'potions'),
+    'health_potion from inv'
+  );
   row('mage item use', stand(webShare, 'mage', 'items'), stand(rbxShare, 'mage', 'items'), 'potion + bandage');
-  row('mage retreat time', stand(webShare, 'mage', 'retreat'), stand(rbxShare, 'mage', 'retreat'), 'seconds below 25% hp');
-  row('mage retreat starts', stand(webShare, 'mage', 'retreats'), stand(rbxShare, 'mage', 'retreats'), 'rising edge of low hp');
+  row(
+    'mage retreat time',
+    stand(webShare, 'mage', 'retreat'),
+    stand(rbxShare, 'mage', 'retreat'),
+    'seconds below 25% hp'
+  );
+  row(
+    'mage retreat starts',
+    stand(webShare, 'mage', 'retreats'),
+    stand(rbxShare, 'mage', 'retreats'),
+    'rising edge of low hp'
+  );
   row('barbarian potion drinks', stand(webShare, 'barbarian', 'potions'), stand(rbxShare, 'barbarian', 'potions'), '');
   row('barbarian item use', stand(webShare, 'barbarian', 'items'), stand(rbxShare, 'barbarian', 'items'), '');
   row('barbarian retreat time', stand(webShare, 'barbarian', 'retreat'), stand(rbxShare, 'barbarian', 'retreat'), '');
-  row('barbarian retreat starts', stand(webShare, 'barbarian', 'retreats'), stand(rbxShare, 'barbarian', 'retreats'), '');
+  row(
+    'barbarian retreat starts',
+    stand(webShare, 'barbarian', 'retreats'),
+    stand(rbxShare, 'barbarian', 'retreats'),
+    ''
+  );
   row('knight crowd', stand(webShare, 'knight', 'crowd'), stand(rbxShare, 'knight', 'crowd'), 'zombies within 2');
 }
 
@@ -989,8 +1089,14 @@ function printOrderTable(web, rbx) {
   const ids = [...new Set(rbx.map(o => o.id))];
   for (const id of ids) {
     for (const t of ['t5', 't15']) {
-      const w = web.filter(o => o.id === id).map(o => o[t]).filter(Boolean);
-      const r = rbx.filter(o => o.id === id).map(o => o[t]).filter(Boolean);
+      const w = web
+        .filter(o => o.id === id)
+        .map(o => o[t])
+        .filter(Boolean);
+      const r = rbx
+        .filter(o => o.id === id)
+        .map(o => o[t])
+        .filter(Boolean);
       if (!w.length && !r.length) continue;
       const wPost = (w[0] && (w[0].post || 'follow')) || '';
       const rPost = (r[0] && (r[0].post || 'follow')) || '';
@@ -1341,7 +1447,8 @@ async function runWebWaves5(page, seed, capSeconds) {
           alive: ents.filter(e => e.zombie && e.hp > 0).length,
         };
         window.__census.push(row);
-        if (window.__trace && window.__events) window.__events.push(Object.assign({ t: +window.__clock.toFixed(2), kind: 'census' }, row));
+        if (window.__trace && window.__events)
+          window.__events.push(Object.assign({ t: +window.__clock.toFixed(2), kind: 'census' }, row));
         window.__bag = emptyBag();
       };
       if (trace) {
@@ -1359,7 +1466,18 @@ async function runWebWaves5(page, seed, capSeconds) {
   );
   const capFrames = Math.round(capSeconds * WEB_HZ);
   const chunk = 60;
-  let last = { seed, dieWave: null, wave: 1, phase: 'fight', seconds: 0, kills: 0, potions: 0, revives: 0, retreats: 0, standing: 4 };
+  let last = {
+    seed,
+    dieWave: null,
+    wave: 1,
+    phase: 'fight',
+    seconds: 0,
+    kills: 0,
+    potions: 0,
+    revives: 0,
+    retreats: 0,
+    standing: 4,
+  };
   let lastWave = 1;
   for (let i = 0; i < capFrames; i += chunk) {
     const snap = await page.evaluate(
@@ -1435,12 +1553,18 @@ async function runWebWaves5(page, seed, capSeconds) {
 
 function printWavesTable(web, rbx) {
   const keys = ['dieWave', 'kills', 'potions', 'revives', 'retreats', 'seconds'];
-  console.log('\n## Wave 1–5 (knight kite script both sides, no warmup)  mean ± SE — flag if |Δ| > 1 SE of the difference\n');
+  console.log(
+    '\n## Wave 1–5 (knight kite script both sides, no warmup)  mean ± SE — flag if |Δ| > 1 SE of the difference\n'
+  );
   console.log('metric | web | rbx | Δ | 1 SE | outside?');
   console.log('---|---|---|---|---|---');
   for (const k of keys) {
-    const wv = web.map(r => (k === 'dieWave' ? (r.dieWave == null ? r.wave : r.dieWave) : r[k])).filter(v => typeof v === 'number');
-    const rv = rbx.map(r => (k === 'dieWave' ? (r.dieWave == null ? r.wave : r.dieWave) : r[k])).filter(v => typeof v === 'number');
+    const wv = web
+      .map(r => (k === 'dieWave' ? (r.dieWave == null ? r.wave : r.dieWave) : r[k]))
+      .filter(v => typeof v === 'number');
+    const rv = rbx
+      .map(r => (k === 'dieWave' ? (r.dieWave == null ? r.wave : r.dieWave) : r[k]))
+      .filter(v => typeof v === 'number');
     const wm = mean(wv),
       rm = mean(rv);
     const d = (rm || 0) - (wm || 0);
@@ -1448,7 +1572,9 @@ function printWavesTable(web, rbx) {
     const out = Math.abs(d) > dse + 1e-9;
     console.log(`${k} | ${meanSe(wv, 2)} | ${meanSe(rv, 2)} | ${fmt(d, 2)} | ${fmt(dse, 2)} | ${out ? 'YES' : 'no'}`);
   }
-  console.log('\nseed | web die | rbx die | web kills | rbx kills | web pot | rbx pot | web rev | rbx rev | web ret | rbx ret');
+  console.log(
+    '\nseed | web die | rbx die | web kills | rbx kills | web pot | rbx pot | web rev | rbx rev | web ret | rbx ret'
+  );
   console.log('---|---|---|---|---|---|---|---|---|---|---');
   const n = Math.max(web.length, rbx.length);
   for (let i = 0; i < n; i++) {
@@ -1464,9 +1590,20 @@ function printWavesTable(web, rbx) {
   if (TRACE_BOWMAN || WAVES5) {
     const nSeeds = TRACE ? 1 : WAVES5 ? Number(process.env.PARTY_SEEDS) || 10 : 1;
     const mode = TRACE_BOWMAN ? 'trace-bowman' : TRACE ? 'waves5-trace' : 'waves5';
-    console.log(`party parity  ${mode}  seeds=${nSeeds}  webHz=${WEB_HZ}  rbxHz=${WAVES5 && !TRACE_BOWMAN ? 60 : RBX_HZ}`);
+    console.log(
+      `party parity  ${mode}  seeds=${nSeeds}  webHz=${WEB_HZ}  rbxHz=${WAVES5 && !TRACE_BOWMAN ? 60 : RBX_HZ}`
+    );
     const luauArgs = TRACE_BOWMAN
-      ? ['--codegen', 'parity-party.luau', '-a', 'trace', '1', String(SECONDS || 20), 'bowman', RBX_HZ === 60 ? 'hz60' : 'hz30']
+      ? [
+          '--codegen',
+          'parity-party.luau',
+          '-a',
+          'trace',
+          '1',
+          String(SECONDS || 20),
+          'bowman',
+          RBX_HZ === 60 ? 'hz60' : 'hz30',
+        ]
       : [
           '--codegen',
           'parity-party.luau',
@@ -1510,7 +1647,9 @@ function printWavesTable(web, rbx) {
         const wg = intervals(webBow.map(s => s.t));
         const rg = intervals(rbxBow.map(s => s.t));
         console.log(`web interval mean ${fmt(mean(wg), 3)}s  rbx ${fmt(mean(rg), 3)}s`);
-        console.log(`web shots/min ${(webBow.length / (SECONDS || 20)) * 60}  rbx ${(rbxBow.length / (SECONDS || 20)) * 60}`);
+        console.log(
+          `web shots/min ${(webBow.length / (SECONDS || 20)) * 60}  rbx ${(rbxBow.length / (SECONDS || 20)) * 60}`
+        );
         console.log('web shapes', [...new Set(webBow.map(s => s.shape))].join(','));
       } else {
         const web = [];
@@ -1553,13 +1692,24 @@ function printWavesTable(web, rbx) {
     return;
   }
 
-  console.log(`party parity  seeds=${SEEDS}  seconds=${SECONDS}  quick=${QUICK}  webHz=${WEB_HZ}  rbxHz=${RBX_HZ}  noclass=${NOCLASS}`);
+  console.log(
+    `party parity  seeds=${SEEDS}  seconds=${SECONDS}  quick=${QUICK}  webHz=${WEB_HZ}  rbxHz=${RBX_HZ}  noclass=${NOCLASS}`
+  );
   console.log('\n## Web AI function → Roblox counterpart\n');
   for (const [web, rbx] of FUNCTION_MAP) console.log(`- ${web}  →  ${rbx}`);
 
   const luauOut = execFileSync(
     luauBin(),
-    ['--codegen', 'parity-party.luau', '-a', STAND ? 'stand' : QUICK ? 'quick' : 'full', String(SEEDS), String(SECONDS), RBX_HZ === 60 ? 'hz60' : 'hz30', ...(NOCLASS ? ['noclass'] : [])],
+    [
+      '--codegen',
+      'parity-party.luau',
+      '-a',
+      STAND ? 'stand' : QUICK ? 'quick' : 'full',
+      String(SEEDS),
+      String(SECONDS),
+      RBX_HZ === 60 ? 'hz60' : 'hz30',
+      ...(NOCLASS ? ['noclass'] : []),
+    ],
     {
       cwd: path.join(root, 'roblox/game'),
       encoding: 'utf8',
@@ -1596,19 +1746,19 @@ function printWavesTable(web, rbx) {
       const CLASSES = STAND
         ? ['ranger', 'bowman', 'carpenter', 'bard']
         : [
-        'mage',
-        'cleric',
-        'nun',
-        'barbarian',
-        'ranger',
-        'bowman',
-        'musketeer',
-        'mage_musketeer',
-        'engineer',
-        'glyph_engineer',
-        'carpenter',
-        'bard',
-      ];
+            'mage',
+            'cleric',
+            'nun',
+            'barbarian',
+            'ranger',
+            'bowman',
+            'musketeer',
+            'mage_musketeer',
+            'engineer',
+            'glyph_engineer',
+            'carpenter',
+            'bard',
+          ];
       const classSeeds = Math.min(SEEDS, 8);
       const classSeconds = Math.min(SECONDS, 12);
       for (const cls of CLASSES) {
@@ -1617,7 +1767,21 @@ function printWavesTable(web, rbx) {
         }
       }
     }
-    const ORDER_IDS = ['follow', 'point', 'guard', 'hold', 'fire', 'dist', 'go', 'attack', 'control', 'healMe', 'stamina', 'hold_everyone', 'song'];
+    const ORDER_IDS = [
+      'follow',
+      'point',
+      'guard',
+      'hold',
+      'fire',
+      'dist',
+      'go',
+      'attack',
+      'control',
+      'healMe',
+      'stamina',
+      'hold_everyone',
+      'song',
+    ];
     const ORDER_EXTRA = { fire: 'hold', dist: 'far' };
     const orderSeeds = STAND ? 0 : QUICK ? 1 : 8;
     const untilT = QUICK ? 5 : 15;
@@ -1643,9 +1807,13 @@ function printWavesTable(web, rbx) {
       const run = (name, prep) => {
         window.__bootFight(1, 'knight,mage,cleric,barbarian');
         prep();
-        let heal = null, item = null, revive = null, retreat = null;
+        let heal = null,
+          item = null,
+          revive = null,
+          retreat = null;
         const body = window.__sceneBody;
-        const hx = body.x, hy = body.y;
+        const hx = body.x,
+          hy = body.y;
         for (let i = 0; i < 8 * window.__webHz; i++) {
           const hp0 = body.hp;
           update(window.__dt);
@@ -1658,43 +1826,54 @@ function printWavesTable(web, rbx) {
         return { name, result: { heal, item, revive, retreat, hp: body.hp } };
       };
       const out = [];
-      out.push(run('hurt', () => {
-        ctrl.hp = ctrl.maxhp * 0.45;
-        const c = party.find(p => p.cid === 'cleric');
-        if (c) { c.hp = c.maxhp * 0.5; c.mana = c.maxmana || c.mana; }
-        window.__sceneBody = ctrl;
-      }));
-      out.push(run('potion', () => {
-        const b = party.find(p => p.cid === 'barbarian');
-        const c = party.find(p => p.cid === 'cleric');
-        if (c) c.mana = 0;
-        if (b) {
-          b.hp = b.maxhp * 0.32;
-          b.inv = b.inv || [];
-          b.inv.push({ id: 'health_potion' });
-          b.itemT = 0;
-          window.__sceneBody = b;
-        } else window.__sceneBody = ctrl;
-      }));
-      out.push(run('retreat', () => {
-        const m = party.find(p => p.cid === 'mage');
-        const c = party.find(p => p.cid === 'cleric');
-        if (c) c.mana = 0;
-        if (m) {
-          ctrl.face = 0;
-          m.x = ctrl.x;
-          m.y = ctrl.y;
-          m.hp = m.maxhp * 0.18;
-          window.__sceneBody = m;
-        } else window.__sceneBody = ctrl;
-      }));
-      out.push(run('downed', () => {
-        const m = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
-        if (m && typeof memberDown === 'function') {
-          window.__sceneBody = m;
-          memberDown(m);
-        } else window.__sceneBody = ctrl;
-      }));
+      out.push(
+        run('hurt', () => {
+          ctrl.hp = ctrl.maxhp * 0.45;
+          const c = party.find(p => p.cid === 'cleric');
+          if (c) {
+            c.hp = c.maxhp * 0.5;
+            c.mana = c.maxmana || c.mana;
+          }
+          window.__sceneBody = ctrl;
+        })
+      );
+      out.push(
+        run('potion', () => {
+          const b = party.find(p => p.cid === 'barbarian');
+          const c = party.find(p => p.cid === 'cleric');
+          if (c) c.mana = 0;
+          if (b) {
+            b.hp = b.maxhp * 0.32;
+            b.inv = b.inv || [];
+            b.inv.push({ id: 'health_potion' });
+            b.itemT = 0;
+            window.__sceneBody = b;
+          } else window.__sceneBody = ctrl;
+        })
+      );
+      out.push(
+        run('retreat', () => {
+          const m = party.find(p => p.cid === 'mage');
+          const c = party.find(p => p.cid === 'cleric');
+          if (c) c.mana = 0;
+          if (m) {
+            ctrl.face = 0;
+            m.x = ctrl.x;
+            m.y = ctrl.y;
+            m.hp = m.maxhp * 0.18;
+            window.__sceneBody = m;
+          } else window.__sceneBody = ctrl;
+        })
+      );
+      out.push(
+        run('downed', () => {
+          const m = party.find(p => p.cid === 'mage' || p.subclass === 'mage');
+          if (m && typeof memberDown === 'function') {
+            window.__sceneBody = m;
+            memberDown(m);
+          } else window.__sceneBody = ctrl;
+        })
+      );
       return out;
     }, WEB_BOOT);
     console.log('\n## Heal / revive / potion / retreat — reaction time (s) and outcome\n');
@@ -1707,7 +1886,9 @@ function printWavesTable(web, rbx) {
         const wv = s.result && s.result[k];
         const rv = r && r.result && r.result[k];
         if (wv == null && rv == null) continue;
-        console.log(`${s.name} | ${k} | ${wv == null ? 'none' : typeof wv === 'number' ? wv.toFixed(2) : wv} | ${rv == null ? 'none' : typeof rv === 'number' ? Number(rv).toFixed(2) : rv}`);
+        console.log(
+          `${s.name} | ${k} | ${wv == null ? 'none' : typeof wv === 'number' ? wv.toFixed(2) : wv} | ${rv == null ? 'none' : typeof rv === 'number' ? Number(rv).toFixed(2) : rv}`
+        );
       }
     }
     if (!STAND) await shotsOfMenu(browser, page, rbx.menu, rbx.menuPhone);
@@ -1730,9 +1911,7 @@ function printWavesTable(web, rbx) {
   const standKnightWeb = webShare.filter(r => r.behavior === 'stand' && r.ctrl === 'knight');
   const standKnightRbx = rbx.share.filter(r => r.behavior === 'stand' && r.ctrl === 'knight');
   for (const cls of ['mage', 'cleric', 'barbarian']) {
-    classDefault.push(
-      ...standKnightWeb.map(r => ({ class: cls, members: r.members })),
-    );
+    classDefault.push(...standKnightWeb.map(r => ({ class: cls, members: r.members })));
   }
   const classMiss = printClassTable(
     QUICK
@@ -1742,12 +1921,7 @@ function printWavesTable(web, rbx) {
       ? standKnightRbx.flatMap(r => ['mage', 'cleric', 'barbarian'].map(c => ({ class: c, members: r.members })))
       : rbx.class
   );
-  printFixedOrNot(
-    QUICK ? [] : webClass,
-    QUICK ? [] : rbx.class,
-    webShare,
-    rbx.share
-  );
+  printFixedOrNot(QUICK ? [] : webClass, QUICK ? [] : rbx.class, webShare, rbx.share);
   printOrderTable(webOrder, rbx.order);
 
   if (rbx.hud) {
@@ -1759,14 +1933,30 @@ function printWavesTable(web, rbx) {
   const soak = [];
   for (const behavior of BEHAVIORS) {
     for (const ctrl of CTRLS) {
-      const w = groupShare(webShare, behavior, ctrl).map(ctrlShare).filter(v => typeof v === 'number');
-      const r = groupShare(rbx.share, behavior, ctrl).map(ctrlShare).filter(v => typeof v === 'number');
+      const w = groupShare(webShare, behavior, ctrl)
+        .map(ctrlShare)
+        .filter(v => typeof v === 'number');
+      const r = groupShare(rbx.share, behavior, ctrl)
+        .map(ctrlShare)
+        .filter(v => typeof v === 'number');
       if (!w.length || !r.length) continue;
-      const wHits = groupShare(webShare, behavior, ctrl).reduce((s, run) => s + run.members.reduce((a, m) => a + m.hits, 0), 0);
-      const rHits = groupShare(rbx.share, behavior, ctrl).reduce((s, run) => s + run.members.reduce((a, m) => a + m.hits, 0), 0);
+      const wHits = groupShare(webShare, behavior, ctrl).reduce(
+        (s, run) => s + run.members.reduce((a, m) => a + m.hits, 0),
+        0
+      );
+      const rHits = groupShare(rbx.share, behavior, ctrl).reduce(
+        (s, run) => s + run.members.reduce((a, m) => a + m.hits, 0),
+        0
+      );
       const gap = mean(r) - mean(w);
       console.log(
-        `ctrl soak ${behavior}/${ctrl}: web ${meanSe(w.map(x => x * 100), 1)}%  rbx ${meanSe(r.map(x => x * 100), 1)}%  gap ${fmt(gap * 100, 1)} pp  (web hits ${wHits}, rbx hits ${rHits})`
+        `ctrl soak ${behavior}/${ctrl}: web ${meanSe(
+          w.map(x => x * 100),
+          1
+        )}%  rbx ${meanSe(
+          r.map(x => x * 100),
+          1
+        )}%  gap ${fmt(gap * 100, 1)} pp  (web hits ${wHits}, rbx hits ${rHits})`
       );
       if (wHits < 8 || rHits < 8) {
         console.log(`  not enough hits to judge soak (${behavior}/${ctrl})`);
@@ -1783,7 +1973,14 @@ function printWavesTable(web, rbx) {
     share: shareRows,
     classMiss,
     soak,
-    shots: ['orders-web-pc.png', 'orders-roblox-pc.png', 'orders-vs-pc.png', 'orders-web-phone.png', 'orders-roblox-phone.png', 'orders-vs-phone.png'].map(n => path.join(shots, n)),
+    shots: [
+      'orders-web-pc.png',
+      'orders-roblox-pc.png',
+      'orders-vs-pc.png',
+      'orders-web-phone.png',
+      'orders-roblox-phone.png',
+      'orders-vs-phone.png',
+    ].map(n => path.join(shots, n)),
   };
   fs.writeFileSync(path.join(shots, 'party-parity.json'), JSON.stringify(report, null, 2));
   console.log('\nwrote ' + path.join(shots, 'party-parity.json'));

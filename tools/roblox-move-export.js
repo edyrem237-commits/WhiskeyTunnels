@@ -39,6 +39,7 @@ function webMove() {
     const SLIDE_STAM_COST = 14, SLIDE_STAM_PER_SEC = 4, BHOP_JUMP_STAM_COST = 10, JUMP_STAM_COST = 12, MOVE_STAM_DELAY = 0.55;
     const say = () => {}, sfx = () => {}, fx = { push() {} };
     const elevAt = () => 0, groundZ = () => 0;
+    const onIce = () => false; // no Freeze ice on this track
     const inputDir = () => m._d;
     const crouchHeld = () => m._crouch;
     const keys = { sprint: m._sprint };

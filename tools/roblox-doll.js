@@ -46,7 +46,21 @@ const CLASS_HAIR = {
   bard: { m: 'm_swept', f: 'f_long' },
   carpenter: { m: 'm_slick', f: 'f_ponytail' },
 };
-const KINDS = ['leg-1', 'leg1', 'tail', 'coat', 'mantle', 'skin', 'hair', 'rear-tail', 'hand', 'weapon', 'eyes', 'brows', 'mouth'];
+const KINDS = [
+  'leg-1',
+  'leg1',
+  'tail',
+  'coat',
+  'mantle',
+  'skin',
+  'hair',
+  'rear-tail',
+  'hand',
+  'weapon',
+  'eyes',
+  'brows',
+  'mouth',
+];
 const VIEWS = [1, 2, 3, 5, 6, 7]; // gameplay views (skip E/W)
 const QUICK = process.argv.includes('--quick');
 const OUTFITS = process.argv.includes('--outfits');
@@ -59,9 +73,13 @@ function styleIds(file, re) {
 }
 const LOOK_IDS = {
   hair: styleIds('js/19-hair.js', /^\s+((?:m_|f_)[a-z0-9_]+):/gim),
-  eyes: styleIds('js/19-face.js', /^\s+((?:m_|f_|nekomimi)[a-z0-9_]*):/gim).filter((id, i, a) => a.indexOf(id) === i && (id.startsWith('m_') || id.startsWith('f_') || id === 'nekomimi')),
+  eyes: styleIds('js/19-face.js', /^\s+((?:m_|f_|nekomimi)[a-z0-9_]*):/gim).filter(
+    (id, i, a) => a.indexOf(id) === i && (id.startsWith('m_') || id.startsWith('f_') || id === 'nekomimi')
+  ),
   mouth: styleIds('js/19-face.js', /^\s+((?:m_|f_)[a-z0-9_]+):/gim).filter((id, i, a) => a.indexOf(id) === i),
-  beard: styleIds('js/19-beards.js', /^\s+([a-z][a-z0-9_]+):/gim).filter(id => id !== 'none' && id !== 'label' && id !== 'group'),
+  beard: styleIds('js/19-beards.js', /^\s+([a-z][a-z0-9_]+):/gim).filter(
+    id => id !== 'none' && id !== 'label' && id !== 'group'
+  ),
 };
 
 function luau(v, tab = '') {
@@ -169,7 +187,8 @@ function pack(pics) {
       at = fit(s.sky, bw, bh) || fit(s.sky, p.w, p.h);
     }
     if (!at) throw new Error(`picture ${p.name} (${p.w}x${p.h}) does not fit`);
-    for (let r = 0; r < p.h; r++) s.px.set(p.px.subarray(r * p.w * 4, (r + 1) * p.w * 4), ((at.y + r) * MAX + at.x) * 4);
+    for (let r = 0; r < p.h; r++)
+      s.px.set(p.px.subarray(r * p.w * 4, (r + 1) * p.w * 4), ((at.y + r) * MAX + at.x) * 4);
     p.at = [sheets.length, at.x, at.y, p.w, p.h, p.x, p.y];
     if (p.k && p.k !== 1) p.at.push(p.k);
     s.h = Math.max(s.h, at.y + p.h);
@@ -313,7 +332,7 @@ function appendDollPics(pics) {
   const atlasPath = path.join(OUT, 'Atlas.luau');
   let atlas = fs.readFileSync(atlasPath, 'utf8');
   const incoming = new Set(pics.map(p => p.name));
-  atlas = atlas.replace(/\t\t\["doll_[^"]+"\] = \{[^}]+\},\n/g, (line) => {
+  atlas = atlas.replace(/\t\t\["doll_[^"]+"\] = \{[^}]+\},\n/g, line => {
     const m = line.match(/\["([^"]+)"\]/);
     return m && incoming.has(m[1]) ? '' : line;
   });
@@ -359,7 +378,10 @@ function aliasWeaponPics() {
     have.add(alias);
   }
   if (!extra.length) return 0;
-  atlas = atlas.replace(/\n\t\} :: \{ \[string\]: \{ number \} \}/, `\n${extra.join('\n')}\n\t} :: { [string]: { number } }`);
+  atlas = atlas.replace(
+    /\n\t\} :: \{ \[string\]: \{ number \} \}/,
+    `\n${extra.join('\n')}\n\t} :: { [string]: { number } }`
+  );
   fs.writeFileSync(atlasPath, atlas);
   return extra.length;
 }
@@ -384,7 +406,10 @@ function aliasHeadLooks() {
     have.add(lookName);
   }
   if (!extra.length) return 0;
-  atlas = atlas.replace(/\n\t\} :: \{ \[string\]: \{ number \} \}/, `\n${extra.join('\n')}\n\t} :: { [string]: { number } }`);
+  atlas = atlas.replace(
+    /\n\t\} :: \{ \[string\]: \{ number \} \}/,
+    `\n${extra.join('\n')}\n\t} :: { [string]: { number } }`
+  );
   fs.writeFileSync(atlasPath, atlas);
   return extra.length;
 }
@@ -478,10 +503,15 @@ function mismatch(a, b) {
     const aa = a[i + 3],
       ba = b[i + 3];
     if (aa < 8 && ba < 8) continue;
-    const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]), Math.abs(aa - ba));
+    const d = Math.max(
+      Math.abs(a[i] - b[i]),
+      Math.abs(a[i + 1] - b[i + 1]),
+      Math.abs(a[i + 2] - b[i + 2]),
+      Math.abs(aa - ba)
+    );
     if (d > max) max = d;
     if (d > 12) miss++;
-    const edge = (aa < 40) !== (ba < 40);
+    const edge = aa < 40 !== ba < 40;
     if (edge) outline++;
   }
   return { max, miss, outline, px: n / 4 };
@@ -500,7 +530,22 @@ async function run() {
   });
 
   const captured = await lab.page.evaluate(
-    async ({ SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, OUTFITS, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS, LOOK_REPACK }) => {
+    async ({
+      SPECS,
+      GENDERS,
+      CLASS_HAIR,
+      VIEWS,
+      FIGURE,
+      QUICK,
+      OUTFITS,
+      PARTY,
+      PARTY_WHO,
+      FRAME_W,
+      FRAME_H,
+      FRAME_PAD,
+      LOOK_IDS,
+      LOOK_REPACK,
+    }) => {
       const parts = {};
       const lives = {};
       window.__dollGot = (id, c) => {
@@ -538,7 +583,8 @@ async function run() {
           if (kind === 'eyes') {
             const look = lookTag(Number(bits[bits.length - 1]) || 0);
             const view = bits[bits.length - 2];
-            const color = window.__dollEyeColor || (window.__dollCid === 'knight' ? 'knight' : gtag === 'f' ? 'fem' : 'male');
+            const color =
+              window.__dollEyeColor || (window.__dollCid === 'knight' ? 'knight' : gtag === 'f' ? 'fem' : 'male');
             key = `face_eyes_${gtag}_${view}_${look}_${color}`;
           } else if (kind === 'brows') {
             key = `face_brows_${gtag}_${window.__dollView}`;
@@ -868,7 +914,14 @@ async function run() {
       const specs = OUTFITS
         ? SPECS
         : QUICK
-          ? SPECS.filter(s => s.who === 'knight' || s.who === 'mage' || s.who === 'ranger' || s.who === 'engineer' || s.who === 'barbarian')
+          ? SPECS.filter(
+              s =>
+                s.who === 'knight' ||
+                s.who === 'mage' ||
+                s.who === 'ranger' ||
+                s.who === 'engineer' ||
+                s.who === 'barbarian'
+            )
           : PARTY
             ? SPECS.filter(s => PARTY_WHO[s.who])
             : SPECS;
@@ -899,7 +952,8 @@ async function run() {
           }
           for (let tier = 1; tier <= (QUICK || PARTY ? 1 : 5); tier++) {
             me0.eq = me0.eq || {};
-            me0.eq.body = ladder[tier] || (outfits[who] && outfits[who].kit) || (outfits[cid] && outfits[cid].kit) || me0.eq.body;
+            me0.eq.body =
+              ladder[tier] || (outfits[who] && outfits[who].kit) || (outfits[cid] && outfits[cid].kit) || me0.eq.body;
             for (const view of VIEWS) {
               const face = (view - 1) * (Math.PI / 4);
               me0.face = face;
@@ -1065,7 +1119,13 @@ async function run() {
             setup(me0);
             if (me0.gaze == null) me0.gaze = me0.face;
             mouseAlongFace(me0.face);
-            const shot = Object.assign(snapLive(label, me0), { cid: who, gender: g.tag, label, tier: extra && extra.tier || 1, view: extra && extra.view || 2 });
+            const shot = Object.assign(snapLive(label, me0), {
+              cid: who,
+              gender: g.tag,
+              label,
+              tier: (extra && extra.tier) || 1,
+              view: (extra && extra.view) || 2,
+            });
             shot.input = fillInput(me0);
             shot.opts = {
               className: cid,
@@ -1180,28 +1240,44 @@ async function run() {
           });
           if (!QUICK && !PARTY) {
             for (const view of VIEWS) {
-              pose('stand_v' + view, o => {
-                o.face = (view - 1) * (Math.PI / 4);
-                o.still = true;
-              }, { view });
-              pose('walk_v' + view, o => {
-                o.face = (view - 1) * (Math.PI / 4);
-                o.bobWalk = true;
-                o.stride = AUD.stepDistance * 0.35;
-              }, { view });
+              pose(
+                'stand_v' + view,
+                o => {
+                  o.face = (view - 1) * (Math.PI / 4);
+                  o.still = true;
+                },
+                { view }
+              );
+              pose(
+                'walk_v' + view,
+                o => {
+                  o.face = (view - 1) * (Math.PI / 4);
+                  o.bobWalk = true;
+                  o.stride = AUD.stepDistance * 0.35;
+                },
+                { view }
+              );
             }
           }
           if (!QUICK && !PARTY) {
             for (let tier = 2; tier <= 5; tier++) {
               if (!ladder[tier]) continue;
               me0.eq.body = ladder[tier];
-              pose('stand_t' + tier, o => {
-                o.still = true;
-              }, { tier });
-              pose('walk_t' + tier, o => {
-                o.bobWalk = true;
-                o.stride = AUD.stepDistance * 0.35;
-              }, { tier });
+              pose(
+                'stand_t' + tier,
+                o => {
+                  o.still = true;
+                },
+                { tier }
+              );
+              pose(
+                'walk_t' + tier,
+                o => {
+                  o.bobWalk = true;
+                  o.stride = AUD.stepDistance * 0.35;
+                },
+                { tier }
+              );
             }
             me0.eq.body = ladder[1] || me0.eq.body;
           } else if (QUICK || OUTFITS) {
@@ -1209,28 +1285,44 @@ async function run() {
             for (let tier = 2; tier <= 5; tier++) {
               if (!ladder[tier]) continue;
               me0.eq.body = ladder[tier];
-              pose('stand_t' + tier, o => {
-                o.still = true;
-              }, { tier });
-              pose('walk_t' + tier, o => {
-                o.bobWalk = true;
-                o.stride = AUD.stepDistance * 0.35;
-              }, { tier });
-              pose('atk_t' + tier, o => {
-                o.still = false;
-                try {
-                  startSwing(o, 'right');
-                  if (o.atk) {
-                    o.atk.t = o.atk.wind + o.atk.strike * 0.45;
-                    o.atk.fig = o.atk.fig || true;
-                  }
-                } catch (_) {}
-              }, { tier });
-              pose('block_t' + tier, o => {
-                o.blocking = true;
-                o.guardT = 1;
-                o.still = true;
-              }, { tier });
+              pose(
+                'stand_t' + tier,
+                o => {
+                  o.still = true;
+                },
+                { tier }
+              );
+              pose(
+                'walk_t' + tier,
+                o => {
+                  o.bobWalk = true;
+                  o.stride = AUD.stepDistance * 0.35;
+                },
+                { tier }
+              );
+              pose(
+                'atk_t' + tier,
+                o => {
+                  o.still = false;
+                  try {
+                    startSwing(o, 'right');
+                    if (o.atk) {
+                      o.atk.t = o.atk.wind + o.atk.strike * 0.45;
+                      o.atk.fig = o.atk.fig || true;
+                    }
+                  } catch (_) {}
+                },
+                { tier }
+              );
+              pose(
+                'block_t' + tier,
+                o => {
+                  o.blocking = true;
+                  o.guardT = 1;
+                  o.still = true;
+                },
+                { tier }
+              );
             }
             me0.eq.body = holdBody;
           }
@@ -1598,7 +1690,8 @@ async function run() {
       for (const [id, it] of Object.entries(IT)) {
         if (!it || it.type !== 'weapon' || !it.shape) continue;
         if (it.shape === 'bow') {
-          for (const d of QUICK ? [0] : [0, 0.25, 0.5, 0.75, 1]) snapIdentityWeapon(it.shape, !!it.twoHanded, d, it.color, id);
+          for (const d of QUICK ? [0] : [0, 0.25, 0.5, 0.75, 1])
+            snapIdentityWeapon(it.shape, !!it.twoHanded, d, it.color, id);
         } else {
           snapIdentityWeapon(it.shape, !!it.twoHanded, 0, it.color, id);
         }
@@ -1699,7 +1792,22 @@ async function run() {
       packMouthMoods();
       return { parts, moments, allShots };
     },
-    { SPECS, GENDERS, CLASS_HAIR, VIEWS, FIGURE, QUICK, OUTFITS, PARTY, PARTY_WHO, FRAME_W, FRAME_H, FRAME_PAD, LOOK_IDS, LOOK_REPACK: process.env.DOLL_LOOK_REPACK === '1' }
+    {
+      SPECS,
+      GENDERS,
+      CLASS_HAIR,
+      VIEWS,
+      FIGURE,
+      QUICK,
+      OUTFITS,
+      PARTY,
+      PARTY_WHO,
+      FRAME_W,
+      FRAME_H,
+      FRAME_PAD,
+      LOOK_IDS,
+      LOOK_REPACK: process.env.DOLL_LOOK_REPACK === '1',
+    }
   );
 
   writeWeaponAnims();
@@ -1759,9 +1867,21 @@ async function run() {
   const toPack = [...newPics];
   for (const p of replacePics) if (!toPack.includes(p)) toPack.push(p);
   const wantPack = process.argv.includes('--pack') || !haveDoll || toPack.length > 0;
-  console.log(`captured ${Object.keys(captured.parts).length} unique parts, ${newPics.length} new + ${replacePics.length} knight-sword replace of ${pics.length}${wantPack ? '' : ' (skip: atlas already has doll cells)'}`);
-  const packed = wantPack && toPack.length ? appendDollPics(toPack) : { nNew: 0, total: +(fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8').match(/sheets = (\d+)/) || [, 0])[1], first: 0, bytes: 0 };
-  console.log(`doll sheets ${packed.nNew} first=${packed.first} total=${packed.total} rgba ${(packed.bytes / 1e6).toFixed(2)} MB`);
+  console.log(
+    `captured ${Object.keys(captured.parts).length} unique parts, ${newPics.length} new + ${replacePics.length} knight-sword replace of ${pics.length}${wantPack ? '' : ' (skip: atlas already has doll cells)'}`
+  );
+  const packed =
+    wantPack && toPack.length
+      ? appendDollPics(toPack)
+      : {
+          nNew: 0,
+          total: +(fs.readFileSync(path.join(OUT, 'Atlas.luau'), 'utf8').match(/sheets = (\d+)/) || [null, 0])[1],
+          first: 0,
+          bytes: 0,
+        };
+  console.log(
+    `doll sheets ${packed.nNew} first=${packed.first} total=${packed.total} rgba ${(packed.bytes / 1e6).toFixed(2)} MB`
+  );
   if (wantPack) {
     const aliased = aliasHeadLooks();
     console.log(`head-space look aliases ${aliased}`);
@@ -1778,9 +1898,7 @@ async function run() {
         bodyView: s.web && s.web.bodyView,
         headView: s.web && s.web.headView,
       }),
-      state: s.web
-        ? { body: s.web.bodyView, head: s.web.headView, turn: 0, turnAt: 0 }
-        : s.state,
+      state: s.web ? { body: s.web.bodyView, head: s.web.headView, turn: 0, turnAt: 0 } : s.state,
     }))
   );
   console.log(`luau compose ${jobs.length} jobs`);
@@ -1814,17 +1932,34 @@ async function run() {
           dollPx[i + 2] = Math.min(255, dollPx[i + 2] + Math.floor(dollPx[i + 2] * 0.55));
         }
       }
-      for (const m of plan.missing) report.push({ cid: shot.cid, gender: shot.gender, label: shot.label, missing: m, max: 255, miss: 1, outline: 0, px: 0, tier: shot.tier, view: shot.view });
+      for (const m of plan.missing)
+        report.push({
+          cid: shot.cid,
+          gender: shot.gender,
+          label: shot.label,
+          missing: m,
+          max: 255,
+          miss: 1,
+          outline: 0,
+          px: 0,
+          tier: shot.tier,
+          view: shot.view,
+        });
     }
     const png = compare.rgbaToPng(dollPx, shot.w, shot.h);
     shot.dollUrl = 'data:image/png;base64,' + png.toString('base64');
     const web = shot.web || {};
     const setupFail = [];
-    if (plan && web.bodyView != null && plan.bodyView !== web.bodyView) setupFail.push(`bodyView web ${web.bodyView} doll ${plan.bodyView}`);
-    if (plan && web.headView != null && plan.headView !== web.headView) setupFail.push(`headView web ${web.headView} doll ${plan.headView}`);
-    if (plan && web.blink != null && !!plan.blink !== !!web.blink) setupFail.push(`blink web ${web.blink} doll ${plan.blink}`);
-    if (web.hair && shot.opts && shot.opts.hair && web.hair !== shot.opts.hair) setupFail.push(`hair web ${web.hair} doll ${shot.opts.hair}`);
-    if (web.weapon && shot.input && shot.input.weaponId && web.weapon !== shot.input.weaponId) setupFail.push(`weapon web ${web.weapon} doll ${shot.input.weaponId}`);
+    if (plan && web.bodyView != null && plan.bodyView !== web.bodyView)
+      setupFail.push(`bodyView web ${web.bodyView} doll ${plan.bodyView}`);
+    if (plan && web.headView != null && plan.headView !== web.headView)
+      setupFail.push(`headView web ${web.headView} doll ${plan.headView}`);
+    if (plan && web.blink != null && !!plan.blink !== !!web.blink)
+      setupFail.push(`blink web ${web.blink} doll ${plan.blink}`);
+    if (web.hair && shot.opts && shot.opts.hair && web.hair !== shot.opts.hair)
+      setupFail.push(`hair web ${web.hair} doll ${shot.opts.hair}`);
+    if (web.weapon && shot.input && shot.input.weaponId && web.weapon !== shot.input.weaponId)
+      setupFail.push(`weapon web ${web.weapon} doll ${shot.input.weaponId}`);
     if (setupFail.length) {
       report.push({
         cid: shot.cid,
@@ -1936,7 +2071,10 @@ async function run() {
   }
   const motionRows = Object.values(motion).sort((a, b) => b.tip - a.tip || b.hand - a.hand);
   const shapeRows = Object.values(byShape).sort((a, b) => a.shape.localeCompare(b.shape));
-  fs.writeFileSync(path.join(ART, 'doll-motion.json'), JSON.stringify({ motion: motionRows, byShape: shapeRows }, null, 2));
+  fs.writeFileSync(
+    path.join(ART, 'doll-motion.json'),
+    JSON.stringify({ motion: motionRows, byShape: shapeRows }, null, 2)
+  );
   console.log('worst weapon-tip / both-hands / size / angle (dest px, FIGURE=2 padded frame):');
   for (const row of motionRows) {
     console.log(
@@ -1984,7 +2122,9 @@ async function run() {
   };
   if (!QUICK && !PARTY && wantPack) {
     strip = compare.stripPartyFilms(pack, writeNamedSheet);
-    console.log(`stripped ${strip.dropped} party films, kept ${strip.kept} pics, sheets ${strip.sheets}, rgba ${(strip.bytes / 1e6).toFixed(2)} MB`);
+    console.log(
+      `stripped ${strip.dropped} party films, kept ${strip.kept} pics, sheets ${strip.sheets}, rgba ${(strip.bytes / 1e6).toFixed(2)} MB`
+    );
     console.log('kept idle sample', strip.keepIdle.join(', '));
     console.log('dropped sample', strip.dropSample.join(', '));
   } else {
@@ -2010,11 +2150,7 @@ async function run() {
 }
 
 function pngReader() {
-  try {
-    return { PNG: null };
-  } catch {
-    return { PNG: null };
-  }
+  return { PNG: null };
 }
 
 function decodePng(buf, w, h) {
@@ -2116,7 +2252,9 @@ for name, spec in manifest.items():
     for (const [clip, frames] of Object.entries(by)) {
       manifest[`doll-${key}-${clip}.gif`] = { frames };
     }
-    const want = set.shots.filter(s => ['stand', 'walk', 'run', 'cut0', 'cast', 'crouch', 'block', 'slide', 'getup', 'down'].includes(s.label));
+    const want = set.shots.filter(s =>
+      ['stand', 'walk', 'run', 'cut0', 'cast', 'crouch', 'block', 'slide', 'getup', 'down'].includes(s.label)
+    );
     if (want.length) {
       manifest[`doll-${key}-moments.gif`] = {
         frames: want.map(s => ({ live: s.url, doll: s.dollUrl || s.url })),
@@ -2187,13 +2325,18 @@ path = os.path.join(art, "doll-t2-t5-outfits.png")
 im.save(path)
 print("outfit sheet", path, "rows", ri)
 `;
-  fs.writeFileSync('/tmp/doll-outfits.json', JSON.stringify(rows.map(s => ({
-    cid: s.cid,
-    gender: s.gender,
-    label: s.label,
-    url: s.url,
-    doll: s.dollUrl,
-  }))));
+  fs.writeFileSync(
+    '/tmp/doll-outfits.json',
+    JSON.stringify(
+      rows.map(s => ({
+        cid: s.cid,
+        gender: s.gender,
+        label: s.label,
+        url: s.url,
+        doll: s.dollUrl,
+      }))
+    )
+  );
   fs.writeFileSync('/tmp/doll-outfits.py', py);
   execFileSync('python3', ['/tmp/doll-outfits.py'], { stdio: 'inherit' });
 }

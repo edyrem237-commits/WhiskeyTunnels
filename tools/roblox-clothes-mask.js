@@ -254,10 +254,7 @@ function stampClothesMasks(opts) {
   };
   const prep = (cid, subclass, gender) => {
     const spec = subclass ? { cid, subclass } : { cid, subclass: null };
-    const me0 = makeMember(
-      { ...spec, gender, hair: gender === 'Female' ? 'f_twintails' : 'm_spiky' },
-      true
-    );
+    const me0 = makeMember({ ...spec, gender, hair: gender === 'Female' ? 'f_twintails' : 'm_spiky' }, true);
     me0.ai = true;
     me0.eq = me0.eq || {};
     me0.eq.body = kitBody(cid, subclass) || me0.eq.body;
@@ -560,7 +557,8 @@ function stampClothesMasks(opts) {
       'bard_',
     ];
     for (const p of PREFIXES) {
-      if (name.startsWith(p)) return { who: p, rest: name.slice(p.length), fem: p.charAt(0) === 'f' && p !== 'carpenter_' };
+      if (name.startsWith(p))
+        return { who: p, rest: name.slice(p.length), fem: p.charAt(0) === 'f' && p !== 'carpenter_' };
     }
     if (/^f(idle|walk|run|crouch|slide|cut|cast|block|down|getup|hurt)/.test(name))
       return { who: 'f', rest: name.slice(1), fem: true };
@@ -678,7 +676,7 @@ function stampClothesMasks(opts) {
     const me0 = prep(spec.cid, spec.subclass || null, rows[0].parsed.fem ? 'Female' : 'Male');
     const savedTime = time;
     for (const row of rows) {
-      const d = +(row.parsed.rest.match(/_(\d+)$/) || [, 0])[1];
+      const d = +(row.parsed.rest.match(/_(\d+)$/) || [null, 0])[1];
       const face = (d * Math.PI) / 4;
       applyRest(me0, row.parsed.rest, face);
       pose(me0, who, row.parsed.rest, face);
