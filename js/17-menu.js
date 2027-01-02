@@ -1779,6 +1779,11 @@ const versionNotes = [
     'The Nun chooses her prayers in an open book: her ultimate key (Q) opens it, restoring prayers on the left, blessings on the right, three ribbons for the order. The key again begins praying; Esc or right click closes it. Prayers left the spell wheel and spell list, and a prayer under way shows a progress bar and who is inside the circle.',
     ['Magic', 'A new way to choose some spells.'],
   ],
+  [
+    'Companions hold their own in a horde',
+    'Companions now guard against zombies only when a blow is about to land, mage companions cast with enemies on top of them and back away while doing it, and with no Cleric or Nun a break clears more infection.',
+    ['Allies', 'Companions fight better when surrounded.'],
+  ],
 ];
 const versionButton = document.getElementById('versionButton');
 const versionHistory = /** @type {HTMLDialogElement} */ (document.getElementById('versionHistory'));

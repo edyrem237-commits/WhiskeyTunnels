@@ -7335,6 +7335,7 @@
       "healPush": 0.7,
       "itemPush": 0.1,
       "breakPush": 0.35,
+      "breakPushNoHealer": 0.6,
       "afterRevive": 0.75
     },
     "points": {
