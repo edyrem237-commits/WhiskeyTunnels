@@ -5288,6 +5288,12 @@ do
 	g:step(DT)
 	assert(knight.hp < knight.maxHp, "god off does not refill")
 	assert(Dev.note() ~= "")
+	assert(Dev.allowed(true, 5, 0), "Studio")
+	assert(Dev.allowed(false, 7, 7), "the owner")
+	assert(not Dev.allowed(false, 8, 7), "another player is refused")
+	assert(not Dev.allowed(false, 0, 0), "an unpublished place has no owner outside Studio")
+	assert(Dev.allowed(false, 8, 99, 255), "group owner")
+	assert(not Dev.allowed(false, 99, 99, 254), "group member whose id matches the group's")
 end
 
 do

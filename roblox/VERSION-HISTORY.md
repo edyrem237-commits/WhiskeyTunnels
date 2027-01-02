@@ -2,6 +2,12 @@
 
 Internal changelog for the Roblox build. The web game’s public `versionNotes` in `js/17-menu.js` are updated on web branches only. This file is the Roblox home/personal list; nothing here is public until a release.
 
+## 2027-01-02 (cv) — F4 dev kit locked
+
+Any player could turn on god mode or All spells. The server now honors the F4 kit only in Studio or for the game's owner (the creating account, or rank 255 in a creating group), and the panel opens only for them.
+
+- **Tests:** `luau --codegen test.luau -a quick` (who is allowed and refused). Not checked in Studio.
+
 ## 2026-12-31 (cu) — Knight swings land; F3 combat log
 
 Studio swings always missed, even standing still, because `FireServer("attack", nil, face, slot)` is a Roblox RemoteEvent: everything after the first nil is dropped, so the server never got facing or the aimed zombie and `cut` used spawn face. Attack/strike/ability now send MoveSeq in that slot. `cut` rewinds party and horde poses to that seq for ~200 ms (no double hits). F3 lists the last ~20 hurt/hit/miss/refuse lines with kind + source (bite slot, infect, fire, blast, trap, companion). Companion overlap uses the web crowd hash (both halves) and the client predicts the held body's half. A refused swing (`winded`) rolls back the local combo. Enemies in melee still draw when unlit. Web: mage/ground fire does hurt the player; bite ties prefer the Knight. Phantom belt HP with no fire/bomber is unseen bites and infection — both now show in F3. Movement feel unchanged.

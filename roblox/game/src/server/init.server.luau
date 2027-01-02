@@ -29,6 +29,7 @@ local Bayonet = require(Shared.Bayonet)
 local World = require(script.World)
 local HideAvatar = require(Shared.HideAvatar)
 local Act = require(Shared.Act)
+local Dev = require(Shared.Dev)
 local horde = ReplicatedStorage:WaitForChild("Horde") :: UnreliableRemoteEvent
 local news = ReplicatedStorage:WaitForChild("News") :: RemoteEvent
 local act = ReplicatedStorage:WaitForChild("Act") :: RemoteEvent
@@ -62,11 +63,22 @@ local function onCharacter(character: Model)
 		human:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	end
 end
+local function allowDev(player: Player)
+	local rank: number? = nil
+	if game.CreatorType == Enum.CreatorType.Group then
+		local ok, got = pcall(function()
+			return player:GetRankInGroup(game.CreatorId)
+		end)
+		rank = if ok then got else 0
+	end
+	player:SetAttribute("DevAllowed", Dev.allowed(RunService:IsStudio(), player.UserId, game.CreatorId, rank))
+end
 local function onPlayer(player: Player)
 	if members[player] then
 		return
 	end
 	members[player] = run:join(player.UserId)
+	task.spawn(allowDev, player)
 	player.CharacterAdded:Connect(onCharacter)
 	if player.Character then
 		onCharacter(player.Character)
@@ -327,7 +339,10 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 			player:SetAttribute("PickSlot", run.guestPick[player.UserId])
 		end
 	elseif what == "dev" then
-		-- F4 kit. Server-authoritative. Does not write saves.
+		-- F4 kit. Server-authoritative. Does not write saves. The server decides who may use it.
+		if not player:GetAttribute("DevAllowed") then
+			return
+		end
 		if a == "god" then
 			run:setGod(b == true)
 		elseif a == "allSpells" then

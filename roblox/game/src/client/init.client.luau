@@ -1388,7 +1388,7 @@ UserInputService.InputBegan:Connect(function(input, taken)
 		act:FireServer("heal")
 	elseif input.KeyCode == Enum.KeyCode.F3 then
 		Hud.perfToggle()
-	elseif input.KeyCode == Enum.KeyCode.F4 then
+	elseif input.KeyCode == Enum.KeyCode.F4 and me:GetAttribute("DevAllowed") then
 		Hud.devToggle(function(kind, id)
 			act:FireServer("dev", kind, id)
 			if kind == "allSpells" then
