@@ -953,7 +953,7 @@ function placeZombieEdge(forcedSide, kind, mult) {
   return null;
 }
 function spawnZombieEdge(forcedSide = null, surge = false) {
-  const z = placeZombieEdge(forcedSide, surge ? waveKindSurge() : waveKind(), waveHp(wave));
+  const z = placeZombieEdge(forcedSide, surge ? waveKindSurge() : waveKind(), waveHp(wave) * wavePartyHp(wave));
   if (!z) return false;
   z.aggro = true;
   return true;
@@ -965,7 +965,7 @@ function spawnOneCarry() {
   while (waveCarryBatches.length && waveCarryBatches[0].n <= 0) waveCarryBatches.shift();
   if (!waveCarryBatches.length) return false;
   const b = waveCarryBatches[0];
-  const z = placeZombieEdge(null, waveKindFor(b.w, b.feature), waveHp(b.w));
+  const z = placeZombieEdge(null, waveKindFor(b.w, b.feature), waveHp(b.w) * wavePartyHp(b.w));
   if (!z) return false;
   z.aggro = true;
   z.waveCarry = true;
@@ -999,6 +999,8 @@ function waveMaxAlive() {
 function wavePartyMul(n) {
   return 1 + WV.partyStep * Math.max(0, n - 1);
 }
+/** How much tougher a bigger party's zombies are (size locked as the round starts). The warmup stays as it is. */
+const wavePartyHp = w => (isPrelimWave(w) ? 1 : 1 + WV.partyHp * Math.max(0, waveXpLockN - 1));
 /** Zombies in display wave w for n members, never over `maxPerWave` (how they grow: js/54-wavetiers.js). */
 function waveSize(w, n) {
   if (isPrelimWave(w)) {

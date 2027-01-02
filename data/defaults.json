@@ -7216,10 +7216,22 @@
     "rewardIronPerWave": 1,
     "maxPerWave": 3000,
     "partyStep": 0.3,
+    "partyHp": 0.15,
+    "partyPoints": 0.5,
     "rounds": 20,
     "roundSeconds": [45, 150],
     "spawnPortion": 0.8,
     "hitDamage": 20,
+    "late": {
+      "bladeFrom": 18,
+      "knight": { "targets": 5, "full": 3, "damage": 2 },
+      "cleric": { "targets": 4, "full": 2, "damage": 1.5 },
+      "carpenter": { "targets": 4, "full": 3, "damage": 2 },
+      "pierce": [
+        [11, 2],
+        [18, 4]
+      ]
+    },
     "tiers": {
       "rounds": 7,
       "levelsPerRound": 2,

@@ -28100,6 +28100,14 @@
           "type": "number",
           "minimum": 0
         },
+        "partyHp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "partyPoints": {
+          "type": "number",
+          "minimum": 0
+        },
         "rounds": {
           "type": "number",
           "minimum": 0
@@ -28118,6 +28126,84 @@
         "hitDamage": {
           "type": "number",
           "minimum": 0
+        },
+        "late": {
+          "type": "object",
+          "properties": {
+            "bladeFrom": {
+              "type": "number",
+              "minimum": 0
+            },
+            "knight": {
+              "type": "object",
+              "properties": {
+                "targets": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "full": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "damage": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["targets", "full", "damage"],
+              "additionalProperties": false
+            },
+            "cleric": {
+              "type": "object",
+              "properties": {
+                "targets": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "full": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "damage": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["targets", "full", "damage"],
+              "additionalProperties": false
+            },
+            "carpenter": {
+              "type": "object",
+              "properties": {
+                "targets": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "full": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "damage": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["targets", "full", "damage"],
+              "additionalProperties": false
+            },
+            "pierce": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": ["bladeFrom", "knight", "cleric", "carpenter", "pierce"],
+          "additionalProperties": false
         },
         "tiers": {
           "type": "object",
@@ -28773,10 +28859,13 @@
         "rewardIronPerWave",
         "maxPerWave",
         "partyStep",
+        "partyHp",
+        "partyPoints",
         "rounds",
         "roundSeconds",
         "spawnPortion",
         "hitDamage",
+        "late",
         "tiers",
         "skip",
         "lastFew",
