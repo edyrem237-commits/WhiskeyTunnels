@@ -19,6 +19,7 @@ local Musket = require("./Musket")
 local Bayonet = require("./Bayonet")
 local Fort = require("./Fort")
 local Runes = require("./Runes")
+local Powder = require("./Powder")
 local Vision = require("./Vision")
 local Waves = require("./Waves")
 local Inv = require("./Inv")
@@ -383,7 +384,7 @@ local function danger(run: Run, x: number, y: number, size: number): number
 			end
 		end
 	end
-	return worst
+	return math.max(worst, Powder.danger(run, x, y, size))
 end
 local function dodge(run: Run, m: Member, mind: Mind, leader: Member, far: number): boolean
 	local here = danger(run, m.x, m.y, m.size)
@@ -846,8 +847,13 @@ end
 -- Guards against blows aimed at them, guessing the side right a little more often than not.
 local function guard(run: Run, m: Member, mind: Mind)
 	m.blocking = false
+	local winding = 0
 	for _, z in run.zombies do
-		if z.state == "wind" and z.target == m and apart(z, m) < z.kind.reach + 1 and m.stamina > 15 then
+		winding += if z.state == "wind" and z.target == m then 1 else 0
+	end
+	for _, z in run.zombies do
+		-- a zombie's blow is quick to read and there are many: guard only as it lands, never against three at once
+		if z.state == "wind" and z.target == m and apart(z, m) < z.kind.reach + 1 and m.stamina > 15 and z.t < 0.2 and winding < 3 then
 			if mind.guessFor ~= z then
 				mind.guessFor = z
 				m.side = if math.random() < 0.55 then z.side else math.random(0, 3)
@@ -880,13 +886,54 @@ local function useItem(run: Run, m: Member, mind: Mind)
 	end
 end
 
+-- A companion who fights only with spells gets away from enemies that come close, and casts on the way (web
+-- aiCasterFlee). With nowhere better to go they stand and cast; they stay within `tether` of you.
+local FLEE = { near = 3.5, step = 1.2, dirs = 12, tether = 7, gain = 0.25 }
+local function casterFlee(run: Run, m: Member, mind: Mind, ctrl: Member, far: number): boolean
+	local rts = (m :: any).rts
+	if mind.class ~= "mage" or Orders.allowsMelee(m) or not Orders.allowsMagic(m) or Orders.holding(m) or Orders.focusFoe(m) or (rts and rts.dist == "close") then
+		return false
+	end
+	local near, close = {}, false
+	for _, z in run.zombies do
+		local d = apart(z, m)
+		if z.hp > 0 and d < FLEE.near + FLEE.step then
+			table.insert(near, z)
+			close = close or d < FLEE.near
+		end
+	end
+	if not close then
+		return false
+	end
+	local function room(x: number, y: number): number
+		local d = FLEE.near
+		for _, z in near do
+			d = math.min(d, math.sqrt((z.x - x) ^ 2 + (z.y - y) ^ 2))
+		end
+		return d - math.max(0, math.sqrt((ctrl.x - x) ^ 2 + (ctrl.y - y) ^ 2) - FLEE.tether)
+	end
+	local best, score = nil :: number?, room(m.x, m.y) + FLEE.gain
+	for i = 0, FLEE.dirs - 1 do
+		local a = i / FLEE.dirs * math.pi * 2
+		local x, y = m.x + math.cos(a) * FLEE.step, m.y + math.sin(a) * FLEE.step
+		if not Field.solid(math.floor(x), math.floor(y)) and room(x, y) > score then
+			best, score = a, room(x, y)
+		end
+	end
+	if not best then
+		return false
+	end
+	walk(m, best, far)
+	return true
+end
+
 local FIRE = { "fire_bolt", "firebolt", "fireball" }
 local function castFire(run: Run, m: Member, mind: Mind, foe: Zombie)
 	if not Orders.allowsMagic(m) then
 		return
 	end
 	local d = apart(foe, m)
-	if d <= 1.8 or mind.stream or not Field.clear(m.x, m.y, foe.x, foe.y) then
+	if mind.stream or not Field.clear(m.x, m.y, foe.x, foe.y) then
 		return
 	end
 	local able: { string } = {}
@@ -1576,8 +1623,10 @@ local function actMove(run: Run, rules: Rules, m: Member, dt: number, ctrl: Memb
 		if tend(t, foe, back) or back then
 			return
 		end
-	elseif foe and mind.class == "mage" and mind.cast <= 0 then
-		castFire(run, m, mind, foe)
+	elseif foe and mind.class == "mage" and (casterFlee(run, m, mind, ctrl, far) or mind.cast <= 0) then
+		if mind.cast <= 0 then
+			castFire(run, m, mind, foe)
+		end
 	-- Web places a swivel/glyph turret in aiClassAbility then keeps fighting (js/11-update.js
 	-- has no walk-to-gun). Camping the piece left them ~6.5 tiles from the horde.
 	elseif mind.class == "ranger" and Musket.held(m) then

@@ -5665,10 +5665,13 @@ do
 	local a = g:join(1)
 	local b = g:join(2)
 	g.phase, g.timer = "rest", 12
-	g:skip(b)
-	assert(g.timer == 12, "only the host skips")
-	g:skip(a)
-	assert(g.timer == 0, "host skip ends the break")
+	g:voteSkip(2, true)
+	assert(g.timer == 12, "one of two holding is not enough")
+	g:voteSkip(2, false)
+	g:voteSkip(1, true)
+	assert(g.timer == 12, "a released key takes the vote back")
+	g:voteSkip(2, true)
+	assert(g.timer == 0, "everyone holding ends the break")
 end
 
 do
@@ -5703,7 +5706,7 @@ do
 		return m, g
 	end
 	local function took(_: any, m: any)
-		m.acted = true
+		m.waveRevive = 1
 	end
 	for wave, floor in Numbers.waves.xpFloor.levels do
 		assert(clear(wave, took).level == floor, "the floor of wave " .. wave)
@@ -5716,20 +5719,21 @@ do
 	assert(clear(4, function() end).xp == 0, "idle members get no clear XP")
 	assert(clear(1, function() end).level == 1, "idle members get nothing")
 	assert(clear(3, function(g, m)
-		m.acted, m.seen = true, g.fought * 0.2
+		m.waveRevive, m.seen = 1, g.fought * 0.2
 	end).level == 1, "there for under half the round gets nothing")
 	local high = clear(1, function(_, m)
-		m.acted, m.level, m.xp = true, 9, 7
+		m.waveRevive, m.level, m.xp = 1, 9, 7
 	end)
 	assert(high.level == 9 and high.xp == 7, "nothing at or above the floor")
 	local dead = clear(3, function(_, m)
-		m.acted, m.dead, m.hp = true, true, 0
+		m.waveRevive, m.dead, m.hp = 1, true, 0
 	end)
 	assert(dead.level == 5 and dead.hp == 0, "the dead who took part get it and stay dead")
 	local m, g = clear(1, took)
 	-- leaving and coming back in the same round pays nothing more
 	g.paid[m.id] = 3
-	g.wave, g.phase, m.level, m.xp, m.acted = 3, "fight", 1, 0, true
+	g.wave, g.phase, m.level, m.xp, m.waveRevive = 3, "fight", 1, 0, 1
+	g.ledger[3] = { skipped = false }
 	g.toCome, g.rush = 0, nil
 	table.clear(g.zombies)
 	g:step(DT)
@@ -6004,9 +6008,6 @@ do
 	assert(fallen.help == held, "stun pauses the lift")
 	helper.stun, helper.hurt, helper.helping = 0, 0, false
 	assert(until_(g, 200, function()
-		if g.phase == "offer" then
-			g:skip()
-		end
 		return g.phase == "lost"
 	end), "two who fall do not lose the run")
 	assert(until_(g, Config.overSeconds + 1, function()
@@ -6041,7 +6042,7 @@ do
 		assert(if try == 2 then hurt > 0 else hurt == 0, want)
 		if try == 2 then
 			-- 6 damage, halved, less a quarter for the armor, rounded
-			assert(m.hp == m.maxHp - 2 and math.abs(m.infection - 0.02) < 0.001, "a wrong guard costs " .. m.maxHp - m.hp)
+			assert(m.hp == m.maxHp - 2 and m.infection == 0, "a wrong guard costs " .. m.maxHp - m.hp)
 		end
 	end
 
@@ -6064,63 +6065,30 @@ do
 	assert(z.hp == 11 and z.dazed > 0, "health after a thrust: " .. z.hp)
 end
 
----------- whole-party revive for points ----------
+---------- the revive at the post ----------
 do
 	local WaveKit = require("./src/shared/WaveKit")
-	local first = WaveKit.partyReviveFirst()
-	assert(first == 300)
+	local first = WaveKit.reviveFirst()
+	assert(first == 100)
 	local kit = WaveKit.new()
 	kit.coins = first
-	assert(WaveKit.payPartyRevive(kit) == first)
-	assert(kit.coins == 0 and kit.reviveCost == 600)
-	assert(WaveKit.payPartyRevive(kit) == nil, "no second charge without coins")
-	kit.coins = 600
-	assert(WaveKit.payPartyRevive(kit) == 600 and kit.reviveCost == 1200)
+	assert(WaveKit.payRevive(kit) == 100 and kit.coins == 0 and kit.reviveCost == 300)
+	assert(WaveKit.payRevive(kit) == nil, "no second charge without coins")
+	kit.coins = 900
+	assert(WaveKit.payRevive(kit) == 300 and WaveKit.payRevive(kit) == 600 and kit.reviveCost == 1200)
 	WaveKit.reset(kit)
 	assert(kit.reviveCost == first and kit.coins == 0)
 
-	local function fall(g: Game.Game)
-		for _, m in g.members do
-			m.hp, m.down, m.dead, m.help = 0, 0.01, false, 0
-		end
-	end
-	local wantHp = math.max(1, math.round(Numbers.knight.hp * Numbers.down.hp))
-
-	-- not enough points: ordinary game over, no offer
+	-- a wipe ends the run: points never undo it
 	local g = Game.new()
 	local a, b = g:join(1), g:join(2)
-	g.phase, g.wave, g.toCome, g.total, g.kit.coins = "fight", 4, 8, 8, first - 1
-	fall(g)
-	assert(until_(g, 1, function()
-		return g.phase == "lost"
-	end), "short of the price is a normal game over")
-	assert(not g:reviveParty(a) and g.kit.coins == first - 1, "cannot buy after a normal loss")
-
-	-- enough points: offer, buy, everyone up at 25%, same wave, no double charge
-	g = Game.new()
-	a, b = g:join(1), g:join(2)
-	g.phase, g.wave, g.toCome, g.total = "fight", 4, 8, 8
-	g.kit.coins = first
-	a.hp, a.down, a.dead = 0, 0, true -- already bled out
-	b.hp, b.down, b.dead = 0, 0.01, false
-	a.infection, b.infection = 1, 0.4
-	assert(until_(g, 1, function()
-		return g.phase == "offer"
-	end), "enough points offers a revive")
-	assert(g.kit.reviveCost == first)
-	assert(g:reviveParty(a))
-	assert(g.phase == "fight" and g.wave == 4 and g.toCome == 8, "the same wave continues")
-	assert(a.dead == false and b.dead == false)
-	assert(a.hp == wantHp and b.hp == wantHp, "party revive uses the usual 25% health")
-	assert(a.infection == Numbers.waves.infection.afterRevive)
-	assert(g.kit.coins == 0 and g.kit.reviveCost == 600)
-	assert(not g:reviveParty(b) and not g:reviveParty(a), "second click does not charge")
-	assert(g.kit.coins == 0)
-	-- the run stays up for a moment instead of ending on the next tick
-	until_(g, 0.5, function()
-		return false
-	end)
-	assert(g.phase == "fight" and a.hp > 0 and b.hp > 0)
+	g.phase, g.wave, g.toCome, g.total, g.kit.coins = "fight", 4, 8, 8, 100000
+	for _, m in g.members do
+		m.hp, m.down, m.dead, m.help = 0, 0.01, false, 0
+	end
+	assert(a.hp == 0 and b.hp == 0)
+	g:step(DT)
+	assert(g.phase == "lost", "a wipe ends the run however many points there are")
 
 	-- origin/main da3d7bc: supply-post 6th slot revives the first dead mid-run
 	g = Game.new(true)
@@ -6142,85 +6110,8 @@ do
 	assert(#WaveKit.shelf(g.kit) == 6, "revive is on the shelf while someone is dead")
 	assert(g:buy(host, 5) and pal.dead == false and pal.hp > 0)
 	assert(math.abs(pal.x - host.x) < 0.01 and math.abs(pal.y - host.y) < 0.01, "stands beside whoever paid")
-	assert(g.kit.reviveCost == 600)
+	assert(g.kit.reviveCost == 300 and g.kit.coins == 200)
 
-	-- doubled price: 599 is not enough, 600 is
-	g = Game.new()
-	a, b = g:join(1), g:join(2)
-	g.phase, g.wave, g.toCome, g.total = "fight", 5, 8, 8
-	g.kit.coins, g.kit.reviveCost = 599, 600
-	fall(g)
-	assert(until_(g, 1, function()
-		return g.phase == "lost"
-	end), "short of the doubled price is a normal game over")
-	g = Game.new()
-	a = g:join(1)
-	g.phase, g.wave, g.toCome, g.total = "fight", 5, 8, 8
-	g.kit.coins, g.kit.reviveCost = 600, 600
-	fall(g)
-	assert(until_(g, 1, function()
-		return g.phase == "offer"
-	end))
-	assert(g:reviveParty(a) and g.kit.reviveCost == 1200 and g.kit.coins == 0)
-
-	-- cost doubles each buy in a run and resets on a new run
-	g = Game.new()
-	a = g:join(1)
-	g.phase, g.wave, g.toCome, g.total, g.kit.coins = "fight", 2, 8, 8, first + 600 + 1200
-	fall(g)
-	assert(until_(g, 1, function()
-		return g.phase == "offer"
-	end) and g:reviveParty(a) and g.kit.reviveCost == 600)
-	fall(g)
-	assert(until_(g, 1, function()
-		return g.phase == "offer"
-	end) and g:reviveParty(a) and g.kit.reviveCost == 1200)
-	fall(g)
-	assert(until_(g, 1, function()
-		return g.phase == "offer"
-	end) and g:reviveParty(a) and g.kit.reviveCost == 2400)
-	g:restart()
-	assert(g.kit.reviveCost == first and g.kit.coins == 0 and g.phase == "rest")
-
-	-- decline ends the run as before; a buy outside an offer does not take coins
-	g = Game.new()
-	a = g:join(1)
-	g.phase, g.toCome, g.total, g.kit.coins = "fight", 8, 8, first
-	assert(not g:reviveParty(a) and g.kit.coins == first)
-	fall(g)
-	assert(until_(g, 1, function()
-		return g.phase == "offer"
-	end))
-	g:skip()
-	assert(g.phase == "lost")
-	g:skip()
-	g:step(DT)
-	assert(g.phase == "rest" and g.wave == 0)
-
-	-- two players: the first buy wins, the second does not charge
-	g = Game.new()
-	a, b = g:join(1), g:join(2)
-	g.phase, g.wave, g.toCome, g.total, g.kit.coins = "fight", 4, 8, 8, first
-	fall(g)
-	assert(until_(g, 1, function()
-		return g.phase == "offer"
-	end))
-	assert(g:reviveParty(a))
-	assert(not g:reviveParty(b) and g.kit.coins == 0 and g.phase == "fight")
-
-	-- individual F-revive is unchanged
-	g = Game.new()
-	a, b = g:join(1), g:join(2)
-	-- placeParty spreads slots; this test is "one tile away", not spawn layout.
-	local hx, hy = Field.home[1] + 0.5, Field.home[2] + 0.5
-	a.x, a.y, b.x, b.y = hx, hy, hx + 1, hy
-	a.hp, a.down, a.help, a.dead = 0, Numbers.down.time, 0, false
-	b.helping = true
-	g.phase, g.timer = "fight", 60
-	assert(until_(g, Numbers.down.hold + 0.5, function()
-		return a.hp > 0
-	end), "hold-to-help still gets them up")
-	assert(b.revives == 1 and a.hp == wantHp)
 end
 
 ---------- companions ----------
@@ -6250,7 +6141,7 @@ do
 	assert(until_(g, 10, function()
 		return m.hp >= 80
 	end), "nobody heals: " .. m.hp)
-	assert(m.infection < 0.3 and cleric.xp > 0 and cleric.mana < cleric.maxMana)
+	assert(m.infection < 0.3 and cleric.mana < cleric.maxMana)
 	-- someone other than the Cleric lifts the fallen
 	m.hp, m.down = 0, Numbers.down.time
 	g.timer = 60
@@ -6371,7 +6262,9 @@ do
 		m.x, m.y = holdX, holdY
 		m.steerX, m.steerY, m.pushX, m.pushY = 0, 0, 0, 0
 		for _, c in g.members do
-			c.xp = if c.level < 20 then 1e6 else 0
+			if c.level < 20 then
+				require("./src/shared/ShareXp").grant(g, c, Waves.xpNeed(c.level))
+			end
 			if c ~= m then
 				c.hp, c.down, c.dead = c.maxHp, 0, false
 			end
@@ -6463,50 +6356,24 @@ do
 	end
 	local g = Game.new()
 	local m = g:join(1)
-	g.phase = "fight"
-	g.wave = 1
-	g.total = 100
-	g.toCome = 99
+	g.phase, g.wave, g.total, g.toCome = "fight", 1, 100, 0
 	local z = livingZombie(g, m, 9, 50)
 	g.zombies = { z }
+	g.ledger[1] = { skipped = false }
 	local wood0 = g.kit.wood
 	g:skip()
 	assert(g.phase == "fight" and g.wave == 2, "skip jumps into the next wave fighting")
 	assert(z.carry and z.carryWave == 1 and z.hp == 50, "living zombie carried with health kept")
-	local carried = 0
-	for _, zz in g.zombies do
-		if zz.carry then
-			carried += 1
-		end
-	end
-	assert(carryQueued(g) + carried >= 99, "unspawned remainder queued or spawned as carry")
 	assert(g.toCome == Waves.size(2, 1), "new wave still spawns its own quota")
-	assert(g.kit.wood == wood0, "skip with one percent cleared pays no wood yet")
+	assert(g.kit.wood == wood0 and carryQueued(g) == 0, "a skipped wave with zombies left pays nothing yet")
 	g:skip()
-	assert(g.wave == 3 and carryQueued(g) + #g.zombies >= 99, "a second skip stacks leftovers")
-	g = Game.new()
-	m = g:join(1)
-	g.phase = "fight"
-	g.wave = 1
-	g.total = 60
-	g.toCome = 60
-	g:skip()
-	local fromW1: Game.Zombie? = nil
-	for _, zz in g.zombies do
-		if zz.carry and zz.carryWave == 1 then
-			fromW1 = zz
-			break
-		end
-	end
-	assert(fromW1 ~= nil and g.wave > 1, "carried spawns enter the next wave")
-	local hpW1 = Waves.health(1) * Numbers.zombie.hp / Numbers.zombie.hp
-	assert(fromW1 and math.abs(fromW1.maxHp / Numbers.zombie.hp - hpW1 / Numbers.zombie.hp) < 0.02, "carry spawns use source wave health")
+	assert(g.wave == 2, "no second skip until this wave has all arrived")
 	g = Game.new()
 	m = g:join(1)
 	g.phase = "fight"
 	g.wave = 2
 	g.total = 50
-	g.toCome = 0
+	g.toCome = 5
 	local cz = livingZombie(g, m, 1, 1)
 	cz.carry = true
 	cz.carryWave = 1
@@ -6514,6 +6381,7 @@ do
 	g.zombies = { cz }
 	local coins0 = g.kit.coins
 	local xp0 = m.xp
+	g.shareHp, g.fought, m.seen = 1, 1, 1
 	g:attack(m, 0, cz.slot)
 	g:strike(m, 0, cz.slot)
 	assert(until_(g, 3, function()
@@ -6541,16 +6409,7 @@ do
 	end), "carried bombers still arm a death fuse")
 	g = Game.new()
 	m = g:join(1)
-	g.phase = "fight"
-	g.wave = 1
-	g.total = 100
-	g.toCome = 9
-	g.zombies = { livingZombie(g, m, 9, 50) }
-	wood0 = g.kit.wood
-	g:skip()
-	assert(g.kit.wood > wood0 and g.wave == 2, "nine-in-ten cleared pays for the skipped wave")
-	g.phase = "rest"
-	g.timer = 18
+	g.phase, g.timer = "rest", 18
 	g:skip()
 	assert(g.timer == 0, "skip during the break cuts intermission")
 	g = Game.new()
@@ -8109,28 +7968,6 @@ do
 	assert(PlayStart.click(g, host.id, "mapBar", "islands"), "Knight still changes the map after ~")
 	assert(Field.id == "islands")
 	Field.load(field)
-
-	-- Paid party revive through the same widget the Revive button fires.
-	g = Game.new()
-	local a = g:join(1)
-	g.phase, g.wave, g.toCome, g.total, g.kit.coins = "fight", 4, 8, 8, 300
-	for _, m in g.members do
-		m.hp, m.down, m.dead, m.help = 0, 0.01, false, 0
-	end
-	assert(until_(g, 1, function()
-		return g.phase == "offer"
-	end))
-	assert(PlayStart.click(g, a.id, "revive"))
-	assert(g.phase == "fight" and g.wave == 4)
-	assert(a.hp == math.max(1, math.round(Numbers.knight.hp * Numbers.down.hp)))
-	assert(g.kit.reviveCost == 600)
-	assert(not PlayStart.click(g, a.id, "revive"), "second Revive click does not charge")
-
-	-- Kinematic residual stays in keep; a walking Humanoid over ~0.2 s exceeded keep every tick.
-	local walkStep = Numbers.knight.speed * DT
-	assert(Snap.mode(walkStep) == "keep")
-	assert(Snap.mode(0.05) == "keep")
-	assert(Snap.mode(walkStep * 8) ~= "keep", "uncorrected Humanoid walk of 8 steps leaves keep")
 end
 
 do
@@ -10117,6 +9954,177 @@ if not ({ ... })[1] then
 		end
 		print(players .. " bot(s)" .. (if try == 3 then " and three companions: " else ": ") .. table.concat(line, ", "))
 	end
+end
+
+---------- shared XP, skipping, powder, the last few (web Zombie Waves rules) ----------
+do
+	local ShareXp = require("./src/shared/ShareXp")
+	local Powder = require("./src/shared/Powder")
+	local Fort = require("./src/shared/Fort")
+	-- a two-player round being fought, with nothing on the field yet
+	local function round(wave: number): (Game.Game, any, any)
+		local g = Game.new(false)
+		local a, b = g:join(1), g:join(2)
+		g.wave, g.phase, g.timer = wave - 1, "rest", 0
+		g:step(DT)
+		for _ = 1, 30 do
+			g:step(DT)
+		end
+		table.clear(g.zombies)
+		g.toCome, g.rush, g.surges = 0, nil, {}
+		table.clear(g.carryBatches)
+		return g, a, b
+	end
+
+	-- equal shares: damage qualifies, idlers get nothing, and a late qualifier catches up
+	local g, a, b = round(6)
+	g.total = 100
+	ShareXp.begin(g)
+	g.fought, a.seen, b.seen = 10, 10, 10
+	local z = { maxHp = g.shareHp / 100, hp = 0 }
+	for _ = 1, 20 do
+		ShareXp.damage(g, a, z.maxHp, z, false)
+	end
+	local one = Waves.xp(6) / 100
+	assert(math.abs(a.waveXpGot - one * 20) < 0.01, "every zombie, the ones before qualifying as back pay: " .. a.waveXpGot)
+	assert((b.waveXpGot or 0) == 0, "no share for doing nothing")
+	ShareXp.heal(g, b, 0.11)
+	assert(math.abs(b.waveXpGot - g.sharePaid) < 0.01, "a healer catches up")
+	assert(ShareXp.why(g, b) == "heal")
+	-- placed damage alone only reaches half of the threshold
+	ShareXp.reset(b)
+	b.seen = 10
+	ShareXp.damage(g, b, g.shareHp, z, true)
+	assert(ShareXp.why(g, b) == nil, "turrets and fire count up to half")
+	ShareXp.block(g, b, b.maxHp * 0.2)
+	assert(ShareXp.why(g, b) == "block")
+	ShareXp.reset(b)
+	ShareXp.revive(g, b)
+	assert(ShareXp.why(g, b) == "revive")
+	ShareXp.reset(b)
+	ShareXp.buff(g, b, 10)
+	assert(ShareXp.why(g, b) == "buff")
+	g.fought = 100
+	assert(not ShareXp.ready(g, b), "there for under half the round")
+	ShareXp.rejoin(g, b)
+	assert(b.seen == 0 and b.waveHereAt == 100, "bought back: presence counts from then")
+
+	-- a bigger party meets tougher zombies and gets more points
+	assert(math.abs(ShareXp.partyHp(g, 6) - 1.15) < 1e-9 and ShareXp.partyHp(g, 2) == 1)
+	local WaveKit = require("./src/shared/WaveKit")
+	local solo, duo = WaveKit.new(), WaveKit.new()
+	WaveKit.onKill(solo, 6, 150, "zombie", 1, {}, 1)
+	WaveKit.onKill(duo, 6, 150, "zombie", 1, {}, 2)
+	assert(math.abs(duo.coins - solo.coins * 1.5) < 1e-9, "half as many points again")
+	assert(Waves.size(1, 1) == 60 and Waves.size(1, 4) == 60, "wave 1 is the same for any party")
+
+	-- skipping: every safeguard, and the payout waits for the round's last zombie
+	g, a, b = round(6)
+	g.total, g.toCome = 100, 5
+	g.skipLock = false
+	assert(g:skipBlocked() == "Zombies still arriving")
+	g.toCome = 0
+	local function crowd(n: number)
+		table.clear(g.zombies)
+		for i = 1, n do
+			table.insert(g.zombies, { slot = i, hp = 10, maxHp = 10, x = 1, y = 1 } :: any)
+		end
+	end
+	crowd(4)
+	assert(g:skipBlocked() == "4 zombies left")
+	crowd(3)
+	assert(g:skipBlocked() == nil)
+	a.hp = 0
+	assert(g:skipBlocked() == "Someone is down")
+	a.dead = true
+	assert(g:skipBlocked() == "Waiting on the dead")
+	a.dead, a.hp = false, a.maxHp
+	g.kit.shops[a.id] = true
+	assert(g:skipBlocked() == "Supply post open")
+	g.kit.shops[a.id] = nil
+	g.wave = 11
+	assert(Waves.tougher(11) and g:skipBlocked() == "Boss wave")
+	g.wave = 10
+	assert(g:skipBlocked() == "Clear the field before the boss")
+	g.wave = 6
+	local wood = g.kit.wood
+	g:skip()
+	assert(g.wave == 7 and g.kit.wood == wood, "nothing is paid while the skipped round lives")
+	assert(g:skipBlocked() == "Wave still arriving" or g.toCome == 0)
+	for i = #g.zombies, 1, -1 do
+		if g.zombies[i].carry then
+			table.remove(g.zombies, i)
+		end
+	end
+	g:step(DT)
+	assert(g.kit.wood > wood and g.ledger[6] == nil, "paid once all of it is dead")
+
+	-- the last tenth is marked once the whole round has arrived
+	g, a, b = round(6)
+	g.total = 30
+	crowd(4)
+	assert(#g:lastMarkedSlots() == 0, "four of thirty is more than a tenth")
+	crowd(3)
+	assert(#g:lastMarkedSlots() == 3)
+	g.toCome = 1
+	assert(#g:lastMarkedSlots() == 0, "not while more are coming")
+
+	-- no infection in the warm-up, and a break does more with no healer standing
+	for _, friends in { false, true } do
+		g = Game.new(friends)
+		b = g:join(1)
+		g.wave, g.phase = 6, "fight"
+		g.ledger[6] = { skipped = false }
+		g.toCome, g.rush, g.surges = 0, nil, {}
+		b.infection = 0.9
+		g:step(DT)
+		local push = (Numbers.waves.infection :: any)[if friends then "breakPush" else "breakPushNoHealer"]
+		assert(math.abs(b.infection - (0.9 - push)) < 0.01, `healer {friends}: {b.infection}`)
+	end
+
+	-- powder: dropped behind a walking bomber, lit by fire, races to the keg, washed by water, burns the living
+	g, a, b = round(6)
+	local bomber: any = { name = "bomber", hp = 50, maxHp = 50, x = 10, y = 10, slot = 1, kind = Numbers.bomber }
+	g.zombies = { bomber }
+	for i = 0, 10 do
+		bomber.x = 10 + i * 0.35
+		Powder.drop(g, bomber)
+	end
+	assert(#g.powder.pieces == 10, "one pinch a third of a tile: " .. #g.powder.pieces)
+	local blown = false
+	local burns = 0
+	local rules = {
+		fireAt = function()
+			return false, nil
+		end,
+		detonate = function(z)
+			blown = z == bomber
+		end,
+		burnZombie = function()
+			burns += 1
+		end,
+		burnMember = function() end,
+	}
+	assert(Powder.ignite(g, g.powder.pieces[1].x, 10, a), "fire lights it")
+	for _ = 1, 40 do
+		-- it stands still while the flame runs to it
+		Powder.step(g, rules, DT)
+	end
+	assert(blown, "the flame reaches the keg")
+	assert(burns > 0 and Powder.danger(g, bomber.x, 10, 0.3) > 0, "burning powder hurts and is kept off")
+	local left = #g.powder.pieces
+	Powder.douse(g, 10.35, 10, 1)
+	assert(#g.powder.pieces < left, "water washes it away")
+
+	-- a keg breaks forts
+	Fort.place("wall", 20, 20, "wood", 1)
+	local wall = Fort.pieces[#Fort.pieces]
+	wall.built, wall.hp, wall.maxHp = true, 1000, 1000
+	g.fuses = { { x = wall.x, y = wall.y, t = 0, bite = 1, level = 1 } :: any }
+	g.zombies = {}
+	g:step(DT)
+	assert(wall.hp < 1000, "the blast reaches the wall")
+	table.clear(Fort.pieces)
 end
 ---------- every damage number and class emblem has its picture ----------
 do

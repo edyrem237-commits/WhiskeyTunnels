@@ -61,7 +61,8 @@ end
 function Waves.size(wave: number, players: number): number
 	local crowd = 1 + W.partyStep * math.max(0, players - 1)
 	if Waves.warmup(wave) then
-		return math.round(Prelim.counts[wave] * crowd)
+		-- the first round is the same small crowd for everyone, to learn on
+		return math.round(Prelim.counts[wave] * (if wave == 1 then 1 else crowd))
 	end
 	local k, u = stretch(Waves.scale(wave))
 	return math.min(W.maxPerWave, math.round(lerp(T.counts[k + 1] or Endless.counts, u) * crowd))

@@ -47,6 +47,8 @@ local Ships = require("./Ships")
 local Vision = require("./Vision")
 local Tickets = require("./Tickets")
 local Looks = require("./Looks")
+local ShareXp = require("./ShareXp")
+local Powder = require("./Powder")
 local MenuParty = require("./MenuParty")
 local Dev = require("./Dev")
 local Orb = require("./Orb")
@@ -136,6 +138,17 @@ function Game.new(friends: boolean?)
 		members = {} :: { Member },
 		fought = 0, -- seconds this round has been fought
 		paid = {} :: { [number]: number }, -- the last round each id got its catch-up
+		skipLock = false, -- until the round skipped into has fully arrived
+		lockN = 1, -- party size, companions included, locked when the round starts
+		shareHp = 0, -- the round's fair-share health
+		sharePaid = 0, -- share XP already paid to each qualifier
+		ledger = {} :: { [number]: { skipped: boolean } }, -- rounds still owing their payout
+		roundKills = 0,
+		roundPoints = 0,
+		powder = Powder.new(),
+		skipVotes = {} :: { [number]: boolean },
+		lastMarked = "", -- the highlighted slots last sent
+		lastAge = 0,
 		zombies = {} :: { Zombie },
 		free = {} :: { number }, -- slots nobody uses, longest unused first
 		slots = 0,
@@ -167,7 +180,6 @@ function Game.new(friends: boolean?)
 		pilots = {} :: { [number]: number },
 		hostId = nil :: number?,
 		partySlots = Config.maxPlayers,
-		resumePhase = nil :: string?, -- fight or rest to return to after a paid party revive
 		carryBatches = {} :: { { w: number, total: number, n: number, feature: string? } },
 		guns = {} :: { Engineer.Gun },
 		mapId = Field.id,
@@ -1764,7 +1776,9 @@ function Game.ability(self: Game, m: Member, face: number?): boolean
 			if z.hp > 0 and Common.apart(z, m) < 6 then
 				z.stun = math.max(z.stun, 2.4)
 				z.dazed = math.max(z.dazed, 2.4)
+				local taken = z.hp - math.max(1, z.hp - 12)
 				z.hp = math.max(1, z.hp - 12)
+				ShareXp.damage(self, m, taken, z, false)
 			end
 		end
 		table.insert(self.news, { "turn", m.id })
@@ -2183,12 +2197,18 @@ local function heal(self: Game, by: Member, to: Member, amount: number): number
 		by.acted = true
 		to.hp += given
 		to.infection = math.max(0, to.infection - given / to.maxHp * Infection.healPush * (1 + ward(self, to)))
-		addXp(self, by, given * C.magic.xpPerHeal)
+		if self.mode == "waves" then
+			ShareXp.heal(self, by, given / to.maxHp)
+		else
+			addXp(self, by, given * C.magic.xpPerHeal)
+		end
 		table.insert(self.news, { "heal", to.id, shown(given, fightLevel(self, to)) })
 	elseif to.infection > 0 then
 		by.acted = true
 		to.infection = math.max(0, to.infection - Infection.healPush * (1 + ward(self, to)) / to.maxHp)
-		addXp(self, by, C.magic.xpPerHeal)
+		if self.mode ~= "waves" then
+			addXp(self, by, C.magic.xpPerHeal)
+		end
 	end
 	if by.level >= Numbers.levels.spike then
 		to.slow, to.burn = 0, 0
@@ -2292,21 +2312,24 @@ local function killed(self: Game, z: Zombie, away: number, damage: number, how: 
 		by.kills += 1
 		local rw = if z.carry then z.carryWave else self.wave
 		local rt = if z.carry then z.carryTotal else self.total
-		WaveKit.onKill(self.kit, rw :: number, rt :: number, z.name, by.id, self.news)
+		local before = self.kit.earned
+		WaveKit.onKill(self.kit, rw :: number, rt :: number, z.name, by.id, self.news, self.lockN)
+		self.roundKills += 1
+		self.roundPoints += self.kit.earned - before
 		if standing(by) then
 			by.hp = math.min(by.maxHp, by.hp + by.stats.hpOnKill)
 			by.stamina = math.min(by.maxStamina, by.stamina + by.stats.staOnKill)
 			Companion.enrage(self, by)
 		end
 	end
-	if z.name == "bomber" then
+	if z.name == "bomber" and not (z :: any).kegBlown then
+		Powder.raceBack(self, z, by)
 		table.insert(self.fuses, { x = z.x, y = z.y, t = W.bomber.deathFuse, by = by, bite = z.bite, level = z.level })
 	end
-	local n = math.max(1, countStanding(self))
-	local rw = if z.carry then z.carryWave else self.wave
-	local rt = if z.carry then z.carryTotal else self.total
-	local xp = Waves.xp(rw :: number) / math.max(1, rt :: number) * n / (1 + Numbers.levels.share * (n - 1))
+	-- Zombie Waves pays its XP as health is removed (ShareXp); only dungeons pay by the kill.
 	if self.mode == "delve" then
+		local n = math.max(1, countStanding(self))
+		local xp
 		local part = (z :: any).xpPart
 		if type(part) == "number" then
 			xp = (self.delvePool or 0) * part
@@ -2334,10 +2357,10 @@ local function killed(self: Game, z: Zombie, away: number, damage: number, how: 
 			self:dropPickup(z.x + 0.4, z.y, "health_potion")
 			WaveKit.onKill(self.kit, math.max(1, self.delveFloor), 1, z.name, if by then by.id else 0, self.news)
 		end
-	end
-	for _, m in self.members do
-		if standing(m) then
-			addXp(self, m, if m == by then xp else xp * Numbers.levels.share)
+		for _, m in self.members do
+			if standing(m) then
+				addXp(self, m, if m == by then xp else xp * Numbers.levels.share)
+			end
 		end
 	end
 end
@@ -2367,10 +2390,12 @@ local function hitZombie(self: Game, m: Member, z: Zombie, damage: number, push:
 	if damage <= 0 then
 		return
 	end
-	m.damage += shown(math.min(damage, z.hp), z.level)
+	local taken = math.min(damage, z.hp)
+	m.damage += shown(taken, z.level)
 	m.acted = true
 	z.hp -= damage
 	z.lastBy = m
+	ShareXp.damage(self, m, taken, z, how == "burn" or (from :: any).placed == true)
 	if z.name == "armored" then
 		push *= 0.4
 	end
@@ -2581,33 +2606,10 @@ end
 ---------- blows on players ----------
 local function lose(self: Game)
 	self.phase, self.timer = "lost", Config.overSeconds
-	self.resumePhase = nil
 	for _, m in self.members do
 		m.down, m.dead = 0, true
 	end
 	table.insert(self.news, { "lost", self.wave })
-end
-
--- When nobody is standing, a party with enough points may buy everyone back, including members who already bled out.
-local function offerOrLose(self: Game)
-	if self.phase == "lost" or self.phase == "offer" then
-		return
-	end
-	if self.mode == "delve" then
-		lose(self)
-		return
-	end
-	if countStanding(self) == 0 and WaveKit.canPartyRevive(self.kit) then
-		-- keep the same wave if it is still going; otherwise return to the break
-		self.resumePhase = if self.toCome > 0 or #self.zombies > 0 then "fight" else self.phase
-		self.phase = "offer"
-		for _, m in self.members do
-			m.down, m.dead = 0, true
-		end
-		table.insert(self.news, { "offer", self.wave, self.kit.reviveCost, math.floor(self.kit.coins) })
-		return
-	end
-	lose(self)
 end
 
 local function raiseOne(self: Game, m: Member, by: Member?)
@@ -2629,12 +2631,6 @@ local function raiseOne(self: Game, m: Member, by: Member?)
 	table.insert(self.news, { "up", m.id })
 end
 
-local function raiseParty(self: Game)
-	for _, m in self.members do
-		raiseOne(self, m, nil)
-	end
-end
-
 local spawnAt: (self: Game, name: string, x: number, y: number, atWave: number?, carry: boolean?, carryTotal: number?, extra: any?) -> ()
 
 local function die(self: Game, m: Member)
@@ -2646,10 +2642,12 @@ local function die(self: Game, m: Member)
 	end
 	-- companions do not fight on alone
 	if countStanding(self) == 0 or not players then
-		offerOrLose(self)
+		if self.phase ~= "lost" then
+			lose(self)
+		end
 	elseif m.infection >= 1 then
 		-- the fully infected get up again on the other side
-		spawnAt(self, "runner", m.x, m.y)
+		spawnAt(self, "runner", m.x, m.y, nil, nil, nil, { turned = true })
 		table.insert(self.news, { "turned", m.id })
 	end
 end
@@ -2762,6 +2760,7 @@ local function bite(self: Game, z: Zombie, m: Member)
 				KnightSkills.parryShock(m, self.zombies, stagger)
 				KnightSkills.flurryParryExtend(m)
 			end
+			ShareXp.block(self, m, damage * gap)
 			table.insert(self.news, { if parried then "parry" else "block", m.id })
 			return
 		else
@@ -2771,7 +2770,11 @@ local function bite(self: Game, z: Zombie, m: Member)
 	end
 	local had = m.hp
 	hurtMember(self, m, damage * gap, z, push, "bite", z.slot)
-	if m.hp < had and m.hp > 0 then
+	if m.hp < had and m.hp > 0 and Waves.warmup(self.wave) then
+		if z.name == "runner" then
+			m.slow = math.max(m.slow, W.runner.slowSeconds)
+		end
+	elseif m.hp < had and m.hp > 0 then
 		if m.infection <= 0 then
 			table.insert(self.news, { "infected", m.id })
 		end
@@ -2786,6 +2789,13 @@ end
 local function blast(self: Game, at: Fuse)
 	local reach = W.bomber.blastRadius
 	table.insert(self.news, { "blast", at.x, at.y })
+	local near = W.bomber.fortBlastRadius
+	for _, f in table.clone(Fort.pieces) do
+		local deep = Fort.pen(f, at.x, at.y, near)
+		if deep > 0 then
+			Fort.hit(f, W.bomber.pieceDamage * at.bite * (1 - 0.5 * math.max(0, near - deep) / near))
+		end
+	end
 	for _, m in self.members do
 		local d = apart(m, at) - m.size
 		if standing(m) and d < reach then
@@ -2800,7 +2810,11 @@ local function blast(self: Game, at: Fuse)
 			local damage = math.round(hit * (1 - 0.5 * math.max(0, d) / reach))
 			local away = math.atan2(z.y - at.y, z.x - at.x)
 			z.lastBy = at.by or z.lastBy
+			local taken = math.min(damage, z.hp)
 			z.hp -= damage
+			if at.by then
+				ShareXp.damage(self, at.by, taken, z, false)
+			end
 			z.pushX += math.cos(away) * 5
 			z.pushY += math.sin(away) * 5
 			if z.hp <= 0 then
@@ -2810,6 +2824,56 @@ local function blast(self: Game, at: Fuse)
 			end
 		end
 	end
+	Powder.ignite(self, at.x, at.y, at.by, 0.8)
+end
+
+-- A living bomber whose trail burned back to it goes up where it is, or on the piece it is planting against.
+local function detonate(self: Game, z: any, by: any)
+	local at = if z.state == "wind" and z.tf then z.tf else z
+	z.kegBlown = true
+	z.state, z.t = "chase", 0
+	z.lastBy = by or z.lastBy
+	blast(self, { x = at.x, y = at.y, t = 0, by = by, bite = z.bite, level = z.level })
+end
+
+-- A breaching target that shields the party, not a lone decoy stub (web bomberGoal).
+local function bomberGoal(z: any, target: any): any
+	local B = W.bomber
+	local aim = math.atan2(target.y - z.y, target.x - z.x)
+	local best, score = nil, -1e9
+	local dx, dy = target.x - z.x, target.y - z.y
+	local long = dx * dx + dy * dy
+	for _, f in Fort.pieces do
+		local kind = (Numbers.build :: any)[f.kind]
+		if not f.built or f.hp <= 0 or (kind and kind.floor) then
+			continue
+		end
+		local d = math.sqrt((f.x - z.x) ^ 2 + (f.y - z.y) ^ 2)
+		if d > B.seekTiles then
+			continue
+		end
+		local u = if long > 0 then math.clamp(((f.x - z.x) * dx + (f.y - z.y) * dy) / long, 0, 1) else 0
+		local onLine = math.sqrt((f.x - z.x - u * dx) ^ 2 + (f.y - z.y - u * dy) ^ 2) < 0.6
+		local linked = false
+		for _, o in Fort.pieces do
+			if o ~= f and math.abs(o.x - f.x) <= 1 and math.abs(o.y - f.y) <= 1 then
+				linked = true
+				break
+			end
+		end
+		if not onLine and not linked then
+			continue
+		end
+		local off = math.abs((math.atan2(f.y - z.y, f.x - z.x) - aim + math.pi) % (2 * math.pi) - math.pi)
+		local sc = -d + (if onLine then 14 else 0) + (if linked then 4 else 0)
+		if off >= math.rad(B.flankAngleMin) and off <= math.rad(B.flankAngleMax) then
+			sc += 7
+		end
+		if sc > score then
+			best, score = f, sc
+		end
+	end
+	return best
 end
 
 ---------- a member's moment ----------
@@ -2833,6 +2897,7 @@ local function stepDowned(self: Game, m: Member, dt: number)
 			m.down, m.help, m.hp = 0, 0, math.max(1, math.round(m.maxHp * Down.hp))
 			m.infection = math.min(m.infection, Infection.afterRevive)
 			helper.revives += 1
+			ShareXp.revive(self, helper)
 			helper.acted = true
 			table.insert(self.news, { "up", m.id })
 			return
@@ -3013,6 +3078,9 @@ local function stepMember(self: Game, m: Member, dt: number)
 			if standing(p) and apart(p, m) <= Bard.range then
 				p.tunes = p.tunes or {}
 				Bard.apply(p.tunes, inst, true)
+				if p ~= m and #self.zombies > 0 then
+					ShareXp.buff(self, m, dt / math.max(1, countStanding(self) - 1))
+				end
 			end
 		end
 	end
@@ -3212,6 +3280,9 @@ spawnAt = function(self: Game, name: string, x: number, y: number, atWave: numbe
 		slot = self.slots
 	end
 	local hp = Waves.health(atWave) * kind.hp / Numbers.zombie.hp
+	if not (extra and extra.turned) then
+		hp *= ShareXp.partyHp(self, atWave :: number)
+	end
 	if self.mode == "delve" then
 		hp = kind.hp * (if extra and extra.hpMul then extra.hpMul else 1)
 		local lv = Delve.floorLevel(self.delveFloor)
@@ -3439,7 +3510,7 @@ local function stepZombies(self: Game, dt: number)
 			end
 		elseif z.state == "wind" then
 			if z.t <= 0 then
-				if z.name == "bomber" then
+				if z.name == "bomber" and not (z :: any).kegBlown then
 					table.insert(gone, z)
 				else
 					if z.tf and z.tf.built and z.tf.hp > 0 then
@@ -3536,6 +3607,26 @@ local function stepZombies(self: Game, dt: number)
 			end
 			local wall = Fort.blocksSegment(z.x, z.y, target.x, target.y)
 			local chewed = false
+			if z.name == "bomber" and not (z :: any).kegBlown and #Fort.pieces > 0 then
+				local zb = z :: any
+				zb.goalCommit = (zb.goalCommit or 0) - ldt
+				if zb.goalCommit <= 0 or not zb.goal or zb.goal.hp <= 0 then
+					zb.goal, zb.goalCommit = bomberGoal(z, target), W.bomber.goalCommitSeconds
+				end
+				local goal = zb.goal
+				if goal then
+					z.tf = goal
+					z.face = math.atan2(goal.y - z.y, goal.x - z.x)
+					if math.sqrt((goal.x - z.x) ^ 2 + (goal.y - z.y) ^ 2) > kind.reach + 0.4 then
+						local pace = kind.speed * (if z.slow > 0 then W.zombieHit.slowSpeed else 1)
+						moveX += math.cos(z.face) * pace * ldt
+						moveY += math.sin(z.face) * pace * ldt
+					else
+						z.state, z.t, z.side = "wind", kind.windup, math.random(0, 3)
+					end
+					chewed = true
+				end
+			end
 			if wall and best > kind.reach + 0.3 and z.name ~= "bomber" and z.dazed <= 0 then
 				local bf = wall
 				if z.tfCommit > 0 and z.tf and z.tf.built and z.tf.hp > 0 then
@@ -3798,14 +3889,17 @@ end
 ---------- waves ----------
 local function beginWave(self: Game)
 	self.wave += 1
+	self.lockN = math.max(1, #self.members)
 	self.total = Waves.size(self.wave, math.max(1, countStanding(self)))
 	self.toCome, self.owed, self.phase = self.total, 0, "fight"
 	self.feature = Waves.feature(self.wave)
-	self.fought = 0
+	ShareXp.begin(self)
+	self.ledger[self.wave] = { skipped = false }
+	table.clear(self.skipVotes)
+	Powder.clear(self)
 	for _, m in self.members do
-		m.acted, m.seen = false, 0
+		m.acted = false
 	end
-	KnightSkills.rechargeLastStand(self.members)
 	self.rush, self.surges = nil, {}
 	local scaled = Waves.scale(self.wave)
 	if scaled >= W.surge.fromWave then
@@ -3827,18 +3921,18 @@ local function beginWave(self: Game)
 	table.insert(self.news, { "wave", self.wave, Waves.tougher(self.wave) })
 end
 
--- Whoever took part in the cleared round, once: warmup floors, later a quarter-level (web payWaveClear). The server
+-- Whoever qualified in the cleared round, once: warmup floors, later a quarter-level (web payWaveClear). The server
 -- runs the rules, so no client has a say. Down and dead members stay in `members`.
-local function payFloor(self: Game)
+local function payFloor(self: Game, wave: number)
 	local F = W.xpFloor
-	local floor = F.levels[self.wave]
-	local sum = Waves.clearXp(self.wave)
+	local floor = F.levels[wave]
+	local sum = Waves.clearXp(wave)
 	if not floor and sum == 0 then
 		return
 	end
 	for _, m in self.members do
-		if self.paid[m.id] ~= self.wave and m.acted and m.seen >= self.fought * F.present then
-			self.paid[m.id] = self.wave
+		if self.paid[m.id] ~= wave and ShareXp.ready(self, m) then
+			self.paid[m.id] = wave
 			local xp = sum
 			if floor then
 				if m.level >= floor then
@@ -3854,27 +3948,189 @@ local function payFloor(self: Game)
 	end
 end
 
-local function wavePayout(self: Game, share: number, skipped: boolean)
-	local wood = math.floor((W.rewardWood + W.rewardWoodPerWave * self.wave) * share)
-	local iron = math.floor((W.rewardIron + W.rewardIronPerWave * self.wave) * share)
-	self.kit.wood += wood
-	self.kit.iron += iron
-	-- a skip counts from 90% killed, as in the web game
-	if share >= 0.9 then
-		payFloor(self)
+-- Zombies of round `wave` not yet dead: on the field, still to come, or carried over from a skip.
+local function remaining(self: Game, wave: number): number
+	local n = 0
+	for _, b in self.carryBatches do
+		n += if b.w == wave then b.n else 0
 	end
-	for _, m in self.members do
-		if standing(m) then
-			m.hp = math.min(m.maxHp, m.hp + m.maxHp * W.healBetweenWaves * share)
-			m.infection = math.max(0, m.infection - Infection.breakPush * share)
-		end
+	for _, z in self.zombies do
+		local of = if z.carry then z.carryWave else self.wave
+		n += if of == wave then 1 else 0
 	end
-	table.insert(self.news, { "cleared", self.wave, skipped })
+	if wave == self.wave and self.phase == "fight" then
+		n += self.toCome + (if self.rush then self.rush.left else 0)
+	end
+	return n
 end
 
-local function clearWave(self: Game, share: number, skipped: boolean)
-	wavePayout(self, share, skipped)
+-- Wood, iron, the between-wave heal and infection relief, once per round when all of it is dead. A skipped round is
+-- never a clear: no clear XP and no Last Stand back (web waveLedgerPay).
+local function payWave(self: Game, wave: number)
+	local row = self.ledger[wave]
+	if not row then
+		return
+	end
+	self.ledger[wave] = nil
+	local wood = math.floor(W.rewardWood + W.rewardWoodPerWave * wave)
+	local iron = math.floor(W.rewardIron + W.rewardIronPerWave * wave)
+	self.kit.wood += wood
+	self.kit.iron += iron
+	local healer = false
+	for _, m in self.members do
+		local class = if m.mind then m.mind.class else Gear.classOf(m)
+		healer = healer or (class == "cleric" and standing(m))
+	end
+	local push = if healer then Infection.breakPush else (Infection :: any).breakPushNoHealer
+	for _, m in self.members do
+		if standing(m) then
+			m.hp = math.min(m.maxHp, m.hp + m.maxHp * W.healBetweenWaves)
+			m.infection = math.max(0, m.infection - push)
+		end
+	end
+	if not row.skipped then
+		payFloor(self, wave)
+		KnightSkills.rechargeLastStand(self.members)
+	end
+	local level = lead(self)
+	table.insert(self.news, { "cleared", wave, row.skipped, wood, iron, self.roundKills, math.floor(self.roundPoints + 0.5), level })
+	self.roundKills, self.roundPoints = 0, 0
+end
+
+local function tickLedger(self: Game)
+	for wave, row in table.clone(self.ledger) do
+		if row.skipped and remaining(self, wave) <= 0 then
+			payWave(self, wave)
+		end
+	end
+end
+
+local function clearWave(self: Game)
+	payWave(self, self.wave)
 	self.phase, self.timer = "rest", W.intermission
+end
+
+-- A boss round opens a stretch of tougher zombies (web waveBossWave, `skip.bossRule`).
+local function bossWave(wave: number): boolean
+	local S = (W :: any).skip
+	if S.bossRule == "stretchEnd" then
+		return Waves.tougher(wave)
+	end
+	return table.find(S.bossWaves, wave) ~= nil
+end
+
+-- Why N may not skip right now, or nil when it may (web waveSkipGate).
+function Game.skipBlocked(self: Game): string?
+	if next(self.kit.shops) then
+		return "Supply post open"
+	end
+	for _, m in self.members do
+		if m.dead then
+			return "Waiting on the dead"
+		elseif not standing(m) then
+			return "Someone is down"
+		end
+	end
+	local fight = self.phase == "fight"
+	if fight and (self.toCome > 0 or self.rush) and self.skipLock then
+		return "Wave still arriving"
+	end
+	local alive = #self.zombies
+	if fight then
+		if bossWave(self.wave) then
+			return "Boss wave"
+		end
+		for _, z in self.zombies do
+			if bossWave((if z.carry then z.carryWave else self.wave) :: number) then
+				return "Boss zombies still up"
+			end
+		end
+	end
+	if bossWave(self.wave + 1) and alive > 0 then
+		return "Clear the field before the boss"
+	end
+	if fight then
+		if self.toCome > 0 or self.rush then
+			return "Zombies still arriving"
+		end
+		if alive > (W :: any).skip.fightAliveMax then
+			return `{alive} zombies left`
+		end
+	end
+	return nil
+end
+
+-- Everyone playing has to hold N: a vote each, dropped when they let go.
+function Game.voteSkip(self: Game, userId: number, on: boolean)
+	if not on then
+		self.skipVotes[userId] = nil
+		return
+	end
+	local m = self:memberFor(userId)
+	if self.phase == "lost" then
+		self:skip(m)
+		return
+	end
+	local why = self:skipBlocked()
+	if why then
+		table.insert(self.news, { "skipNo", userId, why })
+		return
+	end
+	self.skipVotes[userId] = true
+	local need, have = 0, 0
+	for id in self.pilots do
+		need += 1
+		have += if self.skipVotes[id] then 1 else 0
+	end
+	if have < need then
+		table.insert(self.news, { "skipVote", have, need })
+		return
+	end
+	table.clear(self.skipVotes)
+	self:skip()
+end
+
+-- The last few of a round (`lastFew.percent`) once all of it has arrived, each round counted by itself.
+function Game.lastMarkedSlots(self: Game): { number }
+	local out = {}
+	if self.mode ~= "waves" or self.phase ~= "fight" then
+		return out
+	end
+	local groups: { [number]: { slots: { number }, total: number, coming: number } } = {}
+	for _, z in self.zombies do
+		local of = (if z.carry then z.carryWave else self.wave) :: number
+		local total = (if z.carry then z.carryTotal else self.total) :: number
+		local g = groups[of]
+		if not g then
+			local coming = if of == self.wave then self.toCome + (if self.rush then self.rush.left else 0) else 0
+			for _, b in self.carryBatches do
+				coming += if b.w == of then b.n else 0
+			end
+			g = { slots = {}, total = total, coming = coming }
+			groups[of] = g
+		end
+		table.insert(g.slots, z.slot)
+	end
+	for _, g in groups do
+		if g.coming == 0 and #g.slots <= math.max(1, math.ceil(g.total * (W :: any).lastFew.percent / 100)) then
+			for _, slot in g.slots do
+				table.insert(out, slot)
+			end
+		end
+	end
+	table.sort(out)
+	return out
+end
+
+-- Sent when the set changes, and now and then besides for anyone who joined since.
+local function tellMarked(self: Game, dt: number)
+	local slots = self:lastMarkedSlots()
+	local said = table.concat(slots, ",")
+	self.lastAge += dt
+	if said ~= self.lastMarked or (said ~= "" and self.lastAge >= 2) then
+		self.lastMarked, self.lastAge = said, 0
+		table.insert(self.news, { "lastFew", slots })
+	end
 end
 
 -- Client pred starts at Field.size/2 until plantRoot. After setMap the party is at
@@ -4084,9 +4340,11 @@ function Game.glyph(self: Game, m: Member, el: string?, tx: number, ty: number, 
 	for _, z in self.zombies do
 		if z.hp > 0 and Common.apart(z, { x = tx, y = ty }) <= rad + z.kind.size then
 			local mul = if Glyphs.undead(z) then (s.undeadMultiplier or 1) else 1
+			local taken = math.min(dmg * mul, z.hp)
 			z.hp -= dmg * mul
 			z.stun = math.max(z.stun, s.stun or 0)
 			z.lastBy = m
+			ShareXp.damage(self, m, taken, z, false)
 			if z.hp <= 0 then
 				killed(self, z, math.atan2(z.y - ty, z.x - tx), dmg * mul, "blow")
 			end
@@ -4179,8 +4437,11 @@ function Game.restart(self: Game)
 	table.clear(Fort.pieces)
 	self.flow, self.flowRun, self.simFrame, self.lodSeed = nil, nil, 0, 0
 	self.wave, self.phase, self.timer, self.toCome = 0, "rest", W.intermission, 0
-	self.resumePhase = nil
 	table.clear(self.carryBatches)
+	table.clear(self.ledger)
+	table.clear(self.skipVotes)
+	self.roundKills, self.roundPoints, self.lockN = 0, 0, 1
+	Powder.clear(self)
 	WaveKit.reset(self.kit)
 	WaveKit.start(self.kit, self.members)
 	if self.mode == "delve" then
@@ -4245,34 +4506,25 @@ function Game.setLooks(self: Game, m: Member, coded: string)
 end
 
 -- Cuts a break short, skips the end screen, or during a round jumps ahead with leftovers carried forward.
--- During a wipe offer this declines it and ends the run as the end screen already does.
 function Game.skip(self: Game, by: Member?)
-	if by then
+	if self.phase == "lost" then
 		local host = self:hostIdOf()
-		if host and by.id ~= host then
-			return
+		if not by or not host or by.id == host then
+			self.timer = 0
 		end
+		return
 	end
-	if self.phase == "offer" then
-		lose(self)
-		self.timer = 0
+	if self:skipBlocked() then
 		return
 	end
 	if self.phase ~= "fight" then
 		self.timer = 0
 		return
 	end
-	local share = ownKillShare(self)
-	if self.toCome > 0 then
-		table.insert(self.carryBatches, {
-			w = self.wave,
-			total = self.total,
-			n = self.toCome,
-			feature = self.feature,
-		})
+	local row = self.ledger[self.wave]
+	if row then
+		row.skipped = true
 	end
-	self.toCome = 0
-	self.rush = nil
 	for _, z in self.zombies do
 		if not z.carry then
 			z.carry = true
@@ -4280,8 +4532,8 @@ function Game.skip(self: Game, by: Member?)
 			z.carryTotal = self.total
 		end
 	end
-	wavePayout(self, share, true)
 	beginWave(self)
+	self.skipLock = true
 end
 
 local function stepArrivals(self: Game, dt: number)
@@ -4322,7 +4574,7 @@ local function stepArrivals(self: Game, dt: number)
 			self.toCome -= 1
 		end
 	elseif ownRemaining(self) <= 0 then
-		clearWave(self, 1, false)
+		clearWave(self)
 	end
 end
 
@@ -4366,10 +4618,6 @@ function Game.step(self: Game, dt: number)
 		end
 		return
 	end
-	if self.phase == "offer" then
-		-- fight is frozen until someone buys the revive or declines
-		return
-	end
 	if self.mode == "delve" then
 		-- Dungeons: no wave clock. Stairs open once the floor's boss (if any) is dead.
 		local bossUp = false
@@ -4406,6 +4654,11 @@ function Game.step(self: Game, dt: number)
 		end
 		stepStrays(self, dt)
 		stepArrivals(self, dt)
+		if self.toCome == 0 and not self.rush then
+			self.skipLock = false
+		end
+		tickLedger(self)
+		tellMarked(self, dt)
 	end
 	for i = #self.fuses, 1, -1 do
 		local f = self.fuses[i]
@@ -4600,7 +4853,7 @@ function Game.step(self: Game, dt: number)
 					if owner then
 						for _, z in self.zombies do
 							if z.hp > 0 and math.abs(z.x - g.x) <= 0.55 and math.abs(z.y - g.y) <= 0.55 then
-								hitZombie(self, owner, z, hit, 0.5, { x = g.x, y = g.y }, "blow")
+								hitZombie(self, owner, z, hit, 0.5, { x = g.x, y = g.y, placed = true } :: any, "blow")
 								z.slow = math.max(z.slow, Engineer.works.barricadeSlow)
 								table.insert(self.news, { "spike", owner.id, hit })
 							end
@@ -4669,6 +4922,32 @@ function Game.step(self: Game, dt: number)
 	-- Web update(): members → enemies → overlap → projectiles. Overlap is inside stepZombies.
 	-- Flying before zombies move made arrows hit every time; web misses ~20% on moving bodies.
 	Magic.step(self :: any, RULES, dt)
+	if self.mode == "waves" then
+		Powder.step(self, {
+			fireAt = function(x: number, y: number): (boolean, any)
+				local f = self.fires.tiles[y // 1 * Field.size + x // 1 + 1]
+				return f ~= nil, if f then f.by else nil
+			end,
+			detonate = function(z: any, by: any)
+				detonate(self, z, by)
+			end,
+			burnZombie = function(z: any, share: number, by: any)
+				local damage = Waves.health(math.max(1, self.wave)) * share
+				local taken = math.min(damage, z.hp)
+				z.hp -= damage
+				if by then
+					z.lastBy = by
+					ShareXp.damage(self, by, taken, z, true)
+				end
+				if z.hp <= 0 then
+					killed(self, z, 0, shown(damage, z.level), "burn")
+				end
+			end,
+			burnMember = function(m: Member, damage: number)
+				hurtMember(self, m, damage, nil, 0, "fire", 0)
+			end,
+		}, dt)
+	end
 	WaveKit.tick(self.kit, self.wave, lead(self), self.members, self.news, dt, self:weaponPlace())
 	snapPoses(self)
 end
@@ -4856,33 +5135,21 @@ function Game.buy(self: Game, m: Member, index: number): boolean
 		if not dead then
 			return false
 		end
-		local cost = WaveKit.payPartyRevive(self.kit)
+		local cost = WaveKit.payRevive(self.kit)
 		if not cost then
 			return false
 		end
 		raiseOne(self, dead, m)
+		ShareXp.rejoin(self, dead)
+		ShareXp.revive(self, m)
 		table.insert(self.news, { "shop", m.id, "Revive", dead.kit and dead.kit.name or "Ally" })
 		return true
 	end
 	return WaveKit.buy(self.kit, index, m, self.news)
 end
 
--- Spend points to stand the whole party back up and keep the same wave. The server takes the coins first so two
--- players cannot both pay. Individual F-revives are unchanged.
-function Game.reviveParty(self: Game, _m: Member): boolean
-	if self.phase ~= "offer" then
-		return false
-	end
-	local cost = WaveKit.payPartyRevive(self.kit)
-	if not cost then
-		return false
-	end
-	local resume = self.resumePhase
-	self.resumePhase = nil
-	self.phase = if resume == "rest" then "rest" else "fight"
-	raiseParty(self)
-	table.insert(self.news, { "partyUp", cost, self.wave })
-	return true
+ShareXp.grant = function(run: any, m: any, n: number)
+	addXp(run, m, n, true)
 end
 
 return Game

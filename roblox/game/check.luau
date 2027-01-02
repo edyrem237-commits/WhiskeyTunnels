@@ -2,7 +2,7 @@
 -- Written by tools/roblox-game.js from the web game. Don't edit by hand.
 return {
 	{
-		counts = { 100, 130, 160, 190 },
+		counts = { 60, 60, 60, 60 },
 		alive = 160,
 		health = 20,
 		bite = 1,

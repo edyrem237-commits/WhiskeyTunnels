@@ -29,9 +29,8 @@ export type Gamble = {
 	by: number?,
 }
 
--- First whole-party revive in a run costs this many points, then the price doubles (300, 600, 1200, …).
--- Same numbers as the web game. They belong in Numbers.waves.points once the export has them; do not edit data/ by hand.
-local PARTY_REVIVE_FIRST = 300
+-- The first revive at the post in a run costs 100, then 300 and double each time (web waveRevivePrice).
+local REVIVE_FIRST, REVIVE_SECOND = 100, 300
 
 export type State = {
 	coins: number,
@@ -60,7 +59,7 @@ function WaveKit.new(): State
 		iron = Res.iron,
 		shops = {},
 		gamble = nil,
-		reviveCost = PARTY_REVIVE_FIRST,
+		reviveCost = REVIVE_FIRST,
 	}
 end
 
@@ -69,15 +68,11 @@ function WaveKit.reset(state: State)
 	state.wood, state.iron = Res.wood, Res.iron
 	table.clear(state.shops)
 	state.gamble = nil
-	state.reviveCost = PARTY_REVIVE_FIRST
+	state.reviveCost = REVIVE_FIRST
 end
 
-function WaveKit.partyReviveFirst(): number
-	return PARTY_REVIVE_FIRST
-end
-
-function WaveKit.canPartyRevive(state: State): boolean
-	return state.coins >= state.reviveCost
+function WaveKit.reviveFirst(): number
+	return REVIVE_FIRST
 end
 
 local function flowOk(x: number, y: number, nx: number, ny: number): boolean
@@ -201,11 +196,12 @@ function WaveKit.onKill(
 	total: number,
 	kind: string,
 	memberId: number,
-	news: { { any } }
+	news: { { any } },
+	party: number?
 )
 	local extra = KIND_POINTS[kind] or 0
 	local scale = if Waves.warmup(wave) then W.prelim.pointsScale else 1
-	local n = (Waves.ramp(math.max(1, wave), P.perWave) / math.max(100, total) + extra) * scale
+	local n = (Waves.ramp(math.max(1, wave), P.perWave) * (1 + (W :: any).partyPoints * math.max(0, (party or 1) - 1)) / math.max(100, total) + extra) * scale
 	state.coins += n
 	state.earned += n
 	if extra > 0 then
@@ -222,13 +218,13 @@ local function pay(state: State, price: number): boolean
 	return true
 end
 
--- Charges the current wipe-revive price and doubles it for the next one in this run. Nil if they cannot pay.
-function WaveKit.payPartyRevive(state: State): number?
+-- Charges the current revive price and raises it for the next one in this run. Nil if they cannot pay.
+function WaveKit.payRevive(state: State): number?
 	local cost = state.reviveCost
 	if not pay(state, cost) then
 		return nil
 	end
-	state.reviveCost *= 2
+	state.reviveCost = if cost == REVIVE_FIRST then REVIVE_SECOND else cost * 2
 	return cost
 end
 

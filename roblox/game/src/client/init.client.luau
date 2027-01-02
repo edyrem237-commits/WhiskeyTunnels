@@ -15,6 +15,7 @@ local Packet = require(Shared.Packet)
 local Swing = require(Shared.Swing)
 local WaveKit = require(Shared.WaveKit)
 local Effects = require(script.Effects)
+local Marks = require(script.Marks)
 local Props = require(script.Props)
 local Hud = require(script.Hud)
 local Panels = require(script.Panels)
@@ -174,6 +175,7 @@ end
 
 ---------- zombies ----------
 type Zombie = {
+	shownTint: Color3?,
 	x: number, y: number, high: number,
 	fromX: number, fromY: number, fromT: number, toX: number, toY: number, toT: number, face: number,
 	look: number, said: number, state: number, side: number, walked: number,
@@ -205,19 +207,21 @@ local function refreshNearZombies(x: number, y: number)
 	end
 end
 
-local function showZombiePanel(z: Zombie, name: string, feet: Vector3, hide: boolean)
+local function showZombiePanel(z: Zombie, name: string, feet: Vector3, hide: boolean, tint: Color3?)
 	local clear = if hide then 1 else 0
 	if
 		z.shownName == name
 		and z.shownClear == clear
 		and z.shownLit == not hide
+		and z.shownTint == tint
 		and z.shownX
 		and (feet.X - z.shownX) ^ 2 + (feet.Y - z.shownY) ^ 2 + (feet.Z - z.shownZ) ^ 2 < 0.04
 	then
 		return
 	end
+	z.shownTint = tint
 	z.shownName, z.shownX, z.shownY, z.shownZ, z.shownClear, z.shownLit = name, feet.X, feet.Y, feet.Z, clear, not hide
-	Panels.show(z.panel, name, feet, clear)
+	Panels.show(z.panel, name, feet, clear, nil, nil, nil, tint)
 end
 
 local function groundAt(x: number, y: number): number
@@ -274,6 +278,7 @@ end
 
 local function drop(slot: number, away: number?, how: string?)
 	local z = zombies[slot]
+	Marks.gone(slot)
 	gone[slot] = os.clock()
 	if not z then
 		return
@@ -304,7 +309,7 @@ local swing = Swing.new()
 local knightRipAtk: any? = nil -- web atk.knightRip on the local combo
 local execAtk: any? = nil -- web atk.execution / hiltGrip on the local combo
 local face = math.pi / 4
-local held = { attack = false, block = false, sprint = false, help = false, crouch = false }
+local held = { attack = false, block = false, sprint = false, help = false, crouch = false, skip = 0 }
 local spellPick = 1
 local spellReady: string? = nil
 local spellHand = false
@@ -1245,7 +1250,14 @@ UserInputService.InputBegan:Connect(function(input, taken)
 	elseif named == "switch" then
 		act:FireServer("switch")
 	elseif named == "skip" then
-		act:FireServer("skip")
+		-- held, not tapped, so a stray press does not throw the round away (web waves.skip.holdSeconds)
+		held.skip = held.skip + 1
+		local mine = held.skip
+		task.delay((Numbers.waves :: any).skip.holdSeconds, function()
+			if held.skip == mine then
+				act:FireServer("skip", true)
+			end
+		end)
 	elseif named == "ultimate" then
 		local facts = bodyFacts()
 		local cls = facts:GetAttribute("Class") or me:GetAttribute("PilotClass")
@@ -1408,6 +1420,10 @@ UserInputService.InputEnded:Connect(function(input)
 	if what then
 		hold(what, false)
 	end
+	if named == "skip" then
+		held.skip = held.skip + 1
+		act:FireServer("skip", false)
+	end
 	if input.UserInputType == Enum.UserInputType.MouseButton2 then
 		local P = orderPress
 		orderPress = nil
@@ -1517,9 +1533,6 @@ for _, b in { Hud.skip, Hud.again } do
 		act:FireServer("skip")
 	end)
 end
-Hud.revive.Activated:Connect(function()
-	act:FireServer("reviveParty")
-end)
 for i = 1, 6 do
 	Hud.shopTile(i).Activated:Connect(function()
 		act:FireServer("buy", i - 1)
@@ -1836,8 +1849,13 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any, g: 
 		Hud.say(`Wave {wave}`, if tougher then "Tougher zombies" else nil)
 		play("wave_start")
 	end,
-	cleared = function(wave, skipped)
-		Hud.say(`Wave {wave} {if skipped then "skipped" else "cleared"}`)
+	cleared = function(wave, skipped, wood, iron, kills, points, level)
+		local paid = `+{wood} wood, +{iron} iron`
+		Hud.say(
+			`Wave {wave} {if skipped then "done" else "cleared"}`,
+			if skipped then paid else `{paid} · {kills} kills, +{points} {Numbers.waves.points.name:lower()} · level {level}`,
+			5
+		)
 		play("wave_clear")
 	end,
 	restart = function()
@@ -1845,6 +1863,7 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any, g: 
 			drop(slot)
 		end
 		Effects.clear()
+		Marks.clear()
 		MageOrbs.clear()
 	end,
 	map = function(id, seed)
@@ -2008,10 +2027,25 @@ local HAPPENED: { [string]: (a: any, b: any, c: any, d: any, e: any, f: any, g: 
 			Hud.say("", `Not enough {Numbers.waves.points.name:lower()}`, 1)
 		end
 	end,
-	partyUp = function(cost)
-		Hud.over(nil, {})
-		Hud.say("Back up", `{cost} {Numbers.waves.points.name:lower()}`, 2)
-		play("level_up")
+	skipNo = function(userId, why)
+		if userId == me.UserId then
+			Hud.say("", why, 1.4)
+		end
+	end,
+	skipVote = function(have, need)
+		Hud.say("", `Skip the wave: {have}/{need} holding`, 1.4)
+	end,
+	lastFew = function(slots)
+		Marks.set(slots)
+	end,
+	powder = function(id, x, y)
+		Marks.powder(id, x, y)
+	end,
+	powderLit = function(id, x, y, seconds)
+		Marks.lit(id, x, y, seconds)
+	end,
+	powderOff = function(id)
+		Marks.off(id)
 	end,
 	xbSay = function(id, words)
 		if HudView.mineFeel(id, pilotId()) and type(words) == "string" then
@@ -2728,6 +2762,7 @@ local function drawZombies(dt: number, people: { Vector3 })
 				z.bar, z.barFill = nil, nil
 			end
 			Panels.give(z.panel)
+			Marks.gone(slot)
 			zombies[slot] = nil
 			continue
 		end
@@ -2782,6 +2817,12 @@ local function drawZombies(dt: number, people: { Vector3 })
 				end
 			end
 		end
+		local marked = Marks.has(slot)
+		if marked then
+			hidden = false
+			local _, tall = Panels.size(pic)
+			Marks.follow(slot, feet, tall)
+		end
 		if hidden and not dropping then
 			if z.shownLit ~= false then
 				Panels.park(z.panel)
@@ -2794,7 +2835,7 @@ local function drawZombies(dt: number, people: { Vector3 })
 			Panels.show(z.panel, pic, feet, if hidden then 1 else 0, dropRoll, 0, dropSquash)
 			z.shownName = nil
 		else
-			showZombiePanel(z, pic, feet, hidden)
+			showZombiePanel(z, pic, feet, hidden, if marked then Marks.tint else nil)
 		end
 		if (z.hp or 1) < 0.999 and not hidden then
 			local bar = z.bar
@@ -2916,7 +2957,7 @@ local function drawShips()
 end
 
 local function results(phase: string)
-	if phase ~= "lost" and phase ~= "offer" then
+	if phase ~= "lost" then
 		Hud.over(nil, {})
 		return
 	end
@@ -2926,20 +2967,9 @@ local function results(phase: string)
 		table.insert(lines, `{one.figure.name}: {kills} kills, {damage} damage, {up} helped up`)
 	end
 	table.insert(lines, "")
-	if phase == "offer" then
-		local cost = fact(workspace, "ReviveCost", 0)
-		table.insert(lines, `Revive the party for {cost} {Numbers.waves.points.name:lower()}`)
-		table.insert(lines, "Play again ends the run")
-		Hud.over(`You fell in wave {fact(workspace, "Wave", 1)}`, lines, cost)
-		return
-	end
 	table.insert(lines, `Starts again in {fact(workspace, "Timer", 0)} s`)
 	Hud.over(`You fell in wave {fact(workspace, "Wave", 1)}`, lines)
 end
-HAPPENED.offer = function()
-	results("offer")
-end
-
 local sinceHud = 1
 local sinceVis = 1
 local peopleBuf: { Vector3 } = {}
@@ -3036,6 +3066,7 @@ RunService:BindToRenderStep("Game", Enum.RenderPriority.Camera.Value + 1, functi
 	Sounds.listen(spot)
 	Trees.frame(dt, BACK, spot.X / TILE, spot.Z / TILE, peopleBuf, fogDim, fogTint)
 	Effects.frame(dt, spot)
+	Marks.frame(dt)
 	perfStamp("fx", t0)
 	t0 = os.clock()
 	Panels.flush()

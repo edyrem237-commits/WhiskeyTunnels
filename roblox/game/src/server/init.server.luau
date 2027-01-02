@@ -169,17 +169,13 @@ act.OnServerEvent:Connect(function(player, what: unknown, a: unknown, b: unknown
 			run:steer(m, a, b, if type(c) == "number" then c else nil)
 		end
 	elseif what == "skip" then
-		run:skip(knight)
+		run:voteSkip(player.UserId, a ~= false)
 	elseif what == "interact" then
 		if not run:interact(m) then
 			table.insert(run.news, { "denied", m.id })
 		end
 	elseif what == "buy" then
 		if type(a) == "number" and not run:buy(m, a // 1) then
-			table.insert(run.news, { "denied", m.id })
-		end
-	elseif what == "reviveParty" then
-		if not run:reviveParty(m) then
 			table.insert(run.news, { "denied", m.id })
 		end
 	elseif what == "pack" then
