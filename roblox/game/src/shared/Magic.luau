@@ -96,6 +96,14 @@ function Magic.caster(m: Member): any
 	return m.mind or (m :: any).castMind
 end
 
+-- A Mage picked on the menu has no mind (the server calls that body the Knight), so the subclass says what they are.
+function Magic.classOf(m: Member): string
+	if m.mind then
+		return m.mind.class
+	end
+	return if m.subclass == "mage" then "mage" else "knight"
+end
+
 function Magic.knows(m: Member, id: string): boolean
 	if (m :: any).devSpells == true and spec(id) ~= nil then
 		return true
@@ -113,8 +121,7 @@ function Magic.knows(m: Member, id: string): boolean
 	if m.stats.spells[id] == true then
 		return true
 	end
-	local cls = if m.mind then m.mind.class else "knight"
-	return cls == "mage" and EXTRA[id] == true
+	return Magic.classOf(m) == "mage" and EXTRA[id] == true
 end
 -- Held while the button is down (web js/58-held.js and clerical channels). Instant bolts fire on release.
 function Magic.channeled(id: string): boolean
