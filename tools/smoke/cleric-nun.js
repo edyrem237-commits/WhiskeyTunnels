@@ -685,6 +685,21 @@ module.exports = async ({ browser, base, check, watch }) => {
     const safe = m.hp === hp;
     window.step(1);
     out.dash = [safe, +(m.x - from).toFixed(1), a.hp <= 0, lost(b), spellCdLeft(m, 'void_circle') > 50];
+    // Smite's picture: her hands call it, and it leaves a crater that fades
+    m = nun(15);
+    const paint = () => (drawSmiteGround(), drawWeapon(m, 0, 'front'), drawOffense());
+    smiteScars.length = 0;
+    cast(m, 'divine_smite', m.x + 3, m.y, 0.75);
+    paint();
+    out.seal = [smiteWound(m) > 0.4 && smiteWound(m) < 0.6, drawVoidHands(m, 'back')];
+    window.step(1);
+    mouse.l = false;
+    paint();
+    out.seal.push(smiteScars.length === 1, smiteWound(m) === null, smiteSwing(m) !== null);
+    window.step(SMITE.scar + 0.2);
+    paint();
+    out.seal.push(!smiteScars.length, smiteSwing(m) === null);
+    up();
     // its picture: both gloves round the sphere, and a dash leaves a trench that fades
     m = nun(15);
     const draw = () => (drawVoidGround(), drawWeapon(m, 0, 'front'), drawOffense());
@@ -764,6 +779,11 @@ module.exports = async ({ browser, base, check, watch }) => {
   check(
     'Void Circle: short or interrupted costs nothing; the dash kills zombies, hurts bosses once and nothing hurts her',
     attack.short.join() === 'true,true,0' && attack.hit.join() === 'true,0,true' && attack.dash[0] && attack.dash[1] > 7 && attack.dash[2] && attack.dash[3] > 0 && attack.dash[4], // prettier-ignore
+    JSON.stringify(attack)
+  );
+  check(
+    'Divine Smite: her hand calls it down, and the crater fades',
+    attack.seal.every(Boolean),
     JSON.stringify(attack)
   );
   check(
