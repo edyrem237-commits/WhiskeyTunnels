@@ -1790,6 +1790,11 @@ const versionNotes = [
     ['Waves', 'The opening of a run is easier to learn.'],
   ],
   [
+    'Late waves rebalanced',
+    'In Zombie Waves a Knight, Cleric or Carpenter hits more zombies and harder from wave 18, musket balls and crossbow bolts go through more from waves 11 and 18, and bigger parties meet tougher zombies and earn more points.',
+    ['Waves', 'Later rounds are balanced differently.'],
+  ],
+  [
     'Divine Smite grows with the Nun',
     'Divine Smite now looks modest when the Nun first has it and grows with her. Levels 1 to 7: a plain ring, a small star and a thin beam that leaves a small crater, with no screen shake. Levels 8 to 14: a few spikes and marks, a thicker beam with one strand of lightning and a light shake. From level 15: the full pillar of light. The marked area, damage, cost and charge time are the same at every level.',
     ['Spells', "Divine Smite's look now grows with the Nun's level"],
