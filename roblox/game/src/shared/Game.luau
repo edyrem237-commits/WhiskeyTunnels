@@ -285,7 +285,14 @@ local function setLevel(m: Member, level: number)
 		m.maxHp = Knight.hp + Knight.hpPerLevel * (level - 1)
 		m.maxStamina = Knight.stamina + Knight.staminaPerLevel * (level - 1)
 	end
-	m.maxStamina += Clothes.bodyBonus(m).stamina
+	-- health, stamina and mana bought on the general board stay through a level-up
+	m.maxHp += Perks.flat(m, "hp")
+	m.maxStamina += Clothes.bodyBonus(m).stamina + Perks.flat(m, "stamina")
+	if kit then
+		m.maxMana += Perks.flat(m, "mana")
+	else
+		m.maxMana = math.max(m.maxMana or 0, Perks.flat(m, "mana"))
+	end
 	if Divine.rite(m) == "nun" then
 		m.maxMana += (Numbers :: any).divine.nunMana
 	end
@@ -305,7 +312,7 @@ local function setLevel(m: Member, level: number)
 	else
 		(m :: any).rangerSk = nil
 	end
-	-- a menu-picked class spends its own path points on the Levels screen
+	-- a menu-picked class spends its own path and perk points on the Levels screen
 	if m.kit and not m.mind then
 		local a = m :: any
 		local spent = 0
@@ -317,7 +324,10 @@ local function setLevel(m: Member, level: number)
 			earned += if l <= level then 1 else 0
 		end
 		m.ranks = m.ranks or {}
-		m.pathPts, m.points, m.treePts = math.max(0, earned - spent), 0, 0
+		m.pathPts, m.points, m.treePts = math.max(0, earned - spent), Perks.unspent(m, level), 0
+		-- the level row is shared by everyone of the class, so perks go on a copy
+		m.stats = table.clone(m.stats)
+		Perks.reapply(m, Gear.classOf(m))
 		a.pathSk = nil
 		ClassTree.apply(m)
 		m.level, m.hp, m.stamina, m.mana = level, m.maxHp, m.maxStamina, m.maxMana

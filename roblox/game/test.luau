@@ -10752,6 +10752,72 @@ do
 	print("ok menu levels")
 end
 
+do
+	-- a menu-picked class levels on the web's stats and gets perk points once; the companion of it has the same row
+	local MenuParty = require("./src/shared/MenuParty")
+	local Perks = require("./src/shared/Perks")
+	local web = {
+		mage = { [1] = { 70, 91 }, [2] = { 75, 94.9 }, [5] = { 90, 106.6 }, [10] = { 115, 126.1 }, [20] = { 165, 165.1 } },
+		cleric = { [1] = { 85, 104 }, [2] = { 92, 109.2 }, [5] = { 113, 124.8 }, [10] = { 148, 150.8 }, [20] = { 218, 202.8 } },
+		barbarian = { [1] = { 140, 130 }, [2] = { 152, 136 }, [5] = { 188, 154 }, [10] = { 248, 184 }, [20] = { 368, 244 } },
+	}
+	local function member(cls: string, companion: boolean): (any, any)
+		local g: any = Game.new(true)
+		local m = g:join(1)
+		if companion then
+			for _, o in g.members do
+				if o.mind and o.mind.class == cls then
+					return g, o
+				end
+			end
+			error("no " .. cls .. " companion")
+		end
+		local spec = MenuParty.fromMenu("waves", "field", { { class = cls, subclass = cls } }, 7)
+		assert(g:applyMenuParty(MenuParty.encode(spec)))
+		return g, m
+	end
+	for cls, levels in web do
+		local g, m = member(cls, false)
+		local g2, c = member(cls, true)
+		for level = 1, 20 do
+			if level > 1 then
+				require("./src/shared/ShareXp").grant(g, m, Waves.xpNeed(m.level))
+				require("./src/shared/ShareXp").grant(g2, c, Waves.xpNeed(c.level))
+			end
+			assert(m.level == level and c.level == level)
+			local want = levels[level]
+			if want then
+				for _, who in { m, c } do
+					assert(who.maxHp == want[1], `{cls} {level} hp {who.maxHp}`)
+					assert(math.abs(who.stats.stamina - want[2]) < 0.05, `{cls} {level} stamina {who.stats.stamina}`)
+				end
+				assert(m.maxMana == c.maxMana and m.maxStamina == c.maxStamina)
+				assert(m.stats.damage == c.stats.damage and m.stats.speed == c.stats.speed and m.stats.armor == c.stats.armor)
+			end
+			local paths = 0
+			for _, l in Numbers.levels.pathPointLevels do
+				paths += if l <= level then 1 else 0
+			end
+			assert(m.points == level - 1 - paths and (c.points or 0) == 0, `{cls} {level} points {m.points}`)
+		end
+		-- buying: health stays through a level, spell cost comes down, the companion's row is untouched
+		m.level = 19
+		local hp, cost = m.maxHp, m.stats.manaCost
+		assert(g:buySkill(m, "gen_hp") and m.maxHp == hp + 10)
+		if m.maxMana > 0 then
+			assert(g:buySkill(m, "gen_manaCost%") and math.abs(m.stats.manaCost - (cost - 0.05)) < 1e-9)
+		end
+		local first = Perks.classOf(cls)[1]
+		assert(g:buySkill(m, "trait:" .. first.id))
+		local left = m.points
+		require("./src/shared/ShareXp").grant(g, m, Waves.xpNeed(m.level))
+		assert(m.maxHp == levels[20][1] + 10 and m.points == left + (if table.find(Numbers.levels.pathPointLevels, 20) then 0 else 1), `{cls} kept {m.maxHp} {m.points}`)
+		assert((m.add[first.add or ""] or m.mul[first.mul or ""] or 0) > 0, cls .. " perk kept")
+		assert(c.maxHp == levels[20][1] and c.stats.manaCost == cost)
+	end
+	print("ok menu perks")
+end
+
 -- Companions as on the web: holding, a mage with nothing to cast, long shots and order switches.
 do
 	local Orders = require("./src/shared/Orders")
